@@ -102,6 +102,8 @@ describe("AdminContentPage — system category lock (MEH-1456 chunk 2b)", () => 
     expect(screen.getAllByText("את קטגוריות המערכת אי אפשר לשנות או למחוק כאן.")).toHaveLength(1);
   });
 
+  const rowOf = (name) => screen.getAllByRole("listitem").find((li) => within(li).queryByText(name));
+
   it("offers no control at all on the system row that could reach the API", async () => {
     await renderList();
     // The guarantee is that the row carries no control that calls the API, so
@@ -112,8 +114,8 @@ describe("AdminContentPage — system category lock (MEH-1456 chunk 2b)", () => 
     // section tabs come first in DOM order, so the very first click unmounted
     // the list and the remaining clicks landed on detached nodes. A green with
     // two causes, and the wrong one was supplying it.
-    const systemRow = screen.getByText("חלב וגבינות").closest("li");
-    const editableRow = screen.getByText("קטגוריה שנוצרה באדמין").closest("li");
+    const systemRow = rowOf("חלב וגבינות");
+    const editableRow = rowOf("קטגוריה שנוצרה באדמין");
     expect(within(systemRow).queryAllByRole("button")).toHaveLength(0);
     expect(within(editableRow).queryAllByRole("button")).toHaveLength(1);
   });
@@ -136,7 +138,7 @@ describe("AdminContentPage — system category lock (MEH-1456 chunk 2b)", () => 
     // list means something different before and after this change, so an
     // index-based click would make a both-worlds regression guard depend on
     // the fix it is supposed to be independent of.
-    const row = screen.getByText("קטגוריה שנוצרה באדמין").closest("li");
+    const row = rowOf("קטגוריה שנוצרה באדמין");
     fireEvent.click(within(row).getByTestId("category-edit-8"));
     fireEvent.change(within(row).getByDisplayValue("קטגוריה שנוצרה באדמין"), {
       target: { value: "שם חדש ותקין" },

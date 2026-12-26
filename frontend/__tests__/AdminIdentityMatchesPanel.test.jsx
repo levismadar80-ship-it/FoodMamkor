@@ -129,8 +129,8 @@ describe("AdminIdentityMatchesPanel", () => {
     await check([mergeable, second]);
     const [first] = await screen.findAllByRole("button", { name: T.merge });
     fireEvent.click(first);
-    const pair = screen.getByRole("button", { name: T.confirm_yes }).closest("[data-action-row]");
-    expect([...pair.querySelectorAll("button")].map((b) => b.textContent)).toEqual([T.confirm_yes, he.admin.common.cancel]);
+    const names = screen.getAllByRole("button").map((b) => b.textContent);
+    expect(names.slice(names.indexOf(T.confirm_yes)).slice(0, 2)).toEqual([T.confirm_yes, he.admin.common.cancel]);
     expect(screen.getAllByRole("button", { name: T.confirm_yes })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: T.merge })).toHaveLength(1);
     api.post.mockReturnValueOnce(new Promise(() => {}));

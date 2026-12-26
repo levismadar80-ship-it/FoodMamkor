@@ -71,7 +71,8 @@ home_product_whatsapp_clicks	keep:a rating hangs on its click; deleted with the 
 home_products	keep:her own listing; deleted with her account	backend/app/models/home_products.py
 inbound_messages	purge:365d after received_at, except a phone's latest message when it is an opt-out word	backend/app/services/retention_messages.py
 kashrut_badge_requests	keep:the certificate behind a badge that is shown; deleted with the business (ON DELETE CASCADE)	backend/app/models/admin_ops.py
-newsletter_subscribers	keep:proof that she asked for the mail, while subscribed; deleted on unsubscribe and with her account	backend/app/models/engagement.py
+newsletter_past_consents	purge:7 years after ended_at, or with the account	backend/app/services/retention_purge.py
+newsletter_subscribers	keep:proof that she asked for the mail, while subscribed; on unsubscribe the proof moves to newsletter_past_consents; deleted with her account	backend/app/models/engagement.py
 outbound_messages	purge:30d after created_at	backend/app/services/retention_messages.py
 producer_analytics_daily	keep:business-level daily counts only; no request or person identifiers	backend/app/models/analytics.py
 producer_categories	keep:part of the business's page; deleted with the business (ON DELETE CASCADE)	backend/app/models/models.py
@@ -108,6 +109,7 @@ billing_notices	keep:proof that a business got the written notice the terms prom
 billing_tracks	keep:the track a business agreed to and when; bookkeeping records are kept seven years from the end of the tax year, so a deleted business leaves its rows (producer_id SET NULL, producer_ref kept)	backend/app/models/billing_accounts.py
 billing_statements	keep:what a business was asked to pay each month; bookkeeping records are kept seven years from the end of the tax year, so a deleted business leaves its rows (producer_id SET NULL, producer_ref kept)	backend/app/models/billing_accounts.py
 billing_adjustments	keep:corrections to a monthly statement; the reason and answer texts are overwritten when the business is deleted (billing_report.forget_words); bookkeeping records are kept seven years from the end of the tax year, so a deleted business leaves its rows (producer_id SET NULL, producer_ref kept)	backend/app/models/billing_accounts.py
+billing_receipts	keep:the number, date, sum and link of each receipt or refund document issued to a business; bookkeeping records are kept seven years from the end of the tax year, so a deleted business leaves its rows (producer_id SET NULL, producer_ref kept)	backend/app/models/billing_accounts.py
 billing_state_changes	keep:the history of a business's billing state; bookkeeping records are kept seven years from the end of the tax year, so a deleted business leaves its rows (producer_id SET NULL, producer_ref kept)	backend/app/models/billing_accounts.py
 billing_receipt_details	keep:on whose name receipts are issued, where they are emailed, and the dated consent to get them by email; a change closes the row and keeps it; bookkeeping records are kept seven years from the end of the tax year, so a deleted business that was asked to pay leaves its rows (producer_id SET NULL, producer_ref kept); the rows of one that never was are deleted with it (billing_receipt_details.forget_unused)	backend/app/models/billing_accounts.py
 outreach_leads	purge:730d after updated_at; registered and declined leads are kept, a declined one so nobody approaches it again; the suggester's details go after 180d	backend/app/services/retention_purge.py

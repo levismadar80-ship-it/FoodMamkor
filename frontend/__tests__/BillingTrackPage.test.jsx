@@ -22,7 +22,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/api", () => ({
   default: {
     // The monthly summaries have their own test (BillingStatements.test.jsx).
-    get: (url) => url.endsWith("/statements") ? Promise.resolve({ data: server.summaries ?? [] }) : (server.account ? Promise.resolve({ data: server.account }) : Promise.reject(new Error("down"))),
+    get: (url) => url.endsWith("/billing/receipts") ? Promise.resolve({ data: [] }) : url.endsWith("/statements") ? Promise.resolve({ data: server.summaries ?? [] }) : (server.account ? Promise.resolve({ data: server.account }) : Promise.reject(new Error("down"))),
     post: (url, body) => {
       server.posts.push([url, body]);
       return server.answer();
@@ -326,6 +326,25 @@ describe("the last day passed with no approval", () => {
     expect(screen.getByTestId("billing-reopened")).toHaveFocus();
     expect(screen.getByTestId("billing-running")).toHaveTextContent("מ-10.04.2027");
     expect(screen.queryByTestId("billing-stopped")).toBeNull();
+  });
+});
+
+describe("the order of the page", () => {
+  const RUNNING = { ...LAUNCH, state: "active", track: "commission", track_starts_on: "2027-03-01", reduced_rate: false, receipts_open: true };
+  const before = (first, second) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it("the track first; known receipt details stand after the sums", async () => {
+    server.summaries = [SUMMARY];
+    await show({ ...RUNNING, receipt_details: { payer_name: "נועה לוי", email: "noa@example.com", consented_on: "2027-01-03" } });
+    const summary = await screen.findByTestId("billing-summary");
+    expect(before(screen.getByTestId("billing-running"), screen.getByTestId("billing-threshold"))).toBe(true);
+    expect(before(summary, screen.getByTestId("billing-receipts"))).toBe(true);
+  });
+
+  it("missing receipt details are asked for before the sums", async () => {
+    server.summaries = [SUMMARY];
+    await show({ ...RUNNING, receipt_details: null });
+    expect(before(screen.getByTestId("billing-receipts"), await screen.findByTestId("billing-summary"))).toBe(true);
   });
 });
 

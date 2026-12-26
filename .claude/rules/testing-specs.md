@@ -222,7 +222,8 @@ refactor and passes on most bugs; Google calls it a change-detector test.
 ## Text that says what the site does is backed by code (MEH-4406)
 
 Every string in the namespaces that explain the site (`CLAIM_NAMESPACES` in
-`frontend/__tests__/SiteClaimsEnforced.test.js`) and every FAQ answer anywhere
+`frontend/__tests__/SiteClaimsEnforced.test.js`; a group of texts in neither it
+nor `OUTSIDE_SCOPE` fails) and every FAQ answer anywhere
 is in `frontend/__tests__/site-claims/ledger.js` (the guides and
 /about/for-businesses in `ledger-guides.js`), split into claims, each held by an
 inline check on a real module or by a named vitest / pytest that CI runs (a

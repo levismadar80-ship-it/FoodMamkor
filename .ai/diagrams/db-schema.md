@@ -776,6 +776,8 @@ erDiagram
     producers ||--o{ billing_statements : "one a month (MEH-3180)"
     producers ||--o{ billing_state_changes : "state history (MEH-3180)"
     producers ||--o{ billing_receipt_details : "name, email, consent (MEH-3180)"
+    producers ||--o{ billing_receipts : "documents issued to it (MEH-3180)"
+    billing_statements ||--o{ billing_receipts : "paid by (MEH-3180)"
     billing_statements ||--o{ billing_adjustments : "disputes, refunds (MEH-3180)"
     home_products ||--o{ home_product_whatsapp_clicks : "gets clicks"
     home_product_whatsapp_clicks ||--o| home_product_ratings : "optional 1:1"
@@ -1054,6 +1056,16 @@ erDiagram
         timestamp consented_at "nullable — MEH-4210; when she clicked confirm. NULL = consent not proven, gets no campaign"
         string consent_version "nullable — MEH-4210; key of the wording she saw (marketing.NEWSLETTER_CONSENT_VERSION)"
         string earlier_consent_version "nullable — MEH-4467; what she agreed to before advertising, with its time; proof only"
+    }
+
+    newsletter_past_consents {
+        uuid id PK
+        string email "indexed; MEH-4467 — someone who left the list. Never read to pick recipients"
+        string consent_version
+        timestamp given_at
+        timestamp ended_at "indexed; deleted 7 years later"
+        timestamp created_at
+        timestamp updated_at
     }
 
     holiday_hours_reminders {
@@ -1362,6 +1374,8 @@ erDiagram
 > docs/DATA.md. Migration `b7e3d9c1a5f2`.
 > `billing_receipt_details` (24/12/2026, migration `c4e7a1d9b3f6`): on whose name
 > receipts are issued, where they are emailed, and the dated consent.
+> `billing_receipts` (25/12/2026, migration `d9f2b6a4c8e1`): each receipt or
+> refund document the provider issued. Nothing writes it yet.
 
 > **MEH-2763 — `registrations` + `registration_method` (06/11/2026):** the
 > owner picks «איך נרשמים?» per event / experience; `site_form` stores one row

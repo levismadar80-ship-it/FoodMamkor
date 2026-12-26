@@ -58,6 +58,7 @@
 | 34 | `cart_reminder_consents` | Refs MEH-4069: the buyer asked for the cart reminder (s. 30A prior consent): one row per account, `consent_version` = the wording she ticked (per source: order sheet or settings), and only a current wording counts, because the earlier ones did not say «פרסומת» (MEH-4467); kept when she turns it off or unsubscribes, with `withdrawn_at` set and her saved carts deleted; `last_reminded_at` = the account's one-a-week cap. Agreeing again writes over the row; if a reminder went out under the old consent, that one is first copied to `cart_reminder_past_consents` (revision `d7a3e9c1f5b8`). CASCADE with the account | `CartReminderConsent`, `CartReminderPastConsent` |
 | 35 | `producer_item_clicks_daily` | MEH-4623: how often visitors opened each product (its sheet) and each gallery photo on one business's page. One row per business × Israel day × kind (product / photo) × item; `item` is the product id or a 16-hex hash of the photo URL, never the URL. Bots, the owner and admins are not counted, and only the business's own items. Rows go with the business (CASCADE); read by the owner's insights card «מה מעניין אצלכם» | `ProducerItemClickDaily` |
 | 36 | `producer_unanswered_topics_monthly` | MEH-3506: how many times customers asked the site chat about a topic one business's page does not answer. One row per business × Israel month × topic of a closed list. Counts only: no question, visitor or time of day. Cleared for a topic when the business answers it; rows go with the business (CASCADE) | `ProducerUnansweredTopicMonthly` |
+| 37 | `newsletter_past_consents` | MEH-4467: what someone who left the mailing list had agreed to, kept 7 years as proof (s. 30A). Never read to pick recipients | `NewsletterPastConsent` |
 
 > **MEH-1388 — `producer_locations` (multi-location, 2026-07-21):** moves the map from one-pin-per-business to one-marker-per-location. Columns: `id` · `producer_id` (FK CASCADE) · `kind` (`branch`\|`pickup`\|`market_stand`, CHECK) · `label` · `city` · `address` · `lat` · `lng` · `opening_hours` · `phone` · `is_primary` · `location_precision` (`exact`\|`approximate`, CHECK) · `created_at`/`updated_at`. **MEH-3512 (20/11, `a3d5f7b9c1e2`):** `pickup_days` (`varchar[]`, the `DELIVERY_DAYS` names; NULL/[] = «בתיאום», renders as before) · `order_cutoff_day` + `order_cutoff_time` (the point's own «מקבלים הזמנות עד», day and HH:MM together or neither; NULL = the business `order_window`). **MEH-3593 (21/11, `f2b4d6e8a0c3`):** `pickup_note` (`text`, «הוראות איסוף» for the point; see the MEH-3593 note below). Emitted on the public `ProducerLocationOut` and the owner `ProducerLocationOwnerOut`, written by the owner and admin location CRUD (`schemas/order_cutoff.py` → Hebrew 422). The page shows «איסוף ביום…», the cutoff and «האיסוף הבא» under the point (`components/PickupSchedule.jsx`). **Expand-Contract** (ADR-007, chunk 1 `MEH-1395`): a `primary` row is backfilled from `Producer.lat/lng/city`; the old producer columns stay as a mirror during overlap. **Serialization (chunk 2 `MEH-1402`):** `ProducerListOut.locations[]` / `ProducerDetailOut.locations[]` emit `{kind, label, city, lat, lng, is_primary, precision}` plus `opening_hours` + `phone` since MEH-1509 (public — only the street `address` is withheld per MEH-829; the owner-facing `ProducerLocationOwnerOut` on the CRUD includes it). The business page renders a pickup / market-stand row's hours and, since MEH-2477, its phone as a tap-to-call link (`DeliveryBlock.jsx` `PickupRow`). **Geo (chunk 2):** "near me" distance = `MIN(Haversine)` over a correlated scalar subquery on `producer_locations`, with a `COALESCE` fallback to the producer's own `lat/lng` during the Expand overlap — **removed in MEH-1938 chunk 5a (02/09): rows are the only source, `ProducerListOut.lat/lng` are derived from the `is_primary` row (or null), the owner `PUT /producers/me` ignores `city/lat/lng`, and `producers.lat/lng` carry a `LEGACY(…, MEH-4083)` marker ahead of the chunk-5b drop**; BOTH the list query and the count query stay `DISTINCT` on `producer.id` so a multi-location business counts as **one** result, not N (the historic `_build_base_queries` trap). A delivery-only producer that has a `pickup` location now reappears on the map (controlled reversal of the MEH-213 delivery-only filter); a zero-location delivery-only producer stays hidden. **Map (chunk 3 `MEH-1412`):** per-location markers (pickup/market_stand = a secondary outline), a pickup-layer toggle (removed from /map 13/11/2026 at Sapir's call; pickup pins always draw), a location-label tooltip, and a cluster badge that counts **unique businesses** (dedup by `producerId`), not markers. **Owner CRUD (chunk 4a `MEH-1421`):** `GET/POST/PUT/DELETE /producers/me/locations` (see the API section) with an IDOR ownership 403, a single-primary invariant, and a same-city-label rule. Admin sees a read-only name/city dedup badge on `/admin/producers`; since MEH-3408 `GET /admin/producers` also returns `ProducerAdminOut.dup_name` / `dup_phone`, counted over every business in every status (`services/producer_duplicates.py`, one 2-column query), so the badge fires on a shared phone and on a twin outside the loaded filter. No PostGIS (Haversine in raw SQL, per DEPLOYMENT.md). **Town-only coordinates (MEH-2480, 28/10):** when a location is written with a `city` but no `lat/lng` — at registration (`create_primary_branch_location`) or on the owner `POST`/`PUT` — the server fills the town's seeded centre from `cities.lat/lng` (`services/city_centroid.py`, exact `name_he` first, then `city_key`) and stamps `location_precision='approximate'`. Explicit coordinates are never touched; an unknown town or a delivery-only registration (`has_physical_location=false`) still writes no row. This is how a business passes the submission gate's location requirement with no address provider at all.
 
@@ -803,6 +804,11 @@ notice, `notice_days` ahead.
   `active`. After the last day,
   before the daily run, `track` is already the track that applies. Read by
   `/producer/dashboard/billing`.
+- 👤 `GET /producers/me/billing/receipts` (60/minute) →
+  `[{ id, kind: receipt|refund, number, issued_on, amount_agorot, month, document_url }]`,
+  newest first (`services/billing_receipts.py`). `month` is null for a document
+  that is not about one month. Empty for every business today: nothing writes a
+  row before a receipts provider is connected.
 - 👤 `POST /producers/me/billing/receipt-details` `{ payer_name, email, consent:
   true, consent_version }` (20/hour, verified email) → the same shape
   (`services/billing_receipt_details.py`). On whose name receipts are issued and
@@ -921,11 +927,12 @@ business_billing (                -- migration f7d1b4c8e563; one row per busines
 and state changes are written by the notice and track routes; statements and
 adjustments by the monthly summary and its reports (above).
 The receipt details (`billing_receipt_details`, migration `c4e7a1d9b3f6`) are
-written by their own route (above).
-All six carry `producer_id` (FK producers, SET NULL) and `producer_ref` (the
+written by their own route (above). `billing_receipts` (migration
+`d9f2b6a4c8e1`) has no writer yet: the receipts provider's integration adds it.
+All seven carry `producer_id` (FK producers, SET NULL) and `producer_ref` (the
 same id, kept), so they outlive the business like the ledger; the receipt
 details of a business that was never asked to pay are deleted with it. No card,
-bank account or provider id; the only name and email address are the receipt
+bank account or payment token; the only name and email address are the receipt
 details.
 
 ```sql
@@ -955,6 +962,11 @@ billing_receipt_details (   -- one row with replaced_at NULL per producer_id; a 
   payer_name varchar(200), email,
   consent_version,      -- the sentence that was ticked (app/pricing.py RECEIPT_CONSENT_VERSION)
   consented_at, consented_by_user_id FK users SET NULL, replaced_at NULL
+)
+billing_receipts (      -- a document the provider issued; UNIQUE (provider, provider_document_id)
+  statement_id NULL FK billing_statements RESTRICT, kind: receipt|refund,
+  number, issued_on date, amount_agorot,   -- CHECK > 0; kind says which way the money went
+  provider, provider_document_id, document_url   -- CHECK https; the document stays with the provider
 )
 ```
 
@@ -1456,6 +1468,8 @@ cart_reminder_consents (user_id uuid PK FK→users CASCADE, consent_version
                         last_reminded_at nullable, withdrawn_at nullable) -- Refs MEH-4069
 cart_reminder_past_consents (id uuid PK, user_id FK→users CASCADE, consent_version
                         varchar(40), given_at, ended_at)          -- MEH-4467
+newsletter_past_consents (id uuid PK, email indexed, consent_version varchar(40),
+                        given_at, ended_at indexed)               -- MEH-4467: written on unsubscribe, 7 years
 email_outbox (id uuid PK, kind varchar(40), to_email, subject text, body, html,
                         reply_to (all nullable: cleared when finished),
                         outcome default 'pending', send_after, attempts int
@@ -3440,7 +3454,7 @@ POST /newsletter/confirm         public — { token } → inserts newsletter_sub
                                  Resend sync, welcome email on the first confirm only; 400 on a
                                  bad/expired/wrong-scope token; 20/hour. The page
                                  /newsletter/confirm POSTs only from a button click
-POST /newsletter/unsubscribe     public — { token } → deletes the row
+POST /newsletter/unsubscribe     public — { token } → deletes the row; its proven consent moves to newsletter_past_consents (7 years, MEH-4467)
                                  + deletes the Resend contact (MEH-2611); a Broadcast-footer opt-out stays sticky
 POST /weekly-summary/unsubscribe public — { token } → producers.weekly_summary_opt_out = true (MEH-3079)
                                  rate-limited 20/hour per IP; token scope `weekly_summary_unsubscribe`,

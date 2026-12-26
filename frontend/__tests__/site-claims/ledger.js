@@ -44,6 +44,8 @@ import { FRONTEND, REPO, hasFeature, SAMPLE, slot } from "./helpers";
 import { COMPARE_CLAIMS } from "./ledger-compare";
 import { FEATURE_CLAIMS } from "./ledger-features";
 import { GUIDE_CLAIMS } from "./ledger-guides";
+import { JOIN_TYPES_CLAIMS } from "./ledger-join-types";
+import { JOIN_WORKSHOPS_CLAIMS } from "./ledger-join-workshops";
 import { ORDER_AND_PRICE_CLAIMS } from "./ledger-orders-pricing";
 import { PROCESS_CLAIMS } from "./ledger-process";
 import { VERIFIED_BADGE_CLAIMS } from "./ledger-verified-badge";
@@ -1009,6 +1011,8 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.how.heading": { sha: "e7c657e9352f", noClaim: "a heading; the four steps under it carry the claims" },
+  ...JOIN_TYPES_CLAIMS,
+  ...JOIN_WORKSHOPS_CLAIMS,
   ...PROCESS_CLAIMS,
   ...GUIDE_CLAIMS,
   ...VERIFIED_BADGE_CLAIMS,

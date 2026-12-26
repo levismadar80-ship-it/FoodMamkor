@@ -32,6 +32,7 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           MEH-4467: also `product_order_phone_codes`, one day after
           `expires_at` (a spent code when its 30-day device proof ends),
           and the seven tables of retention_messages.py.
+          MEH-4467: also `newsletter_past_consents`, 7 years after ended_at.
           Reads the roll-up watermark through analytics_rollup — never
           the aggregate table directly (the MEH-2079 single-reader guard).
 Does NOT: roll anything up (analytics_rollup.py owns that); decide WHEN to
@@ -82,6 +83,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Session
 
+from app.models.engagement import NewsletterPastConsent  # MEH-4467
 from app.models.email_events import EmailEvent, EmailLog  # MEH-3839, MEH-3404
 from app.models.oauth import EndedSession  # MEH-4467
 from app.models.email_outbox import EmailOutbox  # MEH-3535
@@ -150,6 +152,9 @@ POST_RETENTION_AFTER_EXPIRY = timedelta(days=90)
 # account have nothing to delete, so their details go by the clock. The same
 # windows are written in /privacy (messages `privacy.sections`): change both.
 # Messages, searches and waitlists: retention_messages.py.
+#: MEH-4467: the proof that someone who left the list had agreed to it, for as
+#: long as a claim can be filed (7 years). Written in /privacy too.
+PAST_CONSENT_RETENTION = timedelta(days=7 * 365 + 2)
 GUEST_ORDER_RETENTION = timedelta(days=730)
 LEAD_RETENTION = timedelta(days=730)
 #: A registered lead is a business on the site. A declined one is the only
@@ -184,6 +189,7 @@ class PurgeResult:
     saved_carts_deleted: int = 0
     handover_links_deleted: int = 0
     ended_sessions_deleted: int = 0
+    past_consents_deleted: int = 0
     guest_orders_erased: int = 0
     leads_deleted: int = 0
     messages: MessagesPurge = MessagesPurge()
@@ -651,6 +657,12 @@ def run_purge(
         carts,
         handover_links,
         ended,
+        past_consents_deleted=_delete_in_batches(
+            db,
+            NewsletterPastConsent,
+            NewsletterPastConsent.ended_at,
+            now - PAST_CONSENT_RETENTION,
+        ),
         guest_orders_erased=_erase_guest_orders(db, now),
         leads_deleted=_purge_old_leads(db, now),
         messages=purge_messages(db, now),

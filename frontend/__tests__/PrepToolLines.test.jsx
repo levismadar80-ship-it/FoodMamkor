@@ -8,7 +8,7 @@
  * bags. Rendered with the real he.json.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -60,8 +60,8 @@ describe("«מה להכין» with group buys and bags", () => {
     const { rerender } = render(wrap(<OrderPrepList orders={orders} initial={{ orders, days }} />));
     expect(screen.getByTestId("orders-prep")).toBeTruthy();
     expect(api.get).not.toHaveBeenCalled();
-    await act(async () => rerender(wrap(<OrderPrepList orders={[...orders]} initial={{ orders, days }} />)));
-    expect(api.get).toHaveBeenCalledTimes(1);
+    rerender(wrap(<OrderPrepList orders={[...orders]} initial={{ orders, days }} />));
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
   });
 
   it("0 of each: a day without them shows no tool line", async () => {

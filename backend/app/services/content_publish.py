@@ -194,4 +194,5 @@ def publish_experience(
             ex.title,  # type: ignore[arg-type]
             str(ex.id),
             test_cause=host_test_cause(ex.host),  # MEH-2952
+            on_site=indexnow.is_public_business(ex.host.producer),
         )

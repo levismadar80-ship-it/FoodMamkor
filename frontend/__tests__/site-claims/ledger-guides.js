@@ -433,7 +433,7 @@ export const GUIDE_CLAIMS = {
   "about_business.faq.new_site.q": { sha: "3c78cd87e68e", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.revenue_model.q": { sha: "6edb0d77776a", noClaim: "a question; its answer carries the claims" },
   "guides.seasonal_calendar.body.s4.i0": {
-    sha: "2685885f20e1",
+    sha: "cd9089924930",
     claims: [
       { says: "the dashboard reminder starts 28 days before a holiday", check: "vitest:__tests__/holidays.test.js::the owner's hint reaches Purim 28 days ahead, a week before the shelf" },
       { says: "the dashboard draws that reminder", check: () => /getUpcomingHoliday\(\)/.test(readFileSync(path.join(FRONTEND, "app/[locale]/producer/dashboard/page.js"), "utf8")) },
@@ -523,14 +523,14 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "guides.getting_found.body.s0.i4": {
-    sha: "02ca71e20c31",
+    sha: "315b9d3204ef",
     claims: [
-      { says: "photos, story, products and reviews each have a short guide", check: () => ["product_photography", "business_story", "product_pricing", "asking_for_reviews"].every((g) => Boolean(he.guides[g]?.title)) },
+      { says: "photos, story, products, workshops and reviews each have a short guide", check: () => ["product_photography", "business_story", "product_pricing", "events_workshops", "asking_for_reviews"].every((g) => Boolean(he.guides[g]?.title)) },
       { says: "the page has products, story and reviews", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → delivery → location → about → owner → reviews → fine print" },
     ],
   },
   "guides.seasonal_calendar.subtitle": {
-    sha: "7f790ee91cdf",
+    sha: "273763030377",
     noClaim: "advice about when shoppers look and when to be ready; says nothing about what the site does",
   },
   "guides.seasonal_calendar.body.s0.i2": {
@@ -608,17 +608,19 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "guides.whatsapp_replies.body.s2": {
-    sha: "c38d27c6f4d1",
+    sha: "8dea73b2df65",
     claims: [
       { says: "a product's photo shows in the page's product list", check: "vitest:__tests__/ProducerSectionsProducts.test.jsx::card WITH image renders the photo, no placeholder, name in body" },
       { says: "products show their price on the page", check: "vitest:__tests__/ProductPriceUnit.test.jsx::per unit shows the price alone, as before" },
+      { says: "a workshop is listed on the page of its business", check: "vitest:__tests__/ProducerActivities.test.jsx::events and experiences render as ONE list, sorted by date, without the business name" },
     ],
   },
   "guides.whatsapp_replies.body.s4": {
-    sha: "9925d7cb6fd9",
+    sha: "598400ba1068",
     claims: [
       { says: "a product's photo shows in the page's product list", check: "vitest:__tests__/ProducerSectionsProducts.test.jsx::card WITH image renders the photo, no placeholder, name in body" },
       { says: "products show their price on the page", check: "vitest:__tests__/ProductPriceUnit.test.jsx::per unit shows the price alone, as before" },
+      { says: "a workshop is listed on the page of its business", check: "vitest:__tests__/ProducerActivities.test.jsx::events and experiences render as ONE list, sorted by date, without the business name" },
     ],
   },
   "guides.whatsapp_replies.body.s6.i0": {
@@ -636,7 +638,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "guides.events_workshops.body.s0.i4": {
-    sha: "316e8679856e",
+    sha: "389ff337a3af",
     claims: [
       { says: "an experience the check approved goes live at once", check: "pytest:tests/test_meh4150_auto_publish.py::TestExperienceCreate::test_real_approved_publishes_with_no_admin_line" },
       { says: "anything short of a real approval waits for the team", check: "pytest:tests/test_meh4150_auto_publish.py::TestExperienceCreate::test_short_of_real_approved_waits_for_admin" },
@@ -1012,6 +1014,71 @@ export const GUIDE_CLAIMS = {
       { says: "a driver also sees the phone and address, and no code", check: "pytest:tests/test_meh4232_handover_link.py::test_a_driver_sees_name_phone_and_address_but_no_notes" },
       { says: "the list says how much to collect", check: "pytest:tests/test_meh4232_handover_link.py::test_a_paid_order_asks_for_nothing_and_a_deposit_is_taken_off" },
       { says: "it closes 24 hours after the last handover", check: "pytest:tests/test_meh4232_handover_link.py::test_the_link_dies_24_hours_after_the_last_handover" },
+    ],
+  },
+
+  // MEH-4467: lines reworded, or added, to fit a business that only hosts workshops.
+  "guides.whatsapp_replies.body.s6.i7": {
+    sha: "dee8d05f0d23",
+    claims: [
+      { says: "a workshop is listed on the page of its business", check: "vitest:__tests__/ProducerActivities.test.jsx::events and experiences render as ONE list, sorted by date, without the business name" },
+      { says: "people sign up for a workshop date on the site", check: "vitest:__tests__/ExperienceByArrangementVisitor.test.jsx::a date open → the normal «הרשמה לסדנה», no interest note" },
+    ],
+  },
+  "guides.asking_for_reviews.body.s2": { sha: "f9f01e7ac130", noClaim: "a sample message to a customer; says nothing about what the site does" },
+  "guides.getting_found.body.s2": { sha: "4220e7a36e07", noClaim: "advice to look back at a good week; says nothing about what the site does" },
+  "guides.seasonal_calendar.body.s0.i1": {
+    sha: "5fd0ac533e6f",
+    claims: [{ says: "the dashboard has a tool for products and one for workshops", check: () => hasFeature("product_details", "experiences") }],
+  },
+  "guides.seasonal_calendar.body.s0.i3": { sha: "071dfe9ad7c0", noClaim: "advice for after the holiday; says nothing about what the site does" },
+  "guides.events_workshops.preview": {
+    sha: "0e13d512cf87",
+    claims: [
+      { says: "the guide says what to fill in, how dates are set and what happens after a sign-up", check: () => { const { s0, s4, s6 } = he.guides.events_workshops.body; return s0.i1.startsWith("כתבו") && s0.i3.includes("מועדים") && Boolean(s4.i0) && s6.i3.includes("נרשם"); } },
+    ],
+  },
+  "guides.events_workshops.body.s0.i0": {
+    sha: "6cef8cd9ffd4",
+    claims: [
+      {
+        says: "the tab, the group and the two tools carry these names",
+        check: () => {
+          const { nav, quick_links: links } = he.dashboard.producer;
+          return [nav.tools, he.nav.events, links.manage_events.title, links.manage_experiences.title].every((name) => he.guides.events_workshops.body.s0.i0.includes(`«${name}»`));
+        },
+      },
+      { says: "both tools sit inside «אירועים»", check: "vitest:__tests__/ToolsGroups.test.jsx::opening «אירועים» shows exactly events and experiences (many × open)" },
+    ],
+  },
+  "guides.events_workshops.body.s3": { sha: "73af9d21fac4", noClaim: "a heading" },
+  "guides.events_workshops.body.s4.i2": {
+    sha: "254dc1872747",
+    claims: [
+      { says: "without a date, a visitor leaves details and holds no place", check: "pytest:tests/test_meh4019_by_arrangement.py::TestInterest::test_it_is_stored_as_interested_and_holds_no_place" },
+      { says: "a new date mails everyone who asked", check: "pytest:tests/test_meh4019_by_arrangement.py::TestDateOpened::test_every_interested_visitor_is_mailed_once" },
+    ],
+  },
+  "guides.events_workshops.body.s6.i0": {
+    sha: "59b0e051cf0a",
+    claims: [
+      { says: "a stranger does not get the full address of a home workshop", check: "pytest:tests/_test_experiences__p02.py::TestExperiencePinPrivacy::test_stranger_home_experience_hides_coords_and_address" },
+      { says: "whoever signed up gets it", check: "pytest:tests/test_meh2763_registrations.py::TestExperienceSignup::test_registered_visitor_gets_the_home_address" },
+    ],
+  },
+  "guides.events_workshops.body.s6.i2": {
+    sha: "f23903799e28",
+    claims: [
+      { says: "removing a date cancels its sign-ups and mails them", check: "pytest:tests/test_meh3441_session_signups.py::TestOwnerSavesDates::test_removing_a_date_cancels_its_sign_ups_and_mails_them" },
+      { says: "an event is cancelled from its ⋮ menu", check: "vitest:__tests__/ManageEventsPage.test.jsx::cancel toggle PUTs is_active:false for an active event" },
+    ],
+  },
+  "guides.events_workshops.body.s1": { sha: "aa1f7b67d9ab", noClaim: "a heading" },
+  "guides.events_workshops.body.s2.i1": {
+    sha: "11230f4978b6",
+    claims: [
+      { says: "a workshop can repeat, and a course can run over several meetings", check: "vitest:__tests__/OwnerListsActiveFirst.test.jsx::a recurring workshop and a course under way still run, though their first date passed" },
+      { says: "people sign up in advance", check: "vitest:__tests__/ExperienceByArrangementVisitor.test.jsx::a date open → the normal «הרשמה לסדנה», no interest note" },
     ],
   },
 };

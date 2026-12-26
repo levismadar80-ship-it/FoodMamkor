@@ -82,7 +82,8 @@ def page_path(producer: Producer) -> str:
 
 def build_caption(producer: Producer) -> str:
     """Copy 3 of MEH-3324 as Sapir amended it on 10/12 (the page address on
-    its own line instead of «בקישור בביו»), word for word. No short
+    its own line instead of «בקישור בביו»). MEH-4467, 24/12: the last line no
+    longer promises products, which a workshop host has none of. No short
     description → that line is left out; no city → the name stands alone.
     skip_reason guarantees a slug before a post is queued."""
     name = (producer.name or "").strip()
@@ -96,7 +97,7 @@ def build_caption(producer: Producer) -> str:
     short = (producer.short_description or "").strip()
     if short:
         lines.append(short)
-    lines.append("העמוד המלא, עם המוצרים ודרכי ההזמנה:")
+    lines.append("העמוד המלא, עם כל הפרטים ודרכי הקשר:")
     lines.append(page_address(producer))
     lines.append("#מהמקור")
     return "\n".join(lines)

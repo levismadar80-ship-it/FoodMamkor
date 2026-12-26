@@ -112,7 +112,7 @@ _CAP_DETAIL = {
     "recipes": f"אפשר להוסיף עד {MAX_RECIPES} מתכונים. כדי להוסיף מתכון חדש, צריך קודם למחוק אחד קיים.",
     "locations": f"אפשר להוסיף עד {MAX_LOCATIONS} כתובות. כדי להוסיף כתובת חדשה, צריך קודם למחוק אחת קיימת.",
     "events": f"אפשר להוסיף עד {MAX_UPCOMING_EVENTS} אירועים עתידיים. כדי להוסיף אירוע חדש, צריך קודם למחוק אחד קיים.",
-    "experiences": f"אפשר להוסיף עד {MAX_UPCOMING_EXPERIENCES} חוויות עתידיות. כדי להוסיף חוויה חדשה, צריך קודם למחוק אחת קיימת.",
+    "experiences": f"אפשר להוסיף עד {MAX_UPCOMING_EXPERIENCES} סדנאות וחוויות עתידיות. כדי להוסיף סדנה או חוויה חדשה, צריך קודם למחוק אחת קיימת.",
     "group_buys": f"אפשר להוסיף עד {MAX_OPEN_GROUP_BUYS} קבוצות רכישה פתוחות. כדי להוסיף קבוצה חדשה, צריך קודם לסגור אחת קיימת.",
     "staff": f"אפשר להזמין עד {MAX_STAFF} עובדים. כדי להזמין עובד חדש, צריך קודם להסיר אחד מהצוות.",
     # MEH-4424: the 13/11 structure («אותו מבנה גם לשאר הסוגים»); listed
@@ -256,6 +256,7 @@ OWNED_TABLE_EXEMPT = {
     "billing_tracks": "one running row per business (uq_billing_tracks_one_open); a choice made again before its first day rewrites that row, so an owner adds one row per notice; the route is 20/hour (MEH-3180)",
     "billing_statements": "written by the daily run: one row per business and finished month (uq_billing_statements_month, MEH-3180)",
     "billing_adjustments": "at most one dispute per counted booking (uq_billing_adjustments_event_kind); an admin's lowering takes at least one agora off a total that never goes under 0; the business's route is 60/hour (MEH-3180)",
+    "billing_receipts": "written only from the receipts provider's answer: one row per issued document (uq_billing_receipts_document); no route writes it (MEH-3180)",
     "billing_state_changes": "system-written: one row per change of business_billing.state (MEH-3180)",
     "oauth_grants": "at most MAX_CONNECTIONS (10) rows per business: approve deletes the previous row of the same (owner, business, AI app) and then the least recently used past 10 (services/oauth_server.py _make_room), so the table cannot grow per business; a customer grant (producer_id NULL, MEH-2109) is capped the same way per user (_make_customer_room)",
     "share_links": "admin-only mint (POST /admin/producers/{id}/preview-link and /claim-link, 30/hour each); every row is deleted 90 days after it expires by the daily retention purge (MEH-3896)",

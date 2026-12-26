@@ -6,13 +6,14 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useEffect, useState } from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import api from "../lib/api.js";
 import messages from "../messages/he.json";
 import { AuthProvider, useAuth } from "../lib/auth-context.js";
 import SignInAgain, { maskedEmail } from "../components/auth/SignInAgain.jsx";
 import ForgetOnSignOut from "../components/ForgetOnSignOut.jsx";
+import Button from "../components/ui/Button.jsx";
 import Dialog from "../components/ui/Dialog.jsx";
 import { forgetPageUse, pagePaused } from "../lib/page-in-use.js";
 import { onSignOut } from "../lib/sign-out-cleanup.js";
@@ -30,8 +31,8 @@ vi.mock("../lib/favorites-cache.js", () => ({ ensureFavoritesLoaded: vi.fn(), re
 vi.mock("../lib/guest-favorites-merge.js", () => ({ mergeGuestFavorites: () => Promise.resolve({}) }));
 const toast = vi.hoisted(() => ({ info: vi.fn(), success: vi.fn(), error: vi.fn() }));
 vi.mock("../lib/toast.js", () => ({ showToast: toast }));
-vi.mock("../i18n/navigation", () => ({
-  Link: ({ children, ...p }) => <a {...p}>{children}</a>,
+vi.mock("../i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
   usePathname: () => "/x",
   useRouter: () => ({ push: vi.fn() }),
 }));
@@ -54,7 +55,7 @@ function Page({ inDialog }) {
   return (
     <main>
       <p data-testid="who">{user.name}</p>
-      {inDialog ? <Dialog label="טופס" onClose={closed}>{field}<button>שמירה</button></Dialog> : field}
+      {inDialog ? <Dialog label="טופס" onClose={closed}>{field}<Button>שמירה</Button></Dialog> : field}
     </main>
   );
 }
@@ -62,13 +63,14 @@ function Page({ inDialog }) {
 async function openPage({ as = dana, ...props } = {}) {
   server.me = as;
   localStorage.setItem("token", "t1");
-  render(
+  const { unmount } = render(
     <NextIntlClientProvider locale="he" messages={messages}>
       <AuthProvider><ForgetOnSignOut><Page {...props} /></ForgetOnSignOut><SignInAgain /></AuthProvider>
     </NextIntlClientProvider>,
   );
   await screen.findByTestId("who");
   await act(async () => {});
+  return unmount;
 }
 const field = () => screen.getByLabelText("שם");
 const type = () => fireEvent.input(field(), { target: { value: "עוגת גבינה" } });
@@ -83,7 +85,7 @@ async function signInAs(who) {
   server.me = who;
   server.login.mockResolvedValue({ data: { access_token: "t2" } });
   fireEvent.change(await screen.findByLabelText(/^מייל/), { target: { value: who.email } });
-  fireEvent.change(document.getElementById("again-password"), { target: { value: "pw" } });
+  fireEvent.change(screen.getByLabelText(/^סיסמה/), { target: { value: "pw" } });
   fireEvent.click(screen.getByTestId("again-submit"));
   await waitFor(() => expect(cover()).toBeNull());
 }
@@ -155,11 +157,11 @@ describe("the session ends in the middle of a form", () => {
   });
 
   it("the page was closed, and another account signs in later: what the first one kept is gone", async () => {
-    await openPage();
+    const close = await openPage();
     type();
     localStorage.setItem("contact_history", "x");
     await expire();
-    cleanup();
+    close();
     await openPage({ as: noam });
     expect(localStorage.getItem("contact_history")).toBeNull();
     expect(localStorage.getItem("token")).toBe("t1");
@@ -237,7 +239,7 @@ describe("the session ends in the middle of a form", () => {
     await expire();
     server.login.mockRejectedValue({ response: { status: 401, data: { detail: "מייל או סיסמה שגויים" } } });
     fireEvent.change(await screen.findByLabelText(/^מייל/), { target: { value: dana.email } });
-    fireEvent.change(document.getElementById("again-password"), { target: { value: "no" } });
+    fireEvent.change(screen.getByLabelText(/^סיסמה/), { target: { value: "no" } });
     fireEvent.click(screen.getByTestId("again-submit"));
     expect((await screen.findByTestId("again-error")).textContent).toContain("שגוי");
     expect(field().value).toBe("עוגת גבינה");
@@ -248,12 +250,14 @@ describe("the session ends in the middle of a form", () => {
     type();
     await expire();
     await screen.findByTestId("again-submit");
-    document.getElementById("again-email").focus(); // in the middle Tab is the browser's: the window behind must not take it
-    expect(fireEvent.keyDown(document.activeElement, { key: "Tab" })).toBe(true);
-    screen.getByTestId("sign-in-again-leave").focus(); // the last stop: Tab goes round to the first
-    fireEvent.keyDown(document.activeElement, { key: "Tab" });
+    const email = screen.getByLabelText(/^מייל/);
+    const leave = screen.getByTestId("sign-in-again-leave");
+    email.focus(); // in the middle Tab is the browser's: the window behind must not take it
+    expect(fireEvent.keyDown(email, { key: "Tab" })).toBe(true);
+    leave.focus(); // the last stop: Tab goes round to the first
+    fireEvent.keyDown(leave, { key: "Tab" });
     expect(cover().contains(document.activeElement)).toBe(true);
-    expect(document.activeElement).not.toBe(screen.getByTestId("sign-in-again-leave"));
+    expect(leave).not.toHaveFocus();
     fireEvent.keyDown(document.activeElement, { key: "Escape" });
     await act(async () => { // the phone's Back
       const popped = new Promise((done) => window.addEventListener("popstate", done, { once: true }));

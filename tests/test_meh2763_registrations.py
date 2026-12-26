@@ -353,14 +353,10 @@ class TestOwnerList:
         host = _owner(db)
         ex = _experience(db, host)
         client.post(f"/experiences/{ex.id}/registrations", json=_signup())
-        assert (
-            len(
-                client.get(
-                    f"/experiences/{ex.id}/registrations", headers=auth_header(host)
-                ).json()
-            )
-            == 1
-        )
+        mine = client.get(
+            f"/experiences/{ex.id}/registrations", headers=auth_header(host)
+        ).json()
+        assert [(x["name"], x["phone"]) for x in mine] == [("דנה כהן", "0527654321")]
         assert (
             client.get(
                 f"/experiences/{ex.id}/registrations", headers=auth_header(_owner(db))

@@ -13,6 +13,8 @@ import { detailToMessage } from "../lib/errors.js";
 import { pausePage } from "../lib/page-in-use.js";
 import { isSessionVerdict } from "../lib/session-verdict.js";
 
+const storedToken = () => localStorage.getItem("token");
+
 // Build an axios-shaped rejection the response interceptor understands.
 function reject401(config) {
   const err = new Error("Request failed with status code 401");
@@ -140,7 +142,7 @@ describe("MEH-1315 retry-once guard", () => {
     expect(refreshCalls).toHaveLength(1); // no second refresh — the loop is broken
     expect(protectedCalls).toHaveLength(2); // original + exactly one retry
     expect(expiredEvents).toBe(1);
-    expect(localStorage.getItem("token")).toBeNull();
+    expect(storedToken()).toBeNull();
   });
 
   it("happy path unchanged: 401 → refresh-200 → retry 200 resolves with one refresh", async () => {
@@ -152,7 +154,7 @@ describe("MEH-1315 retry-once guard", () => {
     expect(refreshCalls).toHaveLength(1);
     expect(protectedCalls).toHaveLength(2);
     expect(expiredEvents).toBe(0);
-    expect(localStorage.getItem("token")).toBe("new-token");
+    expect(storedToken()).toBe("new-token");
   });
 
   it("failed refresh: 401 → refresh-401 expires session, one anonymous retry, no refresh loop", async () => {
@@ -211,7 +213,7 @@ describe("MEH-1627 anonymous retry after failed refresh", () => {
     expect(protectedCalls[1]._noAuth).toBe(true);
     // Session still expired — the toast fires exactly once, not twice.
     expect(expiredEvents).toBe(1);
-    expect(localStorage.getItem("token")).toBeNull();
+    expect(storedToken()).toBeNull();
   });
 
   it("GET: anonymous retry that also 401s rejects without a second refresh", async () => {
@@ -283,7 +285,7 @@ describe("MEH-2467 transient refresh failure keeps the session", () => {
 
     expect(refreshCalls).toHaveLength(1);
     expect(expiredEvents).toBe(0);
-    expect(localStorage.getItem("token")).toBe("stale-token");
+    expect(storedToken()).toBe("stale-token");
     // No anonymous replay either: the session is not over, so there is no
     // guest to show a public view to.
     expect(protectedCalls).toHaveLength(1);
@@ -298,7 +300,7 @@ describe("MEH-2467 transient refresh failure keeps the session", () => {
 
     expect(refreshCalls).toHaveLength(1);
     expect(expiredEvents).toBe(0);
-    expect(localStorage.getItem("token")).toBe("stale-token");
+    expect(storedToken()).toBe("stale-token");
     expect(protectedCalls).toHaveLength(1);
   });
 
@@ -310,7 +312,7 @@ describe("MEH-2467 transient refresh failure keeps the session", () => {
     });
 
     expect(expiredEvents).toBe(1);
-    expect(localStorage.getItem("token")).toBeNull();
+    expect(storedToken()).toBeNull();
   });
 
   it("the shared in-flight refresh is released after a transient failure (next 401 refreshes again)", async () => {
@@ -343,7 +345,7 @@ describe("MEH-2467 a block by Vercel does not end the session", () => {
 
     expect(expiredEvents).toBe(0);
     // eslint-disable-next-line no-restricted-syntax -- a test reading what the client left in storage, nothing on screen
-    expect(localStorage.getItem("token")).toBe("stale-token");
+    expect(storedToken()).toBe("stale-token");
     expect(protectedCalls).toHaveLength(1);
   });
 
@@ -357,7 +359,7 @@ describe("MEH-2467 a block by Vercel does not end the session", () => {
     expect(refreshCalls).toHaveLength(1);
     expect(expiredEvents).toBe(0);
     // eslint-disable-next-line no-restricted-syntax -- a test reading what the client left in storage, nothing on screen
-    expect(localStorage.getItem("token")).toBe("new-token");
+    expect(storedToken()).toBe("new-token");
   });
 
   it("401 → refresh 403 from our server (blocked account) still ends the session", async () => {
@@ -369,7 +371,7 @@ describe("MEH-2467 a block by Vercel does not end the session", () => {
 
     expect(expiredEvents).toBe(1);
     // eslint-disable-next-line no-restricted-syntax -- a test reading what the client left in storage, nothing on screen
-    expect(localStorage.getItem("token")).toBeNull();
+    expect(storedToken()).toBeNull();
   });
 });
 
@@ -404,7 +406,7 @@ describe("MEH-3173 concurrent 401s end the session ONCE", () => {
     expect(results.every((r) => r.data.ok)).toBe(true); // page still renders
     expect(refreshCalls).toHaveLength(1);
     expect(expiredEvents).toBe(1);
-    expect(localStorage.getItem("token")).toBeNull();
+    expect(storedToken()).toBeNull();
   });
 
   it("1 failing GET → exactly one auth:expired (single case unchanged)", async () => {
@@ -432,7 +434,7 @@ describe("MEH-3552 skipAuthRefresh opt-out", () => {
     expect(refreshCalls).toHaveLength(0);
     expect(protectedCalls).toHaveLength(1);
     expect(expiredEvents).toBe(0);
-    expect(localStorage.getItem("token")).toBe("stale-token");
+    expect(storedToken()).toBe("stale-token");
   });
 
   it("the same route without the option still refreshes (the person's own read)", async () => {
@@ -471,7 +473,7 @@ describe("a request of one person is never sent again as another (MEH-4467)", ()
 
     expect(protectedCalls).toHaveLength(times);
     expect(expiredEvents).toBe(0);
-    expect(localStorage.getItem("token")).toBe(tokenOf(who));
+    expect(storedToken()).toBe(tokenOf(who));
   });
 });
 

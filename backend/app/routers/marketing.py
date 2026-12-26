@@ -24,6 +24,7 @@ from app.services.email_layout import button, frame, note_row
 from app.services.email import send_email
 from app.services.holiday_campaigns import campaign_unsubscribe_headers
 from app.services.human_check import require_human  # MEH-4467
+from app.services.newsletter_consents import end_subscription
 from app.services.newsletter_sync import sync_subscribe, sync_unsubscribe
 from app.services.weekly_owner_summary import (
     decode_unsubscribe_token as decode_weekly_unsubscribe_token,
@@ -393,11 +394,7 @@ def unsubscribe_newsletter(
     email = decode_unsubscribe_token(data.token)
     if not email:
         raise HTTPException(status_code=400, detail="הקישור אינו תקין או שפג תוקפו.")
-    (
-        db.query(NewsletterSubscriber)
-        .filter(NewsletterSubscriber.email == canonical_email(email))
-        .delete(synchronize_session=False)
-    )
+    end_subscription(db, canonical_email(email))
     db.commit()
     background_tasks.add_task(sync_unsubscribe, canonical_email(email))
     return {"detail": "הוסרת מרשימת התפוצה."}

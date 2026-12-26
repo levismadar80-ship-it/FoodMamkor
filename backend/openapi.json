@@ -3398,6 +3398,63 @@
         "title": "BillingReceiptDetailsOut",
         "type": "object"
       },
+      "BillingReceiptOut": {
+        "description": "A document on a payment to Mehamakor, or on money returned.",
+        "properties": {
+          "amount_agorot": {
+            "title": "Amount Agorot",
+            "type": "integer"
+          },
+          "document_url": {
+            "title": "Document Url",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issued_on": {
+            "format": "date",
+            "title": "Issued On",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "receipt",
+              "refund"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "number",
+          "issued_on",
+          "amount_agorot",
+          "month",
+          "document_url"
+        ],
+        "title": "BillingReceiptOut",
+        "type": "object"
+      },
       "BillingReportIn": {
         "properties": {
           "event_id": {
@@ -55484,6 +55541,37 @@
           }
         ],
         "summary": "Save Billing Receipt Details",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/producers/me/billing/receipts": {
+      "get": {
+        "description": "The receipts Mehamakor issued to this business, newest first.",
+        "operationId": "my_billing_receipts_producers_me_billing_receipts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BillingReceiptOut"
+                  },
+                  "title": "Response My Billing Receipts Producers Me Billing Receipts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "My Billing Receipts",
         "tags": [
           "billing"
         ]

@@ -247,6 +247,7 @@ APPEND_TABLES = frozenset(
         "billing_notices",
         "billing_statements",
         "billing_adjustments",
+        "billing_receipts",
         "billing_state_changes",
         # MEH-4572: her add-on groups follow her dishes, which move to the
         # draft linked to them; the draft's own groups stay with its dishes.

@@ -3,7 +3,7 @@
 
 /**
  * Module:   ManageRowActions
- * Purpose:  The action strip of one row in «האירועים שלי» / «החוויות שלי»:
+ * Purpose:  The action strip of one row in «האירועים שלי» / «הסדנאות והחוויות שלי»:
  *           «עריכה» and «שכפול» stay out, the rarer and riskier «ביטול» /
  *           «הפעלה» and «מחיקה» move into the row's ⋮ (Eventbrite and Airbnb
  *           keep cancel and delete behind the listing's overflow menu). At 390

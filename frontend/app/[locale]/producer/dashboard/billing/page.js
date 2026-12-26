@@ -11,8 +11,9 @@
  * Touches:  GET /producers/me/billing/account.
  * Does NOT: hold the options or save one (components/producer/
  *           BillingTrackChoice.jsx), charge, or hold the receipt details
- *           (BillingReceiptDetails.jsx) or the monthly summaries
- *           (BillingStatements.jsx, both in components/producer).
+ *           (BillingReceiptDetails.jsx), the monthly summaries
+ *           (BillingStatements.jsx) or the receipts (BillingReceipts.jsx,
+ *           all in components/producer).
  * Related:  components/producer/OwnerAttentionCard.jsx (the row on the home
  *           that opens it); backend/app/services/billing_notice.py (the
  *           emails that link here); lib/business-features.js DASHBOARD_SUBPAGES.
@@ -40,6 +41,7 @@ import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import BillingTrackChoice, { ThresholdNote, TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
 import BillingReceiptDetails from "@/components/producer/BillingReceiptDetails";
+import BillingReceipts from "@/components/producer/BillingReceipts";
 import BillingStatements from "@/components/producer/BillingStatements";
 import DashboardPage from "@/components/ui/DashboardPage";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -158,6 +160,10 @@ function AccountState({ account, onSaved }) {
   const charged = account.state !== "launch";
   // The form is gone once a late approval is saved, so its message lives here.
   const [reopened, setReopened] = useState(false);
+  // Missing details are asked for near the top; known ones are looked up last,
+  // after the sums. Set once per visit, so saving does not move the form.
+  const [detailsLast] = useState(Boolean(account.receipt_details));
+  const details = account.receipts_open && <BillingReceiptDetails account={account} onSaved={onSaved} />;
   let body = (
     <p className="text-text" data-testid="billing-free">
       {t("free")}
@@ -177,8 +183,8 @@ function AccountState({ account, onSaved }) {
   else if (charged && account.track)
     body = (
       <>
-        <ThresholdNote account={account} track={account.track} />
         <TrackCard account={account} track={account.track} startsOn={account.track_starts_on} />
+        <ThresholdNote account={account} track={account.track} />
       </>
     );
   return (
@@ -189,9 +195,11 @@ function AccountState({ account, onSaved }) {
         </SavedMessage>
       )}
       {body}
-      {account.receipts_open && <BillingReceiptDetails account={account} onSaved={onSaved} />}
-      {/* Nothing was ever charged at «launch», so there is no summary to read. */}
+      {!detailsLast && details}
+      {/* Nothing was ever charged at «launch», so there is no summary or receipt to read. */}
       {charged && <BillingStatements />}
+      {charged && <BillingReceipts />}
+      {detailsLast && details}
       <p className="mt-6 text-sm">
         <Link href="/join/pricing" className="inline-flex min-h-touch items-center">{t("all_prices")}</Link>
       </p>

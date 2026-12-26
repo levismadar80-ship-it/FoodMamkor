@@ -20,6 +20,7 @@
  */
 
 import { useId, useRef, useState } from "react";
+import { CaretDown } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useKeptDraft } from "@/lib/use-kept-draft";
@@ -154,20 +155,23 @@ function BookingRow({ row, canReport, onReport }) {
         <span className="min-w-0 break-words font-medium"><BookingName row={row} /></span>
         <span className="numeric shrink-0">{formatAgorot(row.value_agorot)}</span>
       </div>
-      <div className="mt-0.5 flex items-baseline justify-between gap-4 text-fg-muted">
-        <span>{t("counted_on", { date: formatDate(row.counted_at, locale, "dateTime") })}</span>
-        {row.commission_agorot > 0 && !row.cancelled && (
-          <span className="shrink-0">{t("row_commission", { amount: formatAgorot(row.commission_agorot) })}</span>
+      {/* The report shares the row of the facts: a rare action, not a button per booking. */}
+      <div className="mt-0.5 flex items-center justify-between gap-4 text-fg-muted">
+        <div className="min-w-0">
+          <p>{t("counted_on", { date: formatDate(row.counted_at, locale, "dateTime") })}</p>
+          {row.commission_agorot > 0 && !row.cancelled && (
+            <p>{t("row_commission", { amount: formatAgorot(row.commission_agorot) })}</p>
+          )}
+        </div>
+        {canReport && !report && !row.cancelled && (
+          <Button variant="text" size="sm" className="-me-3 shrink-0" onClick={() => onReport(row)} data-testid="billing-report-open">
+            {t("report_open")}
+          </Button>
         )}
       </div>
       {report && <p className="mt-1 text-text" data-testid="billing-report-status">{t(`report.${report.status}`)}</p>}
       {report?.answer && <p className="mt-1 break-words text-text">{t("answer", { answer: report.answer })}</p>}
       {row.cancelled && !report && <p className="mt-1 text-text">{t("cancelled")}</p>}
-      {canReport && !report && !row.cancelled && (
-        <Button variant="outlined" size="sm" className="mt-2" onClick={() => onReport(row)} data-testid="billing-report-open">
-          {t("report_open")}
-        </Button>
-      )}
     </li>
   );
 }
@@ -242,6 +246,7 @@ function SummaryCard({ summary, startOpen, onChange }) {
             aria-expanded={open}
             aria-controls={listId}
             onClick={() => setOpen((now) => !now)}
+            trailingIcon={<CaretDown size={16} aria-hidden="true" className={`text-primary transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />}
             data-testid="billing-bookings-toggle"
           >
             {t(open ? "hide" : "show")}
@@ -256,11 +261,14 @@ function SummaryCard({ summary, startOpen, onChange }) {
 
 export default function BillingStatements() {
   const t = useTranslations("dashboard.producer.billing.statements");
+  const tDash = useTranslations("dashboard.producer");
   const titleId = useId();
   const [attempt, setAttempt] = useState(0);
   const read = useKeyedRead(`${attempt}`, () => api.get("/producers/me/billing/statements").then((r) => ListOut.parse(r.data)));
   if (read.error) return <ListLoadError message={t("load_error")} onRetry={() => setAttempt((n) => n + 1)} testId="billing-summaries-error" className="mt-8" />;
-  if (!read.data?.length) return null;
+  // Holds its place, so what stands below does not jump when the list lands.
+  if (!read.data) return <div className="mt-8"><SkeletonRows lines={2} label={tDash("loading_data")} testId="billing-statements-loading" /></div>;
+  if (read.data.length === 0) return null;
   const change = (/** @type {Summary} */ next) =>
     read.setData((now) => (now ?? []).map((s) => (s.id === next.id ? next : s)));
   return (

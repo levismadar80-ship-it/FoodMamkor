@@ -29,6 +29,7 @@ from app.models.models import (
     HomeProductRating,
     HomeProductWhatsAppClick,
     InboundMessage,
+    NewsletterPastConsent,
     NewsletterSubscriber,
     OutboundMessage,
     OutreachLead,
@@ -380,6 +381,10 @@ def _erase_contact_trail(
     if email:
         db.query(NewsletterSubscriber).filter(
             func.lower(NewsletterSubscriber.email) == email
+        ).delete(synchronize_session=False)
+        # Deleting the account deletes the old proof of consent too (MEH-4467).
+        db.query(NewsletterPastConsent).filter(
+            NewsletterPastConsent.email == email
         ).delete(synchronize_session=False)
         # The list is also held in Resend Contacts (MEH-2611): remove it
         # there too, as the unsubscribe link does. Fail-open, post-request.

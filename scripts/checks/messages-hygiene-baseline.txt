@@ -104,8 +104,6 @@ duplicate	2	הועתק ✓
 duplicate	2	הוראות הכנה
 duplicate	2	הזמנה קבועה
 duplicate	2	הזמנת מקום (קישור)
-duplicate	2	החוויה לא נמצאה.
-duplicate	2	החוויות שלי
 duplicate	2	החזון שלנו | על מהמקור
 duplicate	2	החיוב פעיל
 duplicate	2	החיפוש נכשל, נסי שוב
@@ -117,6 +115,7 @@ duplicate	2	המחיר לא יכול להיות שלילי
 duplicate	2	המייל לא תקין
 duplicate	2	המיקום זוהה: {location}
 duplicate	2	הנחה באיסוף עצמי
+duplicate	2	הסדנאות והחוויות שלי
 duplicate	2	הסירו מהמועדפים
 duplicate	2	הסרת התאריך
 duplicate	2	הסרת התמונה
@@ -151,7 +150,6 @@ duplicate	2	זכרון יעקב
 duplicate	2	זמינות ב׳–ה׳ ⁦9:00–17:00⁩
 duplicate	2	חובה לבחור עיר
 duplicate	2	חובה לבחור תאריך
-duplicate	2	חוויה חדשה
 duplicate	2	חוויות וסדנאות אוכל אצל בתי עסק מקומיים
 duplicate	2	חזרה לאתר
 duplicate	2	חזרה להתחברות
