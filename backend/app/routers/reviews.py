@@ -36,6 +36,7 @@ from app.services.business_owner import owner_account
 from app.services.producer_queries import business_not_found
 from app.config import AI_FAST_MODEL, AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs
 from app.services.experience_moderation import _parse_response_text
+from app.services.menu_reader import as_fast
 from app.services.moderation_prompt import SITE_ROLE, wrap_submission
 from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
@@ -105,9 +106,14 @@ def _get_ai_client() -> Any:
             return None
         import anthropic
 
-        _ai_client = anthropic.Anthropic(
-            api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
+        # MEH-4467: the customer waits for this check while she sends a review,
+        # so it gets the fast tier's 20 s and one retry (MEH-4717), not 60 s
+        # and the SDK's two.
+        _ai_client = as_fast(
+            anthropic.Anthropic(
+                api_key=settings.anthropic_api_key,
+                http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
+            )
         )
         return _ai_client
     except Exception as exc:
