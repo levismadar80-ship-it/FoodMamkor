@@ -13276,6 +13276,7 @@
       "us_only": "For help with this order,"
     },
     "sent": "Request sent, waiting for approval",
+    "sent_to": "Your request went straight to {name}",
     "waiting": "We'll message you as soon as there's an answer. If there's no answer by {deadline}, the request is cancelled.",
     "confirmed": "Order confirmed",
     "when_pickup": "Pickup on {day}, {from}–{until} · {address}",
