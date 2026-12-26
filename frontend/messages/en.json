@@ -583,6 +583,7 @@
       }
     },
     "api": {
+      "workshop_own_date_missing": "People already signed up for {date}. To save, add this date to the list.",
       "workshop_count_per_date": "This experience has dates, so enter next to each date how many signed up outside the site.",
       "edit_conflict": "One of the details was updated from another window or device in the meantime, so your changes weren't saved. Refreshing the page clears what you typed, so copy it first, then refresh and enter it again.",
       "human_check_failed": "We could not confirm that you are not a robot, so nothing was done. Try again. If it happens again, try another browser, or turn off your ad blocker if you have one",
@@ -12389,6 +12390,7 @@
       "attended": "Came",
       "no_show": "Didn't come",
       "attendance_error": "Couldn't save. Try again.",
+      "undated_group": "No date (signed up before dates were added) · {count, plural, one {# signed up} other {# signed up}}",
       "session_group": "{date}, {time} · {count, plural, one {# signed up} other {# signed up}}",
       "interested": "Waiting for a date ({count})",
       "csv": {

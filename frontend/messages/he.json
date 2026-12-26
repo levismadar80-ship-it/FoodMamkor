@@ -905,7 +905,8 @@
       "billing_receipt_consent_changed": "הנוסח השתנה מאז שהעמוד נפתח. רעננו אותו ונסו שוב.",
       "billing_statement_closed": "הסיכום כבר נסגר, ואי אפשר לשנות אותו.",
       "billing_statement_changed": "הסכום השתנה מאז שהעמוד נפתח. רעננו ונסו שוב.",
-      "billing_lower_too_much": "אי אפשר להוריד יותר ממה שנשאר לתשלום."
+      "billing_lower_too_much": "אי אפשר להוריד יותר ממה שנשאר לתשלום.",
+      "workshop_own_date_missing": "כבר יש נרשמים ל-{date}. כדי לשמור, הוסיפו את המועד הזה לרשימה."
     }
   },
   "home": {
@@ -12379,6 +12380,7 @@
       "attended": "הגיעו",
       "no_show": "לא הגיעו",
       "attendance_error": "לא הצלחנו לשמור. נסו שוב.",
+      "undated_group": "בלי תאריך (נרשמו לפני שנוספו מועדים) · {count, plural, one {רשום אחד} two {שני רשומים} other {# רשומים}}",
       "session_group": "{date}, {time} · {count, plural, one {רשום אחד} two {שני רשומים} other {# רשומים}}",
       "interested": "מתעניינים, עוד בלי מועד ({count})",
       "csv": {

@@ -79,6 +79,10 @@ from app.services.registrations import (
     method_problem,
     registered_counts,
 )
+from app.services.registration_waitlist import (  # MEH-4801
+    offer_open_places,
+    queue_offers,
+)
 from app.utils.clock import israel_today
 
 router = APIRouter(prefix="/experiences", tags=["experiences"])
@@ -890,6 +894,7 @@ def update_experience_row(
     gone = _sessions_edit(ex, payload)  # MEH-3441
     sessions_svc.refuse_uncounted_tally(ex, payload)  # MEH-4799
     before = item_state(ex)
+    was_recurring, had_dates = bool(ex.is_recurring), sessions_svc.has_sessions(ex)
     old_meetings = ex.course_meetings  # MEH-3898
     for field, value in payload.items():
         setattr(ex, field, value)
@@ -912,6 +917,14 @@ def update_experience_row(
             background_tasks,
             is_test_item(ex),
         )
+    # After the «moved» email: it goes to the sign-ups that have no date yet.
+    sessions_svc.adopt_undated(  # MEH-4801
+        db,
+        ex,
+        was_date=before[1],
+        was_recurring=was_recurring,
+        had_dates=had_dates,
+    )
 
     _clamp_tally(ex, payload)
 
@@ -942,7 +955,9 @@ def update_experience_row(
 
     # MEH-4019: an open date on a public page emails the interested (once).
     interest_svc.notify_date_opened(db, ex)
+    offers = offer_open_places(db, ex)  # MEH-4801: none while it is in review
     db.commit()
+    queue_offers(background_tasks, offers)
     db.refresh(ex)
 
     ex = cast(  # re-read of the row just committed

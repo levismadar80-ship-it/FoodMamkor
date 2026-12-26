@@ -205,7 +205,8 @@ and `interest_notified_at` marks the one email sent when the host opens a date
 (`services/experience_interest.py`).
 A waitlist row is an offer queue, not a held spot: a cancel emails the first
 waitlisted visitor not yet offered (`waitlist_offered_at` stamped), and whoever
-submits the form first takes the place. At most 50 waiting per item
+submits the form first takes the place. An owner's edit that opens a workshop
+place emails it too (`offer_open_places`, MEH-4801). At most 50 waiting per item
 (`services/registration_waitlist.py` `WAITLIST_MAX`, 409 `waitlist_full`).
 Places are people: capacity sums `party_size` (MEH-3315). `attendance`
 (NULL · attended · no_show) is the owner's note on a registered row, set by
