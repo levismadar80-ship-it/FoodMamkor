@@ -174,6 +174,16 @@ describe("sendOnce", () => {
     expect(await keyOf({ customer_name: "רות" })).not.toBe(first);
   });
 
+  it("sends from a browser without Array.toSorted (Chrome before 110, Firefox before 115)", async () => {
+    const own = Object.getOwnPropertyDescriptor(Array.prototype, "toSorted");
+    delete Array.prototype.toSorted;
+    try {
+      expect(await keyOf()).not.toBe("");
+    } finally {
+      Object.defineProperty(Array.prototype, "toSorted", own);
+    }
+  });
+
   it("survives a reload", async () => {
     const first = await keyOf();
     forgetSendMemory();

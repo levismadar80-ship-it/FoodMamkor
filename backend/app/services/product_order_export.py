@@ -235,7 +235,8 @@ def orders_export(
                     for line in order.items
                 ],
                 "total_agorot": to_pay_agorot(order),
-                "paid_agorot": paid.get(order.id, 0),
+                # Marked «שולם» with no amount written down: the sum is not known.
+                "paid_agorot": paid.get(order.id, None if order.paid_at else 0),
             },
             order.slot_start,
         )
