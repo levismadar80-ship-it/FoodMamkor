@@ -91,6 +91,13 @@ function endTimeFrom(start, minutes) {
 const FEW_SPOTS = 3;
 
 /**
+ * MEH-4316: the API sends a host her own address and pin and hides both from
+ * customers (GET /experiences/{id}); a preview has to hide them the same way.
+ */
+const asCustomersSee = (/** @type {any} */ ex) =>
+  ex && { ...ex, address: null, ...(ex.location_type === "home" ? { lat: null, lng: null } : {}) };
+
+/**
  * MEH-3199: `initialExperience` is the page's own server fetch (page.js
  * getExperience), so the first HTML already carries the workshop. The client
  * still refetches with the viewer's token (owner / admin fields), and a failed
@@ -118,8 +125,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const search = useSearchParams();
   const justSubmitted = search.get("pending") === "1";
 
-  const [ex, setEx] = useState(initialExperience);
-  const { preview, inert } = useItemPreview((user) => Boolean(user.id) && user.id === ex?.host?.id);
+  const [loaded, setLoaded] = useState(initialExperience);
+  const { preview, inert } = useItemPreview((user) => Boolean(user.id) && user.id === loaded?.host?.id);
+  const ex = preview ? asCustomersSee(loaded) : loaded;
   const [loading, setLoading] = useState(!initialExperience);
   const [notFound, setNotFound] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -129,7 +137,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
     if (!id) return;
     api
       .get(`/experiences/${id}`)
-      .then((r) => setEx(r.data))
+      .then((r) => setLoaded(r.data))
       // MEH-3199: a failed refetch never blanks a page the server already drew,
       // unless the answer is that the workshop is no longer public.
       .catch((error) =>

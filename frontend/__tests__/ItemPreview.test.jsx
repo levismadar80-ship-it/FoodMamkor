@@ -26,7 +26,7 @@ vi.mock("next/navigation", async (original) => ({
   usePathname: () => "/",
   useRouter: () => ({ push: vi.fn() }),
 }));
-vi.mock("@/components/MiniMapLazy", () => ({ default: () => null }));
+vi.mock("@/components/MiniMapLazy", () => ({ default: () => <span data-testid="pin" /> }));
 vi.mock("@/components/SaveButton", () => ({ default: () => null }));
 vi.mock("@/components/ReportButton", () => ({ default: () => null }));
 vi.mock("@/components/ShareButton", () => ({ default: () => <span data-testid="share" /> }));
@@ -108,6 +108,24 @@ describe.each(PAGES)("%s page with ?preview=1", (...page) => {
     auth = { user: OWNER, loading: false };
     show(page, { is_active: false });
     expect(screen.queryByTestId("registration-open")).toBeNull();
+  });
+});
+
+describe("a workshop at the host's home", () => {
+  const AT_HOME = { location_type: "home", city: "חיפה", address: "הגפן 12", lat: 32.8, lng: 35 };
+  it("her preview hides the address and the pin, as for customers", async () => {
+    auth = { user: OWNER, loading: false };
+    show(PAGES[1], AT_HOME);
+    expect(await screen.findByTestId("item-preview-banner")).toBeInTheDocument();
+    expect(screen.queryByText(/הגפן 12/)).toBeNull();
+    expect(screen.queryByTestId("pin")).toBeNull();
+  });
+  it("control: without the flag she sees her own", async () => {
+    window.history.replaceState(null, "", "/");
+    auth = { user: OWNER, loading: false };
+    show(PAGES[1], AT_HOME);
+    expect(await screen.findByText(/הגפן 12/)).toBeInTheDocument();
+    expect(screen.getByTestId("pin")).toBeInTheDocument();
   });
 });
 
