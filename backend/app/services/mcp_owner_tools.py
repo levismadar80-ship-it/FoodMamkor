@@ -33,6 +33,10 @@ from app.services.mcp_owner_order_settings import (
     ORDER_SETTINGS_HANDLERS,
     ORDER_SETTINGS_TOOLS,
 )
+from app.services.mcp_owner_order_status import (
+    ORDER_STATUS_HANDLERS,
+    ORDER_STATUS_TOOLS,
+)
 from app.services.mcp_owner_orders import ORDER_HANDLERS, ORDER_TOOLS
 from app.services.mcp_owner_page import PAGE_HANDLERS, PAGE_TOOLS, _require
 from app.services.mcp_owner_page_writes import PAGE_WRITE_HANDLERS, PAGE_WRITE_TOOLS
@@ -133,6 +137,7 @@ TOOLS = [
     *REVIEW_TOOLS,
     *ORDER_SETTINGS_TOOLS,
     *ORDER_TOOLS,
+    *ORDER_STATUS_TOOLS,
 ]
 
 OWNER_SERVER = McpServer(
@@ -151,6 +156,7 @@ OWNER_SERVER = McpServer(
         **REVIEW_HANDLERS,
         **ORDER_SETTINGS_HANDLERS,
         **ORDER_HANDLERS,
+        **ORDER_STATUS_HANDLERS,
     },
     instructions=INSTRUCTIONS,
     server_info={

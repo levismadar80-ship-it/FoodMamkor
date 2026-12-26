@@ -22,10 +22,10 @@ POST /group-buys	bulk_price_per_unit	todo: cheaper price from a certain quantity
 POST /group-buys	pickup_location_id	todo: which of her places the pickup is at
 POST /group-buys	price_tiers	todo: cheaper price from a certain quantity
 POST /producers/me/holiday-hours	choice	todo: «open as usual» on a holiday, which special_hours can't say
-POST /producers/me/product-orders/bulk	action	todo: «ready» on several orders at once
 POST /producers/me/product-orders/bulk	order_ids	todo: «ready» on several orders at once
 POST /producers/me/product-orders/{order_id}/decline	sold_out_option_ids	todo: mark what ran out while declining
 POST /producers/me/product-orders/{order_id}/decline	sold_out_product_ids	todo: mark what ran out while declining
+POST /producers/me/product-orders/{order_id}/paid	paid	as: action
 POST /producers/me/recipes	image_url	no: photos are added in the dashboard (Sapir 13/12)
 POST /product-orders	channel	no: which link brought the buyer (?src=), read by the site itself
 POST /product-orders	code	no: the phone is proven by her connected account

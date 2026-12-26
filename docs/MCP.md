@@ -461,6 +461,8 @@ asks. The public server above is untouched and stays anonymous.
 | `confirm_order` | `business:write` | confirm, optionally with a final total; a day order («השעה בתיאום») needs `handover_from` (HH:MM, MEH-4611) |
 | `decline_order` | `business:write` | decline, with an optional note to the customer. It marks nothing sold out (MEH-4572: the dashboard's decline can; here `update_product` sets `in_stock`) |
 | `propose_order_change` | `business:write` | propose a new slot and/or total, with a note; a day order also takes `handover_from` |
+| `update_order_status` | `business:write` | one mark on one order (`action`): ready, handed (optional pickup code), paid / unpaid, no_show / undo_no_show, cancel, stop_repeat. A mark the order cannot take is refused at the preview |
+| `sold_out_for_day` | `business:write` | «נגמר» for a day: takes a product off every open order of that day through `sold_out_for_day`, and marks it out of stock. The preview lists each order and what happens to it; the token binds that list |
 
 The page tools (`services/mcp_owner_page.py`, `services/mcp_owner_page_writes.py`,
 08/12/2026) run the dashboard's own saves: `update_owner_producer` (the same

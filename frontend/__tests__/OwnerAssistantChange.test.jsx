@@ -60,6 +60,16 @@ describe("a change the assistant prepared", () => {
     expect(screen.getByTestId("owner-assistant-change-kind").textContent).toBe(he.owner_assistant.change.tools.decline_order);
   });
 
+  it("names the exact mark of an order-status change", async () => {
+    await ask({ reply: "סימנתי שמוכנה", change: { ...CHANGE, tool: "update_order_status", arguments: { action: "cancel" } } });
+    expect(screen.getByTestId("owner-assistant-change-kind").textContent).toBe(C.tools.update_order_status_cancel);
+  });
+
+  it("an unknown mark falls back to the tool's own line", async () => {
+    await ask({ reply: "עדכון", change: { ...CHANGE, tool: "update_order_status", arguments: { action: "x.y" } } });
+    expect(screen.getByTestId("owner-assistant-change-kind").textContent).toBe(C.tools.update_order_status);
+  });
+
   it("a network error keeps the card, so she can press again", async () => {
     await ask({ reply: "התיאור ישתנה", change: CHANGE });
     api.post.mockRejectedValueOnce(new Error("network"));

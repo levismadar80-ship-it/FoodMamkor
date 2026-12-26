@@ -87,6 +87,13 @@ STATUS_TEXT_HE = {
 CONFIRM_TTL = confirm_token.CONFIRM_TTL
 _TOKEN_MAX = confirm_token.TOKEN_MAX
 _ORDERS_URL = "producer/dashboard/orders"
+# What a preview asks of the agent, then what the confirm does (`effect`).
+NEXT_STEP = (
+    "Show the owner this order and the action in her language. Only "
+    "if she says yes, call this tool again with the same arguments, "
+    "confirm=true and this confirm_token. "
+)
+CUSTOMER_TOLD = "The customer is told as soon as it is applied."
 
 
 def _orders_enabled() -> bool:
@@ -306,6 +313,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
         [Session, ProductOrder], tuple[datetime, datetime] | None
     ]
     | None = None,
+    effect: str = CUSTOMER_TOLD,
 ) -> dict[str, Any]:
     access = _access(ctx, "business:write")
     db: Session = ctx.db
@@ -341,12 +349,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
             "will_apply": will_apply,
             "order": _order_detail(order),
             "confirm_token": _token(ctx, order, move, args),
-            "next_step": (
-                "Show the owner this order and the action in her language. Only "
-                "if she says yes, call this tool again with the same arguments, "
-                "confirm=true and this confirm_token. The customer is told as "
-                "soon as it is applied."
-            ),
+            "next_step": NEXT_STEP + effect,
         }
     # MEH-2109: check the token against the order under the same locks the
     # move takes (business, then order), so nothing can change it between the

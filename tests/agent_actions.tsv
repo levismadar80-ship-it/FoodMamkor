@@ -236,21 +236,21 @@ POST /producers/me/page-fill/read	owner	no: an AI helper inside a dashboard form
 POST /producers/me/posts	owner	todo: post an update on the business page
 POST /producers/me/product-description/suggest	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
 POST /producers/me/product-groups/suggest	owner	no: an AI helper inside the dashboard form; an agent suggests sections itself
-POST /producers/me/product-orders/bulk	owner	partial: confirm_order — «ready» on several orders; confirming goes one by one, each with its own preview
+POST /producers/me/product-orders/bulk	owner	partial: confirm_order, update_order_status — several orders in one go; each goes one by one, with its own preview
 POST /producers/me/product-orders/manual	owner	todo: add an order she took by phone
 POST /producers/me/product-orders/manual/quote	owner	todo: price an order she took by phone
-POST /producers/me/product-orders/sold-out	owner	todo: a product is sold out for a day
-POST /producers/me/product-orders/{order_id}/cancel	owner	todo: cancel a confirmed order
+POST /producers/me/product-orders/sold-out	owner	tool: sold_out_for_day
+POST /producers/me/product-orders/{order_id}/cancel	owner	tool: update_order_status — action=cancel
 POST /producers/me/product-orders/{order_id}/confirm	owner	tool: confirm_order
 POST /producers/me/product-orders/{order_id}/decline	owner	tool: decline_order
-POST /producers/me/product-orders/{order_id}/handed	owner	todo: mark an order handed over
-POST /producers/me/product-orders/{order_id}/no-show	owner	todo: mark a customer who did not come
-POST /producers/me/product-orders/{order_id}/paid	owner	todo: mark an order paid
+POST /producers/me/product-orders/{order_id}/handed	owner	tool: update_order_status — action=handed
+POST /producers/me/product-orders/{order_id}/no-show	owner	tool: update_order_status — action=no_show
+POST /producers/me/product-orders/{order_id}/paid	owner	tool: update_order_status — action=paid or unpaid
 POST /producers/me/product-orders/{order_id}/payments	owner	todo: record a partial payment
 POST /producers/me/product-orders/{order_id}/propose-change	owner	tool: propose_order_change
-POST /producers/me/product-orders/{order_id}/ready	owner	todo: mark an order ready
-POST /producers/me/product-orders/{order_id}/repeat/stop	owner	todo: stop a repeating order
-POST /producers/me/product-orders/{order_id}/undo-no-show	owner	todo: undo a no-show
+POST /producers/me/product-orders/{order_id}/ready	owner	tool: update_order_status — action=ready
+POST /producers/me/product-orders/{order_id}/repeat/stop	owner	tool: update_order_status — action=stop_repeat
+POST /producers/me/product-orders/{order_id}/undo-no-show	owner	tool: update_order_status — action=undo_no_show
 POST /producers/me/products	owner	partial: create_product — the fields in PRODUCT_UNDECIDED, tests/test_meh2109_owner_mcp_write_parity.py (photo, sale days, diet marks)
 POST /producers/me/push-subscription	owner	no: registers her phone or browser for alerts; only that device can do it
 POST /producers/me/recipes	owner	tool: create_recipe

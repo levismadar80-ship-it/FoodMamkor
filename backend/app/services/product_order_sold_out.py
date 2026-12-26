@@ -22,14 +22,15 @@ Does NOT: message the buyer of an order that only lost a line: there is no
           Does NOT substitute a product or refund. Does NOT commit: the route
           does.
 Related:  app/services/product_options.py mark_order_sold_out (the per-order
-          «אזל» on a decline), app/services/product_daily_stock.py (the days)
+          «אזל» on a decline), app/services/product_daily_stock.py (the days),
+          app/services/mcp_owner_order_status.py (her AI assistant: plan, then do)
 History:  MEH-4296 (creation, 16/12/2026)
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -46,10 +47,26 @@ from app.models.product_orders import (
 from app.services import product_order_actions as actions
 from app.services.product_daily_stock import _utc_bounds, israel_day
 from app.services.product_order_state import Actor
+from app.utils.clock import israel_today
 
 # The statuses a line may come off: «נגמר» is said before the order is ready
 # to hand over or while it is being made, never after it was handed.
 EDITABLE_STATUSES = ("pending", "confirmed", "ready")
+SOLD_OUT_MAX_DAYS_AHEAD = 90
+
+
+def check_day(day: date) -> None:
+    """422 unless the day is today or ahead, within a season: a far date has
+    no orders and date.max would overflow the day bounds."""
+    today = israel_today()
+    if not today <= day <= today + timedelta(days=SOLD_OUT_MAX_DAYS_AHEAD):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=api_error_detail(
+                "sold_out_day_out_of_range",
+                "אי אפשר לסמן שמוצר נגמר ליום הזה. אפשר רק להיום או לימים הקרובים.",
+            ),
+        )
 
 
 def closing_note(name: str) -> str:
@@ -107,12 +124,9 @@ def _paid_any(db: Session, order: ProductOrder) -> bool:
     return logged is not None
 
 
-def _sold_out_one(
-    db: Session, order_id: Any, product_id: Any, name: str, actor: Actor
-) -> str:
-    """'changed', 'closed', 'skipped' (hers to handle on the card) or 'gone'
-    (no longer open, or no longer holding it) for one order, under its lock."""
-    order = actions.lock_order(db, order_id)
+def _verdict(db: Session, order: ProductOrder, product_id: Any) -> str:
+    """What «נגמר» does to one order: 'changed', 'closed', 'skipped' (hers to
+    handle on the card) or 'gone' (no longer open, or no longer holding it)."""
     lines = [ln for ln in order.items if ln.product_id == product_id]
     if str(order.status) not in PRODUCT_ORDER_OPEN_STATUSES or not lines:
         return "gone"  # it moved between the read and the lock
@@ -120,15 +134,39 @@ def _sold_out_one(
         return "skipped"
     if len(lines) == len(order.items):
         # Nothing is left to price, so a final price set before does not matter.
-        to = "declined" if str(order.status) == "pending" else "cancelled"
-        actions.business_simple_move(db, order.id, actor, to, closing_note(name))
         return "closed"
     if order.final_total_agorot is not None and any(
         ln.price_is_estimate for ln in lines
     ):
         return "skipped"
-    _take_off(order, lines)
     return "changed"
+
+
+def _sold_out_one(
+    db: Session, order_id: Any, product_id: Any, name: str, actor: Actor
+) -> str:
+    """Apply _verdict to one order, under its lock."""
+    order = actions.lock_order(db, order_id)
+    verdict = _verdict(db, order, product_id)
+    if verdict == "closed":
+        to = "declined" if str(order.status) == "pending" else "cancelled"
+        actions.business_simple_move(db, order.id, actor, to, closing_note(name))
+    elif verdict == "changed":
+        _take_off(order, [ln for ln in order.items if ln.product_id == product_id])
+    return verdict
+
+
+def plan_for_day(
+    db: Session, producer_id: Any, product_id: Any, day: date
+) -> list[tuple[ProductOrder, str]]:
+    """What sold_out_for_day would do now, order by order. Changes nothing."""
+    out: list[tuple[ProductOrder, str]] = []
+    for order_id in _orders_with(db, producer_id, product_id, day):
+        order = db.get(ProductOrder, order_id)
+        verdict = "gone" if order is None else _verdict(db, order, product_id)
+        if order is not None and verdict != "gone":
+            out.append((order, verdict))
+    return out
 
 
 def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs

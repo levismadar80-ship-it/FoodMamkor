@@ -3859,7 +3859,8 @@ POST /mcp/owner                              bearer (OAuth access token) — the
                                              get_my_profile, update_business_profile,
                                              delete_product, list_my_locations, update_opening_hours, list_my_events, create_event, update_event, list_my_workshops, create_workshop, update_workshop, list_my_group_buys, create_group_buy, set_group_buy_status, list_my_rescue_bags, create_rescue_bag, cancel_rescue_bag, list_my_recipes, create_recipe, update_recipe, delete_recipe, list_my_reviews, reply_to_review, get_my_stats, get_order_settings, update_order_settings,
                                              list_orders, get_order, confirm_order,
-                                             decline_order, propose_order_change
+                                             decline_order, propose_order_change,
+                                             update_order_status, sold_out_for_day
                                              (writes preview → confirm; page writes 60/hour
                                              per business). 120/minute per connection
 GET  /mcp/owner                              405, Allow: POST
@@ -3975,7 +3976,8 @@ POST /mcp/owner                              bearer (OAuth access token) — the
                                              get_my_profile, update_business_profile,
                                              delete_product, list_my_locations, update_opening_hours, list_my_events, create_event, update_event, list_my_workshops, create_workshop, update_workshop, list_my_group_buys, create_group_buy, set_group_buy_status, list_my_rescue_bags, create_rescue_bag, cancel_rescue_bag, list_my_recipes, create_recipe, update_recipe, delete_recipe, list_my_reviews, reply_to_review, get_my_stats, get_order_settings, update_order_settings,
                                              list_orders, get_order, confirm_order,
-                                             decline_order, propose_order_change
+                                             decline_order, propose_order_change,
+                                             update_order_status, sold_out_for_day
                                              (writes preview → confirm; page writes 60/hour
                                              per business). 120/minute per connection
 GET  /mcp/owner                              405, Allow: POST

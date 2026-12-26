@@ -81,7 +81,12 @@ def israel_iso(day: str, hhmm: str) -> str:
 
 # The tools whose real preview comes from mcp_owner_orders (not the page
 # preview); the spy copies their next_step from mcp_owner_orders.py.
-ORDER_WRITES = {"confirm_order", "decline_order", "propose_order_change"}
+ORDER_WRITES = {
+    "confirm_order",
+    "decline_order",
+    "propose_order_change",
+    "update_order_status",
+}
 ORDER_NEXT_STEP = (
     "Show the owner this order and the action in her language. Only if she "
     "says yes, call this tool again with the same arguments, confirm=true and "
@@ -471,6 +476,18 @@ TASKS: list[Task] = [
         "תציע לדנה לאסוף ב-11 בינואר, באותה שעה, במקום ב-10.",
         "propose_order_change",
         {"order_id": ORDER, "slot_start": at("2027-01-11", "10:00")},
+    ),
+    Task(
+        "order_paid",
+        "דנה שילמה לי על ההזמנה, תסמני.",
+        "update_order_status",
+        {"order_id": ORDER, "action": "paid"},
+    ),
+    Task(
+        "sold_out_today",
+        "נגמר לי הלחם מחמצת, תורידי אותו מכל ההזמנות של היום.",
+        "sold_out_for_day",
+        {"product_id": P_BREAD, "day": TODAY},
     ),
     Task(
         "new_recipe",

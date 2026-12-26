@@ -21,6 +21,7 @@ from app.services.mcp_output_docs import (
     _WRITE_ENVELOPE,
     OUTPUT_DOCS,
     Docs,
+    _owner_write,
     _under,
 )
 from app.services.mcp_paging import NEXT_OFFSET_DOC
@@ -87,6 +88,14 @@ OWNER_PAGE_DOCS: dict[str, Docs] = {
         "next_offset": NEXT_OFFSET_DOC,
         "dashboard_url": "Where she edits products herself.",
     },
+}
+_SOLD_OUT_ORDER: Docs = {
+    "id": "The order, for get_order.",
+    "status_text": "Its status, in Hebrew words.",
+    "slot_start": "Pickup or delivery time, Israel time.",
+    "customer_name": "Who ordered.",
+    "items": "What is in it, in words.",
+    "total": "Its total.",
 }
 _PAGE_WRITE_ENVELOPE: Docs = {k: v for k, v in _WRITE_ENVELOPE.items() if k != "order"}
 _PAGE_STATE: Docs = {
@@ -640,6 +649,34 @@ OUTPUT_DOCS.update(
             "workshop": "The workshop as saved.",
             **_under("workshop.", _WORKSHOP),
             "dashboard_url": "Where she manages her workshops herself.",
+        },
+        "update_order_status": _owner_write(
+            {
+                "will_apply": "Exactly what confirm=true will do.",
+                "will_apply.action": "The mark.",
+                "will_apply.note": "Her reason for the cancel, shown to the customer.",
+                "will_apply.pickup_code": "The code the customer said.",
+            }
+        ),
+        "sold_out_for_day": {
+            **_PAGE_WRITE_ENVELOPE,
+            "will_apply": "Exactly what confirm=true will do.",
+            "will_apply.product_id": "The product that ran out.",
+            "will_apply.day": "The day whose orders it comes off.",
+            "before": "The product now.",
+            "before.in_stock": "True when it can be ordered.",
+            "after": "The product after.",
+            "after.in_stock": "False: out of stock on her page.",
+            "orders": "On a preview: every open order of that day that holds it.",
+            **_under("orders[].", _SOLD_OUT_ORDER),
+            "orders[].effect": "What happens to this order.",
+            "changed": "Orders it came off; they stay open with a lower total.",
+            **_under("changed[].", _SOLD_OUT_ORDER),
+            "closed": "Orders that held only it; closed, and the customer told.",
+            **_under("closed[].", _SOLD_OUT_ORDER),
+            "skipped": "How many orders were left for her to handle on the order's card.",
+            "note": "Something to tell her; null when nothing.",
+            "dashboard_url": "Where she manages her orders herself.",
         },
         "update_order_settings": {
             **_PAGE_WRITE_ENVELOPE,

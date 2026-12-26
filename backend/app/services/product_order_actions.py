@@ -473,11 +473,8 @@ def business_hand_over(
     return order
 
 
-def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
-    """Two of the owner's marks close ordering to the buyer's phone for ninety
-    days (a mark by the order staff only closes the order, MEH-4467), so it can
-    only be said once the slot has actually passed."""
-    order = lock_order(db, order_id)
+def check_no_show(order: ProductOrder) -> None:
+    """409 for a parcel, or before the agreed time has passed."""
     if order.fulfilment == "shipping":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=SHIPPING_NO_SHOW_DETAIL
@@ -486,6 +483,14 @@ def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=TOO_EARLY_NO_SHOW_DETAIL
         )
+
+
+def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
+    """Two of the owner's marks close ordering to the buyer's phone for ninety
+    days (a mark by the order staff only closes the order, MEH-4467), so it can
+    only be said once the slot has actually passed."""
+    order = lock_order(db, order_id)
+    check_no_show(order)
     _move(db, order, "no_show", actor, None)
     billing_ledger.take_back(db, "product_order", order.id)
     return order

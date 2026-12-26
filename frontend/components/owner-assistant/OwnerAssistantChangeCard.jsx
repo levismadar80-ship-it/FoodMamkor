@@ -58,7 +58,10 @@ export default function OwnerAssistantChangeCard({ change, onDone }) {
   // What kind of change this is comes from the tool the server prepared, not
   // from the assistant's words: text read from an order or a review can steer
   // the model's description, but not this line (security review, MEH-2109).
-  const kind = /^[a-z_]+$/.test(change.tool) && t.has(`tools.${change.tool}`) ? t(`tools.${change.tool}`) : t("tools.other");
+  // A tool with several marks (update_order_status) names the exact one, so
+  // «cancel» never sits under a general line.
+  const names = [`${change.tool}_${change.arguments?.action}`, change.tool, "other"];
+  const kind = t(`tools.${names.find((name) => /^[a-z_]+$/.test(name) && t.has(`tools.${name}`))}`);
 
   return (
     <div className="rounded-md border border-border bg-surface p-3" data-testid="owner-assistant-change">
