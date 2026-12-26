@@ -612,11 +612,6 @@ export default function ProductsSection({
         )}
       </div>
 
-      {/* MEH-1597: card-level "where it appears" line. The MEH-1539 standard
-          allows one per card when it covers every field, which it does here —
-          name, description and price all surface in the same public list. */}
-      <p className="text-xs text-fg-muted mb-3">{t("where")}</p>
-
       <div id="products-import">
       {/* MEH-3430: «העלאת תפריט» — a strip at 0–2 products, a button at 3+.
           Steps aside while a product form is open; a review in progress stays. */}
@@ -652,6 +647,11 @@ export default function ProductsSection({
         />
       )}
       </div>
+
+      {/* MEH-1597: card-level "where it appears" line. The MEH-1539 standard
+          allows one per card when it covers every field, which it does here —
+          name, description and price all surface in the same public list. */}
+      <p className="text-xs text-fg-muted mb-3">{t("where")}</p>
 
       {/* MEH-2094: the toggle's own guidance line (MEH-1539 principle 4 — a
           dashboard field states what it is AND where it appears). With zero
