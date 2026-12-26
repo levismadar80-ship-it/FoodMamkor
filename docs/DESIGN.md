@@ -1285,7 +1285,8 @@ reads as a rendering bug (the ghost-strip class). Rules:
   `viewport-fit=cover`.
   `BottomNav` is also off on `/admin/*` and `/producer/dashboard/*` (MEH-2431):
   both have their own tab nav, and the pill covered list rows at 375. On mobile
-  the way back to the account sheet there is the header logo, then the nav.
+  the header there shows the account button (`HeaderAccountButton`, MEH-4821),
+  which opens the same account sheet, and no cart.
   At the end of `BottomNav` the cart is a round button of its own, apart from
   the tabs (`BottomNavCart`, MEH-4821): a ring when empty, filled green with a
   count when a cart is saved. It is the only filled circle at the bottom of a
