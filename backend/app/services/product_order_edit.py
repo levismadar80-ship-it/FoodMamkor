@@ -55,6 +55,7 @@ from app.services.product_order_create import (
 from app.services.product_order_free_lines import free_lines
 from app.services.product_order_guards import order_settings
 from app.services.product_order_state import Actor
+from app.utils.clock import utc_now
 
 # Taken on and not handed over. Not a waiting order: «להציע שינוי» changes it
 # and asks the buyer, and an edit would pass over that.
@@ -277,6 +278,9 @@ def edit_order(
     )
     _new_totals(order, plan, body)
     payments.settle_after_edit(db, order, owed_before)
+    # A swap at the same price changes no column of the order itself, and an
+    # app's confirm token is bound to this time (services/mcp_owner_orders.py).
+    order.updated_at = utc_now()  # type: ignore[assignment]
     db.add(
         ProductOrderEvent(
             order_id=order.id,

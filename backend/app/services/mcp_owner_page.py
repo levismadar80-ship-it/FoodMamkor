@@ -132,6 +132,19 @@ def _product_view(product: Product) -> dict[str, Any]:
     }
 
 
+def _sizes(product: Product) -> list[dict[str, Any]]:
+    """The product's sizes or flavours, whose ids edit_order_items takes."""
+    return [
+        {
+            "variant_id": str(size.id),
+            "name": size.name,
+            "price_agorot": size.price_agorot,
+            "in_stock": bool(size.in_stock),
+        }
+        for size in product.variants
+    ]
+
+
 def tool_list_my_products(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     unknown = set(arguments) - {"limit", "offset"}
     if unknown:
@@ -159,7 +172,7 @@ def tool_list_my_products(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         .all()
     )
     return {
-        "products": [_product_view(row) for row in rows],
+        "products": [{**_product_view(row), "sizes": _sizes(row)} for row in rows],
         "total": total,
         "shown": len(rows),
         "next_offset": next_offset(offset, len(rows), total),

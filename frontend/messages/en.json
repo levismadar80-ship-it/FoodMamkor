@@ -13695,6 +13695,7 @@
         "confirm_order": "Confirm a customer's order",
         "decline_order": "Decline a customer's order",
         "propose_order_change": "Send a change proposal to the customer",
+        "edit_order_items": "Change the products in a customer's order",
         "other": "A change to your shop details"
       }
     },
