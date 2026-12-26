@@ -37,6 +37,9 @@ import StatePill from "@/components/ui/StatePill";
 import TeamNote from "@/components/dashboard/TeamNote";
 import SignupCountField from "@/components/dashboard/SignupCountField";
 import WorkshopDateCounts, { countsPerDate } from "@/components/dashboard/WorkshopDateCounts";
+import ItemPreviewLink from "@/components/dashboard/ItemPreviewLink";
+import ToolGuideLink from "@/components/join/ToolGuideLink";
+import { guidePath } from "@/lib/owner-guides";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
 import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
 import { deleteMayMail, courseStarted, experienceDay, experiencePast, splitOwnerExperiences } from "@/lib/owner-lists";
@@ -79,6 +82,7 @@ function showsSignupField(ex, today) {
 export default function ManageExperiencesPage() {
   const t = useTranslations("dashboard.producer.manage_experiences");
   const tAsk = useTranslations("ask_first");
+  const tJoin = useTranslations("join");
   const tPosts = useTranslations("producer.posts"); // one text for a delete that failed
   const { ask, question } = useAskFirst();
   const tReg = useTranslations("registration.list");
@@ -200,13 +204,16 @@ export default function ManageExperiencesPage() {
               <StatePill tone="neutral">{t("badge_inactive")}</StatePill>
             )}
           </div>
-          <p className="text-xs text-fg-muted mt-1">
-            {ex.by_arrangement
-              ? tWhen("when_by_arrangement")
-              : (!day && ex.recurring_schedule?.trim()) ||
-                formatEventDate(day || ex.event_date, locale, { day: "numeric", month: "long", year: "numeric" })}
-            {ex.city ? ` · ${ex.city}` : ""}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-4">
+            <p className="text-xs text-fg-muted">
+              {ex.by_arrangement
+                ? tWhen("when_by_arrangement")
+                : (!day && ex.recurring_schedule?.trim()) ||
+                  formatEventDate(day || ex.event_date, locale, { day: "numeric", month: "long", year: "numeric" })}
+              {ex.city ? ` · ${ex.city}` : ""}
+            </p>
+            {!past && !cancelled && <ItemPreviewLink kind="experiences" id={ex.id} title={ex.title} />}
+          </div>
         </div>
         {/* What the team wrote back, above the buttons as in «מתכונים»: the
             badge alone said «נדרשים תיקונים» and not which. */}
@@ -277,6 +284,7 @@ export default function ManageExperiencesPage() {
       {/* MEH-999: the list pages had NO back link at all — entered from the
           Tools tab (tools/page.js:81), so back goes to Tools. */}
 
+      <ToolGuideLink href={guidePath("events-workshops")} label={tJoin("guide_links.events_workshops")} testId="experiences-guide-link" className="mb-3" />
       {loadFailed ? (
         <ListLoadError message={tReg("load_error")} onRetry={retry} testId="manage-experiences-error" />
       ) : items === null ? (

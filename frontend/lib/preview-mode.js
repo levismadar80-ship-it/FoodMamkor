@@ -10,12 +10,14 @@
  * Related:  providers: app/[locale]/producer/dashboard/preview/PreviewClient.jsx,
  *           draft-preview/[token]/DraftPreviewClient.jsx (MEH-3377, no login),
  *           producer/dashboard/orders/preview/OrderPreviewClient.jsx (the only
- *           one with `ownerOrderMenu`, MEH-3746). Consumers:
+ *           one with `ownerOrderMenu`, MEH-3746), and the event / workshop
+ *           detail pages through lib/item-preview.js (MEH-4316). Consumers:
  *           producer/[id]/components/ProducerHeader.jsx (hides
  *           favourite + share), components/ImageGallery.jsx (hides the hero
  *           heart), components/SaveButton.jsx (hides the event / experience /
  *           recipe heart, MEH-2969), producer/[id]/components/StickyContactBar.jsx and
  *           ContactCard.jsx (contact stays visible, stops acting),
+ *           components/RegistrationCta.jsx (no sign-up, no link out, MEH-4316),
  *           components/public/OrderSheet.jsx + OrderSheetPhone.jsx (no quote,
  *           no send, no code), lib/use-order-cart.js (reads useOwnerOrderMenu).
  * History:  MEH-2916 (C4 — the A4 regression; Sapir's ruling 11/11);
@@ -51,10 +53,12 @@ const ManualOrderContext = createContext(false);
 // but the admin), so its row there is not a link.
 const EventLinksContext = createContext(true);
 
-/** @param {{ children: import("react").ReactNode, ownerOrderMenu?: boolean, manualOrder?: boolean, eventLinks?: boolean }} props */
-export function PreviewModeProvider({ children, ownerOrderMenu = false, manualOrder = false, eventLinks = true }) {
+/** `active={false}` keeps the tree mounted as an ordinary page (MEH-4316: a page
+ * that learns only after the account loads whether this is its owner).
+ * @param {{ children: import("react").ReactNode, active?: boolean, ownerOrderMenu?: boolean, manualOrder?: boolean, eventLinks?: boolean }} props */
+export function PreviewModeProvider({ children, active = true, ownerOrderMenu = false, manualOrder = false, eventLinks = true }) {
   return (
-    <PreviewModeContext.Provider value={true}>
+    <PreviewModeContext.Provider value={active}>
       <OwnerOrderMenuContext.Provider value={ownerOrderMenu || manualOrder}>
         <ManualOrderContext.Provider value={manualOrder}>
           <EventLinksContext.Provider value={eventLinks}>{children}</EventLinksContext.Provider>

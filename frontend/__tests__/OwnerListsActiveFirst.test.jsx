@@ -216,3 +216,14 @@ describe("group buys page", () => {
     await waitFor(() => expect(within(section).getByTestId("manage-group-buy-card")).toHaveFocus());
   });
 });
+
+// MEH-4316: «איך זה נראה ללקוחות» under a workshop's date (events: ManageEventsPage.test.jsx).
+it("a running workshop leads to its customer view; a cancelled or past one does not", async () => {
+  api.get.mockResolvedValue({ data: [
+    ex("a", "מחר", "2026-12-24"), ex("b", "בבדיקה", "2026-12-25", { status: "pending" }),
+    ex("c", "מבוטלת", "2027-01-05", { is_active: false }), ex("d", "אתמול", "2026-12-22"),
+  ] });
+  renderIntl(<ExperiencesPage />);
+  await screen.findByText("מחר");
+  expect(screen.getAllByTestId("item-preview-link").map((a) => a.getAttribute("href"))).toEqual(["/experiences/a?preview=1", "/experiences/b?preview=1"]);
+});

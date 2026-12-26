@@ -1,4 +1,5 @@
 // @ts-check
+import { isOwnerPreview } from "@/lib/owner-preview";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import EventDetailClient from "./EventDetailClient";
@@ -49,6 +50,11 @@ export async function generateMetadata(props) {
   // keep crawling a soft 404. (MEH-1045 established this on the slug route.)
   // MEH-2109: that loading.js is gone; a page-level notFound() now answers a
   // real 404 as well (local build, 03/12). The early call stays: it is cheaper.
+  // Owner/admin preview (lib/owner-preview.js): the anonymous fetch cannot see
+  // an event of a business not yet approved; the browser asks with her token.
+  if (!event && isOwnerPreview(await props.searchParams)) {
+    return { title: t("title_fallback"), robots: { index: false, follow: false } };
+  }
   if (!event) notFound();
   const entityName = event?.title;
 
@@ -126,12 +132,13 @@ export default async function EventDetailPage(props) {
   const params = await props.params;
   const event = await getEvent(params.id);
   // generateMetadata already 404s this case; belt-and-braces for the body.
-  if (!event) notFound();
+  // MEH-4316: an owner/admin preview renders the client, which asks again.
+  if (!event && !isOwnerPreview(await props.searchParams)) notFound();
   return (
     <>
-      <EventJsonLd event={event} locale={params.locale} />
+      {event && <EventJsonLd event={event} locale={params.locale} />}
       {/* key: a client-side move to another event starts from its own data. */}
-      <EventDetailClient key={event.id ?? params.id} initialEvent={event} />
+      <EventDetailClient key={event?.id ?? params.id} initialEvent={event} />
     </>
   );
 }

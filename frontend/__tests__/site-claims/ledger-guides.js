@@ -646,6 +646,84 @@ export const GUIDE_CLAIMS = {
       { says: "nor is its event", check: "pytest:tests/test_meh1161_event_producer_gate.py::TestListEventsProducerGate::test_pending_producer_event_hidden_from_anon" },
     ],
   },
+  "join.guide_links.events_workshops": { sha: "04b45813e821", noClaim: "a link's name; the guide it opens carries the claims" },
+  "guides.events_workshops.body.s7": { sha: "57c1d1e93a6b", noClaim: "a heading" },
+  "guides.events_workshops.body.s9": { sha: "1dc432f0078e", noClaim: "a heading" },
+  "guides.events_workshops.body.s8.i0": {
+    sha: "bc9a00b7741b",
+    claims: [
+      { says: "a running event's row leads to its customer view", check: "vitest:__tests__/ManageEventsPage.test.jsx::each running event leads to its customer view; a cancelled or past one does not" },
+      { says: "and a workshop's row", check: "vitest:__tests__/OwnerListsActiveFirst.test.jsx::a running workshop leads to its customer view; a cancelled or past one does not" },
+      { says: "the owner cannot sign up from it", check: "vitest:__tests__/ItemPreview.test.jsx::the owner sees the strip and cannot sign up" },
+    ],
+  },
+  "guides.events_workshops.body.s8.i1": {
+    sha: "c530f0afe9ab",
+    claims: [
+      { says: "name, phone and email are enough: a visitor with no account signs up", check: "pytest:tests/test_meh2763_registrations.py::TestEventSignup::test_signup_is_stored_and_both_emails_queued" },
+      { says: "a sign-up is for one to ten people", check: "pytest:tests/test_meh3315_party_size_attendance.py::test_party_size_is_one_to_ten" },
+    ],
+  },
+  "guides.events_workshops.body.s8.i2": {
+    sha: "bd89e489fccf",
+    claims: [
+      { says: "the visitor gets a confirmation email", check: "pytest:tests/test_meh2763_registrations.py::TestEventSignup::test_signup_is_stored_and_both_emails_queued" },
+      { says: "a reminder goes out the day before", check: "pytest:tests/test_meh3312_registration_reminder.py::test_tomorrows_event_reminds_each_registrant_once" },
+      { says: "also for each date of a workshop with dates", check: "pytest:tests/test_meh3441_session_signups.py::test_the_evening_before_a_date_its_sign_ups_are_reminded" },
+      { says: "the visitor can cancel by the link", check: "pytest:tests/test_meh2763_registrations.py::TestCancel::test_cancel_frees_the_spot_and_tells_the_owner_once" },
+    ],
+  },
+  "guides.events_workshops.body.s8.i3": {
+    sha: "1aeda83556d2",
+    claims: [
+      { says: "the sign-up form takes no payment", check: () => !Object.keys(he.registration.signup).some((k) => /^(pay|card)/.test(k)) },
+    ],
+  },
+  "guides.events_workshops.body.s8.i4": {
+    sha: "301548a3e3b5",
+    claims: [
+      { says: "a full event takes people onto its waitlist", check: "pytest:tests/test_meh3314_registration_waitlist.py::test_a_full_event_puts_the_signup_on_the_waitlist" },
+      { says: "a freed place is offered to the first in line", check: "pytest:tests/test_meh3314_registration_waitlist.py::test_a_cancel_offers_the_spot_to_the_first_waiting_once" },
+      { says: "the offer email says the place is not held", check: "pytest:tests/test_meh3314_registration_waitlist.py::test_waitlist_emails_copy" },
+    ],
+  },
+  "guides.events_workshops.body.s8.i5": {
+    sha: "122ed8fb648e",
+    claims: [
+      { says: "with another sign-up method the site takes no sign-ups, so it has no one to mail or list", check: "pytest:tests/test_meh2763_registrations.py::TestEventSignup::test_other_methods_take_no_site_signups" },
+    ],
+  },
+  "guides.events_workshops.body.s10.i0": {
+    sha: "f4c747218374",
+    claims: [
+      { says: "each sign-up mails the owner", check: "pytest:tests/test_meh2763_registrations.py::TestEventSignup::test_signup_is_stored_and_both_emails_queued" },
+      { says: "the mail says how many people", check: "pytest:tests/test_meh3315_party_size_attendance.py::test_the_owner_email_says_how_many_people" },
+      { says: "a cancellation tells the owner", check: "pytest:tests/test_meh2763_registrations.py::TestCancel::test_cancel_frees_the_spot_and_tells_the_owner_once" },
+    ],
+  },
+  "guides.events_workshops.body.s10.i1": {
+    sha: "dce25f9c43ea",
+    claims: [{ says: "new sign-ups are one of the things the overview lists as waiting", check: "vitest:__tests__/OwnerAttentionCard.test.jsx::3 items: fixed order, plurals, the top sign-up item only, each to its tool" }],
+  },
+  "guides.events_workshops.body.s10.i2": {
+    sha: "9ae1a01375cf",
+    claims: [
+      { says: "the row opens the list of sign-ups", check: "vitest:__tests__/RegistrationsList.test.jsx::open \u00d7 many: every row, a cancelled one marked \u00ab\u05d1\u05d5\u05d8\u05dc\u05d4\u00bb" },
+      { says: "the list downloads as a file", check: "vitest:__tests__/RegistrationsExport.test.jsx::open \u00d7 1: a Hebrew file Excel can read, named after the event" },
+      { says: "details go 30 days after the date", check: "pytest:tests/test_meh2763_registrations.py::TestPurge::test_signups_go_30_days_after_the_date" },
+    ],
+  },
+  "guides.events_workshops.body.s10.i3": {
+    sha: "85ecceead27d",
+    claims: [
+      { says: "outside sign-ups take places on an event", check: "pytest:tests/test_meh4800_event_outside_signups.py::test_places_left_per_outside_count" },
+      { says: "and on one date of a workshop", check: "pytest:tests/test_meh3441_session_signups.py::TestSignupPerDate::test_the_owner_tally_of_one_date_fills_only_that_date" },
+    ],
+  },
+  "group_buys_guide.owner_codes_alt": {
+    sha: "cae5b4bf2cb0",
+    claims: [{ says: "after the goal the card lists a code and a quantity per participant", check: "vitest:__tests__/GroupBuyPickupList.test.jsx::open with many: one row per code with its quantity, and a pair of buttons on each" }],
+  },
   "guides.events_workshops.subtitle": {
     sha: "cf4d1766a6ee",
     claims: [
@@ -1035,7 +1113,7 @@ export const GUIDE_CLAIMS = {
   "guides.events_workshops.preview": {
     sha: "0e13d512cf87",
     claims: [
-      { says: "the guide says what to fill in, how dates are set and what happens after a sign-up", check: () => { const { s0, s4, s6 } = he.guides.events_workshops.body; return s0.i1.startsWith("כתבו") && s0.i3.includes("מועדים") && Boolean(s4.i0) && s6.i3.includes("נרשם"); } },
+      { says: "the guide says what to fill in, how dates are set and what happens after a sign-up", check: () => { const { s0, s4, s9 } = he.guides.events_workshops.body; return s0.i1.startsWith("כתבו") && s0.i3.includes("מועדים") && Boolean(s4.i0) && s9.includes("נרשם"); } },
     ],
   },
   "guides.events_workshops.body.s0.i0": {

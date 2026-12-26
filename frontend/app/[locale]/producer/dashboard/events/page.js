@@ -30,6 +30,9 @@ import StatePill from "@/components/ui/StatePill";
 import useIsraelToday from "@/lib/use-israel-today";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
+import ItemPreviewLink from "@/components/dashboard/ItemPreviewLink";
+import ToolGuideLink from "@/components/join/ToolGuideLink";
+import { guidePath } from "@/lib/owner-guides";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
 import SignupCountField from "@/components/dashboard/SignupCountField";
 import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
@@ -59,6 +62,7 @@ function countsOutsideSignups(ev, today) {
 export default function ManageEventsPage() {
   const t = useTranslations("dashboard.producer.manage_events");
   const tAsk = useTranslations("ask_first");
+  const tJoin = useTranslations("join");
   const tPosts = useTranslations("producer.posts"); // one text for a delete that failed
   const { ask, question } = useAskFirst();
   const tList = useTranslations("registration.list");
@@ -163,10 +167,13 @@ export default function ManageEventsPage() {
               </StatePill>
             )}
           </div>
-          <p className="text-xs text-fg-muted mt-1">
-            {formatEventDate(ev.event_date, locale, { day: "numeric", month: "long", year: "numeric" })}
-            {ev.city ? ` · ${ev.city}` : ""}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-4">
+            <p className="text-xs text-fg-muted">
+              {formatEventDate(ev.event_date, locale, { day: "numeric", month: "long", year: "numeric" })}
+              {ev.city ? ` · ${ev.city}` : ""}
+            </p>
+            {!past && ev.is_active && <ItemPreviewLink kind="events" id={ev.id} title={ev.title} />}
+          </div>
         </div>
         <ManageRowActions
           t={t}
@@ -233,6 +240,7 @@ export default function ManageEventsPage() {
           {t(NOT_LIVE_NOTE_KEY[user.producer_status])}
         </p>
       )}
+      <ToolGuideLink href={guidePath("events-workshops")} label={tJoin("guide_links.events_workshops")} testId="events-guide-link" className="mb-3" />
       {loadFailed ? (
         <ListLoadError message={tList("load_error")} onRetry={retry} testId="manage-events-error" />
       ) : items === null ? (

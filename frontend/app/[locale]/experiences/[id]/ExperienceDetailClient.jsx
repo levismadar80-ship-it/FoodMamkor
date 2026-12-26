@@ -44,6 +44,9 @@ import { SkeletonDetail } from "@/components/Skeleton";
 import { splitBringList } from "@/lib/bring-list";
 import { findExperienceCategory, OTHER_CATEGORY } from "@/lib/event-categories";
 import RegistrationCta from "@/components/RegistrationCta";
+import ItemPreviewBar from "@/components/ItemPreviewBar";
+import { useItemPreview } from "@/lib/item-preview"; // MEH-4316
+import { PreviewModeProvider } from "@/lib/preview-mode";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Card from "@/components/ui/Card";
 import Avatar from "@/components/ui/Avatar";
@@ -116,6 +119,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const justSubmitted = search.get("pending") === "1";
 
   const [ex, setEx] = useState(initialExperience);
+  const { preview, inert } = useItemPreview((user) => Boolean(user.id) && user.id === ex?.host?.id);
   const [loading, setLoading] = useState(!initialExperience);
   const [notFound, setNotFound] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -254,7 +258,8 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const fewLeft = !isFull && ex.max_participants != null && ex.spots_left != null && ex.spots_left <= FEW_SPOTS;
   // A host-cancelled experience drops from the feed but its link still opens;
   // it must not offer sign-up or a waitlist.
-  const showCta = isApproved && !isPast && ex.is_active !== false;
+  // MEH-4316: her preview shows the sign-up before the approval too.
+  const showCta = (isApproved || preview) && !isPast && ex.is_active !== false;
   // A minimum of 1 opens on any sign-up, so there is nothing to say (and
   // «ב-1 נרשמים» would read wrong).
   const showMin = ex.min_participants != null && ex.min_participants > 1 && !isPast;
@@ -280,6 +285,8 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
     "flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-3 rounded-full border border-primary text-primary text-sm font-semibold hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary";
 
   return (
+    <PreviewModeProvider active={inert}>
+    {preview && <ItemPreviewBar kind="experiences" />}
     <div className="pb-12" data-testid="experience-detail">
       {/* MEH-2992: one shared masthead (was a byte-identical copy per page).
           MEH-2989: no date tile on the cover — the date row carries it. */}
@@ -499,7 +506,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 </div>
               </div>
             )}
-            {isApproved && (
+            {(isApproved || showCta) && (
               <div className="border-t border-border p-4 space-y-3" data-chat-hide={showCta ? "" : undefined}>
                 {/* MEH-4821: the mark moves the phone's chat button aside for
                     the sign-up. MEH-2768: the CTA follows the host's «איך נרשמים?» choice.
@@ -530,7 +537,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     ].filter(Boolean).join(" · ")}
                   />
                 )}
-                {/* MEH-2549: share + add-to-calendar, as on the event page. */}
+                {/* MEH-2549: share + add-to-calendar, as on the event page.
+                    Not before the approval: the link opens for nobody else. */}
+                {isApproved && (
                 <div className="flex flex-wrap gap-3" data-testid="experience-actions">
                   <ShareButton
                     variant="outline"
@@ -552,6 +561,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     </Pressable>
                   )}
                 </div>
+                )}
               </div>
             )}
           </div>
@@ -597,5 +607,6 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
         </div>
       </div>
     </div>
+    </PreviewModeProvider>
   );
 }

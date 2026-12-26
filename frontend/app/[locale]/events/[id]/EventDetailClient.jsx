@@ -39,6 +39,9 @@ import { EVENT_CATEGORIES, OTHER_CATEGORY, eventCategoryLabel } from "@/lib/even
 import { downloadIcs } from "@/lib/event-ics";
 import Button from "@/components/ui/Button";
 import RegistrationCta from "@/components/RegistrationCta";
+import ItemPreviewBar from "@/components/ItemPreviewBar";
+import { useItemPreview } from "@/lib/item-preview"; // MEH-4316
+import { PreviewModeProvider } from "@/lib/preview-mode";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar from "@/components/ui/Avatar";
 import { SkeletonEventDetail } from "@/components/Skeleton";
@@ -117,6 +120,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   };
 
   const ownerId = event?.producer_id;
+  const { preview, inert } = useItemPreview((user) => Boolean(ownerId) && user.producer_id === ownerId);
   const moreEvents = ownerId && moreFor.ownerId === ownerId ? moreFor.list : [];
   useEffect(() => {
     if (!ownerId) return;
@@ -212,6 +216,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   const infoIcon = "shrink-0 w-9 h-9 rounded-md bg-green-50 text-primary grid place-items-center";
 
   return (
+    <PreviewModeProvider active={inert}>
+    {preview && <ItemPreviewBar kind="events" />}
     <div className="pb-12" data-testid="event-detail">
       {/* MEH-2548: cover — the event's photo; with none the page starts at
           its title. MEH-2989: the date tile
@@ -381,6 +387,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         </div>
       </div>
     </div>
+    </PreviewModeProvider>
   );
 }
 

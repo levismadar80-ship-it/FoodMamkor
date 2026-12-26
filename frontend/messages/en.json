@@ -6581,7 +6581,8 @@
     "guide_link": "How orders work",
     "guide_links": {
       "rescue_bags": "How to sell surprise bags",
-      "group_buys": "How to open a group buy"
+      "group_buys": "How to open a group buy",
+      "events_workshops": "How to publish a workshop or an event"
     },
     "benefits": {
       "found_pain": "Hard for new customers to find you?",
@@ -7896,8 +7897,23 @@
         "s6": {
           "i0": "Address. It stays with you and the Mehamakor team, and people who sign up get it after they register.",
           "i1": "You can also set a minimum number of participants for the meeting to go ahead. A free meeting? Leave the price empty.",
-          "i2": "For a workshop or an experience, remove the date, and everyone who signed up for it gets an email about the cancellation. For an event, open the ⋮ menu next to it in your events list and choose «Cancel».",
-          "i3": "When someone signs up, it shows under «Waiting for you» in the overview."
+          "i2": "For a workshop or an experience, remove the date, and everyone who signed up for it gets an email about the cancellation. For an event, open the ⋮ menu next to it in your events list and choose «Cancel»."
+        },
+        "s7": "What customers see when they sign up",
+        "s8": {
+          "i0": "**See it yourself:** in your list of events or workshops, choose «How customers see it». It is the same page, and you can't sign up from it by mistake.",
+          "i1": "**On the site's sign-up form:** they fill in a name, phone and email and choose how many people. For a workshop with several dates they also choose a date. No account is needed.",
+          "i2": "**After signing up:** they get an email with the date, the place and a link to cancel, and a reminder the day before.",
+          "i3": "**Payment:** directly to you. Nothing is paid on the site.",
+          "i4": "**When there are no places left:** they join the waitlist. When a place opens, the first in line gets an email with a sign-up link. The place is not held for them.",
+          "i5": "**Chose sign-up by WhatsApp, phone or your own link?** Customers contact you directly. The site sends them no confirmation or reminder, and keeps no list."
+        },
+        "s9": "What reaches you when someone signs up",
+        "s10": {
+          "i0": "**An email for every sign-up on the site's form:** name, phone and email, and how many people if several signed up together. A cancellation is emailed too.",
+          "i1": "**In the dashboard:** the sign-up shows under «Waiting for you» in the overview.",
+          "i2": "**The list of sign-ups:** in your list of events or workshops, choose «Signed up on the site». «Export CSV» downloads the list as a file. The details are deleted 30 days after the date.",
+          "i3": "**Did people also sign up with you outside the site?** If you set a number of places, write how many under «Signed up outside the site», and the places left on the site update."
         }
       }
     },
@@ -12401,7 +12417,8 @@
       "interest_success_title": "We got your details",
       "interest_success": "We sent them to {name} to arrange a date.",
       "interest_success_bare": "We sent them to the business to arrange a date.",
-      "cancel_terms": "You can cancel with the link in the confirmation email. If you paid, the refund is between you and the business, under the Consumer Protection Law, or under its cancellation terms if they are more generous."
+      "cancel_terms": "You can cancel with the link in the confirmation email. If you paid, the refund is between you and the business, under the Consumer Protection Law, or under its cancellation terms if they are more generous.",
+      "preview_submit": "Sign-up is off in the preview"
     },
     "cancel": {
       "title": "Cancel sign-up for the {kind, select, event {event} other {workshop}} \"{title}\"",
@@ -12424,6 +12441,11 @@
       "done_interest_body": "We won't email you when a date opens.",
       "past_event": "This event has already taken place, so there is nothing to cancel.",
       "past_experience": "This workshop has already taken place, so there is nothing to cancel."
+    },
+    "preview": {
+      "banner": "Preview: this is how customers see the page. You can't sign up from here.",
+      "back_events": "Back to my events",
+      "back_experiences": "Back to my workshops and experiences"
     }
   },
   "filter_axes": {
@@ -13211,7 +13233,8 @@
     "customer_1_alt": "A group buy card with the price and how many joined",
     "customer_2_alt": "Choosing a quantity and the join button",
     "customer_3_alt": "The confirmation with the pickup code",
-    "owner_alt": "A group buy on the business screen: 7 of 10 joined, and the last day"
+    "owner_alt": "A group buy on the business screen: 7 of 10 joined, and the last day",
+    "owner_codes_alt": "A group buy that reached its goal: 11 of 10 joined, and below it each pickup code and quantity"
   },
   "account_deleted": {
     "heading": "Account deleted",

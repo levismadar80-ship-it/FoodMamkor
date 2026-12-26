@@ -533,7 +533,6 @@ guides.events_workshops.body.s4.i0 09efb4592873
 guides.events_workshops.body.s4.i1 9214c306d661
 guides.events_workshops.body.s5 4a40cf91860c
 guides.events_workshops.body.s6.i1 8d8f77bf515e
-guides.events_workshops.body.s6.i3 4f24aec4c3dc
 guides.events_workshops.title dd954ea3f37d
 guides.getting_found.body.b10 3c42c54bf717
 guides.getting_found.body.s0.i0 41cdbf3b4262
