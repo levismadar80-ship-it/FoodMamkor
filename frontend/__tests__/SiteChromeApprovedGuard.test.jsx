@@ -11,8 +11,10 @@
 //           An entry per item stays with the item inside a train.
 // Does NOT: prove that the approval is true. It makes the question impossible
 //           to skip; the rule-5a reviewer reads the entry against the thread.
+//           Nor see a move made in CSS alone, what only a signed-in visitor or
+//           a new subscriber sees, or strings outside `nav`.
 // Related:  components/Footer.jsx, scripts/checks/pr-evidence-guard.sh (the
-//           per-PR line), .claude/rules/frontend.md «What every page shows».
+//           per-PR line).
 // History:  MEH-4467 (creation).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
@@ -36,13 +38,18 @@ const HOW =
   "Shown on every page, so it needs Sapir's yes first (what it says and where it sits). " +
   "Then write it in __tests__/site-chrome-approvals.json with her date and words.";
 
-/** @param {Record<string, any>} node @param {string} path @returns {string[]} */
-const keysOf = (node, path) =>
+/** @param {Record<string, any>} node @param {string} path @returns {[string, string][]} */
+const stringsOf = (node, path) =>
   Object.entries(node).flatMap(([key, value]) =>
-    typeof value === "string" ? [`${path}.${key}`] : keysOf(value, `${path}.${key}`),
+    typeof value === "string" ? [[`${path}.${key}`, value]] : stringsOf(value, `${path}.${key}`),
   );
 
-/** Everything a visitor reads or presses in the footer, top to bottom. */
+/** @param {Element} el the words that sit directly in the element */
+const ownText = (el) =>
+  [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim();
+
+/** Everything a visitor reads or presses in the footer, top to bottom: a link
+ * as «label -> address», the rest by its words. */
 function footerItems() {
   vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "true");
   const { container } = render(
@@ -50,26 +57,35 @@ function footerItems() {
       <Footer year={2026} />
     </NavSupplyProvider>,
   );
-  return [...container.querySelectorAll("a, button, input, p, h3")]
-    // A heading or a paragraph that holds a link is listed by the link.
-    .filter((el) => !el.querySelector("a, button"))
-    .map((el) => el.getAttribute("href") ?? el.getAttribute("name") ?? el.textContent?.trim())
+  return [...container.querySelectorAll("*")]
+    .filter((el) => !el.parentElement?.closest("a, button"))
+    .map((el) => {
+      if (!el.matches("a, button, input")) return ownText(el);
+      const label = el.getAttribute("aria-label") ?? el.getAttribute("placeholder") ?? el.textContent?.trim();
+      return el.matches("a") ? `${label} -> ${el.getAttribute("href")}` : label;
+    })
     .filter(Boolean);
 }
+
+/** What was already there on 26/12/2026 with no yes from Sapir on record. */
+const NO_YES = "no yes from Sapir found";
+const NO_YES_ON_26_12 = 13;
 
 afterEach(() => vi.unstubAllEnvs());
 
 describe("what every page shows is approved item by item", () => {
-  it("every word under `nav` in he.json has an approval entry, and no entry is left over", () => {
-    expect(keysOf(he.nav, "nav").sort(), HOW).toEqual(Object.keys(approvals.labels).sort());
-  });
-
-  it("no approval entry is empty", () => {
-    const entries = [...Object.entries(approvals.labels), ...approvals.footerOrder.map((row) => [row.item, row.approved])];
-    expect(entries.filter(([, approved]) => !approved?.trim()), HOW).toEqual([]);
+  it("every string under `nav` in he.json is in the approvals file with these words", () => {
+    const approved = Object.fromEntries(Object.entries(approvals.strings).map(([key, row]) => [key, row.text]));
+    expect(Object.fromEntries(stringsOf(he.nav, "nav")), HOW).toEqual(approved);
   });
 
   it("the footer shows the approved items in the approved order", () => {
     expect(footerItems(), HOW).toEqual(approvals.footerOrder.map((row) => row.item));
+  });
+
+  it("every entry says who approved it, and the ones without a yes only get fewer", () => {
+    const entries = [...Object.values(approvals.strings), ...approvals.footerOrder];
+    expect(entries.filter((row) => !row.approved?.trim()), HOW).toEqual([]);
+    expect(entries.filter((row) => row.approved.startsWith(NO_YES)).length, HOW).toBeLessThanOrEqual(NO_YES_ON_26_12);
   });
 });

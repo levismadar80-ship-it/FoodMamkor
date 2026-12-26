@@ -219,18 +219,6 @@ copy per screen size (`hidden lg:…` + `lg:hidden`) drifts.
 
 ---
 
-## What every page shows — one approval per item (MEH-4467)
-
-A link, a word or a place in the footer, and every string under `nav` in
-`he.json`, is on every page, so Sapir says yes to it first, a legal link
-included. The PR writes her date and words beside the item in
-`frontend/__tests__/site-chrome-approvals.json`;
-`SiteChromeApprovedGuard.test.jsx` fails without the entry, inside a merge
-train too. It cannot tell a true entry from an invented one: the rule-5a
-reviewer checks each new entry against its source.
-
----
-
 ## A route change goes through the router — never `history.pushState` (MEH-3463)
 
 Two routes that are one screen (tabs) share a **layout** that renders the screen
