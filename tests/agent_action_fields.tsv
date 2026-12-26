@@ -12,18 +12,18 @@ PATCH /producers/me/recipes/{recipe_id}	image_url	no: photos are added in the da
 POST /events	image_url	no: photos are added in the dashboard (Sapir 13/12)
 POST /events	lat	no: the exact point on the map is picked in the dashboard; the tool sends the place in words
 POST /events	lng	no: the exact point on the map is picked in the dashboard; the tool sends the place in words
-POST /experiences	address	no: the home address stays in the dashboard (Sapir 13/12)
+POST /experiences	address	no: a workshop's address, home or public, stays in the dashboard (Sapir 13/12)
 POST /experiences	course_meetings	todo: a course of several meetings
 POST /experiences	image_url	no: photos are added in the dashboard (Sapir 13/12)
-POST /experiences	lat	no: the home address stays in the dashboard (Sapir 13/12)
-POST /experiences	lng	no: the home address stays in the dashboard (Sapir 13/12)
+POST /experiences	lat	no: a workshop's address, home or public, stays in the dashboard (Sapir 13/12)
+POST /experiences	lng	no: a workshop's address, home or public, stays in the dashboard (Sapir 13/12)
 POST /group-buys	bulk_min_units	todo: cheaper price from a certain quantity
 POST /group-buys	bulk_price_per_unit	todo: cheaper price from a certain quantity
 POST /group-buys	pickup_location_id	todo: which of her places the pickup is at
 POST /group-buys	price_tiers	todo: cheaper price from a certain quantity
-POST /producers/me/holiday-hours	choice	no: the holiday card's ready answers; the agent writes the dates and hours themselves in special_hours
-POST /producers/me/product-orders/bulk	action	no: the agent confirms one order at a time, so each gets its own preview
-POST /producers/me/product-orders/bulk	order_ids	no: the agent confirms one order at a time, so each gets its own preview
+POST /producers/me/holiday-hours	choice	todo: «open as usual» on a holiday, which special_hours can't say
+POST /producers/me/product-orders/bulk	action	todo: «ready» on several orders at once
+POST /producers/me/product-orders/bulk	order_ids	todo: «ready» on several orders at once
 POST /producers/me/product-orders/{order_id}/decline	sold_out_option_ids	todo: mark what ran out while declining
 POST /producers/me/product-orders/{order_id}/decline	sold_out_product_ids	todo: mark what ran out while declining
 POST /producers/me/recipes	image_url	no: photos are added in the dashboard (Sapir 13/12)
@@ -45,12 +45,12 @@ POST /rescue/offers	value_min_agorot	as: value_min_ils
 PUT /events/{event_id}	image_url	no: photos are added in the dashboard (Sapir 13/12)
 PUT /events/{event_id}	lat	no: the exact point on the map is picked in the dashboard; the tool sends the place in words
 PUT /events/{event_id}	lng	no: the exact point on the map is picked in the dashboard; the tool sends the place in words
-PUT /experiences/{experience_id}	address	no: the home address stays in the dashboard (Sapir 13/12)
+PUT /experiences/{experience_id}	address	no: a workshop's address, home or public, stays in the dashboard (Sapir 13/12)
 PUT /experiences/{experience_id}	course_meetings	todo: a course of several meetings
 PUT /experiences/{experience_id}	image_url	no: photos are added in the dashboard (Sapir 13/12)
 PUT /experiences/{experience_id}	is_recurring	todo: turn a one-time workshop into a recurring one
-PUT /experiences/{experience_id}	lat	no: the home address stays in the dashboard (Sapir 13/12)
-PUT /experiences/{experience_id}	lng	no: the home address stays in the dashboard (Sapir 13/12)
+PUT /experiences/{experience_id}	lat	no: a workshop's address, home or public, stays in the dashboard (Sapir 13/12)
+PUT /experiences/{experience_id}	lng	no: a workshop's address, home or public, stays in the dashboard (Sapir 13/12)
 PUT /experiences/{experience_id}	location_type	todo: move a workshop between home and a public place
 PUT /producers/me/locations/{location_id}	address	todo: details of a place other than its hours
 PUT /producers/me/locations/{location_id}	city	todo: details of a place other than its hours

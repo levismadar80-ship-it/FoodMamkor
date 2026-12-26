@@ -24,13 +24,17 @@ GET /producers/me/google-profile
 GET /producers/me/google-profile/candidates
 GET /producers/me/google-profile/check
 GET /producers/me/group-buys/{group_buy_id}/pickups
+GET /producers/me/holiday-hours
 GET /producers/me/kashrut-requests
 GET /producers/me/name-change-requests
 GET /producers/me/option-groups
+GET /producers/me/order-menu/preview
+GET /producers/me/order-windows
 GET /producers/me/orders/prep
 GET /producers/me/posts
 GET /producers/me/product-groups
 GET /producers/me/product-orders/customers
+GET /producers/me/product-orders/export
 GET /producers/me/product-orders/month
 GET /producers/me/product-orders/{order_id}/history
 GET /producers/me/products/ordering
@@ -69,10 +73,15 @@ POST /producers/me/catalog-connections/sheet
 POST /producers/me/catalog-connections/{connection_id}/run
 POST /producers/me/faqs
 POST /producers/me/faqs/{faq_id}/confirm
+POST /producers/me/holiday-hours
+POST /producers/me/holiday-hours choice
 POST /producers/me/locations
 POST /producers/me/name-change-requests
 POST /producers/me/option-groups
 POST /producers/me/posts
+POST /producers/me/product-orders/bulk
+POST /producers/me/product-orders/bulk action
+POST /producers/me/product-orders/bulk order_ids
 POST /producers/me/product-orders/manual
 POST /producers/me/product-orders/manual/quote
 POST /producers/me/product-orders/sold-out

@@ -58,7 +58,7 @@ new router:
   A non-Hebrew literal `detail=` here fails `scripts/checks/prose-rules-guard.sh` (R1); a machine-facing
   answer goes in `scripts/checks/hebrew-detail-allowlist.tsv` with its reason.
 
-- **A new route is decided for the AI agents** in `tests/agent_actions.tsv` (a tool, or why not);
+- **A new route (not admin, not a public read) is decided for the AI agents** in `tests/agent_actions.tsv` (a tool, or why not);
   `tests/test_meh2109_agent_actions.py` fails without it (docs/MCP.md «A new feature reaches the agents»).
 
 ## Gotchas

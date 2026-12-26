@@ -28,6 +28,9 @@ from test_meh4454_route_access_map import access_rows, mounted_routes
 FILE = Path(__file__).with_name("agent_actions.tsv")
 FIELDS_FILE = FILE.with_name("agent_action_fields.tsv")
 FROZEN_FILE = FILE.with_name("agent_actions_frozen.txt")
+FROZEN_ON_26_12 = 163  # what was open that day; never raise it
+# Arguments of every write tool, not fields of a form.
+TOOL_ONLY_ARGS = {"confirm", "confirm_token", "clear"}
 SIDES = {"owner", "customer", "-"}
 # Held field by field in test_meh2109_owner_mcp_write_parity.py.
 FIELDS_HELD_ELSEWHERE = {
@@ -100,7 +103,10 @@ def test_every_action_on_the_site_is_decided_for_the_agents():
         "tests/agent_actions.tsv, or a «no:» row with the reason."
     )
     stale = sorted(set(rows) - served)
-    assert not stale, f"agent_actions.tsv names routes that are not served: {stale}"
+    assert not stale, (
+        "agent_actions.tsv: not served, or needs no row (an admin route, a read "
+        f"anyone may make): {stale}"
+    )
 
 
 def test_every_decision_names_a_real_tool_or_a_reason():
@@ -144,7 +150,7 @@ def field_problems(
 def _forms() -> dict[str, tuple[set[str], set[str]]]:
     """route -> (its body's fields, its tools' arguments)."""
     args = {
-        t["name"]: set(t["inputSchema"].get("properties", {}))
+        t["name"]: set(t["inputSchema"].get("properties", {})) - TOOL_ONLY_ARGS
         for t in [*OWNER_SERVER.tools, *CUSTOMER_SERVER.tools]
     }
     served = {f"{m} {p}": r for (m, p), r in mounted_routes().items()}
@@ -207,6 +213,9 @@ def test_nothing_new_is_left_open():
         f"«todo» is only for what was open on 26/12/2026. Build a tool or write "
         f"«no:» with the reason: {new}"
     )
+    done = sorted(frozen - still_open)
+    assert not done, f"agent_actions_frozen.txt: decided, delete these lines: {done}"
+    assert len(frozen) <= FROZEN_ON_26_12, "agent_actions_frozen.txt only shrinks"
 
 
 def test_the_check_itself_catches_a_bad_row():
