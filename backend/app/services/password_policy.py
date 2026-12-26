@@ -7,7 +7,8 @@ check + reuse check.
 
 Layered checks (cheapest first):
   1. length      — local, instant
-  2. deny-list   — local frozenset (~10k SecLists top common credentials)
+  2. deny-list   — local frozenset (~10k SecLists top common credentials),
+                   and a password built on the site's own name (MEH-4874)
   3. HIBP range  — k-anonymity, 5-char SHA-1 prefix only; FAIL-OPEN
   4. reuse       — bcrypt verify against current_hash (only if provided)
 
@@ -46,6 +47,20 @@ def _load_deny_list(path: Path) -> frozenset[str]:
 
 
 _DENY_LIST: frozenset[str] = _load_deny_list(_DENY_LIST_PATH)
+
+# MEH-4874 (ASVS 5.0 6.1.2, 6.2.11): the site's names, the first thing an
+# attacker adds to a list. `nvneur` is «מהמקור» typed with the keyboard left on
+# English. The name is not forbidden; it only counts for nothing, so what is
+# left must hold NIST's minimum of 8 on its own.
+_SITE_NAMES = ("foodmamkor", "mehamakor", "מהמקור", "nvneur")
+_MIN_BESIDE_NAME = 8
+
+
+def _leans_on_site_name(lowered: str) -> bool:
+    rest = lowered
+    for name in _SITE_NAMES:
+        rest = rest.replace(name, "")
+    return rest != lowered and len(rest) < _MIN_BESIDE_NAME
 
 
 @dataclass
@@ -117,7 +132,8 @@ async def validate_password(
     if len(candidate) < MIN_LENGTH:
         failures.append("too_short")
 
-    deny_listed = candidate.lower() in _DENY_LIST
+    lowered = candidate.lower()
+    deny_listed = lowered in _DENY_LIST or _leans_on_site_name(lowered)
     if deny_listed:
         failures.append("too_common")
 
