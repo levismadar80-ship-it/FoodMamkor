@@ -21,7 +21,7 @@ History:  MEH-4870 (creation, 26/12/2026)
 """
 
 from datetime import UTC, date, datetime, time, timedelta
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
@@ -358,7 +358,7 @@ def holiday_order_by(
         closed = closed_days(producer)
         if stated and not closed.open_ended:
             deadlines += stated_deadlines(
-                stated, closed, holiday, producer.opening_date
+                stated, closed, holiday, cast("date | None", producer.opening_date)
             )
         # A parcel arrives nobody knows when; a personal request and a place
         # with no stated closing time are answered by the business.
