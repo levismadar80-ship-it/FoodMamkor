@@ -227,9 +227,11 @@ export const SITE_CLAIMS = {
   },
   "join.features.shelf_aria": { sha: "2de76209b060", noClaim: "the accessible name of the row of group cards" },
   "join.how.step2_text": {
-    sha: "a681c738f1a5",
+    sha: "aeac8d265122",
     claims: [
       { says: "a photo, an offering, the phone and the email are asked for before review", check: () => ["image", "product", "phone_verified", "email_verified"].every((item) => submissionMissingItems({}).includes(item)) },
+      { says: "how customers receive the goods is asked for before review", check: () => submissionMissingItems({}).includes("receiving") },
+      { says: "the server's review gate asks the same", check: "pytest:tests/test_meh4467_receiving_gate.py::test_the_submit_gate_names_it_once" },
       { says: "a workshop counts where a product is asked for", check: "pytest:tests/test_meh4423_workshop_host_gate.py::test_submit_passes_for_a_workshop_only_host" },
       { says: "the button is called «שליחה לבדיקה»", check: () => he.dashboard.producer.draft.submit_cta === "שליחה לבדיקה" },
     ],
