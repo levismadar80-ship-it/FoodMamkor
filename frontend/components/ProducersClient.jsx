@@ -77,7 +77,7 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
-import DiscoveryAppliedFilters, { AppliedFiltersNote } from "@/components/DiscoveryAppliedFilters";
+import DiscoveryAppliedFilters, { AppliedFiltersNote, AppliedFiltersRow } from "@/components/DiscoveryAppliedFilters";
 import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
@@ -1160,7 +1160,7 @@ export default function ProducersClient({
       <EnSearchNotice className="mb-3 text-muted" />
 
           {showFilterSummary && (
-            <div className="mb-2 flex flex-wrap items-center gap-1.5 empty:hidden" data-testid="producers-active-refinements" aria-live="polite">
+            <AppliedFiltersRow className="mb-2" testId="producers-active-refinements" note={<AppliedFiltersNote applied={activeChipDefs} />}>
               {/* MEH-1465 / MEH-1181-A tag-strip rule: a category SELECTION is never
                   mirrored as a removable tag on /producers — its exit affordance is
                   the "הכל" chip or re-tapping the coloured category chip. Only
@@ -1201,8 +1201,7 @@ export default function ProducersClient({
                   {t("filters.clear_all")}
                 </Pressable>
               )}
-              <AppliedFiltersNote applied={activeChipDefs} />
-            </div>
+            </AppliedFiltersRow>
           )}
 
       {/* MEH-1081: category radio row — the canonical ?category=<id> axis.

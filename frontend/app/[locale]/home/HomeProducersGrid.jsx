@@ -22,7 +22,7 @@ import AppliedFilterPill from "@/components/AppliedFilterPill";
 import OrderDateRow from "@/components/OrderDateRow";
 import { ArrangementHeading, WhenPill } from "@/components/WhenFilter";
 import { startsArrangement } from "@/lib/date-match";
-import DiscoveryAppliedFilters, { AppliedFiltersNote } from "@/components/DiscoveryAppliedFilters";
+import DiscoveryAppliedFilters, { AppliedFiltersNote, AppliedFiltersRow } from "@/components/DiscoveryAppliedFilters";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
 // a prop (MEH-1862), so no widening was needed for a third surface.
@@ -503,7 +503,7 @@ export function HomeProducersGrid({
           the existing pre-hydration reserve for city-scoped deep links. */}
       <div data-home-filter-hide data-home-filter-reserve>
         {(geoActive || cityActive || tagChips.length > 0 || daysActive.length > 0 || filters.available_on) && (
-          <div className="mb-2 flex flex-wrap items-center gap-1.5" data-testid="home-active-filter-summary" aria-live="polite">
+          <AppliedFiltersRow className="mb-2" testId="home-active-filter-summary" note={<AppliedFiltersNote applied={tagChips} />}>
             <ActiveFilterChip geoActive={geoActive} cityActive={cityActive} cityIntent={filters.cityIntent} onClear={onClearLocation} />
             {/* Sapir 15/12: the day pill is the same AppliedFilterPill as every
                 other applied filter, and «נקו הכל» ends the row as on /producers
@@ -518,12 +518,11 @@ export function HomeProducersGrid({
               pillTestId={(key) => `home-active-filter-${key}`} />
             {(tagChips.length > 0 || daysActive.length > 0 || filters.available_on) && (
               <Pressable type="button" onClick={() => onClearChips(true)} data-testid="home-clear-all"
-                className="inline-flex items-center min-h-touch text-primary text-xs underline hover:opacity-80 transition">
+                className="inline-flex items-center min-h-touch whitespace-nowrap text-primary text-xs underline hover:opacity-80 transition">
                 {t("producers.filters.clear_all")}
               </Pressable>
             )}
-            <AppliedFiltersNote applied={tagChips} />
-          </div>
+          </AppliedFiltersRow>
         )}
       </div>
 
