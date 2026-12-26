@@ -69,6 +69,17 @@ describe("FilterSheet (MEH-1075)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("folds «מי משגיח» to one row, open when one of its choices is on, and keeps it open when that choice goes off (MEH-4467)", () => {
+    const { unmount } = renderSheet();
+    expect(screen.getByTestId("filter-fold-supervisor").open).toBe(false);
+    expect(screen.queryByTestId("filter-fold-diet")).toBeNull();
+    unmount();
+    const { props, rerender } = renderSheet({ chipState: { supervisor_landa: true } });
+    expect(screen.getByTestId("filter-fold-supervisor").open).toBe(true);
+    rerender(<FilterSheet {...props} chipState={{}} />);
+    expect(screen.getByTestId("filter-fold-supervisor").open).toBe(true);
+  });
+
   it("renders title, the 3 group headers, and every toggle as role=switch when open", () => {
     // MEH-1259: "אורגני" toggle removed. MEH-2169: the diet axes are a 2-col pill
     // GRID again, but they keep role="switch" + aria-checked — the visual form

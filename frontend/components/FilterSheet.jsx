@@ -491,7 +491,14 @@ export default function FilterSheet({
             group === "diet" ? groupChips.filter((chip) => chip.scope === "any-product") : [];
           const rest = groupChips.filter((chip) => !dietAnyProduct.includes(chip));
           return (
-          <FilterSheetSection key={group} title={t(`filters.sheet.group_${group}`)}>
+          <FilterSheetSection
+            key={group}
+            title={t(`filters.sheet.group_${group}`)}
+            // Up to ten bodies, so the panel stays short (spec 76): one row until tapped.
+            fold={group === "supervisor"}
+            startOpen={groupChips.some((chip) => chipState[chip.key])}
+            testId={`filter-fold-${group}`}
+          >
             {extra}
             {group === "supervisor" && <SupervisorFilterNote id="filter-supervisor-note" />}
             {/* MEH-2169 / MEH-1508: the scope line is said once for the
