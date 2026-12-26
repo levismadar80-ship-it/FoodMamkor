@@ -138,3 +138,12 @@ def test_prepare_checks_the_rollback_target(monkeypatch):
     monkeypatch.setattr(release, "open_release_pr", lambda: {"body": body})
     with pytest.raises(SystemExit, match="rollback target changed"):
         release.prepare(False, False)
+
+
+def test_attribution_lines_above_the_notes_are_not_part_of_them():
+    """A release PR opened from a project thread starts with who asked for it."""
+    notes = release.MARK + "\n## Release"
+    head = '<!-- claude-projects-attribution: {"github_login":"x"} -->\n_Requested by **x** · [t](https://e.x)_\n\n'
+    assert release.release_body({"body": head + notes}) == notes
+    assert release.release_body({"body": notes}) == notes
+    assert not release.release_body({"body": "text\n" + notes}).startswith(release.MARK)
