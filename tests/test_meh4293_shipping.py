@@ -226,6 +226,7 @@ def test_the_quote_carries_the_shipping_fee(client, db, flag_on):
     assert res.status_code == 200, res.text
     assert res.json()["delivery_fee_agorot"] == FEE
     assert res.json()["total_agorot"] == 5600 + FEE
+    assert res.json()["free_above_agorot"] == FREE_ABOVE  # MEH-4857
     body["items"] = [{"product_id": str(shop.cheese.id), "qty": 1}]
     refused = client.post("/product-orders/quote", json=body)
     assert refused.status_code == 409

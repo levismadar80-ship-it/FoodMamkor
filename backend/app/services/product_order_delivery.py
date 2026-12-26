@@ -178,6 +178,15 @@ def unpriced_detail(producer: Producer) -> str:
     return CITY_NOT_SERVED_DETAIL
 
 
+def free_above_agorot(facts: DeliveryFacts) -> int | None:
+    """MEH-4857: the order total, in agorot, from which delivery is free —
+    only when there is a fee to waive. The same fee order as `quote`."""
+    fee = facts.area_fee if facts.area_fee is not None else facts.fee
+    if not fee or facts.free_above is None:
+        return None
+    return facts.free_above * AGOROT_PER_SHEKEL
+
+
 def _canonical_set(values: Any) -> frozenset[str]:
     return frozenset(canonical_city(v) or "" for v in (values or []))
 

@@ -16,6 +16,7 @@ vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
+import { OrderTotals } from "@/components/public/OrderSheetSummary"; // MEH-4857
 import { PreviewModeProvider } from "@/lib/preview-mode";
 import { orderByDeadline } from "@/lib/order-sheet";
 
@@ -375,5 +376,39 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(screen.queryByTestId("order-sheet-day")).toBeNull();
     expect(screen.queryByTestId("order-sheet-slot")).toBeNull();
     expect(screen.queryByTestId("order-sheet-other-time")).toBeNull();
+  });
+});
+
+// MEH-4857: how much is left to free delivery, under the totals. Cells:
+// pickup (none) · no threshold (none) · below (line + bar) · at or past it
+// (reached, also when the sheet opened past it).
+describe("OrderTotals free delivery (MEH-4857)", () => {
+  const draw = (quote, delivery) => render(
+    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+      <OrderTotals quote={quote} delivery={delivery} />
+    </NextIntlClientProvider>,
+  );
+  const FEE_QUOTE = { subtotal_agorot: 21000, delivery_fee_agorot: 3000, total_agorot: 24000, has_estimate: false, free_above_agorot: 25000 };
+
+  it("says how much is left below the threshold", () => {
+    draw(FEE_QUOTE, true);
+    const line = screen.getByTestId("order-sheet-free-delivery");
+    expect(line.textContent).toContain("עוד 40\u00A0₪ למשלוח חינם");
+    expect(line.hasAttribute("data-reached")).toBe(false);
+  });
+
+  it("says it was reached at or past the threshold, even on the first quote", () => {
+    draw({ ...FEE_QUOTE, subtotal_agorot: 26000, delivery_fee_agorot: 0, total_agorot: 26000 }, true);
+    const line = screen.getByTestId("order-sheet-free-delivery");
+    expect(line.textContent).toContain(t.free_delivery_reached);
+    expect(line.hasAttribute("data-reached")).toBe(true);
+  });
+
+  it.each([
+    ["a pickup", FEE_QUOTE, false],
+    ["no threshold", { ...FEE_QUOTE, free_above_agorot: null }, true],
+  ])("draws nothing for %s", (_why, quote, delivery) => {
+    draw(quote, delivery);
+    expect(screen.queryByTestId("order-sheet-free-delivery")).toBeNull();
   });
 });
