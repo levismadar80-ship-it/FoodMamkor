@@ -33573,6 +33573,11 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "waitlist_offered": {
+            "default": false,
+            "title": "Waitlist Offered",
+            "type": "boolean"
           }
         },
         "required": [

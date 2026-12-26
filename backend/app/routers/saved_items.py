@@ -219,7 +219,7 @@ def save_item(  # noqa: PLR0913 — FastAPI-injected parameters
                 user_id=user.id,
                 item_type=item_type,
                 item_id=item_id,
-                created_at=saved_moment(undo and undo.saved_at),
+                created_at=saved_moment(undo.saved_at if undo else None),
             )
         )
         db.commit()

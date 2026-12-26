@@ -88,6 +88,7 @@ from app.services.business_owner import owner_email as business_email
 from app.services.address_line import address_line  # MEH-3959
 from app.services.email_dates import day_he  # MEH-4467
 from app.services.booking_cancellations import experience_place  # MEH-4361
+from app.utils.clock import utc_now
 
 _log = logging.getLogger(__name__)
 router = APIRouter(tags=["registrations"])

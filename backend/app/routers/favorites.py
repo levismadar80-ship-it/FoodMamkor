@@ -56,7 +56,7 @@ def add_favorite(
             Favorite(
                 user_id=user.id,
                 producer_id=producer_id,
-                created_at=favorite_undo.saved_moment(undo and undo.saved_at),
+                created_at=favorite_undo.saved_moment(undo.saved_at if undo else None),
             )
         )
         if undo and undo.alerts:
