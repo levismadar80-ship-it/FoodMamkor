@@ -249,7 +249,7 @@ def _reachable(
     return [slot for slot in slots if slot.fulfilment not in gone]
 
 
-def _with_room(
+def _slots_with_room(
     db: Session,
     slots_of: dict[Any, list[Slot]],
     settings: dict[Any, ProducerOrderSettings],
@@ -375,7 +375,7 @@ def holiday_order_by(
         for p in producers
         if p.id in settings and p.id in leads
     }
-    with_room = _with_room(db, slots_of, settings, now)
+    with_room = _slots_with_room(db, slots_of, settings, now)
     found: dict[str, dict[str, Any]] = {}
     for producer in producers:
         mine = windows.get(producer.id, [])
