@@ -10,7 +10,7 @@
 # Related:  scripts/pr/close-train-members.py (owns the line format; `--list`
 #           prints the lines), .github/workflows/close-train-members.yml.
 #
-# A train is a branch with the word «train» in its name, or a body with a
+# A train is a branch named …-merge-train-… or …-train-<number>, or a body with a
 # «## Members» section. Overrides for local runs: TRAIN_PR_BODY, TRAIN_PR_BRANCH.
 set -uo pipefail
 
@@ -32,7 +32,7 @@ print(pr["head"]["ref"] if sys.argv[2] == "branch" else pr.get("body") or "")
 }
 
 is_train() { # branch body
-  grep -qE '(^|[-/])train(-|$)' <<<"$1" || grep -qiE '^## members[[:space:]]*$' <<<"$2"
+  grep -qE 'merge-train(-|$)|-train-[0-9]+(-|$)' <<<"$1" || grep -qiE '^## members[[:space:]]*$' <<<"$2"
 }
 
 # check <branch> <body>: 0 fine or not a train, 1 a line is missing.
@@ -44,7 +44,7 @@ check() {
   fi
   echo "train-members-guard: FAIL — the train's «## Members» section is not complete:"
   sed 's/^/  /' <<<"$out"
-  echo "  Write the lines with: python scripts/pr/close-train-members.py --list <pr> <pr> …"
+  echo "  Write the lines with: python scripts/pr/close-train-members.py --list <pr>@<commit> …"
   return 1
 }
 
@@ -56,6 +56,8 @@ self_test() {
   }
   expect "ordinary PR"                       0 feature/meh-1-map $'Closes MEH-1\n- #12 mentioned'
   expect "«training» is not a train"         0 feature/meh-1-training-page 'Closes MEH-1'
+  expect "a PR about trains"                 0 feature/meh-4440-close-train-members 'Closes MEH-4440'
+  expect "two PRs on one line"               1 feature/meh-1-train-42 "## Members"$'\n'"- #12, #13: a @$sha"
   expect "train, every line with a commit"   0 feature/meh-1-merge-train-42 "## Members"$'\n'"- #12 a @$sha"$'\n'"- #13 b @$sha"
   expect "same, CRLF body"                   0 feature/meh-1-merge-train-42 "## Members"$'\r\n'"- #12 a @$sha"$'\r'
   expect "train with no Members section"     1 feature/meh-1-merge-train-42 'Closes MEH-1'

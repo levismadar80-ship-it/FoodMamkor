@@ -2,7 +2,7 @@
 """close-train-members.py — when a merge train lands, close the PRs it carried.
 
 Usage:
-    python scripts/pr/close-train-members.py --list <pr> [<pr> ...]   # lines for the train's body
+    python scripts/pr/close-train-members.py --list <pr>@<commit> ...  # lines for the train's body
     python scripts/pr/close-train-members.py <train-pr> [--dry]       # after the train merged
     python scripts/pr/close-train-members.py --check < body.md        # what the body still lacks
     python scripts/pr/close-train-members.py --self-test
@@ -13,6 +13,7 @@ out by hand that nothing of theirs was lost took an evening.
 
 A train's body names each member with the commit it took, under «## Members»:
     - #7434 five more long explanations are short too @0f3c9a1b2d4e
+The section ends at the next heading; write PRs left out of the train there.
 A member is closed only when its head is still that commit. A member that
 moved on, or a line with no commit, stays open and is printed as a warning.
 .github/workflows/close-train-members.yml runs this when a train merges, and
@@ -29,14 +30,17 @@ import subprocess
 import sys
 
 REPO = os.environ.get("GITHUB_REPOSITORY") or "levismadar80-ship-it/FoodMamkor"
-LINE = re.compile(r"^\s*[-*]\s+#(\d+)\b(?:.*\s@([0-9a-f]{12,40})\s*$)?")
+# One PR a line: «- #1, #2 title @commit» names no commit for either.
+LINE = re.compile(
+    r"^\s*[-*]\s+#(\d+)\b(?:(?!\s+(?:and\s+)?#\d)\s.*\s@([0-9a-f]{12,40})\s*$)?"
+)
 
 
 def members(body):
     """[(number, commit or None)] from the lines under «## Members»."""
     out, inside = [], False
-    for line in (body or "").splitlines():
-        if line.startswith("## "):
+    for line in re.sub(r"<!--.*?-->", "", body or "", flags=re.S).splitlines():
+        if re.match(r"#{1,6}\s", line):
             inside = line.strip().lower() == "## members"
         elif inside and (m := LINE.match(line)):
             out.append((int(m[1]), m[2]))
@@ -105,6 +109,14 @@ def self_test():
         and problems("")
         and not problems(f"## Members\n- #7 x @{sha}\n")
     )
+    assert members(f"## Members\n- #7 x @{sha}\n### Left out\n- #8 y @{sha}\n") == [
+        (7, sha)
+    ]
+    assert members(
+        f"## Members\n<!-- - #6 z @{sha}\n- #5 z @{sha} -->\n- #7 x @{sha}"
+    ) == [(7, sha)]
+    for two in ("#7, #8: x", "#7 #8 x", "#7 and #8 x"):
+        assert members(f"## Members\n- {two} @{sha}") == [(7, None)], two
     pr = {"state": "open", "head": {"sha": sha}}
     assert decide(sha[:12], pr) == "close"
     assert decide(None, pr) not in ("close", "skip")
@@ -122,9 +134,17 @@ def main(argv):
         print("\n".join(missing))
         return 1 if missing else 0
     if argv[:1] == ["--list"] and argv[1:]:
-        for n in argv[1:]:
-            p = api(f"pulls/{int(n)}")
-            print(f"- #{n} {p['title']} @{p['head']['sha'][:12]}")
+        # The commit is the caller's: today's head may already hold work the
+        # train never took, and naming it would close that PR.
+        for arg in argv[1:]:
+            m = re.fullmatch(r"#?(\d+)@([0-9a-f]{12,40})", arg)
+            if not m:
+                print(
+                    f"{arg}: write <pr>@<commit>, the commit the train took",
+                    file=sys.stderr,
+                )
+                return 2
+            print(f"- #{m[1]} {api(f'pulls/{m[1]}')['title']} @{m[2][:12]}")
         return 0
     if argv and argv[0].isdigit() and argv[1:] in ([], ["--dry"]):
         return close_members(argv[0], argv[1:] == ["--dry"])
