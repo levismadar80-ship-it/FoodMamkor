@@ -480,10 +480,11 @@ def update_group_buy_settings(  # noqa: PLR0913 — FastAPI-injected args
     # The place before the mails below: they name it (MEH-4467).
     _set_allergens_and_place(db, gb, data, background_tasks)
     _set_outside(gb, data, people, units)
-    if capacity.outside(gb)[0] != before[3][0]:
-        _settle_goal(db, gb, people, background_tasks)
+    # The pickup time before the goal: the funded email names it (MEH-4467).
     if "pickup_starts_at" in sent:  # MEH-3597: the schema sends both or neither
         _set_pickup_window(db, gb, data, background_tasks)
+    if capacity.outside(gb)[0] != before[3][0]:
+        _settle_goal(db, gb, people, background_tasks)
     if data.joins_open is not None:
         gb.joins_closed_at = (
             None if data.joins_open else (gb.joins_closed_at or utc_now())  # type: ignore[assignment]
