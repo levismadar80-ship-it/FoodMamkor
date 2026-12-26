@@ -145,8 +145,11 @@ class TestIncludeTestAllowlist:
         for path in _py_files(BACKEND / "app", BACKEND / "scripts"):
             rel = _rel(path)
             lines = include_test_calls(path.read_text("utf-8"))
-            if lines and rel not in INCLUDE_TEST_ALLOWED:
+            if lines:
                 offenders[rel] = lines
+        stale = INCLUDE_TEST_ALLOWED - offenders.keys()
+        assert not stale, f"INCLUDE_TEST_ALLOWED allows files that no longer need it: {stale}"
+        offenders = {f: v for f, v in offenders.items() if f not in INCLUDE_TEST_ALLOWED}
         assert offenders == {}, (
             "is_business(include_test=...) keeps seeded test rows on a public "
             f"surface. Allowed only in {sorted(INCLUDE_TEST_ALLOWED)} "
@@ -570,6 +573,12 @@ class TestNoWriterBeforeChunk4:
             if lines:
                 offenders[rel] = lines
         assert scanned > 100, scanned  # control: the walk found the tree
+        stale = [
+            rel
+            for rel in WRITERS_ALLOWED
+            if not is_test_writes((REPO / rel).read_text("utf-8"))
+        ]
+        assert not stale, f"WRITERS_ALLOWED allows files that no longer write it: {stale}"
         assert offenders == {}, (
             "is_test is written outside tests before chunk 4 (MEH-2952: writers "
             f"are the seed script and the admin toggle, chunk 4). {offenders}"

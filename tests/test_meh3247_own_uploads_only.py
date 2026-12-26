@@ -343,3 +343,5 @@ def test_every_route_that_stores_an_image_checks_ownership():
     assert missing == [], (
         f"stores an image URL without assert_own_new_images: {missing}"
     )
+    stale = set(_EXEMPT) - {ep.__name__ for _, _, ep, _ in routes}
+    assert not stale, f"_EXEMPT names no image route any more, delete: {sorted(stale)}"

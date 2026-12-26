@@ -122,7 +122,6 @@ export function isScanned(rel) {
 export function check(root, registry) {
   const files = [...SCAN_DIRS, BACKEND_DIR].flatMap((d) => walk(root, d, []));
   const errors = [];
-  const warns = [];
   const report = [];
   for (const job of registry.jobs) {
     const hits = implementers(root, files.filter((f) => appliesTo(job, f)), job.signal);
@@ -138,14 +137,14 @@ export function check(root, registry) {
         `Use ${job.owner || "the shared one"} instead${job.known?.length ? `; ${job.known.length} older cop${job.known.length === 1 ? "y is" : "ies are"} frozen in one-owner-per-job.json and only shrink` : ""}.`);
     }
     for (const k of job.known || []) {
-      if (!found.has(k.file)) warns.push(`one-owner-per-job.json: "${job.id}" lists ${k.file} as a copy, but it no longer does the job. Remove it from "known".`);
+      if (!found.has(k.file)) errors.push(`one-owner-per-job.json: "${job.id}" lists ${k.file} as a copy, but it no longer does the job. Remove it from "known".`);
     }
     // An owner that no longer matches means the signal no longer names the
     // job, so every copy of it would pass unseen: that is a red, not a note.
     if (job.owner && !found.has(job.owner)) errors.push(`one-owner-per-job.json: "${job.id}" owner ${job.owner} no longer matches its signal, so the job is unguarded. Fix the signal (or the owner) in one-owner-per-job.json.`);
     report.push(`${job.id}: ${hits.length} file(s) — owner ${job.owner || "none yet"}, ${(job.known || []).length} frozen cop(ies)`);
   }
-  return { errors, warns, report, scanned: files.length };
+  return { errors, report, scanned: files.length };
 }
 
 function selfTest() {
@@ -163,12 +162,12 @@ function selfTest() {
     const r = check(root, reg);
     const want = (c, m) => { if (!c) throw new Error(`self-test: ${m}\n${JSON.stringify(r, null, 1)}`); };
     // control: a new file doing the job in other words (destructured) is found
-    want(r.errors.length === 1 && r.errors[0].startsWith("frontend/components/New.jsx:1:"), "new copy not flagged at its line");
+    want(r.errors.length === 2 && r.errors[0].startsWith("frontend/components/New.jsx:1:"), "new copy not flagged at its line");
     want(!r.errors.some((e) => e.includes("Old.jsx")), "a frozen copy was flagged");
     want(!r.errors.some((e) => e.includes("Fine.jsx")), "guard-ok was ignored");
     want(!r.errors.some((e) => e.includes("Doc.jsx")), "a comment that names the API was counted");
     want(!r.errors.some((e) => e.includes("__tests__")), "a test file was scanned");
-    want(r.warns.some((w) => w.includes("Gone.jsx")), "a stale frozen copy was not reported");
+    want(r.errors.some((e) => e.includes("Gone.jsx")), "a stale frozen copy was not reported");
     want(!r.errors.some((e) => e.includes("unguarded")), "a matching owner was reported as unguarded");
     // a dead signal (owner no longer matches) is an error, not a warning
     const dead = check(root, { jobs: [{ ...reg.jobs[0], signal: "noSuchApi\\(" }] });
@@ -205,7 +204,6 @@ if (isMain) {
   const registry = JSON.parse(readFileSync(join(root, "scripts/checks/one-owner-per-job.json"), "utf8"));
   const r = check(root, registry);
   if (args.includes("--list")) r.report.forEach((l) => console.log(l));
-  r.warns.forEach((w) => console.log(`WARN ${w}`));
   r.errors.forEach((e) => console.log(e));
   console.log(`one-owner-per-job: ${r.scanned} files, ${registry.jobs.length} jobs, ${r.errors.length} new copies.`);
   if (r.scanned < 100) { console.log("one-owner-per-job: scanned under 100 files — wrong root, every result is void."); process.exit(1); }
