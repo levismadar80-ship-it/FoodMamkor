@@ -10,7 +10,7 @@
  * formula guard in csvCell → the injection case goes red; drop the BOM → the
  * CSV case goes red.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
@@ -43,7 +43,13 @@ const daysAgo = (days) => new Date(Date.now() - days * DAY_MS).toISOString();
 const lapsedOne = (i, over = {}) => customer(i, { order_count: 3, last_order_at: daysAgo(90), ...over });
 
 describe("«לא הזמינו מזמן» (Refs MEH-3962)", () => {
-  beforeEach(() => api.get.mockReset());
+  beforeEach(() => {
+    api.get.mockReset();
+    // Date alone: the 60 days are counted from now.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-26T10:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
   const VIEWS = ["everyone", "lapsed"];
   const pick = (value) => fireEvent.click(screen.getAllByRole("radio")[VIEWS.indexOf(value)]);
 
