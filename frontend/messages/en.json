@@ -10608,7 +10608,7 @@
     },
     "layout": {
       "skip_to_main": "Skip to content",
-      "policy_notice": "We updated our terms and privacy policy. <more>What changed?</more>",
+      "policy_notice": "We updated our Terms of Use and Privacy Policy. <more>What changed?</more>",
       "policy_notice_changes": "Among the changes in the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>: the <business>payment terms for businesses</business>, the cancellation and return rules, a check that you are not a robot, maps that load through Cloudflare, and a count of the topics asked about in the chat.",
       "old_browser_title": "The site doesn't work on this device",
       "old_browser_body": "Your device or browser version is too old, so ordering, the map and sign-up won't work here. Update your device and browser. If there is no update, open the site on another device."
