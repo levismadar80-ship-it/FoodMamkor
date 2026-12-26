@@ -44,3 +44,7 @@ class OrdersMonthOut(BaseModel):
     top_products: list[MonthTopProductOut]
     # MEH-4575: the month's site orders by way in (qr, wa, ig, fb, other).
     channels: dict[str, int]
+    # MEH-3180: site orders due in the month that were accepted, and those of
+    # them the business cancelled itself. None while pricing.CANCELLATIONS_SHOWN is off.
+    accepted_orders: int | None = None
+    cancelled_by_business: int | None = None

@@ -50,7 +50,7 @@ vi.mock("@/i18n/navigation", async () => {
 });
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null,
+  Basket: () => null, ShoppingBagOpen: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
@@ -76,7 +76,7 @@ vi.mock("@phosphor-icons/react", () => ({
 }));
 
 const RAW = "https://res.cloudinary.com/dfzpscjks/image/upload/v1796816473/mehamakor/u/a/b.jpg";
-const R2_PREVIEW = "https://img.mehamakor.co.il/4x3/w320/v1796816473/mehamakor/u/a/b.jpg";
+const R2_PREVIEW = "https://img.mehamakor.co.il/1x1/w320/v1796816473/mehamakor/u/a/b.jpg";
 const producer = (images) => ({
   id: "00000000-0000-4000-8000-000000000001",
   name: "מאפיית רוח השדה",

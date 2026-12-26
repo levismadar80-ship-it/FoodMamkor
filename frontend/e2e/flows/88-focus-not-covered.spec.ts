@@ -53,6 +53,21 @@ for (const route of ROUTES) {
   });
 }
 
+// A form that moves to its first empty field does it with focus(), not a key.
+// Safari scrolls a text field by its text cursor and ignores the margin.
+test("/recommend: sending with no business name shows that field", async ({ page }) => {
+  await page.goto("/recommend");
+  const send = page.getByTestId("recommend-form").locator('button[type="submit"]');
+  await hydrated(send, "send button");
+  await send.click();
+  const name = page.locator("#recommend-name");
+  await expect(name).toBeFocused();
+  await expect.poll(() => name.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + 2));
+  }), { message: "the top of the field is not under the header" }).toBe(true);
+});
+
 // The other side of the same margin: a bar that is stuck to the top is already
 // in view, so focusing a link in it must not scroll the page behind it.
 for (const route of ["/", "/producers", "/about"]) {

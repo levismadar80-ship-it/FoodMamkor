@@ -47,7 +47,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | The look of a chip in a discovery bar (category, service, city, «סינון») | `ui/discovery-chip.js` | — |
 | The box of a discovery card (business, group buy, offer): white on cream, 20px radius, no border; not the /map card | `ui/cardSurface.js` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
-| Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways; e2e spec 57-order-journey checks it in landscape) | `ui/DialogFooter.jsx` | — |
+| Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways; e2e spec 57-order-journey checks it in landscape) or when the row is over half the panel (enlarged text) | `ui/DialogFooter.jsx` | — |
 | Two or more actions under a panel or form, all one width: full width one under the other on a phone, equal columns (the widest label sets them) from `sm` — every save/cancel and confirm pair in the owner dashboard; not Dialog footers, a list row's own tools, or the event / experience / recipe forms (`SubmitCancelRow`) (MEH-4606) | `ui/ActionRow.jsx` | `ActionRow` |
 | The submit + cancel pair of the event, experience and recipe forms, side by side on a phone too (MEH-4467) | `SubmitCancelRow.jsx` | — |
 | A card that is one row until tapped (the row says the state now), opened also by a `#hash` link; native `<details>` — the dashboard home's availability and customer questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
@@ -79,6 +79,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | 44×44 hit area on a small control without moving the layout (`::before`) | `.tap-area` in `app/globals.css` | `TapArea44` |
 | «הצגת עוד» on a list that grows in place | `ui/ShowMore.jsx` | `ShowMoreGuard` |
 | Steps that happen in order, on one vertical line with a dot each (an order's messages, what happens after approving); `side` dashes a step that happens only sometimes | `ui/Timeline.jsx` | — |
+| Two options compared topic by topic (us and what a business already has), with a mark on the stronger side | `ui/ComparisonTable.jsx` | — |
 | Card rating «★ 4.8 (12)» | `ui/RatingCompact.jsx` | `RatingCompactGuard` |
 | Old / regular price, struck through, beside the paid one | `ui/StruckPrice.jsx` | `StruckPriceOneOwnerGuard` |
 | A fact with its details behind a tap on a phone, open from lg: icon, h3 title, one line, whole-row toggle; no `children` = no toggle — the business page's delivery / pickup / hours / directions (MEH-4467) | `ui/InfoDisclosureRow.jsx` | `BusinessInfo` |

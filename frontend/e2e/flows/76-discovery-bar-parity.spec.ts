@@ -59,9 +59,9 @@ const PANEL_MAX_GROUPS = 6;
 const PANEL_MAX_PX = 1055;
 // The search is the middle part of one pill (city · search · filter) at every
 // width, so its own centre is off the axis by design; the pill's box centres.
-// On home the phone row is the pill plus the cart after it (Sapir 22/12), as the
+// On home the phone row is the flower and then the pill (MEH-4821), as the
 // header row is on every other page, so the row is what centres there and the
-// pill sits half the cart's width (26px) towards the start.
+// pill sits half the flower's width (26px) towards the end.
 const HOME_SEARCH = { phone: "[data-home-search-entry] > div", desktop: "[data-home-search-entry-desktop] [data-mobile-discovery-cluster]" } as const;
 
 /** How far the centre of `sel` is from the page's vertical axis, in px. */
@@ -95,7 +95,7 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/events$/,
     side: "desktop",
-    label: /^הכל$/,
+    label: /^הכו?ל$/,
     reason: "The reset chip of the desktop category row; the phone sheet clears with «ניקוי».",
   },
   {

@@ -324,7 +324,8 @@ function DeepAnalyticsSection({ analytics, profile }) {
           corner="rounded-s-lg"
           icon={Leaf}
           value={follower_count}
-          sub={signedSub(t("simple_cards.followers_sub_template", { count: new_followers_this_week }))}
+          // «+0 השבוע» says nothing (MEH-4467): the line shows only when someone joined.
+          sub={new_followers_this_week > 0 ? signedSub(t("simple_cards.followers_sub_template", { count: new_followers_this_week })) : null}
           // MEH-1101: 0 followers rendered "0 · 0+ השבוע" — a double-zero that
           // reads as failure. Replace with a share invitation; the share text
           // links to the public page when one exists (approved + slug).

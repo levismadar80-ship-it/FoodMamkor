@@ -23,7 +23,8 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3617 (a line may
           MEH-3933 (`repeat_id`: an order the weekly-repeat job makes, with no
           phone code; `repeat_weekly`: the buyer's first order starts one);
           MEH-3684 (`device`: a guest whose browser spent a code to this phone
-          in the last 30 days sends without a new one)
+          in the last 30 days sends without a new one); MEH-4467 (only the
+          owner's «לא הגיע» counts toward the ninety-day block)
 """
 
 import base64
@@ -35,7 +36,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import func
+from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -48,6 +49,7 @@ from app.models.product_orders import (
     WEIGHED_PRICE_UNITS,
     ProducerOrderSettings,
     ProductOrder,
+    ProductOrderEvent,
     ProductOrderItem,
     ProductOrderPhoneCode,
 )
@@ -200,6 +202,26 @@ def _replayed(db: Session, body: OrderCreateIn, phone: str) -> ProductOrder | No
     return existing
 
 
+def _marked_by_the_owner() -> Any:
+    """MEH-4467 (approved 24/12/2026): only a «לא הגיע» of the business's own
+    account counts against a phone. The order staff may mark one too, and it
+    closes the order, but two of them would shut a customer out of every
+    business on the site. Read from the log's last mark, so an owner who
+    undoes a staff mark and marks again is counted."""
+    who = (
+        select(ProductOrderEvent.actor_user_id)
+        .where(
+            ProductOrderEvent.order_id == ProductOrder.id,
+            ProductOrderEvent.to_status == "no_show",
+        )
+        .order_by(ProductOrderEvent.created_at.desc())
+        .limit(1)
+        .correlate(ProductOrder)
+        .scalar_subquery()
+    )
+    return exists().where(User.id == who, User.producer_id == ProductOrder.producer_id)
+
+
 def _check_phone_standing(
     db: Session, phone: str, now: datetime, repeat_id: Any = None
 ) -> None:
@@ -212,6 +234,7 @@ def _check_phone_standing(
             ProductOrder.source == "site",
             ProductOrder.status == "no_show",
             ProductOrder.closed_at >= now - NO_SHOW_WINDOW,
+            _marked_by_the_owner(),
         )
         .scalar()
     )
@@ -425,6 +448,13 @@ def _delivery_fee(
     return fee, city, body.delivery_address
 
 
+def _repeat_price_changed(db: Session, order: ProductOrder) -> bool:
+    """Refs MEH-4467: a weekly order at a new price waits for the business."""
+    from app.services.product_order_repeat import price_change  # import cycle
+
+    return price_change(db, order) is not None
+
+
 def _may_auto_confirm(
     db: Session, row: ProducerOrderSettings, order: ProductOrder, has_estimate: bool
 ) -> bool:
@@ -434,6 +464,8 @@ def _may_auto_confirm(
         return False
     if order.time_coordinated:
         # MEH-4012: a day order waits for the business to agree an hour.
+        return False
+    if _repeat_price_changed(db, order):
         return False
     # MEH-4196: counted at the order's own place, as the menu counts it.
     load = order_places.load_between(

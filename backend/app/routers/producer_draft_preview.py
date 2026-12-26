@@ -168,9 +168,9 @@ def _draft_from_link(db: Session, token: str, *, with_page: bool) -> Producer:
     query = db.query(Producer)
     if with_page:
         query = query.options(
-            joinedload(Producer.categories),
-            joinedload(Producer.products),
-            joinedload(Producer.delivery_areas),
+            selectinload(Producer.categories),
+            selectinload(Producer.products),
+            selectinload(Producer.delivery_areas),
             selectinload(Producer.locations),
             selectinload(Producer.offers),
         )

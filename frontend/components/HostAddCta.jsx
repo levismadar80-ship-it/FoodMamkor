@@ -32,6 +32,7 @@ import Button, { buttonLook } from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import IconButton from "@/components/ui/IconButton";
 import SectionHeading from "@/components/ui/SectionHeading";
+import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 
 /**
  * @param {{
@@ -129,9 +130,9 @@ function HostGateDialog({ href, kind, signedIn, onClose }) {
         {kind === "experiences" ? t("title_experiences") : t("title_events")}
       </SectionHeading>
       <p className="mt-2 text-sm text-fg-muted leading-relaxed">{t("body")}</p>
-      <Link href="/register/producer" data-testid="host-gate-register" className={`${buttonLook("primary", "md")} mt-5 w-full`}>
+      <JoinLink href="/register/producer" placement="host-gate" data-testid="host-gate-register" className={`${buttonLook("primary", "md")} mt-5 w-full`}>
         {tDenied("cta")}
-      </Link>
+      </JoinLink>
       {!signedIn && (
         <Link
           href={loginLinkFor(href, locale === "en" ? "/en" : "")}

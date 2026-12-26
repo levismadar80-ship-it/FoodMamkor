@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import Popover from "@/components/ui/Popover";
+import { expectBackCloses, expectBackLeavesPage, screenWidth, standOnPage } from "./helpers/phone-back";
 
 // MEH-800: contract tests for the click-popover primitive. The dismissal
 // contract (document mousedown + window keydown) mirrors what the BadgeRow
@@ -503,5 +504,27 @@ describe("ui/Popover sheet — focus (MEH-3271)", () => {
     } finally {
       restore();
     }
+  });
+});
+
+// MEH-4467: every badge, photo and link explanation on a phone is this sheet.
+describe("the phone's Back (MEH-4467)", () => {
+  const isOpen = () => screen.queryByTestId("pop-content") !== null;
+
+  it("closes the sheet and stays on the page", async () => {
+    screenWidth(375);
+    standOnPage();
+    renderPopover({ sheetOnMobile: true });
+    fireEvent.click(screen.getByText("פתחי"));
+    await expectBackCloses(isOpen);
+  });
+
+  it("an anchored panel does not cover the page: Back is the page's", async () => {
+    screenWidth(1440);
+    standOnPage();
+    renderPopover({ sheetOnMobile: true });
+    fireEvent.click(screen.getByText("פתחי"));
+    expect(isOpen()).toBe(true);
+    await expectBackLeavesPage();
   });
 });

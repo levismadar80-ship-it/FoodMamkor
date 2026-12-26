@@ -494,16 +494,15 @@ test("mobile card keeps its intact description and place across home, business a
   await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
   const grid = page.getByTestId("home-producers-grid");
   await expect(grid.getByTestId("producer-card").first()).toBeVisible();
-  const tagged = stableCards(grid).filter({ has: page.getByTestId("card-mobile-tagline") }).first();
-  // Only a short description is drawn on a phone's card, and the list changes
-  // order every day (MEH-4467), so the first of them may be past the first page.
+  const tagged = stableCards(grid).filter({ has: page.getByTestId("card-description") }).first();
+  // The list changes order every day (MEH-4467), so a card with a description
+  // may be past the first page.
   await showMoreUntil(page, tagged);
   await expect(tagged, "a home card must carry its short description").toBeVisible();
   const context = tagged.getByTestId("card-context");
-  const description = context.getByTestId("card-mobile-tagline");
+  const description = tagged.getByTestId("card-description");
   await expect(description).toBeVisible();
   await expect(context.getByTestId("location-line")).toBeHidden();
-  await expect(tagged.getByTestId("card-description")).toBeHidden();
   const published = (await description.innerText()).trim();
   const dimensions = await context.evaluate(el => {
     const row = el.getBoundingClientRect();
@@ -519,8 +518,9 @@ test("mobile card keeps its intact description and place across home, business a
   await heading.click();
   const profile = page.getByTestId("producer-header");
   await expect(profile).toBeVisible();
-  // The full accepted teaser is also present in the business page.
-  await expect(profile.getByText(published, { exact: false }).first()).toBeVisible();
+  // The full text is on the business page too: the short description under the
+  // name or, for a business without one, its leading product with the products.
+  await expect(page.locator("main").getByText(published, { exact: false }).filter({ visible: true }).first()).toBeVisible();
   await page.goBack({ waitUntil: "commit" });
   await expect(tagged.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(description).toHaveText(published);
@@ -1001,6 +1001,36 @@ test("phone home: «כל הקטגוריות» ends the category shelf and the ma
   await expect(page.getByTestId("home-category-directory")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(all).toBeFocused();
+});
+
+// MEH-4821: four whole tiles filled a 375px phone, so nothing said the row goes on.
+test("phone home: the category shelf ends in a tile cut at the edge", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const shelf = page.getByTestId("home-category-shelf");
+  for (const width of [375, 390, 430]) {
+    await page.setViewportSize({ width, height: 812 });
+    // How much of each tile is on screen, from the first to the last.
+    const shown = () => shelf.evaluate((el) => {
+      const row = el.getBoundingClientRect();
+      return [...el.children].map((tile) => {
+        const t = tile.getBoundingClientRect();
+        return Math.max(0, Math.min(t.right, row.right) - Math.max(t.left, row.left)) / t.width;
+      });
+    });
+    await expect.poll(async () => (await shown()).filter((part) => part > 0.99).length, `whole tiles at ${width}`).toBe(4);
+    const cut = (await shown())[4];
+    expect(cut, `the fifth tile at ${width}`).toBeGreaterThan(0.4);
+    expect(cut, `the fifth tile at ${width}`).toBeLessThan(0.7);
+    // The narrower tile must not push the cards down: a name stays on one line.
+    const names = await shelf.getByTestId("home-category-caption").evaluateAll((els) => els.map((el) => {
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      return Math.round(text.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+    }));
+    expect(names, `lines per name at ${width}`).toEqual(names.map(() => 1));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `page overflow at ${width}`).toBeLessThanOrEqual(0);
+  }
 });
 
 test("home and sticky location open the same single fulfillment picker", async ({ page }) => {

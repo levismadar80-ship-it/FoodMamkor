@@ -105,7 +105,12 @@ def test_order_date_errors_keep_plain_legacy_payloads(monkeypatch):
     for lead in (1, 2):
         with pytest.raises(HTTPException) as too_soon:
             custom._check_day(None, SimpleNamespace(custom_lead_days=lead), today)
-        details.append((too_soon.value.detail, "custom_request_too_soon", lead))
+        # MEH-4467: the first possible day, not «לפחות 1 ימים».
+        assert too_soon.value.detail == {
+            "code": "custom_request_too_soon",
+            "message": HE_API["custom_request_too_soon"].format(day=f"{17 + lead}/12"),
+            "params": {"day": f"{17 + lead}/12"},
+        }
 
     for actual, code, days in details:
         assert actual == {

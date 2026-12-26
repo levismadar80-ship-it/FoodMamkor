@@ -50,7 +50,7 @@ from app.services.product_search import (  # 14/12/2026: product results
     token_conditions,
 )
 from app.services.search_service import dropdown_producers  # MEH-4366
-from app.utils.hebrew_search import tokenize
+from app.utils.hebrew_search import regular_form, tokenize
 
 logger = structlog.get_logger(__name__)
 
@@ -88,6 +88,18 @@ def _empty() -> SearchOut:
 # The per-token matcher moved to services/product_search.py with the product
 # query (14/12/2026); the city and category queries below share it.
 _token_conditions = token_conditions
+
+
+def _category_conditions(tokens: list[str]) -> list[Any]:
+    """Category names also match on the regular form of a final letter."""
+    column = [Category.name]
+    return [
+        or_(
+            *_token_conditions([t], column),
+            *_token_conditions([regular_form(t)], column),
+        )
+        for t in tokens
+    ]
 
 
 @router.get("/search", response_model=SearchOut)
@@ -271,7 +283,7 @@ def _search_once(
     # -------- Categories --------
     category_rows = (
         db.query(Category)
-        .filter(*_token_conditions(text_tokens or tokens, [Category.name]))
+        .filter(*_category_conditions(text_tokens or tokens))
         .order_by(Category.name.asc())
         .limit(limit)
         .all()

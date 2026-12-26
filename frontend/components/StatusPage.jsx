@@ -53,7 +53,7 @@ function Action({ action, className }) {
 const SEED_ICON = "seed";
 const SEED_MARK_PX = 76;
 
-/** @param {{ icon?: import("react").ElementType | "seed", eyebrow?: import("react").ReactNode, title?: import("react").ReactNode, body?: import("react").ReactNode, bodyRole?: string, primary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, disabled?: boolean, testid?: string }, secondary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, testid?: string }, children?: import("react").ReactNode, testid?: string }} props */
+/** @param {{ icon?: import("react").ElementType | "seed", eyebrow?: import("react").ReactNode, title?: import("react").ReactNode, body?: import("react").ReactNode, bodyRole?: string, primary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, disabled?: boolean, testid?: string }, secondary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, testid?: string }, children?: import("react").ReactNode, testid?: string, stickyActions?: boolean }} props */
 export default function StatusPage({
   icon: Icon,
   eyebrow,
@@ -64,6 +64,7 @@ export default function StatusPage({
   secondary,
   children,
   testid,
+  stickyActions = false,
 }) {
   return (
     // A <div>, not <main>: every caller already sits inside #main-content.
@@ -90,7 +91,14 @@ export default function StatusPage({
           // are on screen (MEH-2835's data-chat-hide). A status page is short
           // and centred, so its buttons sit where the launcher floats: on the
           // OAuth consent page it covered «לא לאשר» (staging run 13/12).
-          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center" data-chat-hide="">
+          <div
+            className={`mt-8 flex flex-col sm:flex-row gap-3 justify-center ${
+              stickyActions
+                ? "max-sm:sticky max-sm:bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+var(--cookie-banner-h,0px))] max-sm:bg-background max-sm:py-3"
+                : ""
+            }`}
+            data-chat-hide=""
+          >
             <Action action={primary} className={PRIMARY} />
             <Action action={secondary} className={SECONDARY} />
           </div>

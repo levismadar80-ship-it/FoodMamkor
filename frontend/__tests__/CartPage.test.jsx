@@ -258,14 +258,15 @@ describe("/cart", () => {
     const card = await screen.findByTestId("cart-business");
     await within(card).findByText("חלה");
     expect(within(card).getByTestId("order-qty").textContent).toBe("2");
-    expect(within(within(card).getByTestId("order-sheet-line")).getByTestId("product-thumb")).toBeTruthy();
+    // MEH-4467: nothing in this cart has a photo, so the line is text only.
+    expect(within(within(card).getByTestId("order-sheet-line")).queryByTestId("product-thumb")).toBeNull();
     expect(within(card).getByTestId("cart-total").textContent).toBe(he.producer.detail.order_sheet.total_label + he.producer.detail.order_sheet.amount.replace("{amount}", "56"));
     // 22/12: the line says what its price is per, and the stepper is the outlined one.
     expect(within(card).getByTestId("order-sheet-line-price").textContent).toBe(`${he.producer.detail.order_sheet.line_price.replace("{price}", "28")} ${he.price_unit.unit}`);
     expect(within(card).getByTestId("order-stepper").className).toContain("border");
     expect(within(card).getByTestId("cart-business-link").getAttribute("href")).toBe("/rutis-bakery");
     expect(within(card).queryByTestId("cart-min-short")).toBeNull(); // no minimum set
-    expect(within(card).getByTestId("cart-continue").getAttribute("href")).toBe("/rutis-bakery");
+    expect(within(card).getByTestId("cart-continue").getAttribute("href")).toBe("/rutis-bakery?order=open");
     expect(screen.queryByText(he.cart.empty_title)).toBeNull();
   });
 

@@ -44,7 +44,7 @@
 | 3 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` מתים (Resend מחליף, Railway חוסם SMTP) | api production + staging, worker staging | להסיר (production באישור ספיר) |
 | 4 | `SITE_URL`, ‏`NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` מתים | Vercel | להסיר |
 | 5 | `NEXT_PUBLIC_SENTRY_DSN` מוגדר ב-Railway; ה-API קורא `BACKEND_SENTRY_DSN` | api production + staging, worker staging | להסיר מ-Railway |
-| 6 | outbox-worker ב-production בלי אף משתנה של האפליקציה, ו-`OUTBOX_EXTERNAL_WORKER` לא מוגדר בשום מקום | Railway | כלומר שירות ה-API מריץ את התור בעצמו. לא נבדק אם ה-worker ב-production רץ ונופל |
+| 6 | `OUTBOX_EXTERNAL_WORKER=true` בשירות ה-API בשתי הסביבות | Railway (לוגים, 25/12) | שירות ה-API לא מריץ את התור. רק ה-outbox-worker שולח את תור המיילים ומריץ את בדיקת ההזמנות, ולכן לא מוחקים אותו. ב-production הוא רץ (`worker_tick` כל 30 שניות) |
 | 7 | תמונות ל-R2 (PR #5778): `R2_IMAGES_BUCKET`, ‏`R2_IMAGES_ACCESS_KEY_ID`, ‏`R2_IMAGES_SECRET_ACCESS_KEY`, כבר מוגדרים ב-api production + staging. `R2_BUCKET` הוחלף לפני שקוד קרא אותו | Railway api | `planned` עד המיזוג; ה-PR שממוזג שני מעביר ל-`active`. `R2_BUCKET` להסיר אחרי ש-#5778 ב-production |
 
 **כפילות שנשארת:** `scripts/check_env_drift.sh` (job ‏«Env drift») בודק שכל משתנה מופיע באחד משלושת קובצי `.env.example`. ה-`.env.example` הם החוזה לפיתוח מקומי ונשארים; MEH-4236 יפיק אותם מהמרשם במקום שיתוחזקו ביד.
@@ -144,6 +144,7 @@
 | `TRUSTED_PROXY` | `rate_limit.py` |
 | `TURNSTILE_SECRET_KEY` | `services/human_check.py` |
 | `UVICORN_WORKERS` | `startup.py` |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | `services/page_revalidate.py` |
 | `WEB_CONCURRENCY` | `startup.py` |
 
 קבצים שקוראים שם שנקבע רק בזמן ריצה: אין.
@@ -171,7 +172,7 @@
 | `NEXT_PUBLIC_SUPPORT_PHONE` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | `lib/env.client.js` |
 | `NEXT_RUNTIME` | `instrumentation.js` |
-| `NODE_ENV` | `app/[locale]/dev/components/page.jsx`, `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` +10 |
+| `NODE_ENV` | `app/[locale]/dev/components/page.jsx`, `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` +11 |
 | `REVALIDATE_SECRET` | `app/revalidate.json/route.js` |
 | `SENTRY_DSN` | `next.config.js`, `sentry.edge.config.js`, `sentry.server.config.js` |
 | `SENTRY_ENV` | `sentry.edge.config.js`, `sentry.server.config.js` |
@@ -188,7 +189,7 @@
 | `CI` | `e2e/flows/82-random-taps.spec.ts`, `playwright.config.ts`, `scripts/icon-weights-build-check.mjs` +2 |
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +2 |
 | `DEMO_CONSUMER_PASSWORD` | `__tests__/RedactReporter.test.js`, `e2e/flows/_persona-shared.ts` |
-| `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/73-owner-dashboard-sweep.spec.ts` +2 |
+| `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/73-owner-dashboard-sweep.spec.ts` +3 |
 | `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/73-search-product-row.spec.ts` +1 |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/75-fresh-context-stubs-images.spec.ts`, `e2e/flows/_cloudinary-stub.ts` |
@@ -202,9 +203,9 @@
 | `NEXT_PUBLIC_SENTRY_DSN` | `__tests__/ClaimTelemetryWiring.test.jsx`, `__tests__/SentryAfterLoad.test.js` |
 | `NODE_ENV` | `__tests__/ClaimTelemetryWiring.test.jsx` |
 | `PLAYWRIGHT_BASE_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` +5 |
-| `PLAYWRIGHT_CHROMIUM_PATH` | `e2e/marketing/join-screenshots.mjs`, `scripts/qa-ci-screenshots.mjs` |
+| `PLAYWRIGHT_CHROMIUM_PATH` | `e2e/marketing/join-screenshots.mjs`, `e2e/marketing/site-pictures.mjs`, `scripts/qa-ci-screenshots.mjs` |
 | `PW_WEBKIT` | `e2e/webkit-tls.ts`, `playwright.config.ts` |
-| `QA_BASE_URL` | `e2e/marketing/join-screenshots.mjs`, `scripts/qa-ci-screenshots.mjs` |
+| `QA_BASE_URL` | `e2e/marketing/join-screenshots.mjs`, `e2e/marketing/site-pictures.mjs`, `scripts/qa-ci-screenshots.mjs` |
 | `REVALIDATE_SECRET` | `__tests__/RevalidateRoute.test.js` |
 | `SENTRY_DSN` | `__tests__/ClaimTelemetryWiring.test.jsx` |
 | `SMOKE_ADMIN_EMAIL` | `e2e/flows/19-publish-approve-visible.spec.ts`, `e2e/flows/20-admin-recipes-queue.spec.ts`, `e2e/flows/22-register-personas.spec.ts` +1 |
@@ -213,7 +214,7 @@
 | `TEST_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` +6 |
 | `TITLE_PATTERN_DUMP` | `__tests__/title-pattern.test.js` |
 | `UPDATE_HAND_WRITTEN_BASELINE` | `__tests__/HandWrittenRatchet.test.js` |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +6 |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +7 |
 | `VERCEL_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +1 |
 | `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs`, `scripts/static-routes-guard.mjs` |
 | `WEBKIT_CORE_WORKFLOW` | `__tests__/WebkitCoreImage.test.js` |

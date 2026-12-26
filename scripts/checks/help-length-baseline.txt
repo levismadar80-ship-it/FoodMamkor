@@ -5,7 +5,7 @@ account.email_bounced.body	18
 account.email_bounced.body_oauth	23
 admin.ai_visibility.intro	33
 admin.analytics.agent_usage_hint	27
-admin.analytics.liquidity_hint	25
+admin.analytics.liquidity_hint	21
 admin.analytics.site_orders_hint	19
 admin.audit_log.subtitle	17
 admin.billing.lead	16
@@ -14,8 +14,6 @@ admin.billing.switch_off_body	16
 admin.billing.year_note	18
 admin.business_events.intro	18
 admin.business_experiences.intro	22
-admin.emails.resend_hint	20
-admin.emails.subtitle	19
 admin.kashrut.reminders.subtitle	15
 admin.kashrut.revoke_modal.body	15
 admin.kashrut.stamps.subtitle	17
@@ -72,7 +70,6 @@ claim.invalid.body	16
 dashboard.producer.availability.intro	19
 dashboard.producer.billing.notice_lead	20
 dashboard.producer.certificates.intro	28
-dashboard.producer.custom_questions.subtitle	23
 dashboard.producer.days_share.intro	15
 dashboard.producer.delivery.catalog_intro	15
 dashboard.producer.delivery.fill_intro	24
@@ -80,12 +77,11 @@ dashboard.producer.delivery.map_preview_arranged_hint	15
 dashboard.producer.delivery.order_lead_hint	21
 dashboard.producer.dietaryScope.scope_helper	17
 dashboard.producer.draft.body	16
-dashboard.producer.faq.intro	24
 dashboard.producer.faq.unanswered_intro	26
 dashboard.producer.grassFed.scope_helper	15
 dashboard.producer.kashrut.intro	17
 dashboard.producer.kashrut.none_helper	16
-dashboard.producer.license.required_hint	19
+dashboard.producer.license.required_hint	21
 dashboard.producer.license.where	16
 dashboard.producer.load_error.body	15
 dashboard.producer.manage_events.inactive_note	16
@@ -186,7 +182,6 @@ order_destination_verify.body	19
 order_handover.code_hint	19
 order_handover.live_note	15
 order_repeat.business_line	15
-order_repeat.sheet_hint	18
 order_repeat.status_active	18
 order_status.account_offer.body	16
 order_status.change_body	24
@@ -200,6 +195,7 @@ producer.detail.custom_request.after_send	16
 producer.detail.header.gluten_facility.shared	18
 producer.detail.order_sheet.cart_reminder_hint	30
 producer.detail.order_sheet.refund_line	20
+producer.detail.order_sheet.seller_law	18
 producer.posts.closed_hint	19
 producer.posts.intro	19
 producers.product_results.cart_full	18
@@ -226,7 +222,7 @@ season_page.owners_text	16
 settings.locations.form.kind_helper	19
 settings.locations.form.pickup_cutoff_hint	19
 settings.locations.form.pickup_days_hint	15
-settings.locations.form.pickup_note_hint	19
+settings.locations.form.pickup_note_hint	20
 settings.locations.intro	18
 settings.products.catalog_sync.intro	18
 settings.products.delete_confirm.body	15

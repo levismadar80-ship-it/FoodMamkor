@@ -243,9 +243,11 @@ export default async function TermsPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "terms" });
+  const common = await getTranslations({ locale, namespace: "common" });
   const pricingValues = await pricingCopyValuesToday();
   return (
     <LegalPage
+      contentsLabel={common("contents")}
       testId="terms-page"
       heading={t("heading")}
       dateLines={[t("date_label", { date: pageUpdated("terms", locale) })]}

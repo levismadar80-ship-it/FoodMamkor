@@ -9,9 +9,12 @@ Does NOT: grant anything outside the order-handling routes of
           routers/product_order_business.py and product_order_owner_add.py,
           and the bag / group-buy hand-over (MEH-4461: «נמסר» through
           `may_hand_over`, and the reads a counter needs through
-          `require_hand_over_access`). «לא הגיע», paid, cancel, settings,
-          order windows, the `/producers/me` profile and every other owner
-          route keep their owner checks. Does not invite or revoke (routers/producer_staff.py).
+          `require_hand_over_access`). On an order the staff may also mark
+          paid, cancel and «לא הגיע», which then closes the order without
+          counting toward the phone's block (product_order_create, MEH-4467).
+          «לא הגיע» and paid on a bag or a group buy, settings, order windows,
+          the `/producers/me` profile and every other owner route keep their
+          owner checks. Does not invite or revoke (routers/producer_staff.py).
 Related:  routers/product_order_business.py and
           routers/product_order_owner_add.py (MEH-4200) call
           `require_order_access`, routers/producer_owner_invite.py `_business_has_owner`

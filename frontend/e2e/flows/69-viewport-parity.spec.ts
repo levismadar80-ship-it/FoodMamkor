@@ -132,9 +132,9 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/$/,
     side: "phone",
-    key: /^link \/cart$/,
-    reason: "On home the phone's header row is hidden and the cart closes the search row (HomeHero.jsx, Sapir 22/12); on desktop it is in the header (site chrome, out of this spec).",
-    card: "MEH-3080",
+    key: /^link \/$/,
+    reason: "The logo joins the search row on the phone once the photo scrolls away (HomeHero.jsx); on desktop it is in the header (site chrome, out of this spec).",
+    card: "MEH-4821",
   },
   {
     page: /^\/(producers|map)$/,
@@ -174,7 +174,7 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/events$/,
     side: "desktop",
-    key: /^button (הכל|היום|מחר|סוף השבוע|שוק|אחר)$/,
+    key: /^button (הכו?ל|היום|מחר|סוף השבוע|שוק|אחר)$/,
     reason: "On the phone the time and category choices sit in the top bar's «סינון» sheet (EventsClient.jsx events-sheet-refinements); on desktop the time choices are in «סינון» too (MEH-3080). 76-discovery-bar-parity checks both sheets.",
     card: "MEH-3080",
   },
@@ -243,6 +243,16 @@ function withoutTransientMapPair(
     skip.add(link);
   }
   return only.filter((key) => !skip.has(key));
+}
+
+// /producers is rendered on the server and cached for 30 s, so the page's own
+// list never crosses the browser's network and no catalog read exists to prove
+// that a tagged test business was there. The cards drawn at this width are the
+// proof instead: a card whose heading and link are its own, with the per-run
+// name tag, is the same kind of record withoutTransientMapPair already allows
+// for /map. A card without that tag (a real business) is never excluded.
+function catalogFromCards(pairs: CardPair[]): CatalogRow[] {
+  return pairs.map((c) => ({ id: c.id, name: c.name, slug: c.link.replace(/^link \//, "") }));
 }
 
 async function readKeys(browser: Browser, path: string, side: Side): Promise<PageSample> {
@@ -356,10 +366,33 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
           pairs.push({ id, name: fullName(heads[0].innerText), heading, link });
         }
       }
+      // /producers draws ProducerCard, not MapProducerCard: one h3 and one
+      // business link (the image and the name both point at it), no wrapper id,
+      // so the slug stands in for the id. Both keys must be this card's alone.
+      const cardKeys = [...emitted.values()];
+      for (const card of document.querySelectorAll('[data-testid="producer-card"]')) {
+        const heads = card.querySelectorAll<HTMLElement>("h3");
+        if (heads.length !== 1) continue;
+        const heading = emitted.get(heads[0]);
+        const linkKeys = new Set<string>();
+        for (const a of card.querySelectorAll<HTMLElement>("a[href]")) {
+          const key = emitted.get(a);
+          if (key) linkKeys.add(key);
+        }
+        if (!heading || linkKeys.size !== 1) continue;
+        const link = [...linkKeys][0];
+        const slug = link.replace(/^link \//, "");
+        if (!/^[a-z0-9-]+$/.test(slug)) continue;
+        if (cardKeys.filter((key) => key === heading).length !== 1) continue;
+        const inCard = [...card.querySelectorAll<HTMLElement>("a[href]")].filter((a) => emitted.get(a) === link).length;
+        if (cardKeys.filter((key) => key === link).length !== inCard) continue;
+        pairs.push({ id: slug, name: fullName(heads[0].innerText), heading, link });
+      }
       return { keys: [...keys].sort(), pairs };
     });
     // A second eligible response makes this sample ambiguous; never wait for
     // its body and never suppress a parity difference on an ambiguous sample.
+    if (path === "/producers") return { ...rendered, catalog: catalogFromCards(rendered.pairs) };
     const catalog = catalogReadCount === 1 ? await catalogReads[0] : null;
     return { ...rendered, catalog: catalogReadCount === 1 ? catalog : null };
   } finally {
@@ -382,7 +415,7 @@ async function expectSamePage(browser: Browser, path: string, knownAs = path) {
   expect(desktop.filter((k) => k.startsWith("link ")).length, `${path}: the desktop read must find links`).toBeGreaterThan(0);
   let onlyPhone = unexplained(phone.filter((k) => !desktop.includes(k)), knownAs, "phone");
   let onlyDesktop = unexplained(desktop.filter((k) => !phone.includes(k)), knownAs, "desktop");
-  if (path === "/map") {
+  if (path === "/map" || path === "/producers") {
     onlyPhone = withoutTransientMapPair(onlyPhone, phoneSample, desktopSample);
     onlyDesktop = withoutTransientMapPair(onlyDesktop, desktopSample, phoneSample);
   }
@@ -412,6 +445,17 @@ test.describe("MEH-4547 the phone and the desktop show the same page", () => {
     expect(withoutTransientMapPair([pair.heading], own, other)).toEqual([pair.heading]);
     expect(withoutTransientMapPair(only, { ...own, pairs: [{ ...pair, link: stablePair.link }] }, other)).toEqual(only);
     expect(withoutTransientMapPair(only, { ...own, pairs: [{ ...pair, id: stable.id }] }, other)).toEqual(only);
+  });
+
+  test("producers parity excludes a tagged card seen at one width only, never a real business", () => {
+    const fixture = { id: "mehelevet-habdika-panel-e2e-my20rpm1", name: "מחלבת הבדיקה panel e2e-my20rpm1-f2o2v", slug: "mehelevet-habdika-panel-e2e-my20rpm1" };
+    const real = { id: "real-bakery", name: "Real bakery", slug: "real-bakery" };
+    const pairOf = (r: CatalogRow) => ({ id: r.id, name: r.name, heading: `h3 ${r.name}`, link: `link /${r.slug}` });
+    const own = { keys: [], pairs: [pairOf(fixture), pairOf(real)], catalog: catalogFromCards([pairOf(fixture), pairOf(real)]) };
+    const other = { keys: [], pairs: [], catalog: [] };
+    const only = [pairOf(fixture).heading, pairOf(fixture).link, pairOf(real).heading, pairOf(real).link];
+    expect(withoutTransientMapPair(only, own, other)).toEqual([pairOf(real).heading, pairOf(real).link]);
+    expect(withoutTransientMapPair(only, own, { ...other, catalog: catalogFromCards([pairOf(fixture)]) })).toEqual(only);
   });
 
   for (const path of PAGES) {
