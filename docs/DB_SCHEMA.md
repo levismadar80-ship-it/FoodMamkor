@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1430 columns.
+112 tables, 1431 columns.
 
 | table | columns | FKs out |
 |---|---|---|
