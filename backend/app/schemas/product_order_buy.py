@@ -243,6 +243,9 @@ class OrderQuoteOut(BaseModel):
     delivery_fee_agorot: int
     total_agorot: int
     has_estimate: bool
+    # MEH-4857: the total from which delivery or shipping is free, when
+    # there is a fee to waive; the sheet shows how much is left to it.
+    free_above_agorot: int | None = None
 
 
 class BuyerRefIn(BaseModel):

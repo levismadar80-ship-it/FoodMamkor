@@ -122,6 +122,14 @@ def fee(row: Any, subtotal_agorot: int) -> int:
     return int(row.shipping_fee_agorot)
 
 
+def free_shipping_from_agorot(row: Any) -> int | None:
+    """MEH-4857: the order total from which shipping is free, when there is a
+    fee to waive."""
+    if not row.shipping_fee_agorot or row.shipping_free_above_agorot is None:
+        return None
+    return int(row.shipping_free_above_agorot)
+
+
 def refuse_unshippable(db: Session, product_ids: Iterable[Any]) -> None:
     """409 when a line is a product the business did not mark «אפשר לשלוח»,
     or one with alcohol. A line that is not a menu product (an owner's free
