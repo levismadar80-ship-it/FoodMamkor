@@ -145,7 +145,7 @@ describe("«נגמר» in «מה להכין»", () => {
     // An answer that changed nothing is not a success: the row stays.
     api.post.mockResolvedValueOnce({ data: { changed: [], closed: [], skipped: 0, asked: [], marked: false } });
     fireEvent.click(within(first).getByTestId("sold-out-asked-yes"));
-    await waitFor(() => expect(within(first).getByTestId("sold-out-asked-yes")).toBeEnabled());
+    await vi.waitFor(() => expect(within(first).getByTestId("sold-out-asked-yes")).toBeEnabled());
     expect(within(first).getByRole("alert")).toBeInTheDocument();
     expect(screen.getAllByTestId("sold-out-asked")).toHaveLength(2);
 
