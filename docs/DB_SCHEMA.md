@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1430 columns.
+112 tables, 1433 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -109,7 +109,7 @@
 | `product_order_phone_codes` | 8 | — |
 | `product_order_repeats` | 19 | producer_locations, producers, users |
 | `product_order_slot_alerts` | 10 | producers, users |
-| `product_orders` | 51 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 54 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 10 | products |
@@ -2464,6 +2464,9 @@
 | `handover_start` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `handover_end` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `note` | `TEXT` | yes |  |  | orders |
+| `gift_recipient_name` | `VARCHAR(200)` | yes |  |  | orders |
+| `gift_recipient_phone` | `VARCHAR(20)` | yes |  |  | orders |
+| `gift_message` | `VARCHAR(300)` | yes |  |  | orders |
 | `estimated_total_agorot` | `INTEGER` | NOT NULL |  |  | orders |
 | `final_total_agorot` | `INTEGER` | yes |  |  | orders |
 | `delivery_fee_agorot` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | orders |
@@ -2519,6 +2522,7 @@
 - `product_orders_channel_check`: `channel IN ('qr', 'wa', 'ig', 'fb')`
 - `product_orders_custom_guests_check`: `(is_custom AND guests IS NOT NULL AND guests BETWEEN 1 AND 500) OR (NOT is_custom AND guests IS NULL)`
 - `product_orders_fulfilment_check`: `fulfilment IN ('pickup', 'delivery', 'shipping')`
+- `product_orders_gift_check`: `(gift_recipient_name IS NULL) = (gift_recipient_phone IS NULL) AND (gift_message IS NULL OR gift_recipient_name IS NOT NULL)`
 - `product_orders_handover_check`: `(handover_start IS NULL AND handover_end IS NULL) OR (handover_start IS NOT NULL AND handover_end > handover_start)`
 - `product_orders_payment_status_check`: `payment_status IN ('direct_to_business')`
 - `product_orders_pickup_code_check`: `pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'`

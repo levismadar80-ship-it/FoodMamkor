@@ -22,6 +22,7 @@ import api from "@/lib/api";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { QuoteOrderRouteProductOrdersQuotePostResponse } from "@/lib/generated/api.zod";
 import { splitKey } from "@/lib/product-variants";
+import { giftBody } from "@/lib/order-gift"; // MEH-4876
 import { rememberAddedOrder } from "@/lib/added-order";  // MEH-4200
 import { freeItemsBody } from "@/lib/manual-free-lines"; // MEH-4518
 import { nationalFor } from "@/lib/phone";  // MEH-4465
@@ -243,6 +244,7 @@ export function pickupPlaces(slots, points, cityLabel) {
  *   city: string, address: string, note: string, ageDeclared: boolean,
  *   repeatWeekly?: boolean, lineNotes?: Record<string, string>,
  *   pickupLocationId?: string, free?: import("@/lib/manual-free-lines").FreeLine[], channel?: string | null,
+ *   gift?: import("@/lib/order-gift").GiftForm | null,
  * }} f
  */
 export function orderBody(f) {
@@ -267,6 +269,7 @@ export function orderBody(f) {
     ...(f.repeatWeekly ? { repeat_weekly: true } : {}),
     // MEH-4575: how she reached the business, when known (lib/order-channel.js).
     ...(f.channel ? { channel: f.channel } : {}),
+    ...giftBody(f.gift), // MEH-4876
   };
 }
 

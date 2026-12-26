@@ -80,6 +80,8 @@ class HandoverOrderOut(BaseModel):
     customer_phone: str | None = None
     delivery_address: str | None = None
     delivery_city: str | None = None
+    # MEH-4876: the name and phone above are the recipient's; nothing to collect.
+    is_gift: bool = False
 
 
 class HandoverListOut(BaseModel):

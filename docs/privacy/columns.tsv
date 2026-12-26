@@ -916,6 +916,9 @@ product_orders.handed_at	orders	an order from a business
 product_orders.id	orders	an order from a business
 product_orders.idempotency_key	orders	an order from a business
 product_orders.note	orders	an order from a business
+product_orders.gift_recipient_name	orders	who an order sent as a gift is for (MEH-4876)
+product_orders.gift_recipient_phone	orders	the phone the business arranges the delivery of a gift on (MEH-4876); nothing is sent to it
+product_orders.gift_message	orders	the greeting a buyer wrote for a gift (MEH-4876)
 product_orders.payment_status	orders	an order from a business
 product_orders.pickup_code	orders	an order from a business
 product_orders.producer_id	orders	an order from a business

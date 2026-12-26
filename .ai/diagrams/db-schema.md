@@ -296,6 +296,9 @@ erDiagram
         timestamp handover_start "MEH-4012: nullable, the agreed hour"
         timestamp handover_end "MEH-4012: nullable"
         text note
+        string gift_recipient_name "MEH-4876: whom a gift is for, NULL = not a gift"
+        string gift_recipient_phone "MEH-4876: the phone to arrange the delivery on, never sent to"
+        string gift_message "MEH-4876: the greeting"
         int estimated_total_agorot
         int final_total_agorot "nullable until the business confirms"
         int delivery_fee_agorot

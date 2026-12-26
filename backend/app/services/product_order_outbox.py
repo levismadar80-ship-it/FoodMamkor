@@ -57,6 +57,7 @@ from app.services.business_owner import owner_account
 from app.services import business_push  # MEH-4650
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_order_arrival  # pickup confirm (15/12)
+from app.services import product_order_gift as gifts  # MEH-4876
 from app.services import email as email_service
 from app.services import email_layout
 from app.services import whatsapp
@@ -649,6 +650,14 @@ def repeat_tag(orders: int) -> str:
     return f" (לקוח חוזר · {count})"
 
 
+def _who_lines(order: ProductOrder, customer: str) -> str:
+    """Who ordered; for a gift also whom to deliver it to (MEH-4876)."""
+    phone = _phone_text(order)
+    if gifts.is_gift(order):
+        return gifts.who_lines(order, customer, phone, _no_links)
+    return f"לקוח: {customer}\nטלפון: {phone}\n"
+
+
 def _business_text(
     kind: str,
     order: ProductOrder,
@@ -704,16 +713,16 @@ def _business_text(
         note = _no_links(str(order.note or ""))  # security review: no button
         body = (
             f"{opening}\n"
-            f"לקוח: {customer}{repeat_tag(repeat)}\n"
+            + _who_lines(order, f"{customer}{repeat_tag(repeat)}")
             # 13/12 (Sapir left it to me): the buyer's phone, as the owner's
             # order screen shows it, so the business can call or WhatsApp
             # her; an answer to the email reaches us, not her.
-            f"טלפון: {_phone_text(order)}\n"
-            f"מועד: {_day(order.slot_start)}, {_hours_text(order)}\n"
+            + f"מועד: {_day(order.slot_start)}, {_hours_text(order)}\n"
             f"אופן קבלה: {_fulfilment_text(order, place)}\n"
             f"{_delivery_address_line(order)}"
             f"{items_block(order, BUSINESS_ITEMS_HEADING)}"
             f"לתשלום: {total} {MARKET.currency_symbol}\n"
+            + gifts.collect_line(order)
             + (f"הערת הלקוח: {note}\n" if note else "")
             + f"\n{'לאישור או לדחייה' if pending else 'לפרטי ההזמנה'}: {link}"
         )
@@ -965,6 +974,7 @@ def order_facts(order: ProductOrder, place: str | None = None) -> str:
         + hours
         + FULFILMENT_LINE.format(fulfilment=_FULFILMENT[str(order.fulfilment)])
         + address_line_for(order, place)
+        + gifts.buyer_line(order, _no_links)  # MEH-4876
         + _delivery_address_line(order)
         + items_block(order)
         + total

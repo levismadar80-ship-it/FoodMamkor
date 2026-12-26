@@ -556,6 +556,12 @@ class ProductOrder(OrderBuyerColumns, Base):
             "proposed_total_agorot >= 0",
             name="ck_product_orders_amounts",
         ),
+        # MEH-4876: a gift has a phone to arrange the delivery on.
+        CheckConstraint(
+            "(gift_recipient_name IS NULL) = (gift_recipient_phone IS NULL) AND "
+            "(gift_message IS NULL OR gift_recipient_name IS NOT NULL)",
+            name="product_orders_gift_check",
+        ),
         CheckConstraint(
             "prepay_timing IS NULL OR prepay_timing IN ('advance', 'deposit', 'counter')",
             name="product_orders_prepay_timing_check",
@@ -580,6 +586,13 @@ class ProductOrder(OrderBuyerColumns, Base):
     handover_start = Column(UtcDateTime, nullable=True)
     handover_end = Column(UtcDateTime, nullable=True)
     note = Column(Text, nullable=True)
+    # MEH-4876: an order sent as a gift: who receives it, the phone to arrange
+    # the delivery on, and a greeting. NULL name = not a gift. Nothing is ever
+    # sent to this phone, and the buyer's page shows the name only.
+    # Caps: schemas/product_order_gift.py. Erased by product_order_privacy.
+    gift_recipient_name = Column(String(200), nullable=True)
+    gift_recipient_phone = Column(String(20), nullable=True)
+    gift_message = Column(String(300), nullable=True)
     estimated_total_agorot = Column(Integer, nullable=False)
     final_total_agorot = Column(Integer, nullable=True)
     delivery_fee_agorot = Column(

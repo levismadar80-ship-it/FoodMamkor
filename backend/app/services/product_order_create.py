@@ -78,6 +78,7 @@ from app.services import product_daily_stock  # daily stock (27/11)
 from app.services.product_order_actions import assign_pickup_code
 from app.services.product_order_buyer_answer import uncontested  # MEH-3180
 from app.services.product_order_free_lines import free_lines  # MEH-4518
+from app.services.product_order_gift import gift_columns  # MEH-4876
 from app.services.product_order_margin import line_cost  # MEH-3962
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
 from app.services.one_time_secret import token_hash  # MEH-4258: the one sha256 helper
@@ -871,6 +872,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         # MEH-4012: a day order; the business agrees the hour on confirming.
         time_coordinated=coordinated,
         note=body.note,
+        **gift_columns(body.gift),  # MEH-4876
         estimated_total_agorot=subtotal,
         delivery_fee_agorot=fee,
         age_declared=bool(has_alcohol and body.age_declared),

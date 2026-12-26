@@ -4718,6 +4718,27 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "gift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GiftOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gift_recipient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Recipient Name"
+          },
           "guests": {
             "anyOf": [
               {
@@ -5287,6 +5308,17 @@
           "fulfilment": {
             "title": "Fulfilment",
             "type": "string"
+          },
+          "gift_recipient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Recipient Name"
           },
           "guests": {
             "anyOf": [
@@ -10392,6 +10424,69 @@
         "title": "FreeLineIn",
         "type": "object"
       },
+      "GiftIn": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "recipient_name": {
+            "maxLength": 200,
+            "title": "Recipient Name",
+            "type": "string"
+          },
+          "recipient_phone": {
+            "maxLength": 20,
+            "title": "Recipient Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recipient_name",
+          "recipient_phone"
+        ],
+        "title": "GiftIn",
+        "type": "object"
+      },
+      "GiftOut": {
+        "description": "What the business reads. The buyer's page gets the name only\n(_OrderOut.gift_recipient_name): it opens with a token alone.",
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "recipient_name": {
+            "title": "Recipient Name",
+            "type": "string"
+          },
+          "recipient_phone": {
+            "title": "Recipient Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recipient_name",
+          "recipient_phone"
+        ],
+        "title": "GiftOut",
+        "type": "object"
+      },
       "GoogleAuthRequest": {
         "properties": {
           "id_token": {
@@ -12591,6 +12686,11 @@
           },
           "is_custom": {
             "title": "Is Custom",
+            "type": "boolean"
+          },
+          "is_gift": {
+            "default": false,
+            "title": "Is Gift",
             "type": "boolean"
           },
           "items": {
@@ -15231,6 +15331,16 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "gift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GiftIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "idempotency_key": {
             "format": "uuid",
             "title": "Idempotency Key",
@@ -15427,6 +15537,17 @@
           "fulfilment": {
             "title": "Fulfilment",
             "type": "string"
+          },
+          "gift_recipient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Recipient Name"
           },
           "guests": {
             "anyOf": [
@@ -18698,6 +18819,16 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "gift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GiftIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "idempotency_key": {
             "format": "uuid",
             "title": "Idempotency Key",
@@ -18912,6 +19043,27 @@
           "fulfilment": {
             "title": "Fulfilment",
             "type": "string"
+          },
+          "gift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GiftOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gift_recipient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Recipient Name"
           },
           "guests": {
             "anyOf": [
