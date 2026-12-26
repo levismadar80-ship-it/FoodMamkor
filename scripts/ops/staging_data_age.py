@@ -11,7 +11,8 @@ Does NOT: reset anything, log in, or read any personal data. Does NOT send the
           bypass secret anywhere but the staging host (no redirects followed,
           MEH-3607).
 Exit:     0 fresh · 1 older than MAX_AGE_DAYS, or the flagship is gone ·
-          2 no answer (secret missing, HTTP error, timeout).
+          2 could not measure (secret missing, HTTP error, timeout, an answer
+          that is not our API's).
 Usage:    VERCEL_AUTOMATION_BYPASS_SECRET=... python3 scripts/ops/staging_data_age.py
           Weekly in .github/workflows/recurring-checks.yml (job staging_data).
 History:  MEH-4877 (creation).
@@ -41,9 +42,31 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def fetch_age(secret: str) -> int | None:
-    """Days since the flagship was created, or None when it is not there."""
-    opener = urllib.request.build_opener(_NoRedirect)
+class NoMeasure(Exception):
+    """Staging gave no usable answer. The text is ours, never a library's: the
+    workflow posts it in a public issue, and http.client puts a rejected header
+    value (the bypass secret) in its own message."""
+
+
+def _is_our_404(raw: bytes) -> bool:
+    """True for our API's «no such business», not a 404 of Vercel or Railway."""
+    try:
+        return json.loads(raw)["detail"]["code"] == "business_not_found"
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
+def _age_in(raw: bytes) -> int:
+    try:
+        age = json.loads(raw)["days_since_created"]
+    except (ValueError, KeyError, TypeError):
+        age = None
+    if type(age) is not int:
+        raise NoMeasure("a 200 answer without days_since_created")
+    return age
+
+
+def _ask_once(opener: urllib.request.OpenerDirector, secret: str) -> int | None:
     req = urllib.request.Request(
         f"{STAGING}/api/producers/by-slug/{FLAGSHIP}",
         headers={
@@ -51,20 +74,31 @@ def fetch_age(secret: str) -> int | None:
             "User-Agent": "mehamakor-staging-data-age",
         },
     )
-    last: Exception | None = None
+    try:
+        with opener.open(req, timeout=TIMEOUT_S) as r:
+            raw = r.read()
+    except urllib.error.HTTPError as e:
+        if e.code == 404 and _is_our_404(e.read()):
+            return None
+        raise NoMeasure(f"HTTP {e.code}") from None
+    return _age_in(raw)
+
+
+def fetch_age(secret: str) -> int | None:
+    """Days since the flagship was created, or None when our API says it is
+    not there. Raises NoMeasure when no attempt got a usable answer."""
+    opener = urllib.request.build_opener(_NoRedirect)
+    last = ""
     for attempt in range(ATTEMPTS):
+        if attempt:
+            time.sleep(20 * attempt)
         try:
-            with opener.open(req, timeout=TIMEOUT_S) as r:
-                body = json.loads(r.read().decode("utf-8"))
-            return body.get("days_since_created")
-        except urllib.error.HTTPError as e:
-            if e.code == 404:
-                return None
-            last = e
-        except (urllib.error.URLError, TimeoutError) as e:
-            last = e
-        time.sleep(20 * (attempt + 1))
-    raise RuntimeError(f"no answer from staging: {last}")
+            return _ask_once(opener, secret)
+        except NoMeasure as e:
+            last = str(e)
+        except Exception as e:  # noqa: BLE001 - only the type may be printed
+            last = type(e).__name__
+    raise NoMeasure(f"could not measure staging data: {last}")
 
 
 def verdict(age: int | None) -> tuple[int, str]:
@@ -82,13 +116,13 @@ def verdict(age: int | None) -> tuple[int, str]:
 
 
 def main() -> int:
-    secret = os.environ.get("VERCEL_AUTOMATION_BYPASS_SECRET", "")
+    secret = os.environ.get("VERCEL_AUTOMATION_BYPASS_SECRET", "").strip()
     if not secret:
         print("secret not set: VERCEL_AUTOMATION_BYPASS_SECRET")
         return 2
     try:
         age = fetch_age(secret)
-    except RuntimeError as e:
+    except NoMeasure as e:
         print(e)
         return 2
     code, line = verdict(age)
