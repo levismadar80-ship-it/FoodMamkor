@@ -132,11 +132,16 @@ def create_access_token(
     # MEH-4865: when the person signed in, for `signed_in_at`.
     if auth_time is not None:
         payload["auth_time"] = auth_time
+        payload["exp"] = min(expire, _session_end(auth_time))
     return jose_jwt.encode({"alg": settings.algorithm}, payload, _jwt_key())
 
 
 # MEH-4865: a sign-in ends this long after it began, however often it is used.
 SESSION_MAX_AGE = timedelta(days=180)
+
+
+def _session_end(auth_time: int) -> datetime:
+    return datetime.fromtimestamp(auth_time, timezone.utc) + SESSION_MAX_AGE
 
 
 def create_refresh_token(
@@ -158,7 +163,7 @@ def create_refresh_token(
         auth_time = int(now.timestamp())
     expire = min(
         now + timedelta(days=settings.refresh_token_expire_days),
-        datetime.fromtimestamp(auth_time, timezone.utc) + SESSION_MAX_AGE,
+        _session_end(auth_time),
     )
     payload = {
         "sub": str(user_id),

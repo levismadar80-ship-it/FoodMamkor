@@ -54,7 +54,7 @@ REFRESH_TOKEN_EXPIRE_DAYS = 14               # MEH-326: 14d HttpOnly refresh coo
   claim) still validate via fail-open in `get_current_user`.
 - **A sign-in ends after 180 days (MEH-4865, 26/12/2026, ASVS 7.3.2):** the
   refresh token carries `auth_time`, when the person signed in, and a refresh
-  hands it on. No refresh token expires later than `auth_time` +
+  hands it on. No access or refresh token expires later than `auth_time` +
   `SESSION_MAX_AGE` (`backend/app/auth.py`), so the expiry itself ends the
   session; without use it still ends after 14 days. 180 days is long enough
   not to bother an owner who works from her phone, and it stops a lost phone

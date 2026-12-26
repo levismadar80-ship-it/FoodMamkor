@@ -109,3 +109,15 @@ def test_signing_out_everywhere_does_not_start_a_new_count(client, db):
     # And the next access token still knows the date.
     r, claims = _refresh(client, r.cookies[auth.REFRESH_COOKIE])
     assert time.time() - claims["auth_time"] == pytest.approx(170 * DAY, abs=60)
+
+
+def test_an_access_token_does_not_outlive_the_sign_in(db):
+    """Otherwise «sign out everywhere» every 14 minutes, on the access token
+    alone, would carry on past the 180 days."""
+    from joserfc import jwt
+
+    user = make_user(db)
+    began = int(time.time() - 180 * DAY + 60)
+    token = auth.create_access_token(user.id, user.token_version, auth_time=began)
+    claims = jwt.decode(token, auth._jwt_key(), algorithms=[settings.algorithm]).claims
+    assert claims["exp"] - time.time() == pytest.approx(60, abs=10)
