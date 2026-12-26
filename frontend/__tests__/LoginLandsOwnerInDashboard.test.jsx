@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { createElement } from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import LoginClient from "@/app/[locale]/login/LoginClient";
 
@@ -22,12 +23,12 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace }),
   useSearchParams: () => paramsRef.current,
 }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
+vi.mock("next-intl", () => ({ useTranslations: () => Object.assign((key) => key, { rich: (key) => key }) }));
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: null, loading: false, login: loginMock }),
 }));
 vi.mock("@/lib/env", () => ({
-  env: { NEXT_PUBLIC_GOOGLE_CLIENT_ID: "", NEXT_PUBLIC_APPLE_CLIENT_ID: "" },
+  env: { NEXT_PUBLIC_GOOGLE_CLIENT_ID: "g", NEXT_PUBLIC_APPLE_CLIENT_ID: "a" },
 }));
 // MEH-4467: which address the page is open on; the host check itself is held in
 // AdminHostBrowser.test.js.
@@ -57,8 +58,15 @@ vi.mock("@phosphor-icons/react", () => ({
   EyeSlash: () => null,
   Lock: () => null,
 }));
-vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
-vi.mock("@/components/AppleAuthButton", () => ({ default: () => null }));
+// The real buttons call onSuccess(credential, me) once the server signed her in.
+const oauthMe = vi.hoisted(() => ({ current: /** @type {any} */ (null) }));
+const oauthStub = vi.hoisted(() => (/** @type {string} */ id) => {
+  const Stub = (/** @type {any} */ { onSuccess }) =>
+    createElement("button", { type: "button", "data-testid": id, onClick: () => onSuccess("credential", oauthMe.current) });
+  return Stub;
+});
+vi.mock("@/components/GoogleAuthButton", () => ({ default: oauthStub("google-stub") }));
+vi.mock("@/components/AppleAuthButton", () => ({ default: oauthStub("apple-stub") }));
 vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
 
 async function submitAs(me) {
@@ -106,5 +114,26 @@ describe("/login landing after a password login (MEH-2481)", () => {
     adminHost.on = true;
     paramsRef.current = new URLSearchParams({ redirect: "/admin/producers" });
     expect(await submitAs({ id: "u3", role: "admin", producer_id: null })).toBe("/admin/producers");
+  });
+});
+
+// MEH-4467: «המשך עם Google» sent an owner to "/", where the password form sent
+// her to the dashboard; and /en/login sent an English reader to a Hebrew page.
+describe("/login landing: the same place whichever way she signs in", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it.each(["google-stub", "apple-stub"])("%s: an owner lands in the dashboard, a customer on the home page", async (id) => {
+    render(<LoginClient />);
+    oauthMe.current = { id: "u1", role: "producer", producer_id: "p1" };
+    fireEvent.click(await screen.findByTestId(id));
+    expect(push).toHaveBeenLastCalledWith("/producer/dashboard");
+    oauthMe.current = { id: "u2", role: "consumer", producer_id: null };
+    fireEvent.click(screen.getByTestId(id));
+    expect(push).toHaveBeenLastCalledWith("/");
+  });
+
+  it("from /en/login she stays in English", async () => {
+    window.history.replaceState(null, "", "/en/login");
+    expect(await submitAs({ id: "u1", role: "producer", producer_id: "p1" })).toBe("/en/producer/dashboard");
   });
 });

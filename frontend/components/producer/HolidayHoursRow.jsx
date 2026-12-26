@@ -74,8 +74,8 @@ export default function HolidayHoursRow() {
       .post("/producers/me/holiday-hours", { choice })
       .then((res) => {
         // Nothing written = already set elsewhere; say so, never «עודכן».
-        if (res?.data?.written === 0) showToast.success(t("already_set"));
-        else showToast.success(choice === "closed" ? t("done_closed") : t("done_as_usual"));
+        if (res?.data?.written === 0) showToast.success(`${t("already_set")}. ${t("already_set_body")}`);
+        else showToast.success(`${t("done_title")}. ${choice === "closed" ? t("done_closed") : t("done_as_usual")}`);
         setQuestion(null);
       })
       .catch((/** @type {any} */ error) =>

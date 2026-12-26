@@ -23,6 +23,8 @@ import { CaretDown } from "@phosphor-icons/react";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { collator } from "@/lib/intl-cache";
 import Heading from "@/components/ui/Heading";
+import DataTable from "@/components/ui/DataTable";
+import ListLoadError from "@/components/ui/ListLoadError";
 
 /** @typedef {{ id: string, name: string, city: string, has_owner: boolean, views: number, views_prev: number, contacts: number, contacts_prev: number }} Row */
 
@@ -60,16 +62,15 @@ function LiquidityTable({ rows }) {
     "admin.analytics.liquidity_col_owner",
   ];
   return (
-    <div className="overflow-x-auto">
-      <table className="table-stack--compact w-full text-sm max-md:[&_tbody_tr]:px-0">
-        <thead>
-          <tr className="text-fg-muted text-xs">
-            {cols.map((col) => <th key={col} className="px-3 py-2 text-start font-medium">{t(col)}</th>)}
-          </tr>
-        </thead>
+    <DataTable
+      compact
+      framed={false}
+      className="max-md:[&_tbody_tr]:px-0"
+      columns={cols.map((col) => t(col))}
+    >
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id} className="border-t border-border" data-testid="liquidity-row">
+            <tr key={r.id} data-testid="liquidity-row">
               <td className="px-3 py-2 max-md:font-semibold" data-cell="primary"><bdi>{r.name}</bdi></td>
               <td className="px-3 py-2 text-fg-muted" data-label={t(cols[1])} data-line="first" data-empty={r.city ? undefined : ""}>{r.city || "—"}</td>
               <td className="px-3 py-2 font-semibold" data-label={t(cols[2])} data-line="half">
@@ -86,8 +87,7 @@ function LiquidityTable({ rows }) {
             </tr>
           ))}
         </tbody>
-      </table>
-    </div>
+    </DataTable>
   );
 }
 
@@ -111,8 +111,8 @@ function QuietBusinesses({ rows }) {
           {(shown) => (
             <ul className="divide-y divide-border border-t border-border text-sm">
               {shown.map((r) => (
-                <li key={r.id} className="flex justify-between gap-3 py-2.5 md:justify-start" data-testid="liquidity-quiet-row">
-                  <bdi className="min-w-0 break-words md:w-64">{r.name}</bdi>
+                <li key={r.id} className="flex flex-wrap justify-between gap-x-3 py-2.5 md:justify-start" data-testid="liquidity-quiet-row">
+                  <bdi className="min-w-0 grow basis-24 break-words md:grow-0 md:basis-64">{r.name}</bdi>
                   <span className="shrink-0 text-fg-muted">{r.city}</span>
                 </li>
               ))}
@@ -124,10 +124,10 @@ function QuietBusinesses({ rows }) {
   );
 }
 
-/** @param {{ data: any }} props */
-function LiquidityBody({ data }) {
+/** @param {{ data: any, onRetry?: () => unknown }} props */
+function LiquidityBody({ data, onRetry }) {
   const t = useTranslations("admin");
-  if (!data) return <p className="text-sm text-muted">{t("common.error_loading")}</p>;
+  if (!data) return <ListLoadError inline message={t("common.error_loading")} onRetry={onRetry} testId="admin-liquidity-load-error" />;
   const rows = /** @type {Row[]} */ (data.rows || []);
   if (rows.length === 0) return <p className="text-sm text-muted">{t("analytics.liquidity_empty")}</p>;
   const tot = data.totals;
@@ -153,14 +153,14 @@ function LiquidityBody({ data }) {
   );
 }
 
-/** @param {{ data: any }} props `data` is the endpoint's answer, or null when it failed. */
-export default function AdminLiquidity({ data }) {
+/** @param {{ data: any, onRetry?: () => unknown }} props `data` is the endpoint's answer, or null when it failed; `onRetry` asks again. */
+export default function AdminLiquidity({ data, onRetry }) {
   const t = useTranslations("admin");
   return (
     <section className="bg-surface border border-border rounded-md p-5" data-testid="admin-liquidity">
       <Heading level={2} size={4} variant="sans">{t("analytics.liquidity_title")}</Heading>
       <p className="text-xs text-muted mt-1 mb-3">{t("analytics.liquidity_hint")}</p>
-      <LiquidityBody data={data} />
+      <LiquidityBody data={data} onRetry={onRetry} />
     </section>
   );
 }

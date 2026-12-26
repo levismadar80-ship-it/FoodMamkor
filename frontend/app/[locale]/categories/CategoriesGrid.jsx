@@ -24,6 +24,8 @@
 import { Link } from "@/i18n/navigation";
 import { CATEGORY_STYLES, resolveCategoryGlyph } from "@/lib/category-registry";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
+import { catInk } from "@/lib/category-ink";
+import { COLOR } from "@/lib/color-tokens";
 
 /**
  * @typedef {{ key: string, href: string, label: string, count: string, glyphSource: { slug?: string | null } }} Tile
@@ -32,7 +34,9 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 export default function CategoriesGrid({ tiles }) {
   const intent = useIntentPrefetch();
   return (
-    <ul className="mt-6 grid grid-cols-3 gap-3 max-[359px]:gap-2 md:mt-8 md:grid-cols-4 md:gap-4 lg:grid-cols-6" data-testid="categories-tiles">
+    // Three across; two when the reader's enlarged text does not fit three.
+    <div className="[container:categories/inline-size]">
+    <ul className="mt-6 grid grid-cols-3 [@container_categories_(max-width:14rem)]:grid-cols-2 gap-3 max-[359px]:gap-2 md:mt-8 md:grid-cols-4 md:gap-4 lg:grid-cols-6" data-testid="categories-tiles">
       {tiles.map((tile) => {
         const { glyph: Glyph } = resolveCategoryGlyph(tile.glyphSource);
         const style = tile.glyphSource?.slug ? CATEGORY_STYLES[tile.glyphSource.slug] : undefined;
@@ -49,7 +53,7 @@ export default function CategoriesGrid({ tiles }) {
               data-href={tile.href}
               className="group flex h-full flex-col items-center gap-1 rounded-lg border border-border bg-surface px-2 py-3 text-center max-[359px]:px-1 transition-colors hover:border-primary focus-ring md:py-5"
             >
-              <span className="mb-1 grid h-12 w-12 place-items-center rounded-full bg-background text-primary" style={tint ? { color: tint } : undefined}>
+              <span className="mb-1 grid h-12 w-12 place-items-center rounded-full bg-background text-primary cat-ink" style={catInk(tint ?? COLOR.primary)}>
                 {/* The fallback Leaf too at the default weight: only the
                     home grid draws it thin (MEH-3089, PhosphorWeights). */}
                 <Glyph className="h-7 w-7" aria-hidden="true" />
@@ -66,5 +70,6 @@ export default function CategoriesGrid({ tiles }) {
         );
       })}
     </ul>
+    </div>
   );
 }

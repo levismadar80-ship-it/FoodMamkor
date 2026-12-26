@@ -9,6 +9,7 @@ import { render } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({ useTranslations: (ns) => (k) => (ns ? `${ns}.${k}` : k) }));
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ children, href, ...rest }) => (
     <a href={typeof href === "string" ? href : "#"} {...rest}>
       {children}
@@ -23,7 +24,7 @@ vi.mock("@/lib/use-hub-nav-gate", () => ({
 import HubShell from "@/components/HubShell";
 
 function heroLayer(props = {}) {
-  const { container } = render(<HubShell active="events" eyebrow="e" title="t" subtitle="s" {...props} />);
+  const { container } = render(<HubShell active="events" title="t" subtitle="s" {...props} />);
   const el = container.querySelector(".kenburns-right");
   if (!el) throw new Error("hero image layer not found");
   return el;

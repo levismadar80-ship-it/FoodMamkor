@@ -32,6 +32,9 @@ const ACTION = '[data-testid="toast-action"]';
 // closes and opens again waits for it before it reads the list.
 let sending = /** @type {Promise<void> | null} */ (null);
 
+/** The delete still on its way to the server, for a list about to be read; null when there is none. */
+export const deleteOnItsWay = () => sending;
+
 /**
  * @typedef {{ send: () => Promise<unknown>, restore: () => void, failed: () => void,
  *   message: string, label: string, focusBack?: () => void }} PendingDelete

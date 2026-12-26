@@ -50,7 +50,7 @@ vi.mock("@/i18n/navigation", async () => {
 });
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null,
+  Basket: () => null, ShoppingBagOpen: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
@@ -84,7 +84,7 @@ const producer = (images) => ({
   categories: [],
   images,
 });
-const photo = () => screen.getByRole("img", { name: "מאפיית רוח השדה" });
+const photo = () => screen.getByRole("img", { name: "מאפיית רוח השדה", hidden: true });
 // One card per test (auto cleanup, or unmount below), so the body is that card.
 // queryBy* throws if there were two previews.
 const preview = () => queryByAttribute("data-blur-preview", document.body, () => true);
@@ -176,7 +176,7 @@ describe("ProducerCard — no download the card does not show (MEH-4088)", () =>
   it("card links do not prefetch on sight, and prefetch the page on touch", () => {
     prefetch.mockClear();
     render(<ProducerCard producer={producer([RAW])} />);
-    const links = screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.includes("/"));
+    const links = screen.getAllByRole("link", { hidden: true }).filter((a) => a.getAttribute("href")?.includes("/"));
     expect(links.length).toBeGreaterThanOrEqual(2);
     expect(prefetch).not.toHaveBeenCalled();
     fireEvent.touchStart(links[0]);
@@ -196,7 +196,7 @@ describe("ProducerCard — no download the card does not show (MEH-4088)", () =>
     intl.locale = "en";
     try {
       render(<ProducerCard producer={producer([RAW])} />);
-      const link = screen.getAllByRole("link").find((a) => a.getAttribute("href")?.includes("/"));
+      const link = screen.getAllByRole("link", { hidden: true }).find((a) => a.getAttribute("href")?.includes("/"));
       fireEvent.focus(link);
       expect(prefetch.mock.calls[0][0]).toBe(`/en${link.getAttribute("href")}`);
     } finally {

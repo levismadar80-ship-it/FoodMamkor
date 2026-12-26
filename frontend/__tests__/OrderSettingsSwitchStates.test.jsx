@@ -20,7 +20,7 @@ const SETTINGS = {
   auto_confirm: false,
   auto_confirm_slot_cap: null,
   cancel_cutoff_hours: 24,
-  shabbat_observant: true,
+  shabbat_observant: false,
   min_order_agorot: null,
   slot_minutes: 60,
   lead_time_hours: 24,
@@ -39,8 +39,7 @@ const show = (settings) =>
 
 const CASES = [
   ["orders-enabled", "state_enabled_off", "state_enabled_on"],
-  // Tapping auto-confirm on fills the default cap (3), so the line names it.
-  ["orders-auto", "state_auto_off", "state_auto_on", { count: "3" }],
+  ["orders-shabbat", "state_shabbat_off", "state_shabbat_on"],
   ["orders-custom", "state_custom_off", "state_custom_on"],
 ];
 
@@ -56,15 +55,10 @@ describe("order settings switches say what they mean (MEH-4467)", () => {
     expect(screen.getByTestId(`${id}-state`)).toHaveTextContent(want);
   });
 
-  it("auto-confirm with the cap emptied says every order confirms itself", () => {
-    show({ ...SETTINGS, auto_confirm: true, auto_confirm_slot_cap: null });
-    expect(screen.getByTestId("orders-auto-state")).toHaveTextContent(S.state_auto_on_any);
-  });
-
   it("only «לקבל הזמנות באתר» off is amber: it is the one that stops orders", () => {
     show(SETTINGS);
     expect(screen.getByTestId("orders-enabled-state").className).toContain("text-warning-700");
-    expect(screen.getByTestId("orders-auto-state").className).not.toContain("text-warning-700");
+    expect(screen.getByTestId("orders-custom-state").className).not.toContain("text-warning-700");
     fireEvent.click(screen.getByTestId("orders-enabled"));
     expect(screen.getByTestId("orders-enabled-state").className).not.toContain("text-warning-700");
   });

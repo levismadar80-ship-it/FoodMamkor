@@ -11,9 +11,20 @@
 
 # ruff: noqa: F811 — fixtures reused from test_rescue.py are injected by name.
 
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
+
+from app.database import SessionLocal
 from app.models.billing import BillableEvent
 from app.models.models import RescueOffer, RescueOrder, User
+from app.routers import events as events_router
+from app.routers import experiences as experiences_router
+from app.routers import registrations as registrations_router
 from app.services import billing_ledger
+from app.services import booking_cancellations as cancellations
 
 from tests.conftest import auth_header, make_user
 from tests.test_meh2943_rescue_idor import _reserve
@@ -127,3 +138,112 @@ class TestHostCancelVoidsTheLedger:
         )
         assert _ledger(db, reg_cancelled) == ["voided"]
         assert _ledger(db, reg_kept) == ["counted"]
+
+
+def _held(table, row_id):
+    """Is the row locked by someone else right now? A sign-up takes the same
+    lock before it writes, so «held» means no sign-up can land in between."""
+    with SessionLocal() as other:
+        try:
+            other.execute(
+                text(f"SELECT 1 FROM {table} WHERE id = :id FOR UPDATE NOWAIT"),
+                {"id": row_id},
+            )
+        except OperationalError:
+            return True
+        finally:
+            other.rollback()
+    return False
+
+
+class TestASignUpCannotSlipBehindTheOwnersAction:
+    """The owner's action reads the sign-ups (to cancel and mail them, or to
+    refuse a smaller cap) and then commits. A sign-up landing between the two
+    stayed «registered» for something cancelled or deleted, with no email."""
+
+    @pytest.fixture
+    def seen(self, monkeypatch):
+        """[(row held?)] at each moment the sign-ups are read."""
+        out = []
+
+        def spy(module, name, table, item_id):
+            real = getattr(module, name)
+
+            def wrapped(*args, **kwargs):
+                out.append(_held(table, item_id(args, kwargs)))
+                return real(*args, **kwargs)
+
+            monkeypatch.setattr(module, name, wrapped)
+
+        return SimpleNamespace(out=out, spy=spy)
+
+    def _item(self, db, kind):
+        producer, owner = _business(db)
+        item = _event(db, producer) if kind == "events" else _experience(db, owner)
+        return producer, owner, item
+
+    @pytest.mark.parametrize("kind", ["events", "experiences"])
+    @pytest.mark.parametrize("action", ["cancel", "delete"])
+    def test_cancel_and_delete(self, client, db, sent, seen, kind, action):
+        _producer, owner, item = self._item(db, kind)
+        _signup(db, item, "a@example.com")
+        seen.spy(cancellations, "_active_registrations", kind, lambda a, _k: a[2][0])
+        url, who = f"/{kind}/{item.id}", auth_header(owner)
+        r = (
+            client.delete(url, headers=who)
+            if action == "delete"
+            else client.put(url, json={"is_active": False}, headers=who)
+        )
+        assert r.status_code == 200, r.text
+        assert seen.out == [True]
+
+    @pytest.mark.parametrize("kind", ["events", "experiences"])
+    def test_a_smaller_cap(self, client, db, sent, seen, kind):
+        _producer, owner, item = self._item(db, kind)
+        router = events_router if kind == "events" else experiences_router
+        key = "event_id" if kind == "events" else "experience_id"
+        seen.spy(router, "refuse_too_few_places", kind, lambda _a, k: k[key])
+        r = client.put(
+            f"/{kind}/{item.id}",
+            json={"max_participants": 3},
+            headers=auth_header(owner),
+        )
+        assert r.status_code == 200, r.text
+        assert seen.out == [True]
+
+    @pytest.mark.parametrize("kind", ["events", "experiences"])
+    def test_the_business_is_hidden(self, client, db, sent, seen, kind):
+        producer, _owner, item = self._item(db, kind)
+        _signup(db, item, "a@example.com")
+        item_id = item.id
+        seen.spy(
+            cancellations,
+            "_active_registrations",
+            kind,
+            lambda _a, _k: item_id,
+        )
+        r = client.post(
+            f"/admin/producers/{producer.id}/toggle-status",
+            headers=auth_header(_admin(db)),
+        )
+        assert r.status_code == 200, r.text
+        assert seen.out and all(seen.out)
+
+    def test_a_sign_up_checks_the_business_after_it_has_the_row(
+        self, client, db, sent, seen
+    ):
+        # Checked before the lock, a business hidden while the sign-up waited
+        # still took it.
+        _producer, _owner, item = self._item(db, "experiences")
+        item_id = item.id
+        seen.spy(
+            registrations_router,
+            "_publicly_visible_query",
+            "experiences",
+            lambda _a, _k: item_id,
+        )
+        client.post(
+            f"/experiences/{item_id}/registrations",
+            json={"name": "דנה", "email": "d@example.com", "phone": "0501234567"},
+        )
+        assert seen.out == [True]

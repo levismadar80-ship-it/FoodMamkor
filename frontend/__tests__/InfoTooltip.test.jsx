@@ -252,9 +252,11 @@ describe("InfoTooltip — real pointer sequences (MEH-2178)", () => {
     ["past the left edge", -30, "38px"],
     ["inside the screen", 100, ""],
   ])("a bubble %s is moved until it fits", (_where, left, translate) => {
-    const rect = vi
-      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-      .mockReturnValue(/** @type {DOMRect} */ ({ left, width: 224 }));
+    // The bubble is 224 wide, centred on its 16px button; the page is scrolled 5px sideways.
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(/** @this {HTMLElement} */ function () {
+      return /** @type {DOMRect} */ (this === document.documentElement ? { left: -5, width: 390 } : { left: left + 104 - 5, width: 16 });
+    });
+    const bubble = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(224);
     const width = vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(390);
     try {
       render(<InfoTooltip content="עזרה" position="bottom" />);
@@ -262,6 +264,7 @@ describe("InfoTooltip — real pointer sequences (MEH-2178)", () => {
       expect(screen.getByRole("tooltip").style.translate).toBe(translate);
     } finally {
       rect.mockRestore();
+      bubble.mockRestore();
       width.mockRestore();
     }
   });

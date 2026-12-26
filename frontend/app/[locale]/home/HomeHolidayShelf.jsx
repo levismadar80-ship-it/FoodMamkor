@@ -214,9 +214,9 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], inSeason 
       {/* The eyebrow + 32×1px gold rule of HomeCategoryGrid.jsx:65 — the
           home's one eyebrow pattern. */}
       {eyebrow && (
-        <span className="flex items-center gap-3 font-medium text-2xs text-accent mb-1">
+        <span className="flex items-center gap-3 font-medium text-xs text-accent mb-1">
           {eyebrow}
-          <span className="inline-block w-8 h-px bg-accent" aria-hidden="true" />
+          <span className="inline-block w-8 h-px bg-current text-accent" aria-hidden="true" />
         </span>
       )}
       <SectionHeading id="home-season-heading">{heading}</SectionHeading>

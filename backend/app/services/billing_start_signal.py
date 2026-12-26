@@ -14,7 +14,7 @@ Does NOT: start billing — that is pricing.BILLING_PHASE, a reviewed code
           scheduler (app.startup).
 Related:  app/services/billing_summary.py:39-41 (the rule) ·
           app/services/admin_pending_reminder.py (the same admin-email shape).
-History:  MEH-3413 (creation, 18/11/2026 — terms §11 enforcement audit).
+History:  MEH-3413 (creation, 18/11/2026 — business terms §4 enforcement audit).
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def build_email(view: dict[str, Any]) -> tuple[str, str]:
         f"בחודש {view['month']} היו {count} בתי עסק עם הזמנות בתשלום "
         f"של {threshold:,} {MARKET.currency_symbol} ומעלה, {view['start_billing_months']} חודשים ברצף "
         f"או יותר (הסף להתחלה: {view['start_billing_businesses']} בתי עסק).\n\n"
-        f"לפי סעיף 11 בתנאים, החיוב מתחיל רק {notice_days} יום אחרי הודעה "
+        f"לפי סעיף 4 בתנאים לבתי עסק, החיוב מתחיל רק {notice_days} יום אחרי הודעה "
         "בכתב לבתי העסק.\n"
         f"הפירוט: {settings.frontend_url}/admin/billing"
     )

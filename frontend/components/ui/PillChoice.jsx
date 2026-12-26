@@ -41,7 +41,7 @@ const STRIP = "flex gap-1.5 overflow-x-auto snap-x scroll-px-0.5 p-0.5 pb-1 sm:f
 // 8rem at least; a 390 phone sheet gets 2, a wider one 3 or more.
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2";
 const TIME =
-  "w-full inline-flex items-center justify-center min-h-touch px-3 rounded-md border text-sm font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-primary";
+  "w-full inline-flex flex-col items-center justify-center min-h-touch px-3 rounded-md border text-sm font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-primary";
 // Tiles: equal columns of one row, the glyph above the words (Sapir 15/12).
 const EQUAL_TILE =
   "flex w-full min-h-touch flex-col items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-center text-sm leading-tight transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
@@ -72,8 +72,8 @@ function arrowStep(key, el) {
   return (key === "ArrowLeft") === rtl ? 1 : -1;
 }
 
-/** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string, top?: string, muted?: boolean, icon?: import("react").ReactNode, wide?: boolean }} PillOption
- * `top` is read only by `layout="strip"`; `icon` (decorative, above the label) and `wide` (a tile that takes the whole row) only by `layout="tiles"`. */
+/** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string, top?: string, muted?: boolean, sub?: string, icon?: import("react").ReactNode, wide?: boolean }} PillOption
+ * `top` is read only by `layout="strip"`, `sub` (a second, smaller line) only by `layout="grid"`; `icon` (decorative, above the label) and `wide` (a tile that takes the whole row) only by `layout="tiles"`. */
 
 /**
  * Consecutive options of the same group, with the index of the first.
@@ -154,13 +154,14 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                   >
                     {strip ? (
                       <>
-                        <span className={`text-xs leading-none ${on ? "text-white/85" : "text-fg-muted"}`}>{option.top}</span>
+                        <span className={`text-xs leading-none ${on ? "text-white" : "text-fg-muted"}`}>{option.top}</span>
                         <span className="text-sm font-semibold leading-tight tabular-nums">{option.label}</span>
                       </>
                     ) : (
                       <>
                         {tiles && option.icon && <span className="inline-flex gap-1" aria-hidden="true">{option.icon}</span>}
                         {option.label}
+                        {option.sub && <span className="text-xs font-medium leading-tight">{option.sub}</span>}
                       </>
                     )}
                   </button>

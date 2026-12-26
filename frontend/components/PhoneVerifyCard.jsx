@@ -11,7 +11,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Link from "@/components/ui/Link";
-import Pressable from "@/components/ui/Pressable";
+import { localMobile } from "@/lib/phone";
 
 /**
  * PhoneVerifyCard — producer-facing WhatsApp OTP flow.
@@ -48,10 +48,25 @@ function readOtpSentAt(key = SENT_AT_KEY) {
   try {
     // eslint-disable-next-line no-restricted-syntax -- hand-off state between two steps of one flow (login, claim, pending action); read when the step runs, never painted at load
     const raw = globalThis.sessionStorage?.getItem(key);
-    const ts = raw ? Number(raw) : 0;
+    const ts = raw ? Number(raw.split(":")[0]) : 0;
     return Number.isFinite(ts) && Date.now() - ts < OTP_TTL_MS ? ts : 0;
   } catch {
     return 0;
+  }
+}
+
+/** The end of a number, enough to tell that it was changed since the send. The
+ *  whole number is not kept in the browser. */
+const tailOf = (phone) => (phone ? String(phone).replace(/\D/g, "").slice(-4) : "");
+
+/** Which number the last code went to (its last digits), or "" when the card
+ *  that sent it did not know the number. */
+function readOtpSentTo(key) {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- the same hand-off record as readOtpSentAt, read when the step runs
+    return globalThis.sessionStorage?.getItem(key)?.split(":")[1] ?? "";
+  } catch {
+    return "";
   }
 }
 
@@ -59,9 +74,9 @@ function readOtpSentAt(key = SENT_AT_KEY) {
  *  tab? For a caller that keeps the `user` card closed until it is asked for. */
 export const isUserOtpPending = () => readOtpSentAt(USER_SENT_AT_KEY) > 0;
 
-function rememberOtpSent(key = SENT_AT_KEY) {
+function rememberOtpSent(key, sentTo) {
   try {
-    globalThis.sessionStorage?.setItem(key, String(Date.now()));
+    globalThis.sessionStorage?.setItem(key, sentTo ? `${Date.now()}:${sentTo}` : String(Date.now()));
   } catch {
     /* per-viewer convenience only — losing it costs one extra tap */
   }
@@ -73,6 +88,91 @@ function forgetOtpSent(key = SENT_AT_KEY) {
   } catch {
     /* same */
   }
+}
+
+/** The line to show in the card after a failed call. A rate limit (429) is a
+ *  toast in the server's own words, so the card itself says nothing. */
+function failureLine(err, t, keyByStatus) {
+  const status = err.response?.status;
+  if (status !== 429) return t(keyByStatus[status] ?? "error_generic");
+  showToast.error(detailToMessage(err.response?.data?.detail) || t("error_rate_limited"));
+  return "";
+}
+
+/** What the send button says. */
+function sendCodeLabel(t, { cooldown, sending, codeSent }) {
+  if (cooldown > 0) return t("resend_in", { seconds: cooldown });
+  if (sending) return t("sending");
+  // MEH-3567: once a code has gone out, the idle button says so — it used to
+  // fall back to «שלחו קוד אימות» as if nothing had been sent.
+  return codeSent ? t("resend_cta") : t("send_cta");
+}
+
+/** The business number: where the code will go or went, and a way to change it.
+ *  @param {{ phone: string, codeSent: boolean, sentHere: boolean }} props
+ *  `sentHere`: the code is known to have gone to this number. */
+function BusinessNumber({ phone, codeSent, sentHere }) {
+  const t = useTranslations("phone_verify");
+  return (
+    <p data-testid="phone-verify-number" className="text-sm text-text mb-3">
+      {/* One line says both that a code went out and where to. It is a live
+          region from the start: one that appears together with its text is
+          often not read out. */}
+      <span role="status" data-testid={codeSent ? "phone-verify-code-sent" : undefined}>
+        {codeSent && !sentHere ? t("code_sent") : (
+          <>
+            {t(codeSent ? "code_sent_to" : "sends_to")}{" "}
+            <bdi dir="ltr" className="font-semibold whitespace-nowrap">{localMobile(phone) ?? phone}</bdi>
+          </>
+        )}
+      </span>
+      <br />
+      <Link
+        href={CHANGE_NUMBER_HREF}
+        data-testid="phone-verify-change"
+        className="tap-area inline-block mt-1"
+      >
+        {t("change_number")}
+      </Link>
+    </p>
+  );
+}
+
+/** The code field and its confirm button, once a code has gone out.
+ *  @param {{ code: string, onChange: (e: any) => void, onConfirm: () => void, confirming: boolean }} props */
+function CodeBox({ code, onChange, onConfirm, confirming }) {
+  const t = useTranslations("phone_verify");
+  return (
+    <div className="mt-4">
+      <label htmlFor="otp-code" className="block text-xs font-medium text-text mb-1">
+        {t("code_label")}
+      </label>
+      <div className="flex flex-col gap-3 sm:max-w-xs">
+        <Input
+          id="otp-code"
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          dir="ltr"
+          value={code}
+          onChange={onChange}
+          placeholder={t("code_placeholder")}
+          // MEH-2937: the wide tracking is for the six digits, not for the
+          // Hebrew placeholder.
+          className="text-center tracking-[0.3em] placeholder:tracking-normal"
+        />
+        <Button
+          type="button"
+          onClick={onConfirm}
+          disabled={confirming}
+          variant="primary"
+          className="w-full"
+        >
+          {confirming ? t("confirming") : t("confirm_cta")}
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -98,12 +198,19 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
   const base = userFlow ? "/users/me/verify-phone" : "/producers/me/verify-phone";
   const sentKey = userFlow ? USER_SENT_AT_KEY : SENT_AT_KEY;
   const t = useTranslations("phone_verify");
-  const [codeSent, setCodeSent] = useState(false);
+  const [anyCodeSent, setCodeSent] = useState(false);
+  const [sentTo, setSentTo] = useState("");
   const [code, setCode] = useState("");
   const [sending, setSending] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
-  const [cooldown, setCooldown] = useState(0);
+  const [secondsLeft, setCooldown] = useState(0);
+  // A code that went to a number she has since changed is dead on the server,
+  // so the card starts over instead of saying a code is on its way to the new one.
+  const numberChanged = Boolean(phone && sentTo && sentTo !== tailOf(phone));
+  const codeSent = anyCodeSent && !numberChanged;
+  const cooldown = numberChanged ? 0 : secondsLeft;
+  const sentToThisNumber = codeSent && Boolean(sentTo);
   // MEH-3126: the last code sent on its own at 6 digits. A wrong code is not
   // re-sent until it changes, so a failed auto-verify can't loop or burn the
   // rate limit; the confirm button still sends it on purpose.
@@ -117,15 +224,24 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
     const sentAt = readOtpSentAt(sentKey);
     if (!sentAt) return;
     setCodeSent(true);
+    setSentTo(readOtpSentTo(sentKey));
     const elapsed = Math.floor((Date.now() - sentAt) / 1000);
     setCooldown(Math.max(0, RESEND_COOLDOWN_SECONDS - elapsed));
   }, [sentKey]);
 
   useEffect(() => {
-    if (cooldown <= 0) return undefined;
+    if (secondsLeft <= 0) return undefined;
     const id = setTimeout(() => setCooldown((s) => s - 1), 1000);
     return () => clearTimeout(id);
-  }, [cooldown]);
+  }, [secondsLeft]);
+
+  // After a send she should be in the code box, not on a greyed-out button.
+  const focusCodeRef = useRef(false);
+  useEffect(() => {
+    if (!codeSent || sending || !focusCodeRef.current) return;
+    focusCodeRef.current = false;
+    document.getElementById("otp-code")?.focus();
+  }, [codeSent, sending]);
 
   const handleSend = async () => {
     if (sending || cooldown > 0) return;
@@ -134,16 +250,14 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
     try {
       await api.post(base);
       lastAutoRef.current = ""; // a new code: anything typed may auto-send again
+      focusCodeRef.current = true;
       setCodeSent(true);
+      setSentTo(tailOf(phone));
       setCooldown(RESEND_COOLDOWN_SECONDS);
-      rememberOtpSent(sentKey);
+      rememberOtpSent(sentKey, tailOf(phone));
     } catch (err) {
-      const sc = err.response?.status;
-      if (sc === 400) setError(t("error_no_phone"));
-      else if (sc === 429) showToast.error(detailToMessage(err.response?.data?.detail) || t("error_rate_limited"));
-      // MEH-2122 B: the WhatsApp send itself failed — say so, not "something".
-      else if (sc === 503) setError(t("error_send_failed"));
-      else setError(t("error_generic"));
+      // MEH-2122 B: 503 is the WhatsApp send itself failing — say so, not "something".
+      setError(failureLine(err, t, { 400: "error_no_phone", 503: "error_send_failed" }));
     } finally {
       setSending(false);
     }
@@ -167,9 +281,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       onVerified?.();
     } catch (err) {
       const sc = err.response?.status;
-      if (sc === 400) setError(t("error_invalid"));
-      else if (sc === 429) showToast.error(detailToMessage(err.response?.data?.detail) || t("error_rate_limited"));
-      else setError(t("error_generic"));
+      setError(failureLine(err, t, { 400: "error_invalid" }));
       // MEH-3126: a server/network failure says nothing about the code, so
       // retyping it may auto-send again. A wrong code (400) or a rate limit
       // (429) stays blocked until it changes; the button still sends.
@@ -192,15 +304,30 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
     }
   };
 
-  const sendLabel = cooldown > 0
-    ? t("resend_in", { seconds: cooldown })
-    : sending
-      ? t("sending")
-      : codeSent
-        // MEH-3567: once a code has gone out, the idle button says so — it
-        // used to fall back to «שלחו קוד אימות» as if nothing had been sent.
-        ? t("resend_cta")
-        : t("send_cta");
+  // One solid button at a time: «שלחו קוד אימות» before a code went out,
+  // «אמתו» after it, with the resend as a quiet text button under the box.
+  // While she waits, the same place holds a line to read, not a dimmed button.
+  // Focus is in the code box by then, and the line is not a live region.
+  const waiting = codeSent && cooldown > 0;
+  const sendButton = waiting ? (
+    <p
+      data-testid="phone-verify-send"
+      className="mt-2 flex min-h-touch w-full items-center justify-center border border-transparent text-sm font-medium text-fg-muted sm:max-w-xs"
+    >
+      {sendCodeLabel(t, { cooldown, sending, codeSent })}
+    </p>
+  ) : (
+    <Button
+      data-testid="phone-verify-send"
+      onClick={handleSend}
+      disabled={sending}
+      variant={codeSent ? "text" : "primary"}
+      size={codeSent ? "sm" : "md"}
+      className={codeSent ? "mt-2 !px-0 w-full sm:max-w-xs" : "w-full sm:w-auto"}
+    >
+      {sendCodeLabel(t, { cooldown, sending, codeSent })}
+    </Button>
+  );
 
   return (
     <div
@@ -218,66 +345,16 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       {!reverify && !inline && !(codeSent && !userFlow) && (
         <p className={`${bare ? "text-sm" : "text-xs"} text-fg-muted mb-3`}>{userFlow ? description : t("description")}</p>
       )}
-      {codeSent && !userFlow && (
+      {codeSent && !userFlow && !phone && (
         <p role="status" data-testid="phone-verify-code-sent" className="text-xs text-text mb-3">
           {t("code_sent")}
         </p>
       )}
 
-      {phone && !userFlow && (
-        <p data-testid="phone-verify-number" className="text-sm text-text mb-3">
-          {t("sends_to")} <bdi dir="ltr">{phone}</bdi>{" · "}
-          <Link
-            href={CHANGE_NUMBER_HREF}
-            data-testid="phone-verify-change"
-            className="tap-area"
-          >
-            {t("change_number")}
-          </Link>
-        </p>
-      )}
-
-      {/* MEH-1103: send + confirm gain min-h-touch (WCAG 2.5.5). */}
-      <Pressable
-        type="button"
-        onClick={handleSend}
-        disabled={sending || cooldown > 0}
-        className="btn-whatsapp-outline min-h-touch text-sm rounded-sm px-4 py-2 disabled:opacity-50"
-      >
-        {sendLabel}
-      </Pressable>
+      {phone && !userFlow && <BusinessNumber phone={phone} codeSent={codeSent} sentHere={sentToThisNumber} />}
 
       {codeSent && (
-        <div className="mt-4">
-          <label htmlFor="otp-code" className="block text-xs font-medium text-text mb-1">
-            {t("code_label")}
-          </label>
-          <div className="flex flex-wrap items-center gap-2">
-            <Input
-              inline
-              size="sm"
-              id="otp-code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              dir="ltr"
-              value={code}
-              onChange={handleCodeChange}
-              placeholder={t("code_placeholder")}
-              // MEH-2937: the wide tracking is for the six digits; on the
-              // Hebrew placeholder it pushed «קוד» out of the 160px field.
-              className="w-40 text-center tracking-[0.3em] placeholder:tracking-normal"
-            />
-            <Button
-              type="button"
-              onClick={() => handleConfirm()}
-              disabled={confirming}
-              variant="primary" size="sm"
-            >
-              {confirming ? t("confirming") : t("confirm_cta")}
-            </Button>
-          </div>
-        </div>
+        <CodeBox code={code} onChange={handleCodeChange} onConfirm={() => handleConfirm()} confirming={confirming} />
       )}
 
       {error && (
@@ -285,6 +362,9 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
           {error}
         </InlineMessage>
       )}
+
+      {/* One slot: the send button, or the wait before a new code. */}
+      {sendButton}
     </div>
   );
 }

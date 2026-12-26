@@ -23,6 +23,7 @@ vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }) => createElement("a", { href, ...rest }, children),
 }));
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ children, href, ...rest }) => createElement("a", { href: typeof href === "string" ? href : "#", ...rest }, children),
 }));
 vi.mock("next/image", () => ({ default: (props) => createElement("img", { alt: "", ...props }) }));

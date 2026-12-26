@@ -22,6 +22,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Copy, WhatsappLogo } from "@phosphor-icons/react";
 
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyOrThrow } from "@/lib/clipboard";
@@ -42,7 +43,7 @@ export default function ShareMessageActions({ text, testIdPrefix, phone = "", co
   const send = () => window.open(getWhatsAppHref(phone, text), "_blank", "noopener,noreferrer");
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         {!copyOnly && (
           <Button size="sm" onClick={send} leadingIcon={<WhatsappLogo size={18} aria-hidden="true" />} data-testid={`${testIdPrefix}-whatsapp`}>
             {t("send")}
@@ -51,7 +52,7 @@ export default function ShareMessageActions({ text, testIdPrefix, phone = "", co
         <Button variant="outlined" size="sm" onClick={copy} leadingIcon={<Copy size={18} aria-hidden="true" />} data-testid={`${testIdPrefix}-copy`}>
           {t("copy")}
         </Button>
-      </div>
+      </ActionRow>
       {note && (
         <InlineMessage tone={note === "copied" ? "success" : "error"}>{t(note)}</InlineMessage>
       )}

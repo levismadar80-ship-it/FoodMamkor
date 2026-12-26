@@ -26,7 +26,7 @@ vi.mock("@/lib/cloudinary", async (importOriginal) => ({
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Trash: () => null, // MEH-4619: «−» at 1 in OrderStepper
-  Basket: () => null,
+  Basket: () => null, ShoppingBagOpen: () => null,
   CheckCircle: () => null, // kept for any icon a rendered child may import
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
@@ -154,6 +154,16 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
     expect(screen.getAllByTestId("product-row")).toHaveLength(4);
     expect(screen.queryByTestId("order-add")).toBeNull();
     expect(screen.queryByTestId("order-open-line")).toBeNull();
+  });
+
+  // MEH-4467: the weekly order is told where the customer picks products.
+  it.each([
+    ["no cart", { withMenu: false }, 0],
+    ["a dish that can come every week", {}, 1],
+    ["parcels only", { slots: [{ ...OFFERED_SLOT, fulfilment: "shipping" }] }, 0],
+  ])("the weekly line above the products: %s", (_name, props, lines) => {
+    render(<Page {...props} />);
+    expect(screen.queryAllByTestId("weekly-order-line")).toHaveLength(lines);
   });
 
   // 23/12: the photo flies to the bag from here (lib/fly-to-cart.js), except in

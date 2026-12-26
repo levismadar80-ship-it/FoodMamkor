@@ -74,10 +74,12 @@ export default function GlobalError({ error, reset }) {
           </p>
           <div
             style={{
-              display: "flex",
-              flexWrap: "wrap",
+              // One column, one width: side by side the two labels drew two
+              // widths, and on a phone they wrapped (Sapir's button rules).
+              display: "grid",
               gap: "0.75rem",
-              justifyContent: "center",
+              maxWidth: "16rem",
+              margin: "0 auto",
             }}
           >
             <Pressable
@@ -86,7 +88,10 @@ export default function GlobalError({ error, reset }) {
               style={{
                 background: PRIMARY,
                 color: "#fff",
-                border: "none",
+                // The same border and line height as the link under it, so both
+                // are one height, 44px or more.
+                border: `1px solid ${PRIMARY}`,
+                lineHeight: 1.5,
                 padding: "0.75rem 1.5rem",
                 borderRadius: "9999px",
                 fontSize: "1rem",
@@ -111,6 +116,7 @@ export default function GlobalError({ error, reset }) {
               style={{
                 border: `1px solid ${PRIMARY}`,
                 color: PRIMARY,
+                lineHeight: 1.5,
                 padding: "0.75rem 1.5rem",
                 borderRadius: "9999px",
                 fontSize: "1rem",
@@ -118,7 +124,7 @@ export default function GlobalError({ error, reset }) {
                 textDecoration: "none",
               }}
             >
-              חזרו לדף הבית
+              חזרה לדף הבית
             </a>
           </div>
         </div>

@@ -10,6 +10,7 @@ import { producersToMapQuery, readDiscoveryScope, discoveryApiScope, discoveryFu
 import { useTranslations } from "next-intl";
 import { FilterEmptyState } from "@/components/ProducersFilterEmptyState";
 import Breadcrumb from "@/components/Breadcrumb";
+import BusinessListHeading from "@/components/BusinessListHeading";
 import ProducerCard from "@/components/ProducerCard";
 import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow"; // 14/12/2026 product results
 import SearchOfferRow, { useSearchOffers } from "@/components/SearchOffers";
@@ -55,6 +56,7 @@ import { withChipIcons } from "@/lib/chip-icons";
 import { readUserCity, useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import { useUserLocation } from "@/lib/user-location";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
+import { cityMatchKey } from "@/lib/order-delivery-days";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useSeededState } from "@/lib/use-seeded-state";
 import { useOrderReset } from "@/lib/use-order-reset";
@@ -1079,7 +1081,7 @@ export default function ProducersClient({
   const emptyNamesFilters = showFilterEmpty && appliedFilters.length > 0;
   // The city narrows the offers too; the other filters (kosher, category…) say
   // nothing about an event or a group, so with one of them the row is not drawn.
-  const shownOffers = activeRefinements > (cityFilter ? 2 : 1) ? [] : offers.offers.filter((offer) => !cityFilter || offer.city === cityFilter);
+  const shownOffers = activeRefinements > (cityFilter ? 2 : 1) ? [] : offers.offers.filter((offer) => !cityFilter || cityMatchKey(offer.city) === cityMatchKey(cityFilter));
   const showFilterSummary = !emptyNamesFilters && (activeChipDefs.length > 0 || Boolean(searchQ) || showReset || Boolean(orderDate) || dayFilters.length > 0);
 
   return (
@@ -1130,7 +1132,7 @@ export default function ProducersClient({
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder={t("search_input.placeholder")}
-            className="flex-1 min-w-0 -my-3 py-3 md:my-0 md:py-0 bg-transparent outline-none text-text placeholder:text-fg-muted text-sm"
+            className="flex-1 min-w-0 -my-3 py-3 md:my-0 md:py-0 bg-transparent outline-none text-text placeholder:text-muted text-sm"
           />
         </div>
         <Button
@@ -1406,6 +1408,7 @@ export default function ProducersClient({
         // down by every page, and an empty block that moves counts as a shift.
         // A failed page drops the room, or a fast scroll ends on a blank screen below the retry.
         <div className={!hasActiveChips && hasMore && !moreFailed ? "pb-[100svh]" : undefined} data-testid="producers-list" data-footer-anchor={!hasActiveChips || undefined}>
+          <BusinessListHeading />
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="producers-grid">
             {shownItems.map((p, i) => (
               <Fragment key={p.id}>
@@ -1417,7 +1420,7 @@ export default function ProducersClient({
                 />
                 {/* MEH-4360: after the card in the DOM, so it paints above it with no z-index. */}
                 {match.matchIds.has(p.id) && (
-                  <span className="absolute -top-2 start-2 rounded-full bg-primary px-2 py-0.5 text-2xs font-medium text-background" data-testid="personal-match-label">
+                  <span className="absolute -top-2 start-2 rounded-full bg-primary px-2 py-0.5 text-compact font-medium text-background" data-testid="personal-match-label">
                     {t("personal_match.label")}
                   </span>
                 )}

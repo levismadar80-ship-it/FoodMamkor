@@ -116,6 +116,7 @@ vi.mock("@phosphor-icons/react", () => {
   return {
     // Header
     MagnifyingGlass: stub("MagnifyingGlass"),
+    Sparkle: stub("Sparkle"), // AssistantButton
     // MEH-2070: the AccountSheet admin row.
     Lock: stub("Lock"),
     X: stub("X"), // MEH-3271 — the AccountSheet visible close.
@@ -125,7 +126,7 @@ vi.mock("@phosphor-icons/react", () => {
     MapTrifold: stub("MapTrifold"),
     Flower: stub("Flower"),
     CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"), ShoppingBagOpen: stub("ShoppingBagOpen"), Tag: stub("Tag"),
-    ShoppingBag: stub("ShoppingBag"),
+    ShoppingBag: stub("ShoppingBag"), ShoppingCartSimple: stub("ShoppingCartSimple"),
     User: stub("User"),
     // AccountSheet
     Heart: stub("Heart"),

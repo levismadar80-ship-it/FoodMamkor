@@ -6,35 +6,14 @@ import NextImage from "next/image";
 import { useTranslations } from "next-intl";
 import {
   ArrowsClockwise,
-  CalendarBlank,
-  Certificate,
   ChartLineUp,
   ChatCircleText,
   Check,
-  Clock,
-  CookingPot,
-  CursorClick,
-  Eye,
-  Image as ImageIcon,
-  LinkSimple,
   MagnifyingGlass,
-  MapPin,
-  Medal,
-  NavigationArrow,
-  PaperPlaneTilt,
   Pause,
-  PencilSimple,
   Play,
-  QrCode,
-  ShareNetwork,
   ShieldCheck,
-  ShoppingBag,
-  Star,
   Storefront,
-  Tag,
-  TrendUp,
-  Truck,
-  UsersThree,
 } from "@phosphor-icons/react";
 
 import {
@@ -68,7 +47,8 @@ import Pressable from "@/components/ui/Pressable";
  *           FeatureTip.jsx; app/[locale]/join/tools/page.js (the only mount
  *           since MEH-4024; /join shows components/join/JoinBenefits.jsx).
  * History:  MEH-2799 (creation); MEH-4024 (moved to /join/tools, headingAs);
- *           MEH-4619 (lead slot, 22/12); MEH-4024 (the ✓ list closed, 23/12).
+ *           MEH-4619 (lead slot, 22/12); MEH-4024 (the ✓ list closed, 23/12);
+ *           MEH-4467 (tiles without icons, the clip at phone width, lead → after, 24/12).
  *
  * ONE ELEMENT PER CONTROL (frontend.md, MEH-2776): the six cards are one list
  * that reflows with responsive classes — a shelf on phone, a column on
@@ -102,33 +82,6 @@ const CLIP_PREVIEW_OFFSET = 0.25;
 // The sticky site header is 96px at its tallest; the stage is never scrolled under it.
 const HEADER_CLEARANCE_PX = 96;
 
-/** Registry `tile.icon` (a Phosphor export name) → the imported component. */
-const TILE_ICONS = {
-  Image: ImageIcon,
-  Tag,
-  Clock,
-  PencilSimple,
-  LinkSimple,
-  MapPin,
-  ShareNetwork,
-  QrCode,
-  ChatCircleText,
-  PaperPlaneTilt,
-  Truck,
-  NavigationArrow,
-  UsersThree,
-  CalendarBlank,
-  CookingPot,
-  ShoppingBag,
-  ShieldCheck,
-  Certificate,
-  Medal,
-  Star,
-  Eye,
-  CursorClick,
-  TrendUp,
-};
-
 /** The icon in each group card's chip. */
 const GROUP_ICONS = {
   page: Storefront,
@@ -143,7 +96,7 @@ function SampleLabel({ text }) {
   return (
     <span
       data-testid="join-sample-label"
-      className="pointer-events-none absolute top-2 start-2 rounded-sm bg-background/90 px-2 py-0.5 text-2xs font-medium text-fg-muted"
+      className="pointer-events-none absolute top-2 start-2 rounded-sm bg-background/90 px-2 py-0.5 text-xs font-medium text-fg-muted"
     >
       {text}
     </span>
@@ -310,18 +263,16 @@ function Panel({ group, features, t, tw, headingAs: Tag = "h3" }) {
     <div id="join-panel" data-testid="join-panel" data-group={group}>
       <Tag className="font-headline-md text-xl font-bold text-text">{t(`groups.${group}.label`)}</Tag>
       <p className="mt-1 leading-relaxed text-text/85">{t(`groups.${group}.lead`)}</p>
-      <ul className="mt-5 grid grid-cols-2 gap-3 min-[700px]:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
-        {tiles.map((feature, i) => {
-          const Icon = TILE_ICONS[feature.tile.icon];
+      <ul className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3">
+        {tiles.map((feature) => {
           return (
             <li
               key={feature.id}
               data-testid="join-tile"
               data-feature={feature.id}
-              className="min-w-0 rounded-md border border-border bg-surface-card p-3"
+              className="min-w-0 border-t border-text/15 pt-4 pb-2"
             >
-              {Icon ? <Icon size={24} className="text-primary" aria-hidden="true" /> : null}
-              <p className="mt-2 font-semibold leading-tight text-text">{t(`items.${feature.id}.tile_title`)}</p>
+              <p className="font-semibold leading-tight text-text">{t(`items.${feature.id}.tile_title`)}</p>
               <p className="mt-1 text-sm leading-snug text-fg-muted">{t(`items.${feature.id}.tile_line`)}</p>
               {/* MEH-4316: a tile with its own explainer page (bags, group buys) links to it too. */}
               {feature.guide ? (
@@ -391,13 +342,12 @@ function guideLabel(tg, id) {
 }
 
 /**
- * @param {{ headingAs?: "h1" | "h2", lead?: import("react").ReactNode }} props —
+ * @param {{ headingAs?: "h1" | "h2", after?: import("react").ReactNode }} props —
  *   headingAs: "h1" on /join/tools, where the list is the page (MEH-4024);
- *   "h2" anywhere it is one section of a page. lead: shown under the heading,
- *   above the count line, whose «לחצו על כרטיס» means the group cards right
- *   under it (the free tools on /join/tools, MEH-4619).
+ *   "h2" anywhere it is one section of a page. after: shown under the
+ *   tools, inside the same section (the free tools on /join/tools).
  */
-export default function JoinFeatures({ headingAs = "h2", lead = null } = {}) {
+export default function JoinFeatures({ headingAs = "h2", after = null } = {}) {
   const t = useTranslations("business_features");
   const tj = useTranslations("join.features");
   const tw = useTranslations("whats_this");
@@ -543,12 +493,10 @@ export default function JoinFeatures({ headingAs = "h2", lead = null } = {}) {
   return (
     <section data-testid="join-features" className="bg-background-alt py-14 sm:py-20">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <p className="mb-2 text-center text-sm font-medium text-fg-muted">{tj("eyebrow")}</p>
-        <SectionHeading as={headingAs} className="mb-3 text-center">
+        <SectionHeading as={headingAs} className="mb-5 max-w-[18em] text-balance">
           {tj("heading")}
         </SectionHeading>
-        {lead}
-        <p data-testid="join-features-count" className="mb-10 text-center text-text/85">
+        <p data-testid="join-features-count" className="mb-6 text-text/85">
           {t("total_line", { count })}
         </p>
 
@@ -591,13 +539,16 @@ export default function JoinFeatures({ headingAs = "h2", lead = null } = {}) {
             </div>
           </div>
 
-          <div ref={stageRef} className="mt-8 min-w-0 min-[700px]:mt-0">
-            <div className="mb-6 hidden max-w-[480px] overflow-hidden rounded-md border border-border min-[700px]:block">
+          {/* The clip is a phone screen, so it stays at a phone's width, beside
+              the panel once there is room for both. A float, not a grid order:
+              the clip is at its place from the first paint and never jumps. */}
+          <div ref={stageRef} className="mt-8 min-w-0 min-[700px]:mt-0 lg:flow-root">
+            <div className="mb-6 hidden max-w-[24rem] overflow-hidden rounded-md border border-border min-[700px]:block lg:float-end lg:mb-0 lg:ms-10 lg:w-80">
               {mediaFor(selected, "stage")}
             </div>
             {/* scroll-mt: the sticky site header is ~96px; without it the panel
                 heading lands under the header when the panel scrolls into view. */}
-            <div ref={panelRef} className="scroll-mt-24">
+            <div ref={panelRef} className="scroll-mt-24 lg:flow-root">
               {/* One short ease-out fade on the whole panel when the group
                   changes — dims, never blanks, no slide, no per-row stagger
                   (MEH-2799: the old 30ms-per-row cascade from opacity 0 read
@@ -613,6 +564,7 @@ export default function JoinFeatures({ headingAs = "h2", lead = null } = {}) {
             </div>
           </div>
         </div>
+        {after ? <div className="mt-14 md:mt-20">{after}</div> : null}
       </div>
     </section>
   );

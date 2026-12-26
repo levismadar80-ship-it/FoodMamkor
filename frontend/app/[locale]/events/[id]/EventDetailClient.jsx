@@ -17,6 +17,8 @@ import {
 } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import api from "@/lib/api";
+import { settleFailedLoad } from "@/lib/errors";
+import { FailedOrGone } from "@/components/LoadFailedPage";
 import { formatEventDate } from "@/lib/format-date";
 import { formatTimeRange } from "@/lib/time-range";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
@@ -69,11 +71,14 @@ const DETAIL_DATE_OPTIONS = { weekday: "long" };
  * refetch brings the fresh copy. Without it the page loads client-side as before.
  * @param {{ initialEvent?: object | null }} props
  */
+const FEW_SPOTS = 3;
+
 export default function EventDetailClient({ initialEvent = null } = {}) {
   const t = useTranslations("events.detail");
   const tEvents = useTranslations("events");
   const cityLabel = useCityLabel();
   const tPrice = useTranslations("product_price"); // MEH-4423
+  const tWorkshop = useTranslations("experiences.detail"); // the same «places left» line
   const locale = useLocale();
   const { id } = useParams();
   // MEH-3861: the Israel day «היום» / «מחר» is read against — the server's
@@ -81,6 +86,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   const today = useIsraelToday();
   const [event, setEvent] = useState(initialEvent);
   const [loading, setLoading] = useState(!initialEvent);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // MEH-2548: the owner's upcoming events — «עוד אירועים של…» and, on a
   // past event, «the next one». Best effort: a failure just hides them.
   // Which owner the list answers: a new owner (client-side navigation) never
@@ -91,12 +98,23 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
     api
       .get(`/events/${id}`)
       .then((r) => setEvent(r.data))
-      // MEH-3199: a failed refetch never blanks a page the server already drew.
-      .catch(() => {
-        if (!initialEvent) setEvent(null);
-      })
+      // MEH-3199: a failed refetch never blanks a page the server already drew,
+      // unless the answer is that the event is no longer public.
+      .catch((error) =>
+        settleFailedLoad(error, {
+          drawn: Boolean(initialEvent),
+          onGone: () => setEvent(null),
+          onFailed: () => setFailed(true),
+        }),
+      )
       .finally(() => setLoading(false));
-  }, [id, initialEvent]);
+  }, [id, initialEvent, attempt]);
+
+  const retry = () => {
+    setFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   const ownerId = event?.producer_id;
   const moreEvents = ownerId && moreFor.ownerId === ownerId ? moreFor.list : [];
@@ -121,15 +139,17 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 
   if (!event) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <div className="mb-4 flex justify-center">
-          <SeedMark size={76} />
+      <FailedOrGone failed={failed} onRetry={retry} testid="event-load-failed">
+        <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+          <div className="mb-4 flex justify-center">
+            <SeedMark size={76} />
+          </div>
+          <p className="text-fg-muted mb-6">{t("not_found")}</p>
+          <Link href="/events" className="text-primary hover:underline">
+            {t("back_to_all")}
+          </Link>
         </div>
-        <p className="text-fg-muted mb-6">{t("not_found")}</p>
-        <Link href="/events" className="text-primary hover:underline">
-          {t("back_to_all")}
-        </Link>
-      </div>
+      </FailedOrGone>
     );
   }
 
@@ -176,6 +196,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   // «יצירת קשר עם בית העסק» fallback is gone — every event has a method now
   // (site_form by default), and the on-site form carries «או שאלה למארחת».
   const isFull = event.max_participants != null && event.spots_left === 0;
+  const fewLeft = !isOver && !isFull && event.max_participants != null && event.spots_left != null && event.spots_left <= FEW_SPOTS;
   // MEH-3043: the date beside the sign-up button on the sticky phone bar.
   const barNote = [
     formatEventDate(event.event_date, locale, BAR_DATE_OPTIONS),
@@ -193,6 +214,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         producerName={event.producer_name}
         url={event.registration_url}
         isFull={isFull}
+        paid={Boolean(event.price_on_request || event.price > 0)}
         barNote={barNote}
       />
     );
@@ -215,7 +237,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         alt={event.title}
         tone="primary"
         Icon={CatIcon}
-        actions={<SaveButton itemType="event" itemId={event.id} />}
+        actions={<SaveButton itemType="event" itemId={event.id} itemName={event.title} />}
         testIdPrefix="event"
       />
 
@@ -236,7 +258,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
             <Link
               href={`/events?category=${encodeURIComponent(event.category)}`}
               data-testid="event-category"
-              className="inline-flex items-center gap-1 bg-green-50 text-primary text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+              className="tap-area inline-flex items-center gap-1 md:mt-2 bg-green-50 text-primary text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
             >
               <CatIcon size={12} weight="bold" aria-hidden="true" />
               {eventCategoryLabel(tEvents, event.category, "event", locale)}
@@ -330,28 +352,32 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               <span className={infoIcon}><Coins size={18} aria-hidden="true" /></span>
               {/* MEH-1031: bidi-isolate the price (currency+number) so it can't flip in RTL.
                   MEH-2804 / ADR-039: the same display-numeral token as the event
-                  row (Frank Ruhl bold, primary) for free and paid alike — minus
+                  row (Frank Ruhl bold, dark text) for free and paid alike — minus
                   ms-auto, since here it sits beside its icon, not at the row end. */}
-              <p className={`${PRICE_BASE} text-primary`} data-testid="event-detail-price">
+              <p className={PRICE_BASE} data-testid="event-detail-price">
                 {/* MEH-4423: «מחיר בפנייה» (the product wording), never «כניסה חופשית». */}
                 {event.price_on_request
                   ? tPrice("varies")
                   : event.price > 0
-                    ? <span dir="ltr">{formatPrice(event.price)}</span>
+                    ? <span>{formatPrice(event.price)}</span>
                     : t("free")}
               </p>
             </div>
             {event.max_participants && (
               <div className={`${infoRow} border-t border-border`}>
                 <span className={infoIcon}><UsersThree size={18} aria-hidden="true" /></span>
-                <p className="text-text">{t("participants_limit", { n: event.max_participants })}</p>
+                <p className={fewLeft ? "font-semibold text-text" : "text-text"}>
+                  {/* As on a workshop page: the free places are named only when few are left. */}
+                  {fewLeft ? tWorkshop("spots_left_few", { n: event.spots_left }) : t("participants_limit", { n: event.max_participants })}
+                </p>
               </div>
             )}
-            <div className="border-t border-border p-4 space-y-3">
+            {/* MEH-4821: the phone's chat button steps aside for the sign-up. */}
+            <div className="border-t border-border p-4 space-y-3" data-chat-hide={cta ? "" : undefined}>
               {cta}
               {/* MEH-2468 share + add-to-calendar; MEH-2548 as two equal
                   buttons with icons (Luma, Eventbrite). */}
-              <div className="flex gap-3" data-testid="event-actions">
+              <div className="flex flex-wrap gap-3" data-testid="event-actions">
                 <ShareButton
                   variant="outline"
                   subject="event"

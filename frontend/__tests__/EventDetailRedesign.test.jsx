@@ -5,7 +5,7 @@
  * EventDetailOrganizer.test.jsx. "Today" is pinned to 29/10/2026.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, queryAllByAttribute } from "@testing-library/react";
 import api from "@/lib/api";
 import EventDetailClient from "@/app/[locale]/events/[id]/EventDetailClient";
 import { PRICE_BASE } from "@/components/EventEntryRow";
@@ -34,7 +34,7 @@ vi.mock("next-intl", () => ({
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => null;
   return {
-    Basket: Stub, Calendar: Stub, CalendarBlank: Stub, CalendarPlus: Stub, CaretLeft: Stub, Coins: Stub,
+    Basket: Stub, ShoppingBagOpen: Stub, Calendar: Stub, CalendarBlank: Stub, CalendarPlus: Stub, CaretLeft: Stub, Coins: Stub,
     CookingPot: Stub, ChalkboardTeacher: Stub, Ticket: Stub, ForkKnife: Stub, Leaf: Stub, MapPin: Stub, MapTrifold: Stub, Path: Stub, Plant: Stub,
     Storefront: Stub, UsersThree: Stub,
   };
@@ -265,6 +265,7 @@ describe("MEH-2675 — category chip", () => {
   it("a known category → link to the events list filtered by it", async () => {
     await renderEvent();
     const chip = screen.getByTestId("event-category");
+    expect(chip.classList.contains("tap-area")).toBe(true);
     expect(chip.tagName).toBe("A");
     expect(chip.getAttribute("href")).toBe(`/events?category=${encodeURIComponent("שוק")}`);
   });
@@ -341,5 +342,33 @@ describe("a cancelled event says so", () => {
     expect(screen.getByTestId("event-cancelled-notice").textContent).toContain("events.detail.cancelled_notice");
     expect(screen.queryByTestId("event-past-notice")).toBeNull();
     expect(screen.queryByText("events.calendar.add")).toBeNull();
+  });
+});
+
+describe("few places left", () => {
+  it.each([
+    [2, "experiences.detail.spots_left_few"],
+    [12, "events.detail.participants_limit"],
+  ])("%i free → %s", async (spots_left, key) => {
+    await renderEvent({ max_participants: 20, spots_left });
+    expect(screen.getByTestId("event-info").textContent).toContain(key);
+  });
+
+  it("a cancelled event does not count places left", async () => {
+    await renderEvent({ is_active: false, max_participants: 20, spots_left: 2 });
+    expect(screen.getByTestId("event-info").textContent).not.toContain("spots_left_few");
+  });
+});
+
+// MEH-4821: on a phone the chat button sat over the sign-up and calendar buttons.
+describe("the chat button steps aside for the sign-up controls", () => {
+  const actions = () => queryAllByAttribute("data-chat-hide", document.body, /^/).find((el) => el.contains(screen.getByTestId("event-actions"))) ?? null;
+  it("sign-up open: the block with the sign-up, share and calendar is marked", async () => {
+    await renderEvent();
+    expect(actions()).not.toBeNull();
+  });
+  it("a past event has nothing to sign up to: no mark", async () => {
+    await renderEvent({ event_date: "2020-01-01" });
+    expect(actions()).toBeNull();
   });
 });

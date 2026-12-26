@@ -35,7 +35,6 @@
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
-import SeedBurst from "@/components/brand/SeedBurst";
 import { useState } from "react";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -47,6 +46,7 @@ import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
+import DoneMessage from "@/components/ui/DoneMessage";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ShareClient from "@/app/[locale]/share/ShareClient";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
@@ -56,7 +56,6 @@ import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import { useUrlSearch } from "@/lib/use-client-store";
 import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
-import revealOnMount from "@/lib/reveal-on-mount";
 
 // The recommender's own fields → account field (MEH-3112). Never the
 // business fields: those describe someone else.
@@ -234,16 +233,12 @@ export default function RecommendClient() {
       // thank-you panel, so a full-screen floor would only add an empty band.
       <section>
         <div className="max-w-2xl mx-auto px-4 py-16">
-          {/* MEH-2833 (seed layer, board 5 v2): the thank-you moment opens
-              with the seeds, light set on cream, above the success panel.
-              MEH-2844 (Sapir 08/11): the burst is the one success mark — the
-              ✓ (CheckCircle) under it made two, so it is gone. */}
-          <SeedBurst variant="light" className="mb-2" />
-          <div ref={revealOnMount} className="text-center" data-testid="recommend-success">
-            <p className="text-fg-muted" role="status">
-              {thanked ? t("success_wants_update") : t("success")}
-            </p>
-          </div>
+          <DoneMessage
+            heading="page"
+            testId="recommend-success"
+            title={t("success_title")}
+            body={thanked ? t("success_wants_update") : t("success")}
+          />
           <ShareClient />
         </div>
       </section>
@@ -327,6 +322,7 @@ export default function RecommendClient() {
                 label={t("field_instagram_label")}
                 value={form.instagram}
                 onChange={set("instagram")}
+                dir="ltr"
                 maxLength={SHARED.instagram_max}
               />
               <div className="mt-3">

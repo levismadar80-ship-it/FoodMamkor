@@ -36,11 +36,12 @@
  * RTL: logical properties only — see .claude/rules/rtl.md.
  */
 
+import PageTitle from "@/components/ui/PageTitle";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { useRouter } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Basket, CalendarPlus, UsersThree, CookingPot, Star, ShareNetwork, Tag } from "@phosphor-icons/react";
+import { ShoppingBagOpen, CalendarPlus, UsersThree, CookingPot, Star, ShareNetwork, Tag } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import RequestReviewCard from "@/components/producer/RequestReviewCard";
@@ -158,7 +159,7 @@ export default function ProducerDashboardToolsPage() {
       {/* MEH-2429: every other dashboard page has an h1; this one had none, so
           a screen reader landed on a page with no heading. The visible text is
           the existing nav label — no new copy. */}
-      <h1 className="font-headline-lg text-xl font-bold text-text mb-6">{t("nav.tools")}</h1>
+      <PageTitle kind="tool" className="mb-6">{t("nav.tools")}</PageTitle>
       {/* MEH-3669: grouped by what the owner came to do (Shopify / Open Food
           Network pattern; research in the card). The four offer tiles are two
           cards now, «אירועים» and «הזדמנויות» — the split the bottom nav shows
@@ -204,7 +205,7 @@ export default function ProducerDashboardToolsPage() {
             {rescueOn && !isOrganizer && (
               <ToolGroupCard
                 testId="tool-group-rescue"
-                Icon={Basket}
+                Icon={ShoppingBagOpen}
                 title={tFeat("rescue_bags.tile_title")}
                 sub={tFeat("rescue_bags.tile_line")}
                 items={[{ href: "/producer/dashboard/rescue", title: t("quick_links.rescue.title"), sub: t("quick_links.rescue.sub") }]}

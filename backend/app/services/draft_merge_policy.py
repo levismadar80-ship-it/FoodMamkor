@@ -269,6 +269,7 @@ REPLACE_TABLES = frozenset(
         "producer_order_windows",
         "business_billing",
         "billing_tracks",  # MEH-3180: one running track per business
+        "billing_receipt_details",  # MEH-3180: one row in force per business
         "producer_review_checks",
         "product_orders",
         "product_order_repeats",

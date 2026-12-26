@@ -22,8 +22,9 @@ import he from "../messages/he.json";
 import en from "../messages/en.json";
 
 // Any `{name}` may be a number, so a new name is checked from its first day.
-// What is left out is named here: words, and numbers that are never 1.
-const WORDS = new Set(["names", "city", "date", "source", "q", "name", "email", "category", "about", "badge", "types", "value", "region_in"]);
+// What is left out is named here: words (`freeAmount` arrives as money with its
+// ₪ sign, never as a bare count), and numbers that are never 1.
+const WORDS = new Set(["names", "city", "date", "source", "q", "name", "email", "category", "about", "badge", "types", "value", "region_in", "freeAmount"]);
 // Fixed limits and terms, all 2 or more (lib and backend constants), a group's
 // target (the schema's floor is 2), and a total shown only while some of the
 // list is still hidden, so it is always more than what is on screen.

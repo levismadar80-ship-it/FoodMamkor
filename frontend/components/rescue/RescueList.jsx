@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Basket } from "@phosphor-icons/react";
+import { ShoppingBagOpen } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
@@ -20,6 +20,7 @@ import FilterSheetSection from "@/components/FilterSheetSection";
 import PillChoice from "@/components/ui/PillChoice";
 import SortSelect from "@/components/ui/SortSelect";
 import Button from "@/components/ui/Button";
+import ListLoadError from "@/components/ui/ListLoadError";
 import RescueFilterSheet, { useRescueFilterLabel } from "@/components/rescue/RescueFilterSheet";
 import { filterBags, filterCounts } from "@/lib/rescue-filters";
 import { bagDay, fetchOffers } from "@/lib/rescue";
@@ -118,6 +119,8 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     lngRef.current = lng;
     load(cityRef.current, { lat, lng });
   }, [load, lat, lng]);
+
+  const retry = () => load(cityRef.current, { lat: latRef.current, lng: lngRef.current });
 
   const commitCity = (selected) => {
     const next = selected.trim();
@@ -245,6 +248,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
             dirty: selectedCount > 0,
             loading: offers === null,
             failed,
+            onRetry: retry,
             onClear: () => {
               setFilters(new Set());
               setSort("time");
@@ -291,9 +295,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       )}
 
       {failed && (
-        <p className="font-body-sm text-sm text-error" data-testid="rescue-list-error">
-          {t("list.failed")}
-        </p>
+        <ListLoadError inline message={t("list.failed")} onRetry={retry} testId="rescue-list-error" />
       )}
 
       {offers !== null && !failed && offers.length === 0 && (
@@ -302,7 +304,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         // out. Copy approved by Sapir in the thread, 21/11.
         <div data-testid="rescue-list-empty">
           <EmptyState
-            icon={Basket}
+            icon={ShoppingBagOpen}
             circle
             size="md"
             title={committedCity ? t("list.empty_title_city", { city: cityLabel(committedCity) }) : t("list.empty_title")}

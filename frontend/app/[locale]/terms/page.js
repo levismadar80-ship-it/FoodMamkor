@@ -5,11 +5,10 @@ import { Link } from "@/i18n/navigation";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
-import { PRICING_PATH } from "@/lib/pricing";
-import { pricingCopyValuesToday } from "@/lib/pricing-today";
+import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 import { pageUpdated } from "@/lib/page-dates";
-import ExternalLink from "@/components/ui/ExternalLink";
-import EmailAddress from "@/components/ui/EmailAddress";
+import MailLink from "@/components/legal/TermsMailLink";
+import TermsOperatorBlock from "@/components/legal/TermsOperatorBlock";
 
 // MEH-475 PR-C4b/chunk-3: terms of use i18n. SECTIONS-array shape
 // matches accessibility + privacy. Operator section (MEH-630) preserved
@@ -24,10 +23,12 @@ export async function generateMetadata({ params }) {
 // MEH-653: CONTACT_EMAIL imported from lib/env.client (Vercel env var with fallback).
 // Operator-block contact uses CONTACT_EMAIL (was noreply@; PII/contact fix, refs MEH-720).
 
+// MEH-4815: licensing, indemnity, the business's duty over customer details
+// and pricing moved to /terms/business (terms/business/page.js), which is part
+// of these terms; "business" is the section that points there.
 const SECTION_IDS = [
   "operator",
   "service",
-  "licensing",
   "age",
   "responsibility",
   "verified",
@@ -36,70 +37,28 @@ const SECTION_IDS = [
   "changes",
   "law",
   "privacy",
-  "pricing",
   "orders",
   "reviews",
   "ai_orders",
+  "business",
   "contact",
 ];
 
-// MEH-4437: paragraph keys of the numbered sections 12–14 (Sapir approved 08/12/2026).
+// MEH-4437: paragraph keys of the numbered sections 10–12 (12–14 before MEH-4815; Sapir approved 08/12/2026).
 const PARAGRAPHS = {
-  orders: ["p1", "p2", "p3", "p4", "p5", "p6", "p7"],
+  orders: ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9"],
   reviews: ["p1", "p2", "p3"],
   ai_orders: ["p1", "p2", "p3", "p4"],
 };
 
-function MailLink({ email }) {
-  return (
-    <ExternalLink
-      href={`mailto:${email}`}
-      className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
-      dir="ltr"
-    >
-      <EmailAddress email={email} />
-    </ExternalLink>
-  );
-}
-
-function renderBody(id, t, pricingValues) {
+function renderBody(id, t) {
   switch (id) {
     case "operator":
-      return (
-        <>
-          <p className="mb-3">
-            <strong>{t("sections.operator.operator_label")}</strong>{" "}
-            {t("sections.operator.operator_value")}
-          </p>
-          <p className="mb-3">
-            <strong>{t("sections.operator.trade_label")}</strong>{" "}
-            {t("sections.operator.trade_value")}
-          </p>
-          <p>
-            <strong>{t("sections.operator.contact_label")}</strong>{" "}
-            <MailLink email={CONTACT_EMAIL} />
-          </p>
-        </>
-      );
+      return <TermsOperatorBlock t={t} />;
     case "service":
       return t.rich("sections.service.body", {
         b: (chunks) => <strong>{chunks}</strong>,
       });
-    case "licensing":
-      return (
-        <>
-          <p className="mb-3">
-            {t.rich("sections.licensing.intro", {
-              b: (chunks) => <strong>{chunks}</strong>,
-            })}
-          </p>
-          <p>
-            {t.rich("sections.licensing.outro", {
-              b: (chunks) => <strong>{chunks}</strong>,
-            })}
-          </p>
-        </>
-      );
     case "age":
       return t.rich("sections.age.body", {
         b: (chunks) => <strong>{chunks}</strong>,
@@ -120,13 +79,13 @@ function renderBody(id, t, pricingValues) {
           </h3>
           <p className="mb-3">{t("sections.verified.certificates_body")}</p>
           <h3 className="font-semibold text-text mt-4 mb-2">
+            {t("sections.verified.kashrut_title")}
+          </h3>
+          <p className="mb-3">{t("sections.verified.kashrut_body")}</p>
+          <h3 className="font-semibold text-text mt-4 mb-2">
             {t("sections.verified.declared_title")}
           </h3>
           <p className="mb-3">{t("sections.verified.declared_body")}</p>
-          <h3 className="font-semibold text-text mt-4 mb-2">
-            {t("sections.verified.indemnity_title")}
-          </h3>
-          <p className="mb-3">{t("sections.verified.indemnity_body")}</p>
           <p>{t("sections.verified.no_supervision")}</p>
         </>
       );
@@ -189,30 +148,14 @@ function renderBody(id, t, pricingValues) {
           </Link>
         ),
       });
-    case "pricing": {
-      // MEH-3197: the same promises the price list makes, with the numbers
-      // read from lib/pricing.js (never typed into the copy).
-      const v = pricingValues;
-      return (
-        <>
-          <p className="mb-3">
-            {t.rich("sections.pricing.free", {
-              pricinglink: (chunks) => (
-                <Link href={PRICING_PATH} className="text-primary underline">
-                  {chunks}
-                </Link>
-              ),
-            })}
-          </p>
-          {["launch", "nochoice", "threshold", "scope", "dispute", "early", "trial", "cancel", "unpaid", "change"].map((key) => (
-            <p key={key} className="mb-3">
-              {t(`sections.pricing.${key}`, v)}
-            </p>
-          ))}
-          <p>{t("sections.pricing.vat")}</p>
-        </>
-      );
-    }
+    case "business":
+      return t.rich("sections.business.body", {
+        link: (chunks) => (
+          <Link href={BUSINESS_TERMS_PATH} className="text-primary underline">
+            {chunks}
+          </Link>
+        ),
+      });
     case "orders":
     case "reviews":
     case "ai_orders":
@@ -244,7 +187,6 @@ export default async function TermsPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "terms" });
   const common = await getTranslations({ locale, namespace: "common" });
-  const pricingValues = await pricingCopyValuesToday();
   return (
     <LegalPage
       contentsLabel={common("contents")}
@@ -255,7 +197,7 @@ export default async function TermsPage({ params }) {
         // DOM ids use dashes, like /privacy («third-parties»); the copy key keeps the underscore.
         id: x.replace(/_/g, "-"),
         title: t(`sections.${x}.title`),
-        body: renderBody(x, t, pricingValues),
+        body: renderBody(x, t),
       }))}
     />
   );

@@ -61,6 +61,11 @@ describe("EditAccordionCard preview (MEH-1158)", () => {
     expect(document.querySelectorAll("#images button").length).toBe(1);
   });
 
+  it("open: no peek over the fields it is a peek of (MEH-4467)", () => {
+    renderCard({ preview: <PreviewThumbs urls={[`${CLOUD}a.jpg`]} />, open: true });
+    expect(screen.queryByTestId("preview-thumbs")).toBeNull();
+  });
+
   it("empty state: PreviewEmpty renders the dashed placeholder, no text", () => {
     renderCard({ preview: <PreviewEmpty /> });
     const empty = screen.getByTestId("preview-empty");

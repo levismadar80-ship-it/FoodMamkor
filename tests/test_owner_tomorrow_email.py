@@ -112,7 +112,7 @@ def test_tomorrows_orders_are_listed_once(client, db, flag_on):
     assert tomorrow.send_tomorrow_emails(db, now=WED_18) == 1
     (row,) = db.query(EmailOutbox).filter(EmailOutbox.kind == tomorrow.KIND).all()
     assert row.to_email == shop.owner.email
-    assert row.subject == "מחר אצלכם: 2 הזמנות"
+    assert row.subject == "מחר אצלכם: שתי הזמנות"
     body = str(row.body)
     assert "יום חמישי 10.12" in body
     # Sorted by hour; first names only; no phone.
@@ -122,7 +122,7 @@ def test_tomorrows_orders_are_listed_once(client, db, flag_on):
     assert "לוי" not in body
     assert PHONE_STORED[3:] not in body
     assert "סכום ההזמנות: 170 ₪" in body
-    assert "מתוכם עוד לא שולמו: 120 ₪" in body
+    assert "עוד לא שולם: 120 ₪" in body
     assert "הזמנה אחת למחר עוד מחכה לאישור שלכם." in body
     assert "/producer/dashboard/orders/day?d=2026-12-10" in body
 
@@ -145,8 +145,8 @@ def test_only_waiting_orders_still_get_a_nudge(client, db, flag_on):
     )
     assert tomorrow.send_tomorrow_emails(db, now=WED_18) == 1
     row = db.query(EmailOutbox).filter(EmailOutbox.kind == tomorrow.KIND).one()
-    assert row.subject == "מחר: 2 הזמנות מחכות לאישור שלכם"
-    assert "2 הזמנות למחר עוד מחכות לאישור שלכם." in str(row.body)
+    assert row.subject == "מחר: שתי הזמנות מחכות לאישור שלכם"
+    assert "שתי הזמנות למחר עוד מחכות לאישור שלכם." in str(row.body)
     assert "סכום ההזמנות" not in str(row.body)
 
 
@@ -211,6 +211,6 @@ def test_the_day_is_the_israel_day_across_the_clock_change(client, db, flag_on):
     )
     assert tomorrow.send_tomorrow_emails(db, now=saturday_21) == 1
     row = db.query(EmailOutbox).filter(EmailOutbox.kind == tomorrow.KIND).one()
-    assert row.subject == "מחר אצלכם: 2 הזמנות"
+    assert row.subject == "מחר אצלכם: שתי הזמנות"
     body = str(row.body)
     assert "בוקר" in body and "לילה" in body and "שני" not in body

@@ -50,6 +50,7 @@ export default function OrderCustomersCard() {
   /** MEH-4038: save one customer's note and keep the list in step. */
   const saveNote = async (/** @type {string} */ phone, /** @type {string} */ text) => {
     const saved = await saveCustomerNote(phone, text);
+    // guard-ok: the phone of the row itself
     setCustomers((rows) => (rows ?? []).map((c) => (c.phone === phone ? { ...c, note: saved.note } : c)));
     return saved.note;
   };
@@ -95,10 +96,10 @@ export default function OrderCustomersCard() {
                     <span className="text-fg-muted" data-testid="orders-customers-total">{t("total", { total: shekelsText(c.total_agorot) })}</span>
                   )}
                   {c.no_show_count > 0 && (
-                    <span className="rounded-full bg-warning-50 text-warning-700 text-xs font-semibold px-2 py-0.5" data-testid="orders-customers-no-shows">{t("no_show_count", { count: c.no_show_count })}</span>
+                    <span className="rounded-full bg-warning-50 text-warning-700 text-compact font-semibold px-2 py-0.5" data-testid="orders-customers-no-shows">{t("no_show_count", { count: c.no_show_count })}</span>
                   )}
                   {c.order_count >= REPEAT_FROM && (
-                    <span className="rounded-full bg-primary/10 text-primary text-xs font-semibold px-2 py-0.5" data-testid="orders-customers-repeat">
+                    <span className="rounded-full bg-primary/10 text-primary-dark text-compact font-semibold px-2 py-0.5" data-testid="orders-customers-repeat">
                       {t("repeat")}
                     </span>
                   )}

@@ -8,6 +8,7 @@ import { Link } from "@/i18n/navigation";
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import RefundNote from "@/components/ui/RefundNote";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import { StickyRegistrationBar, useInView } from "@/components/RegistrationOverlays";
 import RescueConfirmation from "@/components/rescue/RescueConfirmation";
@@ -17,6 +18,7 @@ import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { bagDay, rescueCancelText, israelTime, shekels, worthAgorot } from "@/lib/rescue";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import StruckPrice from "@/components/ui/StruckPrice";
+import { rangePair } from "@/lib/bidi";
 import { addressLine } from "@/lib/address-line";
 import revealOnMount from "@/lib/reveal-on-mount";
 import { useOptionalAuth } from "@/lib/auth-context"; // MEH-3691
@@ -54,7 +56,7 @@ export default function RescueOfferAction({ offer, reservation }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
-  const { order, busy, errorKey, loginOpen, setLoginOpen, reviewed, setReviewed, cancelled, businessCancelled, businessCancelledDay, reserve, cancel } = reservation;
+  const { order, busy, errorKey, loginOpen, setLoginOpen, reviewed, setReviewed, cancelled, businessCancelled, businessCancelledDay, mayHavePaid, reserve, cancel } = reservation;
   const tomorrow = bagDay(offer.date, day) === "tomorrow";
   const isItem = Boolean(offer.item_name); // MEH-4421: «לשריין», not «לשריין סל»
   // REUSES: components/RegistrationOverlays.jsx useInView — the phone bar
@@ -104,11 +106,14 @@ export default function RescueOfferAction({ offer, reservation }) {
   }
 
   const price = shekels(offer.price_agorot);
+  // She may have paid ahead before the cancel: the server's word on her row,
+  // or the link itself for a bag reserved in this visit.
+  const refund = mayHavePaid || offer.producer?.prepay_link ? <RefundNote name={offer.producer?.name} className="mt-1" testId="rescue-refund-note" /> : null;
   const until = israelTime(offer.pickup_end);
   const cancelUntil = rescueCancelText(offer.cancel_until, t, day); // MEH-3702
   const cutoffPassed = new Date(offer.cancel_until) <= now;
   const button = (label, testId) => (
-    <Button type="button" onClick={() => reserve(offer.id)} disabled={busy} data-testid={testId} variant="primary" size="lg" className="w-full">
+    <Button type="button" onClick={() => reserve(offer.id)} busy={busy} data-testid={testId} variant="primary" size="lg" className="w-full">
       {label}
     </Button>
   );
@@ -123,8 +128,8 @@ export default function RescueOfferAction({ offer, reservation }) {
         message={t("login_prompt_message")}
         nextPath={typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : "/rescue"}
       />
-      {cancelled && <Notice testId="rescue-cancelled-notice" innerRef={revealOnMount}>{t("section.cancelled")}</Notice>}
-      {businessCancelled && <Notice testId="rescue-business-cancelled">{t(businessCancelledDay === "tomorrow" ? "section.business_cancelled_tomorrow" : "section.business_cancelled")}</Notice>}
+      {cancelled && <Notice testId="rescue-cancelled-notice" innerRef={revealOnMount}>{t("section.cancelled")}{refund}</Notice>}
+      {businessCancelled && <Notice testId="rescue-business-cancelled">{t(businessCancelledDay === "tomorrow" ? "section.business_cancelled_tomorrow" : "section.business_cancelled")}{refund}</Notice>}
 
       <PriceRow offer={offer} price={price} t={t} />
 
@@ -147,6 +152,11 @@ export default function RescueOfferAction({ offer, reservation }) {
             </StickyRegistrationBar>
           )}
         </>
+      ) : businessCancelled && offer.state === "cancelled" ? (
+        // The notice above already says the business cancelled: only the way on.
+        <Link href="/rescue" className="inline-flex min-h-touch items-center text-primary font-semibold underline" data-testid="rescue-other-bags">
+          {t("offer_page.other_bags")}
+        </Link>
       ) : (
         <InlineMessage tone="info" variant="box" className="rounded-md px-3 py-2 grid gap-1" data-testid="rescue-offer-unavailable">
           <span className="text-text">{t((tomorrow ? STATE_KEY_TOMORROW : STATE_KEY)[offer.state])}</span>
@@ -168,23 +178,27 @@ function Notice({ testId, children, innerRef = undefined }) {
 /** Price, the worth (a range when the business gave one), and the stock. */
 function PriceRow({ offer, price, t }) {
   const low = worthAgorot(offer);
+  // An item has a real regular price: struck. A bag's worth is an estimate that
+  // was never a price, so it is a line of words (MEH-4467).
+  const struck = low !== null && Boolean(offer.item_name);
   const high = typeof offer.value_max_agorot === "number" && low !== null && offer.value_max_agorot > low ? offer.value_max_agorot : null;
+  const [min, max] = rangePair(shekels(low), shekels(high));
   return (
     <div className="flex items-start gap-3">
       <div className="leading-tight">
-        <b dir="ltr" className="block font-headline-display font-bold text-3xl text-primary numeric" data-testid="rescue-offer-price">
+        <b className="block font-headline-display font-bold text-3xl text-text numeric" data-testid="rescue-offer-price">
           {t("row.price", { price })}
         </b>
-        {low !== null && high === null && (
+        {struck && (
           <StruckPrice className="block text-sm numeric" testId="rescue-offer-worth">
             {t("row.price", { price: shekels(low) })}
           </StruckPrice>
         )}
         {low !== null && (
-          <span className={high === null ? "sr-only" : "block text-sm text-fg-muted"} data-testid="rescue-offer-worth-text">
+          <span className={struck ? "sr-only" : "block text-sm text-fg-muted"} data-testid="rescue-offer-worth-text">
             {high === null
               ? t(offer.item_name ? "offer_page.regular_price" : "offer_page.worth_one", { min: shekels(low) })
-              : t("offer_page.worth_range", { min: shekels(low), max: shekels(high) })}
+              : t("offer_page.worth_range", { min, max })}
           </span>
         )}
       </div>

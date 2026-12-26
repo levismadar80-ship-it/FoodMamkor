@@ -19,8 +19,12 @@ import PillChoice from "@/components/ui/PillChoice";
 import OrdersBoard from "./OrdersBoard";
 import OrdersCalendar from "./OrdersCalendar";
 
-/** @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: any }} props */
-export default function OrdersViewSwitch({ orders, onChanged, payLink = null, tools }) {
+/**
+ * `bare` (MEH-4467): she has no order yet, so there is nothing to sort or
+ * search; the group buys and bags show without the two controls.
+ * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: any, bare?: boolean }} props
+ */
+export default function OrdersViewSwitch({ orders, onChanged, payLink = null, tools, bare = false }) {
   const t = useTranslations("dashboard.producer.orders.calendar");
   const [mode, setMode] = useState("status");
   const options = [
@@ -29,8 +33,8 @@ export default function OrdersViewSwitch({ orders, onChanged, payLink = null, to
   ];
   return (
     <div className="space-y-3">
-      <PillChoice label={t("mode_label")} hideLabel value={mode} options={options} onChange={setMode} testId="orders-mode" />
-      {mode === "date" ? <OrdersCalendar board={orders} payLink={payLink} onChanged={onChanged} /> : <OrdersBoard orders={orders} onChanged={onChanged} payLink={payLink} tools={tools} />}
+      {!bare && <PillChoice label={t("mode_label")} hideLabel value={mode} options={options} onChange={setMode} testId="orders-mode" />}
+      {mode === "date" ? <OrdersCalendar board={orders} payLink={payLink} onChanged={onChanged} /> : <OrdersBoard orders={orders} onChanged={onChanged} payLink={payLink} tools={tools} searchable={!bare} />}
     </div>
   );
 }

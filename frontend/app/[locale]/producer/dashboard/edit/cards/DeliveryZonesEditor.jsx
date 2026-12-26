@@ -26,6 +26,7 @@ import CitiesAutocomplete from "@/components/CitiesAutocomplete";
 import OrderCutoffPicker from "../OrderCutoffPicker";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import DeliveryTimeFields from "./DeliveryTimeFields";
+import { ZoneHourDays } from "./OrderHoursDays";
 import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
 
@@ -146,9 +147,10 @@ function withCities(zones, i, picked) {
 
 /**
  * @param {{ zones: ZoneForm[], cities: string[], nationwide?: boolean,
- *   onChange: (zones: ZoneForm[]) => void }} props
+ *   onChange: (zones: ZoneForm[]) => void, hourDays?: Record<string, string[]>, hoursHref?: string }} props
+ *   hourDays: the days of each zone that has order hours of its own.
  */
-export default function DeliveryZonesEditor({ zones, cities, nationwide = false, onChange }) {
+export default function DeliveryZonesEditor({ zones, cities, nationwide = false, onChange, hourDays = {}, hoursHref }) {
   const t = useTranslations("dashboard.producer.delivery");
   /** @param {string[]} picked */
   const suggest = (picked) =>
@@ -176,7 +178,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
   };
 
   return (
-    <section aria-labelledby="delivery-zones-title" className="mt-4 rounded-sm border border-border p-3" data-testid="delivery-zones">
+    <section aria-labelledby="delivery-zones-title" className="mt-4 rounded-sm border border-border py-3 px-[min(0.75rem,4vw)]" data-testid="delivery-zones">
       <FieldHelpLabel
         as="h4"
         labelId="delivery-zones-title"
@@ -191,7 +193,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
       )}
       <ul className="space-y-3">
         {zones.map((z, i) => (
-          <li key={z.key} className="rounded-sm bg-surface-card p-3 space-y-3" data-testid={`delivery-zone-${i}`}>
+          <li key={z.key} className="rounded-sm bg-surface-card py-3 px-[min(0.75rem,4vw)] space-y-3" data-testid={`delivery-zone-${i}`}>
             <ZoneHeader t={t} zone={z} index={i} nationwide={nationwide} onName={(name) => update(i, { name })} onRemove={() => onChange(zones.filter((_, j) => j !== i))} />
             {nationwide ? (
               <div data-testid={`delivery-zone-${i}-cities-free`}>
@@ -207,6 +209,9 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
                 testid={`delivery-zone-${i}-city`}
               />
             )}
+            {hourDays[z.savedName || z.name] ? (
+              <ZoneHourDays days={hourDays[z.savedName || z.name]} testid={`delivery-zone-${i}-hour-days`} href={hoursHref} />
+            ) : (
             <div>
               <CheckGroup
                 legend={t("zone_days_label")}
@@ -217,6 +222,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
               />
               <p className="text-xs text-fg-muted mt-1">{t("zone_days_hint")}</p>
             </div>
+            )}
             <ZoneMoney t={t} zone={z} index={i} onChange={(patch) => update(i, patch)} />
             <DeliveryTimeFields
               min={z.dmin}
@@ -256,8 +262,8 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
  */
 function ZoneHeader({ t, zone, index, nationwide, onName, onRemove }) {
   return (
-    <div className="flex items-end gap-2">
-      <label className="flex-1 text-xs text-muted">
+    <div className="flex flex-wrap items-end gap-2">
+      <label className="min-w-16 flex-1 text-xs text-muted">
         {t("zone_name_label")}
         <Input
           inline
@@ -289,7 +295,7 @@ function ZoneHeader({ t, zone, index, nationwide, onName, onRemove }) {
  */
 function CheckGroup({ legend, items, checked, onToggle, testid }) {
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="text-xs text-muted mb-1">{legend}</legend>
       <ul className="flex flex-wrap gap-x-4 gap-y-1">
         {items.map((item) => (
@@ -323,7 +329,7 @@ function ZoneMoney({ t, zone, index, onChange }) {
     <div className="space-y-1">
       <div className="flex flex-wrap gap-3">
         {fields.map(([field, label, min]) => (
-          <label key={field} className="flex flex-col gap-0.5 text-xs text-muted">
+          <label key={field} className="flex max-w-full flex-col gap-0.5 text-xs text-muted">
             {label}
             <Input
               inline
@@ -336,7 +342,7 @@ function ZoneMoney({ t, zone, index, onChange }) {
               value={zone[field]}
               onChange={(e) => onChange({ [field]: e.target.value })}
               data-testid={`delivery-zone-${index}-${field}`}
-              className="w-24"
+              className="w-24 max-w-full"
             />
           </label>
         ))}

@@ -196,22 +196,27 @@ export function upcomingDays(mask, today) {
   return out;
 }
 
+/** A day the server says gets no bag though nobody skipped it: the business
+ * rests or is closed (`closed_days`, no_bag_days in services/rescue_schedule.py).
+ * @param {any} row @param {string} day */
+export const isClosedDay = (row, day) => (row.closed_days || []).includes(day);
+
 /** The listed days a point skips, one entry per point and day. @param {any[]} rows @param {string} today */
 export function upcomingSkips(rows, today) {
   return rows
     .filter((r) => r.schedule && !r.schedule.paused)
     .flatMap((row) =>
       upcomingDays(row.schedule.weekdays, today)
-        .filter(({ day }) => (row.schedule.skip_dates || []).includes(day))
+        .filter(({ day }) => (row.schedule.skip_dates || []).includes(day) && !isClosedDay(row, day))
         .map((d) => ({ ...d, row })),
     );
 }
 
 /**
  * The skipped days of every point, from the first a holiday may touch,
- * joined into runs (one run = one «להחזיר»). Only routine weekdays are
- * stored, so a day no point works on does not break a run: a two-week
- * holiday of a Sunday-and-Wednesday routine is one run, not four.
+ * joined into runs (one run = one «להחזיר»). A day no point works on does
+ * not break a run: holidays saved before 26/12/2026 hold only the routine's
+ * weekdays, and a two-week one of a Sunday-and-Wednesday routine is one run.
  * @param {any[]} rows @param {string} today
  * @returns {{ start: string, end: string }[]}
  */

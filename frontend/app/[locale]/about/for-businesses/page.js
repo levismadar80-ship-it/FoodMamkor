@@ -1,22 +1,15 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import {
-  Camera,
-  BookOpen,
-  CaretDown,
-  Basket,
-  Truck,
-  ChatCircleText,
-} from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
+import FaqRow, { FaqList } from "@/components/FaqRow";
 import FeatureTip from "@/components/join/FeatureTip";
 import { BUSINESS_FAQ_CATEGORIES } from "@/lib/business-faq";
 import { guidePath } from "@/lib/owner-guides";
 import { GOOGLE_TIMING_SOURCE, splitAfter } from "@/lib/answer-tip";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
-import EditorialPhoto from "@/components/EditorialPhoto";
+import SampleScreen, { SHOP_SCREENS } from "@/components/join/SampleScreen";
 import { brandNameFor } from "@/lib/constants";
 import { SITE_URL, serializeJsonLd } from "@/lib/seo";
 import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
@@ -117,6 +110,42 @@ function renderAnswer(text, tip = null, tipAfter = "") {
   });
 }
 
+// On a phone the picture is cut to its lower part, the photo's bread and the
+// shop's name, so the first question stays near the first screen.
+const PHONE_CUT = "flex h-72 items-end md:block md:h-auto";
+const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
+
+// MEH-1285 legal-gated: «verified» returns after the lawyer's decision on the
+// two-tier model (brief Q2.2); its he/en keys stay.
+const SHOWCASE_ITEMS = ["photos", "story", "products", "delivery", "reviews"];
+
+/**
+ * MEH-1074 Wave 3: what a complete shop holds, beside a part of the demo shop
+ * itself. No link to a live shop on purpose: a hardcoded slug would rot.
+ */
+function Showcase({ t, tJoin }) {
+  return (
+    <section aria-labelledby="showcase-heading" data-testid="about-business-showcase" className="bg-background-alt">
+      <div className={`${WRAP} grid items-center gap-x-16 gap-y-10 py-14 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:py-24`}>
+        <div>
+          <SectionHeading id="showcase-heading">{t("showcase.heading")}</SectionHeading>
+          <p className="mt-4 max-w-[31em] text-base leading-relaxed text-text/90">{t("showcase.intro")}</p>
+          <ul className="mt-6 divide-y divide-text/15 border-y border-text/15">
+            {SHOWCASE_ITEMS.map((key) => (
+              <li key={key} className="py-4">
+                <p className="font-semibold text-text">{t(`showcase.items.${key}.title`)}</p>
+                <p className="mt-0.5 leading-relaxed text-text/85">{t(`showcase.items.${key}.desc`)}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 max-w-[31em] text-sm leading-relaxed text-fg-muted">{t("showcase.nudge")}</p>
+        </div>
+        <SampleScreen screen={SHOP_SCREENS.spicesProducts} alt={t("showcase.products_alt")} label={tJoin("features.sample_label")} />
+      </div>
+    </section>
+  );
+}
+
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.
 export default async function FaqForBusinessesPage({ params }) {
   const { locale } = await params;
@@ -136,176 +165,87 @@ export default async function FaqForBusinessesPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <header className="mb-10 sm:mb-14">
-          <p className="text-xs sm:text-sm mb-3 text-fg-muted">
-            {t("eyebrow")}
-          </p>
-          <PageTitle kind="page" tone="primary" className="mb-4">
+      <div className={`${WRAP} grid items-center gap-x-16 gap-y-10 pb-14 pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:pb-24 md:pt-16`}>
+        <header>
+          <PageTitle kind="hero" className="text-balance">
             {t("heading")}
           </PageTitle>
-          {/* MEH-923: surface the existing footer register CTA here in the header,
-              above the FAQ, so the primary action isn't gated behind 8 accordion
-              items. No new he.json key (MEH-840 freeze); next-intl Link +
-              focus-ring (IMP-21). MEH-2824: the matching footer CTA this note
-              used to point at is gone — the page now ends on the shared
-              closing band, whose button is «מצטרפים» (join.cta), so the two
-              join links here carry different labels on purpose. */}
-          {/* MEH-1489: auth-state-aware CTA (producer -> dashboard, admin -> hidden). */}
-          <BusinessCtaLink
-            href="/register/producer"
-            trackPlacement="for-businesses-hero"
-            className={JOIN_CTA}
-          >
-            {t("cta")}
-          </BusinessCtaLink>
+          {/* MEH-923: the join action stands above the questions. MEH-2824: the
+              page ends on the shared closing band, whose button is «פותחים חנות»
+              (join.cta), so the two join links carry different labels on purpose.
+              MEH-1489: auth-state-aware (producer -> dashboard, admin -> hidden). */}
+          <p className="mt-6">
+            <BusinessCtaLink href="/register/producer" trackPlacement="for-businesses-hero" className={`${JOIN_CTA} w-full md:w-auto`}>
+              {t("cta")}
+            </BusinessCtaLink>
+          </p>
         </header>
+        {/* MEH-4467: what the questions are about, a shop as customers see it. */}
+        <SampleScreen screen={SHOP_SCREENS.spices} alt={t("showcase.shop_alt")} label={tJoin("features.sample_label")} priority testId="for-businesses-photo" frameClassName={PHONE_CUT} />
+      </div>
 
-        {/* MEH-2597: a packed order, between the header CTA and the questions. */}
-        <EditorialPhoto
-          src="https://res.cloudinary.com/dfzpscjks/image/upload/v1781214835/register/hero-box-produce.jpg"
-          testId="for-businesses-photo"
-          className="mb-10 sm:mb-14"
-        />
-
-        <div className="flex flex-col gap-10 sm:gap-12">
+      <div className={`${WRAP} pb-14 md:pb-24`}>
+        <div className="flex flex-col gap-12 md:gap-16">
           {BUSINESS_FAQ_CATEGORIES.map((cat) => (
-            <section key={cat.key}>
-              <h2 className="font-headline-md mb-4 text-primary text-xl font-bold">
+            <section key={cat.key} className="grid gap-x-12 gap-y-4 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+              <SectionHeading size="content" className="text-primary md:pt-4">
                 {t(`categories.${cat.key}`)}
-              </h2>
-              <ul className="flex flex-col gap-3">
+              </SectionHeading>
+              <FaqList as="ul">
                 {cat.items.map((item) => (
                   <li key={item.key}>
-                    <details
-                      className="group rounded-lg border border-border bg-surface transition-colors"
-                    >
-                      <summary className="cursor-pointer list-none flex items-start justify-between gap-4 px-5 py-4 font-headline-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg text-text text-lg font-semibold">
-                        <span>{t(`faq.${item.key}.q`)}</span>
-                        <CaretDown
-                          aria-hidden="true"
-                          size={20}
-                          weight="bold"
-                          className="shrink-0 mt-1 transition-transform group-open:rotate-180 text-primary"
+                    <FaqRow question={t(`faq.${item.key}.q`)} asHeading>
+                      {/* MEH-3166: price numbers come from lib/pricing.js; the
+                          cost answer links to the full price list. */}
+                      {renderAnswer(
+                        t(`faq.${item.key}.a`, pricingValues),
+                        item.key === "visibility" ? (
+                          <FeatureTip label={tWhatsThis("trigger")} text={t("faq.google_how")}
+                          source={{ href: GOOGLE_TIMING_SOURCE, label: t("faq.google_how_source"), newWindow: tA11y("new_window") }}
                         />
-                      </summary>
-                      <div className="px-5 pb-5 pt-1 text-base leading-relaxed text-text/90">
-                        {/* MEH-3166: price numbers come from lib/pricing.js; the
-                            cost answer links to the full price list. */}
-                        {renderAnswer(
-                          t(`faq.${item.key}.a`, pricingValues),
-                          item.key === "visibility" ? (
-                            <FeatureTip label={tWhatsThis("trigger")} text={t("faq.google_how")}
-                            source={{ href: GOOGLE_TIMING_SOURCE, label: t("faq.google_how_source"), newWindow: tA11y("new_window") }}
-                          />
-                          ) : item.key === "new_site" ? (
-                            <FeatureTip label={tWhatsThis("trigger")} text={t("faq.chatgpt_how")} source={{ href: `${guidePath("self-check")}#what-we-do`, label: t("faq.chatgpt_how_link") }} />
-                          ) : null,
-                          item.key === "new_site" ? t("faq.chatgpt_tip_after") : "",
-                        )}
-                        {item.key === "new_site" && (
-                          <p className="mt-3">
-                            <Link
-                              href={JOIN_TOOLS_PATH}
-                              className="tap-area font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                              data-testid="for-businesses-tools-link"
-                            >
-                              {tPricing("page.tools_link")}
-                            </Link>
-                          </p>
-                        )}
-                        {item.key === "cost" && (
-                          <p className="mt-3">
-                            <Link
-                              href={PRICING_PATH}
-                              className="tap-area font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                              data-testid="for-businesses-pricing-link"
-                            >
-                              {tPricing("link_full")}
-                            </Link>
-                          </p>
-                        )}
-                      </div>
-                    </details>
+                        ) : item.key === "new_site" ? (
+                          <FeatureTip label={tWhatsThis("trigger")} text={t("faq.chatgpt_how")} source={{ href: `${guidePath("self-check")}#what-we-do`, label: t("faq.chatgpt_how_link") }} />
+                        ) : null,
+                        item.key === "new_site" ? t("faq.chatgpt_tip_after") : "",
+                      )}
+                      {item.key === "new_site" && (
+                        <p className="mt-3">
+                          <Link
+                            href={JOIN_TOOLS_PATH}
+                            className="tap-area font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            data-testid="for-businesses-tools-link"
+                          >
+                            {tPricing("page.tools_link")}
+                          </Link>
+                        </p>
+                      )}
+                      {item.key === "cost" && (
+                        <p className="mt-3">
+                          <Link
+                            href={PRICING_PATH}
+                            className="tap-area font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            data-testid="for-businesses-pricing-link"
+                          >
+                            {tPricing("link_full")}
+                          </Link>
+                        </p>
+                      )}
+                    </FaqRow>
                   </li>
                 ))}
-              </ul>
+              </FaqList>
             </section>
           ))}
         </div>
 
-        {/* MEH-1074 Wave 3: "sample perfect listing" showcase — annotated
-            anatomy of a complete profile, clearly labeled as an example
-            (no live-profile link on purpose: MEH-409 swaps the demo for a
-            real business after first-10, and a hardcoded slug would rot). */}
-        <section
-          aria-labelledby="showcase-heading"
-          data-testid="about-business-showcase"
-          className="mt-14 sm:mt-16"
-        >
-          <div className="flex items-center gap-3 mb-4">
-            <SectionHeading
-              id="showcase-heading"
-              size="content" className="text-primary"
-            >
-              {t("showcase.heading")}
-            </SectionHeading>
-            <span className="shrink-0 rounded-full border border-accent/50 bg-accent/10 px-3 py-0.5 text-xs font-semibold text-primary-dark">
-              {t("showcase.label")}
-            </span>
-          </div>
-          <p className="text-base leading-relaxed text-text/90 mb-6">
-            {t("showcase.intro")}
-          </p>
-          <figure className="rounded-lg border border-border bg-surface p-6 sm:p-7">
-            <figcaption className="mb-5">
-              <p className="font-headline-md text-lg font-bold text-text">
-                {t("showcase.example_name")}{" "}
-                <span className="ms-1 align-middle rounded-full bg-surface px-2 py-0.5 text-2xs font-semibold text-fg-muted">
-                  {t("showcase.label")}
-                </span>
-              </p>
-              <p className="text-sm text-fg-muted">
-                {t("showcase.example_tagline")}
-              </p>
-            </figcaption>
-            <ul className="grid gap-4 sm:grid-cols-2">
-              {/** @type {Array<[string, import("@phosphor-icons/react").Icon]>} */ ([
-                ["photos", Camera],
-                ["story", BookOpen],
-                // MEH-1285 legal-gated: restore after lawyer decision on
-                // two-tier model (brief Q2.2). he/en keys kept intact.
-                ["products", Basket],
-                ["delivery", Truck],
-                ["reviews", ChatCircleText],
-              ]).map(([key, Icon]) => (
-                <li key={key} className="flex items-start gap-3">
-                  <Icon
-                    size={24}
-                    weight="regular"
-                    className="mt-0.5 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <p className="text-base font-semibold text-text">
-                      {t(`showcase.items.${key}.title`)}
-                    </p>
-                    <p className="text-sm leading-relaxed text-text/80">
-                      {t(`showcase.items.${key}.desc`)}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-6 border-t border-border pt-4 text-sm text-fg-muted">
-              {t("showcase.nudge")}
-            </p>
-          </figure>
-        </section>
+      </div>
 
+      <Showcase t={t} tJoin={tJoin} />
+
+      <div className={`${WRAP} py-12`}>
         {/* MEH-1284: surface the /about/for-businesses/guides index (MEH-539,
             3 guides) — previously reachable only from onboarding emails. */}
-        <p className="mt-10 sm:mt-12 text-base">
+        <p className="text-base">
           <Link
             href="/about/for-businesses/guides"
             className="tap-area inline-flex items-center gap-1 underline text-primary focus-ring rounded-sm"
@@ -315,7 +255,7 @@ export default async function FaqForBusinessesPage({ params }) {
           </Link>
         </p>
 
-        <footer className="mt-14 sm:mt-16 border-t border-border pt-8">
+        <footer className="mt-8 border-t border-border pt-8">
           {/* MEH-1113: Instagram-DM routing replaced with the form + visible email
               (every inbound path → ContactMessage + notification). Neutral-plural
               voice per ADR-024. Site-wide footer Instagram link is untouched. */}
@@ -344,7 +284,7 @@ export default async function FaqForBusinessesPage({ params }) {
     </section>
     {/* MEH-2824: the shared full-green closing band, last before the site
         footer. Title reuses the approved home heading KEY (not a copy), button
-        «מצטרפים» like /join, no body (Sapir 08/11, decision 3). */}
+        «פותחים חנות» like /join, no body (Sapir 08/11, decision 3). */}
     <ClosingCtaBand
       data-testid="for-businesses-closing"
       title={tNav("business_question")}

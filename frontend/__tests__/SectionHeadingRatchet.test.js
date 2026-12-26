@@ -34,7 +34,6 @@ const SIZE = /^(?:[a-z0-9-]+:)*!?(?:text-(?:2xs|xs|sm|base|lg|xl|[2-9]xl|headlin
 
 // file → hand-sized <h2> still allowed (none of them a section heading; 13/11).
 const ALLOWED = {
-  "app/[locale]/about/for-businesses/page.js": 1, // category card title
   "app/[locale]/group-buys/GroupBuysClient.jsx": 1, // group-buy card title
   "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx": 1, // cancel dialog title
   "app/[locale]/home/HomeStaticBlocks.jsx": 1, // the green «היכרות» band
@@ -43,8 +42,6 @@ const ALLOWED = {
   // MEH-3294: the six form-step h2s moved with their frames, one per file.
   "app/[locale]/register/producer/steps/AccountStep.jsx": 1,
   "app/[locale]/register/producer/steps/CategoryStep.jsx": 1,
-  "app/[locale]/register/producer/steps/ConfirmInboxStep.jsx": 1,
-  "app/[locale]/register/producer/steps/ConfirmUpgradedStep.jsx": 1,
   "app/[locale]/register/producer/steps/DetailsStep.jsx": 1,
   "app/[locale]/register/producer/steps/StoryStep.jsx": 1,
   "components/CategoryRequestModal.jsx": 1, // dialog title

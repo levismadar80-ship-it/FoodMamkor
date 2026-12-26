@@ -40,6 +40,7 @@ import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
 import { pickupNoteText } from "@/lib/pickup-note-link";
 import { coordsNavLinks } from "@/lib/nav-links";
 import { producerPoints } from "@/lib/producer-points";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 const SECONDARY_KINDS = new Set(["pickup", "market_stand"]);
 
@@ -93,7 +94,7 @@ export default function MapPickupPointPanel({ producer, location, lead = null, a
         <div className="px-4 pb-2 space-y-1">
           <PickupSchedule loc={location} producer={producer} hours={hours || null} hoursText={hours} />
           {note && (
-            <p className="text-xs text-fg-muted" data-testid="map-pickup-note">{note}</p>
+            <p className="text-xs text-fg-muted" data-testid="map-pickup-note" lang={hebrewLang(note)}>{note}</p>
           )}
           <PickupGroupLink href={location.pickup_group_url} producerId={producer?.id} />
         </div>

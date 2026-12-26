@@ -10,7 +10,7 @@ ADR-019 kept the palette free of state colours, and ADR-026 added the single `er
 
 ## Decision
 1. Two status scales enter the token pipeline (`docs/DESIGN.md` front matter → `tailwind.tokens.json`): `danger-50…900` and `warning-50…900`.
-2. **Their values are Tailwind's `red` and `amber` values, exactly.** The migration `red-N → danger-N`, `amber-N → warning-N` is therefore pixel-identical, and it is done as a codemod in the same PR. Changing a value later changes every status surface at once, which is the point of the token.
+2. **Their values are Tailwind's `red` and `amber` values, exactly.** The migration `red-N → danger-N`, `amber-N → warning-N` is therefore pixel-identical, and it is done as a codemod in the same PR. Changing a value later changes every status surface at once, which is the point of the token. **Amended 24/12/2026 (Sapir, MEH-4467):** `danger-600…800` and `warning-700…900`, the shades that carry words, are now darker than stock (`docs/DESIGN.md` «Contrast targets»); the rest are unchanged.
 3. **Success needs no new token:** it is `primary` / the existing `green-*` scale.
 4. `error` / `error-on-dark` (ADR-026) are unchanged and stay the choice for error *text* on cream, because they are the AA-checked pair. `danger-*` covers status surfaces, borders and buttons.
 5. `yellow-*`, `gray-*`, `blue-*`/`sky-*` do not get tokens here. Moving them onto `warning-*` or a neutral changes their colour, so each needs a before/after mock and Sapir's eye first.

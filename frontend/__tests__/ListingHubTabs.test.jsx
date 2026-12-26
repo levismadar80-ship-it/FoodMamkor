@@ -1,6 +1,6 @@
 /**
  * MEH-2859 — the shared hub tab row. MEH-3125 — split into two groups: the
- * row shows only the active tab's group.
+ * row shows the active tab's group, and (MEH-4821) what the other one has.
  *
  * What a green here is supposed to mean: the row shows «אירועים» ·
  * «חוויות» · «קבוצות רכישה» · «סלי הפתעה» in that order, the last two appear
@@ -18,17 +18,22 @@ vi.mock("next-intl", () => ({
 
 // Every tab is an anchor now, so a destination is asserted as an href rather
 // than as a router call — the mechanism is not the contract, the destination is.
+const prefetch = vi.fn();
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...rest }) => (
-    <a href={typeof href === "string" ? href : "#"} {...rest}>
+  useRouter: () => ({ prefetch }),
+  Link: ({ children, href, prefetch: onSight, ...rest }) => (
+    <a href={typeof href === "string" ? href : "#"} data-on-sight={String(onSight ?? "default")} {...rest}>
       {children}
     </a>
   ),
 }));
 
-const gates = { groupBuys: false, rescue: false };
+const gates = { events: false, experiences: false, groupBuys: false, rescue: false };
+vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => gates.events }));
+vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => gates.experiences }));
 vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: (hub) => gates[hub], useHubNavGateState: (hub) => ({ visible: !!(gates[hub]), settled: true }) }));
 
+import { NavSupplyProvider } from "@/lib/nav-supply-context";
 import ListingHubTabs, { HUB_TABS } from "@/components/ListingHubTabs";
 
 const labels = () => screen.getAllByRole("tab").map((el) => el.textContent);
@@ -39,14 +44,26 @@ const hrefOf = (value) =>
 
 beforeEach(() => {
   cleanup();
-  gates.groupBuys = false;
-  gates.rescue = false;
+  prefetch.mockClear();
+  for (const key of Object.keys(gates)) gates[key] = false;
 });
 
 describe("ListingHubTabs — which tabs exist (MEH-3125: two groups)", () => {
-  it("events group: «אירועים · חוויות» only, whatever the other group's supply", () => {
-    gates.groupBuys = true;
-    gates.rescue = true;
+  // MEH-4821: one tab in the phone's bottom bar serves both groups when both
+  // have supply, so this row is the way between them. 1 and 2 of the others.
+  it.each([
+    ["events", ["rescue"], ["events", "experiences", "rescue"]],
+    ["events", ["groupBuys", "rescue"], ["events", "experiences", "groupBuys", "rescue"]],
+    ["rescue", ["events", "rescue"], ["events", "rescue"]],
+    ["groupBuys", ["experiences", "groupBuys"], ["experiences", "groupBuys"]],
+  ])("on %s, with supply in %j: the row is %j", (active, open, expected) => {
+    for (const hub of open) gates[hub] = true;
+    render(<ListingHubTabs active={active} />);
+    expect(values()).toEqual(expected);
+    expect(screen.getAllByRole("tab", { selected: true }).map((el) => el.getAttribute("data-tab-value"))).toEqual([active]);
+  });
+
+  it("events group, nothing in the other group: «אירועים · חוויות» only", () => {
     render(<ListingHubTabs active="events" />);
     expect(values()).toEqual(["events", "experiences"]);
     expect(labels()).toEqual([
@@ -96,10 +113,20 @@ describe("ListingHubTabs — which tabs exist (MEH-3125: two groups)", () => {
     });
     // MEH-3076 (Sapir 21/11, «להחליט בשרת»): with the sibling's supply read
     // on the server, the row is decided before paint.
-    it(`/${active}, server read ${other} = 0: no row at all (a lone tab is not drawn)`, () => {
-      render(<ListingHubTabs active={active} serverSupply={{ [other]: 0 }} />);
+    it(`/${active}, server read ${other} = 0 and no events: no row at all (a lone tab is not drawn)`, () => {
+      render(
+        <NavSupplyProvider supply={{ events: false, experiences: false, groupBuys: true, rescue: true }}>
+          <ListingHubTabs active={active} serverSupply={{ [other]: 0 }} />
+        </NavSupplyProvider>,
+      );
       expect(screen.queryByTestId("listing-hub-tabs")).toBeNull();
       expect(screen.queryByRole("tablist")).toBeNull();
+    });
+
+    // MEH-4821: an events tab may still land after paint, and must not bring the row with it.
+    it(`/${active}, server read ${other} = 0 but events unknown: the row stays`, () => {
+      render(<ListingHubTabs active={active} serverSupply={{ [other]: 0 }} />);
+      expect(values()).toEqual([active]);
     });
 
     it(`/${active}, server read ${other} = 2: both tabs on the first render, before the client gate`, () => {
@@ -225,7 +252,7 @@ describe("ListingHubTabs — what a tab does", () => {
     // ArrowRight = previous in Hebrew reading order (hooks/useTabsKeyboard.js),
     // so from the first tab it wraps to «סלי הפתעה».
     fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
-    expect(document.activeElement).toBe(tabs[1]);
+    expect(tabs[1]).toHaveFocus();
     // ...and that is ALL it does. A route-changing tab does not activate on
     // focus, or a keyboard user could not read the row without being taken
     // off the page. Enter on the focused anchor is what navigates.
@@ -239,8 +266,20 @@ describe("ListingHubTabs — what a tab does", () => {
     const tabs = screen.getAllByRole("tab");
     tabs[0].focus();
     fireEvent.keyDown(tabs[0], { key: "ArrowLeft" });
-    expect(document.activeElement).toBe(tabs[1]);
+    expect(tabs[1]).toHaveFocus();
     expect(onSelect, "switching in place is cheap, so focus selects").toHaveBeenCalledWith("experiences");
+  });
+});
+
+describe("ListingHubTabs — what the row loads (page weight of /events)", () => {
+  it("the other group's pages load when a tab is about to be tapped, not on sight", () => {
+    for (const key of Object.keys(gates)) gates[key] = true;
+    render(<ListingHubTabs active="events" />);
+    const onSight = Object.fromEntries(screen.getAllByRole("tab").map((el) => [el.dataset.tabValue, el.dataset.onSight]));
+    expect(onSight).toEqual({ events: "default", experiences: "default", groupBuys: "false", rescue: "false" });
+    expect(prefetch).not.toHaveBeenCalled();
+    fireEvent.touchStart(screen.getAllByRole("tab")[2]);
+    expect(prefetch).toHaveBeenCalledWith("/group-buys");
   });
 });
 

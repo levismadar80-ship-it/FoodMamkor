@@ -22,11 +22,14 @@ import { Plus } from "@phosphor-icons/react";
 
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { Link } from "@/i18n/navigation";
 import { destinationStatus, loadDestinations, removeDestination, resendDestination, sendSampleOrder } from "@/lib/order-destinations";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
+import { isolate } from "@/lib/bidi";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { localPhone } from "@/lib/product-orders";
 
 import OrderDestinationForm, { NextStep, destinationError } from "./OrderDestinationForm";
@@ -46,6 +49,8 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sample, setSample] = useState(/** @type {"" | "sent" | "failed"} */ (""));
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const status = destinationStatus(dest);
   const shown = dest.channel === "whatsapp" ? localPhone(dest.address) : dest.address;
   const who = dest.label || shown;
@@ -55,7 +60,7 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
     setBusy(true);
     setError("");
     setSample("");
-    action()
+    return action()
       .catch((err) => {
         // Gone already (another tab): show the list as it is now.
         if (err?.response?.status === 404) onChanged();
@@ -69,18 +74,18 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium text-text" dir="ltr">{shown}</span>
         {dest.label && <span className="text-sm text-fg-muted">{dest.label}</span>}
-        <Badge variant={status === "live" ? "primary" : "muted"} size="sm">{t(`status.${status}`)}</Badge>
+        <Badge variant={status === "live" ? "primary" : status === "failing" ? "danger" : "muted"} size="sm">{t(`status.${status}`)}</Badge>
       </div>
       {status === "failing" && <p className="text-xs text-fg-muted">{t("failing_hint")}</p>}
       {status === "opted_out" && <p className="text-xs text-fg-muted">{t("opted_out_hint")}</p>}
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         {status === "waiting" && (
-          <Button variant="outlined" size="sm" disabled={busy} aria-label={t("resend_aria", { who })} onClick={() => run(() => resendDestination(dest.id).then(onStarted))} data-testid="destinations-resend">
+          <Button variant="outlined" size="sm" busy={busy} aria-label={t("resend_aria", { who })} onClick={() => run(() => resendDestination(dest.id).then(onStarted))} data-testid="destinations-resend">
             {t(dest.channel === "whatsapp" ? "resend_whatsapp" : "resend_email")}
           </Button>
         )}
         {status === "live" && (
-          <Button variant="outlined" size="sm" disabled={busy} aria-label={t("sample_aria", { who })} onClick={() => run(() => sendSampleOrder(dest.id).then(
+          <Button variant="outlined" size="sm" busy={busy} aria-label={t("sample_aria", { who })} onClick={() => run(() => sendSampleOrder(dest.id).then(
             (sent) => { setSample(sent ? "sent" : "failed"); if (!sent) onChanged(); },
             // One sample per address per 10 minutes: that 429 (Retry-After up to
             // 600 s) is «in a few minutes», not the daily «tomorrow» line run()
@@ -90,10 +95,11 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
             {t("sample")}
           </Button>
         )}
-        <Button variant="ghost" size="sm" disabled={busy} aria-label={t("remove_aria", { who })} onClick={() => run(() => removeDestination(dest.id).then(onChanged))} data-testid="destinations-remove">
+        <Button variant="outlined" size="sm" busy={busy} aria-label={t("remove_aria", { who })} onClick={() => ask({ title: tAsk("destination.title", { who: isolate(who) }), body: tAsk("destination.body"), confirm: tStaff("remove"), run: () => run(() => removeDestination(dest.id).then(onChanged)) })} data-testid="destinations-remove">
           {tStaff("remove")}
         </Button>
-      </div>
+      </ActionRow>
+      {question}
       {started && status === "waiting" && <NextStep started={started} />}
       {sample === "sent" && <InlineMessage tone="success" data-testid="destinations-sample-sent">{t("sample_sent")}</InlineMessage>}
       {sample === "failed" && <InlineMessage data-testid="destinations-sample-failed">{t("sample_failed")}</InlineMessage>}
@@ -138,6 +144,7 @@ function useDestinations(active) {
 export default function OrderDestinationsCard({ active }) {
   const t = useTranslations("dashboard.producer.orders.destinations");
   const tError = useTranslations("error");
+  const tList = useTranslations("registration.list");
   const { rows, failed, reload, recordAdded } = useDestinations(active);
   const [adding, setAdding] = useState(false);
   // One next step at a time, shown in its own row; a resend replaces it.
@@ -156,12 +163,13 @@ export default function OrderDestinationsCard({ active }) {
     <section className="space-y-3 rounded-lg border border-border bg-surface p-4" aria-labelledby="destinations-title" data-testid="destinations">
       <Heading level={2} size={4} variant="sans" id="destinations-title">{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
-      <Link href={`${ORDERS_GUIDE_PATH}#more`} data-testid="destinations-guide" className="block w-fit text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring">
+      <Link href={`${ORDERS_GUIDE_PATH}#more`} data-testid="destinations-guide" className="flex min-h-touch w-fit items-center md:min-h-8 text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring">
         {t("guide_link")}
       </Link>
       {failed && (
-        <InlineMessage>
-          {t("failed")}
+        // A text button: «הוספת מישהו» under it is the card's one outlined action.
+        <InlineMessage data-testid="destinations-load-error">
+          {tList("load_error")}
           <Button variant="text" size="sm" onClick={reload}>{tError("retry")}</Button>
         </InlineMessage>
       )}

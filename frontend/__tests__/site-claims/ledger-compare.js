@@ -105,7 +105,7 @@ export const COMPARE_CLAIMS = {
   "join.compare_page.cost.fee": {
     sha: "e631b9e51aa5",
     claims: [
-      { says: "only what came through Mehamakor counts", check: () => he.pricing.page.results_lead.includes("הזמנות בוואטסאפ, בטלפון או באתר שלכם לא נספרות") },
+      { says: "only what came through Mehamakor counts", check: () => he.pricing.page.results_lead.includes("הזמנות בוואטסאפ, בטלפון או באתר אחר שלכם לא נספרות") },
       { says: "the shop without orders stays free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
     ],
   },
@@ -358,9 +358,9 @@ export const COMPARE_CLAIMS = {
   },
   "join.compare_page.faq_title": { sha: "ad3a1c4a8887", noClaim: "a heading; the text under it carries the claims" },
   "join.compare_page.cost.when": {
-    sha: "7b3309d240bc",
+    sha: "f158f829e559",
     claims: [
-      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} and {noticeDays} are the price list's numbers", check: () => VALUES.threshold === numberFormat("en-US").format(latestPriceList().thresholdPaidBookingsPerMonth) && VALUES.noticeDays === String(latestPriceList().noticeDays) && latestPriceList().noticeDays > 0 },
       { says: "billing cannot start before the written notice is built and recorded", check: "pytest:tests/test_meh3180_billing_state.py::test_the_switch_stays_off_while_a_known_hole_is_open" },
     ],

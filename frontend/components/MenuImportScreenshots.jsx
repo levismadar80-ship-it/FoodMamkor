@@ -3,7 +3,7 @@
 
 /**
  * Module:   MenuImportScreenshots
- * Purpose:  «ייבוא מוולט» and «ייבוא מקטלוג וואטסאפ» beside «העלו תפריט»
+ * Purpose:  «ייבוא מוולט» and «ייבוא מקטלוג וואטסאפ» beside «העלאת תפריט»
  *           (MEH-4590). Two buttons and one panel: the open one says how to
  *           screenshot the owner's own Wolt store or WhatsApp catalog and
  *           picks the screenshots, which MenuImport reads through the same
@@ -46,7 +46,7 @@ export function ScreenshotEntries({ busy, onFiles }) {
   const [open, setOpen] = useState(/** @type {ShotSource | null} */ (null));
   const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const panelId = useId();
-  // A fragment: the buttons and the panel are items of the caller's flex row,
+  // A fragment: the buttons and the panel are items of the caller's grid,
   // so opening the panel puts it on a row of its own under all the buttons
   // without moving them.
   return (
@@ -60,7 +60,7 @@ export function ScreenshotEntries({ busy, onFiles }) {
         </Button>
       ))}
       {open && (
-        <div id={panelId} data-testid={`${open}-panel`} className="basis-full rounded-lg bg-primary/5 p-3">
+        <div id={panelId} data-testid={`${open}-panel`} className="col-span-full rounded-lg bg-primary/5 p-3">
           <p className="text-sm font-semibold text-text">{t(`${open}_title`)}</p>
           <p className="text-sm text-fg-muted mt-1 mb-3">{ts(`${open}_how`)}</p>
           <Button type="button" variant="outlined" size="sm" loading={busy} loadingText={t("reading")} disabled={busy}

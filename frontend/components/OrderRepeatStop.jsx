@@ -15,6 +15,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
@@ -48,12 +49,12 @@ export default function OrderRepeatStop({ onStop, onDone, variant = "outlined" }
     <div className="space-y-2">
       <p className="text-sm text-text">{t("stop_confirm")}</p>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button variant="danger" size="sm" onClick={stop} loading={step === "busy"} data-testid="order-repeat-stop-confirm">
           {t("stop_yes")}
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => setStep("idle")}>{tStatus("back")}</Button>
-      </div>
+        <Button variant="outlined" size="sm" onClick={() => setStep("idle")}>{tStatus("back")}</Button>
+      </ActionRow>
     </div>
   );
 }

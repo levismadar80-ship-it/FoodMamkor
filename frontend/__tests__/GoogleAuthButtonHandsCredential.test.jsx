@@ -9,7 +9,8 @@ import he from "../messages/he.json";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 
 let googleCallback;
-const loginWithGoogle = vi.fn(async () => {});
+const ME = { id: "u1", role: "consumer", producer_id: null };
+const loginWithGoogle = vi.fn(async () => ME);
 // MEH-3690: the ID token now comes from our own button's code swap.
 vi.mock("@/lib/use-google-code-sign-in", () => ({
   useGoogleCodeSignIn: (_clientId, { onIdToken }) => {
@@ -34,7 +35,7 @@ describe("GoogleAuthButton → onSuccess(credential) (MEH-3675)", () => {
     );
     await googleCallback("google-id-token");
     expect(loginWithGoogle).toHaveBeenCalledWith("google-id-token", { termsAccepted: false });
-    expect(onSuccess).toHaveBeenCalledWith("google-id-token");
+    expect(onSuccess).toHaveBeenCalledWith("google-id-token", ME);
   });
 
   it("does not hand over a credential whose sign-in failed", async () => {

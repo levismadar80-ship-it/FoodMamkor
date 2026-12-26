@@ -211,7 +211,7 @@ export default function DeliveryChecker({
   const result = matchDeliveryCity({ city: checked, nationwide, excluded, areas });
   const positive = result?.status === "yes" || result?.status === "yes_nationwide";
   // Secondary line: "{day} · מינימום {min}" — each half rendered only when the
-  // row carries it. The ₪ amount is dir="ltr"-isolated (MEH-1168 P1 bidi).
+  // row carries it. The ₪ amount takes the page's direction, like every price.
   // Truthiness, not != null, so a 0 minimum reads as "no minimum" here exactly
   // as it does in the list row below (DeliveryBlock.jsx:41) — otherwise the
   // checker would claim "מינימום 0₪" for a row that renders nothing.
@@ -321,7 +321,7 @@ export default function DeliveryChecker({
                 {day && price ? <span aria-hidden="true"> · </span> : null}
                 {price && (
                   <>
-                    {t("min_order")} <span dir="ltr">{price}</span>
+                    {t("min_order")} <span>{price}</span>
                   </>
                 )}
               </p>
@@ -360,7 +360,9 @@ export default function DeliveryChecker({
                 checker itself renders at most once per page (single mount in
                 DeliveryBlock.jsx:256) there is exactly one CTA block on the
                 page in every state. */}
-            {/* MEH-2709: the two follow-ups sit as one row of chips under
+            {/* MEH-4467: on a phone the two chips don't fit one row, so each
+                takes the full width there (one size, not 152 above 147).
+                MEH-2709: the two follow-ups sit as one row of chips under
                 the verdict (it already names the city, so they don't repeat
                 it). DOM order = visual order (waitlist first), so keyboard
                 and screen-reader order match what is seen. Once the waitlist
@@ -368,7 +370,7 @@ export default function DeliveryChecker({
                 wraps below it. `empty:hidden`: both children return null
                 (no element at all) when they have nothing to offer. */}
             {result.status === "no" && (
-              <div className="mt-2.5 flex flex-wrap gap-2 empty:hidden" data-testid="delivery-checker-no-actions">
+              <div className="mt-2.5 grid gap-2 empty:hidden sm:flex sm:flex-wrap" data-testid="delivery-checker-no-actions">
                 {/* MEH-2618: the no-account waitlist, same single mount rule.
                     Keyed by city so a new verdict starts a fresh form instead
                     of showing "נודיע לך כשיגיעו לחיפה" under a נתניה verdict. */}

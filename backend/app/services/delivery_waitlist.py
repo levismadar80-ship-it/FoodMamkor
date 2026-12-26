@@ -31,7 +31,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.data.cities import city_key
+from app.data.cities import city_key, city_variants, town_key
 from app.database import end_transaction
 from app.models import DeliveryWaitlistEntry, Producer, User
 from app.services.email import send_email
@@ -144,6 +144,12 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
+def _stored_keys(city: str) -> set[str]:
+    """Every key a saved request for this town may hold: `town_key` since the
+    everyday names are folded, the typed spelling's own key before that."""
+    return {k for k in (town_key(city), *map(city_key, city_variants(city))) if k}
+
+
 def find_entry(
     db: Session, producer_id: UUID, *, city: str, email: str
 ) -> DeliveryWaitlistEntry | None:
@@ -151,7 +157,7 @@ def find_entry(
         db.query(DeliveryWaitlistEntry)
         .filter(
             DeliveryWaitlistEntry.producer_id == producer_id,
-            DeliveryWaitlistEntry.city_key == city_key(city),
+            DeliveryWaitlistEntry.city_key.in_(_stored_keys(city)),
             DeliveryWaitlistEntry.email == normalize_email(email),
         )
         .first()
@@ -173,7 +179,7 @@ def add_entry(
     entry = DeliveryWaitlistEntry(
         producer_id=producer.id,
         city=city.strip(),
-        city_key=city_key(city),
+        city_key=town_key(city),
         email=normalize_email(email),
         user_id=user.id if user is not None else None,
     )
@@ -243,7 +249,7 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
     Nothing is sent for a business that is not live (MEH-2513: every link
     points at a page that is a 404 for the public).
     """
-    keys = {k for k in (city_key(c) for c in cities) if k}
+    keys = {k for c in cities for k in _stored_keys(c)}
     if not keys:
         return
     producer = (

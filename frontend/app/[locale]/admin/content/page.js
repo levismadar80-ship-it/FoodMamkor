@@ -9,11 +9,13 @@ import { useSeen } from "@/lib/use-seen";
 import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
+import { SkeletonList } from "@/components/Skeleton";
 // MEH-1176 F4: this was the last audited admin page NOT riding the MEH-228
 // double-submit hook — create/update/delete/page-save all lacked an
 // in-flight lock (and create/update/page-save swallowed errors silently).
 import { useAdminAction } from "@/lib/use-admin-action";
 import AdminLoadError from "@/components/admin/AdminLoadError";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -64,11 +66,12 @@ const isEnglishSlug = (s) =>
 function CategoriesEditor() {
   const t = useTranslations("admin");
   const { run, isBusy } = useAdminAction();
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(/** @type {any[] | null} null = no answer yet */ (null));
   const [loadError, setLoadError] = useState(false);
   const [name, setName] = useState("");
   // MEH-3911: the public slug (/producers/<slug>/<region>), typed in English.
   const [slug, setSlug] = useState("");
+  const [nameMissing, setNameMissing] = useState(false);
   const [slugInvalid, setSlugInvalid] = useState(false);
   // MEH-3255 (D10): «דורשת רישיון?» has no default — null until she picks.
   const [requiresLicense, setRequiresLicense] = useState(null);
@@ -94,7 +97,10 @@ function CategoriesEditor() {
 
   const create = (e) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      setNameMissing(true);
+      return;
+    }
     if (!isEnglishSlug(slug)) {
       setSlugInvalid(true);
       return;
@@ -105,6 +111,7 @@ function CategoriesEditor() {
     }
     run("category-create", async () => {
       await api.post("/admin/categories", { name, slug, requires_license: requiresLicense });
+      showToast.success(t("content.categories.added_toast"));
       setName("");
       setSlug("");
       setRequiresLicense(null);
@@ -116,6 +123,7 @@ function CategoriesEditor() {
       `category-save-${id}`,
       async () => {
         await api.put(`/admin/categories/${id}`, { name: newName });
+        showToast.success(t("content.categories.renamed_toast"));
         load();
       },
       // MEH-1589: the MEH-1571 update_category guards return 422 with an
@@ -138,6 +146,7 @@ function CategoriesEditor() {
       `category-delete-${confirmDelete.id}`,
       async () => {
         await api.delete(`/admin/categories/${confirmDelete.id}`);
+        showToast.success(t("content.categories.deleted_toast"));
         load();
         setConfirmDelete(null); // close only on success
       },
@@ -157,7 +166,10 @@ function CategoriesEditor() {
             aria-label={t("content.categories.name_placeholder")}
             placeholder={t("content.categories.name_placeholder")}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setNameMissing(false);
+            }}
             className="flex-1 min-w-0"
           />
           <Input inline size="md"
@@ -174,13 +186,16 @@ function CategoriesEditor() {
           </div>
           <Button
             type="submit"
-            disabled={isBusy("category-create")}
+            busy={isBusy("category-create")}
             variant="primary" size="sm"
             className="self-start"
           >
             {t("content.categories.add")}
           </Button>
         </div>
+        {nameMissing && (
+          <InlineMessage size="xs">{t("content.categories.name_missing")}</InlineMessage>
+        )}
         {slugInvalid && (
           <InlineMessage size="xs">{t("content.categories.slug_invalid")}</InlineMessage>
         )}
@@ -212,8 +227,9 @@ function CategoriesEditor() {
       </form>
 
       {loadError && <AdminLoadError onRetry={load} testId="admin-categories-load-error" />}
+      {items === null && !loadError && <SkeletonList count={4} label={t("common.loading")} />}
       <ul className="space-y-2">
-        {items.length === 0 ? !loadError && (
+        {items === null ? null : items.length === 0 ? !loadError && (
           <li className="text-sm text-muted text-center py-4">{t("content.categories.empty")}</li>
         ) : (
           items.map((c) => (
@@ -243,7 +259,7 @@ function CategoriesEditor() {
                 count: confirmDelete.producer_count,
               })}
             </p>
-            <div className="flex gap-3 justify-start">
+            <ActionRow>
               <Button
                 disabled={deleting}
                 onClick={confirmRemove}
@@ -251,14 +267,14 @@ function CategoriesEditor() {
               >
                 {deleting ? t("content.categories.deleting") : t("content.categories.delete")}
               </Button>
-              <Pressable type="submit" data-autofocus
+              <Button type="submit" data-autofocus
                 disabled={deleting}
                 onClick={() => setConfirmDelete(null)}
-                className="min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
+                variant="outlined" size="sm"
               >
                 {t("common.cancel")}
-              </Pressable>
-            </div>
+              </Button>
+            </ActionRow>
         </Dialog>
       )}
     </div>
@@ -296,7 +312,7 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
         aria-label={t("content.categories.name_placeholder")}
         title={locked ? t("content.categories.system_hint") : undefined}
         data-testid={`category-name-${cat.id}`}
-        className={`flex-1 min-w-[10rem] ${locked ? "!bg-background !text-fg-muted cursor-not-allowed" : ""}`.trim()}
+        className={`flex-1 min-w-[min(10rem,100%)] ${locked ? "!bg-background !text-fg-muted cursor-not-allowed" : ""}`.trim()}
       />
       {cat.requires_license === true && (
         <span
@@ -325,9 +341,9 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
         </span>
       ) : (
         <>
-          <Button variant="primary" size="sm"
+          <Button variant="outlined" size="sm"
             onClick={() => onSave(cat.id, name)}
-            disabled={!dirty || saving}
+            busy={saving} disabled={!dirty}
             data-testid={`category-save-${cat.id}`}
           >
             {t("content.categories.save")}
@@ -335,7 +351,7 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
           <Pressable type="submit"
             onClick={() => onDelete(cat)}
             data-testid={`category-delete-${cat.id}`}
-            className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-xs text-danger-600"
+            className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-xs text-danger-600"
           >
             {t("content.categories.delete")}
           </Pressable>
@@ -412,7 +428,7 @@ function PageEditorForm({ slug, initial, ready, onSaved }) {
         <Button onClick={save} disabled={saving || !ready} variant="primary" size="sm">
           {saving ? t("content.page_editor.saving") : t("content.page_editor.save")}
         </Button>
-        {saved && <span className="text-sm text-primary">{t("content.page_editor.saved")}</span>}
+        {saved && <InlineMessage as="span" tone="success">{t("content.page_editor.saved")}</InlineMessage>}
       </div>
     </div>
   );

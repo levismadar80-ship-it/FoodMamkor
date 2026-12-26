@@ -171,3 +171,15 @@ def test_dropdown_products_unchanged(client, db):
     _product(db, shop, "שמן זית כתית")
     body = client.get("/search", params={"q": "שמן זית"}).json()
     assert [p["name"] for p in body["products"]] == ["שמן זית כתית"]
+
+
+def test_a_card_carries_its_sizes_so_two_prices_do_not_read_as_one(client, db):
+    dairy = _shop(db, "מחלבת הגליל")
+    box = _product(db, dairy, "מארז גבינות")
+    for name, price in (("קטן", 5500), ("גדול", 7500)):
+        db.add(ProductVariant(product_id=box.id, name=name, price_agorot=price))
+    db.commit()
+
+    (card,) = _cards(client, "מארז גבינות")
+
+    assert sorted(v["price_agorot"] for v in card["variants"]) == [5500, 7500]

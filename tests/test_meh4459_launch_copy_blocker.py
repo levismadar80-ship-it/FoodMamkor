@@ -22,6 +22,7 @@ BLOCKER = "launch-copy-still-promises-launch"
 LAUNCH_RE = re.compile(
     r"תקופת ההשקה|בהשקה|(?i:during (the )?launch|launch period)"
     r"|כרגע (גם )?(כל הכלים|הכול בחינם|הכל בחינם|לא מרוויחה)"
+    r"|\{nowFee\}"  # the price page's «עכשיו: 0 ₪» (MEH-3180), true only during the launch
     r"|(?i:for now so is every tool|right now it doesn't\. mehamakor|everything is free right now)"
 )
 # Product copy only: messages, backend code, frontend code. Comments in code
@@ -64,6 +65,7 @@ def test_the_pattern_covers_each_phrasing_and_skips_plain_text(tmp_path):
         "h.json": "כרגע הכול בחינם, בלי עמלה",
         "i.json": "Joining and your shop are free, and for now so is every tool.",
         "j.json": "Right now it doesn't. Mehamakor is a young project",
+        "k.json": "עכשיו: {nowFee} ₪",
     }
     for name, text in cases.items():
         (tmp_path / name).write_text(text, encoding="utf-8")

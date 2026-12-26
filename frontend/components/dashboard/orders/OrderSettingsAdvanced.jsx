@@ -21,7 +21,8 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import ShowMore from "@/components/ui/ShowMore";
 import HoursChoice from "./HoursChoice";
-import { Helped, SwitchRow } from "./OrderSettingsFields";
+import { capAskedHere } from "./OrderApprovalChoice";
+import { Helped, PageDeliveryLink, SlotCapField, SwitchRow } from "./OrderSettingsFields";
 
 const SLOT_MINUTES = [30, 60, 120];
 // MEH-4012: the fourth choice of «אורך כל מועד» — a day, the hour agreed on
@@ -43,9 +44,10 @@ function pickLength(set, picked) {
 
 /**
  * @param {{ form: any, set: (key: string, value: any) => void, hours: number[],
- *   open: boolean, onToggle: () => void }} props
+ *   open: boolean, onToggle: () => void, minimums?: number[] }} props
+ *   minimums: the delivery minimums on the business page, in shekels.
  */
-export default function OrderSettingsAdvanced({ form, set, hours, open, onToggle }) {
+export default function OrderSettingsAdvanced({ form, set, hours, open, onToggle, minimums = [] }) {
   const t = useTranslations("dashboard.producer.orders.settings");
   const uid = useId();
   const panelId = `${uid}advanced`;
@@ -62,18 +64,20 @@ export default function OrderSettingsAdvanced({ form, set, hours, open, onToggle
         onClick={onToggle} data-testid="orders-advanced-toggle" />
       {!open && <p className="text-xs text-fg-muted">{t("advanced_hint")}</p>}
       <div id={panelId} hidden={!open} className="space-y-3 pt-2" data-testid="orders-advanced-panel">
-        {/* MEH-3216 gaps: one cap per slot, by hand or automatic — the server
-            stops offering a slot that holds this many open orders. */}
-        <Helped id={`${uid}cap`} field="slot_cap" label={t("slot_cap")}>
-          <Input id={`${uid}cap`} inputMode="numeric" dir="ltr" value={form.cap} onChange={(e) => set("cap", e.target.value)} data-testid="orders-slot-cap" />
-        </Helped>
+        {capAskedHere(form) ? null : <SlotCapField form={form} set={set} />}
         <Helped id={`${uid}cutoff`} field="cancel_cutoff_hours" label={t("cutoff_label")}>
           <HoursChoice id={`${uid}cutoff`} value={form.cancel_cutoff_hours} choices={hours}
             optionLabel={(h) => t("cutoff", { hours: h })} onChange={(h) => set("cancel_cutoff_hours", h)} testId="orders-cutoff" />
         </Helped>
-        <SwitchRow id="orders-shabbat" label={t("shabbat")} checked={form.shabbat_observant} onChange={(on) => set("shabbat_observant", on)} />
+        <SwitchRow id="orders-shabbat" label={t("shabbat")} checked={form.shabbat_observant} onChange={(on) => set("shabbat_observant", on)}
+          state={t(form.shabbat_observant ? "state_shabbat_on" : "state_shabbat_off")} />
         <Helped id={`${uid}min`} field="min_order" label={t("min_order")}>
           <Input id={`${uid}min`} inputMode="decimal" dir="ltr" value={form.minimum} onChange={(e) => set("minimum", e.target.value)} data-testid="orders-min-order" />
+          {form.minimum !== "" && minimums.length > 0 ? (
+            <p className="mt-1 text-sm text-text" data-testid="orders-min-both">
+              {minimums.length === 1 ? t("min_order_both", { page: minimums[0] }) : t("min_order_both_areas")} <PageDeliveryLink />
+            </p>
+          ) : null}
         </Helped>
         <Helped id={`${uid}slot`} field="slot_minutes" label={t("slot_minutes")}>
           <Select id={`${uid}slot`} value={form.time_mode === DAY_CHOICE ? DAY_CHOICE : form.slot_minutes}

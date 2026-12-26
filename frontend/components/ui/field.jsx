@@ -24,6 +24,8 @@ const FIELD_SIZES = {
   md: "min-h-touch px-3",
   // MEH-4472: a phone gets the 44px touch floor, a pointer the 32px one
   // (DESIGN.md «Interactive sizing minimums»). The drawn padding is unchanged.
+  // MEH-4835: text-sm is 14px on a mouse screen only; globals.css lifts it to
+  // 16px on a phone or touch screen, where a smaller field makes iPhone zoom.
   sm: "min-h-touch md:min-h-8 px-3 py-2 text-sm",
   xs: "min-h-touch md:min-h-8 px-2 py-1 text-sm",
 };
@@ -43,7 +45,7 @@ export function fieldClasses({ size = "sm", invalid = false, block = true, tone 
     // Same fill, placeholder, transition and focus border as the md Input.
     `rounded-sm border ${tinted ? "bg-primary/5" : "bg-surface-card"} text-text`,
     FIELD_SIZES[size] || FIELD_SIZES.sm,
-    "placeholder:text-fg-muted transition-colors duration-fast ease-quart focus-ring",
+    "placeholder:text-muted transition-colors duration-fast ease-quart focus-ring",
     invalid ? "border-error" : `${restBorder} focus:border-primary`,
     "disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-background",
   ]

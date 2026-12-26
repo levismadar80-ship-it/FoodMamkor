@@ -180,10 +180,11 @@ export function orderStatusLabel(status, t, { compact = false } = {}) {
 
 /**
  * MEH-2596: text colour for the status TAG (dot + 10% tint of the text
- * colour). `muted` (#6b6860) on its own tint measures 4.33:1 — under AA — so
- * the tag uses the darker `fg-muted` for the grey states. primary (5.01:1)
- * and gold-deep (4.90:1) pass on their tints and are kept.
+ * colour). A colour loses contrast on its own tint, so the grey states take
+ * the darker `fg-muted` and green takes `primary-dark`; gold-deep passes as it
+ * is (docs/DESIGN.md «Contrast targets»).
  */
 export function statusTagTone(tone) {
-  return tone === "text-muted" ? "text-fg-muted" : tone;
+  if (tone === "text-muted") return "text-fg-muted";
+  return tone === "text-primary" ? "text-primary-dark" : tone;
 }

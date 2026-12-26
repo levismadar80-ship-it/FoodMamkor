@@ -19,7 +19,11 @@ const { fetchState } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api", () => ({
   default: {
-    get: (...args) => (fetchState.calls.push(args), fetchState.reply()),
+    // The list of what is worth a look has its own test (BillingSignals.test.jsx).
+    get: (...args) =>
+      args[0] === "/admin/billing/signals"
+        ? Promise.resolve({ data: { days: 90, rows: [] } })
+        : (fetchState.calls.push(args), fetchState.reply()),
     post: (...args) => (fetchState.posts.push(args), fetchState.postReply()),
   },
 }));
@@ -309,6 +313,23 @@ describe("the written billing notice (MEH-3180)", () => {
   it("offers no button while the server keeps notices closed", async () => {
     await showRows([row("מאפייה", true)], { notices_open: false });
     expect(screen.queryByTestId("billing-notice-open")).toBeNull();
+    expect(screen.queryByTestId("admin-billing-signals")).toBeNull();
+  });
+
+  const ended = { history: [past("2026-11", 1, 0, 0), past("2026-10", 1, 0, 0)] };
+
+  it("shows the reports and summaries once notices are open and a month has ended", async () => {
+    await showRows([row("מאפייה", true)], { ...ended, notices_open: true });
+    expect(screen.getByTestId("admin-billing-statements")).toBeInTheDocument();
+    expect(await screen.findByTestId("admin-billing-signals")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["notices are closed", { ...ended, notices_open: false }],
+    ["no month has ended", { history: [], notices_open: true }],
+  ])("leaves the reports and summaries out while %s", async (_, extra) => {
+    await showRows([row("מאפייה", true)], extra);
+    expect(screen.queryByTestId("admin-billing-statements")).toBeNull();
   });
 
   it("asks before sending, sends to that business, and then says until when", async () => {
@@ -323,6 +344,21 @@ describe("the written billing notice (MEH-3180)", () => {
     expect(await screen.findByTestId("billing-notice-sent")).toHaveTextContent("עד 01.05.2027, כולל");
     expect(fetchState.posts).toEqual([[`/admin/producers/${bakery.producer_id}/billing/notice`]]);
     expect(screen.queryByTestId("billing-notice-open")).toBeNull();
+  });
+
+  it("a sent notice stays sent after turning the list's page and back", async () => {
+    fetchState.postReply = () => Promise.resolve({ data: { sent_on: "2027-03-02", ends_on: "2027-05-01" } });
+    const many = Array.from({ length: 60 }, (_, i) => row(`עסק ${i}`, true, { producer_id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}` }));
+    await showRows(many, { notices_open: true });
+    const shown = screen.getAllByTestId("billing-notice-open").length;
+    fireEvent.click(screen.getAllByTestId("billing-notice-open")[0]);
+    fireEvent.click(screen.getByTestId("billing-notice-send"));
+    await screen.findByTestId("billing-notice-sent");
+    fireEvent.click(screen.getByRole("button", { name: "עמוד 2" }));
+    expect(screen.queryByTestId("billing-notice-sent")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "עמוד 1" }));
+    expect(screen.getByTestId("billing-notice-sent")).toBeInTheDocument();
+    expect(screen.getAllByTestId("billing-notice-open")).toHaveLength(shown - 1);
   });
 
   it("a refusal stays in the dialog and nothing reads as sent", async () => {

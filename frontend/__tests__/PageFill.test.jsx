@@ -74,6 +74,7 @@ describe("buildRows / buildWrites", () => {
 
   it("the same phone written another way is not a change", () => {
     expect(buildRows(draft({ phone: "0541234567" }), { ...fresh, phone: "054-1234567" })).toEqual([]);
+    expect(buildRows(draft({ phone: "0541234567" }), { ...fresh, phone: "+972541234567" })).toEqual([]);
   });
 
   it("hours go to the primary location, never to producer.opening_hours", () => {

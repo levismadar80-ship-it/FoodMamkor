@@ -29,7 +29,7 @@ vi.mock("@/lib/auth-context", () => {
 
 vi.mock("next-intl", () => {
   const t = (key) => key;
-  t.rich = (key) => key;
+  t.rich = (key, parts) => [key, ...Object.values(parts ?? {}).map((f, i) => <span key={i}>{f()}</span>)];
   return { useLocale: () => "he", useTranslations: () => t };
 });
 

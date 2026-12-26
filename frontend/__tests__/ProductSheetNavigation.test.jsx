@@ -213,10 +213,10 @@ describe("MEH-2045 / MEH-2562 — the list does not loop, and the dead end is no
     const { rerender, props } = renderAt(1);
     const next = screen.getByTestId("product-sheet-next");
     next.focus();
-    expect(document.activeElement).toBe(next);
+    expect(next).toHaveFocus();
     rerender(<ProductSheet {...props} index={2} product={products[2]} />);
     expect(screen.queryByTestId("product-sheet-next")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByTestId("product-sheet-prev"));
+    expect(screen.getByTestId("product-sheet-prev")).toHaveFocus();
   });
 });
 

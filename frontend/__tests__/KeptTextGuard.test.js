@@ -29,6 +29,8 @@ const NO_DRAFT = {
   "app/[locale]/admin/producers/DeleteProducerDialog.jsx": "a word typed to confirm",
   "app/[locale]/admin/producers/SlugConfirmDialog.jsx": "one short address, filled in from the page",
   "app/[locale]/admin/kashrut/page.js": "admin only, and a tap outside does not close it",
+  "app/[locale]/admin/name-change-requests/page.js": "admin only, and a tap outside does not close it",
+  "components/admin/BillingStatementsAdmin.jsx": "admin only, and a tap outside does not close it",
   "app/[locale]/admin/content/page.js": "the fields are on the page, not in the window",
   "app/[locale]/admin/users/page.js": "the field is the page's search",
   "app/[locale]/admin/emails/page.jsx": "the field is the page's search",

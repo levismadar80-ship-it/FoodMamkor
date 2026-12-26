@@ -63,7 +63,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Play: () => null, // VideoChip
   ArrowSquareOut: () => null,
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null,
+  Basket: () => null, ShoppingBagOpen: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
@@ -185,7 +185,7 @@ describe("ImageGallery imaged state — mobile carousel (MEH-1047 chunk 2)", () 
     const progress = screen.getByTestId("gallery-progress");
     expect(progress).toBeInTheDocument();
     // gold fill child present
-    expect(progress.querySelector(".bg-accent")).not.toBeNull();
+    expect(progress.querySelector(".bg-current.text-accent")).not.toBeNull();
     // dots + arrows removed — their aria-labels must no longer exist
     expect(screen.queryByLabelText(/עבור לתמונה/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText("תמונה קודמת")).not.toBeInTheDocument();

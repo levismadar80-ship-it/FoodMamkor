@@ -489,7 +489,7 @@ export default function Footer({ year }) {
         >
           {/* MEH-788 copy-Δ: P5-v2 bottom-row lock — wordmark only; the leaf
               emoji dropped per the UI-surface emoji LOCK (MEH-657). */}
-          <p className="text-green-100" style={{ fontSize: "11px" }}>
+          <p className="text-xs text-green-100">
             © {year ?? currentIsraelYear()} {t("footer.copyright")}
           </p>
           {/* MEH-2417: wraps (and centres) at 375 instead of running five links

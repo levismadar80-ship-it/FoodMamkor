@@ -76,7 +76,9 @@ describe("OwnBusinessRequestClient", () => {
     });
     fireEvent.click(screen.getByTestId("own-request-submit"));
     await screen.findByTestId("own-request-success");
-    expect(screen.getByRole("status")).toHaveTextContent("recommend.own.success");
+    const done = screen.getByTestId("own-request-success");
+    expect(done).toHaveTextContent("recommend.own.success_title");
+    await waitFor(() => expect(done).toHaveFocus());
     expect(api.post).toHaveBeenCalledWith(
       "/business-suggestions",
       expect.objectContaining({

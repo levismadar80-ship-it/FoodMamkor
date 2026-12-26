@@ -96,6 +96,7 @@ ADMIN_DOCS: dict[str, Docs] = {
         "claim_link_sent_at": "When the claim link was last sent.",
         "last_confirmed_at": "When the owner last confirmed the page is up to date.",
         "products_count": "How many products the page has.",
+        "page_contradictions": "Places where the page says two different things, or a place to visit has no hours, one line each; empty = none found. Fix each before showing the page to the business.",
         "logo_url": "The logo picture.",
         "images": "The gallery pictures (the links admin_set_draft_images removes by).",
         "products": "The page's products, by name (at most 200).",
