@@ -20116,6 +20116,125 @@
         "title": "PhoneKnownOut",
         "type": "object"
       },
+      "PracticeOrderIn": {
+        "additionalProperties": false,
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/OrderCreateIn"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeStepIn"
+            },
+            "maxItems": 3,
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "order"
+        ],
+        "title": "PracticeOrderIn",
+        "type": "object"
+      },
+      "PracticeOrderOut": {
+        "properties": {
+          "business": {
+            "$ref": "#/components/schemas/BusinessOrderOut"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/BuyerOrderOut"
+          }
+        },
+        "required": [
+          "business",
+          "buyer"
+        ],
+        "title": "PracticeOrderOut",
+        "type": "object"
+      },
+      "PracticeStepIn": {
+        "additionalProperties": false,
+        "description": "One tap: the action and whatever its own button would send with it.",
+        "properties": {
+          "action": {
+            "enum": [
+              "confirm",
+              "decline",
+              "ready",
+              "handed"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "final_total_agorot": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Total Agorot"
+          },
+          "handover_from": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover From"
+          },
+          "handover_to": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover To"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "pickup_code": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{4}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Code"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "PracticeStepIn",
+        "type": "object"
+      },
       "PrepAddOnOut": {
         "properties": {
           "confirmed": {
@@ -59432,6 +59551,53 @@
           }
         ],
         "summary": "Get Orders Month",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/practice": {
+      "post": {
+        "description": "Both sides of the practice order after the steps sent.",
+        "operationId": "practice_order_producers_me_product_orders_practice_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeOrderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Practice Order",
         "tags": [
           "product-orders"
         ]
