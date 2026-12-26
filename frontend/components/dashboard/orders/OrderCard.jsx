@@ -448,7 +448,8 @@ function CardFooter({ order, onChanged, payLink }) {
           }}
         />
       </div>
-      <div className="-mx-4 -mb-4 border-t border-border">
+      {/* !: the card's space-y sets this margin to 0 otherwise, and a gap shows under the bar. */}
+      <div className="-mx-4 !-mb-4 border-t border-border">
         <div className="flex flex-wrap [&>*+*]:border-s [&>*+*]:border-border" data-testid="order-card-footer">
           {hasPayment(order) && <FootCell {...cell("pay")} testId="order-pay-toggle">{t("foot_pay")}</FootCell>}
           {order.customer_phone && <FootCell {...cell("messages")} testId="order-quick-replies-toggle">{t("foot_messages")}</FootCell>}
