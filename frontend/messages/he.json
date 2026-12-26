@@ -780,6 +780,7 @@
       "order_window_unknown_point": "נקודת האיסוף לא נמצאה אצל בית העסק",
       "order_window_unknown_zone": "אזור המשלוח לא נמצא אצל בית העסק",
       "orders_on_behalf_needs_business_id": "לבית העסק עוד אין מספר עוסק שמור, ולכן אי אפשר להדליק הזמנות. בעלת העסק מוסיפה אותו בלוח הבקרה, בלשונית «הזמנות».",
+      "product_season_order": "התאריך האחרון לא יכול להיות לפני התאריך הראשון",
       "product_price_max_below_min": "מחיר «עד» צריך להיות גדול או שווה למחיר «מ-»",
       "product_price_max_needs_min": "מחיר «עד» צריך גם מחיר «מ-»",
       "rejection_other_needs_reason": "יש לפרט את סיבת הדחייה כשנבחר «אחר»",
@@ -10834,6 +10835,7 @@
         "edit_aria_template": "ערכו {name}",
         "delete_aria_template": "מחקו {name}",
         "top_product_badge": "מוצר מוביל",
+        "season_over": "לא מוצג ללקוחות: נמכר עד {date}",
         "hidden_by_admin": "צוות מהמקור הסתיר את המוצר. הוא לא מוצג ללקוחות.",
         "top_product_mark_aria_template": "סמנו את {name} כמוצר מוביל",
         "top_product_unmark_aria_template": "בטלו את הסימון של {name} כמוצר מוביל"
@@ -13403,6 +13405,14 @@
     "price_invalid": "המחיר צריך להיות מספר בין 1 ל-10,000, למשל 45"
   },
   "product_weekdays": {
+    "season_title": "נמכר רק בתקופה מסוימת?",
+    "season_where": "אפשר למלא תאריך אחד או שניים. אחרי התאריך האחרון המוצר יורד מהחנות שלכם לבד, ונשאר כאן.",
+    "season_first": "מתאריך",
+    "season_last": "עד תאריך",
+    "season_backwards": "התאריך האחרון לא יכול להיות לפני התאריך הראשון",
+    "season_from": "נמכר מ-{from}",
+    "season_until": "נמכר עד {until}",
+    "season_between": "נמכר מ-{from} עד {until}",
     "editor_title": "ימים שהמוצר זמין",
     "editor_where": "מופיע בחנות שלכם מתחת לשם המוצר. בהזמנה דרך האתר אפשר לבחור רק מועד באחד הימים האלה.",
     "every_day": "כל הימים",

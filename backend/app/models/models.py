@@ -28,6 +28,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    and_,
     func,
     text,
 )
@@ -868,7 +869,10 @@ class Producer(ProducerNotificationColumns, Base):
         back_populates="producer",
         cascade="all, delete-orphan",
         foreign_keys="Product.producer_id",
-        primaryjoin="and_(Producer.id == Product.producer_id, Product.is_draft.is_(False), Product.hidden_by_admin_at.is_(None))",
+        # A product whose season is over is out the same way (Product.available_until).
+        primaryjoin=lambda: and_(
+            Producer.id == Product.producer_id, Product.on_public_page()
+        ),
         order_by="[Product.position.is_(None), Product.position]",
     )
     delivery_areas = relationship(

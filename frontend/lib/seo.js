@@ -503,6 +503,9 @@ function productOffer(p) {
       priceCurrency: MARKET.currency,
     };
   }
+  // The season she set: a product not on sale yet, or on sale until a day.
+  if (p.available_from) offer.availabilityStarts = p.available_from;
+  if (p.available_until) offer.availabilityEnds = p.available_until;
   return offer;
 }
 

@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1430 columns.
+112 tables, 1432 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -113,7 +113,7 @@
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 10 | products |
-| `products` | 47 | catalog_connections, producers |
+| `products` | 49 | catalog_connections, producers |
 | `registrations` | 18 | events, experiences |
 | `reports` | 15 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 5 | — |
@@ -2647,6 +2647,8 @@
 | `available_weekdays` | `SMALLINT` | yes |  |  | business |
 | `daily_limit` | `SMALLINT` | yes |  |  | business |
 | `lead_days` | `SMALLINT` | yes |  |  | business |
+| `available_from` | `DATE` | yes |  |  | business |
+| `available_until` | `DATE` | yes |  |  | business |
 | `ships` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `cost_materials_agorot` | `INTEGER` | yes |  |  | business |
 | `cost_labour_agorot` | `INTEGER` | yes |  |  | business |
@@ -2672,6 +2674,7 @@
 - `products_lead_days_check`: `lead_days >= 1 AND lead_days <= 30`
 - `products_packaging_stamp_status_check`: `packaging_stamp_status IN ('pending', 'approved', 'rejected')`
 - `products_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack', 'jar', 'liter', 'tray', 'pan', 'loaf', 'person')`
+- `products_season_dates_check`: `available_until >= available_from`
 
 **Indexes**
 

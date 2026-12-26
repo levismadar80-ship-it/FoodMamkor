@@ -26,6 +26,9 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    cast,
+    func,
+    or_,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
@@ -35,6 +38,7 @@ from sqlalchemy.types import SmallInteger  # MEH-3511: delivery_areas day counts
 from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.data.cities import canonical_city
 from app.database import Base
+from app.market import MARKET
 from app.utils.clock import utc_now
 
 
@@ -173,6 +177,14 @@ class Product(CreatedAt, UpdatedAt, Base):
     # day is at least today + lead_days. NULL = no product rule (the
     # business's lead_time_hours still applies). services/product_lead_days.py.
     lead_days = Column(SmallInteger, nullable=True)
+    # Season dates (26/12/2026): the first and last pickup day it is sold, on
+    # the Israel calendar, both included. NULL = no bound on that side. One
+    # season at a time, never yearly: a holiday item moves with the Hebrew
+    # calendar. After the last day the product leaves every public read by
+    # itself; before the first it is shown with its date. The rule:
+    # services/product_season.py.
+    available_from = Column(Date, nullable=True)
+    available_until = Column(Date, nullable=True)
     # MEH-4293 stage 0: the product can travel by post or courier to anywhere
     # in the country (oil, honey, hard cheese). Off by default: a fresh loaf
     # must never be offered «משלוח לכל הארץ». Read by the order menu and
@@ -201,8 +213,24 @@ class Product(CreatedAt, UpdatedAt, Base):
     @classmethod
     def on_public_page(cls) -> Any:
         """MEH-3926: the SQL test for a product the public may see — not an
-        import draft (MEH-2312) and not hidden by the admin."""
-        return and_(cls.is_draft.is_(False), cls.hidden_by_admin_at.is_(None))
+        import draft (MEH-2312), not hidden by the admin, and its season not
+        over."""
+        return and_(
+            cls.is_draft.is_(False),
+            cls.hidden_by_admin_at.is_(None),
+            cls.season_not_over(),
+        )
+
+    @classmethod
+    def season_not_over(cls) -> Any:
+        """The SQL test «no last day, or it has not passed» on the Israel
+        calendar. The database's clock, so the products relationship
+        (models.py) can hold it too. Never NULL."""
+        return or_(
+            cls.available_until.is_(None),
+            cls.available_until
+            >= cast(func.timezone(MARKET.time_zone, func.now()), Date),
+        )
 
     # MEH-2312: the source store's image URL, kept for a future image import
     # (pending MEH-1184, image licence). Never rendered, never uploaded.
@@ -328,6 +356,10 @@ class Product(CreatedAt, UpdatedAt, Base):
         CheckConstraint(
             "lead_days >= 1 AND lead_days <= 30",  # MEH-4012 (revision f4b8d2a6c1e9)
             name="products_lead_days_check",
+        ),
+        CheckConstraint(
+            "available_until >= available_from",
+            name="products_season_dates_check",
         ),
         # MEH-3962 (revision c6d3c555b20c): a cost is 0..10,000 shekels in agorot (a price caps at 10,000 too).
         CheckConstraint(

@@ -383,6 +383,9 @@ def _product_details(p: ProductOut) -> dict[str, Any]:
         ),
         # MEH-3932: «צריך להזמין יומיים מראש» — only when the product has one.
         "order_days_ahead": p.lead_days,
+        # The first and last pickup day, only when the owner set one.
+        "sold_from_date": str(p.available_from) if p.available_from else None,
+        "sold_until_date": str(p.available_until) if p.available_until else None,
         "allergens_on_page": list(p.allergens or []),
         "may_contain_on_page": list(p.may_contain or []),
         # MEH-3442: a detail counts only while its code is declared.

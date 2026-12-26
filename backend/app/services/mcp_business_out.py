@@ -26,6 +26,7 @@ from app.market import MARKET
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.availability_validation import opening_soon  # MEH-4571
 from app.utils.weekdays import DAYS_IN_WEEK, days_of
+from app.utils.clock import israel_iso
 
 AGOROT_PER_SHEKEL = 100
 
@@ -219,6 +220,8 @@ def product_extra(p: Any) -> dict[str, Any]:
         "storage": p.storage_info,
         "available_days": _weekday_names(p.available_weekdays),
         "lead_days": p.lead_days,
+        "sold_from": israel_iso(p.available_from),
+        "sold_until": israel_iso(p.available_until),
         "variants": [
             {
                 "name": v.name,
@@ -429,6 +432,8 @@ PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(
         "ingredients",
         "storage_info",
         "available_weekdays",
+        "available_from",
+        "available_until",
         "lead_days",
         "variants",
         "source_producer",

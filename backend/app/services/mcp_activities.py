@@ -32,7 +32,7 @@ from app.models.events import GroupBuy
 from app.constants import EVENT_CATEGORIES as SITE_EVENT_CATEGORIES
 from app.models.recipes import ProducerRecipe
 from app.schemas.experiences import EXPERIENCE_CATEGORIES
-from app.services import mcp_apps
+from app.services import mcp_apps, product_season
 from app.services.offer_supply import (
     group_buy_tab_query,
     listed_experiences_query,
@@ -559,7 +559,9 @@ def _recipe_row(recipe: Any) -> dict[str, Any]:
         "products": [
             p.name
             for p in recipe.products or []
-            if not p.is_draft and p.hidden_by_admin_at is None
+            if not p.is_draft
+            and p.hidden_by_admin_at is None
+            and not product_season.is_over(p)
         ],
         "business": _owner_link(recipe.producer.name, slug),
     }

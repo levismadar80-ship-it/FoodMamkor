@@ -71,6 +71,7 @@ from app.services import product_order_phone as phone_codes
 from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services import product_variants  # MEH-3617
 from app.services import user_phone_verify
+from app.services import product_season
 from app.services import product_weekdays  # MEH-3618
 from app.services import product_lead_days  # MEH-3932
 from app.services import product_group_hours  # MEH-4572 chunk D
@@ -720,6 +721,8 @@ def _check_products(  # noqa: PLR0913 — what the products are checked against
         shipping.refuse_unshippable(db, product_ids)
     # MEH-3618: a product made only on some days, on the slot's Israel day.
     product_weekdays.refuse_closed_day(db, product_ids, start)
+    # 26/12/2026: a product sold only between two dates, on the same day.
+    product_season.refuse_out_of_season(db, product_ids, start)
     # MEH-3932: a product that must be ordered some days ahead.
     product_lead_days.refuse_too_soon(db, product_ids, start, now)
     # MEH-4572 chunk D: a dish of a group served only at some hours.

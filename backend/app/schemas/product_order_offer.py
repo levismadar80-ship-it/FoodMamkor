@@ -294,6 +294,10 @@ class OrderMenuProductOut(BaseModel):
     # MEH-3932: the pickup day is at least today + lead_days (Israel clock);
     # NULL = no product rule. The sheet offers only such slots.
     lead_days: int | None = None
+    # The first and last pickup day it is sold (Israel days, both included);
+    # NULL = no bound. The sheet offers only slots between them.
+    available_from: date | None = None
+    available_until: date | None = None
     # MEH-4572 chunk D: {"start", "end"} HH:MM on the Israel clock, from the
     # dish's group; a slot must start inside them. NULL = any hour.
     serve_hours: dict[str, str] | None = None

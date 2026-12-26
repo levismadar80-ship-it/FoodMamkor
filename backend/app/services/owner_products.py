@@ -130,6 +130,16 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
                 "מחיר «עד» צריך להיות גדול או שווה למחיר «מ-»",
             ),
         )
+    # The season's two ends, checked as the row will be, like the price pair.
+    first = payload.get("available_from", product.available_from)
+    last = payload.get("available_until", product.available_until)
+    if first is not None and last is not None and last < first:
+        raise HTTPException(
+            status_code=422,
+            detail=api_error_detail(
+                "product_season_order", "התאריך האחרון לא יכול להיות לפני התאריך הראשון"
+            ),
+        )
     # MEH-4425: a person's edit of a synced product wins over the source.
     mark_owner_edits(product, payload)
     for field, value in payload.items():

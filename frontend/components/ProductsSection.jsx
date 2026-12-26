@@ -25,7 +25,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 // MEH-2491: focus trap + return for the two confirm dialogs below.
 import Dialog from "@/components/ui/Dialog";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Package, Pencil, Plus, Star, Trash, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import useImageUpload from "@/lib/image-upload";
@@ -39,6 +39,9 @@ import { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField"; /
 import ProductMoreFields, { detailPayload } from "@/components/dashboard/ProductMoreFields"; // MEH-4007
 import { stampPayload } from "@/components/dashboard/PackagingStampField"; // MEH-4254
 import { costErrors, costFormFields, costPayload } from "@/components/dashboard/ProductCostFields"; // MEH-3962
+import { seasonBackwards, seasonOver, seasonPayload } from "@/components/dashboard/ProductSeasonField";
+import { formatEventDate } from "@/lib/format-date";
+import useIsraelToday from "@/lib/use-israel-today";
 import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
@@ -139,6 +142,8 @@ function clearFieldError(setErrors, field) {
  *   ingredients: string, allergens: string[], may_contain: string[], storage_info: string,
  *   gluten_detail: string, nuts_detail: string, no_allergens: boolean,
  *   available_weekdays: number | null,
+ *   available_from: string | null,
+ *   available_until: string | null,
  *   packaging_supervisor: string, packaging_stamp_url: string,
  *   packaging_stamp_status: "pending" | "approved" | "rejected" | null,
  * }} ProductForm
@@ -183,6 +188,8 @@ export default function ProductsSection({
   const tErr = useTranslations("settings.products.errors");
   const tCommon = useTranslations("a11y");
   const tPrice = useTranslations("product_price"); // MEH-2924
+  const locale = useLocale();
+  const today = useIsraelToday();
   // MEH-4467: every row the server has; a deleted one is only hidden until its
   // DELETE is sent, so a list that loads meanwhile cannot bring it back.
   const [rows, setProducts] = useState(null);
@@ -196,7 +203,7 @@ export default function ProductsSection({
   if (signupRows && !cameFromSignup) setCameFromSignup(true);
   const [adding, setAdding] = useState(false);
   const [justAddedId, setJustAddedId] = useState(/** @type {unknown} */ (null));
-  const [form, setForm] = useState({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null });
+  const [form, setForm] = useState({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null, available_from: null, available_until: null });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [formErrors, setFormErrors] = useState(/** @type {Record<string, string>} */ ({}));
@@ -345,7 +352,7 @@ export default function ProductsSection({
       return;
     }
     setFormErrors({});
-    if (weekdaysMissing(form.available_weekdays)) return; // MEH-3618: the field already says why, beside the chips
+    if (weekdaysMissing(form.available_weekdays) || seasonBackwards(form)) return; // MEH-3618: the field already says why, beside the chips
 
     // MEH-2137 chunk 3: SOFT duplicate-name confirm. Two products may
     // legitimately share a name (מחמצת and כוסמין can both be «לחם»), which is
@@ -396,13 +403,14 @@ export default function ProductsSection({
         ...detailPayload(form), // MEH-3442
         no_allergens: !!form.no_allergens, // MEH-3445
         available_weekdays: form.available_weekdays ?? null, // MEH-3618
+        ...seasonPayload(form),
       };
       const deleting = undoDelete.flush(); // the server counts the row until then
       if (deleting) await deleting;
       const r = await api.post("/producers/me/products", body);
       setProducts((p) => [...(p || []), r.data]);
       setJustAddedId(r.data.id);
-      setForm({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null });
+      setForm({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null, available_from: null, available_until: null });
       setAdding(false);
       showToast.success(t("toast_added")); // MEH-1446
     } catch (err) {
@@ -442,6 +450,7 @@ export default function ProductsSection({
       nuts_detail: product.nuts_detail || "",
       no_allergens: !!product.no_allergens, // MEH-3445
       available_weekdays: product.available_weekdays ?? null, // MEH-3618
+      ...seasonPayload(product),
       ...costFormFields(product), // MEH-3962
     });
     setError("");
@@ -499,7 +508,7 @@ export default function ProductsSection({
     const minNum =
       editForm.price_min === "" || editForm.price_min === null || editForm.price_min === undefined ? null : Number(editForm.price_min);
     const maxNum = editForm.price_max === "" ? null : Number(editForm.price_max);
-    if (weekdaysMissing(editForm.available_weekdays)) return; // MEH-3618: the field already says why, beside the chips
+    if (weekdaysMissing(editForm.available_weekdays) || seasonBackwards(editForm)) return; // MEH-3618: the field already says why, beside the chips
     setSavingEdit(true);
     setError("");
     try {
@@ -526,6 +535,7 @@ export default function ProductsSection({
         ...detailPayload(editForm), // MEH-3442
         no_allergens: !!editForm.no_allergens, // MEH-3445
         available_weekdays: editForm.available_weekdays ?? null, // MEH-3618
+        ...seasonPayload(editForm),
       };
       const r = await api.put(`/producers/me/products/${productId}`, seen.add(body));
       setProducts((p) => p.map((x) => (x.id === productId ? r.data : x)));
@@ -860,6 +870,12 @@ export default function ProductsSection({
                 {product.hidden_by_admin_at && (
                   <p className="text-xs font-medium text-error" data-testid="product-hidden-by-admin">
                     {t("card.hidden_by_admin")}
+                  </p>
+                )}
+                {/* Its last day passed: off the page, kept here for next time. */}
+                {seasonOver(product, today) && (
+                  <p className="text-xs font-medium text-fg-muted" data-testid="product-season-over">
+                    {t("card.season_over", { date: formatEventDate(product.available_until, locale, { day: "numeric", month: "long" }) })}
                   </p>
                 )}
                 {(() => {

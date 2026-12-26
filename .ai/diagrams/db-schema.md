@@ -212,6 +212,8 @@ erDiagram
         smallint available_weekdays "MEH-3618: Sun=1..Sat=64, NULL = every day, CHECK 1..127"
         smallint daily_limit "daily stock 27/11: units per pickup day across variants, NULL = no limit, CHECK 1..999"
         smallint lead_days "MEH-3932: pickup Israel day >= today + N, NULL = no product rule, CHECK 1..30 (MEH-4012)"
+        date available_from "26/12/2026: first pickup day it is sold (Israel), NULL = no bound"
+        date available_until "26/12/2026: last pickup day it is sold; past = off every public read; CHECK >= available_from"
         boolean ships "MEH-4293: can go in a nationwide parcel, default false"
         int cost_materials_agorot "MEH-3962: unit cost, materials + packaging, owner-only, CHECK 0..1M (agorot)"
         int cost_labour_agorot "MEH-3962: unit cost, her own work, owner-only, CHECK 0..1M (agorot)"

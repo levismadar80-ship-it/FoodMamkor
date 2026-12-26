@@ -45,7 +45,7 @@ from app.services.product_order_guards import (
 from app.services.product_order_menu import takes_orders
 from app.services.product_order_menu_view import menu_body
 from app.services.product_order_quote import quote_order
-from app.utils.clock import ISRAEL_TZ, utc_now
+from app.utils.clock import ISRAEL_TZ, israel_iso, utc_now
 from app.utils.weekdays import days_of
 
 # A week of slots is what the order sheet offers at a glance; the agent asks
@@ -188,6 +188,8 @@ def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
         "price_is_estimate": product["price_is_estimate"],
         "in_stock": product["in_stock"],
         "lead_days": product["lead_days"],
+        "sold_from": israel_iso(product.get("available_from")),
+        "sold_until": israel_iso(product.get("available_until")),
         # MEH-4572 chunk D: a slot must start inside them (Israel time).
         "serve_hours": product.get("serve_hours"),
         # MEH-4620: the facts send_order refuses on, so she picks right first.

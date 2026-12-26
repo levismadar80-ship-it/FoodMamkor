@@ -179,6 +179,8 @@ _PRODUCT: Docs = {
     "products[].storage": "How to keep it (Hebrew); null when none.",
     "products[].available_days": "Hebrew weekdays it is made; null: every day.",
     "products[].lead_days": "Days of notice it needs; null for none.",
+    "products[].sold_from": "First pickup day it is sold (YYYY-MM-DD, Israel); null: already on sale.",
+    "products[].sold_until": "Last pickup day it is sold (YYYY-MM-DD, Israel); null: no end date.",
     "products[].variants": "Sizes or flavours.",
     "products[].variants[].name": "The size or flavour.",
     "products[].variants[].price_ils": "Its price in shekels; null when not set.",
@@ -522,6 +524,8 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products[].price_is_estimate": "True when the final price depends on weight.",
         "products[].in_stock": "False: cannot be ordered now.",
         "products[].lead_days": "Days of notice it needs; null for none.",
+        "products[].sold_from": "First pickup day it is sold (YYYY-MM-DD, Israel); null: already on sale.",
+        "products[].sold_until": "Last pickup day it is sold (YYYY-MM-DD, Israel); null: no end date.",
         "products[].serve_hours": (
             "Served only between these hours ({start, end}, HH:MM Israel time): "
             "pick a slot that starts inside them; null: any hour."

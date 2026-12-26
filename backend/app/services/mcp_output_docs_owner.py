@@ -52,6 +52,8 @@ _PRODUCT_FIELDS: Docs = {
     "may_contain": "Allergen codes it may contain (cross-contact).",
     "no_allergens": "True = she stated it has none of the listed allergens.",
     "storage_info": "Storage and shelf life (Hebrew).",
+    "sold_from": "First pickup day it is sold (YYYY-MM-DD); null = no start date.",
+    "sold_until": "Last pickup day it is sold (YYYY-MM-DD); past = off the page. Null = no end date.",
 }
 OWNER_PAGE_DOCS: dict[str, Docs] = {
     "get_my_page": {

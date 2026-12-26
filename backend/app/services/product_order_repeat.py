@@ -87,6 +87,10 @@ LONG_LEAD_DETAIL = (
     "על הזמנה עם מוצר שמזמינים יותר משבוע מראש אי אפשר לחזור כל שבוע. "
     "אפשר לשלוח אותה בלי לחזור עליה."
 )
+SEASON_DETAIL = (
+    "על הזמנה עם מוצר שנמכר רק עד תאריך מסוים אי אפשר לחזור כל שבוע. "
+    "אפשר לשלוח אותה בלי לחזור עליה."
+)
 ALCOHOL_DETAIL = (
     "על הזמנה עם אלכוהול אי אפשר לחזור כל שבוע. אפשר לשלוח אותה בלי לחזור עליה."
 )
@@ -136,6 +140,7 @@ def start_repeat(db: Session, order: ProductOrder, body: OrderCreateIn) -> None:
     if order.age_declared:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=ALCOHOL_DETAIL)
     _refuse_long_lead(db, body)
+    _refuse_dated(db, body)
     active = db.query(func.count(ProductOrderRepeat.id)).filter(
         ProductOrderRepeat.producer_id == order.producer_id,
         ProductOrderRepeat.state == "active",
@@ -192,6 +197,19 @@ def _refuse_long_lead(db: Session, body: OrderCreateIn) -> None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=LONG_LEAD_DETAIL
         )
+
+
+def _refuse_dated(db: Session, body: OrderCreateIn) -> None:
+    """A product with a last day would be refused every week after it, and
+    three refusals stop the whole repeat: ordered once, not every week."""
+    ids = [line.product_id for line in body.items]
+    dated = (
+        db.query(Product.id)
+        .filter(Product.id.in_(ids), Product.available_until.isnot(None))
+        .first()
+    )
+    if dated is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=SEASON_DETAIL)
 
 
 def stop_repeat(db: Session, order: ProductOrder, by: str) -> ProductOrderRepeat:

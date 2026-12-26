@@ -28,6 +28,7 @@ from typing import Any, Callable
 from app.models import Product
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
+from app.utils.clock import israel_iso
 
 PRODUCTS_MAX = 50
 _DAYS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
@@ -115,6 +116,11 @@ def _ils_text(value: Any) -> str | None:
     return format(Decimal(value).normalize(), "f")
 
 
+def _day_text(value: Any) -> str | None:
+    # Any: the legacy Column-style model types a date column as Column[date].
+    return israel_iso(value)
+
+
 def _product_view(product: Product) -> dict[str, Any]:
     return {
         "id": str(product.id),
@@ -129,6 +135,8 @@ def _product_view(product: Product) -> dict[str, Any]:
         "may_contain": list(product.may_contain or []),
         "no_allergens": bool(product.no_allergens),
         "storage_info": product.storage_info,
+        "sold_from": _day_text(product.available_from),
+        "sold_until": _day_text(product.available_until),
     }
 
 

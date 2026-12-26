@@ -328,6 +328,8 @@
     ],
     "ProducerDetailOut.products": [
       "allergens",
+      "available_from",
+      "available_until",
       "available_weekdays",
       "description",
       "gluten_detail",

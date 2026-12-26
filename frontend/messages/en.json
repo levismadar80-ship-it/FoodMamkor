@@ -779,6 +779,7 @@
       "order_window_unknown_point": "This pickup point isn't one of the business's points",
       "order_window_unknown_zone": "This delivery zone isn't one of the business's zones",
       "orders_on_behalf_needs_business_id": "This business has no saved business ID number yet, so orders can't be turned on. The owner adds it on the dashboard, in the «Orders» tab.",
+      "product_season_order": "The last date can't be before the first date",
       "product_price_max_below_min": "«Price to» must be equal to or higher than «Price from»",
       "product_price_max_needs_min": "«Price to» needs «Price from» too",
       "rejection_other_needs_reason": "Write the rejection reason when «Other» is selected",
@@ -10840,6 +10841,7 @@
         "edit_aria_template": "Edit {name}",
         "delete_aria_template": "Delete {name}",
         "top_product_badge": "Top product",
+        "season_over": "Sold until {date}. Customers don't see it now.",
         "hidden_by_admin": "The Mehamakor team hid this product. Customers do not see it.",
         "top_product_mark_aria_template": "Mark {name} as the top product",
         "top_product_unmark_aria_template": "Unmark {name} as the top product"
@@ -13413,6 +13415,14 @@
     "price_invalid": "The price must be a number from 1 to 10,000, for example 45"
   },
   "product_weekdays": {
+    "season_title": "Sold only for part of the year?",
+    "season_where": "Fill in one date or both. After the last date the product leaves your shop by itself and stays here.",
+    "season_first": "From",
+    "season_last": "Until",
+    "season_backwards": "The last date can't be before the first date",
+    "season_from": "Sold from {from}",
+    "season_until": "Sold until {until}",
+    "season_between": "Sold from {from} until {until}",
     "editor_title": "Days the product is available",
     "editor_where": "Shown in the shop under the product's name. Site orders can only pick a time on one of these days.",
     "every_day": "Every day",

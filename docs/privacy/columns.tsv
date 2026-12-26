@@ -961,6 +961,8 @@ product_variants.price_agorot	business	a product a business lists
 product_variants.product_id	business	a product a business lists
 products.allergens	business	a product a business lists
 products.available_weekdays	business	a product a business lists
+products.available_from	business	a product a business lists
+products.available_until	business	a product a business lists
 products.daily_limit	business	a product a business lists
 products.lead_days	business	a product a business lists
 products.ships	business	a product a business lists

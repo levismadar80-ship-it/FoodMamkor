@@ -11,7 +11,7 @@
  * History:  MEH-3618 (creation) · MEH-3932 (also «צריך להזמין N ימים מראש»)
  */
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -21,7 +21,8 @@ import { availabilityLine } from "@/lib/product-weekdays";
 export default function OrderSheetDayConflict({ product, onRemove }) {
   const t = useTranslations("producer.detail.order_sheet");
   const tw = useTranslations("product_weekdays");
-  const when = availabilityLine(product, tw) ?? "";
+  const locale = useLocale();
+  const when = availabilityLine(product, tw, locale) ?? "";
   return (
     <div className="space-y-2" data-testid="order-sheet-day-conflict">
       <InlineMessage tone="info">{t("day_conflict", { name: product.name, when })}</InlineMessage>
