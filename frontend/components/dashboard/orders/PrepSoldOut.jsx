@@ -74,19 +74,19 @@ function AskedOrder({ order, product, onTakeOff }) {
     }
   }
   return (
-    <li className="space-y-2" data-testid="sold-out-asked">
+    <li className="space-y-1" data-testid="sold-out-asked">
       <p className="font-medium">{order.customer_name}</p>
       <RunsOutLine order={order} />
       {stage === "failed" && <InlineMessage tone="error">{tOrders("actions.failed")}</InlineMessage>}
-      <ActionRow>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {order.customer_phone && (
           <Link href={getWhatsAppChatHref(order.customer_phone)} target="_blank" rel="noopener noreferrer" className={CHAT_LINK}>
             <WhatsappLogo size={16} aria-hidden="true" />
             {t("tell_link", { name: order.customer_name })}
           </Link>
         )}
-        <Button type="button" variant="text" size="sm" onClick={run} busy={stage === "busy"} aria-label={t("asked_yes_label", { name: product, customer: order.customer_name })} data-testid="sold-out-asked-yes">{t("asked_yes")}</Button>
-      </ActionRow>
+        <Button type="button" variant="outlined" size="sm" onClick={run} busy={stage === "busy"} aria-label={t("asked_yes_label", { name: product, customer: order.customer_name })} data-testid="sold-out-asked-yes">{t("asked_yes")}</Button>
+      </div>
     </li>
   );
 }
