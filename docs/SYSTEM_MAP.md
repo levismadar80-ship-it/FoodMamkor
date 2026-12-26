@@ -197,8 +197,9 @@ inventory.
    burst of sign-ups plus the daily follow-ups crosses it, and then
    verification and password-reset emails stop. Emails in the two outboxes
    (order messages, approvals, sign-ups to events) are held and tried again
-   every hour, not lost; an email sent directly is lost. Sentry gets the
-   refusal. Measured 19–26/12/2026: at most 17 emails a day.
+   every hour, not lost. An email sent directly joins them when it is still
+   true a day later; a link or code that expires is lost. Sentry gets one
+   error at 70 emails a day (`email_day_warning.py`) and one per refusal. Measured 19–26/12/2026: at most 17 emails a day.
 2. **Database connections.** The pool is 10 + 5 overflow per process. Slow
    requests that hold a connection (an external call inside a route) exhaust
    it; the DB bulkhead middleware sheds load with a 503 before the process

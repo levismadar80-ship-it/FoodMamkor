@@ -43,7 +43,6 @@ from app.config import settings
 from app.services.job_heartbeat import (
     cron_monitor_config,
     heartbeat,
-    interval_monitor_config,
 )
 
 log = logging.getLogger(__name__)
@@ -879,7 +878,9 @@ def run_image_mirror_sweep() -> None:
     allow_site_transformations()
 
 
-@heartbeat("image-mirror-hourly", interval_monitor_config(60))
+@heartbeat(
+    "image-mirror-hourly", cron_monitor_config(NEW_IMAGES_CRON, timezone=SWEEP_TZ)
+)
 def run_new_image_copies() -> None:
     """Copy images added to Cloudinary in the last hours to R2."""
     copy_new_images()

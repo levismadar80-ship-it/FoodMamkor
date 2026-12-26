@@ -4225,7 +4225,7 @@ GET /health/places               public, 10/min — is the Google Places key ans
                                  workflow (every 30 minutes; `disabled` fails there too).
                                  Cause/remedy: DEPLOYMENT.md § D-quater.
 
-GET /health/ai                   public, 10/min — is the Anthropic client buildable and answering? (MEH-3724)
+GET /health/ai                   public, 10/min — is the Anthropic client buildable and answering, a paid call included? (MEH-3724, MEH-4467)
                                  Builds it like the product (make_anthropic_client), then ONE
                                  token-free call (models.list).
                                    200 {"status":"disabled"}   ANTHROPIC_API_KEY unset

@@ -33,6 +33,7 @@ from app.config import settings
 from app.models import Producer, User
 from app.models.email_events import EmailEvent, EmailLog
 from app.sentry import capture_background_exception
+from app.services.email_day_warning import warn_if_near_limit
 from app.services.signup_race import canonical_email
 from app.utils.clock import utc_now
 from app.utils.sql import LIKE_ESCAPE, escape_like
@@ -300,12 +301,16 @@ def record_send(
                 )
             )
             db.commit()
+            if outcome != "failed":
+                warn_if_near_limit(db)
     except Exception as exc:  # noqa: BLE001 — a lost log row never costs an email
         try:
             capture_background_exception(exc, task="email_log")
             # The class only: a database error can quote the row's values.
             logger.warning(
-                "[EMAIL-LOG] row not written (kind=%s): %s", kind, type(exc).__name__
+                "[EMAIL-LOG] row or day count failed (kind=%s): %s",
+                kind,
+                type(exc).__name__,
             )
         except Exception:  # noqa: BLE001 — reporting must not raise either
             pass

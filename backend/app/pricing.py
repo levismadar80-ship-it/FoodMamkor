@@ -108,7 +108,7 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         dispute_days=14,
         price_change_notice_days=60,
         trial_days=90,
-        published_on="2026-12-26",
+        published_on="2026-12-28",
     ),
 }
 

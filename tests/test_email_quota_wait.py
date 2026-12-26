@@ -11,7 +11,8 @@ from resend.exceptions import ApplicationError, RateLimitError
 
 from app.models.email_outbox import EmailOutbox
 from app.models.product_orders import ProductOrderNotification
-from app.services import business_push, email, email_outbox
+from app.models.email_events import EmailLog
+from app.services import business_push, email, email_day_warning, email_outbox
 from app.services import product_order_outbox as orders
 from app.services.email_quota_wait import hold_order_email
 from app.utils.clock import utc_now
@@ -101,3 +102,41 @@ def test_the_hold_is_for_email_only_and_ends_after_a_day(db, resend):
     late = now + timedelta(days=1, minutes=1)
     assert hold_order_email(row, "failed", late, "email") is False
     assert hold_order_email(row, "failed", now, "email") is True
+
+
+def test_a_direct_email_waits_only_when_it_is_still_true_later(db, resend):
+    resend["answers"] = [QUOTA] * 3
+    for kind in ("welcome", "password_reset", "verify_email"):
+        email.send_email("her@gmail.com", "נושא", "גוף", kind=kind)
+    row = db.query(EmailOutbox).one()
+    assert (row.kind, row.to_email, row.outcome) == (
+        "welcome",
+        "her@gmail.com",
+        "pending",
+    )
+
+    resend["answers"] = [ApplicationError("down", "application_error", 500)]
+    email.send_email("her@gmail.com", "נושא", "גוף", kind="welcome")
+    assert db.query(EmailOutbox).count() == 1
+
+
+def test_one_warning_a_day_before_the_limit(db, resend, monkeypatch, caplog):
+    monkeypatch.setattr(email_day_warning, "_warned", set())
+    monkeypatch.setattr(email_day_warning, "WARN_AT", 3)
+    now = utc_now()
+    db.query(EmailLog).delete()
+    db.add_all(
+        EmailLog(kind="welcome", outcome=outcome, recipient_hash="x", created_at=at)
+        for outcome, at in [
+            ("sent", now),
+            ("failed", now),
+            ("sent", now - timedelta(days=1)),
+        ]
+    )
+    db.commit()
+
+    def warnings_after_one_more():
+        email.send_email("her@gmail.com", "נושא", "גוף", kind="welcome")
+        return sum("[EMAIL-LIMIT]" in r.message for r in caplog.records)
+
+    assert [warnings_after_one_more() for _ in range(3)] == [0, 1, 1]

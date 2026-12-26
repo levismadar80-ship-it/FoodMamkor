@@ -660,6 +660,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "a row caused by a test row is never queued (enqueue_email, MEH-2952)",
     ),
+    ("services/email_quota_wait.py", "keep_for_later", "enqueue_email"): (
+        1,
+        NONE,
+        "send_email drops a test row's email before the quota can refuse it",
+    ),
     # --- MEH-3933: weekly repeat orders, a skipped or stopped week ---
     # Each mails the business and the buyer; both read producer.is_test.
     ("services/product_order_repeat.py", "_mail_skipped", "enqueue_email"): (
@@ -1016,6 +1021,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ),
     # MEH-4189: Cloudinary quota alert to the admin; about the system, no business or user row.
     ("services/cloudinary_usage_alert.py", "_send_alert", "send_email"): (
+        1,
+        NONE,
+        "ops alert to the admin; no business or user row behind it",
+    ),
+    ("services/cloudinary_usage_alert.py", "_send_jump_alert", "send_email"): (
         1,
         NONE,
         "ops alert to the admin; no business or user row behind it",

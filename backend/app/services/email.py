@@ -289,7 +289,12 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
     if _skipped_in_scheduled_job(to, subject):
         return
 
-    _deliver(to, subject, body, html, reply_to, headers, kind)
+    outcome = _deliver(to, subject, body, html, reply_to, headers, kind)
+    if outcome == "failed" and quota_was_reached():
+        # Lazy: email_quota_wait imports this module.
+        from app.services.email_quota_wait import keep_for_later
+
+        keep_for_later(kind, to, subject, body, html, reply_to)
 
 
 def send_email_result(  # noqa: PLR0913 — the same arguments as send_email
