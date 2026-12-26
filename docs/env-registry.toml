@@ -1091,8 +1091,8 @@ owner = "ci"
 integration = "vercel"
 secret = true
 status = "active"
-set_in = ["github:secret"]
-purpose = "Vercel Deployment Protection bypass for automated runs (MEH-3607). Never in a browser context's headers. The API reads it too, to refresh staging's cached pages past the login wall (services/page_revalidate.py, MEH-4758); Sapir approved it for railway:api:staging on 24/12/2026, never production. Add that place to `set_in` once it is set."
+set_in = ["github:secret", "railway:api:staging"]
+purpose = "Vercel Deployment Protection bypass for automated runs (MEH-3607). Never in a browser context's headers. The API reads it too, to refresh staging's cached pages past the login wall (services/page_revalidate.py, MEH-4758); Sapir approved it for railway:api:staging on 24/12/2026, never production."
 
 [vars.VERCEL_ENV]
 owner = "platform"
