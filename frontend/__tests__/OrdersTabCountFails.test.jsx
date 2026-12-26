@@ -29,7 +29,7 @@ describe("the «הזמנות» tab when a read fails", () => {
     loadSettings.mockResolvedValue(null);
     const { result } = open();
     await waitFor(() => expect(loadSettings).toHaveBeenCalled());
-    await act(async () => {});
+    await act(async () => { await loadSettings.mock.results[0].value; });
     expect(result.current.visible).toBe(false);
     expect(pendingCount).not.toHaveBeenCalled();
   });
@@ -40,7 +40,7 @@ describe("the «הזמנות» tab when a read fails", () => {
     pendingCount.mockRejectedValue(new Error("down"));
     act(() => window.dispatchEvent(new Event("product-orders-changed")));
     await waitFor(() => expect(pendingCount).toHaveBeenCalledTimes(2));
-    await act(async () => {});
+    await act(async () => { await pendingCount.mock.results[1].value.catch(() => {}); });
     expect(result.current).toEqual({ visible: true, pending: 2 });
   });
 });
