@@ -28,10 +28,11 @@ import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { errorMessage } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
-import { getPasskeyAssertion } from "@/lib/webauthn";
+import { getPasskeyAssertion, passkeysSupported } from "@/lib/webauthn";
 import { OAuthCheckSchema, OAuthDecisionSchema } from "@/lib/api-responses";
 import StatusPage from "@/components/StatusPage";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Link from "@/components/ui/Link";
 import BrandLoader from "@/components/BrandLoader";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 
@@ -126,35 +127,52 @@ async function adminPasskeyProof() {
   return { ticket: data.ticket, credential: await getPasskeyAssertion(data.options) };
 }
 
+/** The passkey card, carrying this request so she can come back to it. */
+function passkeySettingsHref() {
+  const { pathname, search } = window.location;
+  return `/admin/settings?return=${encodeURIComponent(pathname + search)}#passkeys`;
+}
+
 /** @param {Record<string, string>} params @param {boolean} admin */
 function useDecision(params, admin) {
   const t = useTranslations("oauth_authorize");
   const tErr = useTranslations("error");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // MEH-4804: the way on when this device has no passkey of the account.
+  const [needsPasskey, setNeedsPasskey] = useState(false);
   const decide = async (path) => {
     setBusy(true);
     setError("");
+    setNeedsPasskey(false);
+    const approving = path === "/oauth/authorize/approve";
+    if (admin && approving && !passkeysSupported()) {
+      setError(t("passkey_unsupported"));
+      setBusy(false);
+      return;
+    }
     try {
-      const approving = path === "/oauth/authorize/approve";
       const body = admin && approving ? { ...params, passkey: await adminPasskeyProof() } : params;
       const res = await api.post(path, body);
       const parsed = OAuthDecisionSchema.safeParse(res.data);
       if (!parsed.success) throw new Error("bad answer");
       window.location.assign(parsed.data.redirect_to);
     } catch (err) {
-      setError(errorMessage(err, tErr) || t("error_generic"));
+      // The device's own refusal: no passkey here, or the prompt was closed.
+      const refused = err?.name === "NotAllowedError";
+      setError(refused ? t("passkey_elsewhere") : errorMessage(err, tErr) || t("error_generic"));
+      setNeedsPasskey(refused || err?.response?.data?.detail?.code === "oauth_admin_needs_passkey");
       setBusy(false);
     }
   };
-  return { busy, error, decide };
+  return { busy, error, needsPasskey, decide };
 }
 
 /** @param {{ check: any, params: Record<string, string> }} props */
 function Consent({ check, params }) {
   const t = useTranslations("oauth_authorize");
   const { user } = useAuth();
-  const { busy, error, decide } = useDecision(params, check.audience === "admin");
+  const { busy, error, needsPasskey, decide } = useDecision(params, check.audience === "admin");
   const customer = isCustomer(check);
   return (
     <StatusPage
@@ -193,9 +211,18 @@ function Consent({ check, params }) {
         <p className="mt-1 text-sm text-fg-muted">{t("account_note", { email: user?.email || "" })}</p>
         <p className="mt-1 text-sm text-fg-muted">{t("return_note", { host: check.client_host })}</p>
         {error && (
-          <InlineMessage tone="error" variant="box" className="mt-4">
+          <InlineMessage tone="error" variant="box" className="mt-4 rounded-md p-3">
             {error}
           </InlineMessage>
+        )}
+        {needsPasskey && (
+          <Link
+            href={passkeySettingsHref()}
+            className="mt-2 inline-flex min-h-touch items-center"
+            data-testid="oauth-add-passkey"
+          >
+            {t("passkey_add_link")}
+          </Link>
         )}
       </div>
     </StatusPage>

@@ -541,6 +541,32 @@ def test_a_code_used_as_step_up_is_spent(client, db, passkeys_on):
         "/auth/passkey/recovery-codes", json={"recovery_code": codes[2]}, headers=h
     )
     assert r.status_code == 403
+    assert r.json()["detail"]["code"] == "admin_passkey_recovery_code_wrong"
+
+
+def test_a_recovery_code_adds_a_passkey_from_a_second_device(client, db, passkeys_on):
+    """MEH-4804: the way in for a phone when the only passkey is on a PC. The
+    code is spent by the options call; the ticket it bought stays good for the
+    creation, so a stopped device prompt needs no second code."""
+    admin = make_user(db, role="admin")
+    _pc, h, codes = _enroll(client, admin)
+    r = client.post(
+        "/auth/passkey/register/options", json={"recovery_code": codes[0]}, headers=h
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    r = client.post(
+        "/auth/passkey/register/options", json={"recovery_code": codes[0]}, headers=h
+    )
+    assert r.status_code == 403
+    phone = SoftAuthenticator()
+    r = client.post(
+        "/auth/passkey/register/verify",
+        json={"ticket": body["ticket"], "credential": phone.create(body["options"])},
+        headers=h,
+    )
+    assert r.status_code == 200, r.text
+    assert db.query(AdminPasskey).filter_by(user_id=admin.id).count() == 2
 
 
 def test_adding_a_passkey_signs_every_other_device_out(client, db, passkeys_on):
