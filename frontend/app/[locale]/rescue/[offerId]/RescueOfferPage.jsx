@@ -27,6 +27,7 @@ import RescueOfferDetails from "./RescueOfferDetails";
 import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 /**
  * Module:   RescueOfferPage
@@ -193,7 +194,7 @@ export default function RescueOfferPage({ offerId }) {
           />
         </div>
 
-        <aside className="mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24">
+        <aside className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY}`}>
           <RescueOfferAction offer={offer} reservation={reservation} />
         </aside>
 

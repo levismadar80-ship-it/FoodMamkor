@@ -5,8 +5,8 @@
  * Module:   RescueFilterSheet
  * Purpose:  The /rescue filters as one «סינון» button and a panel, the way
  *           Too Good To Go and SpareEat do it (Sapir 04/12/2026): pickup day
- *           as one choice, kosher, vegan and bag type as selection buttons,
- *           then «ניקוי הכל» and «הצגת N סלים». Results update as she taps;
+ *           as one choice, kosher and vegan as selection buttons (the kinds of
+ *           bag stand on the page's row, RescueList), then «ניקוי הכל» and «הצגת N סלים». Results update as she taps;
  *           the button only closes the panel.
  * Does NOT: filter or count (lib/rescue-filters.js), or hold the choice
  *           (RescueList owns it). An option that would leave no bag is not
@@ -34,11 +34,13 @@ import Heading from "@/components/ui/Heading";
 import IconButton from "@/components/ui/IconButton";
 import ListLoadError from "@/components/ui/ListLoadError";
 import PillChoice from "@/components/ui/PillChoice";
+import Pressable from "@/components/ui/Pressable";
+import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { dropZeroChips } from "@/lib/chip-gate";
 import { RESCUE_FILTERS, setDay } from "@/lib/rescue-filters";
 import { toggleInSet } from "@/lib/toggle-in-set";
 
-const TYPE_ICONS = {
+export const TYPE_ICONS = {
   meal: ForkKnife,
   bakery: Bread,
   deli: Cheese,
@@ -46,6 +48,10 @@ const TYPE_ICONS = {
 };
 const DAY_KEYS = ["today", "tomorrow"];
 const DIET_KEYS = ["kosher", "vegan"];
+
+/** The kinds of bag on the row under the header; the rest stays in the sheet
+ * (Sapir 26/12: the row answers «which kind?», as on every list page). */
+export const BAG_TYPE_KEYS = RESCUE_FILTERS.filter((f) => f.group === "type").map((f) => f.key);
 
 /** One name for each option, both inside the sheet and on applied tags. */
 export function useRescueFilterLabel() {
@@ -63,7 +69,7 @@ export function useRescueFilterLabel() {
 }
 
 /** @param {{ keys: string[], counts: Record<string, number>, active: Set<string> }} args */
-function shownKeys({ keys, counts, active }) {
+export function shownKeys({ keys, counts, active }) {
   return dropZeroChips({
     chips: keys.map((key) => ({ key })),
     counts,
@@ -101,13 +107,8 @@ export default function RescueFilterSheet({
       ? dayKeys
       : [];
   const diets = shownKeys({ keys: DIET_KEYS, counts, active });
-  const types = shownKeys({
-    keys: RESCUE_FILTERS.filter((f) => f.group === "type").map((f) => f.key),
-    counts,
-    active,
-  });
-  // A panel with one lonely option says nothing: below two, no button at all.
-  if (!mobile && days.length + diets.length + types.length < 2 && active.size === 0)
+  // Nothing beyond the row of kinds: no button at all.
+  if (!mobile && days.length + diets.length === 0 && active.size === 0)
     return null;
   const toggle = (/** @type {string} */ key) => onChange(toggleInSet(active, key));
   const day = DAY_KEYS.find((key) => active.has(key)) || "all";
@@ -115,24 +116,15 @@ export default function RescueFilterSheet({
 
   return (
     <>
-      {!mobile && <Button
-        variant={active.size ? "secondary" : "outlined"}
-        size="sm"
-        leadingIcon={<Faders aria-hidden="true" size={16} />}
-        onClick={() => setOpen(true)}
-        data-testid="rescue-filters"
-        aria-haspopup="dialog"
-      >
-        {tSheet("title")}
-        {active.size > 0 && (
-          <span
-            className="ms-1 rounded-full bg-primary text-white text-compact font-bold min-w-5 h-5 px-1.5 inline-grid place-items-center"
-            data-testid="rescue-filters-count"
-          >
-            {active.size}
-          </span>
-        )}
-      </Button>}
+      {!mobile && (
+        // REUSES: components/ProducersClient.jsx «סינון» — same trigger, same count.
+        <Pressable type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}
+          data-testid="rescue-filters" className={FILTER_TRIGGER_CLASS}>
+          <Faders size={16} aria-hidden="true" />
+          {tSheet("title")}
+          {active.size > 0 && <span className="numeric" data-testid="rescue-filters-count">{` · ${active.size}`}</span>}
+        </Pressable>
+      )}
 
       <Dialog
         id={mobile?.id}
@@ -187,20 +179,6 @@ export default function RescueFilterSheet({
               {diets.includes("kosher") && (
                 <p id="rescue-kosher-note" className="text-xs text-fg-muted">{t("kosher_note")}</p>
               )}
-            </FilterSheetSection>
-          )}
-
-          {types.length > 0 && (
-            <FilterSheetSection title={t("group_type")}>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.5rem,49%_-_0.25rem)),1fr))] gap-2">
-                {types.map((key) => {
-                  const Icon = TYPE_ICONS[/** @type {keyof typeof TYPE_ICONS} */ (key)];
-                  return (
-                    <FilterOption key={key} label={label(key)} active={active.has(key)} onToggle={() => toggle(key)}
-                      icon={Icon ? <Icon size={18} /> : null} testId={`rescue-filters-${key}`} />
-                  );
-                })}
-              </div>
             </FilterSheetSection>
           )}
         </div>

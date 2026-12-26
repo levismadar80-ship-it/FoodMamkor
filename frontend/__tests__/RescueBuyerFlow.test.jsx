@@ -322,7 +322,7 @@ describe("the home module — only when the town has bags", () => {
 });
 
 describe("the full list — the town arrives late (staging 5/11)", () => {
-  it("the field follows the town, and the town-less answer cannot overwrite it", async () => {
+  it("the city button follows the town, and the town-less answer cannot overwrite it", async () => {
     let releaseTownless;
     fetchOffers
       .mockImplementationOnce(() => new Promise((r) => { releaseTownless = r; }))
@@ -330,7 +330,7 @@ describe("the full list — the town arrives late (staging 5/11)", () => {
     const { rerender } = render(<RescueList initialCity="" />);
     rerender(<RescueList initialCity="תל אביב-יפו" />);
     expect((await screen.findByTestId("rescue-list-empty")).textContent).toContain("תל אביב-יפו");
-    expect(screen.getByTestId("city-input").value).toBe("תל אביב-יפו");
+    expect(screen.getByTestId("rescue-bar-location")).toHaveTextContent("תל אביב-יפו");
     releaseTownless([offer()]);
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByTestId("rescue-bag-row")).toBeNull();

@@ -93,12 +93,6 @@ const KNOWN: readonly Known[] = [
       "The reset chip of home's phone category row. Desktop shows the whole catalog until a category tile is picked, so it has nothing to reset (ADR-046 row 5).",
   },
   {
-    page: /^\/events$/,
-    side: "desktop",
-    label: /^הכו?ל$/,
-    reason: "The reset chip of the desktop category row; the phone sheet clears with «ניקוי».",
-  },
-  {
     page: /^\/(producers|map)$/,
     side: "phone",
     label: /^(משלוח|איסוף עצמי)$/,
@@ -402,7 +396,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
                   }),
               })),
           );
-          // The phone has no bar: its city and filter are in the header (spec above).
+          // On a phone the bar holds only the row of kinds: city and filter are in the header.
           // /map keeps the phone layout below lg (no bar).
           // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
           const barFrom = route === "/map" ? 1024 : 768;
@@ -526,8 +520,9 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
   // the live businesses: 740 to 880px (/map is the longest). A new filter joins a group that
   // is there; a panel that needs more than the budget needs a new layout.
   // /events and /experiences offer «סינון» only when there is something to
-  // choose between, so a quiet week has no panel to measure.
-  for (const route of ["/", "/producers", "/map", "/group-buys"] as const) {
+  // choose between, so a quiet week has no panel to measure. /group-buys has
+  // none: its one choice is on the row at every width.
+  for (const route of ["/", "/producers", "/map"] as const) {
     test(`${route}: on a phone the open «סינון» stays short, and its button says how many results`, async ({ browser }) => {
       test.setTimeout(60_000);
       const ctx = await openContext(browser, "phone");

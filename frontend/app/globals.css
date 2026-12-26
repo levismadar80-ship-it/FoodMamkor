@@ -257,6 +257,13 @@
   }
 }
 
+@media (max-width: 767.98px) {
+  :where([data-top-bar="to-md"])
+    :where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
+    scroll-margin-top: 0;
+  }
+}
+
 /* The site focus ring (MEH-3060): a solid primary ring behind a white gap —
    the same look as inline `focus-visible:ring-2 ring-primary ring-offset-2`.
    The old 40% ring measured ~1.8:1 on cream (WCAG 1.4.11 asks 3:1) and
@@ -2211,8 +2218,9 @@ body:has([aria-modal="true"]:not(
 }
 
 /* The directory's duplicate search is owned by the global Header at every
-   breakpoint. Keep native GET search when Javascript never starts. */
-html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-discovery-search-fallback] {
+   breakpoint. Keep native GET search when Javascript never starts; while it is
+   only slow, nothing is added above the filter row (lib/reveal-gate-inline.js). */
+html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data-discovery-search-fallback] {
   display: none;
 }
 

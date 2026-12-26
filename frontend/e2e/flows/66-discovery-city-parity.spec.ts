@@ -19,10 +19,10 @@ import { WHATS_ON, WHATS_ON_ROW_TITLE, answerWithOneRow, isWhatsOn, type WhatsOn
  */
 
 const ROUTES = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys"] as const;
-/** Pages with no «סינון» to open: the desktop bar of /group-buys holds its one
- *  filter (the status chips) itself. */
+/** Pages with no «סינון» to open: the bar of /group-buys holds its one filter
+ *  (the status chips) itself, at every width. */
 const NO_SHEET: Record<"phone" | "desktop", readonly string[]> = {
-  phone: [],
+  phone: ["/group-buys"],
   desktop: ["/group-buys"],
 };
 async function openWithOneRow(page: Page, route: WhatsOnRoute, dated: boolean) {

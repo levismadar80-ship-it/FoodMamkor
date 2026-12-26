@@ -51,6 +51,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import MiniMap from "@/components/MiniMapLazy";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -256,7 +257,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 
         {/* Details card: below the title on mobile, a sticky side card on
             desktop (Airbnb / Eventbrite). */}
-        <aside className="mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24 space-y-4">
+        <aside className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY} space-y-4`}>
           <div className="bg-surface border border-border rounded-lg overflow-hidden lg:shadow-lg" data-testid="event-info">
             <div className={infoRow}>
               {/* MEH-2989: the date tile is this row's icon (Luma) — the

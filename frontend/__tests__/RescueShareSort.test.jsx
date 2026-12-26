@@ -125,6 +125,7 @@ describe("the sort control on /rescue", () => {
     const { rerender } = render(<RescueList initialCity="חיפה" />);
     await screen.findAllByTestId("rescue-bag-row");
     expect(fetchOffers).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("rescue-bar-location"));
     const field = screen.getByTestId("city-field");
     fireEvent.change(field, { target: { value: "עכו" } });
     fireEvent.keyDown(field, { key: "Enter" });
@@ -133,7 +134,7 @@ describe("the sort control on /rescue", () => {
     rerender(<RescueList initialCity="חיפה" />);
     await waitFor(() => expect(fetchOffers).toHaveBeenCalledTimes(3));
     expect(fetchOffers.mock.calls[2][0]).toEqual({ city: "עכו", lat: 32.8, lng: 35 });
-    expect(field.value).toBe("עכו");
+    expect(screen.getByTestId("rescue-bar-location")).toHaveTextContent("עכו");
   });
 
   it("no bags: no control", async () => {

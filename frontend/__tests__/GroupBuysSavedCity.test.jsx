@@ -72,8 +72,8 @@ function mockApi() {
 
 function TestHeader() {
   const toolbar = useHeaderDiscoveryToolbar("/group-buys");
-  return toolbar && (
-    <Pressable aria-label={toolbar.filterLabel} aria-expanded={toolbar.open}
+  return toolbar?.onOpen && (
+    <Pressable aria-label="filters.button" aria-expanded={toolbar.open}
       onClick={(event) => { event.currentTarget.focus(); toolbar.onOpen(); }}>
       {toolbar.count}
     </Pressable>
@@ -164,11 +164,11 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
     expect(api.get.mock.calls.some(([, cfg]) => cfg?.params?.city === offList)).toBe(false);
   });
 
-  it("registers one named mobile action; the sheet has no city field and the count leaves the city out", async () => {
+  it("the status is on the row at every width, so the header gets no «סינון»; the city still gets a tag", async () => {
     render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>);
     await settle();
-    const opener = screen.getByRole("button", { name: "filters.button" });
-    expect(opener).toHaveTextContent("0");
+    expect(screen.queryByRole("button", { name: "filters.button" })).toBeNull();
+    expect(screen.getByTestId("group-buys-desktop-status").parentElement).toHaveClass("max-md:sticky");
     expect(screen.queryByTestId("group-buys-applied-scope")).not.toBeInTheDocument();
 
     // The city comes from the one city control (the location dialog).
@@ -176,14 +176,14 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
     fireEvent.keyDown(field(), { key: "Enter" });
     await waitFor(() => expect(screen.getByTestId("group-buys-applied-scope")).toHaveTextContent("חיפה"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    // The top bar already shows the city, so «סינון» does not count it.
-    expect(opener).toHaveTextContent("0");
+  });
 
-    fireEvent.click(opener);
-    expect(within(screen.getByRole("dialog")).queryByRole("combobox")).not.toBeInTheDocument();
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(opener).toHaveFocus();
+  it("no open group: from another status there is a way back to «open»", async () => {
+    render(<GroupBuysClient initialItems={[]} initialCounts={{ open: 0, funded: 2, fulfilled: 1 }} />, { wrapper: FreshSwr });
+    const row = within(screen.getByTestId("group-buys-desktop-status"));
+    fireEvent.click(row.getByRole("button", { name: /funded|ליעד/ }));
+    await settle();
+    expect(row.getByRole("button", { name: /status_open|פתוחות/ })).toBeVisible();
   });
 
   it("an older all-cities answer landing last does not replace the city's list", async () => {

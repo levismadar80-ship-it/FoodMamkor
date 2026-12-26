@@ -35,6 +35,7 @@
  *           the list is still to load near the card (a page that landed
  *           after Back grew the held page height by 1085px, WebKit).
  */
+import { answerWithOneRow } from "./_whats-on-row";
 import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
 import { installFrame, onDrawnPage, openDrawn } from "./_drawn-page";
 import { RUN_FIXTURE_NAME, stableCards, stableCatalog } from "./_stable-catalog";
@@ -405,38 +406,43 @@ test("home results stay painted and in place when scrolling back toward the cate
   if (result.compactExpected) expect(new Set(result.frames.map((frame) => frame.rail))).toEqual(new Set(["true", "false"]));
 });
 
-test("mobile header keeps the same search slot as the group-buy filters load", async ({ page }) => {
-  const viewport = page.viewportSize();
-  // eslint-disable-next-line playwright/no-skipped-test -- this slot is mobile only
-  test.skip(!viewport || viewport.width >= 768, "mobile header");
-  await page.addInitScript(() => {
-    const samples: number[][] = [];
-    (window as Window & { __searchSlot?: number[][] }).__searchSlot = samples;
-    function sample() {
-      const header = document.querySelector('[data-discovery-chrome-route="/group-buys"]');
-      const search = header?.querySelector('[data-testid="header-search-mobile"]');
-      const cluster = header?.querySelector('[data-mobile-discovery-cluster]');
-      if (search && cluster && getComputedStyle(cluster).borderTopWidth === "1px") {
-        const rect = search.getBoundingClientRect();
-        samples.push([rect.x, rect.width, Number(Boolean(header?.querySelector('[data-filter-slot-pending]')))]);
+test.describe("one stubbed row", () => {
+  // The stub replaces the server's rows, a shift no visitor sees (_whats-on-row).
+  test.use({ loadGuard: "errors" });
+  test("mobile header keeps the same search slot as the event filters load", async ({ page }) => {
+    const viewport = page.viewportSize();
+    // eslint-disable-next-line playwright/no-skipped-test -- this slot is mobile only
+    test.skip(!viewport || viewport.width >= 768, "mobile header");
+    await page.addInitScript(() => {
+      const samples: number[][] = [];
+      (window as Window & { __searchSlot?: number[][] }).__searchSlot = samples;
+      function sample() {
+        const header = document.querySelector('[data-discovery-chrome-route="/events"]');
+        const search = header?.querySelector('[data-testid="header-search-mobile"]');
+        const cluster = header?.querySelector('[data-mobile-discovery-cluster]');
+        if (search && cluster && getComputedStyle(cluster).borderTopWidth === "1px") {
+          const rect = search.getBoundingClientRect();
+          samples.push([rect.x, rect.width, Number(Boolean(header?.querySelector('[data-filter-slot-pending]')))]);
+        }
+        if (samples.length < 300) requestAnimationFrame(sample);
       }
-      if (samples.length < 300) requestAnimationFrame(sample);
-    }
-    requestAnimationFrame(sample);
+      requestAnimationFrame(sample);
+    });
+    await page.route(/\/_next\/static\/.+\.js(?:\?|$)/, async (route) => {
+      // Leave a painted pre-hydration frame; don't block or fake the real scripts.
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      await route.continue();
+    });
+    await answerWithOneRow(page, "/events", true); // a dated row, so «סינון» has a «מתי»
+    await page.goto("/events");
+    await expect(page.getByTestId("header-discovery-filters")).toBeVisible();
+    const samples = await page.evaluate(() => (window as Window & { __searchSlot?: number[][] }).__searchSlot ?? []);
+    expect(samples.some((r) => r[2] === 1), "saw the reserved pre-hydration slot").toBe(true);
+    expect(samples.every((r) => Math.abs(r[0] - samples[0][0]) <= 1 && Math.abs(r[1] - samples[0][1]) <= 1)).toBe(true);
+    await expect(page.getByTestId("header-search-mobile")).toBeInViewport();
+    await page.getByTestId("header-search-mobile").click();
+    await expect(page.getByTestId("offer-scoped-search").getByRole("searchbox")).toBeFocused();
   });
-  await page.route(/\/_next\/static\/.+\.js(?:\?|$)/, async (route) => {
-    // Leave a painted pre-hydration frame; don't block or fake the real scripts.
-    await new Promise((resolve) => setTimeout(resolve, 450));
-    await route.continue();
-  });
-  await page.goto("/group-buys");
-  await expect(page.getByTestId("header-discovery-filters")).toBeVisible();
-  const samples = await page.evaluate(() => (window as Window & { __searchSlot?: number[][] }).__searchSlot ?? []);
-  expect(samples.some((r) => r[2] === 1), "saw the reserved pre-hydration slot").toBe(true);
-  expect(samples.every((r) => Math.abs(r[0] - samples[0][0]) <= 1 && Math.abs(r[1] - samples[0][1]) <= 1)).toBe(true);
-  await expect(page.getByTestId("header-search-mobile")).toBeInViewport();
-  await page.getByTestId("header-search-mobile").click();
-  await expect(page.getByTestId("offer-scoped-search").getByRole("searchbox")).toBeFocused();
 });
 
 test("mobile home, directory and map show the same active services above categories", async ({ page }) => {

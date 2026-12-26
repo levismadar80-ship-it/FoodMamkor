@@ -265,7 +265,8 @@ const reachResults: Record<string, (page: Page) => Promise<void>> = {
       .evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
   },
 };
-for (const route of ["/", "/producers", "/map", "/group-buys"]) {
+// /group-buys has no «סינון»: its one choice stands on the row (Sapir 26/12).
+for (const route of ["/", "/producers", "/map"]) {
   test(`mobile discovery opens a single Header filter panel on ${route}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(route);

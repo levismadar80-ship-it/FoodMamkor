@@ -57,6 +57,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { toggleInSet } from "@/lib/toggle-in-set";
+import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 const LINK_FOCUS =
   "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -261,7 +262,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
 
         <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[340px_1fr] lg:items-start">
           {ingredients.length > 0 && (
-            <Card as="section" padding="lg" className="lg:sticky lg:top-24">
+            <Card as="section" padding="lg" className={SIDE_CARD_STICKY}>
               <SectionHeading size="content" className="mb-3">
                 {t("ingredients_heading")}
               </SectionHeading>

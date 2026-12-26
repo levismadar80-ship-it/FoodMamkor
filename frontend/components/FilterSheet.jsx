@@ -203,7 +203,6 @@ const APPLY_KEY = {
   businesses: "filters.sheet.apply",
   events: "filters.sheet.apply_events",
   experiences: "filters.sheet.apply_experiences",
-  group_buys: "filters.sheet.apply_group_buys",
 };
 
 // z-[1200] per the /map token ledger (.claude/rules/rtl.md): above

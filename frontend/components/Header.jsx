@@ -226,7 +226,7 @@ export default function Header() {
   // pickup), so the button is named the way their desktop row is.
   const cityOnlyArea = ["/events", "/experiences", "/group-buys"].includes(pathname);
   // Route-owned controls reserve their width even before their client lists register.
-  const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys", "/rescue"].includes(pathname);
+  const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/rescue"].includes(pathname);
   // What the page's own search covers, from the one list the page reads too.
   // A page that registered without a search of its own (nothing on it yet)
   // gets the whole site's search and its words.

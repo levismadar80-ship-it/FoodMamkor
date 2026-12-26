@@ -247,14 +247,16 @@ it("uses the connected mobile sheet for date filters and keeps applied choices r
   }
   render(<><HeaderTrigger /><EventsClient /></>);
   await screen.findByText("event today");
-  // The phone takes the row's controls from the top bar; the slots hide below md.
-  expect(screen.getByTestId("events-chips-category").parentElement).toHaveClass("max-md:hidden");
+  // The phone takes city and «סינון» from the top bar; the categories stay on
+  // the page, under the header, at every width (Sapir 26/12).
+  expect(screen.getByTestId("events-chips-category").parentElement).not.toHaveClass("max-md:hidden");
+  expect(screen.getByTestId("events-chips-category").parentElement).toHaveClass("max-md:sticky");
   expect(screen.getByTestId("events-filters-button").parentElement).toHaveClass("max-md:hidden");
   fireEvent.click(screen.getByRole("button", { name: "Open event filters" }));
   const refinements = await screen.findByTestId("events-sheet-refinements");
-  // Review 15/12: two short headings, not one «filter by…» line under «סינון».
   const whenGroup = within(refinements).getByTestId("events-sheet-when");
   expect(within(refinements).getByText("events.list.sheet_when")).toBeInTheDocument();
+  expect(within(refinements).queryByTestId("events-sheet-category")).toBeNull();
   expect(within(whenGroup).getAllByRole("button").every((b) => /when_/.test(b.textContent))).toBe(true);
   const shortcut = within(whenGroup).getByRole("button", { name: /when_tomorrow/ });
   expect(shortcut).toHaveAttribute("aria-pressed", "false");

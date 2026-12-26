@@ -1106,7 +1106,7 @@ export default function ProducersClient({
 
       {/* MEH-820: free-text search — drives the existing ?q= filter */}
       {/* Server HTML keeps it for a visit without Javascript; CSS hides it
-          once the header search is there (html[data-reveal], globals.css).
+          for as long as the app is on its way (html[data-app-coming], globals.css).
           Text typed into it before hydration keeps it until she submits
           (fallbackHeld, MEH-4710). */}
       {(!headerConnected || !hydrated || fallbackHeld) && <form
