@@ -151,7 +151,7 @@ describe("the block on the order page", () => {
     window.location.hash = "#t=SECRET-TOKEN";
     show();
     fireEvent.click(screen.getByText("שלישי"));
-    expect(screen.getByTestId("shabbat-reminder-first").textContent).toBe("הראשונה: יום שלישי 24.11, בשעה 09:00. אחר כך כל שבוע.");
+    expect(screen.getByTestId("shabbat-reminder-first").textContent).toBe("התזכורת הראשונה: יום שלישי 24.11, בשעה 09:00. אחר כך כל שבוע.");
     const ics = savedFile(() => fireEvent.click(screen.getByTestId("shabbat-reminder-add")));
     window.location.hash = "";
     expect(ics).toContain("SUMMARY:להזמין לשבת: המאפייה של רותי");
