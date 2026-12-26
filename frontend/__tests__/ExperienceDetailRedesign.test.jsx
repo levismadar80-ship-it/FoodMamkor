@@ -5,7 +5,7 @@
  * (real he.json). "Today" is pinned to 29/10/2026.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, queryAllByAttribute } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -282,5 +282,18 @@ describe("the price says it is for one person", () => {
   it("price on request → no unit", async () => {
     await renderWith({ price_per_person: null, price_on_request: true });
     expect(screen.getByTestId("experience-price").textContent).toBe(he.product_price.varies);
+  });
+});
+
+// MEH-4821: on a phone the chat button sat over the sign-up and calendar buttons.
+describe("the chat button steps aside for the sign-up controls", () => {
+  const actions = () => queryAllByAttribute("data-chat-hide", document.body, /^/).find((el) => el.contains(screen.getByTestId("experience-actions"))) ?? null;
+  it("sign-up open: the block with the sign-up, share and calendar is marked", async () => {
+    await renderWith();
+    expect(actions()).not.toBeNull();
+  });
+  it("cancelled by the host: no mark", async () => {
+    await renderWith({ is_active: false });
+    expect(actions()).toBeNull();
   });
 });
