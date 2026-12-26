@@ -5,7 +5,7 @@ Purpose:  The log lines that say who signed in and what was refused, so an
           16.3.1, 16.3.2, 16.3.3), and a filter that keeps the tokens some
           links carry out of uvicorn's access log (16.2.5).
 Does:     `refused` on every 403 and 429 and on a failed sign-in (401);
-          `signed_in` when a session opens. JSON in production, one line each:
+          `session_opened` when a session opens. JSON in production, one line each:
           `event`, `status`, `method`, `route`, `user_id`, `request_id`.
 Does NOT: log an email, a name, a phone, an IP or the address as sent. The
           route is its template (`/orders/{order_id}`), never the filled one.
@@ -13,7 +13,7 @@ Does NOT: log an email, a name, a phone, an IP or the address as sent. The
           a refusal worth a line: every visit makes some.
 Related:  app/middleware.py::record_request_metrics (the caller of
           `log_refusal`) · app/routers/auth.py::issue_session (of
-          `log_sign_in`) · app/logging_config.py (installs the filter) ·
+          `log_session_opened`) · app/logging_config.py (installs the filter) ·
           app/utils/pii.py::redact_url_tokens (the one list of token links) ·
           docs/LOGGING.md «Security events».
 History:  MEH-4861 (creation, 26/12/2026).
@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from uuid import UUID
 
 import structlog
 from fastapi import Request
@@ -74,13 +75,22 @@ def log_refusal(
         status=status,
         method=request.method,
         route=_route_template(request),
-        user_id=user_id_of(request),
+        user_id=_account_id(user_id_of(request)),
         request_id=response.headers.get("x-request-id"),
     )
 
 
-def log_sign_in(user_id: object, role: object) -> None:
-    log.info("signed_in", user_id=str(user_id), role=str(role))
+def _account_id(value: str | None) -> str | None:
+    """An account id, or nothing. A newsletter link is signed with the same key
+    and its `sub` is an email address; sent as a bearer it must not be logged."""
+    try:
+        return str(UUID(value)) if value else None
+    except ValueError:
+        return None
+
+
+def log_session_opened(user_id: object, role: object) -> None:
+    log.info("session_opened", user_id=str(user_id), role=str(role))
 
 
 class AccessLogTokenFilter(logging.Filter):

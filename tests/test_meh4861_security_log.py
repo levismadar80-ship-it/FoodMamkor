@@ -26,6 +26,11 @@ from pathlib import Path
 import pytest
 import structlog.testing
 
+from fastapi import Request, Response
+
+from app.middleware import _try_extract_user_id
+from app.security_log import log_refusal
+from app.utils.pii import redact_url_tokens
 from tests.conftest import auth_header, make_user
 
 PASSWORD = "Zx7Yp9Mq2Lr4"
@@ -51,7 +56,7 @@ def test_a_wrong_password_leaves_one_line_without_the_address(client, db):
     )
     assert line["request_id"] == r.headers["x-request-id"]
     assert user.email not in json.dumps(records, default=str)
-    assert not _lines(records, "signed_in")
+    assert not _lines(records, "session_opened")
 
 
 def test_a_sign_in_leaves_one_line_and_a_refresh_none(client, db):
@@ -59,7 +64,7 @@ def test_a_sign_in_leaves_one_line_and_a_refresh_none(client, db):
     with structlog.testing.capture_logs() as records:
         r = client.post("/auth/login", json={"email": user.email, "password": PASSWORD})
     assert r.status_code == 200, r.text
-    [line] = _lines(records, "signed_in")
+    [line] = _lines(records, "session_opened")
     assert (line["user_id"], line["role"]) == (str(user.id), "consumer")
     assert user.email not in json.dumps(records, default=str)
     assert not _lines(records, "refused")
@@ -68,7 +73,7 @@ def test_a_sign_in_leaves_one_line_and_a_refresh_none(client, db):
     with structlog.testing.capture_logs() as records:
         r = client.post("/auth/refresh", headers={"Cookie": cookies})
     assert r.status_code == 200, r.text
-    assert not _lines(records, "signed_in")
+    assert not _lines(records, "session_opened")
 
 
 def test_a_customer_on_an_admin_route_is_named_by_id(client, db):
@@ -81,6 +86,31 @@ def test_a_customer_on_an_admin_route_is_named_by_id(client, db):
     assert (line["status"], line["user_id"]) == (403, str(user.id))
     assert target not in line["route"] and "{" in line["route"], line["route"]
     assert line["route"].startswith("/admin/producers/")
+
+
+def test_a_signed_email_address_is_not_logged_as_an_account(client):
+    """A newsletter link is signed with the same key, its `sub` an address."""
+    from joserfc import jwt
+
+    from app.auth import _jwt_key
+
+    token = jwt.encode({"alg": "HS256"}, {"sub": "dana@example.com"}, _jwt_key())
+    with structlog.testing.capture_logs() as records:
+        log_refusal(
+            Request({"type": "http", "method": "GET", "path": "/x", "headers": []}),
+            Response(status_code=403),
+            lambda _r: _try_extract_user_id(
+                Request(
+                    {
+                        "type": "http",
+                        "headers": [(b"authorization", f"Bearer {token}".encode())],
+                    }
+                )
+            ),
+        )
+    [line] = _lines(records, "refused")
+    assert line["user_id"] is None
+    assert "dana" not in json.dumps(records, default=str)
 
 
 @pytest.mark.parametrize(
@@ -150,7 +180,9 @@ def test_every_token_address_is_masked_in_the_access_log():
     from app.security_log import AccessLogTokenFilter
 
     addresses = [a.replace("{token}", s) for a in _token_routes() for s in _shapes(a)]
-    addresses.append(f"/calendar/orders/{SECRETS[0]}.ics")  # not in the schema
+    # Two the schema does not show.
+    addresses.append(f"/calendar/orders/{SECRETS[0]}.ics")
+    addresses.append(f"/webhooks/whatsapp?hub.mode=x&hub.verify_token={SECRETS[1]}")
     assert len(addresses) > 10, addresses  # control: the scan found the routes
     leaks = []
     for address in addresses:
@@ -168,6 +200,13 @@ def test_every_token_address_is_masked_in_the_access_log():
         if any(s in record.getMessage() for s in SECRETS):
             leaks.append(record.getMessage())
     assert not leaks, leaks
+
+
+def test_a_name_typed_in_the_admin_search_is_masked():
+    assert (
+        redact_url_tokens("/admin/users?page=2&search=dana%40example.com&role=x")
+        == "/admin/users?page=2&search=[search]&role=x"
+    )
 
 
 def test_a_real_server_prints_the_line_without_the_token(tmp_path):

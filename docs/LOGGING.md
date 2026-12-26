@@ -109,12 +109,12 @@ redaction processor only checks keyword argument names.
 ## Security events (MEH-4861)
 
 `backend/app/security_log.py` writes these. To see who tried to get in or was
-refused, search Railway's log for `refused` or `signed_in`.
+refused, search Railway's log for `refused` or `session_opened`.
 
 | `event` | When | Fields |
 |---|---|---|
 | `refused` | any 403 or 429; a 401 on a sign-in route (`POST /auth/…`, not refresh or logout) | `status`, `method`, `route` (the template, `/orders/{order_id}`), `user_id` when a token was sent, `request_id` |
-| `signed_in` | a session opens (password, Google, Apple, passkey, sign-up, owner invite). A refresh writes none | `user_id`, `role`, `request_id` |
+| `session_opened` | a session opens: password, Google, Apple, passkey, sign-up, owner invite, the email link; also this device's new session after «sign out everywhere». A refresh writes none | `user_id`, `role`, `request_id` |
 
 No email, name, phone or IP address is written. An ordinary 401 (an expired token, a page
 opened signed out) is not logged, because every visit makes some.
