@@ -34,9 +34,9 @@ from sqlalchemy.orm import Session, aliased, joinedload, selectinload
 
 from app.services.business_owner import owner_account
 from app.services.producer_queries import business_not_found
-from app.config import AI_FAST_MODEL, AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs
+from app.config import AI_FAST_MODEL, ai_fast_request_kwargs
 from app.services.experience_moderation import _parse_response_text
-from app.services.menu_reader import as_fast
+from app.services.ai_client import FAST_MAX_RETRIES, FAST_TIMEOUT_S, build_client
 from app.services.moderation_prompt import SITE_ROLE, wrap_submission
 from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
@@ -97,28 +97,12 @@ _ai_client: Any = None
 
 def _get_ai_client() -> Any:
     global _ai_client
-    if _ai_client is not None:
-        return _ai_client
-    try:
-        from app.config import settings
-
-        if not settings.anthropic_api_key:
-            return None
-        import anthropic
-
-        # MEH-4467: the customer waits for this check while she sends a review,
-        # so it gets the fast tier's 20 s and one retry (MEH-4717), not 60 s
-        # and the SDK's two.
-        _ai_client = as_fast(
-            anthropic.Anthropic(
-                api_key=settings.anthropic_api_key,
-                http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
-            )
+    if _ai_client is None:
+        # MEH-4467: the customer waits for this check while she sends a review.
+        _ai_client = build_client(
+            "[reviews]", timeout_s=FAST_TIMEOUT_S, max_retries=FAST_MAX_RETRIES
         )
-        return _ai_client
-    except Exception as exc:
-        log.warning("[reviews] anthropic client init failed: %s", exc)
-        return None
+    return _ai_client
 
 
 def _checked_ai_status(body: str | None) -> str | None:

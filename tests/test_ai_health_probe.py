@@ -15,7 +15,7 @@ import httpx2
 import pytest
 
 from app.routers import health as health_mod
-from app.services import moderation_common
+from app.services import ai_client, moderation_common
 
 
 @pytest.fixture(autouse=True)
@@ -118,7 +118,7 @@ def test_the_real_factory_gets_past_init(monkeypatch):
     The network call may fail in CI (no egress) — that is stage "call". What
     must never happen is stage "init": that is the #5154 failure."""
     monkeypatch.setattr(health_mod.settings, "anthropic_api_key", "sk-test")
-    monkeypatch.setattr(moderation_common.settings, "anthropic_api_key", "sk-test")
+    monkeypatch.setattr(ai_client.settings, "anthropic_api_key", "sk-test")
     _status, body = health_mod._ai_probe()
     assert body.get("stage") != "init", body
 

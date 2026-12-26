@@ -27,9 +27,9 @@ from typing import Any, cast
 
 import structlog
 
-from app.config import AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs, settings
+from app.config import ai_fast_request_kwargs
+from app.services.ai_client import FAST_MAX_RETRIES, FAST_TIMEOUT_S, build_client
 from app.services.ai_text import clean_for_reader
-from app.services.menu_reader import as_fast
 from app.services.moderation_fail_open import classify_failure
 from app.services.moderation_schemas import MODERATION_VERDICT_SCHEMA
 
@@ -57,29 +57,11 @@ def auto_publishable(verdict: dict[str, Any]) -> bool:
 
 
 def make_anthropic_client(tag: str) -> Any:
-    """A new Anthropic client, or None when there is no key or no package."""
-    if not settings.anthropic_api_key:
-        logger.debug(f"{tag} ANTHROPIC_API_KEY not set — client unavailable")
-        return None
-    try:
-        # Lazy imports: a broken anthropic install must not crash module load.
-        import anthropic
+    """A new Anthropic client, or None when there is no key or no package.
 
-        # DO NOT drop the explicit http_client — .claude/rules/backend.md.
-        # It must be the SDK's DefaultHttpxClient: anthropic 1.0+ runs on
-        # httpx2 and raises TypeError on a plain httpx.Client.
-        # MEH-4467: an owner waits on these checks, so the fast tier's 20 s and
-        # one retry (MEH-4717). A caller that needs longer sets its own
-        # (kashrut_cert_reader).
-        return as_fast(
-            anthropic.Anthropic(
-                api_key=settings.anthropic_api_key,
-                http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
-            )
-        )
-    except Exception as e:  # pragma: no cover — defensive
-        logger.warning(f"{tag} anthropic client init failed: %s", e)
-        return None
+    MEH-4467: an owner waits on these checks, so the fast wait. A caller that
+    needs longer sets its own (kashrut_cert_reader)."""
+    return build_client(tag, timeout_s=FAST_TIMEOUT_S, max_retries=FAST_MAX_RETRIES)
 
 
 def parse_verdict_json(text: str) -> dict[str, Any]:

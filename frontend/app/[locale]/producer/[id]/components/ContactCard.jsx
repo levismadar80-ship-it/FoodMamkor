@@ -512,7 +512,7 @@ export default function ContactCard({ producer, isVacation }) {
               // the second number, so no CTA ever reads it.
               href={contactHref("phone", { phone: producer.secondary_phone })}
               dir="ltr"
-              className="numeric text-primary-dark hover:underline focus-visible:ring-2 focus-visible:ring-primary rounded"
+              className="numeric text-primary-dark underline focus-visible:ring-2 focus-visible:ring-primary rounded"
             >
               {producer.secondary_phone.trim()}
             </ExternalLink>

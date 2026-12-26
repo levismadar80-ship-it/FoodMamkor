@@ -142,8 +142,8 @@ uses httpx2`.
 **Error:**
 `TypeError: Client.__init__() got an unexpected keyword argument 'proxies'`
 
-**Files:** `backend/app/routers/chat.py`,
-`backend/app/services/moderation_common.py` (`make_anthropic_client`, MEH-3619).
+**File:**
+`backend/app/services/ai_client.py` (`build_client`, MEH-4467).
 
 **Fix:** always
 `anthropic.Anthropic(api_key=..., http_client=anthropic.DefaultHttpxClient())`.

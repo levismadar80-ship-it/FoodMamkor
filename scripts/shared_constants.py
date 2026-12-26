@@ -254,6 +254,9 @@ def build() -> dict[str, object]:
         "delivery_days": list(schemas.DELIVERY_DAYS),
         "pickup_note_max": catalog.PICKUP_NOTE_MAX,
         "max_partner_stores": partner_stores.MAX_PARTNER_STORES,  # MEH-4272
+        "location_ways": list(partner_stores.LOCATION_WAYS),  # MEH-4467
+        "max_partner_store_name": partner_stores.MAX_PARTNER_STORE_NAME,  # MEH-4467
+        "min_partner_store_name": partner_stores.MIN_PARTNER_STORE_NAME,
         "max_market_stands": market_stands.MAX_MARKET_STANDS,  # MEH-4423
         "max_pasted_cities": cities_match.MAX_PASTED_CITIES,
         "max_city_name": cities_match.MAX_CITY_NAME,

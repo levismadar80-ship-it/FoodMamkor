@@ -32,9 +32,10 @@ import re
 import secrets
 from uuid import UUID
 
-from app.config import AI_FAST_MODEL, ai_fast_request_kwargs, settings
+from app.config import AI_FAST_MODEL, ai_fast_request_kwargs
 from app.database import SessionLocal
 from app.models import Producer
+from app.services.ai_client import build_client
 from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_schemas import RISK_SCORE_SCHEMA
 
@@ -197,24 +198,15 @@ def _call_anthropic(profile: dict[str, Any]) -> tuple[int | None, str | None]:
     """Single non-streaming Anthropic call. Returns (score, reasoning) or
     (None, None) on any failure. Caller is responsible for the DB UPDATE.
     Fail-open: every exception path returns NULLs + logs a warning."""
-    if not settings.anthropic_api_key:
-        logger.warning("[RISK] ANTHROPIC_API_KEY not set — skipping score")
+    # Runs after the registration was answered, so nobody waits: the SDK's
+    # usual two retries.
+    client = build_client("[RISK]", timeout_s=_TIMEOUT_SECONDS, max_retries=2)
+    if client is None:
+        logger.warning("[RISK] no Anthropic client — skipping score")
         report_fail_open("producer_risk", "no_client")
         return (None, None)
 
     try:
-        # Lazy imports — keep the module load path clean even if anthropic
-        # is broken or unreachable in dev. Same defensive pattern as
-        # app/routers/chat.py:_get_client (MEH-509 PR3).
-        import anthropic
-
-        # REUSES: app/routers/chat.py — Anthropic SDK init pattern: the
-        # SDK's DefaultHttpxClient (httpx2). Documented in
-        # .claude/rules/backend.md.
-        client: Any = anthropic.Anthropic(
-            api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(timeout=_TIMEOUT_SECONDS),
-        )
         # MEH-509 PR3 follow-ups #1+#2 + batch-2 #1: ensure_ascii=False
         # for Hebrew tokenizer fidelity, payload wrapped in tags with a
         # per-request canary suffix to prevent producer-controlled

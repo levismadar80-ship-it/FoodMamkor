@@ -35,7 +35,6 @@ from sqlalchemy.orm import Session
 from app.config import (
     AI_FAST_MODEL,
     ai_fast_request_kwargs,
-    settings,
 )
 from app.database import get_db
 from app.rate_limit import limiter
@@ -54,6 +53,7 @@ from app.services import (
     product_order_menu,  # MEH-4000: the one takes_site_orders
     unanswered_topics,  # MEH-3506
 )
+from app.services.ai_client import build_client
 from app.services.chat_intent_router import cached_text_block, log_cache_usage
 from app.services.human_check import require_human  # MEH-4467
 from app.services.top_categories import top_category_names
@@ -234,30 +234,12 @@ _client: Any = None
 
 def _get_client() -> Any:
     global _client
-    if _client is not None:
-        return _client
-    if not settings.anthropic_api_key:
-        return None
-    try:
-        # Imports kept lazy so missing packages can't crash module load
-        # (the rest of the backend stays up even if anthropic is broken).
-        import anthropic
-
-        # Always pass the SDK's own client (docs/LOCKED_DECISIONS.md).
-        # anthropic 1.0+ runs on httpx2 and raises TypeError at construction
-        # on a plain httpx.Client — the fail-open path would hide that as a
-        # silent "offline" chat. DefaultHttpxClient is the SDK's re-export.
-        # MEH-4717: a visitor waits on this reply. Shorten the SDK transport
-        # timeouts and allow one retry; this does not bound total elapsed time.
-        _client = anthropic.Anthropic(
-            api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(timeout=CHAT_TIMEOUT_S),
-            max_retries=CHAT_MAX_RETRIES,
+    if _client is None:
+        # MEH-4717: a visitor waits on this reply.
+        _client = build_client(
+            "[chat]", timeout_s=CHAT_TIMEOUT_S, max_retries=CHAT_MAX_RETRIES
         )
-        return _client
-    except Exception as e:  # pragma: no cover — defensive
-        logger.warning("anthropic client init failed for chat: %s", e)
-        return None
+    return _client
 
 
 # ---------- rescue bags knowledge (MEH-3004) ----------

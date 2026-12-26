@@ -14,7 +14,7 @@ from starlette.requests import Request
 
 from app.routers import chat
 from app.schemas.schemas import ChatRequest
-from app.services import ai_budget, ai_text, menu_reader
+from app.services import ai_budget, ai_client, ai_text, menu_reader
 
 
 class _OptionsClient:
@@ -171,7 +171,7 @@ def _capture_anthropic(monkeypatch):
 def _build(monkeypatch, module):
     seen = _capture_anthropic(monkeypatch)
     monkeypatch.setattr(module, "_client", None)
-    monkeypatch.setattr(module.settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(ai_client.settings, "anthropic_api_key", "test-key")
     assert module._get_client() is not None
     return seen
 
@@ -194,6 +194,7 @@ def test_approved_edit_client_never_retries_under_the_lock(monkeypatch):
     from app.services import approved_edit_moderation
 
     seen = _build(monkeypatch, approved_edit_moderation)
+    assert seen["http"] == {"timeout": 10.0}
     assert seen["client"]["max_retries"] == 0
 
 
@@ -225,10 +226,14 @@ def test_a_check_a_person_waits_for_gets_the_fast_options(monkeypatch, check):
     from app.config import settings
 
     client = _OptionsClient(text='{"status": "APPROVED", "reason": ""}')
-    fake = SimpleNamespace(
-        Anthropic=lambda **k: client, DefaultHttpxClient=lambda **k: None
-    )
+    seen: dict = {}
+
+    def _anthropic(**kwargs):
+        seen.update(kwargs)
+        return client
+
+    fake = SimpleNamespace(Anthropic=_anthropic, DefaultHttpxClient=lambda **k: k)
     monkeypatch.setitem(__import__("sys").modules, "anthropic", fake)
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
     check(monkeypatch)
-    assert client.options == [{"timeout": 20.0, "max_retries": 1}]
+    assert (seen["http_client"], seen["max_retries"]) == ({"timeout": 20.0}, 1)

@@ -29645,6 +29645,14 @@
             "title": "Offers Delivery",
             "type": "boolean"
           },
+          "partner_stores": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Partner Stores",
+            "type": "array"
+          },
           "password": {
             "anyOf": [
               {

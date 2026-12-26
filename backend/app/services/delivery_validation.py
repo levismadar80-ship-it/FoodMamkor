@@ -20,6 +20,7 @@ from fastapi import HTTPException
 
 from app.models.models import Producer
 from app.schemas.partner_stores import (
+    LOCATION_WAYS,
     LOCATION_MODE_MESSAGE,
     NATIONWIDE_REQUIRES_DELIVERY_MESSAGE,
 )
@@ -135,21 +136,12 @@ def ensure_location_mode(producer: Producer, payload: dict[str, Any]) -> None:
     reach CHECK producer_location_mode as an IntegrityError 500.
     REUSES: ensure_nationwide_requires_delivery above (effective-state shape).
     """
-    keys = (
-        "has_physical_location",
-        "offers_delivery",
-        "partner_stores",
-        "sells_at_markets",  # MEH-4423
-    )
-    if not any(k in payload for k in keys):
+    if not any(way in payload for way in LOCATION_WAYS):
         return
-    physical = payload.get("has_physical_location", producer.has_physical_location)
-    delivery = payload.get("offers_delivery", producer.offers_delivery)
-    stores = payload.get("partner_stores", producer.partner_stores or [])
-    markets = payload.get("sells_at_markets", producer.sells_at_markets)
-    if physical or delivery or stores:
+    left = {w for w in LOCATION_WAYS if payload.get(w, getattr(producer, w))}
+    if left - {"sells_at_markets"}:
         return
-    if not markets:
+    if not left:
         raise HTTPException(status_code=422, detail=LOCATION_MODE_DETAIL)
     # MEH-4423 (review F1): the flag and the stand rows are one fact. When the
     # stand is the only way left, a market_stand row must exist, or the page

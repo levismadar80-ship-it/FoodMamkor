@@ -151,7 +151,8 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "admin_review",
             "producer_name description short_description address instagram "
             "website external_order_form import_source_url referral_source "
-            "referral_source_other producer_license_number market_stands.label market_stands.opening_hours",
+            "referral_source_other producer_license_number market_stands.label market_stands.opening_hours "
+            "partner_stores",
             "a new business is pending until the admin approves it (LOCK)",
         ),
         d(

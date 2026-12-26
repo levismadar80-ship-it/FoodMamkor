@@ -82,9 +82,9 @@ def test_classifier_catches_a_missing_keyword() -> None:
 
 
 def test_classifier_on_a_real_call_site() -> None:
-    # Anchored to a real file: the chat router's client must be found and pass,
+    # Anchored to a real file: the one builder's client must be found and pass,
     # and the same source with the keyword removed must fail.
-    source = (APP / "routers" / "chat.py").read_text(encoding="utf-8")
+    source = (APP / "services" / "ai_client.py").read_text(encoding="utf-8")
     assert "http_client=" in source
     assert calls_missing_http_client(source) == []
     stripped = source.replace("http_client=", "unused_kw=")
@@ -96,6 +96,28 @@ def test_every_anthropic_client_passes_http_client() -> None:
     # A scan that found no client at all measures nothing: the app has several.
     assert seen >= 1, "no Anthropic(...) call found under backend/app — the scan is broken"
     assert not bad, "Anthropic client without http_client=: " + ", ".join(bad)
+
+
+def test_only_ai_client_builds_an_anthropic_client() -> None:
+    # MEH-4467: eight modules built their own, and a change to how long a person
+    # waits missed three of them. Call ai_client.build_client instead.
+    builders = set()
+    for path in APP.rglob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        names = _client_names(tree)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and (
+                getattr(node.func, "attr", None) or getattr(node.func, "id", None)
+            ) in names:
+                builders.add(path.relative_to(APP).as_posix())
+    assert builders == {"services/ai_client.py"}
+
+
+def test_every_caller_must_say_how_long_a_person_waits() -> None:
+    from app.services.ai_client import build_client
+
+    with pytest.raises(TypeError):
+        build_client("[t]")
 
 
 # --- MEH-5154: the client must actually build -----------------------------
@@ -132,3 +154,15 @@ def test_make_anthropic_client_builds_a_real_client(monkeypatch) -> None:
 
     monkeypatch.setattr(settings, "anthropic_api_key", "sk-test")
     assert isinstance(make_anthropic_client("test"), anthropic.Anthropic)
+
+
+@pytest.mark.parametrize("wait", [5.0, 10.0, 20.0])
+def test_the_client_really_waits_what_the_caller_said(monkeypatch, wait) -> None:
+    """The SDK takes the http client's wait only when it is not httpx's own
+    default (5 s); otherwise it falls back to 600 s."""
+    from app.services import ai_client
+
+    monkeypatch.setattr(ai_client.settings, "anthropic_api_key", "sk-ant-test")
+    client = ai_client.build_client("[test]", timeout_s=wait, max_retries=0)
+    timeout = client.timeout
+    assert (timeout if isinstance(timeout, float) else timeout.read) == wait

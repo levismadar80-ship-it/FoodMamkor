@@ -16,6 +16,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from app.services import ai_client
 from tests.conftest import auth_header, make_producer, make_user
 
 
@@ -40,7 +41,7 @@ def _install_anthropic_mock(
     from app.services import producer_risk
 
     monkeypatch.setattr(
-        producer_risk.settings, "anthropic_api_key", "test-api-key-not-real"
+        ai_client.settings, "anthropic_api_key", "test-api-key-not-real"
     )
 
     messages_create = MagicMock()
@@ -496,7 +497,7 @@ def test_score_producer_no_api_key_skips(db, monkeypatch):
     db.commit()
 
     # Empty API key — fail-closed before any SDK code runs.
-    monkeypatch.setattr(producer_risk.settings, "anthropic_api_key", "")
+    monkeypatch.setattr(ai_client.settings, "anthropic_api_key", "")
 
     # Sanity guard — if the SDK is reached, this would explode.
     fake_anthropic = SimpleNamespace(

@@ -31,7 +31,8 @@ from typing import Any
 
 from fastapi import BackgroundTasks, HTTPException
 
-from app.config import AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs, settings
+from app.config import ai_fast_request_kwargs
+from app.services.ai_client import build_client
 from app.services.auth_notifications import _sanitize_wa_param, _skip_test_cause
 from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_prompt import SITE_ROLE, wrap_submission
@@ -173,31 +174,21 @@ APPROVED אם: תיאור של העסק, המוצרים, אירוע, סדנה א
 FLAGGED אם: טענות בריאות מוגזמות, תוכן שלא קשור לעסק, טקסט לא ברור
 REJECTED אם: לשון גסה או מבזה, גזענות, תוכן מיני, טענה שמוצר מרפא או מונע מחלה, פעילות לא חוקית, פרסומת לעסק שאינו קשור לעסק הזה או הפניית לקוחות למתחרה"""
 
+# The call runs inside the owner PUT, under the business's advisory lock
+# (MEH-3261): a slow AI must not hold it, so a short wait and no retry
+# (MEH-4717). A timeout fails open.
+_LOCKED_SAVE_TIMEOUT_S = 10.0
+
 _client: Any = None
 
 
 def _get_client() -> Any:
-    # REUSES: services/experience_moderation.py:_get_client — lazy, fail-open.
     global _client
-    if _client is not None:
-        return _client
-    if not settings.anthropic_api_key:
-        return None
-    try:
-        import anthropic
-
-        _client = anthropic.Anthropic(
-            api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
-            # The call runs inside the owner's save, under the business's
-            # advisory lock (MEH-3261): remove extra retry/backoff (MEH-4717).
-            # The 10 s transport phase timeout is not a total deadline.
-            max_retries=0,
+    if _client is None:
+        _client = build_client(
+            "[approved-edit]", timeout_s=_LOCKED_SAVE_TIMEOUT_S, max_retries=0
         )
-        return _client
-    except Exception:  # pragma: no cover — defensive
-        log.warning("[approved-edit] anthropic client init failed", exc_info=True)
-        return None
+    return _client
 
 
 def _norm(value: object) -> str:
@@ -237,9 +228,7 @@ def moderate(texts: dict[str, str], surface: str) -> str | None:
         msg = client.messages.create(
             **ai_fast_request_kwargs(json_schema=REVIEW_VERDICT_SCHEMA),
             max_tokens=300,  # same headroom as reviews (MEH-2335)
-            # MEH-3261: the call runs inside the owner PUT, under the business's
-            # advisory lock — a slow AI must not hold it. A timeout fails open.
-            timeout=10.0,
+            timeout=_LOCKED_SAVE_TIMEOUT_S,
             system=_SYSTEM.format(site_role=SITE_ROLE, data_rule=data_rule),
             messages=[{"role": "user", "content": user_content}],
         )
