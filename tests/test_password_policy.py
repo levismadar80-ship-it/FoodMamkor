@@ -77,6 +77,10 @@ class TestPasswordPolicyService:
             "מהמקור123456",
             "nvneur123456",  # «מהמקור» on an English keyboard
             "mehamakormehamakor",
+            "Meha-Makor2026",
+            "www.mehamakor.co.il",
+            "mehamakorpassword",
+            "mehamakor12345678",
         ],
     )
     def test_the_site_name_adds_no_strength(self, password):

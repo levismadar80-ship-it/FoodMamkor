@@ -21,6 +21,7 @@ common credential is still rejected when HIBP is unreachable.
 import asyncio
 import hashlib
 import logging
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
@@ -51,16 +52,21 @@ _DENY_LIST: frozenset[str] = _load_deny_list(_DENY_LIST_PATH)
 # MEH-4874 (ASVS 5.0 6.1.2, 6.2.11): the site's names, the first thing an
 # attacker adds to a list. `nvneur` is «מהמקור» typed with the keyboard left on
 # English. The name is not forbidden; it only counts for nothing, so what is
-# left must hold NIST's minimum of 8 on its own.
-_SITE_NAMES = ("foodmamkor", "mehamakor", "מהמקור", "nvneur")
+# left must hold NIST's minimum of 8 on its own, and not be a common password.
+# Longest first; read after the dots, dashes and spaces are taken out.
+_SITE_NAMES = ("mehamakorcoil", "foodmamkor", "mehamakor", "מהמקור", "nvneur")
+_SEPARATORS = re.compile(r"[\s._\-]+")
 _MIN_BESIDE_NAME = 8
 
 
 def _leans_on_site_name(lowered: str) -> bool:
-    rest = lowered
+    joined = _SEPARATORS.sub("", lowered)
+    rest = joined
     for name in _SITE_NAMES:
         rest = rest.replace(name, "")
-    return rest != lowered and len(rest) < _MIN_BESIDE_NAME
+    if rest == joined:
+        return False
+    return len(rest) < _MIN_BESIDE_NAME or rest in _DENY_LIST
 
 
 @dataclass
