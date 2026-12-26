@@ -238,7 +238,6 @@ settings.products.organize.group_hours_help	17
 settings.products.top_product_hint	18
 settings.profile.cart_reminder.body	44
 settings.security.connected_apps.body	17
-share_page.intro	15
 staff_invite.intro	16
 sweep_tail.alert_prefs.whatsapp_verify_description	20
 sweep_tail.layout.old_browser_body	24
