@@ -210,7 +210,6 @@ function AccountState({ account, onSaved }) {
 export default function ProducerDashboardBillingPage() {
   const router = useRouter();
   const t = useTranslations("dashboard.producer");
-  const tQr = useTranslations("qr_card");
   const { user, loading: authLoading } = useAuth();
   const [attempt, setAttempt] = useState(0);
   const allowed = !authLoading && user?.role === "producer";
@@ -227,7 +226,7 @@ export default function ProducerDashboardBillingPage() {
     <DashboardPage
       template="form"
       data-testid="billing-page"
-      back={{ href: "/producer/dashboard", label: tQr("back") }}
+      back={{ href: "/producer/dashboard", label: t("back_to_dashboard") }}
       title={t("billing.title")}
     >
       {read.error ? (

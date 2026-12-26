@@ -80,7 +80,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
         data-testid={kind ? `report-${kind}` : undefined}
         className={`${
           isQuiet
-            ? "text-xs text-fg-muted underline hover:text-text transition"
+            ? "tap-area text-xs text-fg-muted underline hover:text-text transition"
             : "text-sm text-error hover:text-danger-700 transition flex items-center gap-1"
         } ${className}`.trim()}
       >

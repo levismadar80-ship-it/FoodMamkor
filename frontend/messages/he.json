@@ -7955,6 +7955,7 @@
         "many": "החודש {count, plural, one {הגיעה דרך האתר הזמנה אחת} two {הגיעו דרך האתר שתי הזמנות} other {הגיעו דרך האתר {count} הזמנות}}",
         "many_value": "{count, plural, one {החודש הגיעה דרך האתר הזמנה אחת} two {החודש הגיעו דרך האתר שתי הזמנות} other {החודש הגיעו דרך האתר {count} הזמנות}}, בשווי {value}"
       },
+      "back_to_dashboard": "חזרה ללוח הבקרה",
       "loading_data": "טעינת נתונים…",
       "loading_analytics": "טעינת סטטיסטיקות…",
       "unsaved_guard": {

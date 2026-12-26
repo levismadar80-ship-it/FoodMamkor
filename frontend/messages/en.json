@@ -7961,6 +7961,7 @@
         "many": "This month {count, plural, one {# order came} other {# orders came}} through the site",
         "many_value": "This month {count, plural, one {# order came} other {# orders came}} through the site, worth {value}"
       },
+      "back_to_dashboard": "Back to dashboard",
       "loading_data": "Loading…",
       "loading_analytics": "Loading analytics…",
       "unsaved_guard": {
