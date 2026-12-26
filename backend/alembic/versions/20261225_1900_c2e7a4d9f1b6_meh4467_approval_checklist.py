@@ -18,6 +18,9 @@ Running it twice changes nothing the second time. Downgrade puts the seed's
 wording back on the rows this revision wrote.
 """
 
+# squawk-ok: updates-rows — three texts and one retired item, only where the text is still the seed's; way back: alembic downgrade writes the old wording to the same rows
+# sapir-ok: https://claude.ai/code/project/chan_012An1cYf6zVpChkmTfa5HWa?thread=cmsg_012An1cYf6zVpChkmTfa5HWaAFvutHmAhMxR7x3EnHE886#cmsg_012An1cYf6zVpChkmTfa5HWaKKcWBkLCsLNY7M5Qh7EsEN
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa

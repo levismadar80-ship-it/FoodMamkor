@@ -9,7 +9,7 @@
  * History:  MEH-4467 (creation).
  */
 
-export type FormRole = "guest" | "producer" | "consumer" | "admin";
+type FormRole = "guest" | "producer" | "consumer" | "admin";
 
 export type FormEntry = {
   /** The source file that draws the form, from frontend/; and which one, when it draws several. */
