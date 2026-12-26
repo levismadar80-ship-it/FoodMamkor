@@ -25,16 +25,19 @@ from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     valid_order_payload,
 )
 from app.database import SessionLocal
-from app.models.models import Product, ProducerReview
+from app.models.models import GroupBuyCommit, Product, ProducerReview
 from app.models.product_orders import ProducerOrderSettings
 from app.schemas.product_order_buy import OrderCreateIn
+from app.services import one_time_secret
 from app.services import product_daily_stock as ds
 from app.services import product_order_create as create_module
 from app.services import product_order_repeat as rep
 from app.services import product_order_slots as slots
 from app.services.email_layout import text_to_html
-from app.utils.clock import ISRAEL_TZ
+from app.utils.clock import ISRAEL_TZ, utc_now
+from app.utils.phone import canonical_il_msisdn
 from test_daily_stock import _booked, _line
+from test_group_buys_api import _make_group_buy, _producer_user
 from test_meh3933_order_repeats import _a_buyer  # noqa: F401 — fixture
 from test_reviews import _contact_click
 from tests.conftest import auth_header, make_producer, make_user
@@ -270,3 +273,49 @@ def test_a_deleted_review_leaves_the_rating_and_she_can_write_again(client, db):
     )
     assert again.status_code in (200, 201), again.text
     assert db.query(ProducerReview).filter_by(user_id=writer.id).count() == 1
+
+
+# --- one-time links, caps and typed input ------------------------------------
+
+
+def test_a_reset_link_works_once(client, db):
+    user = make_user(db, email="twice@example.com")
+    token = "a-reset-token-used-twice"  # noqa: S105 — the test's own token
+    user.reset_token = one_time_secret.token_hash(token)
+    user.reset_token_expires_at = utc_now() + timedelta(hours=1)
+    db.commit()
+    codes = [
+        client.post(
+            "/auth/reset-password", json={"token": token, "new_password": password}
+        ).status_code
+        for password in ("NewPass1!Long", "OtherPass2!Long")
+    ]
+    assert codes == [200, 404]
+
+
+def test_a_group_cannot_be_capped_below_what_people_already_took(client, db):
+    producer, owner = _producer_user(db, email="capowner@example.com")
+    gb = _make_group_buy(db, producer)
+    db.add(GroupBuyCommit(group_buy_id=gb.id, user_id=make_user(db).id, quantity=5))
+    db.commit()
+    url = f"/group-buys/{gb.id}/settings"
+    refused = client.patch(url, json={"max_units": 4}, headers=auth_header(owner))
+    assert refused.status_code == 400, refused.text
+    exact = client.patch(url, json={"max_units": 5}, headers=auth_header(owner))
+    assert exact.status_code == 200, exact.text
+
+
+def test_a_status_that_does_not_exist_is_refused_not_read_as_all(client, db, flag_on):
+    shop = Shop(db)
+    url = "/producers/me/product-orders"
+    for status, code in (("shipped", 422), ("pending", 200)):
+        res = client.get(f"{url}?status={status}", headers=shop.headers)
+        assert res.status_code == code, res.text
+
+
+@pytest.mark.parametrize(
+    "typed",
+    ["٠٥٠١٢٣٤٥٦٧", "+972 (0)50-123-4567", "050-1234567", "\u202a0501234567\u202c"],
+)
+def test_one_phone_however_it_was_typed(typed):
+    assert canonical_il_msisdn(typed) == canonical_il_msisdn("0501234567")
