@@ -205,7 +205,7 @@ test.describe("Business cards on a phone with enlarged text", () => {
     const list = page.getByTestId("producers-grid").filter({ visible: true }).first();
     await expect(list.getByTestId("producer-card").nth(2)).toBeVisible({ timeout: 15_000 });
     const widths = await list.evaluate((el) => {
-      el.className = "grid";
+      el.setAttribute("class", "grid");
       el.style.gridAutoFlow = "column";
       el.style.gridAutoColumns = "78%";
       el.setAttribute("data-card-rail", "");
