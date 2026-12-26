@@ -151,6 +151,21 @@ describe("the real build emits the variables", () => {
   });
 });
 
+describe("the hint inside an empty field (MEH-4467)", () => {
+  it("the last rule for ::placeholder in the built stylesheet is `muted`, not Tailwind's pale grey", async () => {
+    const cfg = { ...tailwindConfig, content: [{ raw: "" }] };
+    const source = fs.readFileSync(path.join(ROOT, "app/globals.css"), "utf8");
+    const { root } = await postcss([tailwind(cfg)]).process(source, { from: undefined });
+    for (const field of ["input::placeholder", "textarea::placeholder"]) {
+      const colours = [];
+      root.walkRules((rule) => {
+        if (rule.selectors.includes(field)) rule.walkDecls("color", (d) => colours.push(d.value));
+      });
+      expect(colours.at(-1), field).toContain("--ink-muted");
+    }
+  });
+});
+
 describe("automatic mode has its own media-query block", () => {
   it("the media query holds only the data-theme=system selector", () => {
     const out = pluginOutput();

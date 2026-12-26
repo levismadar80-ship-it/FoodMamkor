@@ -195,7 +195,7 @@ export default function DateField({
           onClick={openCalendar}
           className={`${fieldClasses({ size, invalid, block: true })} flex items-center justify-between gap-2 text-start`}
         >
-          <span id={`${id}-value`} className={selected ? "" : "text-fg-muted"}>{selected ? formatHebrewDate(selected) : t("choose")}</span>
+          <span id={`${id}-value`} className={selected ? "" : "text-muted"}>{selected ? formatHebrewDate(selected) : t("choose")}</span>
           <CalendarBlank aria-hidden="true" className="h-4 w-4 shrink-0 text-fg-muted" />
         </button>
         {/* Keep native required/range/disabled validation and form submission.
