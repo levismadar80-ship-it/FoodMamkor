@@ -34,6 +34,7 @@ def missing(workflows_dir: Path, register: Path) -> list[str]:
 # One script, two schedules, on purpose.
 TWICE_ON_PURPOSE = {
     "scripts/checks/smoke_production.py": "after a release (post-deploy-checks) and all day long (uptime)",
+    "scripts/ai_golden/run.py": "right after the assistant changed (post-deploy-checks) and every Sunday, for a change in the model itself",
 }
 _SCRIPT = re.compile(r"(?:scripts|backend|infra)/[\w./-]+\.(?:py|sh|mjs|js|gs)\b")
 
