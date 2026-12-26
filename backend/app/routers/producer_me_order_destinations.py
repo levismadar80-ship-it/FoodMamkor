@@ -191,6 +191,8 @@ def change_my_order_destination(
     producer = get_producer_or_404(db, user.producer_id)
     producer_id = cast(UUID, producer.id)
     dest = destinations.get_live(db, producer_id, destination_id)
+    if dest.pause_reason == "opted_out":
+        raise HTTPException(status_code=409, detail=destinations.OPTED_OUT_DETAIL)
     set_scope(db, producer_id, dest, data)
     db.commit()
     db.refresh(dest)

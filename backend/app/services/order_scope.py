@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC, its [tool.mypy].files line waits for Sapir
 """
 Module:   order_scope
 Purpose:  Which of a business's orders one helper gets: every order, one
@@ -25,6 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.models.models import ProducerLocation
+from app.models.order_destinations import ProducerOrderDestination
 from app.models.product_orders import ProductOrder
 
 POINT_NOT_FOUND_DETAIL = api_error_detail(
@@ -99,3 +101,15 @@ def set_scope(db: Session, producer_id: Any, row: Any, choice: Any) -> None:
             raise HTTPException(status_code=404, detail=POINT_NOT_FOUND_DETAIL)
     row.orders_scope = kind
     row.pickup_location_id = point_id if kind == "point" else None
+
+
+def forget_point(db: Session, point_id: Any) -> None:
+    """The owner deletes a pickup point: an address set to it stays and gets
+    nothing until she chooses again, like staff. The foreign key alone would
+    delete the address, and with it a request to stop. The caller commits."""
+    db.query(ProducerOrderDestination).filter(
+        ProducerOrderDestination.pickup_location_id == point_id
+    ).update(
+        {"orders_scope": "point", "pickup_location_id": None},
+        synchronize_session=False,
+    )

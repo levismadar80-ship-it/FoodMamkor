@@ -410,7 +410,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.more_staff_body": {
-    sha: "020f3ba411f8",
+    sha: "c52b00784e4d",
     claims: [
       { says: "the owner chooses which orders and pickup codes each one sees", check: "pytest:tests/test_meh4467_order_scope.py::test_staff_see_only_their_orders" },
       { says: "the codes too", check: "pytest:tests/test_meh4467_order_scope.py::test_todays_bag_codes_follow_the_branch" },

@@ -172,16 +172,17 @@ def remove_destination(
     db: Session, dest: ProducerOrderDestination, now: datetime
 ) -> bool:
     """Remove; commits. Soft (True) when it already heard of an order, so the
-    record of who heard survives (ADR-045 §2); the partial unique index frees
-    the address for a re-add either way."""
-    received = (
+    record of who heard survives (ADR-045 §2), or asked to stop, so `create`
+    still refuses it; the partial unique index frees the address either way."""
+    keep = dest.pause_reason == "opted_out" or (
         db.query(ProductOrderDestinationDelivery.id)
         .filter(ProductOrderDestinationDelivery.destination_id == dest.id)
         .first()
+        is not None
     )
-    if received is None:
-        db.delete(dest)
-    else:
+    if keep:
         dest.removed_at = now  # type: ignore[assignment]
+    else:
+        db.delete(dest)
     db.commit()
-    return received is not None
+    return bool(keep)

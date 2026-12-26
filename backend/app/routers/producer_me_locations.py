@@ -39,6 +39,7 @@ from app.routers.producer_me import (
     PRIMARY_MUST_BE_BRANCH_DETAIL,
     _fire_sensitive_edit,
 )
+from app.services.order_scope import forget_point
 from app.services.producer_queries import clear_other_primaries
 
 log = logging.getLogger(__name__)
@@ -606,6 +607,7 @@ def remove_location(db: Session, loc: ProducerLocation) -> None:
     # brackets this handler. Note what the refusal above means for it: a
     # rejected delete promotes nothing and moves no city, so it must ping
     # nothing either. That is asserted, not assumed.
+    forget_point(db, loc.id)
     db.delete(loc)
     assert_still_says_how(db, producer, says_how)  # MEH-4467
     db.commit()

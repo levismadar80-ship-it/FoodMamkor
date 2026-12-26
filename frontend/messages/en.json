@@ -10139,11 +10139,11 @@
           "one_point_hint": "No delivery orders.",
           "deliveries": "Deliveries only",
           "lost": "The pickup point you chose was deleted",
-          "lost_hint": "No access to any order. Choose which orders to show."
+          "lost_hint": "No access to any order until you choose again."
         },
         "destinations": {
           "title": "Send orders to someone else too",
-          "intro": "A courier, someone on your team or another email that gets a copy of your new orders, without access to the site. Copies arrive only after they confirm.",
+          "intro": "A courier or someone who helps you gets a copy of the orders, after they confirm.",
           "guide_link": "In the guide: three ways to share your orders",
           "open": "Add someone",
           "empty": "You haven't added anyone yet. Orders reach only you.",
@@ -13138,7 +13138,7 @@
     "more_title": "Who else can get your orders",
     "more_lead": "Someone helps you with orders? There are three ways, depending on what they need to do.",
     "more_staff_title": "A team member who answers orders",
-    "more_staff_body": "Add up to {maxStaff} people under «Tools», in the «Order team» card. They sign in with their own account, see the orders, confirm and cancel them and mark them paid, but can't change the business settings. Several pickup points, or deliveries too? Choose which orders and pickup codes each person sees. For surprise bags and group buys they see only today's pickup codes and can mark “Handed over” when a customer comes to collect. For bags and group buys, only you mark that a customer didn't come or has paid.",
+    "more_staff_body": "Add up to {maxStaff} people under «Tools», in the «Order team» card. They sign in with their own account, see the orders, confirm and cancel them and mark them paid, but can't change the business settings. Several pickup points, or deliveries too? You can limit each person to their own point, or to deliveries only. For surprise bags and group buys they see only today's pickup codes and can mark “Handed over” when a customer comes to collect. For bags and group buys, only you mark that a customer didn't come or has paid.",
     "more_copy_title": "A copy of your orders by WhatsApp or email",
     "more_copy_body": "In «Orders», «Settings» tab, add a WhatsApp number or an email in the «Send orders to someone else too» card. They confirm once, and from then on every new order reaches them too. You can choose to send only the pickup orders of one point, or only deliveries. A copy gives no access to the site: you or a team member confirm the order.",
     "more_courier_title": "A courier or delivery company",

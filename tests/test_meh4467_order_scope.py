@@ -489,3 +489,54 @@ def test_the_columns_go_down_and_up_again(db):
         finally:
             trans.rollback()
     assert {"all", "point", "deliveries"} == set(ORDER_SCOPES)
+
+
+@pytest.mark.parametrize("scope", ["point", "all"])  # "all": set by an admin before
+def test_deleting_the_point_keeps_the_address_and_its_opt_out(
+    client, db, branches, scope
+):
+    """The row says who asked us to stop: gone with the point, the owner could
+    add the address again."""
+    dest = ProducerOrderDestination(
+        producer_id=branches.shop.producer.id,
+        channel="email",
+        address="desk@example.com",
+        orders_scope=scope,
+        pickup_location_id=branches.north.id,
+        verified_at=utc_now(),
+        paused_at=utc_now(),
+        pause_reason="opted_out",
+    )
+    db.add(dest)
+    db.commit()
+    got = client.delete(
+        f"/producers/me/locations/{branches.north.id}", headers=branches.shop.headers
+    )
+    assert got.status_code in (200, 204), got.text
+    db.expire_all()
+    kept = db.query(ProducerOrderDestination).one()
+    assert (kept.orders_scope, kept.pickup_location_id) == ("point", None)
+    again = {"channel": "email", "address": "desk@example.com"}
+    client.delete(f"{DESTINATIONS}/{kept.id}", headers=branches.shop.headers)
+    got = client.post(DESTINATIONS, json=again, headers=branches.shop.headers)
+    assert got.status_code == 409, got.text
+    assert got.json()["detail"]["code"] == "order_destination_opted_out"
+
+
+def test_an_address_that_asked_to_stop_is_not_changed(client, db, branches):
+    dest = ProducerOrderDestination(
+        producer_id=branches.shop.producer.id,
+        channel="email",
+        address="desk@example.com",
+        verified_at=utc_now(),
+        paused_at=utc_now(),
+        pause_reason="opted_out",
+    )
+    db.add(dest)
+    db.commit()
+    got = client.patch(
+        f"{DESTINATIONS}/{dest.id}",
+        json={"orders_scope": "deliveries"},
+        headers=branches.shop.headers,
+    )
+    assert got.status_code == 409, got.text
