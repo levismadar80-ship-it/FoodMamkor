@@ -338,6 +338,8 @@ describe("search words in the address", () => {
     // The same words on a result's card link, and on /recommend.
     [`/producer/x?from=search&st=${WORDS}`, "/producer/x?from=search&st=[search]"],
     [`/recommend?name=${WORDS}&city=x`, "/recommend?name=[search]&city=x"],
+    ["/api/admin/users?page=2&search=dana@example.com", "/api/admin/users?page=2&search=[search]"],
+    ["/login?redirect=%2Fadmin%3Fsearch%3Ddana%26page%3D2", "/login?redirect=%2Fadmin%3Fsearch%3D[search]%26page%3D2"],
     ['button[aria-label="להסיר את החיפוש לחם"][type="button"]', 'button[aria-label][type="button"]'],
     // Sentry's request.query_string and the span's http.query.
     [`q=${WORDS}&page=2`, "q=[search]&page=2"],

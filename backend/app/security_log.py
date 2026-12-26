@@ -42,14 +42,17 @@ _NOT_A_SIGN_IN = ("/auth/refresh", "/auth/logout")
 # header, which the caller writes (CVE-2026-48710, CVE-2026-54282).
 
 
-def _is_failed_sign_in(request: Request, status: int) -> bool:
+def _is_failed_sign_in(request: Request, response: Response) -> bool:
+    """An expired token is told apart by the challenge `get_current_user` puts
+    on its 401; a sign-in route puts none. What the caller sent does not count:
+    a made-up Authorization header must not hide a guessed password."""
     path = request.scope["path"]
     return (
-        status == 401
+        response.status_code == 401
         and request.method == "POST"
         and "/auth/" in path
         and not path.endswith(_NOT_A_SIGN_IN)
-        and "authorization" not in request.headers
+        and "www-authenticate" not in response.headers
     )
 
 
@@ -68,7 +71,7 @@ def log_refusal(
     """One line for an answer that refused someone; nothing for the rest.
     The token is read (`user_id_of`) only when there is a line to write."""
     status = response.status_code
-    if status not in (403, 429) and not _is_failed_sign_in(request, status):
+    if status not in (403, 429) and not _is_failed_sign_in(request, response):
         return
     log.warning(
         "refused",

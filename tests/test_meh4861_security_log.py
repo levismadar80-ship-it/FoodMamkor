@@ -41,11 +41,14 @@ def _lines(records, event):
     return [r for r in records if r["event"] == event]
 
 
-def test_a_wrong_password_leaves_one_line_without_the_address(client, db):
+@pytest.mark.parametrize("extra", [{}, {"Authorization": "x"}, {"Authorization": "Bearer x"}])
+def test_a_wrong_password_leaves_one_line_without_the_address(client, db, extra):
     user = make_user(db, password=PASSWORD)
     with structlog.testing.capture_logs() as records:
         r = client.post(
-            "/auth/login", json={"email": user.email, "password": "not-the-one-1"}
+            "/auth/login",
+            json={"email": user.email, "password": "not-the-one-1"},
+            headers=extra,
         )
     assert r.status_code == 401
     [line] = _lines(records, "refused")
@@ -119,6 +122,9 @@ def test_a_signed_email_address_is_not_logged_as_an_account(client):
         lambda c: c.get("/producers/count"),  # 200
         lambda c: c.get("/auth/me"),  # 401, a page opened signed out
         lambda c: c.post("/auth/refresh"),  # 401, an old tab
+        lambda c: c.post(  # 401, an expired token
+            "/auth/logout-all-devices", headers={"Authorization": "Bearer x"}
+        ),
         lambda c: c.get("/no-such-page"),  # 404
     ],
 )

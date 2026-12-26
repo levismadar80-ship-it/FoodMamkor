@@ -124,7 +124,7 @@ _URL_TOKEN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     # The same, percent-encoded inside a `redirect=` value (a Referer).
     (
         re.compile(
-            r"((?:%3F|%26)(?:q|st|name)%3D)(?:(?!%26|%23)[^&#\s])+", re.IGNORECASE
+            r"((?:%3F|%26)(?:q|st|name|search)%3D)(?:(?!%26|%23)[^&#\s])+", re.IGNORECASE
         ),
         r"\1[search]",
     ),
