@@ -58,10 +58,15 @@ def _utc_second(value: datetime) -> datetime:
     return as_utc(value).replace(microsecond=0)
 
 
+_DIRECTION_OVERRIDES = re.compile(r"[\u202a-\u202e\u2066-\u2069]")
+
+
 def _clean(value: str | None) -> str | None:
     if value is None:
         return None
-    cleaned = " ".join(value.split())
+    # MEH-4467: a right-to-left override turns the rest of a WhatsApp or a plain
+    # text line around («050-1234567» reads backwards). No name needs one.
+    cleaned = " ".join(_DIRECTION_OVERRIDES.sub("", value).split())
     return cleaned or None
 
 

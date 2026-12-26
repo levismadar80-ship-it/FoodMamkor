@@ -9,6 +9,7 @@ import uuid
 import pytest
 from pydantic import ValidationError
 
+from app.models.models import City
 from tests.conftest import auth_header, make_user
 
 
@@ -86,3 +87,46 @@ def test_a_blank_stamp_name_is_a_validation_error(client, db):
     )
     assert response.status_code == 422, response.text
     assert "packaging_supervisor" in response.text
+
+
+# ── the weaknesses of the bug comparison, 27/12/2026 ────────────────────────
+
+
+@pytest.mark.parametrize("typed", ["%יפה", "חי_ה", "_"])
+def test_a_wildcard_typed_in_the_town_search_is_not_one(client, db, typed):
+    db.add(City(name_he="חיפה"))
+    db.commit()
+    found = client.get("/cities", params={"q": typed}).json()
+    names = found["cities"] if isinstance(found, dict) else found
+    assert (names == ["חיפה"]) is (typed == "_"), names  # «_» alone: nothing typed
+
+
+@pytest.mark.parametrize("schema", ["ProducerRegister", "ProducerAdminCreate"])
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "91"])
+def test_a_place_that_is_not_on_earth_is_refused(schema, value):
+    from app.schemas import schemas
+
+    with pytest.raises(ValidationError) as caught:
+        getattr(schemas, schema).model_validate({"lat": value})
+    assert ("lat",) in [e["loc"] for e in caught.value.errors()]
+
+
+def test_a_workshop_s_place_that_is_not_on_earth_is_refused():
+    from app.schemas.experiences import ExperienceCreate, ExperienceUpdate
+
+    for schema in (ExperienceCreate, ExperienceUpdate):
+        with pytest.raises(ValidationError) as caught:
+            schema.model_validate({"lng": "NaN"})
+        assert ("lng",) in [e["loc"] for e in caught.value.errors()]
+
+
+def test_a_search_near_nowhere_is_not_a_server_error(client, db):
+    response = client.get("/producers", params={"lat": "NaN", "lng": "NaN"})
+    assert response.status_code in (200, 422), response.text
+
+
+def test_a_name_cannot_turn_the_text_after_it_around():
+    from app.schemas.product_order_buy import _clean
+
+    assert _clean("\u202eדנה\u202c \u2066לוי\u2069") == "דנה לוי"
+    assert _clean("ד״ר O\u2019Brien 🍞") == "ד״ר O\u2019Brien 🍞"

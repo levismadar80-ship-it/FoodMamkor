@@ -173,8 +173,8 @@ class ProducerRegister(BaseModel):
     # siblings (out of scope for this PR — they're unmodified elsewhere).
     city: str = Field(..., min_length=1, max_length=100)
     address: str | None = Field(default=None, max_length=255)
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lng: float | None = Field(None, ge=-180, le=180)
     phone: str | None = None
     instagram: str | None = None  # capped after normalising (_normalize_instagram)
     website: str | None = Field(default=None, max_length=200)

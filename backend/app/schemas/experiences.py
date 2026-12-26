@@ -248,8 +248,8 @@ class ExperienceCreate(BaseModel):
     # REUSES: schemas.py:1016 — the city Field shape used across the app.
     city: str = Field(..., min_length=1, max_length=100)
     address: str | None = None
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lng: float | None = Field(None, ge=-180, le=180)
     max_participants: int | None = Field(None, ge=1, le=500)
     # MEH-2665: optional minimum to run it; ≤ max is checked in the router.
     min_participants: int | None = Field(None, ge=1, le=500)
@@ -366,8 +366,8 @@ class ExperienceUpdate(SeenMixin):
     location_type: str | None = Field(None, pattern="^(home|public)$")
     city: str | None = Field(default=None, max_length=100)
     address: str | None = None
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lng: float | None = Field(None, ge=-180, le=180)
     max_participants: int | None = Field(None, ge=1, le=500)
     min_participants: int | None = Field(None, ge=1, le=500)  # MEH-2665
     price_per_person: Decimal | None = None

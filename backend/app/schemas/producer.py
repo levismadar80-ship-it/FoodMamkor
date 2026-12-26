@@ -303,8 +303,8 @@ class ProducerAdminCreate(PageDetailsMixin):
     secondary_phone: str | None = None
     secondary_phone_label: str | None = Field(default=None, max_length=30)
     city: str | None = Field(default=None, max_length=100)
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lng: float | None = Field(None, ge=-180, le=180)
     phone: str | None = None
     instagram: str | None = None  # capped after normalising (_normalize_instagram)
     website: str | None = Field(default=None, max_length=200)
@@ -536,8 +536,8 @@ class ProducerUpdate(PageDetailsMixin, SeenMixin):
     # MEH-829: editable street address (private — admin/owner only on the *Out
     # side). Mirrors the ProducerRegister cap.
     address: str | None = Field(default=None, max_length=255)
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lng: float | None = Field(None, ge=-180, le=180)
     phone: str | None = None
     # MEH-3339: an optional second number + its short label ("להזמנות").
     # Every CTA stays on `phone`; this is shown as one quiet text line.
