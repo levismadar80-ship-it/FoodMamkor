@@ -6,10 +6,7 @@
  * Purpose:  A day of visits from the map (MEH-4784): pick up to 4 businesses,
  *           set their order, open one driving route in Google Maps.
  *           - VisitRouteTile: the add / remove action in the picked card's
- *             action row (phone map).
- *           - VisitRouteRow: the same action under the active row of the list
- *             (desktop, and the phone sheet while it is raised: the picked
- *             card shows only when the sheet is down).
+ *             action row (MapPickedCardPanel.jsx, phone and computer).
  *           - VisitRoutePill: «המסלול שלי · N» over the map, and its dialog.
  * Does NOT: keep the list (lib/visit-route.js), build the link
  *           (lib/nav-links.js), or work out the shortest order. The order is
@@ -111,25 +108,6 @@ export function VisitRouteTile({ producer, location = null }) {
       </span>
       <span className={ACTION_TILE_LABEL}>{t(added ? "tile_added" : "add")}</span>
     </Pressable>
-  );
-}
-
-/** @param {{ producer: any, location?: any }} props */
-export function VisitRouteRow({ producer, location = null }) {
-  const { t, available, added, toggle } = useRouteToggle(producer, location);
-  if (!available) return null;
-  return (
-    <div className="mt-3 px-3 pb-3">
-      <Button
-        variant={added ? "secondary" : "outlined"}
-        size="sm"
-        onClick={toggle}
-        data-testid="map-route-row"
-        leadingIcon={<Path size={OVERLAY_ICON_SIZE} weight={added ? "fill" : "regular"} aria-hidden="true" />}
-      >
-        {t(added ? "added" : "add")}
-      </Button>
-    </div>
   );
 }
 
