@@ -401,8 +401,27 @@ async function loadBelowTheFold(page) {
   await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
   // «Network idle» is not «drawn»: a lazy map was photographed mid-load (MEH-4778).
   await waitForLoadedState?.(page);
+  await allPhotosLoaded(page);
   await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
   await page.waitForTimeout(400);
+}
+
+// The page was idle once already, before the scroll, so «network idle» returns at
+// once and waits for no photo the scroll started: two photos on /about were shot
+// as empty boxes (#7780, 25/12). A photo off to the side (a carousel) may never
+// start, so it is not waited for; one that failed counts as finished.
+async function allPhotosLoaded(page) {
+  await page
+    .waitForFunction(
+      () =>
+        [...document.images].every((img) => {
+          const r = img.getBoundingClientRect();
+          return img.complete || r.width === 0 || r.right <= 0 || r.left >= window.innerWidth;
+        }),
+      null,
+      { timeout: 10000, polling: 100 },
+    )
+    .catch(() => console.log("pr-screenshots: some photos were still loading after 10 s"));
 }
 
 // Leaves the page's own fetches to `path` waiting. A prefetch (`_rsc`) of a page

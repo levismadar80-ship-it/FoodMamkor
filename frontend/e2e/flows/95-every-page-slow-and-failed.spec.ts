@@ -61,7 +61,9 @@ const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
   "/": [[/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER]],
   "/producers": [[/^\/api\/categories$/, FROM_SERVER]],
   "/producer/[id]": [
-    [/^\/api\/producers\/[^/]+\/reviews$/, FROM_SERVER],
+    // This address is not drawn by the server (the /[slug] page is). With one review or more the section says it failed, with a retry
+    // (ReviewsSection.test.jsx «a failed read shows an error with a retry»), so this line is for a business whose own record counts none.
+    [/^\/api\/producers\/[^/]+\/reviews$/, "the business record read before it says there are no reviews; with one or more, the failure is told with a retry"],
     [/^\/api\/(rescue\/offers|events|experiences|producers\/[^/]+\/recipes)$/, EXTRA],
   ],
   "/[slug]": [
