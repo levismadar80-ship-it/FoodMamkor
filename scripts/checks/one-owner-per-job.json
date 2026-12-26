@@ -94,11 +94,14 @@
       "what": "distance between two coordinates (haversine)",
       "owner": "frontend/lib/distance.js",
       "signal": "Math\\.(atan2|asin)\\(\\s*Math\\.sqrt",
-      "known": [
-        {
-          "file": "frontend/lib/map-chips.js"
-        }
-      ]
+      "known": []
+    },
+    {
+      "id": "group-buy-days-left",
+      "what": "how many days are left to join a group buy",
+      "owner": "frontend/lib/group-buy-deadline.js",
+      "signal": "deadline[^;]*\\/\\s*\\(?(86_?400_?000|864e5|\\w*DAY\\w*|1000 \\* 60|24 \\* 60)",
+      "known": []
     },
     {
       "id": "combobox",

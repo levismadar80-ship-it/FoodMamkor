@@ -37,7 +37,7 @@ import HubAlertHint from "@/components/HubAlertHint";
 import HostAddCta from "@/components/HostAddCta";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 import { SkeletonBlock } from "@/components/Skeleton";
-import { parseNaiveUtc } from "@/lib/dates";
+import { groupBuyDaysLeft } from "@/lib/group-buy-deadline";
 import StruckPrice from "@/components/ui/StruckPrice";
 import OfferListMedia from "@/components/ui/OfferListMedia";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
@@ -80,9 +80,7 @@ function GroupBuyCard({ gb }) {
   const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
   const funded = gb.status === "funded";
   const pct = groupBuyProgressPct(gb.commits_count, gb.min_participants);
-  // MEH-3219 B13: naive UTC, parsed as UTC.
-  const deadline = parseNaiveUtc(gb.deadline) ?? new Date(NaN);
-  const daysLeft = Math.max(0, Math.ceil((deadline.getTime() - now.getTime()) / 86400000));
+  const daysLeft = groupBuyDaysLeft(gb.deadline, now.getTime());
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const remaining = Math.max(0, gb.min_participants - gb.commits_count);
   const imgSrc = gb.producer_image_url
