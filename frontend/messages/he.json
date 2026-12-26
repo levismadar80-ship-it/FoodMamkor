@@ -13847,6 +13847,8 @@
         "item_claude": "בחלון שנפתח לוחצים <ui>Add custom connector</ui> ומדביקים. לא נפתח? מוצאים אותו בהגדרות, תחת <ui>Connectors</ui>.",
         "item_chatgpt_settings": "בהגדרות פותחים <ui>Apps & Connectors</ui> ומפעילים <ui>Developer mode</ui>.",
         "item_chatgpt": "יוצרים חיבור חדש ומדביקים.",
+        "item_antigravity": "פותחים <ui>Plugins</ui>, ואז <ui>Installed</ui> ו-<ui>MCP Servers</ui>. לוחצים <ui>Add MCP Server</ui>, בוחרים <ui>Custom</ui> ומדביקים.",
+        "item_antigravity_auth": "לוחצים <ui>Authenticate</ui> ליד השרת.",
         "item_custom": "בהגדרות מוסיפים חיבור מותאם אישית (<ui>custom connector</ui>) ומדביקים.",
         "item_other": "בכל תוכנה אחרת מוסיפים שרת מסוג <code>streamable-http</code> עם הכתובת הזאת.",
         "sign_in": "מתחברים עם החשבון שלכם במהמקור ומאשרים."

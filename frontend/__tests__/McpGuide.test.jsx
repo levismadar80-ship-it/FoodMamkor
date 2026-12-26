@@ -31,7 +31,7 @@ const PROPS = {
   assistants: [
     { name: "Claude", href: "https://claude.example/", openLabel: "פתיחה ב-Claude", paste: "paste claude" },
     { name: "ChatGPT", href: "https://chatgpt.example/", openLabel: "פתיחה ב-ChatGPT", before: "settings chatgpt", paste: "paste chatgpt" },
-    { name: "Gemini", paste: "paste gemini" },
+    { name: "Gemini", paste: "paste gemini", signedIn: "authenticate gemini" },
   ],
   otherApp: <p>other app</p>,
   signIn: "sign in",
@@ -80,6 +80,19 @@ describe("McpGuide", () => {
     expect(shownGoal()).toEqual([goal]);
     expect(shownUrl()).toEqual([goal]);
     expect(shown("sign in")).toBe(true);
+  });
+
+  it("a step after the paste shows only for its assistant, and only for a goal that signs in", () => {
+    go("#customers");
+    render(<McpGuide {...PROPS} />);
+    expect(shown("authenticate gemini")).toBe(false);
+    fireEvent.click(screen.getByText("Gemini"));
+    expect(shown("authenticate gemini")).toBe(true);
+    go("");
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(shown("authenticate gemini")).toBe(false);
   });
 
   it("an unknown hash stays on search", () => {

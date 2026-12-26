@@ -82,11 +82,12 @@ function useGoalFromHash(open) {
  *   labels: { goals: Record<Goal, string>, goalTitle: string, connectTitle: string, other: string, copy: Node, newWindow: string },
  *   panels: Record<Goal, Node>,
  *   addresses: Record<Goal, { url: string, box: Node }>,
- *   assistants: { name: string, href?: string, openLabel?: Node, before?: Node, paste: Node }[],
+ *   assistants: { name: string, href?: string, openLabel?: Node, before?: Node, paste: Node, signedIn?: Node }[],
  *   otherApp: Node,
  *   signIn: Node,
  * }} props
  *   assistants: `before` is a step of its own ahead of the paste step;
+ *   `signedIn` is a step of its own after it, only for the goals that sign in;
  *   `href` adds the button that copies the address and opens that screen.
  */
 export default function McpGuide({ labels, panels, addresses, assistants, otherApp, signIn }) {
@@ -176,6 +177,13 @@ export default function McpGuide({ labels, panels, addresses, assistants, otherA
               )}
               <p>{a.paste}</p>
             </li>,
+            // No data-mcp-goal: the pre-hydration mark would show it for every assistant.
+            a.signedIn && (
+              <li key={`${a.name}-signed-in`} {...part(a.name === picked && goal !== "search", STEP)}>
+                <NoScriptName>{a.name}</NoScriptName>
+                {a.signedIn}
+              </li>
+            ),
           ])}
           <li {...part(picked === OTHER)}>
             <NoScriptName>{labels.other}</NoScriptName>
