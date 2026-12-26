@@ -187,9 +187,12 @@ const propsBase = (initialItems) => ({
 });
 
 const TRIGGER = () => screen.getByTestId("producers-filters-button");
-const openSheet = () => {
+// The panel holds its choices until their numbers come (lib/use-facet-counts.js
+// useHoldChoices), so opening it is awaited.
+const openSheet = async () => {
   const btn = TRIGGER();
   if (btn.getAttribute("aria-expanded") !== "true") fireEvent.click(btn);
+  await waitFor(() => expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull());
 };
 
 beforeEach(() => {
@@ -214,7 +217,7 @@ describe("the panel's numbers after Back to a filtered list", () => {
       href: "/?kosher=1", y: 0, at: Date.now(), pages: { items: items(1), nextPage: 2, hasMore: false, total: 1 },
     }));
     render(<ProducersClient {...props(items(3))} />);
-    openSheet();
+    await openSheet();
     await waitFor(() => expect(api.get.mock.calls.some(([, o]) => o?.params?.facets)).toBe(true));
     const [, { params: asked }] = api.get.mock.calls.find(([, o]) => o?.params?.facets);
     expect(asked).toMatchObject({ kosher: true });
@@ -240,9 +243,9 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
     expect(screen.getByTestId("row-chip-city")).toBeTruthy();
   });
 
-  it("the panel holds «מתי?» first and the city, and asks no weekday", () => {
+  it("the panel holds «מתי?» first and the city, and asks no weekday", async () => {
     render(<ProducersClient {...props(items(3))} />);
-    openSheet();
+    await openSheet();
     const location = within(screen.getByTestId("producers-location-filters"));
     const city = location.getByRole("combobox");
     expect(location.queryByTestId("delivery-day-chip")).not.toBeInTheDocument();
@@ -256,9 +259,9 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
     expect(new URLSearchParams(window.location.search).has("city")).toBe(false);
   });
 
-  it("offers every gated-open attribute inside the sheet", () => {
+  it("offers every gated-open attribute inside the sheet", async () => {
     render(<ProducersClient {...props(items(3))} />);
-    openSheet();
+    await openSheet();
     // The ungated axes. MEH-2767: the diet axes and grass_fed are count-gated
     // now (one rule on every surface), and this fixture carries no markings,
     // so they are asserted in surfaceParity.test.js / the gate specs instead.
@@ -267,9 +270,9 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
     }
   });
 
-  it("toggling inside the sheet writes the same URL param the row wrote", () => {
+  it("toggling inside the sheet writes the same URL param the row wrote", async () => {
     render(<ProducersClient {...props(items(3))} />);
-    openSheet();
+    await openSheet();
     fireEvent.click(screen.getByTestId("chip-kosher"));
     expect(new URLSearchParams(window.location.search).get("kosher")).toBe("1");
   });
@@ -290,7 +293,7 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
 });
 
 describe("MEH-1862 — the threshold that was dropped", () => {
-  it("offers the attribute axes at ONE producer — no inventory gate", () => {
+  it("offers the attribute axes at ONE producer — no inventory gate", async () => {
     // THE DISCRIMINATING CASE for the decision itself. Against the card as
     // written (FILTER_UI_THRESHOLD = 15, row absent below it) there would be no
     // trigger to click at all and this fails outright. It is the whole reason
@@ -298,17 +301,17 @@ describe("MEH-1862 — the threshold that was dropped", () => {
     // than left to the prose on the card.
     render(<ProducersClient {...props(items(1))} />);
     expect(TRIGGER()).toBeTruthy();
-    openSheet();
+    await openSheet();
     expect(screen.getByTestId("chip-kosher")).toBeTruthy();
   });
 
-  it("keeps a deep-linked filter reachable at one producer", () => {
+  it("keeps a deep-linked filter reachable at one producer", async () => {
     // The card's own worry, and the reason it carved out deep links even under
     // the threshold: a visitor arriving on ?gluten_free=1 must be able to SWITCH
     // IT OFF. With no threshold this holds by construction rather than by carve-out.
     params = { gluten_free: "1" };
     render(<ProducersClient {...props(items(1))} />);
-    openSheet();
+    await openSheet();
     const chip = screen.getByTestId("chip-gluten_free");
     expect(chip.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(chip);
@@ -317,7 +320,7 @@ describe("MEH-1862 — the threshold that was dropped", () => {
 });
 
 describe("MEH-1862 — intra-group order", () => {
-  it("puts open_for_orders_now LAST in the service group, not first", () => {
+  it("puts open_for_orders_now LAST in the service group, not first", async () => {
     // Found by the different-model reviewer, not by the maker, and missed by the
     // group guards below — those assert group MEMBERSHIP and say nothing about
     // order, so the defect shipped green through a full suite.
@@ -335,7 +338,7 @@ describe("MEH-1862 — intra-group order", () => {
     // case would assert nothing.
     params = { open_for_orders_now: "1" };
     render(<ProducersClient {...props(items(1))} />);
-    openSheet();
+    await openSheet();
     const service = ["verified", "has_delivery", "open_for_orders_now"]
       .map((key) => ({ key, el: screen.queryByTestId(`chip-${key}`) }))
       .filter((r) => r.el);
@@ -590,12 +593,12 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
 // MEH-4074: the date is one of the panel's own choices and is counted on its
 // button, so the panel's «ניקוי הכל» clears it, as on home and the map.
 describe("«ניקוי הכל» in the panel and the date", () => {
-  it("clears the date and keeps the city", () => {
+  it("clears the date and keeps the city", async () => {
     // eslint-disable-next-line no-restricted-syntax -- the test's own date, on the clock the hook reads; nothing is hydrated here
     const today = israelToday(); // guard-ok: the page's own clock, a valid date at any hour
     params = { city: "חיפה", available_on: today, kosher: "1" };
     render(<ProducersClient {...props(items(3))} />);
-    openSheet();
+    await openSheet();
     for (const button of screen.getAllByRole("button", { name: "filters.sheet.clear" })) fireEvent.click(button);
     const url = new URLSearchParams(window.location.search);
     expect(url.has("available_on")).toBe(false);

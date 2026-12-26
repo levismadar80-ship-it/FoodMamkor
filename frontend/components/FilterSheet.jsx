@@ -15,7 +15,7 @@ import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { SupervisorFilterNote } from "@/components/KashrutSupervision";
 import FilterOption from "@/components/FilterOption";
-import { facetCountFor } from "@/lib/use-facet-counts";
+import { facetCountFor, useHoldChoices } from "@/lib/use-facet-counts";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import Pressable from "@/components/ui/Pressable";
 import Heading from "@/components/ui/Heading";
@@ -248,6 +248,8 @@ export default function FilterSheet({
   align = "end",
   // MEH-4239: what each choice leaves (lib/use-facet-counts.js), or null.
   optionCounts = null,
+  // Whether `optionCounts` answer the list the page shows now (useFacetCounts).
+  optionCountsSettled = true,
 }) {
   const t = useTranslations();
   const withBadgeCopy = useBadgeCopy();
@@ -365,6 +367,7 @@ export default function FilterSheet({
     return () => window.removeEventListener("resize", fit);
   }, [open]);
 
+  const holdChoices = useHoldChoices(Boolean(open), optionCountsSettled);
   if (!open) return null;
 
   // MEH-1075 adversarial-review fix: on /map the mobile trigger lives inside
@@ -470,7 +473,13 @@ export default function FilterSheet({
         {leading}
         {!phoneHasAreaPicker && beforeGroups}
 
-        {GROUP_ORDER.map((group) => {
+        {holdChoices ? (
+          // 26/12: the choices wait for their numbers, so the panel does not
+          // show choices that leave nothing and then take them away. Room is
+          // kept for them; no placeholder, which would only flash, since the
+          // numbers are mostly asked before the panel opens.
+          <div aria-busy="true" data-testid="filter-sheet-choices-pending" className="min-h-48" />
+        ) : GROUP_ORDER.map((group) => {
           const groupChips = chipsForGroup(group, chips)
             .filter(chip => !(phoneHasAreaPicker || areaPickerOutside) || (chip.key !== "has_delivery" && chip.key !== "pickup_points"))
             .filter(chip => !phoneHasAreaPicker || !railKeys.includes(chip.key))

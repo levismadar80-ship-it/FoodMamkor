@@ -214,8 +214,12 @@ const pushSpy = vi.spyOn(window.history, "pushState");
 const replaceSpy = vi.spyOn(window.history, "replaceState");
 const lastReplaceUrl = () => replaceSpy.mock.calls.at(-1)?.[2] ?? "";
 const lastPushUrl = () => pushSpy.mock.calls.at(-1)?.[2] ?? "";
+// The list's own reads: the panel's numbers (facets=true, lib/use-facet-counts.js)
+// are asked of the same path before the panel opens, and are not counted here.
 const producersCalls = () =>
-  api.get.mock.calls.filter(([path]) => path === "/producers").map(([, opts]) => opts?.params ?? {});
+  api.get.mock.calls
+    .filter(([path, opts]) => path === "/producers" && !opts?.params?.facets)
+    .map(([, opts]) => opts?.params ?? {});
 
 // jsdom doesn't implement IntersectionObserver — stub it (the infinite-scroll
 // effect mounts one when hasMore is true, e.g. the totalPages>1 case below).
@@ -311,6 +315,7 @@ describe("/producers category axis (MEH-1081)", () => {
     // that a category and an attribute COMPOSE into one URL and one fetch — is
     // unchanged; only the path to the control is.
     fireEvent.click(screen.getByTestId("producers-filters-button"));
+    await waitFor(() => expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull());
     fireEvent.click(screen.getByTestId("chip-gluten_free"));
     const url = lastReplaceUrl();
     expect(url).toContain("category=18");
@@ -335,6 +340,7 @@ describe("/producers category axis (MEH-1081)", () => {
     // Selecting only a category already has a reset in its category row.
     expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("producers-filters-button"));
+    await waitFor(() => expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull());
     fireEvent.click(screen.getByTestId("chip-gluten_free"));
     // With two different refinements, the combined reset is useful.
     fireEvent.click(screen.getByTestId("producers-clear-all"));

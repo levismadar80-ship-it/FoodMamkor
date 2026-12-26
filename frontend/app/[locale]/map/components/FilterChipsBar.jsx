@@ -224,7 +224,7 @@ function FilterChipsBarLayout({
       )}
     </Pressable>
   );
-  const optionCounts = useFacetCounts(sheetOpen, listParams);
+  const { counts: optionCounts, settled: optionCountsSettled } = useFacetCounts(sheetOpen, listParams);
   const filterSheet = (
     <FilterSheet
       open={sheetOpen}
@@ -234,6 +234,7 @@ function FilterChipsBarLayout({
       onToggleChip={onSheetToggleChip}
       resultCount={resultCount}
       optionCounts={optionCounts}
+      optionCountsSettled={optionCountsSettled}
       onClearAll={() => clearSheetFilters()}
       onClearAllPhone={() => clearSheetFilters(true)}
       separatePhoneFulfillment={singleRow && connected}

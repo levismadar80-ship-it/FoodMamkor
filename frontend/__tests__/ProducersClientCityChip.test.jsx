@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { pickDate, dateValue } from "./helpers/pick-date";
-import { act, render, screen, fireEvent, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 import api from "@/lib/api";
@@ -229,20 +229,28 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
     fireEvent.click(within(screen.getByTestId("order-date")).getByText(name === "today" ? "opening_hours.today" : `producers.order_date.${name}`));
   const sentDates = () => api.get.mock.calls.map(([, c]) => c?.params?.available_on);
   const openPanel = () => fireEvent.click(screen.getByTestId("producers-filters-button"));
-  const show = () => { render(<ProducersClient {...PROPS} />); openPanel(); };
+  // Awaited: the panel holds its choices until their numbers come.
+  const show = async () => {
+    render(<ProducersClient {...PROPS} />);
+    openPanel();
+    await waitFor(() => expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull());
+  };
   const TAG = "producers-active-when";
-  beforeEach(() => api.get.mockClear());
+  beforeEach(() => {
+    api.get.mockClear();
+    api.get.mockImplementation(() => Promise.resolve({ data: [], headers: { "x-total-count": "0" } }));
+  });
 
-  it("no date: three choices in the panel, no tag, nothing sent", () => {
-    show();
+  it("no date: three choices in the panel, no tag, nothing sent", async () => {
+    await show();
     expect(within(screen.getByTestId("order-date")).getAllByRole("radio")).toHaveLength(3);
     expect(screen.queryByTestId(TAG)).toBeNull();
     expect(screen.queryByTestId("order-date-field")).toBeNull();
     expect(sentDates().filter(Boolean)).toEqual([]);
   });
 
-  it("«היום» and «מחר» send that date, put it in the URL and show one tag", () => {
-    show();
+  it("«היום» and «מחר» send that date, put it in the URL and show one tag", async () => {
+    await show();
     pick("today");
     expect(sentDates()).toContain("2026-12-01");
     pick("tomorrow");
@@ -251,8 +259,8 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
     expect(screen.getAllByTestId(TAG)).toHaveLength(1);
   });
 
-  it("«תאריך אחר» opens a date field bounded to 60 days (today + 59), and its date is sent", () => {
-    show();
+  it("«תאריך אחר» opens a date field bounded to 60 days (today + 59), and its date is sent", async () => {
+    await show();
     pick("other");
     const field = screen.getByTestId("order-date-field");
     // At 390 the row scrolls sideways: her tap moves focus (and the view) to the field.
@@ -270,9 +278,13 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
     expect(sentDates()).toContain("2026-12-24");
   });
 
-  it("a shared link's date is read, fetched on load, and its tag clears it, field included", () => {
+  it("a shared link's date is read, fetched on load, and its tag clears it, field included", async () => {
     params = { order_date: "2026-12-24" };
-    show();
+    // The list stays loading, as it was when this case asserted at once: an
+    // empty answer turns the tags into the empty state's own words.
+    api.get.mockImplementation((_path, c) =>
+      c?.params?.facets ? Promise.resolve({ data: [], headers: {} }) : new Promise(() => {}));
+    await show();
     expect(dateValue(screen.getByTestId("order-date-field"))).toBe("2026-12-24");
     expect(sentDates()).toContain("2026-12-24");
     fireEvent.click(screen.getByTestId(TAG));
@@ -311,8 +323,8 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
     cleanup();
   });
 
-  it("«תאריך אחר» after «היום» opens the field, keeps it on today's date, and a typed date out of range is not sent", () => {
-    show();
+  it("«תאריך אחר» after «היום» opens the field, keeps it on today's date, and a typed date out of range is not sent", async () => {
+    await show();
     pick("today");
     pick("other");
     const field = screen.getByTestId("order-date-field");
@@ -322,9 +334,9 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
     expect(screen.getByTestId("order-date-field")).toBeInTheDocument();
   });
 
-  it("Back to a link without a date closes an open, empty «תאריך אחר»", () => {
+  it("Back to a link without a date closes an open, empty «תאריך אחר»", async () => {
     window.history.pushState({}, "", "/producers");
-    show();
+    await show();
     pick("other");
     expect(screen.getByTestId("order-date-field")).toBeInTheDocument();
     act(() => window.dispatchEvent(new PopStateEvent("popstate")));
@@ -339,9 +351,9 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
     expect(calls.some((p) => p.delivery_days)).toBe(false);
   });
 
-  it("a link with a past date shows no date and sends none", () => {
+  it("a link with a past date shows no date and sends none", async () => {
     params = { order_date: "2026-11-01" };
-    show();
+    await show();
     expect(screen.queryByTestId("order-date-field")).toBeNull();
     expect(sentDates().filter(Boolean)).toEqual([]);
   });
