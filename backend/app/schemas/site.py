@@ -366,8 +366,16 @@ class ChatRequest(BaseModel):
     producer_id: UUID | None = None
 
 
+class ChatLink(BaseModel):
+    """A name the reply uses and the page it leads to (a path on our site)."""
+
+    text: str
+    href: str
+
+
 class ChatResponse(BaseModel):
     reply: str
+    links: list[ChatLink] = []
 
 
 # --- Marketing (marketing.py) ---

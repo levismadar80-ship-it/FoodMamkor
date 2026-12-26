@@ -25,7 +25,9 @@
 * `frontend/components/BusinessChatAfterAnswer.jsx` + `frontend/lib/business-chat-handoff.js` — ‏MEH-3513: מתחת לתשובה האחרונה בחלון של בית עסק: השאלות המוצעות שעוד לא נשאלו, וקישור «לשאול את {שם} ישירות». בוואטסאפ הקישור נושא את השאלה האחרונה ואת «הגעתי דרך מהמקור»; בערוץ אחר זה הקישור של כפתור יצירת הקשר; בלי ערוץ אין קישור. הלחיצה נספרת כמו כפתור יצירת הקשר (`trackPrimaryCtaClick`).
 * `backend/app/site_pages.py` + `frontend/lib/site-pages.js` — MEH-3528: רשימה אחת של עמודי האתר. העוזרת כותבת עמוד כנתיב (`/join/pricing`), ו-`frontend/components/ChatMessageText.jsx` הופך רק נתיבים מהרשימה לקישור עם שם העמוד (`chat.pages.<key>`). נתיב שלא ברשימה נשאר טקסט.
 * `backend/app/services/chat_site_knowledge.py` — MEH-3528: הכלים שבית עסק מקבל נכנסים להנחיה מ-`backend/app/data/chat_business_features.json`, שנבנה מהרישום ומ-he.json ב-`frontend/lib/chat-knowledge.js`. אחרי שינוי ברישום או בקופי שלו: `WRITE_CHAT_KNOWLEDGE=1 npx vitest run __tests__/ChatKnowledgeSync.test.js`.
+* `frontend/lib/chat-faq.js` ו-`backend/app/data/chat_faq.json` — כל השאלות והתשובות של `/help` ושל `/help/cancel` נמצאות בהנחיה, מילה במילה (‏MEH-4467). `business.cost` נשאר בחוץ בכוונה (`FAQ_LEFT_OUT`), ותשובות על סלי הפתעה נכנסות רק כשהדגל שלהם דלוק. אחרי שינוי בתשובה: `WRITE_CHAT_KNOWLEDGE=1 npx vitest run __tests__/ChatFaqSync.test.js`.
 * `backend/app/services/chat_intent_router.py` — המסווג (שאלה על נתונים חיים או שאלה כללית). ה-system של שתי הקריאות נשלח כרשימת בלוקים: החלק הקבוע נושא `cache_control` (prompt caching, ‏MEH-3384), והנתונים החיים יושבים בבלוק נפרד אחריו, כדי ששאלה משתנה לא תבטל את ה-cache.
+* `backend/app/services/chat_search_tools.py` — מה שהעוזרת מחפשת בזמן אמת: בתי עסק לפי מוצר, עיר, משלוח, סימון תזונתי או כשרות; קבוצות רכישה פתוחות; סדנאות וחוויות. החיפוש הוא החיפוש הציבורי של האתר (`search_service.search_result`, עם `log_search=False` כדי שמילים מהצ'אט לא יירשמו כחיפוש). עד שלושה שמות בתשובה, וכל שם מקבל קישור: השרת מחזיר `links`, ו-`frontend/components/ChatMessageText.jsx` מציג אותם. בשיחה על בית עסק אחד מחפשים רק כששואלים על אחרים («מי עוד מוכר חלה?»). המילים לא נשלחות לגוגל ולא לקריאת AI נוספת (`ai_fallbacks=False`). שם ששייך לשתי תוצאות לא מקבל קישור.
 
 * `backend/app/services/top_categories.py` — ‏MEH-4459: במשפט «מה זה מהמקור» בהנחיה, סוגי האוכל הם ארבע הקטגוריות עם הכי הרבה בתי עסק חיים (נספר פעם בשעה, בזיכרון של כל worker). אם הספירה נכשלת או שאין עסק חי, נשארת הרשימה הקבועה `TYPES_FALLBACK` ב-`backend/app/routers/chat.py`.
 
@@ -46,6 +48,8 @@
 * `tests/test_site_pages_registry.py` — MEH-3528: שתי הרשימות שוות, כל נתיב הוא עמוד אמיתי, אין בהנחיה עמוד בשם בלי נתיב, אין «בלי עמלה», והכלים מהרישום נמצאים בהנחיה. וגם: כל עמוד חדש באתר נמצא ברשימת העוזרת או ב-`NOT_FOR_ASSISTANT` עם סיבה, אחרת הטסט נכשל.
 * `frontend/__tests__/ChatSiteLinks.test.jsx` — נתיב מהרשימה הופך לקישור, נתיב מומצא / URL / תשובה ריקה נשארים טקסט.
 * `frontend/__tests__/ChatKnowledgeSync.test.js` — העותק של הכלים שה-backend קורא מעודכן.
+* `frontend/__tests__/ChatFaqSync.test.js` — העותק של שאלות העזרה מעודכן, ורק `business.cost` חסר בו.
+* `tests/test_meh4467_chat_search_tools.py` — הכלים החדשים, הקישורים, שמילות הצ'אט לא נרשמות כחיפוש, ומה קורה בשיחה על בית עסק אחד.
 * `frontend/__tests__/PageMentionLinkGuard.test.js` — בכל האתר: מחרוזת שמפנה לעמוד שלנו בשם צריכה תג קישור.
 * `frontend/__tests__/OptionalChunk.test.jsx` + `frontend/e2e/flows/55-optional-chunk-failure.spec.ts` — ‏MEH-3946: הורדה שנכשלה פעם אחת מנוסה שוב, ושתי הורדות שנכשלו מחזירות רכיב ריק ואזהרה; בדפדפן, חסימת הקובץ של הצ'אט לא מביאה את מסך השגיאה (ובקרה: בלי חסימה הכפתור קיים).
 * `frontend/e2e/flows/23-ai-artifact-probe.spec.ts`
