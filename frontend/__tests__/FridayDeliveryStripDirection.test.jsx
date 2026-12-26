@@ -17,7 +17,7 @@ vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a>,
 }));
-vi.mock("@phosphor-icons/react", () => ({ ShoppingCart: () => null, CaretLeft: () => null, CaretRight: () => null }));
+vi.mock("@phosphor-icons/react", () => ({ Truck: () => null, CaretLeft: () => null, CaretRight: () => null }));
 
 describe("FridayDeliveryStrip direction", () => {
   it("inherits dir from the page instead of forcing rtl", async () => {

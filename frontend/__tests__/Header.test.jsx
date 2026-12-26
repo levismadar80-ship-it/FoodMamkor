@@ -8,6 +8,8 @@ const mockLogout = vi.fn();
 const mockPush = vi.fn();
 const userRef = { current: null };
 const authLoadingRef = { current: false };
+// The sheet has its own suite (AccountSheet.test.jsx); here only whether it opens.
+vi.mock("@/components/AccountSheet", () => ({ default: ({ open }) => (open ? <div role="dialog" /> : null) }));
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: userRef.current, logout: mockLogout, loading: authLoadingRef.current }),
 }));
@@ -104,8 +106,8 @@ vi.mock("@phosphor-icons/react", () => ({
   // the WHOLE module, so an unlisted export is a hard error, not undefined.
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
   // MEH-4315: the account-menu icons (components/account-menu-icons.js), imported by Header now.
-  Basket: (props) => <span data-icon="Basket" {...props} />,
-  ShoppingBag: (props) => <span data-icon="ShoppingBag" {...props} />, // HeaderCartLink
+  Basket: (props) => <span data-icon="Basket" {...props} />, ShoppingBagOpen: (props) => <span data-icon="Basket" {...props} />,
+  ShoppingBag: (props) => <span data-icon="ShoppingBag" {...props} />, ShoppingCartSimple: (props) => <span data-icon="ShoppingCartSimple" {...props} />, // HeaderCartLink
   Gauge: (props) => <span data-icon="Gauge" {...props} />,
   Gear: (props) => <span data-icon="Gear" {...props} />,
   Heart: (props) => <span data-icon="Heart" {...props} />,
@@ -499,11 +501,11 @@ describe("Header", () => {
     // 13/12 (Sapir: «למה הכניסה וההרשמה הם כפתורים שונים?»): one guest
     // button. MEH-1964's separate «הרשמה» pill is gone; /login leads on to
     // /register.
-    it("one guest button: «כניסה» is the filled pill, and there is no «הרשמה» link", () => {
+    it("one guest button: «כניסה» is outlined (the search button is the filled one), and there is no «הרשמה» link", () => {
       render(<Header />);
       expect(screen.queryByRole("link", { name: "הרשמה" })).toBeNull();
       const login = screen.getByTestId("header-login-link");
-      expect(login.className).toContain("bg-action-primary");
+      expect(login.className).toContain("border-action-primary");
     });
 
     it("shows «כניסה» on /register too", () => {
@@ -790,7 +792,53 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     expect(search.closest('[class~="md:hidden"]')).not.toBeNull();
   });
 
-  it("the cart comes after the search, last in the phone row (Sapir 14/12, again 22/12)", () => {
+  it("on a phone the header has the cart only where there is no bottom bar (MEH-4821)", () => {
+    const { unmount } = render(<Header />);
+    expect(screen.getByTestId("header-cart-link")).toHaveClass("max-md:hidden");
+    unmount();
+    pathnameRef.current = "/some-farm";
+    render(<Header />);
+    expect(screen.getByTestId("header-cart-link")).not.toHaveClass("max-md:hidden");
+  });
+
+  it.each(["/producer/dashboard", "/producer/dashboard/products", "/admin", "/admin/producers"])(
+    "%s on a phone: the account in the header, not a cart (MEH-4821)",
+    (path) => {
+      pathnameRef.current = path;
+      userRef.current = { id: "u-1", name: "דנה כהן", role: "producer", producer_id: "p-1" };
+      render(<Header />);
+      expect(screen.getByTestId("header-cart-link")).toHaveClass("max-md:hidden");
+      const account = screen.getByTestId("header-account-button");
+      expect(account).toHaveClass("md:hidden");
+      expect(account).toHaveAttribute("aria-expanded", "false");
+      fireEvent.click(account);
+      expect(account).toHaveAttribute("aria-expanded", "true");
+      const sheet = screen.getByRole("dialog");
+      // Inside the sticky header the cookie banner would cover its last rows.
+      expect(screen.getByRole("banner")).not.toContainElement(sheet);
+    },
+  );
+
+  it("keeps the account's place while the session is read (MEH-4821)", () => {
+    pathnameRef.current = "/producer/dashboard/products";
+    userRef.current = null;
+    authLoadingRef.current = true;
+    render(<Header />);
+    expect(screen.getByTestId("header-account-slot")).toHaveClass("size-touch", "md:hidden");
+  });
+
+  it("no account button on a page with a bottom bar, nor for a guest (MEH-4821)", () => {
+    userRef.current = { id: "u-1", name: "דנה כהן", role: "producer", producer_id: "p-1" };
+    const { unmount } = render(<Header />);
+    expect(screen.queryByTestId("header-account-button")).toBeNull();
+    unmount();
+    pathnameRef.current = "/producer/dashboard";
+    userRef.current = null;
+    render(<Header />);
+    expect(screen.queryByTestId("header-account-button")).toBeNull();
+  });
+
+  it("the cart comes after the search, last in the row (Sapir 14/12, again 22/12)", () => {
     render(<Header />);
     const search = screen.getByTestId("header-search-mobile");
     const cart = screen.getByTestId("header-cart-link");

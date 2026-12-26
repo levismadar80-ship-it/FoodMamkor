@@ -52,11 +52,12 @@ vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => 
 vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: () => false, useHubNavGateState: () => ({ visible: !!(false), settled: true }) }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  ShoppingBag: () => null, ShoppingCartSimple: () => null, // the cart button (MEH-4821)
   Compass: (props) => <span {...props} />,
   MapTrifold: (props) => <span {...props} />,
   Flower: (props) => <span {...props} />,
   CalendarBlank: (props) => <span {...props} />,
-  Basket: (props) => <span {...props} />,
+  Basket: (props) => <span {...props} />, ShoppingBagOpen: (props) => <span {...props} />,
   User: (props) => <span {...props} />,
 }));
 vi.mock("@/components/AccountSheet", () => ({ default: () => null }));
