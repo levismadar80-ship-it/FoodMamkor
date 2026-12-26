@@ -312,27 +312,27 @@
     },
     {
       "item": "nav.footer.brand_aria -> /",
-      "approved": "on the live site in v1.5.50"
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «מהמקור — דף הבית»"
     },
     {
       "item": "nav.footer.brand_line",
-      "approved": "on the live site in v1.5.50"
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «אוכל מבתי עסק מקומיים שבחרנו — קרוב לבית, בלי לחפש שעות.»"
     },
     {
       "item": "nav.footer.instagram_aria -> https://www.instagram.com/mehamakor",
-      "approved": "on the live site in v1.5.50, in this place; Sapir 26/12/2026 asked why the icons moved beside the logo, so they are back"
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «עמוד האינסטגרם של מהמקור — נפתח בחלון חדש»"
     },
     {
       "item": "nav.footer.facebook_aria -> https://www.facebook.com/mehamakor",
-      "approved": "on the live site in v1.5.50, in this place; Sapir 26/12/2026 asked why the icons moved beside the logo, so they are back"
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «עמוד הפייסבוק של מהמקור — נפתח בחלון חדש»"
     },
     {
       "item": "nav.footer.tiktok_aria -> https://www.tiktok.com/@mehamakor",
-      "approved": "on the live site in v1.5.50, in this place; Sapir 26/12/2026 asked why the icons moved beside the logo, so they are back"
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «עמוד הטיקטוק של מהמקור — נפתח בחלון חדש»"
     },
     {
       "item": "nav.footer.youtube_aria -> https://www.youtube.com/@Mehamakor",
-      "approved": "on the live site in v1.5.50, in this place; Sapir 26/12/2026 asked why the icons moved beside the logo, so they are back"
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «ערוץ היוטיוב של מהמקור — נפתח בחלון חדש»"
     },
     {
       "item": "nav.footer.group_discover_heading",
@@ -432,7 +432,7 @@
     },
     {
       "item": "nav.footer.faq_businesses -> /about/for-businesses",
-      "approved": "on the live site in v1.5.50"
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «FAQ לבתי עסק»"
     },
     {
       "item": "nav.footer.guides -> /about/for-businesses/guides",
@@ -440,15 +440,15 @@
     },
     {
       "item": "nav.footer.ai_manage_page -> /mcp#business",
-      "approved": "on the live site in v1.5.50"
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «מנהלים את העמוד עם עוזרי AI»"
     },
     {
       "item": "nav.footer.newsletter_heading",
-      "approved": "on the live site in v1.5.50"
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «אוכל טוב — לא שומרים לעצמנו»"
     },
     {
       "item": "nav.footer.newsletter_label",
-      "approved": "on the live site in v1.5.50"
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «מייל לניוזלטר»"
     },
     {
       "item": "nav.footer.newsletter_placeholder",
@@ -460,11 +460,11 @@
     },
     {
       "item": "privacy.collection_notice.newsletter",
-      "approved": "on the live site in v1.5.50"
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «המייל משמש לשליחת העדכונים בלבד.»"
     },
     {
       "item": "nav.footer.newsletter_privacy -> /privacy",
-      "approved": "on the live site in v1.5.50"
+      "approved": "no yes from Sapir found; the link to the privacy page under the email field, on staging before 26/12/2026"
     },
     {
       "item": "© 2026 footer.copyright",

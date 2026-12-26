@@ -69,7 +69,7 @@ function footerItems() {
 
 /** What was already there on 26/12/2026 with no yes from Sapir on record. */
 const NO_YES = "no yes from Sapir found";
-const NO_YES_ON_26_12 = 13;
+const NO_YES_ON_26_12 = 25;
 
 afterEach(() => vi.unstubAllEnvs());
 
