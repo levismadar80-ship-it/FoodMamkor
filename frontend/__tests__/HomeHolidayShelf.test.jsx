@@ -472,6 +472,27 @@ describe("HomeHolidayShelf — the one seasonal section (MEH-3080)", () => {
     expect(screen.getByTestId("home-seasonal-now").querySelector("h3")).toBeNull();
   });
 
+  it("«עכשיו בעונה» leaves out what the grid shows, and repeats only to keep its three (26/12)", async () => {
+    const names = () => screen.getByTestId("home-seasonal-now").textContent;
+    const shownIds = [uuidFor("p80"), uuidFor("p81")];
+    await mount({ holiday: null, props: { inSeason: season(5), shownIds } });
+    expect(names()).not.toContain("עונה 0");
+    expect(names()).not.toContain("עונה 1");
+    for (const n of [2, 3, 4]) expect(names()).toContain(`עונה ${n}`);
+    cleanup();
+    await mount({ holiday: null, props: { inSeason: season(4), shownIds } });
+    for (const n of [0, 2, 3]) expect(names()).toContain(`עונה ${n}`);
+    expect(names()).not.toContain("עונה 1");
+  });
+
+  it("«עכשיו בעונה» leaves out the shelf's first three; card 4 stays, a desktop hides it in the shelf", async () => {
+    await mount({ rows: season(4), props: { inSeason: season(7) } });
+    expect(shelf().querySelectorAll("li")).toHaveLength(4);
+    const names = screen.getByTestId("home-seasonal-now").textContent;
+    for (const n of [0, 1, 2]) expect(names).not.toContain(`עונה ${n}`);
+    expect(names).toContain("עונה 3");
+  });
+
   it("a story for the holiday but too few shelf businesses: the holiday heading and the story line", async () => {
     storyHoliday.mockReturnValue({ key: "chanuka" });
     await mount({ rows: many(1), props: { stories: [STORY] } });

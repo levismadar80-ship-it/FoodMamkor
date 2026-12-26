@@ -37,7 +37,7 @@ import { formatTimeRange } from "@/lib/time-range";
 // MEH-1140: canonical shekel format ("35\u00A0₪", MEH-3816) — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
 import { useCityLabel } from "@/lib/place-names-context";
-import { eventCategoryLabel } from "@/lib/event-categories";
+import { OTHER_CATEGORY, eventCategoryLabel } from "@/lib/event-categories";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
@@ -102,7 +102,10 @@ function ByArrangementRail({ className }) {
 // `lead` (24/12/2026): the first row of the events list opens with its photo
 // large, above the row on a phone and beside it from md. Only with a photo; a
 // row that has none keeps the ordinary shape.
-export default function EventEntryRow({ entry, freeLabel, compact = false, lead = false }) {
+//
+// `underMonth`: the row sits under a heading that names its month, so the date
+// rail does not print it again (a screen reader still hears the full date).
+export default function EventEntryRow({ entry, freeLabel, compact = false, lead = false, underMonth = false }) {
   const locale = useLocale();
   const tEvents = useTranslations("events");
   const tUnit = useTranslations("price_unit");
@@ -234,7 +237,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
             {day}
           </span>
           <span className="text-xs font-semibold text-fg-muted mt-1">{weekday}</span>
-          <span className="text-xs text-fg-muted">{month}</span>
+          <span className={underMonth ? "sr-only" : "text-xs text-fg-muted"}>{month}</span>
           {time && (
             <span dir="ltr" data-testid="event-row-time" className={`font-headline-display font-semibold text-sm mt-1 numeric ${accentText}`}>
               {time}
@@ -262,7 +265,8 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
             className={`flex items-center gap-2 mt-3 flex-wrap${fill.footer}`}
             data-testid={compact ? "event-row-footer" : undefined}
           >
-            {entry.category && (
+            {/* «אחר» tells a visitor nothing; the event page hides it too. */}
+            {entry.category && entry.category !== OTHER_CATEGORY && (
               <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full ${catChip}`}>
                 <Icon size={12} weight="bold" aria-hidden="true" />
                 {eventCategoryLabel(tEvents, entry.category, isExp ? "experience" : "event", locale)}
