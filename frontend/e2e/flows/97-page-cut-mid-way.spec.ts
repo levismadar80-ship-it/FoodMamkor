@@ -31,10 +31,17 @@ async function openCutPage(page: Page) {
   const path = new URL(page.url()).pathname;
   const cuts = async () => (await net.seen()).broken.filter((p) => p === path).length;
   expect(await cuts(), "control: this page's own download was cut, once").toBe(1);
+  // A second cut can take the layout with it (measured 26/12 on a business with
+  // orders): app/global-error.js then loads the whole document, and the counts
+  // kept in the page start over. So a document is counted here, outside it.
+  const documents: string[] = [];
+  page.on("request", (r) => {
+    if (r.isNavigationRequest() && r.frame() === page.mainFrame()) documents.push(new URL(r.url()).pathname);
+  });
   const opened = async () => {
     await expect(page.locator("#section-images").filter({ visible: true })).toHaveCount(1, { timeout: 15_000 });
     await expect(screen).toHaveCount(0);
-    expect((await net.seen()).whole, "the server was asked for the page").toContain(path);
+    expect([...(await net.seen()).whole, ...documents], "the server was asked for the page").toContain(path);
   };
   const again = page.getByRole("button", { name: "נסו שוב", exact: true });
   return { net, again, cuts, opened };

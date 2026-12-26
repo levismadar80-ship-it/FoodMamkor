@@ -32,7 +32,7 @@
     "by_arrangement": { "signup": "testid:register-fulfilment", "dashboard": "delivery" },
     "sells_at_markets": { "signup": "testid:register-fulfilment", "dashboard": "delivery" },
     "market_stands": { "shown_with": "sells_at_markets", "dashboard": "locations" },
-    "partner_stores": { "signup": "testid:register-partner-stores", "dashboard": "delivery" },
+    "partner_stores": { "signup": "testid:register-partner-stores-toggle", "dashboard": "delivery" },
     "delivery_nationwide": { "dashboard": "delivery" },
     "delivery_cities": { "dashboard": "delivery" },
     "delivery_areas": { "dashboard": "delivery" },

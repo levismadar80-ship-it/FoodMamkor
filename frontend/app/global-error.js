@@ -17,6 +17,7 @@ import { useEffect } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import { COLOR } from "@/lib/color-tokens";
 import { BRAND_NAME } from "@/lib/constants";
+import { useAgainWhenOnline } from "@/lib/lost-connection";
 import Pressable from "@/components/ui/Pressable";
 
 // Hardcoded Hebrew — next-intl is unavailable at this boundary (it replaces
@@ -25,8 +26,13 @@ const HEADING = "משהו השתבש, נסו שוב";
 const PRIMARY = COLOR.primary; // brand primary token
 const PRIMARY_DARK = "#234f3f";
 
+// A full reload, as Next's own last-resort screen does: `reset` draws the same
+// broken data again and asks for nothing (MEH-4467).
+const again = () => window.location.reload();
+
 /** @param {{ error: Error }} props */
 export default function GlobalError({ error }) {
+  useAgainWhenOnline(error, again);
   useEffect(() => {
     Sentry.captureException(error);
     if (process.env.NODE_ENV === "development") {
@@ -85,9 +91,7 @@ export default function GlobalError({ error }) {
           >
             <Pressable
               type="button"
-              // A full reload, as Next's own last-resort screen does: `reset`
-              // draws the same broken data again and asks for nothing (MEH-4467).
-              onClick={() => window.location.reload()}
+              onClick={again}
               style={{
                 background: PRIMARY,
                 color: "#fff",

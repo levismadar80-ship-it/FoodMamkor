@@ -9,7 +9,8 @@
  *           (groups.google.com/a/chromium.org/g/net-dev/c/trjBD-PvjHA).
  * Does NOT: touch a fault of our own (a bug, a 500): those are not retried
  *           unasked, so a broken page can't send itself in a loop.
- * Used by:  app/[locale]/error.js.
+ * Used by:  app/[locale]/error.js; app/global-error.js takes only the second try
+ *           (a page cut a second time can take the whole layout with it).
  */
 import { useEffect, useState } from "react";
 
@@ -39,6 +40,19 @@ function mayTry() {
 }
 
 /**
+ * Asks once more when the browser says the network is back.
+ * @param {unknown} error
+ * @param {() => void} again
+ */
+export function useAgainWhenOnline(error, again) {
+  useEffect(() => {
+    if (!isLostConnection(error) && !isLostCode(error)) return;
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  });
+}
+
+/**
  * @param {unknown} error
  * @param {() => void} again asks for the page once more
  * @returns {boolean} true while a try of its own is about to start
@@ -60,11 +74,7 @@ export function useComeBack(error, again) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `again` is new at every draw; the wait must not start over
   }, [soon]);
 
-  useEffect(() => {
-    if (!lost && !isLostCode(error)) return;
-    window.addEventListener("online", again);
-    return () => window.removeEventListener("online", again);
-  });
+  useAgainWhenOnline(error, again);
 
   return soon;
 }

@@ -46,6 +46,19 @@ describe("«נסו שוב» asks for the page again", () => {
     expect(reset).not.toHaveBeenCalled();
   });
 
+  it("global-error.js: the page comes back when the network does, a fault of our own does not reload", () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { reload });
+    vi.spyOn(console, "error").mockImplementation(() => {}); // <html> inside the test's <div>
+    const { unmount } = render(<GlobalError error={new TypeError("Load failed")} />);
+    act(() => window.dispatchEvent(new Event("online")));
+    expect(reload).toHaveBeenCalledTimes(1);
+    unmount();
+    render(<GlobalError error={new TypeError("x is not a function")} />);
+    act(() => window.dispatchEvent(new Event("online")));
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   const draw = (error, again) =>
     render(
       <NextIntlClientProvider locale="he" messages={he}>
