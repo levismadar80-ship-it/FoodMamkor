@@ -54,7 +54,7 @@ from app.services.image_ownership import assert_own_new_images  # MEH-3247
 from app.services.own_page_link import assert_no_new_own_page_link  # MEH-3999
 from app.services.phone_reverify import reset_verification_if_phone_changed  # grill B8
 from app.services.producer_approval import (  # MEH-4467
-    assert_still_says_how,
+    commit_still_saying_how,
     live_and_says_how,
 )
 from app.services.producer_me_writes import (
@@ -672,9 +672,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         # MEH-4368: the styles go with the categories that have them.
         clear_styles_off_category(db, producer, category_ids)
 
-    assert_still_says_how(db, producer, says_how)  # MEH-4467
-    db.commit()
-    db.refresh(producer)
+    commit_still_saying_how(db, producer, says_how)  # MEH-4467
     # MEH-3258: a category write can move competitor conflicts (no-op on None).
     recompute_after_categories_changed(db, producer.id, category_ids)
 

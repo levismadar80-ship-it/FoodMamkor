@@ -353,6 +353,14 @@ def assert_still_says_how(db: Session, producer: Producer, before: bool) -> None
         raise HTTPException(status_code=422, detail=RECEIVING_REQUIRED)
 
 
+def commit_still_saying_how(db: Session, producer: Producer, before: bool) -> None:
+    """assert_still_says_how, then the save: the end of a page edit by its owner
+    or the admin (MEH-4467)."""
+    assert_still_says_how(db, producer, before)
+    db.commit()
+    db.refresh(producer)
+
+
 def _assert_approvable(
     db: Session, producer: Producer, overrides: ApprovalOverrides, admin_id: UUID
 ) -> None:

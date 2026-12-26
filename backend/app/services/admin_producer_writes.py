@@ -54,7 +54,7 @@ from app.services.phone_reverify import reset_verification_if_phone_changed  # g
 from app.services.producer_approval import (
     _ensure_unique_slug,
     _guard_supplied_slug,
-    assert_still_says_how,
+    commit_still_saying_how,
     live_and_says_how,
 )
 from app.services.producer_me_writes import (  # MEH-3475
@@ -508,9 +508,7 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     # mirror's source off the instance is what makes them unable to drift.
     _mirror_place(db, producer, payload, town_before, point_before)
 
-    assert_still_says_how(db, producer, says_how)  # MEH-4467
-    db.commit()
-    db.refresh(producer)
+    commit_still_saying_how(db, producer, says_how)  # MEH-4467
     # MEH-3258: a category write can move competitor conflicts (no-op on None).
     recompute_after_categories_changed(db, producer.id, category_ids)
 
