@@ -456,8 +456,7 @@ export default function Header() {
         data-discovery-chrome-route={pathname}
         data-home-search-header={fromHome ? "" : undefined}
         data-top-bar="always"
-        // inline-size: the bar row below asks how many rem the header is wide.
-        className="sticky top-0 z-header pointer-events-none bg-background [container-type:inline-size]"
+        className="sticky top-0 z-header pointer-events-none bg-background"
       >
         {/* Nav-shell — centers the pill. When the strip rendered above already
             provided desktop top-padding, drop the pill's md+ top padding to
@@ -471,7 +470,9 @@ export default function Header() {
           // MEH-3200 (Sapir 12/12): one hairline under the flat phone bar,
           // edge to edge (Etsy / Amazon / Wolt); 44 + 2×8 + 1 = 61px, the
           // first-paint offset the map and --chrome-top use. None from md.
-          className="relative flex flex-col items-center px-[16px] py-2 border-b border-border pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0"
+          // inline-size: the bar row below asks how many rem the header is wide.
+          // Here and not on the sticky <header>, which stays a plain box (MEH-4059).
+          className="relative [container-type:inline-size] flex flex-col items-center px-[16px] py-2 border-b border-border pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0"
         >
         <nav
           aria-label={t("nav.main_label")}

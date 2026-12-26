@@ -67,8 +67,8 @@ describe("the business line under a title (MEH-4467)", () => {
 });
 
 describe("the frontend map mirrors the server's table", () => {
-  it("equals OWNER_TRANSITIONS in backend/app/routers/group_buys.py", () => {
-    const src = readFileSync(path.resolve(__dirname, "../../backend/app/routers/group_buys.py"), "utf8");
+  it("equals OWNER_TRANSITIONS in backend/app/services/group_buy_state.py", () => {
+    const src = readFileSync(path.resolve(__dirname, "../../backend/app/services/group_buy_state.py"), "utf8");
     const block = src.match(/OWNER_TRANSITIONS = frozenset\(\s*\{([\s\S]*?)\}\s*\)/);
     expect(block, "OWNER_TRANSITIONS not found — did it move?").not.toBeNull();
     const pairs = [...block[1].matchAll(/\("(\w+)",\s*"(\w+)"\)/g)].map((m) => `${m[1]}>${m[2]}`).sort();
@@ -77,13 +77,14 @@ describe("the frontend map mirrors the server's table", () => {
     expect(mine).toEqual(pairs);
   });
 
-  it("the admin route enforces that same table (ADMIN_TRANSITIONS = OWNER_TRANSITIONS)", () => {
+  it("the admin route enforces that same table (change_group_buy_status)", () => {
     // Review of #4258: the comparison above is only right while the admin
-    // route checks OWNER_TRANSITIONS. If ADMIN_TRANSITIONS ever becomes its
-    // own table, this goes red and the map above must follow it instead.
-    const src = readFileSync(path.resolve(__dirname, "../../backend/app/routers/group_buys.py"), "utf8");
-    expect(src).toMatch(/^ADMIN_TRANSITIONS = OWNER_TRANSITIONS$/m);
-    expect(src).toMatch(/_refuse_unless_allowed\(gb, status, expected_status, ADMIN_TRANSITIONS\)/);
+    // route goes through the function that checks OWNER_TRANSITIONS. If the
+    // admin ever gets a table of its own, this goes red and the map above must
+    // follow it instead.
+    const read = (rel) => readFileSync(path.resolve(__dirname, "../../backend/app", rel), "utf8");
+    expect(read("services/group_buy_writes.py")).toMatch(/not in OWNER_TRANSITIONS/);
+    expect(read("routers/group_buys.py")).toMatch(/change_group_buy_status\((?:(?!\n    \)).)*by="admin"/s);
   });
 });
 
