@@ -275,10 +275,10 @@ test.describe("my events", () => {
     expect(writes, "nothing is sent before the answer").toHaveLength(0);
     await page.getByTestId("ask-first-confirm").click();
     await expect(r.getByText("מבוטל", { exact: true })).toBeVisible();
-    expect(await menuItems(page, r, "יום פתוח במאפייה")).toEqual(["הפעלה", "מחיקה"]);
+    expect(await menuItems(page, r, "יום פתוח במאפייה")).toEqual(["שכפול", "הפעלה", "מחיקה"]);
     await pick(page, r, "יום פתוח במאפייה", "הפעלה");
     await expect(r.getByText("פעיל", { exact: true })).toBeVisible();
-    expect(await menuItems(page, r, "יום פתוח במאפייה")).toEqual(["ביטול", "מחיקה"]);
+    expect(await menuItems(page, r, "יום פתוח במאפייה")).toEqual(["שכפול", "ביטול", "מחיקה"]);
     // MEH-2323: the page flips the tag OPTIMISTICALLY (events/page.js:55-59),
     // before the PUT is sent, so the tag above can be visible while the second
     // PUT is still in flight. Poll the recorded writes instead of reading them
@@ -333,7 +333,7 @@ test.describe("my experiences", () => {
       await expect(r.getByRole("link", { name: "עריכה" })).toBeVisible();
       expect(await menuItems(page, r, title), title).toEqual(
         // The doc says "no cancel toggle"; the code offers it on APPROVED rows only (experiences/page.js).
-        title === "סדנת מחמצת ביתית" ? ["ביטול", "מחיקה"] : ["מחיקה"],
+        title === "סדנת מחמצת ביתית" ? ["שכפול", "ביטול", "מחיקה"] : ["שכפול", "מחיקה"],
       );
     }
   });
