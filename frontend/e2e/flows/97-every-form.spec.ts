@@ -64,18 +64,31 @@ async function addressOf(page: Page, { role, at }: FormEntry | UploadEntry): Pro
   return LINKS[at] ?? (listed ? resolvePath(page, listed) : at);
 }
 
+/** The rounds of one line of the list, and what is wrong in them. */
+async function roundsOf(page: Page, entry: FormEntry | UploadEntry, address: string) {
+  if ("send" in entry) {
+    const rounds = await sendFourWays(page, entry, address);
+    return { rounds, wrong: faults(entry, rounds) };
+  }
+  const rounds = await givePhotos(page, entry, address);
+  return { rounds, wrong: photoFaults(rounds) };
+}
+
+/** The next form signs in with the same saved session. */
+async function keepSessionFor(page: Page, { role, as }: FormEntry | UploadEntry): Promise<void> {
+  if (role !== "guest" && !as) await keepRefreshedSession(page, role);
+}
+
 function check(entry: FormEntry | UploadEntry): void {
-  const photo = !("send" in entry);
   test.describe(entry.role, () => {
-    const { role } = entry;
     test.use({ storageState: async ({ baseURL, extraHTTPHeaders }, use) => use(await signedIn(entry, baseURL!, extraHTTPHeaders ?? {})) });
 
-    test(`${nameOf(entry)}${photo ? " · photo" : ""}`, async ({ page }) => {
+    test(`${nameOf(entry)}${"send" in entry ? "" : " · photo"}`, async ({ page }) => {
       const address = await addressOf(page, entry);
-      const rounds = photo ? await givePhotos(page, entry, address) : await sendFourWays(page, entry, address);
+      const { rounds, wrong } = await roundsOf(page, entry, address);
       await test.info().attach("rounds", { body: JSON.stringify(rounds, null, 1), contentType: "application/json" });
-      expect("works" in rounds ? photoFaults(rounds) : faults(entry as FormEntry, rounds)).toEqual([]);
-      if (role !== "guest" && !entry.as) await keepRefreshedSession(page, role);
+      expect(wrong).toEqual([]);
+      await keepSessionFor(page, entry);
     });
   });
 }
@@ -129,6 +142,7 @@ const SELF: [Fault, RegExp | null][] = [
 
 test.describe("the check itself", () => {
   for (const [fault, found] of SELF) {
+    const expected = found ? expect.arrayContaining([expect.stringMatching(found)]) : [];
     test(`a form with this fault: ${fault}`, async ({ page }) => {
       let kept = "";
       await page.route("**/form-self-test", (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: FORM(fault, kept) }));
@@ -137,9 +151,7 @@ test.describe("the check itself", () => {
         return route.fulfill({ json: {} });
       });
       const entry: FormEntry = { file: "self-test", role: "guest", at: "/form-self-test", send: "שליחה" };
-      const lines = faults(entry, await sendFourWays(page, entry, entry.at));
-      if (found) expect(lines).toEqual(expect.arrayContaining([expect.stringMatching(found)]));
-      else expect(lines).toEqual([]);
+      expect(faults(entry, await sendFourWays(page, entry, entry.at))).toEqual(expected);
     });
   }
 });

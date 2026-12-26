@@ -441,8 +441,8 @@ test.describe("checklist editor — /admin/settings", () => {
     await expect(block(page).getByText("לא בשימוש", { exact: true })).toHaveCount(0);
   });
 
-  // MT:MEH-1399:9 — deactivating keeps the item visible (dimmed) here and drops it from the review flow.
-  test("a deactivated item stays here dimmed as «לא בשימוש» and leaves the review flow", async ({ page }) => {
+  // MT:MEH-1399:9 — deactivating keeps the item visible here, marked «לא בשימוש», and drops it from the review flow.
+  test("a deactivated item stays here marked «לא בשימוש» and leaves the review flow", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes });
     await openSettings(page);
@@ -460,7 +460,8 @@ test.describe("checklist editor — /admin/settings", () => {
     await openSettings(page);
     await expect(labelInputs(page)).toHaveCount(7);
     await expect(labelInputs(page).nth(1)).toHaveValue(gone);
-    await expect(block(page).getByRole("listitem").nth(1)).toHaveClass(/opacity-60/);
+    await expect(block(page).getByRole("listitem").nth(1).getByRole("checkbox")).not.toBeChecked();
+    await expect(block(page).getByRole("listitem").nth(1).getByText("לא בשימוש", { exact: true })).toBeVisible();
     await expect(block(page).getByText("לא בשימוש", { exact: true })).toHaveCount(1);
     await openQueueChecklist(page);
     await expect(page.getByRole("checkbox")).toHaveCount(6);

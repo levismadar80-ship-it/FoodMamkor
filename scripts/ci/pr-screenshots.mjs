@@ -339,7 +339,10 @@ const CHANGES_COOKIE_BANNER = /cookie-?(banner|consent|settings)/i.test(process.
 async function openPage(browser, contextOptions, account) {
   // Reduced motion: a still of a card halfway through its fade, or an arrow
   // halfway through its turn, reads as a broken screen (22/12, train 22).
-  const context = await browser.newContext({ locale: "he-IL", reducedMotion: "reduce", ...contextOptions });
+  // No service worker: in WebKit a page it controls sends its /api calls past
+  // context.route below, so they left without the session cookies and
+  // /producer/dashboard ended on /login (26/12, #7945, twice).
+  const context = await browser.newContext({ locale: "he-IL", reducedMotion: "reduce", serviceWorkers: "block", ...contextOptions });
   // The consent banner covered cards and prices on every public shot (22/12).
   // It has its own specs; here it hides the change under review, unless the
   // banner IS the change.
