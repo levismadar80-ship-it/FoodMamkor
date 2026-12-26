@@ -68,7 +68,7 @@ import { forgetSavedDeliveryAddress, normalizeDeliveryAddress, parseSavedDeliver
 import { useStoredValue } from "@/lib/use-client-store";
 import { readUserCity } from "@/lib/use-user-city"; // MEH-4231
 import { useManualOrder, usePracticeOrder, usePreviewMode } from "@/lib/preview-mode";
-import { sendPractice } from "@/lib/practice-order"; // MEH-3746
+import { sendPractice } from "@/lib/practice-order"; // MEH-4882
 import { answerLost, sendOnce } from "@/lib/send-once"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
 import SHARED from "@/lib/server-constants.json";
@@ -181,7 +181,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const auth = /** @type {any} */ (useOptionalAuth());
   const signedIn = auth?.user ?? null;
   const me = manual ? null : signedIn;
-  // MEH-3746: the owner sends a practice order: a buyer's form, but nothing
+  // MEH-4882: the owner sends a practice order: a buyer's form, but nothing
   // that is kept for a buyer (her address, a reminder, an alert, a code).
   const practice = usePracticeOrder();
   const inert = usePreviewMode() && !manual && !practice;

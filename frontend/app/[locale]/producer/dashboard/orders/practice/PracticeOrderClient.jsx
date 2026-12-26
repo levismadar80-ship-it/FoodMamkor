@@ -9,7 +9,7 @@
  *           form again.
  * Related:  lib/practice-order.js, components/dashboard/practice/PracticeFrame.jsx,
  *           components/dashboard/orders/OrderCard.jsx, order/[id]/OrderStatusClient.jsx
- * History:  Refs MEH-3746 (creation).
+ * History:  MEH-4882 (creation).
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -63,6 +63,7 @@ export default function PracticeOrderClient() {
       againHref={FORM_PATH}
       backHref={ORDERS_PATH}
       backLabel={tOrders("title")}
+      backText={tOrders("day.back")}
       business={
         <PracticeActProvider value={act}>
           <ul>

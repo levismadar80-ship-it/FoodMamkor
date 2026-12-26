@@ -46,7 +46,7 @@ import OrderActions from "./OrderActions";
 import OrderRepeatControl from "./OrderRepeatControl";  // MEH-3933
 import OrderHistory from "./OrderHistory";  // MEH-4033
 import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
-import { useInPractice } from "@/lib/practice-order";  // MEH-3746
+import { useInPractice } from "@/lib/practice-order";  // MEH-4882
 import { saveOrderNote } from "@/lib/owner-notes";
 import ExternalLink from "@/components/ui/ExternalLink";
 import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
@@ -432,7 +432,7 @@ function CardFooter({ order, onChanged }) {
 export default function OrderCard({ order, onChanged, payLink = null, inWaiting = false }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const locale = useLocale();
-  // MEH-3746: a practice order has no payment, no customer to call and no
+  // MEH-4882: a practice order has no payment, no customer to call and no
   // history of its own; what is left is the order and its next step.
   const practice = useInPractice();
   return (

@@ -1,4 +1,4 @@
-"""«הזמנת ניסיון» (Refs MEH-3746): the owner sends an order to her own business
+"""«הזמנת ניסיון» (MEH-4882): the owner sends an order to her own business
 from the preview, walks it to the end, and nothing is kept, billed or sent.
 
 The promise under test is the banner's: «היא לא נשמרת, ושום הודעה לא נשלחת».

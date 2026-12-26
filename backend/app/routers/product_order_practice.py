@@ -7,7 +7,7 @@ Does NOT: take a business from anyone but the caller: another business's id in
           the body is a 404. Not for order staff: it is the owner's set-up tool.
 Related:  app/routers/product_order_offer.py (the order-menu preview it starts
           from), app/routers/product_order_owner_add.py (a real order she adds)
-History:  Refs MEH-3746 (creation)
+History:  MEH-4882 (creation)
 """
 
 from typing import Any
@@ -34,7 +34,7 @@ router = APIRouter(
 )
 
 
-def _own_business(user: User, producer_id: UUID) -> None:
+def _refuse_another_business(user: User, producer_id: UUID) -> None:
     """The body names a business; it must be the caller's own."""
     if not user.producer_id or user.producer_id != producer_id:
         raise HTTPException(
@@ -52,7 +52,7 @@ def practice_order(
     db: Session = Depends(get_db),
 ) -> Any:
     """Both sides of the practice order after the steps sent."""
-    _own_business(user, body.order.producer_id)
+    _refuse_another_business(user, body.order.producer_id)
     response.headers["Cache-Control"] = "no-store"
     return run_practice(db, body, user.id)
 
@@ -68,6 +68,6 @@ def quote_practice_order(
 ) -> Any:
     """The price as a buyer sees it, the minimum included, also while ordering
     is off (the public quote answers 404 then)."""
-    _own_business(user, body.producer_id)
+    _refuse_another_business(user, body.producer_id)
     response.headers["Cache-Control"] = "no-store"
     return quote_order(db, body, practice=True)

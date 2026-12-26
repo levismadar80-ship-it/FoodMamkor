@@ -272,7 +272,7 @@ def _register_flagged_features(app: FastAPI) -> None:
     app.include_router(product_order_buyer.router)
     app.include_router(product_order_business.router)
     app.include_router(product_order_owner_add.router)  # MEH-4200
-    app.include_router(product_order_practice.router)  # Refs MEH-3746
+    app.include_router(product_order_practice.router)  # MEH-4882
     # MEH-4038: the business's private notes on an order and on a customer.
     app.include_router(product_order_notes.router)
     # MEH-4650: the owner's «new order» Web Push switch. Same flag.

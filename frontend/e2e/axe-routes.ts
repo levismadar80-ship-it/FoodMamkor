@@ -205,6 +205,7 @@ export const NOT_SCANNED: Record<string, string> = {
   "/p/[slug]": REDIRECT,
   "/producer/dashboard/followers": REDIRECT,
   "/producer/dashboard/preview": "shows only to an owner whose business is not approved yet; the demo owner's is, and is sent on",
+  "/producer/dashboard/orders/practice": "opens only right after a practice order is sent; without one it goes back to the scanned preview",
   "/dev/components": DEV,
   "/dev/viewport": DEV,
   "/dev/viewport-home": DEV,

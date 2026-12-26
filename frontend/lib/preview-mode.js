@@ -21,7 +21,7 @@
  * History:  MEH-2916 (C4 — the A4 regression; Sapir's ruling 11/11);
  *           MEH-3746 (ownerOrderMenu: an explicit opt-in, because the
  *           draft-preview page has no owner session to read the menu with);
- *           Refs MEH-3746 (practiceOrder: her preview can send a practice order).
+ *           MEH-4882 (practiceOrder: her preview can send a practice order).
  */
 
 import { createContext, useContext } from "react";
@@ -47,7 +47,7 @@ const OwnerOrderMenuContext = createContext(false);
 // MEH-4200: the owner adds an order she took by phone or WhatsApp. Implies
 // ownerOrderMenu; the order sheet then quotes and sends on her own routes.
 const ManualOrderContext = createContext(false);
-// MEH-3746: the owner's order preview, where the form can be sent as a
+// MEH-4882: the owner's order preview, where the form can be sent as a
 // practice order (lib/practice-order.js): nothing is kept and nothing is sent.
 const PracticeOrderContext = createContext(false);
 // MEH-4181: false on the draft-preview page. A draft's event has no public
@@ -75,7 +75,7 @@ export function useManualOrder() {
   return useContext(ManualOrderContext);
 }
 
-/** @returns {boolean} true only where the order form sends a practice order (MEH-3746). */
+/** @returns {boolean} true only where the order form sends a practice order (MEH-4882). */
 export function usePracticeOrder() {
   return useContext(PracticeOrderContext);
 }

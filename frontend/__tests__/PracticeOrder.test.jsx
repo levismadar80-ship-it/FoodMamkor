@@ -1,4 +1,4 @@
-// Refs MEH-3746: «הזמנת ניסיון», from the empty board to the hand-over.
+// MEH-4882: «הזמנת ניסיון», from the empty board to the hand-over.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";

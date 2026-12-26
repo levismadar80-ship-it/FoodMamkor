@@ -10,7 +10,7 @@ Does NOT: hold state between taps: the caller sends every step again.
           flow would teach the owner something false.
 Related:  app/routers/product_order_practice.py, product_order_create.py
           (`practice`), product_order_actions.py
-History:  Refs MEH-3746 (creation)
+History:  MEH-4882 (creation)
 """
 
 import hashlib
@@ -19,6 +19,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.constants import PICKUP_CODE_DIGITS
 from app.models.product_orders import ProductOrder
 from app.schemas.product_order_buy import OrderCreateIn
 from app.schemas.product_order_practice import (
@@ -27,7 +28,6 @@ from app.schemas.product_order_practice import (
     PracticeStepIn,
 )
 from app.services.product_order_actions import (
-    PICKUP_CODE_DIGITS,
     business_confirm,
     business_hand_over,
     business_simple_move,

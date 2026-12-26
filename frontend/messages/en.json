@@ -9648,8 +9648,7 @@
         "business": "Your side",
         "buyer": "Customer's side",
         "done": "That's it. This is an order from start to hand-over.",
-        "again": "Try another",
-        "back": "Back to orders"
+        "again": "Try another"
       },
       "orders": {
         "title": "Orders",

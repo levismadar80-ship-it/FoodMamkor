@@ -10,7 +10,7 @@
  *           customer's side act: a tap there does nothing, since its links
  *           and buttons belong to a real order.
  * Related:  app/[locale]/producer/dashboard/orders/practice/
- * History:  Refs MEH-3746 (creation).
+ * History:  MEH-4882 (creation).
  */
 
 import { useState } from "react";
@@ -41,9 +41,11 @@ function stop(event) {
  *   againHref: string,
  *   backHref: string,
  *   backLabel: string,
- * }} props  ending: the closing line, when the run reached its end
+ *   backText: string,
+ * }} props  ending: the closing line, when the run reached its end;
+ *   backLabel: the link at the top · backText: the button at the end
  */
-export default function PracticeFrame({ business, buyer, ending = null, ended, againHref, backHref, backLabel }) {
+export default function PracticeFrame({ business, buyer, ending = null, ended, againHref, backHref, backLabel, backText }) {
   const t = useTranslations("dashboard.producer.practice");
   const [side, setSide] = useState("business");
   const tabs = [
@@ -66,7 +68,7 @@ export default function PracticeFrame({ business, buyer, ending = null, ended, a
       {ended && (
         <ActionRow data-testid="practice-next">
           <Link href={againHref} className={buttonLook("primary", "md")} data-testid="practice-again">{t("again")}</Link>
-          <Link href={backHref} className={buttonLook("outlined", "md")} data-testid="practice-back">{t("back")}</Link>
+          <Link href={backHref} className={buttonLook("outlined", "md")} data-testid="practice-back">{backText}</Link>
         </ActionRow>
       )}
     </div>

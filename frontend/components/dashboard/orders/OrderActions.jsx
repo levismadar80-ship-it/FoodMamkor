@@ -21,7 +21,7 @@ import Button from "@/components/ui/Button";
 import { showToast } from "@/lib/toast";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
-import { PRACTICE_ACTIONS, useInPractice, useOrderAct } from "@/lib/practice-order";  // MEH-3746
+import { PRACTICE_ACTIONS, useInPractice, useOrderAct } from "@/lib/practice-order";  // MEH-4882
 import { handoverOf, offeredSlots } from "@/lib/product-orders";
 import {
   CancelDialog,

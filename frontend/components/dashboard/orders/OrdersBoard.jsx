@@ -189,7 +189,7 @@ function useOpenAddedOrder(lists, setCurrent) {
  * (lib/owner-tool-items.js toolLists).
  * MEH-4461: `handOver` — the staff view: each group buy and bag shows its
  * codes with «נמסר» in place, instead of a link to the owner's screen.
- * MEH-3746: `canPractice` — ordering is set up and she is the owner, so the
+ * MEH-4882: `canPractice` — ordering is set up and she is the owner, so the
  * empty board offers a practice order (she picked this place, 26/12).
  * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: { today: any[], done: any[] }, handOver?: boolean, searchable?: boolean, canPractice?: boolean }} props
  */

@@ -5,7 +5,7 @@ Purpose:  The body and answer of «הזמנת ניסיון»: the order the owne
 Does NOT: accept what a practice order may not do (mark a product «אזל»,
           propose a change, cancel): such a field or action is a 422.
 Related:  app/services/product_order_practice.py
-History:  Refs MEH-3746 (creation)
+History:  MEH-4882 (creation)
 """
 
 from typing import Literal

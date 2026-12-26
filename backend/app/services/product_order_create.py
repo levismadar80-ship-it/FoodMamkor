@@ -512,7 +512,7 @@ def _locked_business(
     (product_order_guards locks the same row). FOR NO KEY UPDATE, so reads
     and foreign-key inserts on the business are not held up.
 
-    MEH-3746: a `practice` order is let in before the business is open."""
+    MEH-4882: a `practice` order is let in before the business is open."""
     producer = (
         db.query(Producer)
         .filter(Producer.id == producer_id)
@@ -810,7 +810,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     They join after the checks that belong to a product (day, lead time,
     daily stock) and count in the total and its cap.
 
-    MEH-3746: `practice` is the owner trying her own order form. No phone
+    MEH-4882: `practice` is the owner trying her own order form. No phone
     proof, and it works before the business is open; every other check is a
     buyer's. ONLY services/product_order_practice.py may pass it: that module
     runs this in a transaction it always rolls back."""

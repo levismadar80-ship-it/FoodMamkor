@@ -678,6 +678,23 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producers/me/product-orders/manual/quote": (
         d("private", "delivery_city free_items.name items.note", ORDER_NOTE),
     ),
+    # MEH-4882: a practice order is read back to its own sender and never kept.
+    "POST /producers/me/product-orders/practice": (
+        d(
+            "private",
+            "order.customer_name order.delivery_address order.delivery_city "
+            "order.delivery_zone_name order.items.note order.note steps.note",
+            ORDER_NOTE,
+        ),
+        d(
+            "not_content",
+            "order.channel",
+            "a fixed set of values, and the order is never kept",
+        ),
+    ),
+    "POST /producers/me/product-orders/practice/quote": (
+        d("private", "delivery_city items.note", ORDER_NOTE),
+    ),
     "POST /producers/me/product-orders/{order_id}/cancel": (
         d("private", "note", ORDER_NOTE),
     ),

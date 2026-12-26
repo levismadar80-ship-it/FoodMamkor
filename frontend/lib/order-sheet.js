@@ -297,7 +297,7 @@ export async function quoteOrder(body, manual = false, practice = false) {
   // which does not hold it to its own minimum.
   const { data } = manual
     ? await api.post("/producers/me/product-orders/manual/quote", body)
-    // MEH-3746: a buyer's price, also while ordering is off.
+    // MEH-4882: a buyer's price, also while ordering is off.
     : practice ? await api.post("/producers/me/product-orders/practice/quote", body)
     : await api.post("/product-orders/quote", body);
   return QuoteOrderRouteProductOrdersQuotePostResponse.parse(data);
