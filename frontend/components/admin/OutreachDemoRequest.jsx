@@ -42,7 +42,7 @@ function NoteLines({ notes, leadId }) {
       {notes.split("\n").map((line, i) => (
         <li key={i} className="[overflow-wrap:anywhere]">
           {URL_LINE.test(line) ? (
-            <Link href={line} target="_blank" rel="noopener noreferrer" dir="ltr">
+            <Link href={line} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center min-h-touch md:min-h-0">
               {line}
             </Link>
           ) : (
@@ -67,7 +67,7 @@ export function SelfRequestBadge({ lead, t }) {
       </span>
       {lead.website && (
         <p className="mt-1 text-xs font-normal">
-          <Link href={lead.website} target="_blank" rel="noopener noreferrer" dir="ltr">
+          <Link href={lead.website} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center min-h-touch md:min-h-8">
             {lead.website}
           </Link>
         </p>
@@ -139,7 +139,7 @@ export function DemoDraftCell({ lead, t, onSent }) {
   return (
     <div className="mt-1 text-xs font-normal flex flex-wrap items-center gap-2" data-testid={`matching-draft-${lead.id}`}>
       <span className="text-muted">{t("outreach.demo.matching")}:</span>
-      <Link href={`/admin/producers/${draft.id}/edit`}>{draft.name}</Link>
+      <Link href={`/admin/producers/${draft.id}/edit`} className="inline-flex items-center min-h-touch min-w-touch md:min-h-8 md:min-w-0">{draft.name}</Link>
       {canSend && (
         <Button size="sm" variant="outlined" onClick={send} loading={pending} data-testid={`send-demo-${lead.id}`}>
           {t("outreach.demo.send")}

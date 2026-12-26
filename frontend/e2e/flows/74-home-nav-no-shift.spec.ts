@@ -15,7 +15,7 @@ import type { Page } from "@playwright/test";
  *
  * HOW. (1) #main-content starts at the same y on every phone discovery page,
  * read after the page is quiet, and home's photo still starts at the top of
- * the screen (the hero is pulled up under the transparent header band). (2) /group-buys → / and / → /group-buys by a
+ * the screen (the hero is pulled up under the transparent header band). (2) /group-buys → / and / → /events by a
  * tap, with the route's RSC payload held back 900 ms so the commit lands past
  * the 500 ms input window: every animation frame from the tap until the new
  * route shows has #main-content at the same y, and no layout shift outside the
@@ -65,7 +65,9 @@ test("#main-content starts at the same y on home and on every discovery page", a
 });
 
 // [locale prefix, from, to, link]. The /en case puts the bottom bar's
-// highlight on a non-zero tab in LTR, where its direction sign is +1.
+// highlight on a non-zero tab in LTR, where its direction sign is +1. From
+// home the hub is reached through «אירועים»: events and group buys share that
+// tab since the cart took the fifth place (MEH-4821, 25/12).
 for (const [prefix, from, to, link] of [
   ["", "/group-buys", "/", '[data-chrome-track] a[href="/"]'],
   ["", "/", "/events", '[data-testid="bottom-nav"] a[href="/events"]'],

@@ -12,6 +12,9 @@
  *           count. Both take the same room, so nothing moves when the browser
  *           learns there is a cart. The fill is decided before the first paint
  *           (lib/prehydration-flags-inline.js); the count comes with React.
+ * Raised:   the circle rises above the bar because it overflows the link from
+ *           its end (justify-end). The link itself is never raised: its empty
+ *           corners would take taps meant for the card under them (spec 71).
  * Motion:   the count jumps when a product lands in the cart
  *           (lib/fly-to-cart.js), never on page load or with reduced motion.
  * History:  MEH-4821 (25/12/2026). The founder asked for the cart at the
@@ -54,12 +57,10 @@ export default function BottomNavCart({ current, labelClassName }) {
       onClick={() => trackEvent("cart_opened", { from: "bottom_bar", items: count })}
       className={`relative flex w-14 shrink-0 flex-col items-center justify-end gap-0.5 rounded-lg pb-1 focus-ring ${current ? "text-text" : "text-fg-muted"}`}
     >
-      {/* The bag rises above the bar, not the link: the link's empty corners
-          there took taps meant for the page behind (200% text, spec 71). */}
       <span
         data-nav-cart-bag=""
-        className={`relative -mt-3 flex size-10 items-center justify-center rounded-full border border-primary/40 bg-surface text-primary transition-colors duration-fast ease-quart motion-reduce:transition-none ${
-          current ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""
+        className={`relative flex size-10 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-surface text-primary transition-colors duration-fast ease-quart motion-reduce:transition-none ${
+          current ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : ""
         }`}
       >
         <ShoppingCartSimple size={20} aria-hidden="true" />
@@ -74,7 +75,7 @@ export default function BottomNavCart({ current, labelClassName }) {
         )}
       </span>
       {/* The name starts with the visible word (WCAG 2.5.3). */}
-      <span className={`${labelClassName} ${current ? "font-semibold" : ""}`}>{t("nav.cart")}</span>
+      <span className={`shrink-0 ${labelClassName} ${current ? "font-semibold" : ""}`}>{t("nav.cart")}</span>
       {count > 0 && <span className="sr-only">{t("nav.cart_items", { count })}</span>}
     </Link>
   );

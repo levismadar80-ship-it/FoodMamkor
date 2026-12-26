@@ -670,7 +670,7 @@ export default function HeroSearch({
 
           {/* Only rows live in the listbox: a note or a link inside it is a
               child a listbox may not have (axe aria-required-children). */}
-          <div id={listboxId} role="listbox" aria-label={srLabel || t("submit_aria")}>
+          <div key={rowsMode} id={listboxId} role="listbox" aria-label={srLabel || t("submit_aria")}>
           {queryRow && <ul role="presentation">{queryRow}</ul>}
           {foundNothing && popular.length > 0 && (
             <Section title={t("section_categories")} testId="hero-search-no-results-categories">

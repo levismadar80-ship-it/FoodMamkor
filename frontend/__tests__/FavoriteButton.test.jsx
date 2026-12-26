@@ -74,6 +74,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Confetti: (props) => <span data-testid="phosphor-icon" {...props} />,
   Handbag: (props) => <span data-testid="phosphor-icon" {...props} />,
   Truck: (props) => <span data-testid="phosphor-icon" {...props} />,
+  UsersThree: (props) => <span data-testid="phosphor-icon" {...props} />,
   // MEH-1361: the new_recipe toggle row's icon.
   CookingPot: (props) => <span data-testid="phosphor-icon" {...props} />,
   // MEH-2828: the new_group_buy toggle row's icon.
