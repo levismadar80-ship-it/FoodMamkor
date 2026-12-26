@@ -8,8 +8,11 @@
 // History:  MEH-4467 (creation; 26/12/2026 the page became generated).
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import { NOT_IN_BROWSER, OUT, collect } from "../scripts/third-party-licenses.mjs";
 import pkg from "../package.json";
+
+const sentryBrowser = JSON.parse(readFileSync(path.resolve(__dirname, "../node_modules/@sentry/browser/package.json"), "utf8"));
 
 /** Read in docs/audits/dependency-licenses.md: commercial use is allowed and
  * none asks us to publish our code. */
@@ -34,5 +37,13 @@ describe("the libraries a browser gets", () => {
     const names = new Set(libraries.map(({ id }) => nameOf(id)));
     expect(Object.keys(pkg.dependencies).filter((name) => !NOT_IN_BROWSER.has(name) && !names.has(name))).toEqual([]);
     expect(file).toContain("Hippocratic License");
+  });
+
+  // Named one by one: the test above compares the file with collect(), so it
+  // cannot see a library that collect() itself leaves out (review, 26/12).
+  it("include the parts of Sentry and Next that run in the browser", () => {
+    const names = libraries.map(({ id }) => nameOf(id));
+    const sentry = Object.keys(sentryBrowser.dependencies);
+    expect(["@swc/helpers", ...sentry].filter((name) => !names.includes(name))).toEqual([]);
   });
 });

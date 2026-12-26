@@ -21,10 +21,10 @@ export const OUT = path.join(ROOT, "public/third-party-licenses.txt");
 
 /** Direct dependencies whose code never reaches a browser. */
 export const NOT_IN_BROWSER = new Set(["server-only"]);
-/** Packages whose own dependencies are server or build code, or bundled in. */
-const NO_DESCENT = new Set(["next"]);
+/** Of next's own dependencies only these are separate packages in browser code. */
+const NEXT_BROWSER = /^(@swc\/helpers|styled-jsx)$/;
 /** Of Sentry's Next.js package only these parts run in the browser. */
-const SENTRY_BROWSER = /^@sentry\/(nextjs|react|browser|browser-utils|core)$|^@sentry-internal\//;
+const SENTRY_BROWSER = /^@sentry\/(nextjs|react|browser|browser-utils|core|conventions|feedback|replay|replay-canvas)$|^@sentry-internal\//;
 
 /** @param {string} file @returns {any} */
 const json = (file) => JSON.parse(readFileSync(file, "utf8"));
@@ -60,8 +60,8 @@ export function collect() {
     if (found.has(id)) return;
     const licence = typeof pkg.license === "string" ? pkg.license : (pkg.license?.type ?? "see the text");
     found.set(id, { id, licence, text: licenceText(dir) });
-    if (NO_DESCENT.has(name)) return;
-    const only = name === "@sentry/nextjs" ? (/** @type {string} */ d) => SENTRY_BROWSER.test(d) : () => true;
+    const part = { next: NEXT_BROWSER, "@sentry/nextjs": SENTRY_BROWSER }[name];
+    const only = (/** @type {string} */ dep) => !part || part.test(dep);
     for (const dep of Object.keys(pkg.dependencies ?? {}).filter(only)) visit(dep, dir);
   };
   for (const name of Object.keys(json(path.join(ROOT, "package.json")).dependencies)) visit(name, ROOT);
