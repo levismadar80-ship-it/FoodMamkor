@@ -83,10 +83,10 @@ describe("season hub", () => {
 
   it("does not repeat its own title: no season badge on a card, the second heading only for screen readers", async () => {
     backend({ total: 2 });
-    const html = await render();
-    expect(count(html, "card")).toBe(2);
-    expect(html).not.toContain('data-in-season="true"');
-    expect(html).toMatch(/<h2[^>]*id="season-businesses"[^>]*class="[^"]*sr-only|<h2[^>]*class="[^"]*sr-only[^"]*"[^>]*id="season-businesses"/);
+    const view = await render();
+    expect(count(view, "card")).toBe(2);
+    expect(view).not.toContain('data-in-season="true"');
+    expect(view).toMatch(/<h2[^>]*id="season-businesses"[^>]*class="[^"]*sr-only|<h2[^>]*class="[^"]*sr-only[^"]*"[^>]*id="season-businesses"/);
   });
 
   it("more than one page: page 1 links to page 2, page 2 reads offset 24 and links back", async () => {

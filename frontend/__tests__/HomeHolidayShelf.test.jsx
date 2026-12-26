@@ -5,7 +5,7 @@
 import { contractRow, uuidFor } from "./helpers/contract-row";
 import { GetFavoritesUsersMeFavoritesGetResponseItem as FAV } from "@/lib/generated/api.zod";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, act, cleanup, fireEvent, within } from "@testing-library/react";
 
 const MESSAGES = {
   "group_buys.holiday_banner.eyebrow": "לקראת {name}",
@@ -487,7 +487,7 @@ describe("HomeHolidayShelf — the one seasonal section (MEH-3080)", () => {
 
   it("«עכשיו בעונה» leaves out the shelf's first three; card 4 stays, a desktop hides it in the shelf", async () => {
     await mount({ rows: season(4), props: { inSeason: season(7) } });
-    expect(shelf().querySelectorAll("li")).toHaveLength(4);
+    expect(within(shelf()).getAllByTestId("card")).toHaveLength(4);
     const names = screen.getByTestId("home-seasonal-now").textContent;
     for (const n of [0, 1, 2]) expect(names).not.toContain(`עונה ${n}`);
     expect(names).toContain("עונה 3");

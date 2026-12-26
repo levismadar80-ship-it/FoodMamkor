@@ -84,6 +84,18 @@ export function withoutShown(rows, shownIds) {
 }
 
 /**
+ * «עכשיו בעונה» leaves out what the grid and the shelf above already show, by
+ * the shelf's own rule (26/12: 4 of its 7 businesses were in the grid too).
+ * Only the shelf's first three count: a desktop hides cards 4–5.
+ * @param {any[] | null | undefined} inSeason @param {Array<string | number>} gridIds @param {any[]} shelfRows
+ */
+function seasonRowsOf(inSeason, gridIds, shelfRows) {
+  if (!Array.isArray(inSeason) || inSeason.length < SEASONAL_MIN_PRODUCERS) return [];
+  const shelfIds = shelfRows.slice(0, SEASONAL_MIN_PRODUCERS).map((p) => p.id);
+  return withoutShown(inSeason, [...(gridIds ?? []), ...shelfIds]);
+}
+
+/**
  * @param {{ seed?: { key: string, upcoming?: boolean, asOf?: string, rows: any[], href: string | null, categoryCount: number } | null, shownIds?: Array<string | number>, inSeason?: any[] | null, stories?: import("@/lib/stories").Story[] }} props
  *   seed — the server's read (lib/holiday-shelf-ssr.js): with it the shelf is
  *   drawn in the first HTML instead of being inserted above «מה קורה» after
@@ -178,12 +190,7 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], inSeason 
   // The holiday's rows are not read yet (no seed): its heading and subline
   // hold their place, so nothing is swapped or added above when they arrive.
   const shelfPending = !!holiday && result.query !== query;
-  // «עכשיו בעונה» leaves out what the grid and the shelf above already show, by
-  // the shelf's own rule (26/12: 4 of its 7 businesses were in the grid too).
-  // Only the shelf's first three count: a desktop hides cards 4–5.
-  const seasonRows = Array.isArray(inSeason) && inSeason.length >= SEASONAL_MIN_PRODUCERS
-    ? withoutShown(inSeason, shelfShown ? [...firstShown, ...rows.slice(0, SEASONAL_MIN_PRODUCERS).map((p) => p.id)] : firstShown)
-    : [];
+  const seasonRows = seasonRowsOf(inSeason, firstShown, shelfShown ? rows : []);
   // The holiday part leads when the shelf (or its pending read) or the story is there.
   const headHoliday = shelfShown || shelfPending ? holiday : story ? storyHoliday : null;
   // The story line only under the holiday it belongs to: the shelf's holiday

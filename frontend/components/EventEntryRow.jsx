@@ -93,6 +93,26 @@ function ByArrangementRail({ className }) {
   );
 }
 
+/** The rail's month. Under a heading that names the month it is not printed
+ * again, but a screen reader still hears the full date. */
+function RailMonth({ month, underMonth }) {
+  return <span className={underMonth ? "sr-only" : "text-xs text-fg-muted"}>{month}</span>;
+}
+
+/** The type chip. «אחר» tells a visitor nothing, so it is not drawn (the event
+ * page hides it too). */
+function CategoryChip({ category, isExp, Icon, className }) {
+  const locale = useLocale();
+  const tEvents = useTranslations("events");
+  if (!category || category === OTHER_CATEGORY) return null;
+  return (
+    <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full ${className}`}>
+      <Icon size={12} weight="bold" aria-hidden="true" />
+      {eventCategoryLabel(tEvents, category, isExp ? "experience" : "event", locale)}
+    </span>
+  );
+}
+
 // The date-rail row — the page's signature gesture. Date leads (Frank
 // Ruhl day numeral); the type is said by its chip, not by a colour bar down
 // the edge (MEH-4467); the time and
@@ -103,8 +123,7 @@ function ByArrangementRail({ className }) {
 // large, above the row on a phone and beside it from md. Only with a photo; a
 // row that has none keeps the ordinary shape.
 //
-// `underMonth`: the row sits under a heading that names its month, so the date
-// rail does not print it again (a screen reader still hears the full date).
+// `underMonth`: the row sits under a heading that names its month (RailMonth).
 export default function EventEntryRow({ entry, freeLabel, compact = false, lead = false, underMonth = false }) {
   const locale = useLocale();
   const tEvents = useTranslations("events");
@@ -237,7 +256,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
             {day}
           </span>
           <span className="text-xs font-semibold text-fg-muted mt-1">{weekday}</span>
-          <span className={underMonth ? "sr-only" : "text-xs text-fg-muted"}>{month}</span>
+          <RailMonth month={month} underMonth={underMonth} />
           {time && (
             <span dir="ltr" data-testid="event-row-time" className={`font-headline-display font-semibold text-sm mt-1 numeric ${accentText}`}>
               {time}
@@ -265,13 +284,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
             className={`flex items-center gap-2 mt-3 flex-wrap${fill.footer}`}
             data-testid={compact ? "event-row-footer" : undefined}
           >
-            {/* «אחר» tells a visitor nothing; the event page hides it too. */}
-            {entry.category && entry.category !== OTHER_CATEGORY && (
-              <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full ${catChip}`}>
-                <Icon size={12} weight="bold" aria-hidden="true" />
-                {eventCategoryLabel(tEvents, entry.category, isExp ? "experience" : "event", locale)}
-              </span>
-            )}
+            <CategoryChip category={entry.category} isExp={isExp} Icon={Icon} className={catChip} />
             {/* MEH-2804 / ADR-039: ONE price token for free and paid — a
                 display numeral (Frank Ruhl bold, upright), so «כניסה חופשית»
                 reads as an offer and not as the weakest thing on the card.

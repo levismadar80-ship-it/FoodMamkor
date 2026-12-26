@@ -93,10 +93,10 @@ describe("server-first list (MEH-2233)", () => {
   });
 
   it("rows under a month heading keep their month for screen readers only", () => {
-    const html = renderToString(<EventsClient initialRows={seeded} />);
+    const view = renderToString(<EventsClient initialRows={seeded} />);
     // The date words are mocked empty here, so the cell itself is what is held.
-    expect(html.match(/<span class="sr-only"><\/span>/g)).toHaveLength(ROWS.length);
-    expect(html).not.toContain('<span class="text-xs text-fg-muted"></span>');
+    expect(view.match(/<span class="sr-only"><\/span>/g)).toHaveLength(ROWS.length);
+    expect(view).not.toContain('<span class="text-xs text-fg-muted"></span>');
   });
 
   // MEH-4109: the chip row in the server HTML is the row that stays. Before,
