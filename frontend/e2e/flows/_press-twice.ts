@@ -28,7 +28,7 @@ import { readTextScale, scaleText } from "./_text-scale";
 /** Counters and beacons: they are sent per press on purpose, and change nothing the visitor owns. */
 const COUNTERS = /\/(view|contact-click|whatsapp-click|item-click|search-impressions|web-vitals|csp-report|client-error)$/;
 /** Reads that are sent as a POST, so that the token in them stays out of the address: they open the page. */
-const POSTED_READS = /\/(producer-claim\/preview|product-orders\/(status|handover-list))$/;
+const POSTED_READS = /\/((producer-claim|staff-invites)\/preview|product-orders\/(status|handover-list))$/;
 const GAP_MS = 25;
 const DEPTH = 2;
 const ALIKE = 3;

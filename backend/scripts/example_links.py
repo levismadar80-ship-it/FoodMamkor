@@ -14,7 +14,8 @@ Usage:    (after the demo seeds of scripts/e2e/start-local-backend.sh)
           will not open.
 Touches:  the local database only: share_links, favorite_share_links,
           producer_staff, producer_order_destinations, order_handover_links,
-          delivery_waitlist, and the invite columns of one demo draft.
+          delivery_waitlist, the invite columns of one demo draft, and the
+          password of one demo owner who waits for approval.
 Does NOT: run on any database host that is not this machine. No link here may
           ever exist on staging or production: each one is a live key.
           Does NOT send an email or call an outside service.

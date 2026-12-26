@@ -197,7 +197,7 @@ export const SCANNED: Record<Role, ScanEntry[]> = {
   ],
 };
 
-/** Written by backend/scripts/example_links.py in the nightly job «Every form and example page»: route, tab, address. */
+/** Written by backend/scripts/example_links.py in the nightly job «Every form (nightly)»: route, tab, address. */
 const EXAMPLES_FILE = path.join(__dirname, ".auth", "example-links.tsv");
 export const EXAMPLE_LINKS: Record<string, string> = Object.fromEntries(
   (fs.existsSync(EXAMPLES_FILE) ? fs.readFileSync(EXAMPLES_FILE, "utf8") : "").split("\n").filter((l) => l.startsWith("/")).map((l) => l.split("\t")),

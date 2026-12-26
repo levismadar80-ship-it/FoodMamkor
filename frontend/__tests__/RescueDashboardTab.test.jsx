@@ -425,6 +425,17 @@ describe("the «בדרך כלל» editor", () => {
     );
   });
 
+  it("MEH-4467: a second press while it is saving does not save again", async () => {
+    await openItems();
+    let answer;
+    put.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    fireEvent.click(screen.getByTestId("rescue-items-save"));
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByTestId("rescue-items-save"));
+    expect(put).toHaveBeenCalledTimes(1);
+    await act(async () => answer({ data: {} }));
+  });
+
   it("MEH-2752: ticking an allergen sends it, in canonical order", async () => {
     await openItems();
     // Ticked out of order on purpose: the payload must still be canonical, so
