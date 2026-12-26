@@ -1129,6 +1129,99 @@ export async function buttonGroupChecks(page) {
 }
 
 /**
+ * One name in a row of tabs or links that does not look like the others
+ * (Sapir 26/12, MEH-4467).
+ *
+ * «צפייה בחנות» sat at the end of the dashboard tabs with its own padding and
+ * the assistant button beside it in green, in a row where every other name was
+ * grey. buttonGroupChecks skips a nav on purpose, and skips anything with no
+ * edge or fill, so nothing looked at this row.
+ *
+ * Reads every line of names inside a nav or a tablist and compares size,
+ * weight, colour, height and the space beside the words. What most of the line
+ * shares (three names or more, over half) is the rule; a name off it is reported.
+ * A WARN: the eye decides.
+ * Not seen: the current name's colour and weight, a boxed button in the row
+ * (a call to action), an icon alone, a name at the 44px floor (its space is the
+ * floor's), the space in a row of equal slots, a row of fewer than four, and names outside a nav or a tablist.
+ * @param {import("@playwright/test").Page} page
+ */
+export async function navRowChecks(page) {
+  return page.evaluate(() => {
+    const MIN_NAMES = 4;
+    const FLOOR = 48;
+    const TOLERANCE = 2;
+    const clear = (/** @type {string} */ c) => c === "transparent" || /[,/]\s*0\)$/.test(c);
+    const found = [];
+    let names = 0;
+    document.querySelectorAll('nav,[role="tablist"]').forEach((row) => {
+      /** @type {{ text: string, top: number, bottom: number, width: number, looks: Record<string, string | number | null> }[]} */
+      const items = [];
+      row.querySelectorAll('a[href],button,[role="tab"]').forEach((node) => {
+        const el = /** @type {HTMLElement} */ (node);
+        if (el.closest('nav,[role="tablist"]') !== row || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
+        const text = (el.innerText || "").trim().replace(/\s+/g, " ").slice(0, 40);
+        const s = getComputedStyle(el);
+        const boxed = !clear(s.backgroundColor) || (parseFloat(s.borderTopWidth) > 0 && !clear(s.borderTopColor));
+        const r = el.getBoundingClientRect();
+        if (!text || boxed || r.width < 4 || r.height < 4) return;
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, (n) => {
+          const box = n.parentElement?.getBoundingClientRect();
+          return n.textContent?.trim() && box && box.width > 4 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+        });
+        // The longest text is the name; a count or a dot beside it is not.
+        let word = null;
+        while (walker.nextNode()) if (!word || (walker.currentNode.textContent || "").length > (word.textContent || "").length) word = walker.currentNode;
+        if (!word?.parentElement) return;
+        const t = getComputedStyle(word.parentElement);
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const inner = range.getBoundingClientRect();
+        const current = el.matches('[aria-current]:not([aria-current="false"]),[aria-selected="true"],[aria-pressed="true"]');
+        items.push({
+          text, top: r.top, bottom: r.bottom, width: r.width,
+          looks: {
+            "text size": parseFloat(t.fontSize),
+            weight: current ? null : t.fontWeight,
+            colour: current ? null : t.color,
+            height: Math.round(r.height),
+            "space beside the words": r.width <= FLOOR ? null : Math.round((r.width - inner.width) / 2),
+          },
+        });
+      });
+      names += items.length;
+      /** @type {(typeof items)[]} */
+      const lines = [];
+      for (const item of items) {
+        const line = lines.find(([first]) => Math.min(first.bottom, item.bottom) - Math.max(first.top, item.top) > (item.bottom - item.top) / 2);
+        if (line) line.push(item);
+        else lines.push([item]);
+      }
+      for (const line of lines.filter((l) => l.length >= MIN_NAMES)) {
+        // Most names in slots of one width (the phone's bottom bar): the space is what the word leaves.
+        const widths = line.map((i) => i.width);
+        const fixed = widths.some((w) => widths.filter((o) => Math.abs(o - w) <= TOLERANCE).length * 2 > widths.length);
+        for (const look of Object.keys(line[0].looks)) {
+          if (fixed && look === "space beside the words") continue;
+          const seen = line.filter((i) => i.looks[look] !== null);
+          const same = (/** @type {any} */ a, /** @type {any} */ b) => (typeof a === "number" && typeof b === "number" ? Math.abs(a - b) <= TOLERANCE : a === b);
+          const groups = seen.map((i) => seen.filter((o) => same(o.looks[look], i.looks[look])));
+          const rule = groups.sort((a, b) => b.length - a.length)[0];
+          if (!rule || rule.length < 3 || rule.length * 2 <= seen.length) continue;
+          for (const odd of seen.filter((i) => !rule.includes(i))) {
+            found.push(`"${odd.text}" ${look} ${odd.looks[look]}, the others ${rule[0].looks[look]}, at y=${Math.round(odd.top + scrollY)}`);
+          }
+        }
+      }
+    });
+    const out = found.length
+      ? [{ severity: "WARN", checkName: "One name in a row of tabs or links looks different", detail: found.slice(0, 4).join(" | ") }]
+      : [];
+    return { out, metrics: { names } };
+  });
+}
+
+/**
  * Everything a screenshot review measures, in one call.
  * `problems` is the list to read; an empty list means the measurable half
  * passed, not that the screen is right (the checklist is the other half).
@@ -1144,6 +1237,7 @@ export async function screenChecks(page, label = "") {
   const numberRows = await numberRowChecks(page);
   const loneButtons = await loneButtonChecks(page);
   const buttonGroups = await buttonGroupChecks(page);
+  const navRows = await navRowChecks(page);
   const problems = [
     ...layout.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...images.broken.map((s) => `[HIGH] Broken image: ${s}`),
@@ -1154,6 +1248,7 @@ export async function screenChecks(page, label = "") {
     ...numberRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...loneButtons.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...buttonGroups.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...navRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, buttonGroups };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, buttonGroups, navRows };
 }

@@ -282,7 +282,7 @@ export const WHATS_NEW_RELEASES = [
   // for this version (30/11 09:43Z). Quoted labels are the live values of
   // experiences.new.when_by_arrangement and dashboard.producer.orders.{paid.paid,
   // history.title, owner_note.order_title, quick_replies.title,
-  // customer_messages.title}, dashboard.producer.search.label.
+  // customer_messages.title}, search.offer_scope.owner_label.
   { version: "1.5.25", key: "v1_5_25", date: "2026-11-30", items: 5, areas: ["events", "orders", "orders", "orders", "dashboard"] },
   // 1.5.24 (30/11): four lines for businesses from the tier ב׳ PRs of 29-30/11:
   // the shorter product form (#5507), order settings in view vs «הגדרות

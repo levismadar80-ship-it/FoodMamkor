@@ -6118,6 +6118,7 @@
       "groups_placeholder": "Product, business or town",
       "bags_label": "Search surprise bags",
       "bags_placeholder": "Bag, item, business or town",
+      "owner_label": "What would you like to do?",
       "scope_hint": "Searches this list with your current filters.",
       "submit": "Show results",
       "site_wide": "Search the whole site",
@@ -8382,6 +8383,8 @@
           "whatsapp_hours": "Available Sun–Thu 9:00–17:00",
           "email_label": "Email",
           "form_label": "Contact form",
+          "assistant_hint": "Available any time",
+          "guides_hint": "Photos, pricing, taking orders and more",
           "close_cta": "Close"
         }
       },
@@ -10368,10 +10371,43 @@
         }
       },
       "search": {
-        "label": "What would you like to do?",
-        "count": "{count, plural, =0 {No tools found} one {One tool found} other {# tools found}}",
-        "none": "We didn't find a tool like that.",
+        "count": "{count, plural, =0 {No results} one {One result} other {# results}}",
+        "none": "No results.",
         "ask": "Ask the assistant",
+        "ask_query": "Ask the assistant: “{query}”",
+        "guide": "Guide",
+        "all_guides": "All guides",
+        "suggested_guides": "Guides for you",
+        "orders_words": "notification notifications sound phone turn off",
+        "account_labels": {
+          "password": "Password and sign-in",
+          "email": "Account email",
+          "details": "Account name, photo and phone",
+          "delete": "Delete your account"
+        },
+        "account_words": {
+          "password": "change login log in security email",
+          "email": "change address sign-in login",
+          "details": "change profile settings personal details",
+          "delete": "close my account"
+        },
+        "guide_words": {
+          "product_photography": "photo photos picture camera phone",
+          "business_story": "story text about write",
+          "orders": "order orders",
+          "rescue": "surprise bag leftovers",
+          "group_buys": "group buy",
+          "customer_messages": "message messages answer reply",
+          "asking_for_reviews": "review reviews recommendation",
+          "product_pricing": "price prices cost profit charge",
+          "getting_found": "google search new customers",
+          "seasonal_calendar": "holiday season calendar",
+          "delivery_days": "delivery pickup days areas",
+          "whatsapp_replies": "whatsapp automatic quick replies",
+          "events_workshops": "workshop event",
+          "getting_paid": "payment bit paybox transfer cash",
+          "self_check": "check google"
+        },
         "tabs": {
           "orders": "Orders: site orders, products, hand-over times and customers",
           "edit": "Edit the shop: details, photos, hours, products and contact",

@@ -8,7 +8,8 @@ import path from "node:path";
 vi.mock("@/lib/api", () => ({ default: {} }));
 
 import he from "../messages/he.json";
-import { buildChatBusinessFeatures } from "../lib/chat-knowledge";
+import { buildChatBusinessFeatures, buildChatGuides } from "../lib/chat-knowledge";
+import { dashboardGuideRows } from "../lib/owner-guides";
 
 const FILE = path.resolve(__dirname, "../../backend/app/data/chat_business_features.json");
 
@@ -25,5 +26,31 @@ describe("chat business-features knowledge", () => {
     expect(ids.length).toBeGreaterThan(40);
     expect(ids).toContain("product_orders");
     for (const g of out.groups) for (const i of g.items) expect(i.label.length).toBeGreaterThan(3);
+  });
+});
+
+describe("the guides the dashboard assistant reads", () => {
+  const GUIDES = path.resolve(__dirname, "../../backend/app/data/chat_guides.json");
+  const { guides } = buildChatGuides(he);
+
+  it("backend copy equals the guides' own text", () => {
+    const expected = JSON.stringify({ guides }, null, 2) + "\n";
+    if (process.env.WRITE_CHAT_KNOWLEDGE) fs.writeFileSync(GUIDES, expected);
+    expect(fs.readFileSync(GUIDES, "utf8")).toBe(expected);
+  });
+
+  it("holds every guide of the dashboard, at its own address, with text and no page codes", () => {
+    const byKey = new Map(guides.map((g) => [g.key, g]));
+    for (const row of dashboardGuideRows()) expect(byKey.get(row.key)?.path, row.key).toBe(row.href);
+    for (const g of guides) {
+      expect(g.title.length, g.key).toBeGreaterThan(5);
+      expect(g.text.length, g.key).toBeGreaterThan(500);
+      expect(g.text, g.key).not.toMatch(/[{}<>]|\*\*/);
+      expect(g.text.length, g.key).toBeLessThan(12_000); // owner_assistant_tools RESULT_MAX
+    }
+  });
+
+  it("keeps the numbers the orders guide states", () => {
+    expect(guides.find((g) => g.key === "orders")?.text).toMatch(/אחרי \d+ שעות תקבלו תזכורת/);
   });
 });

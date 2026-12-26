@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { buttonGroupChecks, loneButtonChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { buttonGroupChecks, loneButtonChecks, navRowChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -494,6 +494,31 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await load(page, doc(cards((i) => `<p style="margin:0">₪ 2${i}</p>${add(i, "65px")}`)));
     expect((await loneButtonChecks(page)).metrics.measured).toBe(false);
+  });
+
+  // The dashboard tabs of 26/12: «צפייה בחנות» with its own padding, the assistant in green.
+  test("a name in a row of tabs with its own size, colour or spacing is flagged; an even row is not", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const tab = (text: string, style = "", attrs = "") => `<a href="#" ${attrs} style="padding:12px 16px;font-size:14px;color:#4b4840;${style}">${text}</a>`;
+    const row = (last: string, tag = "nav") => `<${tag} style="display:flex">${tab("סקירה", "color:#2e6853;font-weight:700", 'aria-current="page"')}${tab("עריכה")}${tab("הזמנות")}${tab("כלים")}${last}</${tag}>`;
+    const details = async (html: string) => {
+      await load(page, doc(html));
+      const r = await navRowChecks(page);
+      expect(r.metrics.names, html).toBeGreaterThan(3);
+      return r.out.map((f) => f.detail).join("\n");
+    };
+    expect(await details(row(tab("צפייה בחנות", "padding:12px 8px")))).toContain('"צפייה בחנות" space beside the words 8, the others 16');
+    expect(await details(row(tab("העוזרת", "color:#2e6853")))).toContain('"העוזרת" colour');
+    expect(await details(row(tab("העוזרת", "font-size:18px")))).toContain('"העוזרת" text size 18');
+    expect((await screenChecks(page, "nav-row")).problems.join("\n")).toContain("One name in a row of tabs or links looks different");
+
+    expect(await details(row(tab("צפייה בחנות")))).toBe("");
+    // The phone's bottom bar: equal widths, so a short word has more space beside it.
+    expect(await details(`<nav style="display:grid;grid-template-columns:repeat(4,1fr)">${["חיפוש", "מפה", "עגלה", "התחברות לחשבון"].map((t) => tab(t, "text-align:center")).join("")}</nav>`)).toBe("");
+    // A boxed call to action, and a row broken into two lines of one look.
+    expect(await details(row(`<a href="#" style="padding:12px 24px;background:#2e6853;color:#fff">הצטרפות</a>`))).toBe("");
+    await load(page, doc(row(tab("צפייה בחנות", "padding:12px 8px"), "div")));
+    expect(await navRowChecks(page)).toEqual({ out: [], metrics: { names: 0 } });
   });
 
   // The order card of 25/12: a filled WhatsApp button over an outlined one, from two components.
