@@ -4,7 +4,7 @@
  * page, and the business reads it on its order card. Real he.json.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -73,6 +73,20 @@ describe("the private thank-you (MEH-4867)", () => {
     expect(sent.textContent).toBe("התודה נשלחה לבית העסק");
     expect(sent).toHaveFocus();
     expect(screen.queryByTestId("order-thanks-send")).toBeNull();
+  });
+
+  it("stands in one row with the review, under one line that tells them apart", () => {
+    render(view({ review_url: "https://mehamakor.co.il/he/review/x" }));
+    const block = screen.getByTestId("order-thanks");
+    expect(block.textContent).toContain("איך היה? הביקורת מתפרסמת באתר, ואת התודה רואה רק בית העסק.");
+    expect(within(block).getAllByRole("button").map((b) => b.textContent)).toEqual(["לכתוב ביקורת", "לשלוח תודה"]);
+    expect(screen.getAllByTestId("order-write-review")).toHaveLength(1);
+  });
+
+  it("keeps the review button once the thank-you was sent", () => {
+    render(view({ review_url: "https://mehamakor.co.il/he/review/x", can_thank: false, thanked: true }));
+    expect(screen.getByTestId("order-thanks-sent")).toBeTruthy();
+    expect(screen.getAllByTestId("order-write-review")).toHaveLength(1);
   });
 
   it("on a later visit says it was sent and leaves the focus alone", () => {

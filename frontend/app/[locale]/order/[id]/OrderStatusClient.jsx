@@ -303,6 +303,11 @@ export function OrderStatusView({ order, onChange, refOf }) {
   const router = useRouter();
   const view = statusView(order);
   const canReview = order.status === "handed" && Boolean(order.review_url);
+  const reviewButton = canReview ? (
+    <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
+      {t("write_review")}
+    </Button>
+  ) : null;
   const [state, setState] = useState(
     /** @type {{ busy?: boolean, error?: string | null, asking?: boolean, changing?: boolean, stopLeft?: boolean }} */ ({}),
   );
@@ -401,18 +406,15 @@ export function OrderStatusView({ order, onChange, refOf }) {
         <p className="text-text"><RefundNote name={order.producer_name} testId="order-refund-note" /></p>
       )}
       {/* MEH-3620: the business's verified-review link, sent only once handed.
-          MEH-4467: right under the status, not below the business and the seller. */}
-      {(canReview || canOrderAgain(order)) && (
+          MEH-4467: right under the status, not below the business and the seller.
+          MEH-4867: beside the thank-you while she can still send one. */}
+      <OrderThanks order={order} busy={Boolean(state.busy)} error={state.error ?? null} review={reviewButton} onThank={() => run(thankBusiness)} />
+      {((reviewButton && !order.can_thank) || canOrderAgain(order)) && (
         <ActionRow data-testid="order-next">
-          {canReview && (
-            <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
-              {t("write_review")}
-            </Button>
-          )}
+          {!order.can_thank && reviewButton}
           {canOrderAgain(order) && <OrderAgain order={order} primary={!canReview} />}
         </ActionRow>
       )}
-      <OrderThanks order={order} busy={Boolean(state.busy)} error={state.error ?? null} onThank={() => run(thankBusiness)} />
       {view.requested && order.slot_start && order.slot_end && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} where={view.requestedWhere} open={handoverOf(order).open} />
       )}
