@@ -298,10 +298,10 @@
 | `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml`, `migration-timing.yml` |
 | `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` +4 |
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
-| `secrets.VRT_BOT_APP_ID` | `recurring-checks.yml`, `sync-generated-conflicts.yml`, `vrt-update.yml` |
-| `secrets.VRT_BOT_PRIVATE_KEY` | `recurring-checks.yml`, `sync-generated-conflicts.yml`, `vrt-update.yml` |
+| `secrets.VRT_BOT_APP_ID` | `product-shots.yml`, `recurring-checks.yml`, `sync-generated-conflicts.yml` +1 |
+| `secrets.VRT_BOT_PRIVATE_KEY` | `product-shots.yml`, `recurring-checks.yml`, `sync-generated-conflicts.yml` +1 |
 | `vars.BATCH_FULL_TESTS` | `pr-checks.yml` |
-| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +21 |
+| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +22 |
 | `vars.RAILWAY_SERVICE_NAME` | `deploy.yml`, `staging-smoke.yml` |
 
 <!-- END GENERATED -->
