@@ -56,16 +56,27 @@ const NOT_IN_FOOTER = {
 const GUIDES_INDEX = "/about/for-businesses/guides";
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+/** Block comments, then line comments (never the «//» of a «https://»). */
+const stripComments = (src) =>
+  src
+    .split("/*")
+    .map((part, i) => (i === 0 ? part : part.slice(part.indexOf("*/") + 2)))
+    .join("")
+    .split("\n")
+    .map((line) => {
+      const at = line.search(/(?<!:)\/\//);
+      return at === -1 ? line : line.slice(0, at);
+    })
+    .join("\n");
 
 /** True when the footer source links to `route` by literal or by a known constant. */
 export function footerLinks(source, route) {
   const code = stripComments(source);
-  if (route === "") return /\bhref\s*=\s*\{?\s*["']\/["']/.test(code);
-  const literal = new RegExp(String.raw`\bhref\s*[=:]\s*\{?\s*["'\`]${escapeRe(route)}(?=["'\`#?])`);
+  if (route === "") return /\bhref\s*=\s*(?:\{\s*)?["']\/["']/.test(code);
+  const literal = new RegExp(String.raw`\bhref\s*[=:]\s*(?:\{\s*)?["'\`]${escapeRe(route)}(?=["'\`#?])`);
   if (literal.test(code)) return true;
   return Object.entries(FOOTER_CONSTANTS).some(
-    ([name, value]) => value === route && new RegExp(String.raw`\bhref\s*[=:]\s*\{?\s*${name}\b`).test(code)
+    ([name, value]) => value === route && new RegExp(String.raw`\bhref\s*[=:]\s*(?:\{\s*)?${name}\b`).test(code)
   );
 }
 

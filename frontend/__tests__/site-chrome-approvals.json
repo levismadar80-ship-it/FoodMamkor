@@ -248,10 +248,6 @@
       "text": "מה בעונה עכשיו",
       "approved": "Sapir 26/12/2026 22:24 IL, decision card «איך לסדר את גלו בפוטר?»: «בעונה + קטגוריות, AI ל'עלינו'»"
     },
-    "nav.footer.categories": {
-      "text": "כל הקטגוריות",
-      "approved": "Sapir 26/12/2026 22:24 IL, decision card «איך לסדר את גלו בפוטר?»: «בעונה + קטגוריות, AI ל'עלינו'»"
-    },
     "nav.footer.why_local": {
       "text": "למה מקומי?",
       "approved": "on the live site in v1.5.50"
@@ -355,7 +351,7 @@
       "approved": "on the live site in v1.5.50"
     },
     {
-      "item": "nav.footer.categories -> /categories",
+      "item": "producers.filters.category_all -> /categories",
       "approved": "Sapir 26/12/2026 22:24 IL, decision card «איך לסדר את גלו בפוטר?»: «בעונה + קטגוריות, AI ל'עלינו'»"
     },
     {

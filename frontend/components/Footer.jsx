@@ -178,7 +178,7 @@ export default function Footer({ year }) {
     // labels repeat each page's approved heading (season_page.heading,
     // producers.filters.category_all). Every page offered to Google has a
     // footer decision in FooterCoverageGuard.test.js (NOT_IN_FOOTER).
-    { href: "/categories", label: t("nav.footer.categories") },
+    { href: "/categories", label: t("producers.filters.category_all") },
     { href: "/producers/season", label: t("nav.footer.season") },
     // MEH-4785: a guest on a computer has no account menu, so this is her way
     // back to what she saved.

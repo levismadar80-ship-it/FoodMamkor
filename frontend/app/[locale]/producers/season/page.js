@@ -117,13 +117,14 @@ export default async function SeasonHubPage({ params, searchParams }) {
   setRequestLocale(locale);
   // Shared words are read from their one key (messages-hygiene): the holiday
   // pages' breadcrumb, count and back link, the account sheet's owner question.
-  const [t, tH, tHome, tP, tAccount, tPage] = await Promise.all([
+  const [t, tH, tHome, tP, tAccount, tPage, tNav] = await Promise.all([
     getTranslations({ locale, namespace: "season_page" }),
     getTranslations({ locale, namespace: "holidays" }),
     getTranslations({ locale, namespace: "home.seasonal_recipes" }),
     getTranslations({ locale, namespace: "holiday_pages" }),
     getTranslations({ locale, namespace: "account.sheet" }),
     getTranslations({ locale, namespace: "common.pagination" }),
+    getTranslations({ locale, namespace: "nav.footer" }),
   ]);
   const [{ items, total }, recipes] = await Promise.all([fetchInSeason(page), fetchRecipes()]);
   // A page past the end is a stale or hand-typed link, not an empty season.
@@ -140,8 +141,9 @@ export default async function SeasonHubPage({ params, searchParams }) {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12" data-testid="season-page">
-      <Breadcrumb className="mb-4" items={[{ href: "/producers", label: tP("breadcrumb_producers") }, { label: t("heading") }]} />
-      <PageTitle kind="page">{t("heading")}</PageTitle>
+      {/* The footer link and this H1 are one string, nav.footer.season. */}
+      <Breadcrumb className="mb-4" items={[{ href: "/producers", label: tP("breadcrumb_producers") }, { label: tNav("season") }]} />
+      <PageTitle kind="page">{tNav("season")}</PageTitle>
       <p className="mt-3 max-w-read text-base leading-relaxed text-fg-muted">{t("intro")}</p>
 
       <section className="mt-10" aria-labelledby="season-businesses">
