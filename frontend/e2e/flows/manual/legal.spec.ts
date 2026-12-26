@@ -129,6 +129,7 @@ const TERMS_SECTIONS = [
   "reviews",
   "ai_orders",
   "business",
+  "conduct",
   "contact",
 ] as const;
 // MEH-4815: business-only clauses live on /terms/business (part of the terms).

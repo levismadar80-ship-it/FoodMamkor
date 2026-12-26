@@ -42,8 +42,8 @@ export default function WindowRow({ row, onChange, onRemove, fixedKind = false }
         </Select>
       )}
       {/* MEH-3955: 24-hour selects, not <input type="time"> (AM/PM on an English phone). */}
-      <TimeOfDaySelect label={tHours("from_label")} ariaLabel={tHours("from_label")} value={row.start_time} onChange={(v) => set("start_time", v)} testId="order-window-from" />
-      <TimeOfDaySelect label={tHours("to_label")} ariaLabel={tHours("to_label")} value={row.end_time} onChange={(v) => set("end_time", v)} testId="order-window-to" />
+      <TimeOfDaySelect size="sm" label={tHours("from_label")} ariaLabel={tHours("from_label")} value={row.start_time} onChange={(v) => set("start_time", v)} testId="order-window-from" />
+      <TimeOfDaySelect size="sm" label={tHours("to_label")} ariaLabel={tHours("to_label")} value={row.end_time} onChange={(v) => set("end_time", v)} testId="order-window-to" />
       <Button variant="ghost" size="sm" onClick={onRemove} aria-label={tHours("remove_range")}>
         <X size={18} aria-hidden="true" />
       </Button>
