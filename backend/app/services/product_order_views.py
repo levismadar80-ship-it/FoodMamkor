@@ -412,7 +412,7 @@ def _lines_with_storage(order: ProductOrder) -> list[dict[str, Any]]:
     product's «אחסון ותוקף» as the owner wrote it today (read live, like the
     line photo). Before that, and for a line with no product or no text,
     nothing: the page shows the line only."""
-    lines = _common(order)["items"]
+    lines: list[dict[str, Any]] = _common(order)["items"]
     if order.status != "handed":
         return lines
     for line, row in zip(order.items, lines, strict=True):
