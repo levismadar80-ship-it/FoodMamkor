@@ -12,7 +12,8 @@ import { LOCAL_BACKEND, NONE, NO_LOCAL_BACKEND } from "./_delivery-days-shared";
  *           (not after Back, Forward or a reload), and a menu read that failed
  *           leaves the request for the next load.
  * Touches:  the PR run's own backend: /order-journey-demo, reads only. The
- *           cart is this browser's localStorage.
+ *           cart is this browser's localStorage. The menu is read from the
+ *           backend once per worker and replayed (see readMenuOnce).
  * Does NOT: send an order (57-order-journey does).
  */
 
@@ -28,6 +29,7 @@ test.describe("from the cart back to the order (MEH-4821)", () => {
   test.beforeEach(async ({ page }) => {
     // A returning visitor: on desktop the cookie banner sits over the order bar.
     await page.addInitScript(() => window.localStorage.setItem("cookieConsent", "essential"));
+    await readMenuOnce(page);
   });
 
   test("a quantity changed on /cart is what the order sheet opens on, once", async ({ page }) => {
@@ -80,6 +82,31 @@ test.describe("from the cart back to the order (MEH-4821)", () => {
     await expect(page).toHaveURL(new RegExp(`/${NONE.slug}$`));
   });
 });
+
+const menuAnswers = new Map<string, { status: number; contentType: string; body: string }>();
+
+/**
+ * GET /producers/{id}/order-menu is limited to 60 a minute per IP
+ * (product_order_offer.py), and each test here reads it about five times, so
+ * ten repeats from one runner answered 429 and no sheet opened. The first good
+ * answer is the backend's own and is replayed; a failed one is passed on and
+ * not kept. A regex, so a test that unroutes its own glob leaves it.
+ */
+async function readMenuOnce(page: Page) {
+  await page.route(/\/order-menu(\?|$)/, async (route) => {
+    const key = new URL(route.request().url()).pathname;
+    const kept = menuAnswers.get(key);
+    if (kept) return route.fulfill(kept);
+    const response = await route.fetch();
+    const answer = {
+      status: response.status(),
+      contentType: response.headers()["content-type"] ?? "application/json",
+      body: await response.text(),
+    };
+    if (response.ok()) menuAnswers.set(key, answer);
+    return route.fulfill(answer);
+  });
+}
 
 /** One loaf in the cart from the business page, then /cart through the header, as a buyer goes. */
 async function addOneAndOpenCart(page: Page) {
