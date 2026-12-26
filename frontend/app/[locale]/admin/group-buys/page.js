@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations, useLocale } from "next-intl";
-import { ShoppingCart } from "@phosphor-icons/react";
+import { UsersThree } from "@phosphor-icons/react";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
@@ -124,7 +124,7 @@ export default function AdminGroupBuysPage() {
         <SkeletonList count={4} label={t("common.loading_f")} />
       ) : items.length === 0 ? (
         <div className="text-center py-16 text-fg-muted">
-          <ShoppingCart size={32} className="text-fg-muted mx-auto mb-3" aria-hidden="true" />
+          <UsersThree size={32} className="text-fg-muted mx-auto mb-3" aria-hidden="true" />
           <p>{t("group_buys.empty")}</p>
         </div>
       ) : (

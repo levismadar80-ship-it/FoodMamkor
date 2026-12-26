@@ -4,7 +4,7 @@
 import { Link } from "@/i18n/navigation";
 import { rescueOfferPath } from "@/lib/producer-path";
 import { useTranslations } from "next-intl";
-import { Basket } from "@phosphor-icons/react";
+import { ShoppingBagOpen } from "@phosphor-icons/react";
 
 import { cssUrl } from "@/lib/css-url";
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -210,7 +210,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
         {!image && logo && (
           <Avatar src={logo} size={48} fit="contain" tone="none" decorative data-testid="rescue-row-logo" />
         )}
-        {!image && !logo && <Basket size={24} weight="regular" />}
+        {!image && !logo && <ShoppingBagOpen size={24} weight="regular" />}
       </OfferListMedia>
     </Link>
   );
