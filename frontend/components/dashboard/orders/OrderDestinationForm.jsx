@@ -29,6 +29,7 @@ import { errorMessage } from "@/lib/errors";
 import { addDestination } from "@/lib/order-destinations";
 import { orderGroups, scopeBody } from "@/lib/order-scope";
 import SHARED from "@/lib/server-constants.json";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 import OrderScopeSelect from "./OrderScopeSelect";
 
@@ -98,6 +99,7 @@ export default function OrderDestinationForm({ groups = orderGroups({}), onAdded
 
   return (
     <form onSubmit={submit} className="space-y-3 rounded-md border border-border p-3" data-testid="destinations-form">
+      <RequiredNote />
       <p className="text-sm text-fg-muted">{t("form.duty")}</p>
       <PillChoice
         label={t("form.channel")}

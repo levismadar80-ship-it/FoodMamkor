@@ -1951,6 +1951,18 @@ the native `required`/`aria-required`, not "star". Guard:
 `frontend/__tests__/RequiredMarkerParity.test.jsx`, including a source
 scan for literal asterisks inside `label={...}` props.
 
+**The star is explained once per form.** A form with more than one field and a
+star draws `ui/RequiredNote.jsx` («* שדה חובה») at its top. A one-field form
+gets no line, and neither does a staff-only admin screen or a form whose only
+star appears after a rare choice. `frontend/__tests__/RequiredNote.test.jsx`
+lists them, with the reason.
+
+**In a form with a star, a field that may be left empty says so** (26/12):
+`ui/OptionalMark.jsx` after its label. `frontend/__tests__/OptionalFields.test.js`
+holds it and lists the exceptions (one of several is needed, read only, a choice
+already made). Forms with no star are not held to it yet; their count may only
+go down.
+
 Placeholders are exempt (a string attribute has no JSX layer); a placeholder
 showing `*` documents the expectation without being a label mechanism.
 

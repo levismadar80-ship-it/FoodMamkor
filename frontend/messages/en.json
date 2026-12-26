@@ -1133,6 +1133,8 @@
     }
   },
   "common": {
+    "required_note": "Required field",
+    "optional_suffix": "(optional)",
     "undo": "Undo",
     "back": "Back",
     "date_field": {
@@ -2296,7 +2298,7 @@
         "min_placeholder": "e.g. 5",
         "min_tooltip": "The number of sign-ups that unlocks the group price. If the minimum is not reached by the deadline, nobody pays and nothing has to be delivered.",
         "max_label": "Maximum participants",
-        "max_placeholder": "Optional. Leave empty for no limit",
+        "max_placeholder": "Leave empty for no limit",
         "deadline_label": "Deadline",
         "deadline_helper": "The last day to join, in Israel time.",
         "city_label": "City",
@@ -10732,8 +10734,7 @@
       "tab_profile": "Profile",
       "tab_security": "Security",
       "saving": "Saving…",
-      "save_cta": "Save",
-      "optional_suffix": "(optional)"
+      "save_cta": "Save"
     },
     "profile": {
       "tabpanel_aria": "Profile",

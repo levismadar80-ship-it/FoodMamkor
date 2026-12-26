@@ -1170,7 +1170,9 @@
     "skeleton": {
       "loading_businesses": "טוענים בתי עסק"
     },
-    "contents": "תוכן העניינים"
+    "contents": "תוכן העניינים",
+    "required_note": "שדה חובה",
+    "optional_suffix": "(לא חובה)"
   },
   "category": {
     "cooking": "בישול",
@@ -2296,7 +2298,7 @@
         "min_placeholder": "לדוגמה: 5",
         "min_tooltip": "מספר ההצטרפויות שפותח את המחיר הקבוצתי. אם לא מגיעים אליו עד המועד האחרון, אף אחד לא משלם ואתם לא צריכים לספק.",
         "max_label": "מקסימום הצטרפויות",
-        "max_placeholder": "לא חובה. השאירו ריק אם אין הגבלה",
+        "max_placeholder": "השאירו ריק אם אין הגבלה",
         "deadline_label": "מועד אחרון",
         "deadline_helper": "המועד האחרון להצטרפות, לפי שעון ישראל.",
         "city_label": "עיר",
@@ -10726,8 +10728,7 @@
       "tab_profile": "פרופיל",
       "tab_security": "אבטחה",
       "saving": "בשמירה…",
-      "save_cta": "שמרו",
-      "optional_suffix": "(לא חובה)"
+      "save_cta": "שמרו"
     },
     "profile": {
       "tabpanel_aria": "פרופיל",

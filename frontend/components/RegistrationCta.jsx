@@ -57,6 +57,7 @@ import Pressable from "@/components/ui/Pressable";
 import DoneMessage from "@/components/ui/DoneMessage";
 import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
+import RequiredNote from "@/components/ui/RequiredNote";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
 import { fieldSetter } from "@/lib/field-setter";
@@ -186,6 +187,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
 
   return (
     <form onSubmit={submit} noValidate className="space-y-3" data-testid="registration-form">
+      <RequiredNote />
       {banner && (
         <InlineMessage variant="box" className="rounded-md p-3">
           {banner}

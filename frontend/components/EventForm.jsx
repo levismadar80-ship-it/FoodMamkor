@@ -63,6 +63,8 @@ import { withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
+import OptionalMark from "@/components/ui/OptionalMark";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 const DEFAULTS = {
   title: "",
@@ -341,6 +343,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
       )}
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        <RequiredNote />
         <FormSection title={tForm("sections.what")}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
             <Input
@@ -377,7 +380,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           </div>
           <Textarea
             id="description"
-            label={t("field_description_label")}
+            label={<>{t("field_description_label")} <OptionalMark /></>}
             rows={4}
             value={form.description}
             onChange={update("description")}
@@ -500,7 +503,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
             <div>
               <Input
                 id="price"
-                label={t("field_price_label")}
+                label={<>{t("field_price_label")} <OptionalMark /></>}
                 startAdornment={MARKET.currencySymbol}
                 type="number"
                 min="0"
@@ -530,7 +533,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
             {form.registration_method !== "none" && (
               <Input
                 id="max_participants"
-                label={t("field_max_participants_label_full")}
+                label={<>{t("field_max_participants_label_full")} <OptionalMark /></>}
                 type="number"
                 min="1"
                 value={form.max_participants}

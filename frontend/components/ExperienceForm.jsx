@@ -72,6 +72,8 @@ import { withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError, fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
+import OptionalMark from "@/components/ui/OptionalMark";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -518,6 +520,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
+      <RequiredNote />
       {(unverifiedHits > 0 || emailUnverified) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
       {serverError && (
         <InlineMessage ref={revealOnMount} as="div" variant="box" className="rounded-md p-3">{serverError}</InlineMessage>
@@ -776,7 +779,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         <div className="w-1/2 pe-1.5 md:pe-2">
           <Input
             id="experience-duration"
-            label={t("field_duration")}
+            label={<>{t("field_duration")} <OptionalMark /></>}
             type="number"
             min="15"
             max="1440"
@@ -886,7 +889,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           <div>
             <Input
               id="experience-price"
-              label={t("field_price")}
+              label={<>{t("field_price")} <OptionalMark /></>}
               startAdornment={MARKET.currencySymbol}
               type="number"
               min="0"
@@ -916,7 +919,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           </div>
           <Input
             id="experience-max-participants"
-            label={tEvent("field_max_participants_label_full")}
+            label={<>{tEvent("field_max_participants_label_full")} <OptionalMark /></>}
             type="number"
             min="1"
             value={form.max_participants}

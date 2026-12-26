@@ -14,11 +14,11 @@ Mirror it on a non-trivial component. Sticky/scroll-aware: `Header.jsx`.
 A button, field, dialog, message, heading, toggle,
 avatar, loading state or "back" link already has ONE owner below. Build from it
 (`className` for layout only); never copy its classes into a new file. Import
-by path (`@/components/ui/Dialog`), not from the `ui/index.js` barrel (an
-unused export there fails the Knip ratchet).
-The last column is the guard that pins the owner or its look; some cover
-part (see the row): read the header. Full rules: `docs/DESIGN.md`.
-`ComponentCatalogGuard.test.js` fails when a `ui/` file is missing from this table.
+by path (`@/components/ui/Dialog`), not from the `ui/index.js` barrel: Knip
+fails an unused export there.
+Last column: the guard for the owner or its look, sometimes partial (read its
+header). Rules: `docs/DESIGN.md`.
+`ComponentCatalogGuard.test.js` fails a `ui/` file missing here.
 Raw HTML controls, headings and links outside `ui/`, raw colours in `style`, and
 `ref=` on a component with no `forwardRef` are ESLint findings whose totals may
 only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md`).
@@ -44,12 +44,13 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways, e2e 57) or when the row is over half the panel (enlarged text) | `ui/DialogFooter.jsx` | — |
 | Two or more actions under a panel or form, all one width: stacked at full width on a phone, equal columns (the widest label) from `sm` — the default for action pairs, dialogs included, «ביטול» last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools, nor the event / experience / recipe forms (`SubmitCancelRow`) | `ui/ActionRow.jsx` | `ActionRow` |
 | The submit + cancel pair of the event, experience and recipe forms, side by side on a phone too | `SubmitCancelRow.jsx` | — |
-| A card that is one row until tapped (the row says the state now), opened also by a `#hash` link; native `<details>` — the dashboard home's availability and customer questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
-| What a form turns into once it was sent (title, one line, details, way on; same edge and button width as the form, takes focus). A page opened from a mail link is `StatusPage.jsx` | `ui/DoneMessage.jsx` | `DoneMessageGuard` |
+| A card that is one row until tapped, opened also by a `#hash` link; native `<details>` — the dashboard home's availability and customer questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
+| What a form turns into once it was sent (title, line, details, way on; the form's width, takes focus). A page opened from a mail link is `StatusPage.jsx` | `ui/DoneMessage.jsx` | `DoneMessageGuard` |
 | Error / «נשמר» message inside a page or form | `ui/InlineMessage.jsx` | `InlineMessageGuard` |
+| Red * · «(לא חובה)» | `ui/RequiredNote.jsx` · `ui/OptionalMark.jsx` | `OptionalFields` |
 | «Cancelled» / «already over» line on an event, workshop or group-buy page | `ui/OffNotice.jsx` | — |
-| A send or save button that is never grey because a field is empty: the press names each gap and focuses the first | `lib/use-missing-fields.js` | `ButtonSaysWhatIsMissing` |
-| A field that saves on change: «נשמר» for 3 s, or the error (with `lib/use-instant-profile-save.js`) | `ui/InstantSaveStatus.jsx` | `KashrutKitchenField` |
+| A send or save button that is never grey over an empty field: the press names each gap, focuses the first | `lib/use-missing-fields.js` | `ButtonSaysWhatIsMissing` |
+| A field that saves on change: «נשמר» 3 s, or the error (with `lib/use-instant-profile-save.js`) | `ui/InstantSaveStatus.jsx` | `KashrutKitchenField` |
 | Green «this is a preview» strip with the eye, above a page shown as someone else sees it | `ui/PreviewBanner.jsx` | — |
 | One question before an action that cannot be taken back: title, what happens, the action then «חזרה», open until it settles | `lib/use-ask-first.jsx` | `AskFirst` |
 | «ביטול» in the toast after a delete: the row goes at once, the request leaves when the toast closes | `lib/use-undo-rows.js` for a list of rows, `lib/use-undo-delete.js` for anything else | `ProductDeleteUndo`, `OwnerListsUndo` |

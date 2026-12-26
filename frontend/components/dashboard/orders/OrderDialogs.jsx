@@ -35,6 +35,8 @@ import { useKeptDraft } from "@/lib/use-kept-draft";
 import SHARED from "@/lib/server-constants.json";
 import { toggleInSet } from "@/lib/toggle-in-set";
 import { MARKET } from "@/lib/site-region";
+import OptionalMark from "@/components/ui/OptionalMark";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 const REASONS = /** @type {const} */ (["reason_stock", "reason_full", "reason_other"]);
 
@@ -110,7 +112,7 @@ export function ConfirmWeighedDialog({ order, onClose, onDone }) {
       )}
       {order.has_estimate && (
         <Input
-          label={priceTitle}
+          label={<>{priceTitle} <OptionalMark /></>}
           startAdornment={MARKET.currencySymbol}
           inputMode="decimal"
           dir="ltr"
@@ -161,7 +163,7 @@ export function DeclineDialog({ order, onClose, onDone }) {
         ))}
       </Select>
       {reason === "reason_other" && (
-        <Textarea label={t("reason_text")} value={other} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setText({ reason, other: e.target.value })} />
+        <Textarea label={<>{t("reason_text")} <OptionalMark /></>} value={other} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setText({ reason, other: e.target.value })} />
       )}
       {canMark && (
         <fieldset className="space-y-1" data-testid="decline-sold-out">
@@ -227,6 +229,7 @@ export function ProposeDialog({ order, slots, readSlots, onClose, onDone }) {
   };
   return (
     <FormDialog id="order-propose-dialog" title={t(custom ? "price_title" : "propose_title")} busy={busy} error={local ?? error} onClose={onClose} onSubmit={submit}>
+      <RequiredNote />
       {!custom && (slots === null
         ? <ListLoadError inline message={t("slots_failed")} onRetry={readSlots} testId="order-propose-slots-error" />
         : <SlotSelect slots={sameKind} value={slot} onChange={setSlot} dayOnly={dayOrder} />)}

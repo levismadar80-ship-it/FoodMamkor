@@ -77,7 +77,7 @@ and `one-owner-per-job.sh` (a second copy of a job; its registry
 | Read from the API in a client component | `use-api.js` | `useApi`, `useUserApi`, `invalidateApi` |
 | A browser-only value in a component: mounted yet, a media query, localStorage, "now" once on mount, the query string a form prefills from (never `useEffect(() => setX(read()), [])`) | `use-client-store.js` | `useHydrated`, `useMediaQuery`, `useStoredValue`, `notifyClientStore`, `useMountMoment`, `useUrlSearch` |
 | One read per key (retry counter, id) with the plain `api` client, no state reset in an effect | `use-keyed-read.js` | `useKeyedRead` |
-| Editable state seeded from a prop, re-seeded when the stored value changes | `use-seeded-state.js` | `useSeededState` |
+| Editable state seeded from a prop, re-seeded when it changes | `use-seeded-state.js` | `useSeededState` |
 | Text typed in a window or form that can close before it is sent (every `<Dialog>` with a text field; docs/DESIGN.md «Typed text is never lost») | `use-kept-draft.js` | `useKeptDraft` |
 | A signed-in list screen's read: rows, first-load flag, error, reload after a write | `use-admin-list.js` | `useAdminList` |
 | Fetch in a server component | `server-fetch.js` | `serverFetch` |
@@ -88,7 +88,7 @@ and `one-owner-per-job.sh` (a second copy of a job; its registry
 | Form onChange that clears its error · tick in a Set | `field-setter.js` · `toggle-in-set.js` | `fieldSetter` · `toggleInSet` |
 | A sheet or dialog the phone's Back closes (one history entry on the same address; never `history.back()` on close) | `use-back-closes.js` | `useBackCloses` (default export); `useBackClosesBelow` for a panel that covers the page only below a width |
 | Swipe between photos, in the page's direction (/he: finger right = next) | `use-photo-swipe.js` | `usePhotoSwipe` (default export) |
-| A phone sheet that follows the finger on its handle and closes on a pull or a flick down · what a release meant (flick or slow drag, also `MapBottomSheet`) | `use-drag-to-close.js` · `drag-release.js` | `useDragToClose` (default export) · `releaseVelocity`, `flickDirection` |
+| A phone sheet closed by pulling or flicking its handle down · how it was released (also `MapBottomSheet`) | `use-drag-to-close.js` · `drag-release.js` | `useDragToClose` (default export) · `releaseVelocity`, `flickDirection` |
 
 A read that failed shows `components/ui/ListLoadError.jsx`, always with `onRetry`, and `inline` inside a card (DESIGN.md «A load error offers «נסו שוב»»).
 

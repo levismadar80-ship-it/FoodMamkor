@@ -64,6 +64,8 @@ import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { useSeen, withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError } from "@/lib/field-setter";
+import OptionalMark from "@/components/ui/OptionalMark";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -707,6 +709,7 @@ export default function ProductsSection({
               noValidate
               className="border border-border rounded-md p-4 space-y-5 bg-green-50"
             >
+              <RequiredNote />
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-text">{t("edit_heading")}</p>
                 <Pressable type="button" onClick={cancelEdit} aria-label={t("cancel_aria")}>
@@ -749,7 +752,7 @@ export default function ProductsSection({
                 <div>
                   <Input
                     id={`edit-product-${product.id}-description`}
-                    label={tForm("description_label")}
+                    label={<>{tForm("description_label")} <OptionalMark /></>}
                     value={editForm.description || ""}
                     onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
                   />
@@ -933,6 +936,7 @@ export default function ProductsSection({
 
       {adding && (
         <form onSubmit={handleAdd} noValidate className="border border-border rounded-md p-4 space-y-5 bg-green-50">
+          <RequiredNote />
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-text">{t("add_heading")}</p>
             <Pressable type="button" onClick={() => { setAdding(false); setError(""); setFormErrors({}); }} aria-label={t("cancel_aria")}>
@@ -972,7 +976,7 @@ export default function ProductsSection({
             <div>
               <Input
                 id="new-product-description"
-                label={tForm("description_label")}
+                label={<>{tForm("description_label")} <OptionalMark /></>}
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 placeholder={tForm("description_placeholder")}
