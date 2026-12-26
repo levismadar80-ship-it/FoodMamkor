@@ -12959,6 +12959,37 @@
         "title": "IdentityCheckOut",
         "type": "object"
       },
+      "IdentityProof": {
+        "description": "The account's password, or a Google / Apple sign-in from the last 5\nminutes when it has none.",
+        "properties": {
+          "id_token": {
+            "anyOf": [
+              {
+                "maxLength": 8192,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Token"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "title": "IdentityProof",
+        "type": "object"
+      },
       "ItemClickIn": {
         "description": "MEH-4623: body of POST /producers/{id}/item-click — a visitor opened a\nproduct's sheet or a gallery photo on the business page. `item` is the\nproduct id or the photo URL; services/item_interest checks it belongs to\nthe business (or counts nothing).",
         "properties": {
@@ -19176,6 +19207,40 @@
           "fulfilment"
         ],
         "title": "OwnerOrderQuoteIn",
+        "type": "object"
+      },
+      "OwnerPasskeyList": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "passkeys": {
+            "items": {
+              "$ref": "#/components/schemas/PasskeyOut"
+            },
+            "title": "Passkeys",
+            "type": "array"
+          },
+          "proofs": {
+            "items": {
+              "enum": [
+                "password",
+                "google",
+                "apple"
+              ],
+              "type": "string"
+            },
+            "title": "Proofs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "passkeys",
+          "proofs"
+        ],
+        "title": "OwnerPasskeyList",
         "type": "object"
       },
       "OwnerPhotoOut": {
@@ -49162,6 +49227,247 @@
           }
         },
         "summary": "Get Owner Invite",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/owner-passkey": {
+      "get": {
+        "operationId": "list_owner_passkeys_auth_owner_passkey_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerPasskeyList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Owner Passkeys",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/owner-passkey/login/options": {
+      "post": {
+        "operationId": "owner_login_options_auth_owner_passkey_login_options_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CeremonyOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Owner Login Options",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/owner-passkey/login/verify": {
+      "post": {
+        "operationId": "owner_login_verify_auth_owner_passkey_login_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginVerify"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Owner Login Verify",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/owner-passkey/register/options": {
+      "post": {
+        "description": "Only a verified address: whoever signs up with somebody else's could\notherwise leave a way in that outlives that person's password reset.",
+        "operationId": "owner_register_options_auth_owner_passkey_register_options_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityProof"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CeremonyOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Owner Register Options",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/owner-passkey/register/verify": {
+      "post": {
+        "description": "The ticket is the proof of identity: only register/options gives one.",
+        "operationId": "owner_register_verify_auth_owner_passkey_register_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterVerify"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Owner Register Verify",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/owner-passkey/{passkey_id}/delete": {
+      "post": {
+        "description": "Works while the feature is off too: a passkey can always be removed.",
+        "operationId": "delete_owner_passkey_auth_owner_passkey__passkey_id__delete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "passkey_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Passkey Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityProof"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Owner Passkey",
         "tags": [
           "auth"
         ]
