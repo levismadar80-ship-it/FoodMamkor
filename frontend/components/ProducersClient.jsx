@@ -91,7 +91,7 @@ import Pressable from "@/components/ui/Pressable";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { ArrangementHeading, WhenPill, useWhenLabel } from "@/components/WhenFilter";
 import { byDateMatch, startsArrangement } from "@/lib/date-match";
-import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
+import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED, DISCOVERY_PINNED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-prehydration-input"; // MEH-4710
 import { useCityLabel } from "@/lib/place-names-context";
 
@@ -1227,7 +1227,7 @@ export default function ProducersClient({
 
  */}
       {/* MEH-2569: ONE row, home's (HomeProducersGrid.jsx, MEH-2537) — «סינון»
-          leads (inline-start, sticky below lg), then the city chip, then the
+          leads (inline-start, pinned at every width), then the city chip, then the
           day chip that used to sit alone on the row below (MEH-1825/MEH-2186:
           with no city a tap opens the LocationModal, with a city it opens the
           day panel, portalled into the host under the row; `onClearDays` is
@@ -1240,12 +1240,11 @@ export default function ProducersClient({
           the row past the viewport at 200% text (WCAG 1.4.4, 44-text-scale;
           same as /map ServiceChipRow). */}
       {/* On phones the search and category rows pin directly below Header;
-          the count line and the cards scroll under them. Above the phone breakpoint keep the original layout and
-          tablet-only sticky filter bar. */}
-      <div ref={stickyControlsRef} data-top-bar="below-lg" data-scroll-hidden={railHidden ? "true" : undefined} className="max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background max-md:transition-transform max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full md:contents" data-testid="producers-sticky-controls">
+          the count line and the cards scroll under them. Wider screens keep the
+          same bar pinned (DISCOVERY_PINNED); only a phone hides it on the way down. */}
+      <div ref={stickyControlsRef} data-top-bar="always" data-scroll-hidden={railHidden ? "true" : undefined} className={`${DISCOVERY_PINNED} max-md:transition-transform max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full`} data-testid="producers-sticky-controls">
       <div
-        data-top-bar="below-lg"
-        className="-mx-4 px-4 mb-3 bg-background md:max-lg:sticky md:max-lg:top-[var(--chrome-top,82px)] md:max-lg:z-30 max-lg:pt-1 lg:mx-0 lg:px-0"
+        className="-mx-4 px-4 mb-3 bg-background pt-1 lg:mx-0 lg:px-0"
         data-testid="producers-filter-bar"
       >
       <div

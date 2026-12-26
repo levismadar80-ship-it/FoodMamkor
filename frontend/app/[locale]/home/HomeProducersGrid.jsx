@@ -55,7 +55,7 @@ import ShowMore, { SHOW_MORE_COMPACT_CLASSES } from "@/components/ui/ShowMore";
 import { useMountMoment } from "@/lib/use-client-store";
 import { useFacetCounts } from "@/lib/use-facet-counts";
 import Pressable from "@/components/ui/Pressable";
-import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
+import { DISCOVERY_PINNED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
 
 /** MEH-3080: how many businesses come before the trust band (one lg row). */
@@ -458,11 +458,11 @@ export function HomeProducersGrid({
           page without the header's discovery chrome. */}
       {panelAnchor ? createPortal(filterSheet, panelAnchor) : unifiedMobile && filterSheet}
       {!unifiedMobile && <div ref={setFilterBand}
-        data-top-bar="below-lg"
-        className="max-lg:sticky max-lg:top-[var(--chrome-top,64px)] max-lg:z-30 -mx-4 px-4 py-1.5 mb-2 bg-background"
+        data-top-bar="always"
+        className={`${DISCOVERY_PINNED} -mx-4 px-4 py-1.5 mb-2`}
         data-home-filter-fallback=""
         data-testid="home-filter-bar">
-      <DiscoveryBar testId="home-filter-row" slots={{ city: "flex-1" }}
+      <DiscoveryBar pinned={false} testId="home-filter-row" slots={{ city: "flex-1" }}
         city={<>
         {locationControl || <HomeLocationControl {...locationControlProps}
           onPickCity={() => openFilterPanel(true)} combined
@@ -546,10 +546,10 @@ export function HomeProducersGrid({
       ) : tiles.length > 0 && (
         <div
           data-testid="home-category-sticky"
-          data-top-bar="below-lg"
+          data-top-bar="always"
           className={`${unifiedMobile
-            ? "max-lg:top-[calc(var(--chrome-top,64px)+var(--home-rail-height,52px))]"
-            : "max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px)+var(--home-rail-height,52px))]"} max-lg:sticky max-lg:z-20 -mx-4 h-0 pointer-events-none lg:hidden`}
+            ? "top-[calc(var(--chrome-top,64px)+var(--home-rail-height,52px))]"
+            : "top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px)+var(--home-rail-height,52px))]"} sticky z-20 -mx-4 h-0 pointer-events-none`}
           style={railHeight ? /** @type {React.CSSProperties} */ ({ "--home-rail-height": `${railHeight}px` }) : undefined}>
           <div
             data-testid="home-category-row"

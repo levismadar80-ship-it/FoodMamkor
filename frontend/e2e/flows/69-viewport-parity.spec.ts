@@ -94,16 +94,6 @@ const KNOWN: readonly Known[] = [
     reason: "The phone's icon save and share buttons over the photo (see the desktop row above).",
     card: "MEH-4547",
   },
-  {
-    page: /^\/$/,
-    side: "phone",
-    // ADR-046 row 5 (13/12): the desktop photo tiles became links to each
-    // category page, so the phone row's group chips (buttons that filter in
-    // place) no longer have a same-named button on desktop.
-    key: /^button (כל הקטגוריות|בשר ודגים|חלב וביצים|טיפוח ובית|ירקות ופירות|מאפים וקינוחים|מזווה)$/,
-    reason: "Once the photo category row scrolls away, the phone pins a compact category chip row under the header (HomeProducersGrid.jsx, useScrolledPast); desktop keeps the photo row, which holds the same choices as links to each category page (ADR-046 row 5).",
-    card: "MEH-3080",
-  },
   // Mobile discovery bar (preview, MEH-3080, 15/12). Each row below was opened
   // at both widths before it was written; the reason names where the other
   // width offers the same thing.

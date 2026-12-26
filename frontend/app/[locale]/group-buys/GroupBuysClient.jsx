@@ -356,12 +356,12 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
       <div className="max-w-5xl mx-auto px-4 pt-4 pb-16">
         {/* Keep the hub's desktop controls exactly where they were. On a phone
             with the shared Header the list only summarizes the applied scope. */}
-        <div data-discovery-fallback="group-buys" className={connected ? "hidden md:block" : undefined}>
+        <div data-discovery-fallback="group-buys" className={connected ? "hidden md:contents" : "md:contents"}>
           {/* MEH-3080 (Sapir 15/12, «הכפתורים לא נראים מסודרים»): one desktop
               row, city then status, the shape of every discovery bar (city ·
               «סינון» · chips). Group buys has no «סינון» on desktop: the status
               is the only filter and it is on the row. */}
-          <DiscoveryBar className="mb-3 flex flex-wrap" testId="group-buys-bar"
+          <DiscoveryBar className="mb-3 md:mb-1 flex flex-wrap" testId="group-buys-bar"
             slots={{ city: "w-full", chipRow: "w-full md:w-auto" }}
             city={<DiscoveryEntryRow city={city || null} showFulfillment={false}
               onPick={() => setLocationOpen(true)} testId="group-buys-bar-location" savedCity={savedCityOffered} chip />}

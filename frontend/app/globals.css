@@ -211,6 +211,14 @@
 :is([role="dialog"], [aria-modal="true"]) :is(.overflow-y-auto, .overflow-auto, .overflow-y-scroll) {
   overscroll-behavior: contain;
 }
+/* A box that scrolls inside the page (a filter panel, a product window, a long
+   list) gets a thin bar in the page's own line colour, not the wide grey one
+   Windows draws by default (Sapir 26/12). Zero specificity, so a row that hides
+   its bar still hides it. The page's own bar is left to the browser. */
+:where(.overflow-y-auto, .overflow-auto, .overflow-y-scroll, textarea) {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--color-fg-muted) / 0.45) transparent;
+}
 /* :where() keeps this at zero specificity, so a utility such as
    `touch-none` (ProductOrganizer's drag handle) still wins. */
 :where(a, button, input, select, textarea, label, summary, [role="button"]) {
@@ -242,8 +250,8 @@
   :where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
   scroll-margin-top: 0;
 }
-@media (max-width: 1023.98px) {
-  :where([data-top-bar="below-lg"])
+@media (min-width: 768px) {
+  :where([data-top-bar="from-md"])
     :where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
     scroll-margin-top: 0;
   }
@@ -2053,14 +2061,16 @@ body:has([aria-modal="true"]:not(
 }
 
 /* Keep keyboard targets in the home results clear of the fixed chrome. */
+[data-home-discovery] :is(a, button, input, [tabindex]):focus-visible {
+  scroll-margin-block-start: calc(var(--chrome-top, 64px) + var(--home-controls-height, 54px) + 3rem);
+}
+/* The sticky rows themselves are already in view (see data-top-bar above). */
+[data-home-discovery] [data-top-bar] :is(a, button, input, [tabindex]):focus-visible {
+  scroll-margin-block-start: 0;
+}
 @media (max-width: 1023.98px) {
   [data-home-discovery] :is(a, button, input, [tabindex]):focus-visible {
-    scroll-margin-block-start: calc(var(--chrome-top, 64px) + var(--home-controls-height, 54px) + 3rem);
     scroll-margin-block-end: var(--bottom-inset, 5rem);
-  }
-  /* The sticky rows themselves are already in view (see data-top-bar above). */
-  [data-home-discovery] [data-top-bar] :is(a, button, input, [tabindex]):focus-visible {
-    scroll-margin-block-start: 0;
   }
 }
 

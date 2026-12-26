@@ -219,6 +219,9 @@ async function readChoices(browser: Browser, route: string, side: Side, width = 
             )
             .first();
     let sheet: string[] = [];
+    // These pages always offer «סינון». On a slow load it is drawn after the
+    // row has settled, and a count of 0 skipped the whole panel (26/12).
+    if (COUNTED.includes(route)) await expect(trigger, `${route}: «סינון» is offered (${side})`).toBeVisible({ timeout: 20_000 });
     if ((await trigger.count()) > 0) {
       await hydrated(trigger, `${route} «סינון» (${side})`);
       await expect(trigger, `${route}: «סינון» is on screen (${side})`).toBeInViewport();
@@ -538,7 +541,9 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         await expect(panel).toBeVisible();
         await stableChoices(page, SHEET);
         const size = await panel.evaluate((el) => ({
-          height: el.scrollHeight,
+          // The whole panel as if nothing in it were scrolled away: only its body scrolls.
+          height: (el as HTMLElement).offsetHeight + [...el.querySelectorAll('[data-testid="filter-sheet-body"]')]
+            .reduce((hidden, body) => hidden + body.scrollHeight - body.clientHeight, 0),
           groups: [...el.querySelectorAll("h3")].filter((h) => h.checkVisibility()).length,
         }));
         expect(size.groups, `${route}: the panel names its groups in h3`).toBeGreaterThan(0);
@@ -566,12 +571,22 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       await trigger.click();
       const panel = page.locator(SHEET);
       await expect(panel).toBeVisible();
-      const box = (await panel.boundingBox())!;
+      // The choices scroll; the panel's title and buttons stay (26/12).
+      const body = panel.getByTestId("filter-sheet-body");
+      // On a window this low the open panel first moves the page to make room.
+      let start = -1;
+      await expect.poll(async () => {
+        const now = await page.evaluate(() => Math.round(scrollY));
+        const rested = now === start;
+        start = now;
+        return rested;
+      }, { message: "the page rests after the panel opens", intervals: [200] }).toBe(true);
+      const box = (await body.boundingBox())!;
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       // eslint-disable-next-line e2e-sticky/no-bare-wheel -- the wheel over a desktop panel is the subject
       await page.mouse.wheel(0, 200);
-      await expect.poll(() => panel.evaluate((el) => el.scrollTop), { message: "the panel scrolled" }).toBeGreaterThan(50);
-      expect(await page.evaluate(() => Math.round(scrollY)), "the page stayed").toBe(0);
+      await expect.poll(() => body.evaluate((el) => el.scrollTop), { message: "the panel's choices scrolled" }).toBeGreaterThan(50);
+      expect(await page.evaluate(() => Math.round(scrollY)), "the page stayed").toBe(start);
     } finally {
       await ctx.close();
     }

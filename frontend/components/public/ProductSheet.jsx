@@ -550,7 +550,7 @@ export default function ProductSheet({
               ~60% of the panel. It collapses to a short band instead. */}
           <div
             className={`relative w-full overflow-hidden rounded-t-2xl ${
-              bare ? "h-[4.25rem]" : `bg-background ${fullFrame ? "aspect-[4/3]" : "h-28"}`
+              bare ? "h-[4.25rem]" : `bg-background ${fullFrame ? "aspect-[4/3] max-h-[45svh]" : "h-28"}`
             }`}
             onTouchStart={canPage ? onTouchStart : undefined}
             onTouchEnd={canPage ? onTouchEnd : undefined}

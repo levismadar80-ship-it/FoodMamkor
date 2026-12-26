@@ -57,3 +57,4 @@ site	טבלאות: כותרת מעל כל עמודה	look	2	found	2026-12-25	baa
 site	העלאת צילום עד הסוף	walk	2	passed	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		באתר הבדיקות
 site	מייל אמיתי מטופס צור קשר	walk	2	passed	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		אתר הבדיקות, הגיע לתיבה
 site	כניסה מלאה עם Google	walk	2	unchecked					
+site	לחיצה על קישור או כפתור באמצע גלילה חלקה: הדף החדש נפתח מלמעלה	walk	1	unchecked					
