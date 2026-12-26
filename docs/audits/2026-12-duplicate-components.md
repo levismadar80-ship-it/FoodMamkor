@@ -100,3 +100,34 @@ warns when a frozen copy no longer does the job). The biggest wins, in order:
 3. The `useCombobox` hook, after the home-search merge.
 4. The favorite toggle.
 5. Dialog plus scroll lock.
+
+## Where each row stands (24/12/2026)
+
+Sapir asked on 24/12 to close everything this list left open. The table above
+is the 15/12 reading and stays as it was. PR numbers are the PRs that move the
+copies; a row is done on staging only once its PR is merged.
+
+| Job | State on 24/12 | Owner now |
+|---|---|---|
+| Device location, city picker, popular cities, page scroll lock, map tiles, removable filter chip | closed before 24/12 | as in the one-owner list |
+| Haversine distance, days left on a group buy, phone comparison | 4 copies moved, #7705 | `lib/distance.js`, `lib/group-buy-deadline.js`, `lib/phone.js` |
+| «הועתק» state after copy | 12 copies moved, #7703 | `ui/CopyButton.jsx` and its hook |
+| One-time code field | 5 moved, 2 passkey recovery fields left (not a six-digit code), #7704 | the shared code field |
+| Tabs keyboard | 1 moved, #7707 | `hooks/useTabsKeyboard.js` |
+| Image upload with busy/error | 19 moved, #7708 | the shared upload hook |
+| Dialog shell | 4 dialogs in 3 files moved, 8 of another anatomy left, #7720 | `ui/Dialog.jsx` |
+| Favorite toggle | 5 moved, #7716 | `lib/favorite-save.js` |
+| Type-ahead engine | 4 moved, #7717 | `lib/use-combobox.js` |
+| Map marker | 3 maps take the icon from one place, #7719. The full map's main pin (photo, badge, selected state) is still drawn in `MapComponent` | `lib/map-pin.js` |
+| Empty state (7 places) | left: only the green disc is shared, the content differs, and one shape for all would change how they look | none |
+| Compact business tile (3) | left: three different shapes | none |
+| Star rating | left: different sizes and meanings | none |
+| Phone digits in `RegistrationCta` | left: it only counts the digits typed (9 or more), it does not compare numbers | none |
+| `WhatsAppShareButton.jsx` (dead) | still there: deleting a file is blocked for threads | delete by hand |
+
+`scripts/checks/one-owner-per-job.sh` blocks a second copy of distance, «הועתק», the
+code field, image upload, dialogs, favorites, suggestion fields and map markers. Its
+`known` list keeps only the copies left on purpose (2 code fields, 8 dialogs). Days left
+on a group buy is a new job there (Sapir approved it on 24/12, in #7705). Phone
+comparison, tabs keyboard and the «left» rows have no guard: any signal for them would
+fire on right code today, so the rule-5a reviewer is what finds a second copy.
