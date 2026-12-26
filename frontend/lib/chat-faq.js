@@ -20,7 +20,7 @@ import { HUB_FAQ } from "./hub-faq";
 import { SITE_PAGES } from "./site-pages";
 
 /** @param {any} messages @param {string} path */
-const read = (messages, path) => path.split(".").reduce((at, key) => at?.[key], messages);
+const textAt = (messages, path) => path.split(".").reduce((at, key) => at?.[key], messages);
 
 const BAG = /סל(?:י)? הפתעה/;
 
@@ -65,11 +65,11 @@ export function buildChatFaq(messages) {
   const written = [...hubs, ...pages.values()]
     .filter((topic) => !FAQ_LEFT_OUT.includes(topic.id))
     .map((topic) => {
-      const a = read(messages, topic.a);
+      const a = textAt(messages, topic.a);
       const path = topic.id === "shoppers.my_area" ? "/recommend" : ("link" in topic ? topic.link?.href : undefined);
       return {
         id: topic.id,
-        q: read(messages, topic.q),
+        q: textAt(messages, topic.q),
         a,
         ...(path && SITE_PAGES[path] ? { path } : {}),
         // The bags are a pilot: said only while the visitor can reach them.

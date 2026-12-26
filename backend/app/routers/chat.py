@@ -414,7 +414,7 @@ def _live_data_context(
         return None
     try:
         if search:
-            result = chat_search_tools.run_tool(decision.tool, decision.params)
+            result = chat_search_tools.run_search_tool(decision.tool, decision.params)
         else:
             result = chat_db_tools.run_tool(decision.tool, decision.params)
     except chat_db_tools.ChatDbToolError:

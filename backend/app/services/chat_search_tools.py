@@ -56,7 +56,7 @@ NOTE_CORRECTED = "לא נמצא דבר למילים שנכתבו, והחיפוש
 NOTE_ALL = "לא נמצא דבר למילים שנכתבו. אלה כל הפתוחים כרגע: אמרי את זה."
 
 
-def _clean(value: Any) -> str | None:
+def _tool_text(value: Any) -> str | None:
     if not isinstance(value, str):
         return None
     return value.replace("\x00", "").strip()[:TEXT_MAX] or None
@@ -84,11 +84,11 @@ def _business(card: ProducerListOut) -> dict[str, Any]:
 
 
 def find_businesses(db: Session, params: dict[str, Any]) -> dict[str, Any]:
-    city = _clean(params.get("city"))
+    city = _tool_text(params.get("city"))
     delivery = bool(params.get("delivery"))
     need = params.get("need") if params.get("need") in NEEDS else None
     asked: dict[str, Any] = {
-        "search_q": _clean(params.get("query")),
+        "search_q": _tool_text(params.get("query")),
         # «מי שולח לחיפה» is who delivers there; «חלה בחיפה» is who is there or
         # delivers there, the site's own reading of a town.
         "delivery_city" if delivery else "near_city": city,
@@ -171,14 +171,14 @@ def _activity(
     }
 
 
-def run_tool(name: str, params: dict[str, Any]) -> dict[str, Any]:
+def run_search_tool(name: str, params: dict[str, Any]) -> dict[str, Any]:
     """Dispatch by validated tool name, in a session of its own. Any failure is
     a ChatDbToolError: the chat then answers from its fixed knowledge."""
     if name not in TOOL_NAMES:
         raise ChatDbToolError(f"unknown tool {name!r}")
-    arguments = {k: v for k in ("query", "city") if (v := _clean(params.get(k)))} | {
-        "limit": MAX_RESULTS
-    }
+    arguments = {
+        k: v for k in ("query", "city") if (v := _tool_text(params.get(k)))
+    } | {"limit": MAX_RESULTS}
     try:
         with SessionLocal() as db:
             if name == "find_businesses":

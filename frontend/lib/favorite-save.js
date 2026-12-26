@@ -25,6 +25,8 @@ import { setSavedLocal } from "@/lib/saved-cache";
 /**
  * What a removal answered: sent back with the next save, the server restores
  * the update settings and the place in the list (services/favorite_undo.py).
+ * No screen fills `saved_at` or `alerts` itself: «ביטול» sends back what the
+ * removal answered, as it came (FavoriteUndoIn, SavedUndoIn).
  * @typedef {{ saved_at?: string | null, alerts?: Record<string, any> | null }} Undo
  */
 

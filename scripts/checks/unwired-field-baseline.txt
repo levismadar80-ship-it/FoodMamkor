@@ -21,6 +21,8 @@ ProducerAdminUpdate	payment_info	sent-from	frontend/app/[locale]/producer/dashbo
 ProducerAdminUpdate	special_hours	sent-from	frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx
 ProducerAdminUpdate	top_product_id	sent-from	frontend/components/ProductsSection.jsx
 # --- left out by decision; the file says why, or is what fills it
+FavoriteUndoIn	alerts,saved_at	on-purpose	frontend/lib/favorite-save.js
+SavedUndoIn	saved_at	on-purpose	frontend/lib/favorite-save.js
 OwnerConfirmRequest	arguments,confirm_token	on-purpose	frontend/components/owner-assistant/OwnerAssistantChangeCard.jsx
 BioGenerateIn	instagram	on-purpose	backend/app/schemas/site.py
 BusinessSuggestionCreate	suggester_email	on-purpose	frontend/app/[locale]/recommend/RecommendClient.jsx
