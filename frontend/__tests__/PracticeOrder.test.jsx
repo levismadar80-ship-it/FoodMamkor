@@ -20,6 +20,7 @@ import PracticeOrderClient from "@/app/[locale]/producer/dashboard/orders/practi
 import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 import OrderSheet from "@/components/public/OrderSheet";
 import { PreviewModeProvider } from "@/lib/preview-mode";
+import { showToast } from "@/lib/toast";
 import { sendPractice } from "@/lib/practice-order";
 
 const BUSINESS = "7e57a6f0-0000-4000-8000-000000000007";
@@ -110,6 +111,15 @@ describe("the order form in the preview", () => {
 });
 
 describe("the practice screen", () => {
+  it("shows no toast: the card itself says where the order is", async () => {
+    const toast = vi.spyOn(showToast, "success");
+    await sendPractice(order);
+    wrap(<PracticeOrderClient />);
+    fireEvent.click(screen.getByTestId("order-action-confirm"));
+    await screen.findByTestId("order-action-ready");
+    expect(toast).not.toHaveBeenCalled();
+  });
+
   const order = { producer_id: BUSINESS, idempotency_key: "k" };
 
   it("walks confirm, ready, handed; each tap sends all the steps again", async () => {

@@ -120,7 +120,9 @@ export default function OrderActions({ order, onChanged, inWaiting = false }) {
   // The order moves to another list, so a line says where it is now. The
   // waiting list has its own line for an approval (OrdersWaiting).
   const changed = (/** @type {any} */ updated) => {
-    if (!(inWaiting && updated.status === "confirmed")) showToast.success(`${updated.customer_name}: ${tStatus(updated.status)}`);
+    // MEH-4882: a practice order stays where it is, its status on the card, and
+    // three quick steps piled three toasts over the closing buttons.
+    if (!practice && !(inWaiting && updated.status === "confirmed")) showToast.success(`${updated.customer_name}: ${tStatus(updated.status)}`);
     onChanged(updated);
   };
   const done = (/** @type {any} */ updated) => {
