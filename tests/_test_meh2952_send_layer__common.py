@@ -77,7 +77,7 @@ def transport(monkeypatch):
 
     class _Emails:
         @staticmethod
-        def send(params):
+        def send(params, options=None):  # options: the SDK's Idempotency-Key
             box.emails.append(params)
 
     monkeypatch.setattr(

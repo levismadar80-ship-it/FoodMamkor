@@ -150,14 +150,16 @@ def _handle(row: EmailOutbox, now: datetime) -> str:
     if row.created_at < now - STALE_AFTER:
         _finish(row, "stale", now)
         return "stale"
-    outcome = email_service.send_email_result(
-        str(row.to_email),
-        str(row.subject or ""),
-        str(row.body or ""),
-        html=str(row.html) if row.html else None,
-        reply_to=str(row.reply_to) if row.reply_to else None,
-        kind=str(row.kind),
-    )
+    # A retry of a send that timed out but left is not a second email.
+    with email_service.idempotent_send(f"email-outbox/{row.id}"):
+        outcome = email_service.send_email_result(
+            str(row.to_email),
+            str(row.subject or ""),
+            str(row.body or ""),
+            html=str(row.html) if row.html else None,
+            reply_to=str(row.reply_to) if row.reply_to else None,
+            kind=str(row.kind),
+        )
     if outcome == _RETRY and email_quota_wait.hold(row, now):
         return outcome
     if outcome != _WAIT:

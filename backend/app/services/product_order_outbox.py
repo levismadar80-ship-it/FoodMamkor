@@ -1358,7 +1358,10 @@ def _handle(db: Session, row: ProductOrderNotification, now: datetime) -> None:
         return
     _push_new_order_once(db, row, order, producer)
     message = _compose(db, row, order, producer, now)
-    outcome = message if isinstance(message, str) else message.send()
+    # A retry of an email that timed out but left is not a second email
+    # (email.idempotent_send). WhatsApp has no such key.
+    with email_service.idempotent_send(f"order-outbox/{row.id}"):
+        outcome = message if isinstance(message, str) else message.send()
     if hold_order_email(row, outcome, now, row.channel):
         return
     _finish(row, outcome, now)
