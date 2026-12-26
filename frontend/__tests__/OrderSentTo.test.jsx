@@ -23,7 +23,10 @@ describe("OrderSentTo", () => {
     draw({ status: "pending", business: { name: "משק 24", contact_name: "טל לוי", owner_photo_url: PHOTO } });
     expect(screen.getByTestId("order-sent-to").textContent).toContain("הבקשה הגיעה ישירות אל");
     expect(screen.getByTestId("order-sent-to").textContent).toContain("טל לוי");
-    expect(screen.getByTestId("order-sent-to-photo")).toBeTruthy();
+    // Decorative: the name is in the sentence, so a photo that fails to load is not an unnamed image.
+    const photo = screen.getByTestId("order-sent-to-photo");
+    expect(photo.getAttribute("aria-hidden")).toBe("true");
+    expect(photo.querySelector("img")?.getAttribute("src")).toContain("owner_1.jpg");
   });
 
   it("says «לבית העסק» when there is a photo but no contact name", () => {
