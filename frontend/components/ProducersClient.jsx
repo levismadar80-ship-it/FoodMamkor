@@ -1304,7 +1304,7 @@ export default function ProducersClient({
             onToggleChip={toggleChip}
             resultCount={listFailed ? null : hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
             optionCounts={optionCounts}
-      optionCountsSettled={optionCountsSettled}
+            optionCountsSettled={optionCountsSettled}
             leading={headerConnected && <div className="lg:hidden">{renderSort("producers-sort-sheet", true)}</div>}
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}

@@ -195,6 +195,37 @@ describe("the panel opens once, with the right choices", () => {
     expect(shown()).toEqual(before);
   });
 
+  it("a prefetch that failed is asked again on open, and the panel holds for it", async () => {
+    get.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ headers: { "x-facet-counts": ZERO_DIET } });
+    const { rerender } = render(<Page open={false} params={{}} />);
+    await act(() => vi.advanceTimersByTimeAsync(400));
+    expect(get).toHaveBeenCalledTimes(1);
+    rerender(<Page open params={{}} />);
+    await act(async () => {});
+    expect(screen.getByTestId("filter-sheet-choices-pending")).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(shown()).not.toContain("chip-vegan");
+  });
+
+  it("two bars on one page (/map) share one request for the same list", async () => {
+    get.mockResolvedValue({ headers: { "x-facet-counts": ZERO_DIET } });
+    render(<><Page open={false} params={{ city: "x" }} /><Page open={false} params={{ city: "x" }} /></>);
+    await act(() => vi.advanceTimersByTimeAsync(400));
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it("after giving up, a late answer does not take choices away while the panel is open", async () => {
+    let late;
+    get.mockReturnValue(new Promise((r) => { late = r; }));
+    render(<Page open params={{}} />);
+    await act(() => vi.advanceTimersByTimeAsync(3100));
+    const before = shown();
+    expect(before).toContain("chip-vegan");
+    await act(async () => late({ headers: { "x-facet-counts": ZERO_DIET } }));
+    expect(shown()).toEqual(before);
+  });
+
   it("a server that does not answer is waited for 3 s, then every choice is offered", async () => {
     get.mockReturnValue(new Promise(() => {}));
     render(<Page open params={{}} />);

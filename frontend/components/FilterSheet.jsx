@@ -267,6 +267,15 @@ export default function FilterSheet({
     return desktop ? all.filter((el) => !el.hasAttribute("data-phone-only")) : all;
   };
 
+  const choices = useHoldChoices(Boolean(open), optionCountsSettled);
+  const holdChoices = choices === "hold";
+  // Gave up waiting: every choice, and no late numbers that would drop some.
+  const shownCounts = choices === "gave-up" ? null : optionCounts;
+  // Held at open, focus waits on the panel; the first choice takes it after.
+  useEffect(() => {
+    if (!holdChoices && document.activeElement === panelRef.current) focusables()[0]?.focus();
+  }, [holdChoices]);
+
   // REUSES: frontend/components/AccountSheet.jsx:40-68 — modal a11y, split in
   // two effects (PR #1565 review): focus capture/restore keys on [open] ONLY,
   // so a caller re-render that recreates onClose (chipState changes on every
@@ -275,7 +284,9 @@ export default function FilterSheet({
   useEffect(() => {
     if (!open) return;
     const prevActive = document.activeElement;
-    focusables()[0]?.focus();
+    // Choices held at open (useHoldChoices): the panel itself, until they come.
+    if (holdChoices) panelRef.current?.focus();
+    else focusables()[0]?.focus();
     return () => {
       if (prevActive instanceof HTMLElement) prevActive.focus();
     };
@@ -367,7 +378,6 @@ export default function FilterSheet({
     return () => window.removeEventListener("resize", fit);
   }, [open]);
 
-  const holdChoices = useHoldChoices(Boolean(open), optionCountsSettled);
   if (!open) return null;
 
   // MEH-1075 adversarial-review fix: on /map the mobile trigger lives inside
@@ -401,12 +411,12 @@ export default function FilterSheet({
 
   // MEH-4239: how many businesses the choice leaves, when the server said.
   const countProps = (key) => {
-    const count = facetCountFor(optionCounts, key);
+    const count = facetCountFor(shownCounts, key);
     return count === null ? null : { count, countLabel: t("filters.sheet.option_count", { count }) };
   };
   // MEH-4239 (Sapir 22/12): a choice that would leave nothing is not offered.
   // A lit one stays, so it can be switched off; no number is not a 0.
-  const leavesSome = (chip) => !!chipState[chip.key] || facetCountFor(optionCounts, chip.key) !== 0;
+  const leavesSome = (chip) => !!chipState[chip.key] || facetCountFor(shownCounts, chip.key) !== 0;
   const refinementsOf = (chip) => chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c));
 
   const overlay = (
@@ -422,6 +432,7 @@ export default function FilterSheet({
       <div
         ref={panelRef}
         id="filter-sheet-panel"
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="filter-sheet-title"

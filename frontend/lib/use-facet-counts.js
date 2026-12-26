@@ -82,13 +82,17 @@ function whenIdle(fn) {
  */
 export function useFacetCounts(open, params) {
   const [answer, setAnswer] = useState(
-    /** @type {{ for: string, counts: Record<string, number> | null } | null} */ (null),
+    /** @type {{ for: string, counts: Record<string, number> | null, at: number, failedClosed?: boolean } | null} */ (null),
   );
+  // Bumped to ask again for the same list (an open after a failure or long idle).
+  const [round, setRound] = useState(0);
   const wanted = params ? JSON.stringify(params) : "";
   const openRef = useRef(open);
-  // Declared first, so the ask below reads this render's value.
+  const answerRef = useRef(answer);
+  // Declared first, so the effects below read this render's values.
   useEffect(() => {
     openRef.current = open;
+    answerRef.current = answer;
   });
   // The pending ask for `wanted`, so an open can start it at once.
   const askNow = useRef(/** @type {(() => void) | null} */ (null));
@@ -99,10 +103,14 @@ export function useFacetCounts(open, params) {
     const ask = () => {
       if (asked) return;
       asked = true;
-      api
-        .get("/producers", { params: { ...JSON.parse(wanted), facets: true, limit: 1, offset: 0 } })
-        .then((res) => { if (!stale) setAnswer({ for: wanted, counts: readFacetCounts(res.headers?.["x-facet-counts"]) }); })
-        .catch(() => { if (!stale) setAnswer({ for: wanted, counts: null }); });
+      if (askNow.current === ask) askNow.current = null;
+      askShared(wanted, round)
+        .then((counts) => { if (!stale) setAnswer({ for: wanted, counts, at: Date.now() }); })
+        .catch(() => {
+          // A prefetch that failed is asked again when the panel opens, so it
+          // does not settle the panel; a failure in an open panel does.
+          if (!stale) setAnswer({ for: wanted, counts: null, at: Date.now(), failedClosed: !openRef.current });
+        });
     };
     askNow.current = ask;
     // In an open panel, one request for a run of quick taps, like the list's
@@ -119,14 +127,59 @@ export function useFacetCounts(open, params) {
       cancel();
       if (askNow.current === ask) askNow.current = null;
     };
-  }, [wanted]);
+  }, [wanted, round]);
   useEffect(() => {
-    if (open) askNow.current?.();
+    if (!open) return;
+    if (askNow.current) {
+      askNow.current();
+      return;
+    }
+    // Asked before: once more if that failed (held, as on a first open) or
+    // is old (the old numbers stay up meanwhile).
+    const last = answerRef.current;
+    if (!last || last.for !== wanted) return;
+    if (last.failedClosed || Date.now() - last.at > FRESH_MS) setRound((n) => n + 1);
+    // Only an open asks again, not a change of list (the effect above does).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   if (!wanted) return { counts: null, settled: true };
   // The last numbers stay up while the next ones load, so a tap does not
   // blink them all away.
-  return { counts: answer?.counts ?? null, settled: answer?.for === wanted };
+  return { counts: answer?.counts ?? null, settled: answer?.for === wanted && !answer.failedClosed };
+}
+
+// How long numbers count as fresh for a panel that opens again.
+const FRESH_MS = 60_000;
+// /map draws two bars (phone and desktop shells), each with this hook: one
+// request per list serves both, as long as it is this recent.
+const SHARE_MS = 5000;
+/** @type {Map<string, { at: number, answer: Promise<Record<string, number> | null> }>} */
+const shared = new Map();
+
+/**
+ * One GET for a list's numbers, shared by every caller that asks for the same
+ * list within `SHARE_MS`.
+ * @param {string} wanted the list's params, as JSON
+ * @param {number} round a new round never reuses an older answer
+ */
+function askShared(wanted, round) {
+  const key = `${round}|${wanted}`;
+  const now = Date.now();
+  for (const [k, v] of shared) if (now - v.at > SHARE_MS) shared.delete(k);
+  const hit = shared.get(key);
+  if (hit) return hit.answer;
+  const answer = api
+    .get("/producers", { params: { ...JSON.parse(wanted), facets: true, limit: 1, offset: 0 } })
+    .then((res) => readFacetCounts(res.headers?.["x-facet-counts"]));
+  shared.set(key, { at: now, answer });
+  // A failure is not shared: the next caller asks again.
+  answer.catch(() => shared.delete(key));
+  return answer;
+}
+
+/** Tests only: forget the shared answers. */
+export function resetFacetCountsShare() {
+  shared.clear();
 }
 
 // How long an open panel waits for its numbers before it shows every choice.
@@ -138,10 +191,11 @@ const HOLD_MAX_MS = 3000;
  * the ones that leave nothing looked like another panel being swapped in.
  * Once the answer has come, a tap that asks again does not hold: the old
  * choices stay until the new ones come, as before. A slow server is waited
- * for `HOLD_MAX_MS`; then every choice is shown, as with a failure.
+ * for `HOLD_MAX_MS`; then every choice is shown, as with a failure, and the
+ * panel takes no numbers until it closes, so a late answer moves nothing.
  * @param {boolean} open
  * @param {boolean} settled the `settled` of useFacetCounts
- * @returns {boolean}
+ * @returns {"hold" | "gave-up" | "show"}
  */
 export function useHoldChoices(open, settled) {
   const [seen, setSeen] = useState(false);
@@ -157,5 +211,6 @@ export function useHoldChoices(open, settled) {
     const timer = setTimeout(() => setGaveUp(true), HOLD_MAX_MS);
     return () => clearTimeout(timer);
   }, [holding]);
-  return holding;
+  if (holding) return "hold";
+  return open && gaveUp ? "gave-up" : "show";
 }
