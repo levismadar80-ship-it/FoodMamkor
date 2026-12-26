@@ -490,7 +490,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               // card's title, so it was read twice, and a long one was cut
               // here («משק הבקר של…»). An unknown category gets no icon, never
               // a stand-in leaf (MEH-1441, MEH-2440).
-              <div className="absolute inset-0 grid place-items-center bg-background-alt" data-testid="card-no-photo">
+              <div className="absolute inset-0 grid place-items-center bg-background-alt [[data-ground=alt]_&]:bg-background" data-testid="card-no-photo">
                 {/* MEH-2833 (seed layer, board 7): one seed in the business's own
                     colour (seedColorFor(producer.id), fixed per business),
                     cropped in the START-top corner, opposite the heart

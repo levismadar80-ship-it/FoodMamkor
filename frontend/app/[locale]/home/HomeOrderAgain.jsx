@@ -23,6 +23,7 @@ import Button from "@/components/ui/Button";
 import ProductThumb from "@/components/ui/ProductThumb";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
+import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { trackEvent } from "@/lib/analytics";
 import { isolate } from "@/lib/bidi";
 import { stashOrderAgain } from "@/lib/order-again";
@@ -78,6 +79,9 @@ function OrderAgainCard({ order }) {
  */
 export function HomeOrderAgainShelf({ items, reserve = false, hydrated = true }) {
   const t = useTranslations();
+  // 26/12: the scrollbar is hidden, so a mouse had no way to reach later cards.
+  const affordance = useScrollAffordance();
+  const { scrollRef } = affordance;
   const placeholder = !items.length && (reserve || !hydrated);
   if (!items.length && !placeholder) return null;
   // Server HTML: hidden; the script after it shows it before the first paint
@@ -96,7 +100,9 @@ export function HomeOrderAgainShelf({ items, reserve = false, hydrated = true })
           <SectionHeading>{t("order_again.button")}</SectionHeading>
           <Link href="/my-orders" className={LINK} data-testid="home-order-again-all">{t("home.order_again.all")}</Link>
         </div>
-        <div className="relative flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-1 ps-1" data-testid="home-order-again-rail">
+        <div className="relative">
+        <ScrollArrows affordance={affordance} />
+        <div ref={scrollRef} className="relative flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-1 ps-1" data-testid="home-order-again-rail">
           {placeholder
             ? Array.from({ length: PLACEHOLDER_CARDS }, (_, i) => (
                 <div key={i} aria-hidden="true" className={`${CARD} skeleton-reveal`}>
@@ -110,6 +116,7 @@ export function HomeOrderAgainShelf({ items, reserve = false, hydrated = true })
                 </div>
               ))
             : items.map((o) => <OrderAgainCard key={o.id} order={o} />)}
+        </div>
         </div>
       </section>
       {prepaint && <script dangerouslySetInnerHTML={{ __html: ORDER_AGAIN_PREPAINT_SCRIPT }} />}

@@ -72,6 +72,7 @@ import ReviewsSection from "@/components/ReviewsSection";
 // MEH-1490: quiet live-fetch Google-rating line — renders below (and detached
 // from) the native reviews block, only for producers an admin mapped.
 import GoogleRatingLine from "@/components/GoogleRatingLine";
+import CardRail from "@/components/ui/CardRail";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
@@ -862,17 +863,13 @@ export default function ProducerSections({
             {t("producer.detail.sections.recipes.cta")}
           </SectionHeading>
           {/* MEH-3006 (option B): phones — one sideways-scrolling strip of
-              medium cards, bleeding to the screen edge (-me-4 pe-4 cancels the
-              page gutter) so the next card peeks; same height for one recipe
-              or many. md+ — the same cards in a 3-column grid. */}
-          <div
-            data-testid="producer-recipes-grid"
-            className="relative flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-proximity -me-4 pe-4 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:me-0 md:pe-0"
-          >
+              medium cards, bleeding to the screen edge so the next card peeks; same height for one recipe
+              or many. From md the same one row, with arrows (CardRail). */}
+          <CardRail data-testid="producer-recipes-grid" colClassName="auto-cols-[min(62%,240px)]">
             {recipes.map((r) => (
               <RecipeCard key={r.id} slug={producer.slug} recipe={r} />
             ))}
-          </div>
+          </CardRail>
         </section>
       )}
 

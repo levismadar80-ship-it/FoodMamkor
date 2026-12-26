@@ -1987,6 +1987,27 @@ page, and the comparison on `/about`.
 - **Not a table:** a comparison of us and others, a calendar month, or one record's
   facts. `design-system/no-html-table` counts any new hand-written `<table>`.
 
+## A row of cards is one row at every width (26/12/2026)
+
+A block that shows a few cards beside other blocks (similar businesses, recipes
+of a business, what's on, a holiday shelf) is `components/ui/CardRail.jsx`:
+
+- a swiped row on a phone, and the same single row on a computer. It never
+  breaks into a second line and never hides a card a phone shows;
+- up to three cards fill the row from `md`. With more, they are a little
+  narrower so the next one is cut at the edge, and arrows are always drawn for a
+  mouse. Three whole cards and an arrow alone read as «that is all» (NN/g,
+  «The Illusion of Completeness»);
+- a page's full list (search results, `/producers/season`, favourites) stays a
+  grid: there, seeing everything at once is the point.
+
+A card without a photo that stands on a beige band (`data-ground="alt"`) gets the
+page background behind its picture, so it does not blend into the band.
+
+Held by the lint rule `structural/card-rail-owner` and by
+`e2e/flows/69-viewport-parity.spec.ts`, which measures the rows at 1280, 1024
+and 768.
+
 ## Offer cards (MEH-3585, 21/11/2026)
 
 A time-limited offer on a business page (a group buy, a surprise bag) is drawn
