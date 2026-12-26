@@ -16,7 +16,6 @@ import { FILTER_AXES } from "@/lib/filter-taxonomy";
 import { useSearchExamples } from "@/lib/use-search-examples";
 import HeroSearch from "@/components/HeroSearch";
 import EnSearchNotice from "@/components/EnSearchNotice";
-import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
 import { useCityLabel } from "@/lib/place-names-context";
@@ -97,16 +96,19 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
         {/* MEH-1812: /en visitors learn before typing that listings are Hebrew.
             Above the field: the suggestions open with it and cover what is below. */}
         {(!businessMode || scopeSearchLabel) && <EnSearchNotice className="mb-2 px-2 text-fg-muted" />}
-        <div className="flex items-start gap-2">
-          <div className="relative flex-1 min-w-0" role={businessMode ? undefined : "search"}>
+        <div className={`flex items-start gap-2 ${businessMode ? "" : "relative md:static"}`}>
+          <div className={`${businessMode ? "relative" : "md:relative"} flex-1 min-w-0`} role={businessMode ? undefined : "search"}>
             {businessMode ? scopedSearch?.({ close: onClose, searchSite: setSiteQuery }) : (
               <HeroSearch
                 placeholder={t("home.search.placeholder")}
                 placeholders={placeholders}
                 srLabel={t("home.search.sr_label")}
-                className="w-full bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5"
+                // One outline, on the whole field: a ring on the input alone drew
+                // a second frame inside this one (MEH-4821).
+                className="w-full bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"
                 takeFocus
                 showEmptyGuide
+                fillScreen
                 initialValue={siteQuery ?? initialQuery ?? urlQuery}
                 onDraftChange={onDraftChange}
                 onSearch={onSearch}
@@ -114,11 +116,16 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
               />
             )}
           </div>
-          <IconButton onClick={onClose} label={t("common.aria.close")}
-            className="mt-1 shrink-0 flex items-center justify-center w-11 h-11 rounded-full focus-ring text-fg-muted hover:bg-primary/5"
+          <Pressable onClick={onClose}
+            className="mt-1.5 shrink-0 flex items-center justify-center min-h-touch min-w-touch rounded-full focus-ring text-primary font-medium md:text-fg-muted md:hover:bg-primary/5"
             data-testid="header-search-sheet-close">
-            <X size={24} weight="regular" aria-hidden="true" />
-          </IconButton>
+            {/* On a phone the word: beside a field an X reads as «clear». */}
+            <span className="md:hidden">{t("sweep_tail.event_new.cancel")}</span>
+            <span className="hidden md:block">
+              <X size={24} weight="regular" aria-hidden="true" />
+              <span className="sr-only">{t("common.aria.close")}</span>
+            </span>
+          </Pressable>
         </div>
         {!businessMode && scopedSearch && <Pressable type="button" onClick={() => {
           setSiteQuery(null);
