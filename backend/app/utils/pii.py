@@ -36,8 +36,9 @@ import re  # noqa: E402 — kept beside the only block that uses it
 # Sentry's `request_info.url` and the `route` tag are bound from the raw path
 # in middleware.py, and `before_send` does no URL redaction — so a sampled
 # trace or any captured exception on one of these routes shipped a live
-# credential to a third-party processor. Railway's access log keeps its own
-# copy; that one is not ours to scrub, and it is recorded as a residual risk.
+# credential to a third-party processor. uvicorn's access log goes through the
+# same list since MEH-4861 (security_log.py). Railway's edge keeps its own log;
+# that one is not ours to scrub, and it is recorded as a residual risk.
 #
 # `producer_claim.py:76-81` is the written decision this restores on the
 # server side: it moved the claim preview to a POST specifically so the token

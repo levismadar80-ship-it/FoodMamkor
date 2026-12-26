@@ -6,6 +6,8 @@ import sys
 
 import structlog
 
+from app.security_log import install_access_log_filter
+
 _SENSITIVE_KEYS = frozenset(
     {
         "password",
@@ -99,3 +101,6 @@ def configure_logging() -> None:
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
         force=True,
     )
+    # MEH-4861: some links carry a token in the address; the access log keeps
+    # the line without it.
+    install_access_log_filter()

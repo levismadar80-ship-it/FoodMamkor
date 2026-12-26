@@ -1,0 +1,103 @@
+"""
+Module:   security_log
+Purpose:  The log lines that say who signed in and what was refused, so an
+          attack or a wrong permission can be found afterwards (ASVS 5.0
+          16.3.1, 16.3.2, 16.3.3), and a filter that keeps the tokens some
+          links carry out of uvicorn's access log (16.2.5).
+Does:     `refused` on every 403 and 429 and on a failed sign-in (401);
+          `signed_in` when a session opens. JSON in production, one line each:
+          `event`, `status`, `method`, `route`, `user_id`, `request_id`.
+Does NOT: log an email, a name, a phone, an IP or the address as sent. The
+          route is its template (`/orders/{order_id}`), never the filled one.
+          An ordinary 401 (an expired token, a page opened signed out) is not
+          a refusal worth a line: every visit makes some.
+Related:  app/middleware.py::record_request_metrics (the caller of
+          `log_refusal`) · app/routers/auth.py::issue_session (of
+          `log_sign_in`) · app/logging_config.py (installs the filter) ·
+          app/utils/pii.py::redact_url_tokens (the one list of token links) ·
+          docs/LOGGING.md «Security events».
+History:  MEH-4861 (creation, 26/12/2026).
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+
+import structlog
+from fastapi import Request
+from fastapi.responses import Response
+
+from app.utils.pii import redact_url_tokens
+
+log = structlog.get_logger("mehamakor.security")
+
+# Refreshing a session and signing out run on their own in the browser; a 401
+# there is an old tab, not someone trying to get in.
+_NOT_A_SIGN_IN = ("/auth/refresh", "/auth/logout")
+
+
+def _is_failed_sign_in(request: Request, status: int) -> bool:
+    path = request.url.path
+    return (
+        status == 401
+        and request.method == "POST"
+        and "/auth/" in path
+        and not path.endswith(_NOT_A_SIGN_IN)
+        and "authorization" not in request.headers
+    )
+
+
+def _route_template(request: Request) -> str:
+    """`/orders/{order_id}`; the redacted path when no route was reached."""
+    route = request.scope.get("route")
+    template = getattr(route, "path", None)
+    return template or str(redact_url_tokens(request.url.path))
+
+
+def log_refusal(
+    request: Request,
+    response: Response,
+    user_id_of: Callable[[Request], str | None],
+) -> None:
+    """One line for an answer that refused someone; nothing for the rest.
+    The token is read (`user_id_of`) only when there is a line to write."""
+    status = response.status_code
+    if status not in (403, 429) and not _is_failed_sign_in(request, status):
+        return
+    log.warning(
+        "refused",
+        status=status,
+        method=request.method,
+        route=_route_template(request),
+        user_id=user_id_of(request),
+        request_id=response.headers.get("x-request-id"),
+    )
+
+
+def log_sign_in(user_id: object, role: object) -> None:
+    log.info("signed_in", user_id=str(user_id), role=str(role))
+
+
+class AccessLogTokenFilter(logging.Filter):
+    """Replaces a token in the address uvicorn is about to print.
+
+    uvicorn logs `'%s - "%s %s HTTP/%s" %d'` with the address third in
+    `record.args` (uvicorn/protocols/http/h11_impl.py), and its formatter
+    unpacks exactly five, so the shape is kept. Never drops a line."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple):
+            record.args = tuple(
+                redact_url_tokens(a) if isinstance(a, str) else a for a in args
+            )
+        return True
+
+
+def install_access_log_filter() -> None:
+    """On the logger, not a handler: uvicorn adds its handlers before it
+    imports the app, and a filter on the logger holds for any of them."""
+    logger = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, AccessLogTokenFilter) for f in logger.filters):
+        logger.addFilter(AccessLogTokenFilter())

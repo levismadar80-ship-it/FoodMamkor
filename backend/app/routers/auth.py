@@ -92,6 +92,7 @@ from app.rate_limit import (
     login_failures_exceeded,
     record_login_failure,
 )
+from app.security_log import log_sign_in  # MEH-4861
 from app.schemas.schemas import (
     AppleAuthRequest,
     AppleAuthResponse,
@@ -184,6 +185,8 @@ def issue_session(
     leaves it out and gets a new one.
     """
     fp = generate_fingerprint()
+    if session_id is None:
+        log_sign_in(user.id, user.role)
     sid = _set_refresh_cookie(response, user, session_id)
     _set_fingerprint_cookie(response, fp)
     return create_access_token(

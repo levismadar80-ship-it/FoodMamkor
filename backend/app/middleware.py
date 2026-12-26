@@ -22,6 +22,7 @@ from app.body_limit import BodySizeLimitMiddleware
 from app.db_bulkhead import DbBulkheadMiddleware
 from app.etag import ETagMiddleware
 from app.rate_limit import apply_rate_limit_headers, limiter, resolve_client_ip
+from app.security_log import log_refusal
 from app.services.analytics import record_request
 from app.utils.pii import redact_url_tokens  # MEH-2974
 
@@ -136,6 +137,10 @@ async def record_request_metrics(
     start = _time.monotonic()
     try:
         response: Response = await call_next(request)
+        try:
+            log_refusal(request, response, _try_extract_user_id)
+        except Exception:
+            log.debug("[security] refusal line failed (non-fatal)", exc_info=True)
         return response
     finally:
         duration_ms = (_time.monotonic() - start) * 1000.0

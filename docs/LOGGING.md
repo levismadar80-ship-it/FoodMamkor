@@ -106,6 +106,26 @@ of log level:
 Never log raw JWT tokens, passwords, or API keys as positional args — the
 redaction processor only checks keyword argument names.
 
+## Security events (MEH-4861)
+
+`backend/app/security_log.py` writes these. To see who tried to get in or was
+refused, search Railway's log for `refused` or `signed_in`.
+
+| `event` | When | Fields |
+|---|---|---|
+| `refused` | any 403 or 429; a 401 on a sign-in route (`POST /auth/…`, not refresh or logout) | `status`, `method`, `route` (the template, `/orders/{order_id}`), `user_id` when a token was sent, `request_id` |
+| `signed_in` | a session opens (password, Google, Apple, passkey, sign-up, owner invite). A refresh writes none | `user_id`, `role`, `request_id` |
+
+No email, name, phone or IP address is written. An ordinary 401 (an expired token, a page
+opened signed out) is not logged, because every visit makes some.
+
+**The access log keeps no token.** Some links carry one in the address (cancel
+a registration, unsubscribe, a shared favourites list). `AccessLogTokenFilter`
+runs `redact_url_tokens` (`utils/pii.py`, the same list Sentry uses) over
+uvicorn's line, so it prints `[token]`. A new link with a token needs its
+pattern there; `tests/test_meh4861_security_log.py` reads the routes and fails
+without it. Railway's own edge log is not ours to change.
+
 ## Request correlation
 
 Every request gets an `X-Request-ID` header (UUID). The header is:
