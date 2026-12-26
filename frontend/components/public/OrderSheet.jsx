@@ -89,6 +89,7 @@ import { splitKey } from "@/lib/product-variants";
 import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
 import Checkbox from "@/components/ui/Checkbox";
+import { forgetRepeat, opensRepeating } from "@/lib/repeat-mark"; // MEH-4467
 import { forgetChosenWay, noteChosenWay, openingWay } from "@/lib/chosen-way";
 import { QuoteError, SendError } from "@/components/public/OrderErrors";
 import { loadOrderMenu, loadOwnerMenuPreview } from "@/lib/order-cart";
@@ -198,7 +199,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       note: "",
       lineNotes: /** @type {Record<string, string>} */ ({}), // MEH-4073
       age: false,
-      repeat: false,
+      repeat: !manual && opensRepeating(producer.id), // MEH-4467
     };
     const kept = drafts.get(producer.id);
     // A kept way that she did not pick, or that the menu no longer offers, gives way to the opening one.
@@ -327,6 +328,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         saveDeliveryAddress(addressAccount, currentAddress);
       }
       drafts.delete(producer.id);
+      forgetRepeat();
       clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
       if (manual) clearFreeLines(); // MEH-4518
       sentRef.current = true;
@@ -458,7 +460,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
         {/* MEH-4293: a parcel is not repeated weekly (the server refuses it). */}
-        {!shipping && <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me)} onChange={(repeat) => set({ repeat })} />}
+        {!shipping && <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me)} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />}
         {!inert && !manual && <OrderSheetCartReminder producerId={producer.id} picks={picks} />}
         {hasAlcohol && (
           <Checkbox
