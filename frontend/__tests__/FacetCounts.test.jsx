@@ -238,4 +238,18 @@ describe("the panel opens once, with the right choices", () => {
     expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull();
     expect(shown()).toContain("chip-vegan");
   });
+
+  it("choices the page itself draws (events) wait too, while the page does not know them", async () => {
+    const sheet = (hold) => (
+      <FilterSheet open onClose={() => {}} chipState={{}} chips={[]} onToggleChip={() => {}}
+        holdBeforeGroups={hold} beforeGroups={<p>קטיף</p>} />
+    );
+    const { rerender } = render(sheet(true));
+    expect(screen.queryByText("קטיף")).not.toBeInTheDocument();
+    rerender(sheet(false));
+    expect(screen.getByText("קטיף")).toBeVisible();
+    // A later tap reloads the list: the open panel keeps its choices.
+    rerender(sheet(true));
+    expect(screen.getByText("קטיף")).toBeVisible();
+  });
 });

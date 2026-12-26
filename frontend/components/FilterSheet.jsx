@@ -2,7 +2,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
@@ -218,6 +218,9 @@ export default function FilterSheet({
   resultKind = "businesses",
   onClearAll,
   beforeGroups = null,
+  // The choices in `beforeGroups` are not known yet: the open panel waits for
+  // them, as it waits for `optionCounts` (MEH-4239; /events, /experiences).
+  holdBeforeGroups = false,
   // Shown at every width, above beforeGroups (e.g. /producers' phone sort, MEH-3080).
   leading = null,
   separatePhoneFulfillment = false,
@@ -267,8 +270,12 @@ export default function FilterSheet({
     return desktop ? all.filter((el) => !el.hasAttribute("data-phone-only")) : all;
   };
 
-  const choices = useHoldChoices(Boolean(open), optionCountsSettled);
+  const choices = useHoldChoices(Boolean(open), optionCountsSettled && !holdBeforeGroups);
   const holdChoices = choices === "hold";
+  // This opening began by waiting: the panel keeps the height it opened with.
+  const [held, setHeld] = useState(false);
+  if (holdChoices && !held) setHeld(true);
+  if (!open && held) setHeld(false);
   // Gave up waiting: every choice, and no late numbers that would drop some.
   const shownCounts = choices === "gave-up" ? null : optionCounts;
   // Held at open, focus waits on the panel; the first choice takes it after.
@@ -482,7 +489,11 @@ export default function FilterSheet({
         </Heading>
 
         {leading}
-        {!phoneHasAreaPicker && beforeGroups}
+        {/* A phone panel that opened waiting keeps one height until it closes: it
+            hangs from the bottom, so growing or shrinking when the choices come
+            moved all of it (CLS 0.18 on /map). Most lists fill it anyway. */}
+        <div className={held ? "max-lg:min-h-[64dvh]" : undefined} data-testid="filter-sheet-choices">
+        {!phoneHasAreaPicker && !(holdBeforeGroups && holdChoices) && beforeGroups}
 
         {holdChoices ? (
           // 26/12: the choices wait for their numbers, so the panel does not
@@ -560,6 +571,7 @@ export default function FilterSheet({
           </FilterSheetSection>
           );
         })}
+        </div>
 
         {/* Apply = close (state is shared + already applied live); count is the
             live client-side visibleProducers.length passed by the caller.

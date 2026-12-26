@@ -7,7 +7,7 @@
  * (e2e/flows/46-hub-tab-switch.spec.ts counts those requests).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import api from "@/lib/api";
 import { renderToString } from "react-dom/server";
 
@@ -135,6 +135,21 @@ describe("server-first list (MEH-2233)", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.getByText("event today")).toBeTruthy();
     expect(screen.queryByTestId("events-load-error")).toBeNull();
+  });
+
+  // 26/12 (MEH-4239): a link with ?city= drew the whole site's categories and
+  // dropped the ones with nothing in that town when its list arrived.
+  it("?city=: while the town's list loads, the chips are already the town's own", async () => {
+    window.history.replaceState(null, "", "/?city=%D7%97%D7%99%D7%A4%D7%94"); // חיפה, the town of row()
+    api.get.mockReturnValue(new Promise(() => {}));
+    const elsewhere = { ...row("far", "2026-11-19", "טעימות"), city: "אילת" };
+    render(<EventsClient initialRows={{ events: [...ROWS, elsewhere], experiences: null }} />, { wrapper: FreshSwr });
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
+    const chips = within(screen.getByTestId("chip-row"));
+    const names = chips.getAllByRole("button").map((b) => b.textContent);
+    expect(names).toContain("events.categories.market");
+    expect(names).toContain("events.categories.harvest");
+    expect(names).not.toContain("events.categories.tasting");
   });
 
   it("an arrival with a filter in the URL fetches, with that filter", async () => {
