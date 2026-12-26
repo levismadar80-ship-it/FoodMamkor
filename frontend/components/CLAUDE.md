@@ -134,7 +134,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | The favourite heart on a card | `CardHeart.jsx` | — |
 | The full category list as a dialog | `CategoryDirectoryDialog.jsx` | — |
 | Body scroll lock shared by every sheet and modal (counted, so two open sheets release once) | `lib/scroll-lock.js` | — |
-| City / address field | `CitySearch.jsx` · `AddressSearch.jsx` | ESLint `no-restricted-syntax` |
+| City / address field; another field with suggestions gets its arrows and screen-reader wiring from `lib/use-combobox.js` | `CitySearch.jsx` · `AddressSearch.jsx` | ESLint `no-restricted-syntax`, `one-owner-per-job` (`combobox`) |
 | The four popular-city buttons in a city picker (the shared city window, home «שינוי עיר») | `PopularCityChips.jsx` | `PopularCityChips` |
 | Up to N photos as 64px tiles with a «+» tile, uploaded one by one (`kind`, `max`, `hint`): a review, the «הכינו לי אתר» request | `ReviewPhotoPicker.jsx` | — |
 | A business's contact channel fields (Instagram, site, WhatsApp updates, email, Facebook, TikTok, order form) — the dashboard's «ערוצי קשר» and the «הכינו לי אתר» form (`fields` picks a subset; `after` puts a caller's row under one field) | `ContactChannelFields.jsx` | — |

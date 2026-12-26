@@ -23,6 +23,7 @@ import { popularSearchCategories } from "@/lib/home-categories";
 import api from "@/lib/api";
 import { highlightMatch } from "@/lib/highlight-match";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
+import { useCombobox } from "@/lib/use-combobox";
 import { avatarInitial } from "@/components/ui/Avatar";
 import { OfferLine, offerPath, offersOf } from "@/components/SearchOffers";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote";
@@ -415,6 +416,16 @@ export default function HeroSearch({
     }
   };
 
+  const { handleArrow, inputProps, optionProps } = useCombobox({
+    listId: listboxId,
+    optionId: rowId,
+    open: isOpen,
+    count: navRows.length,
+    active: highlightIdx,
+    setActive: setHighlightIdx,
+    expanded: showAutocomplete || showEmpty,
+  });
+
   const handleKeyDown = (e) => {
     if (e.key === "Enter" && onSearch && initialValue && !value.trim() && highlightIdx === 0) {
       e.preventDefault();
@@ -433,14 +444,8 @@ export default function HeroSearch({
     // ArrowUp/Down move the active option; Enter selects it or submits typed text,
     // Escape closes, Delete removes the active recent query (APG combobox).
     if (navRows.length > 0) {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
+      if (handleArrow(e)) {
         setKeyboardSelected(true);
-        setHighlightIdx((i) => Math.min(i + 1, navRows.length - 1));
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setKeyboardSelected(true);
-        setHighlightIdx((i) => i < 0 ? navRows.length - 1 : Math.max(i - 1, 0));
       } else if (e.key === "Enter") {
         e.preventDefault();
         const row = navRows[highlightIdx];
@@ -509,19 +514,10 @@ export default function HeroSearch({
         // wrapper, so padding there would push it out of alignment with the
         // pill (logical prop: RTL start = right).
         className="flex-1 min-w-0 -my-2.5 py-2.5 md:my-0 md:py-0 ps-3.5 bg-transparent outline-none text-text placeholder:text-fg-muted text-base focus-visible:ring-2 focus-visible:ring-primary rounded-full"
-        autoComplete="off"
         name="q"
         enterKeyHint="search"
         spellCheck={false}
-        role="combobox"
-        aria-expanded={showAutocomplete || showEmpty}
-        aria-autocomplete="list"
-        aria-controls={listboxId}
-        aria-activedescendant={
-          isOpen && highlightIdx >= 0 && navRows.length > 0
-            ? rowId(Math.min(highlightIdx, navRows.length - 1))
-            : undefined
-        }
+        {...inputProps}
       />
 
       {/* Magnifying glass on the end-side (left in RTL) */}
@@ -765,13 +761,12 @@ export default function HeroSearch({
             {recentSearches.map((q, i) => (
               <li
                 key={q}
-                id={rowId(i)}
                 role="option"
                 aria-selected={i === highlightIdx}
+                {...optionProps(i)}
                 className={`flex items-center justify-between px-3 py-2.5 text-sm cursor-pointer min-h-touch ${
                   i === highlightIdx ? "bg-green-50 text-primary" : "text-text hover:bg-green-50/50"
                 }`}
-                onMouseEnter={() => setHighlightIdx(i)}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   submitRaw(q);

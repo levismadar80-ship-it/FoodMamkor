@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ISRAEL_CITIES } from "@/data/cities";
 import api from "@/lib/api";
+import { useCombobox } from "@/lib/use-combobox";
 import Pressable from "@/components/ui/Pressable";
 import { collator } from "@/lib/intl-cache";
 // eslint-disable-next-line structural/saved-city-render -- offered in the list of a focused empty field, never painted before the tap
@@ -290,30 +291,29 @@ export default function CitySearch({
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
+  const { listOpen, handleArrow, inputProps, optionProps } = useCombobox({
+    listId: `${id}-listbox`,
+    optionId: (i) => `${id}-option-${i}`,
+    open: isOpen,
+    count: matches.length,
+    active: highlight,
+    setActive: setHighlight,
+    onOpen: () => setIsOpen(true),
+  });
+
   const handleKeyDown = (e) => {
-    if (!isOpen || matches.length === 0) {
+    if (handleArrow(e)) return;
+    if (!listOpen) {
       // MEH-3867: Enter never submits the surrounding form. Without this, in
       // the admin «פרטי בסיס» form a city typed with no list open (an off-list
       // spelling, «תל-מונד») was saved with the whole business on Enter.
-      if (!openOnFocus && e.key === "ArrowDown" && matches.length > 0) {
-        e.preventDefault();
-        setHighlight(0);
-        setIsOpen(true);
-        return;
-      }
       if (e.key === "Enter") {
         e.preventDefault();
         onSubmit?.(value);
       }
       return;
     }
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setHighlight((h) => Math.min(h + 1, matches.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setHighlight((h) => Math.max(h - 1, 0));
-    } else if (e.key === "Enter") {
+    if (e.key === "Enter") {
       e.preventDefault();
       if (matches[highlight]) {
         pick(matches[highlight]);
@@ -388,28 +388,7 @@ export default function CitySearch({
           onBlur={settleEnglish}
           placeholder={inputPlaceholder}
           className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-fg-muted text-start"
-          autoComplete="off"
-          role="combobox"
-          aria-expanded={isOpen && matches.length > 0}
-          aria-autocomplete="list"
-          aria-controls={`${id}-listbox`}
-          // MEH-2195: completes the combobox contract — without this (and the
-          // `id` on each option below) a screen reader has no way to announce
-          // which suggestion the arrow keys are on. Gated on the SAME condition
-          // as aria-expanded two lines up, so the two can never disagree about
-          // whether the list is open.
-          //
-          // Clamped like HeroSearch.jsx:331-335: `highlight` is state while
-          // `matches` is derived from `value`, so pointing at an id that does
-          // not exist is the one failure worse than omitting the attribute.
-          // Not reachable today (onChange resets to 0, ArrowDown is bounded,
-          // and the async /cities merge only ever grows the set) — it is the
-          // cheap guard, not a fix for an observed bug.
-          aria-activedescendant={
-            isOpen && matches.length > 0
-              ? `${id}-option-${Math.min(highlight, matches.length - 1)}`
-              : undefined
-          }
+          {...inputProps}
         />
         {text && (
           <Pressable
@@ -424,7 +403,7 @@ export default function CitySearch({
         )}
       </div>
 
-      {isOpen && matches.length > 0 && (
+      {listOpen && (
         <ul
           id={`${id}-listbox`}
           role="listbox"
@@ -443,17 +422,13 @@ export default function CitySearch({
           {matches.map((city, idx) => (
             <li
               key={city}
-              // MEH-2195: the target of aria-activedescendant above. Index-based
-              // rather than city-based because the input's value is arbitrary
-              // user text and a Hebrew city name is not a valid id fragment.
-              id={`${id}-option-${idx}`}
               role="option"
               aria-selected={idx === highlight}
+              {...optionProps(idx)}
               onMouseDown={(e) => {
                 e.preventDefault();
                 pick(city);
               }}
-              onMouseEnter={() => setHighlight(idx)}
               className={`px-3 py-2 cursor-pointer text-sm ${
                 idx === highlight
                   ? "bg-green-50 text-primary"
