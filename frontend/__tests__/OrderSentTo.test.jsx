@@ -26,9 +26,9 @@ describe("OrderSentTo", () => {
     expect(screen.getByTestId("order-sent-to-photo")).toBeTruthy();
   });
 
-  it("falls back to the business name when there is a photo but no contact name", () => {
+  it("says «לבית העסק» when there is a photo but no contact name", () => {
     draw({ status: "pending", business: { name: "משק 24", contact_name: "  ", owner_photo_url: PHOTO } });
-    expect(screen.getByTestId("order-sent-to").textContent).toContain("משק 24");
+    expect(screen.getByTestId("order-sent-to").textContent).toBe(he.order_status.sent_to_business);
   });
 
   it("shows the name without a photo when there is none", () => {

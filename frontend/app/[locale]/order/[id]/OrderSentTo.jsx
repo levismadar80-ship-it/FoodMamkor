@@ -11,6 +11,8 @@
  *           already holds its loader until that read answered, MEH-4111).
  * Does NOT: draw the business's own logo or name (the headline row above,
  *           OrderStatusClient.jsx), or show after the business answered.
+ *           A photo with no contact name says «לבית העסק»: the business name
+ *           is already on the line above (cold read, 26/12).
  *           With no contact name and no owner photo it draws nothing: the
  *           business name is already under the headline.
  * Related:  app/[locale]/producer/[id]/components/OwnerCard.jsx (the same
@@ -39,8 +41,6 @@ export default function OrderSentTo({ status, business }) {
   const person = business.contact_name?.trim() || null;
   const photo = business.owner_photo_url?.trim() || null;
   if (!person && !photo) return null;
-  const name = person || business.name?.trim() || "";
-  if (!name) return null;
   return (
     <div className="flex items-center gap-3" data-testid="order-sent-to">
       {photo && (
@@ -56,7 +56,7 @@ export default function OrderSentTo({ status, business }) {
           data-testid="order-sent-to-photo"
         />
       )}
-      <p className="text-text">{t("sent_to", { name: isolate(name) })}</p>
+      <p className="text-text">{person ? t("sent_to", { name: isolate(person) }) : t("sent_to_business")}</p>
     </div>
   );
 }
