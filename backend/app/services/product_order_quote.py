@@ -34,7 +34,7 @@ from app.services.product_order_create import (
     order_lines,
 )
 from app.services.product_order_free_lines import free_lines  # MEH-4518
-from app.services.product_order_menu import takes_orders
+from app.services.product_order_menu import not_taking_detail, takes_orders
 
 # MEH-4231: the same sentence as delivery.CITY_NOT_SERVED_DETAIL, with a code.
 CITY_NOT_SERVED_API = api_error_detail(
@@ -79,8 +79,9 @@ def quote_order(
     producer = db.query(Producer).filter(Producer.id == body.producer_id).first()
     row = order_settings(db, body.producer_id)
     if producer is None or row is None or not takes_orders(producer, row, buyer):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
+        raise HTTPException(  # MEH-4467: says why, for a business on the site
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=not_taking_detail(producer, buyer, NOT_FOUND_DETAIL),
         )
     lines = order_lines(db, body, bool(row.alcohol_licensed))
     lines += free_lines(free_items)  # MEH-4518

@@ -28,6 +28,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, and_, func, or_, select, true
 from sqlalchemy.orm import Session, object_session
 
+from app.api_errors import api_error_detail
 from app.models.catalog import Product, ProducerLocation
 from app.models.models import Producer, User
 from app.models.product_orders import (
@@ -37,6 +38,7 @@ from app.models.product_orders import (
 )
 from app.services import order_cutoffs  # Refs MEH-4467
 from app.services import order_places
+from app.services import product_variants
 from app.pricing import billing_is_on
 from app.services.capabilities import orders_stopped, stopped_among
 from app.services.producer_listing import is_business_row
@@ -159,6 +161,25 @@ def takes_orders(
     return db is None or not orders_stopped(db, producer.id)
 
 
+# MEH-4467 bug 19: the copy lives in he.json error.api.orders_not_taking.
+ORDERS_OFF_DETAIL = api_error_detail(
+    "orders_not_taking", "בית העסק לא מקבל כרגע הזמנות באתר"
+)
+
+
+def not_taking_detail(producer: Producer | None, buyer: User | None, plain: str) -> Any:
+    """What a refused order, quote or code request answers when
+    takes_orders() said no. A business on the site says it is not taking
+    orders (it switched them off, it opens soon, billing stopped them), so a
+    form left open explains itself; any other «no» stays `plain`, the bare
+    not found, with no hint that a hidden business exists."""
+    if producer is not None and is_business_row(
+        producer, include_test=is_test_run(producer, buyer)
+    ):
+        return ORDERS_OFF_DETAIL
+    return plain
+
+
 def auto_confirms(row: ProducerOrderSettings) -> bool:
     """The business confirms by itself: the switch on with her cap per slot,
     and hours to pick (a day order waits for her to agree an hour, MEH-4012).
@@ -205,7 +226,7 @@ def menu_product_clause(
         Product.is_draft.is_(False),
         Product.hidden_by_admin_at.is_(None),  # MEH-3926
         Product.is_orderable.is_(True),
-        Product.price_min.isnot(None),
+        product_variants.priced_clause(),  # MEH-4467: a price, or one on every size
         alcohol_ok,
     )
 

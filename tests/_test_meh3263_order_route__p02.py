@@ -12,6 +12,7 @@ from app.models.product_orders import ProductOrder
 from app.models.product_orders import ProductOrderEvent
 from app.services import product_order_actions as actions
 from app.services import product_order_create as create_module
+from app.services import product_order_menu as menu_module
 from app.utils.clock import utc_now
 from datetime import timedelta
 from sqlalchemy.exc import IntegrityError
@@ -23,6 +24,9 @@ from _test_meh3263_order_route__common import ORDER_FILES  # noqa: F401
 from _test_meh3263_order_route__common import OTHER_PHONE  # noqa: F401
 from _test_meh3263_order_route__common import PHONE  # noqa: F401
 from _test_meh3263_order_route__common import Shop  # noqa: F401
+from _test_meh3263_order_route__common import code_for  # noqa: F401
+from _test_meh3263_order_route__common import flag_on  # noqa: F401
+from _test_meh3263_order_route__common import valid_order_payload  # noqa: F401
 from _test_meh3263_order_route__common import _status_assignments  # noqa: F401
 from _test_meh3263_order_route__common import owner_no_show  # noqa: F401
 from _test_meh3263_order_route__common import send  # noqa: F401
@@ -443,3 +447,25 @@ def test_an_exact_price_is_an_estimate_only_for_a_weighed_unit(
     assert res.status_code == 201, res.text
     line = res.json()["items"][0]
     assert (line["price_unit"], line["price_is_estimate"]) == (unit, estimate)
+
+
+@pytest.mark.parametrize("case", ["off", "pending"])
+def test_ordering_switched_off_while_the_form_is_open_says_so(client, db, sent, flag_on, case):
+    """MEH-4467 bug 19: the buyer filled the form, then the business switched
+    ordering off; the sheet said only «לא נמצא». A business on the site says
+    it is not taking orders; one not on the site stays a plain not found."""
+    from app.models.product_orders import ProducerOrderSettings
+
+    shop = Shop(db)
+    body = valid_order_payload(shop, slot_of(client, shop, "pickup"), code_for(client, shop, sent))
+    if case == "off":
+        db.query(ProducerOrderSettings).update({"enabled": False})
+    else:
+        shop.producer.status = "pending"
+    db.commit()
+    want = menu_module.ORDERS_OFF_DETAIL if case == "off" else create_module.NOT_FOUND_DETAIL
+    quote = {"producer_id": body["producer_id"], "items": body["items"], "fulfilment": "pickup"}
+    for path, payload in (("/product-orders", body), ("/product-orders/quote", quote),
+                          ("/product-orders/phone-code", {"producer_id": body["producer_id"], "phone": PHONE})):
+        res = client.post(path, json=payload)
+        assert (res.status_code, res.json()["detail"]) == (404, want), path

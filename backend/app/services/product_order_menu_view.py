@@ -35,15 +35,13 @@ from app.services.product_order_menu import (
     open_and_full_slots,
     pickup_needs_place,
 )
-from app.utils.money import agorot_from_shekels as _agorot
 from app.models.utc_datetime import as_utc
 
 
 def menu_product(
     product: Product, group_hours: dict[str, dict[str, str]] | None = None
 ) -> dict[str, Any]:
-    low = _agorot(product.price_min)  # type: ignore[arg-type]
-    high = _agorot(product.price_max) if product.price_max is not None else low  # type: ignore[arg-type]
+    low, high = product_variants.base_range(product)  # MEH-4467
     weighed = product.price_unit in WEIGHED_PRICE_UNITS
     return {
         "id": product.id,

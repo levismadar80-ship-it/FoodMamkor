@@ -367,7 +367,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         // the basket. Keep the prior menu minus the rejected slot in that case.
         const fresh = await (manual ? loadOwnerMenuPreview() : loadOrderMenu(producer.id));
         if (fresh?.producer_id === producer.id) setUpdatedMenu({ base: initialMenu, menu: fresh });
-      } else if (res?.status === CONFLICT) onStale();
+      } else if (res?.status === CONFLICT || res?.data?.detail?.code === "orders_not_taking") onStale(); // MEH-4467: re-read, the page then shows she is not taking orders
       if (verified && res?.status === UNPROCESSABLE) setCodeAsked(true);
       submitting.current = false;
       setBusy(false);

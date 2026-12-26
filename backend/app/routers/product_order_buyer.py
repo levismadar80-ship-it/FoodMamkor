@@ -67,7 +67,7 @@ from app.services.product_order_buyer_scope import (
     own_orders_clause,
     visible_after_close,
 )
-from app.services.product_order_menu import is_test_run, takes_orders
+from app.services.product_order_menu import is_test_run, not_taking_detail, takes_orders
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
     BUYER_VIEW_AFTER_CLOSE,
@@ -121,8 +121,9 @@ def send_order_phone_code(
     producer = db.query(Producer).filter(Producer.id == body.producer_id).first()
     row = order_settings(db, body.producer_id)
     if not takes_orders(producer, row, user):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
+        raise HTTPException(  # MEH-4467: says why, for a business on the site
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=not_taking_detail(producer, user, NOT_FOUND_DETAIL),
         )
     if test_code is None and not whatsapp.is_configured():
         raise HTTPException(

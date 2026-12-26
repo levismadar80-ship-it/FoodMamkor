@@ -131,6 +131,39 @@ def test_many_variants_two_sizes_are_two_lines_each_at_its_price(
     assert res.json()["estimated_total_agorot"] == 2 * 2000 + 2800
 
 
+def test_a_product_priced_only_by_its_sizes_is_on_the_menu_and_orders(
+    client, db, flag_on, sent
+):
+    """MEH-4467 bug 11: no price of its own, a price on every size. It read as
+    unpriced, so it was left off the menu and an order for it was refused."""
+    shop = Shop(db)
+    shop.bread.price_min = None
+    shop.bread.price_max = None
+    db.commit()
+    small, big = _variants(db, shop.bread, ("קטנה", 2000, True), ("גדולה", 3500, True))
+    bread = _menu_bread(client, shop)
+    assert (bread["price_min_agorot"], bread["price_max_agorot"]) == (2000, 3500)
+    assert [v["price_agorot"] for v in bread["variants"]] == [2000, 3500]
+    items = [{"product_id": str(shop.bread.id), "variant_id": str(big.id), "qty": 1}]
+    res = _order(client, shop, sent, items)
+    assert res.status_code == 201, res.text
+    assert res.json()["items"][0]["unit_price_agorot"] == 3500
+
+
+def test_a_size_with_no_price_keeps_a_product_without_one_off_the_menu(
+    client, db, flag_on, sent
+):
+    shop = Shop(db)
+    shop.bread.price_min = None
+    shop.bread.price_max = None
+    db.commit()
+    _small, big = _variants(db, shop.bread, ("קטנה", 2000, True), ("גדולה", None, True))
+    menu = client.get(f"/producers/{shop.id}/order-menu").json()
+    assert str(shop.bread.id) not in {p["id"] for p in menu["products"]}
+    items = [{"product_id": str(shop.bread.id), "variant_id": str(big.id), "qty": 1}]
+    assert _order(client, shop, sent, items).status_code == 409
+
+
 def test_the_same_variant_twice_is_refused(client, db, flag_on, sent):
     shop = Shop(db)
     small, _ = _variants(db, shop.bread, ("קטנה", 2000, True), ("גדולה", 3500, True))

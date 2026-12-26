@@ -81,7 +81,12 @@ from app.services.product_order_free_lines import free_lines  # MEH-4518
 from app.services.product_order_margin import line_cost  # MEH-3962
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
 from app.services.one_time_secret import token_hash  # MEH-4258: the one sha256 helper
-from app.services.product_order_menu import auto_confirms, offered_slots, takes_orders
+from app.services.product_order_menu import (
+    auto_confirms,
+    not_taking_detail,
+    offered_slots,
+    takes_orders,
+)
 from app.services.product_order_slots import Slot
 from app.services.product_order_state import (
     SYSTEM,
@@ -90,7 +95,6 @@ from app.services.product_order_state import (
     record_created,
 )
 from app.utils.clock import utc_now
-from app.utils.money import agorot_from_shekels as _agorot
 from app.utils.phone import canonical_il_msisdn
 
 # Sapir's decisions of 14/11: three open orders to one phone across the site;
@@ -318,7 +322,7 @@ def order_lines(
             Product.hidden_by_admin_at.is_(None),  # MEH-3926
             Product.is_orderable.is_(True),
             Product.in_stock.is_(True),
-            Product.price_min.isnot(None),
+            product_variants.priced_clause(),  # MEH-4467
         )
         .all()
     )
@@ -346,8 +350,7 @@ def order_lines(
                 detail=DUPLICATE_PRODUCT_DETAIL,
             )
         seen.add(resolved)
-        low = _agorot(product.price_min)  # type: ignore[arg-type]
-        high = _agorot(product.price_max) if product.price_max is not None else low  # type: ignore[arg-type]
+        low, high = product_variants.base_range(product)  # MEH-4467
         price, is_range = product_variants.unit_price(low, high, variant)
         price += options.extra_agorot  # MEH-4572
         lines.append(
@@ -519,8 +522,9 @@ def _locked_business(
     )
     row = order_settings(db, producer_id)
     if not takes_orders(producer, row, buyer):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
+        raise HTTPException(  # MEH-4467: says why, for a business on the site
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=not_taking_detail(producer, buyer, NOT_FOUND_DETAIL),
         )
     assert producer is not None and row is not None  # takes_orders() said so
     return producer, row
