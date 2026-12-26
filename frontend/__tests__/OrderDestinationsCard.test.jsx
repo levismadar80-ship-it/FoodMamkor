@@ -258,6 +258,52 @@ describe("OrderDestinationsCard", () => {
     expect(screen.getByTestId("destinations-row").querySelector('[role="alert"]')).not.toBeNull();
   });
 
+  // MEH-4467: the server could hold a copy back as a backup; no screen offered it.
+  it("a backup can be added, and the hours come from the server", async () => {
+    const added = row({ verified_at: null, step: 2 });
+    api.get.mockResolvedValueOnce({ data: [] }).mockResolvedValue({ data: [added] });
+    api.post.mockResolvedValue({ data: { destination: added, verify_link: "https://wa.me/972?text=x" } });
+    renderIt();
+    fireEvent.click(await screen.findByTestId("destinations-open"));
+    const form = screen.getByTestId("destinations-form");
+    const when = within(form).getByLabelText(D.when.label);
+    expect(when.value).toBe("1");
+    expect([...when.options].map((o) => o.textContent)).toEqual([D.when.now, "רק אם לא עניתם תוך 4 שעות"]);
+    expect(form.textContent).not.toContain(D.when.backup_hint);
+    fireEvent.change(when, { target: { value: "2" } });
+    expect(form.textContent).toContain(D.when.backup_hint);
+    fireEvent.change(within(form).getByTestId("destinations-address"), { target: { value: "050-1234567" } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(screen.getByTestId("destinations-when").value).toBe("2"));
+    expect(api.post).toHaveBeenCalledWith(URL, { channel: "whatsapp", address: "050-1234567", label: null, orders_scope: "all", step: 2 });
+  });
+
+  it("a row turns into a backup: only the timing is sent, and its state says so", async () => {
+    const saved = row({ orders_scope: "deliveries" });
+    api.get.mockResolvedValueOnce({ data: [saved, row()] }).mockResolvedValue({ data: [row(), { ...saved, step: 2 }] });
+    api.patch.mockResolvedValue({ data: { ...saved, step: 2 } });
+    renderIt();
+    const [first] = await screen.findAllByTestId("destinations-row");
+    expect(first.textContent).toContain(D.status.live);
+    fireEvent.change(within(first).getByTestId("destinations-when"), { target: { value: "2" } });
+    await waitFor(() => expect(first.textContent).toContain(D.status.backup));
+    expect(api.patch).toHaveBeenCalledWith(`${URL}/${saved.id}`, { step: 2 });
+    expect(within(first).getByTestId("destinations-when-saved")).toBeTruthy();
+    expect(within(first).queryByTestId("destinations-which-saved")).toBeNull();
+  });
+
+  it("a refused change of the timing goes back; an address that asked to stop has none", async () => {
+    api.get.mockResolvedValue({ data: [row(), row({ paused_at: "2026-12-08T11:00:00Z", pause_reason: "opted_out" })] });
+    api.patch.mockRejectedValue({ response: { status: 500 } });
+    renderIt();
+    const [first, stopped] = await screen.findAllByTestId("destinations-row");
+    expect(within(stopped).queryByTestId("destinations-when")).toBeNull();
+    const when = within(first).getByTestId("destinations-when");
+    fireEvent.change(when, { target: { value: "2" } });
+    await waitFor(() => expect(when.value).toBe("1"));
+    expect(within(first).getByRole("alert")).toBeInTheDocument();
+  });
+
   it.each([
     ["1 pickup point", groups([NORTH])],
     ["her address only", groups([], PICKUP)],

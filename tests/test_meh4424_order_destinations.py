@@ -253,6 +253,39 @@ def test_the_backup_is_not_sent_once_the_order_was_answered(db, monkeypatch):
     assert (got.outcome, got.last_error) == ("skipped", "not_relevant")
 
 
+def test_a_backup_made_a_copy_sends_what_waits_and_drops_what_was_answered(
+    db, monkeypatch
+):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    dest = add_destination(db, shop, step=2)
+    rows = {}
+    for status in ("pending", "confirmed"):
+        row = owe_now(db, stored_order(db, shop, status), dest)
+        row.send_after = utc_now() + timedelta(hours=3)
+        rows[status] = row.id
+    db.commit()
+    lane.change_step(db, dest, 1, utc_now())
+    db.commit()
+    lane.dispatch_copies_due(db)
+    assert len(wire.mail) == 1
+    got = {k: fresh(db, ProductOrderDestinationDelivery, v) for k, v in rows.items()}
+    assert got["pending"].outcome == "sent"
+    late = got["confirmed"]
+    assert (late.outcome, late.last_error) == ("skipped", "not_relevant")
+
+
+def test_a_copy_made_a_backup_is_not_sent_for_an_answered_order(db, monkeypatch):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    dest = add_destination(db, shop)
+    owe_now(db, stored_order(db, shop, "confirmed"), dest)
+    lane.change_step(db, dest, 2, utc_now())
+    db.commit()
+    lane.dispatch_copies_due(db)
+    assert wire.mail == []
+
+
 def test_a_destination_removed_after_the_order_is_not_sent(db, monkeypatch):
     wire = Wire(monkeypatch)
     shop = Shop(db)

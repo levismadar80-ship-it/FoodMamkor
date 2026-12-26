@@ -14,7 +14,8 @@
  * Related:  OrderDestinationForm.jsx (the form and the next step);
  *           backend/app/routers/admin_order_destinations.py (the admin twin)
  * History:  MEH-4432 (creation, 08/12/2026) · MEH-4467 (a branch gets only its own
- *           orders, or a courier deliveries only, 26/12)
+ *           orders, a courier deliveries only, or a backup only what she left
+ *           unanswered, 26/12)
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -28,7 +29,7 @@ import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import StatePill from "@/components/ui/StatePill";
 import { Link } from "@/i18n/navigation";
-import { changeDestination, destinationStatus, loadDestinations, removeDestination, resendDestination, sendSampleOrder } from "@/lib/order-destinations";
+import { BACKUP_STEP, changeDestination, destinationStatus, loadDestinations, removeDestination, resendDestination, sendSampleOrder } from "@/lib/order-destinations";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { isolate } from "@/lib/bidi";
 import { useAskFirst } from "@/lib/use-ask-first";
@@ -37,6 +38,7 @@ import { orderGroups, scopeBody, scopeValue } from "@/lib/order-scope";
 
 import OrderDestinationForm, { NextStep, destinationError } from "./OrderDestinationForm";
 import OrderScopeSelect from "./OrderScopeSelect";
+import OrderSendWhenSelect from "./OrderSendWhenSelect";
 
 /** @typedef {import("@/lib/order-destinations").OrderDestination} Dest */
 /** @typedef {import("@/lib/order-destinations").DestinationStarted} Started */
@@ -62,7 +64,8 @@ function DestinationRow({ dest, groups, started, onStarted, onChanged }) {
   const shown = dest.channel === "whatsapp" ? localPhone(dest.address) : dest.address;
   const who = dest.label || shown;
   const [scope, setScope] = useState(scopeValue(dest));
-  const [saved, setSaved] = useState(false);
+  const [step, setStep] = useState(dest.step ?? 1);
+  const [saved, setSaved] = useState(/** @type {"" | "scope" | "when"} */ (""));
   const resendLabel = dest.channel === "whatsapp" ? "resend_whatsapp" : "resend_email";
 
   /** @param {() => Promise<unknown>} action */
@@ -79,25 +82,34 @@ function DestinationRow({ dest, groups, started, onStarted, onChanged }) {
       .finally(() => setBusy(false));
   };
 
-  /** Shown at once; a refused save puts the saved choice back. @param {string} next */
-  const changeScope = (next) => {
-    setScope(next);
-    setSaved(false);
-    run(() => changeDestination(dest.id, scopeBody(next)).then(
-      () => { setSaved(true); return onChanged(); },
-      (err) => { setScope(scopeValue(dest)); throw err; },
+  /**
+   * Shown at once; a refused save puts the saved choice back.
+   * @param {"scope" | "when"} which @param {Parameters<typeof changeDestination>[1]} change @param {() => void} back
+   */
+  const save = (which, change, back) => {
+    setSaved("");
+    run(() => changeDestination(dest.id, change).then(
+      () => { setSaved(which); return onChanged(); },
+      (err) => { back(); throw err; },
     ));
   };
+  /** @param {string} next */
+  const changeScope = (next) => { setScope(next); save("scope", scopeBody(next), () => setScope(scopeValue(dest))); };
+  /** @param {number} next */
+  const changeStep = (next) => { setStep(next); save("when", { step: next }, () => setStep(dest.step ?? 1)); };
 
   return (
     <li className="space-y-2 border-b border-border py-3 last:border-b-0" data-testid="destinations-row" data-status={status}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium text-text" dir="ltr">{shown}</span>
         {dest.label && <span className="text-sm text-fg-muted">{dest.label}</span>}
-        <StatePill tone={STATUS_TONE[status]}>{t(`status.${status}`)}</StatePill>
+        <StatePill tone={STATUS_TONE[status]}>{t(status === "live" && dest.step === BACKUP_STEP ? "status.backup" : `status.${status}`)}</StatePill>
       </div>
       {status !== "opted_out" && (
-        <OrderScopeSelect groups={groups} value={scope} onChange={changeScope} who={who} saved={saved} data-testid="destinations-which" />
+        <>
+          <OrderScopeSelect groups={groups} value={scope} onChange={changeScope} who={who} saved={saved === "scope"} data-testid="destinations-which" />
+          <OrderSendWhenSelect value={step} onChange={changeStep} who={who} saved={saved === "when"} data-testid="destinations-when" />
+        </>
       )}
       {status === "failing" && <p className="text-xs text-fg-muted">{t("failing_hint")}</p>}
       {status === "opted_out" && <p className="text-xs text-fg-muted">{t("opted_out_hint")}</p>}

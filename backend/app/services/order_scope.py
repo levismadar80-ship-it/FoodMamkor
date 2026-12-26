@@ -103,6 +103,13 @@ def set_scope(db: Session, producer_id: Any, row: Any, choice: Any) -> None:
     row.pickup_location_id = point_id if kind == "point" else None
 
 
+def change_scope(db: Session, producer_id: Any, row: Any, choice: Any) -> None:
+    """`set_scope` for a change that may leave the choice out (only the timing
+    of a copy changed): then the saved one stays, and never widens to all."""
+    if choice.orders_scope is not None or choice.pickup_location_id is not None:
+        set_scope(db, producer_id, row, choice)
+
+
 def forget_point(db: Session, point_id: Any) -> None:
     """The owner deletes a pickup point: an address set to it stays and gets
     nothing until she chooses again, like staff. The foreign key alone would

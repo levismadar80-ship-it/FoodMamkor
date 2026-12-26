@@ -379,6 +379,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     "app.schemas.order_destinations": {"OrderDestinationCreate": ("label",)},
     "app.schemas.rescue": {
         "RescueOfferCreate": ("item_name", "item_description"),
+        "RescueReviewCreate": ("comment",),
     },
     "app.schemas.product_describe": {"ProductDescribeIn": ("group",)},
     "app.schemas.catalog": {

@@ -70,7 +70,7 @@ At send time every delivery re-reads its destination: removed, paused or no long
 - **Owner-entered orders** (`source = owner`) owe the business nothing, as today.
 
 ### 6. Phases
-1. **Destinations for WhatsApp and email** (MEH-4424): tables, outbox fan-out, ladder steps 1–2, cancel to every destination, pause after failures, owner API. No UI yet.
+1. **Destinations for WhatsApp and email** (MEH-4424): tables, outbox fan-out, ladder steps 1–2, cancel to every destination, pause after failures, owner API. No UI yet. (The owner chooses step 1 or 2 on screen since 26/12/2026, MEH-4467.)
 2. **Dashboard screen + verification flow + quiet hours; web push to the dashboard** (`backend/app/services/push.py` exists). Needs approved Hebrew copy.
 3. **«Last call» at 20 hours + admin queue.** A new notice kind on the owner route means replacing the `kind` CHECK of `product_order_notifications`, which is not expand-only: its own revision, its own review, and new copy.
 4. **Webhook** (Standard Webhooks signing, retries up to 24 hours, auto-pause), only when a business asks.

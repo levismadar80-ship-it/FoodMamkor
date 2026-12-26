@@ -251,6 +251,7 @@ const BY_ITSELF = "each field in it saves by itself when it is changed";
 /** Files that draw a field and are not in the check, with the reason. */
 export const NOT_FORMS: Record<string, string> = {
   "components/auth/SignInAgainForm.jsx": "the check signs in through it over every form behind a sign-in (_form-check.ts signInAgain)",
+  "components/rescue/RescueReview.jsx": "the E2E build runs with the rescue pilot off, so its page is a 404; __tests__/RescueReviewWords.test.jsx sends it",
   "components/dashboard/orders/OrderProductsCard.jsx": BY_ITSELF,
   "components/dashboard/orders/DailyLimitField.jsx": BY_ITSELF,
   "components/dashboard/orders/ProductsBulkBar.jsx": BY_ITSELF,

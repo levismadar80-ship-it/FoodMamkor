@@ -27,14 +27,15 @@ from app.models import User
 from app.models.order_destinations import ProducerOrderDestination
 from app.rate_limit import get_real_client_ip, limiter
 from app.schemas.order_destinations import (
+    OrderDestinationChange,
     OrderDestinationCreate,
     OrderDestinationOut,
     OrderDestinationSampleOut,
     OrderDestinationStarted,
     OrderDestinationVerifyIn,
-    OrdersScopeChange,
 )
-from app.services.order_scope import set_scope
+from app.services.order_destination_outbox import change_step
+from app.services.order_scope import change_scope
 from app.services import order_destination_outbox as outbox
 from app.services import order_destination_verify as verify
 from app.services import order_destinations as destinations
@@ -182,18 +183,21 @@ def send_my_order_destination_sample(
 def change_my_order_destination(
     request: Request,
     destination_id: UUID,
-    data: OrdersScopeChange,
+    data: OrderDestinationChange,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> ProducerOrderDestination:
-    """MEH-4467: which orders the address gets from now on. The address itself
-    never changes here, so its confirmation stands."""
+    """MEH-4467: which orders the address gets from now on, and whether at once
+    or as a backup. The address itself never changes here, so its confirmation
+    stands."""
     producer = get_producer_or_404(db, user.producer_id)
     producer_id = cast(UUID, producer.id)
     dest = destinations.get_live(db, producer_id, destination_id)
     if dest.pause_reason == "opted_out":
         raise HTTPException(status_code=409, detail=destinations.OPTED_OUT_DETAIL)
-    set_scope(db, producer_id, dest, data)
+    change_scope(db, producer_id, dest, data)
+    if data.step is not None:
+        change_step(db, dest, data.step, utc_now())
     db.commit()
     db.refresh(dest)
     return dest

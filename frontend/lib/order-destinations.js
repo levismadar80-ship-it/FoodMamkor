@@ -23,8 +23,11 @@ import {
   SendMyOrderDestinationSampleProducersMeOrderDestinationsDestinationIdSamplePostResponse,
 } from "@/lib/generated/api.zod";
 
+/** `step` of an address that is told only of an order the business did not answer. */
+export const BACKUP_STEP = 2;
+
 /**
- * @typedef {{ id: string, channel: string, address: string, label?: string | null,
+ * @typedef {{ id: string, channel: string, address: string, label?: string | null, step?: number,
  *   orders_scope?: string, pickup_location_id?: string | null, verified_at?: string | null, paused_at?: string | null, pause_reason?: string | null }} OrderDestination
  * @typedef {{ destination: OrderDestination, verify_code?: string | null,
  *   verify_link?: string | null, email_sent?: boolean }} DestinationStarted
@@ -37,8 +40,8 @@ export async function loadDestinations() {
 }
 
 /**
- * Everything but the two typed fields goes as it is: which orders (lib/order-scope.js `scopeBody`).
- * @param {{ channel: "whatsapp" | "email", address: string, label: string, orders_scope?: string, pickup_location_id?: string }} input
+ * Everything but the two typed fields goes as it is: which orders (lib/order-scope.js `scopeBody`) and when (`step`).
+ * @param {{ channel: "whatsapp" | "email", address: string, label: string, step?: number, orders_scope?: string, pickup_location_id?: string }} input
  * @returns {Promise<DestinationStarted>}
  */
 export async function addDestination({ address, label, ...rest }) {
@@ -48,8 +51,8 @@ export async function addDestination({ address, label, ...rest }) {
 }
 
 /**
- * Which orders this address gets from now on; it need not confirm again.
- * @param {string} id @param {{ orders_scope: string, pickup_location_id?: string }} change
+ * Which orders this address gets from now on, or when; what is left out stays, and it need not confirm again.
+ * @param {string} id @param {{ orders_scope?: string, pickup_location_id?: string, step?: number }} change
  * @returns {Promise<OrderDestination>}
  */
 export async function changeDestination(id, change) {

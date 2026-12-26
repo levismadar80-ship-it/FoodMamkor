@@ -73,6 +73,9 @@ log = logging.getLogger(__name__)
 
 BATCH = 20
 
+# The row that tells a destination of the order itself, not of what became of it.
+_FIRST_NEWS = ProductOrderDestinationDelivery.kind == "new_order"
+
 
 # --- enqueue -------------------------------------------------------------------
 
@@ -148,7 +151,7 @@ def owe_news(db: Session, order: ProductOrder, kind: str, now: datetime) -> None
         )
         .filter(
             ProductOrderDestinationDelivery.order_id == order.id,
-            ProductOrderDestinationDelivery.kind == "new_order",
+            _FIRST_NEWS,
             ProductOrderDestinationDelivery.outcome == "sent",
             ProducerOrderDestination.channel == "email",
             ProducerOrderDestination.removed_at.is_(None),
@@ -157,6 +160,36 @@ def owe_news(db: Session, order: ProductOrder, kind: str, now: datetime) -> None
     )
     for destination in told:
         _owe_copy(db, order, destination, kind, now)
+
+
+def change_step(
+    db: Session, destination: ProducerOrderDestination, step: int, now: datetime
+) -> None:
+    """The owner turns a copy into a backup, or a backup into a copy. An unsent
+    row follows her new choice. To a backup, `_skip_code` reads the step. To a
+    copy, the rows still waiting for her reminder change here: a pending order
+    goes now, an answered one is over, or it would arrive hours late as new.
+    The caller commits."""
+    if step == 1 and int(destination.step) == 2:
+        waiting = (
+            db.query(ProductOrderDestinationDelivery, ProductOrder.status)
+            .join(
+                ProductOrder,
+                ProductOrder.id == ProductOrderDestinationDelivery.order_id,
+            )
+            .filter(
+                ProductOrderDestinationDelivery.destination_id == destination.id,
+                _FIRST_NEWS,
+                ProductOrderDestinationDelivery.outcome == "pending",
+                ProductOrderDestinationDelivery.send_after > now,
+            )
+        )
+        for row, status in waiting:
+            if status == "pending":
+                row.send_after = now
+            else:
+                row.outcome, row.last_error = "skipped", "not_relevant"
+    destination.step = step  # type: ignore[assignment]
 
 
 # --- sending -------------------------------------------------------------------

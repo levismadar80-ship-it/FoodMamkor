@@ -10143,15 +10143,22 @@
         },
         "destinations": {
           "title": "Send orders to someone else too",
-          "intro": "A courier or someone who helps you gets a copy of the orders, after they confirm.",
+          "intro": "Send a copy to a courier or helper: every order, or only when you did not answer.",
           "guide_link": "In the guide: three ways to share your orders",
           "open": "Add someone",
           "empty": "You haven't added anyone yet. Orders reach only you.",
           "status": {
             "live": "Orders go there",
+            "backup": "Sent only when you did not answer",
             "waiting": "Not confirmed yet",
             "opted_out": "Asked to stop",
             "failing": "We couldn't send there"
+          },
+          "when": {
+            "label": "When to send",
+            "now": "Right away",
+            "backup": "Only if you did not answer within {hours, plural, one {# hour} other {# hours}}",
+            "backup_hint": "Only orders waiting for your approval. Shabbat and holiday hours do not count."
           },
           "failing_hint": "Check the number or email is right, remove it and add it again. Re-adding needs a new confirmation.",
           "form": {
@@ -10164,7 +10171,7 @@
             "submit": "Add to the list"
           },
           "wa_after": "One more step: send this message to the number you added. Orders arrive there once they tap the link in it and send the message that opens, from that same number.",
-          "forward_message": "Hi, we asked for our new orders from Mehamakor to reach you on WhatsApp too. To confirm, tap the link and send the message that opens: {link}\n\nMehamakor keeps your number, a name if we added one, and a record of the orders sent to you. Privacy Policy: {privacy}",
+          "forward_message": "Hi, we asked for new orders of ours from Mehamakor to reach you on WhatsApp too. To confirm, tap the link and send the message that opens: {link}\n\nMehamakor keeps your number, a name if we added one, and a record of the orders sent to you. Privacy Policy: {privacy}",
           "email_after": "We sent a confirm email to {address}. Orders start arriving there after the link in it is clicked.",
           "email_not_sent": "We didn't send a new email just now. If a confirmation email went out in the last ten minutes, look for it in spam too. Otherwise try again in a few minutes.",
           "opted_out_hint": "They asked to stop getting orders at this address, so it can't be added again.",
@@ -11854,7 +11861,10 @@
     "review": {
       "title": "How was the bag?",
       "star": "{n} out of 5",
-      "public_note": "Your rating will appear on the business page, with your first name.",
+      "public_note": "Your rating, words and photo will appear on the business page, with your first name and the initial of your last name.",
+      "private_note": "This rating stays with us and will not appear on the business page.",
+      "comment": "A few words, optional",
+      "photo_hint": "One photo, optional",
       "contents": "What was in it?",
       "tag": {
         "bread": "Bread",
@@ -13140,7 +13150,7 @@
     "more_staff_title": "A team member who answers orders",
     "more_staff_body": "Add up to {maxStaff} people under «Tools», in the «Order team» card. They sign in with their own account, see the orders, confirm and cancel them and mark them paid, but can't change the business settings. Several pickup points, or deliveries too? You can limit each person to their own point, or to deliveries only. For surprise bags and group buys they see only today's pickup codes and can mark “Handed over” when a customer comes to collect. For bags and group buys, only you mark that a customer didn't come or has paid.",
     "more_copy_title": "A copy of your orders by WhatsApp or email",
-    "more_copy_body": "In «Orders», «Settings» tab, add a WhatsApp number or an email in the «Send orders to someone else too» card. They confirm once, and from then on every new order reaches them too. You can choose to send only the pickup orders of one point, or only deliveries. A copy gives no access to the site: you or a team member confirm the order.",
+    "more_copy_body": "In «Orders», «Settings» tab, add a WhatsApp number or an email in the «Send orders to someone else too» card. They confirm once, and from then on every new order reaches them too. You can choose to send only the pickup orders of one point, or only deliveries, and to send there only orders you did not answer within {remindHours} hours. A copy gives no access to the site: you or a team member confirm the order.",
     "more_courier_title": "A courier or delivery company",
     "more_courier_body": "A courier who takes deliveries by WhatsApp or email? Add their number or email exactly as above, and choose “Deliveries only”. Once they confirm, every new delivery reaches them with the customer's address and phone. An automatic link to a delivery company's system doesn't exist yet.",
     "share_title": "Now tell your customers",

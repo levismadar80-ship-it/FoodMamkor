@@ -35,10 +35,19 @@ class OrdersScopeChange(OrdersScopeIn):
         return self
 
 
+class OrderDestinationChange(OrdersScopeChange):
+    """What the owner may change on an address she added: which orders, and
+    when they are sent. A field left out stays as it is."""
+
+    step: Literal[1, 2] | None = None
+
+
 class OrderDestinationCreate(OrdersScopeIn):
     channel: Literal["whatsapp", "email"]
     address: str = Field(..., min_length=3, max_length=254)
     label: str | None = Field(None, max_length=60)
+    # 1: with the order. 2: a backup, only when the business has not answered
+    # by its own reminder (services/order_destination_outbox.py `owe_born`).
     step: Literal[1, 2] = 1
 
 

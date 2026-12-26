@@ -349,7 +349,7 @@ export const ROUTE_NAMESPACES = {
   "register/producer": ["badges", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
   "registration/[token]": ["common", "experiences", "registration"],
   "rescue": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
-  "rescue/[offerId]": ["badges", "directory", "map", "prepay", "settings", "producer"],
+  "rescue/[offerId]": ["badges", "directory", "map", "prepay", "reviews", "settings", "producer", "sweep_tail"],
   "reset-password": ["auth", "forms"],
   "settings": ["auth", "common", "forms", "settings"],
   "staff-invite": ["staff_invite"],

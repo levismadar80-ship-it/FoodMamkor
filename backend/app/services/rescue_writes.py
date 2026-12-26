@@ -23,7 +23,7 @@ from __future__ import annotations
 import secrets
 from collections.abc import Callable
 from datetime import date
-from typing import Any
+from typing import Any, Protocol
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -651,22 +651,30 @@ def reviewable_order(db: Session, *, user: User, order_id: UUID) -> RescueOrder:
     return order
 
 
+class PublicParts(Protocol):
+    """routers/reviews.py BagReviewTaken: what went on her business review."""
+
+    @property
+    def comment(self) -> bool: ...
+    @property
+    def photo(self) -> bool: ...
+
+
 def add_review(
-    db: Session, *, order: RescueOrder, body: RescueReviewCreate, keep_comment: bool
+    db: Session, *, order: RescueOrder, body: RescueReviewCreate, public: PublicParts
 ) -> RescueReview:
     """One review per collected bag; commits. Call reviewable_order first.
 
-    MEH-4242: `comment` is stored here only when it did not become the body of
-    her business review (`keep_comment`: she had one already, or the business
-    takes no review from her) — one text is never kept in two tables, and
-    none is dropped."""
+    MEH-4242: the comment and the photo are stored here only when they did not
+    go on her business review (she had one already, or the business takes no
+    review from her): never kept in two tables, and none is dropped."""
     review = RescueReview(
         order_id=order.id,
         rating=body.rating,
         contents_tags=body.contents_tags,
         highlight_tags=body.highlight_tags,
-        photo_url=body.photo_url,
-        comment=body.comment if keep_comment else None,
+        photo_url=None if public.photo else body.photo_url,
+        comment=None if public.comment else body.comment,
     )
     db.add(review)
     try:

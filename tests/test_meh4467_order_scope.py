@@ -439,6 +439,29 @@ def test_an_address_changes_without_confirming_again(client, db, branches):
     assert got.status_code == 404
 
 
+def test_making_an_address_a_backup_keeps_which_orders_it_gets(client, db, branches):
+    dest = ProducerOrderDestination(
+        producer_id=branches.shop.producer.id,
+        channel="email",
+        address="desk@example.com",
+        verified_at=utc_now(),
+        orders_scope="deliveries",
+    )
+    db.add(dest)
+    db.commit()
+    url, headers = f"{DESTINATIONS}/{dest.id}", branches.shop.headers
+    for body in ({"step": 2}, {"step": 2, "orders_scope": None}):
+        got = client.patch(url, json=body, headers=headers)
+        assert got.status_code == 200, got.text
+        assert (got.json()["step"], got.json()["orders_scope"]) == (2, "deliveries")
+        assert got.json()["verified_at"] is not None
+    # And the other way: the scope alone keeps the backup a backup.
+    got = client.patch(url, json={"orders_scope": "all"}, headers=headers)
+    assert (got.json()["step"], got.json()["orders_scope"]) == (2, "all")
+    assert client.patch(url, json={}, headers=headers).status_code == 422
+    assert client.patch(url, json={"step": 3}, headers=headers).status_code == 422
+
+
 def test_deleting_the_point_keeps_the_person_with_no_orders(client, db, branches):
     person, row = branches.staff(db, "point", branches.north.id)
     db.delete(db.get(ProducerLocation, branches.north.id))

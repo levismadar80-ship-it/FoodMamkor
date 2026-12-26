@@ -49,11 +49,10 @@ ProductImportRow	price,source_image_url	on-purpose	scripts/import/mypips-extract
 PushKeys	p256dh	on-purpose	backend/app/schemas/business_push.py
 PushSubscriptionIn	expirationTime,keys	on-purpose	backend/app/schemas/business_push.py
 # --- real gaps
-RescueReviewCreate	comment,highlight_tags,photo_url	pending-ui	MEH-4856
-OrderDestinationCreate	step	pending-ui	MEH-4856
 ProducerOfferCreate	starts_at	pending-ui	MEH-4856
 ProducerNameChangeRequestUpdate	admin_notes	pending-ui	MEH-4856
 SocialPostOutcomeIn	external_post_id	pending-ui	MEH-4856
 ProfileUpdate	avatar_url	pending-ui	MEH-4856
+RescueReviewCreate	highlight_tags	unused	MEH-4856
 CategoryCreate	emoji	unused	MEH-4856
 CategoryIn	emoji	unused	MEH-4856
