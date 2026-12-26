@@ -67,8 +67,8 @@ describe("the business line under a title (MEH-4467)", () => {
 });
 
 describe("the frontend map mirrors the server's table", () => {
-  it("equals OWNER_TRANSITIONS in backend/app/routers/group_buys.py", () => {
-    const src = readFileSync(path.resolve(__dirname, "../../backend/app/routers/group_buys.py"), "utf8");
+  it("equals OWNER_TRANSITIONS in backend/app/services/group_buy_state.py", () => {
+    const src = readFileSync(path.resolve(__dirname, "../../backend/app/services/group_buy_state.py"), "utf8");
     const block = src.match(/OWNER_TRANSITIONS = frozenset\(\s*\{([\s\S]*?)\}\s*\)/);
     expect(block, "OWNER_TRANSITIONS not found — did it move?").not.toBeNull();
     const pairs = [...block[1].matchAll(/\("(\w+)",\s*"(\w+)"\)/g)].map((m) => `${m[1]}>${m[2]}`).sort();
@@ -77,13 +77,21 @@ describe("the frontend map mirrors the server's table", () => {
     expect(mine).toEqual(pairs);
   });
 
-  it("the admin route enforces that same table (ADMIN_TRANSITIONS = OWNER_TRANSITIONS)", () => {
+  it("the admin route enforces that same table (one check for owner and admin)", () => {
     // Review of #4258: the comparison above is only right while the admin
-    // route checks OWNER_TRANSITIONS. If ADMIN_TRANSITIONS ever becomes its
-    // own table, this goes red and the map above must follow it instead.
-    const src = readFileSync(path.resolve(__dirname, "../../backend/app/routers/group_buys.py"), "utf8");
-    expect(src).toMatch(/^ADMIN_TRANSITIONS = OWNER_TRANSITIONS$/m);
-    expect(src).toMatch(/_refuse_unless_allowed\(gb, status, expected_status, ADMIN_TRANSITIONS\)/);
+    // route checks OWNER_TRANSITIONS. The admin route moves the group through
+    // change_group_buy_status(by="admin"), whose one check reads that table
+    // (MEH-4467 moved both out of routers/group_buys.py). If the admin gets
+    // its own table, this goes red and the map above must follow it instead.
+    const read = (file) => readFileSync(path.resolve(__dirname, "../../backend/app", file), "utf8");
+    const route = read("routers/group_buys.py");
+    const admin = route.slice(route.indexOf("def admin_update_status("));
+    expect(admin).toMatch(/change_group_buy_status\([\s\S]*?by="admin"/);
+    const writes = read("services/group_buy_writes.py");
+    const change = writes.slice(writes.indexOf("def change_group_buy_status("));
+    expect(change).toMatch(/^ {4}_refuse_unless_allowed\(gb, new_status, expected_status\)$/m);
+    const refuse = writes.slice(writes.indexOf("def _refuse_unless_allowed("), writes.indexOf("def change_group_buy_status("));
+    expect(refuse).toMatch(/not in OWNER_TRANSITIONS:/);
   });
 });
 
