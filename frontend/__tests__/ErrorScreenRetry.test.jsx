@@ -4,9 +4,10 @@
  * every press (25/12). In a browser: e2e/flows/97-page-cut-mid-way.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import { captureException } from "@/lib/sentry-capture";
 
 vi.mock("@/lib/sentry-capture", () => ({ captureException: vi.fn() }));
 
@@ -16,7 +17,10 @@ import LocaleError from "@/app/[locale]/error";
 const { retry } = he.errors.boundary;
 
 describe("«נסו שוב» asks for the page again", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
 
   it("error.js: Next's retry, not reset", () => {
     const again = vi.fn();
@@ -40,5 +44,46 @@ describe("«נסו שוב» asks for the page again", () => {
     fireEvent.click(screen.getByRole("button", { name: retry }));
     expect(reload).toHaveBeenCalledTimes(1);
     expect(reset).not.toHaveBeenCalled();
+  });
+
+  const draw = (error, again) =>
+    render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <LocaleError error={error} retry={again} />
+      </NextIntlClientProvider>,
+    );
+
+  it.each(["Load failed", "Failed to fetch", "network error", "Connection closed."])("«%s»: one try by itself, reported only when it failed too", (message) => {
+    vi.useFakeTimers();
+    window.history.pushState({}, "", `/${encodeURIComponent(message)}`);
+    captureException.mockClear();
+    const again = vi.fn();
+    const { unmount } = draw(new TypeError(message), again);
+    expect(captureException).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(again).toHaveBeenCalledTimes(1);
+    unmount();
+
+    draw(new TypeError(message), again); // the try failed: the screen is drawn anew
+    expect(captureException).toHaveBeenCalledTimes(1);
+    act(() => vi.advanceTimersByTime(30_000));
+    expect(again).toHaveBeenCalledTimes(1);
+    act(() => window.dispatchEvent(new Event("online")));
+    expect(again).toHaveBeenCalledTimes(2);
+  });
+
+  it("a fault of our own is reported at once and never retried unasked", () => {
+    vi.useFakeTimers();
+    window.history.pushState({}, "", "/own-fault");
+    for (const error of [new TypeError("x is not a function"), Object.assign(new Error("Load failed"), { digest: "1" })]) {
+      captureException.mockClear();
+      const again = vi.fn();
+      const { unmount } = draw(error, again);
+      act(() => vi.advanceTimersByTime(30_000));
+      act(() => window.dispatchEvent(new Event("online")));
+      expect(again).not.toHaveBeenCalled();
+      expect(captureException).toHaveBeenCalledTimes(1);
+      unmount();
+    }
   });
 });

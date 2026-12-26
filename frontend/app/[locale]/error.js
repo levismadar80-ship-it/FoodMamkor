@@ -9,25 +9,31 @@ import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
 import ActionRow from "@/components/ui/ActionRow";
 import Button, { buttonLook } from "@/components/ui/Button";
+import { isLostCode, useComeBack } from "@/lib/lost-connection";
 import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * `retry` asks the server for the page again; `reset` only draws the same data
  * again, so after a page whose download was cut mid-way (a phone that lost its
- * network) the button brought the error back every time (MEH-4467).
+ * network) the button brought the error back every time (MEH-4467). After a
+ * lost connection the screen also tries by itself: lib/lost-connection.js.
  *
  * @param {{ error: Error, retry: () => void }} props
  */
 export default function GlobalError({ error, retry }) {
   const [loading, startRetry] = useTransition();
+  const again = () => (isLostCode(error) ? window.location.reload() : startRetry(() => retry()));
+  const soon = useComeBack(error, again);
   const t = useTranslations("errors.boundary");
   const tHome = useTranslations("errors.not_found");
   const locale = useLocale();
   useEffect(() => {
+    if (soon) return; // the page is about to try by itself: a failed try arrives here as a new error
     Sentry.captureException(error);
     if (process.env.NODE_ENV === "development") {
       console.error("[global error]", error);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per error: the end of the wait is not a failure
   }, [error]);
 
   return (
@@ -53,8 +59,8 @@ export default function GlobalError({ error, retry }) {
         <ActionRow className="sm:mx-auto">
           <Button
             type="button"
-            onClick={() => startRetry(() => retry())}
-            loading={loading}
+            onClick={again}
+            loading={loading || soon}
             variant="primary" size="lg"
           >
             {t("retry")}

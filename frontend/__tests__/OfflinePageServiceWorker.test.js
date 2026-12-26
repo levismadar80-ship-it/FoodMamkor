@@ -95,7 +95,7 @@ describe("sw.js offline page", () => {
   });
 
   it("activate drops old offline caches only and turns page preload on", async () => {
-    const { handlers, deleted, self } = await worker({ names: ["offline-v0", "offline-v1", "other"] });
+    const { handlers, deleted, self } = await worker({ names: ["offline-v0", "offline-v2", "other"] });
     let done;
     handlers.activate({ waitUntil: (p) => { done = p; } });
     await done;

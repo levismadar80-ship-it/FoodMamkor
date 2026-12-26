@@ -176,10 +176,33 @@ function _expireSession() {
   }
 }
 
+// MEH-4467: a read whose connection dropped is asked for once more, after a
+// second, before the screen shows its error. Reads only: a write may have
+// arrived though its answer was lost. Not after a timeout: she already waited 15 s.
+const READ_AGAIN_MS = 1000;
+
+/** @param {any} error */
+function lostRead(error) {
+  return (
+    error.code === "ERR_NETWORK" &&
+    (error.config?.method ?? "get").toLowerCase() === "get" &&
+    !error.config?._readAgain &&
+    typeof window !== "undefined" &&
+    navigator.onLine !== false
+  );
+}
+
+/** @param {(error: any) => Promise<any>} settle what happens to an error that is not asked for again */
+const orReadAgain = (settle) => async (/** @type {any} */ error) => {
+  if (!lostRead(error)) return settle(error);
+  await new Promise((resolve) => setTimeout(resolve, READ_AGAIN_MS));
+  return api({ ...error.config, _readAgain: true });
+};
+
 // Handle errors: silent refresh on 401, report 5xx to Sentry
 api.interceptors.response.use(
   (response) => response,
-  async (error) => {
+  orReadAgain(async (error) => {
     const status = error.response?.status;
     const url = error.config?.url ?? "";
 
@@ -299,7 +322,7 @@ api.interceptors.response.use(
       });
     }
     return Promise.reject(error);
-  }
+  })
 );
 
 export default api;

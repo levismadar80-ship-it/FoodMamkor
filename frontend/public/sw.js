@@ -18,7 +18,7 @@
  */
 
 // Bump the number when an offline page changes: a new name re-fetches both.
-const OFFLINE_CACHE = "offline-v1";
+const OFFLINE_CACHE = "offline-v2";
 const OFFLINE_HE = "/offline.html";
 const OFFLINE_EN = "/offline-en.html";
 
