@@ -280,8 +280,10 @@ describe("/producers category axis (MEH-1081)", () => {
     });
     render(<ProducersClient {...PROPS} />);
     const counter = await screen.findByTestId("producers-results-counter");
-    // 26/12: the line is the count alone; the lit chip and the category tag name it.
-    await waitFor(() => expect(counter.textContent).not.toContain(PANTRY));
+    // 26/12: the line is the count alone; the lit chip names the category.
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(PANTRY));
+    expect(counter.textContent).not.toContain(PANTRY);
+    expect(counter.textContent).not.toContain(" · ");
     expect(counter.className).not.toContain("sr-only");
     const few = await screen.findByTestId("producers-few-results");
     expect(few.textContent).toContain("producers.few_results.hint");

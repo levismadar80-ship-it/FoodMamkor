@@ -1037,8 +1037,8 @@ export default function ProducersClient({
   );
   // 15/12 the phone's count line named the category («בשר ודגים · 3 בתי עסק»).
   // 26/12 (Sapir's screenshot: the name three times above one card) it no
-  // longer does: the lit chip in the category row and the removable category
-  // tag in the refinements row already name it. No map button beside it on
+  // longer does: the lit chip in the category row names it (and, beside other
+  // filters, the removable category tag). No map button beside it on
   // the phone: the bottom nav's «מפה» already keeps the filters.
   const activeCategoryLabels = categoryChips.filter((c) => c.key !== "all" && activeCategoryKeys.has(c.key)).map((c) => c.label);
   const counterText = countText();

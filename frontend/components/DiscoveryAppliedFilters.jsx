@@ -27,7 +27,8 @@ export default function DiscoveryAppliedFilters({ chips, onRemove, pillTestId, c
 }
 
 /** MEH-4467: «מי משגיח» also finds businesses with no rabbinate certificate.
- * Said on its own line: the caller puts it last in the row.
+ * Said on its own line: AppliedFiltersRow puts it under the row (/map's row
+ * still puts it last, where basis-full breaks the line).
  * @param {{ applied: { key: string }[] }} props */
 export function AppliedFiltersNote({ applied }) {
   const supervised = applied.some((chip) => FILTER_AXES[chip.key]?.group === "supervisor");
