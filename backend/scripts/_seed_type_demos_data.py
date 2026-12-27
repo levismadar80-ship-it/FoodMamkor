@@ -30,6 +30,27 @@ COOKIES = f"{_CLOUD}/v1784235677/mehamakor/demo/ruach-hasadeh-cookies.jpg"
 SPELT = f"{_CLOUD}/v1784235905/mehamakor/demo/ruach-hasadeh-spelt.jpg"
 CHALLAH = f"{_CLOUD}/v1784236374/mehamakor/demo/ruach-hasadeh-challah.jpg"
 
+# The photo of each product that has a fitting one. The rest have none: a wrong
+# photo (beef on a tray of eggs) misleads more than a missing one.
+PRODUCT_PHOTOS = {
+    "סל ירקות שבועי": VEG,
+    "כתף טלה": BEEF,
+    "צלעות טלה": BEEF,
+    "כיכר מחמצת": SOURDOUGH,
+    "לחם שיפון": SPELT,
+    "לחם זיתים": BREAD,
+    "חלה לשבת": CHALLAH,
+    "עוגיות שיבולת שועל": COOKIES,
+    "דבש פרחי בר": HONEY,
+    "דבש הדרים": HONEY,
+    "גבינת עיזים קשה": CHEESE,
+    "גבינת עיזים רכה": CHEESE,
+    "קממבר כבשים": CHEESE,
+    "לבנה": DAIRY,
+    "ממרח פלפלים קלויים": JARS,
+    "מגש גבינות": CHEESE,
+}
+
 _GF_PLANT = {"is_vegan": True, "is_vegetarian": True, "is_gluten_free": True}
 
 TYPE_BUSINESSES: list[dict[str, Any]] = [
@@ -112,7 +133,7 @@ TYPE_BUSINESSES: list[dict[str, Any]] = [
             "והביצים נאספות באותו בוקר. פעם בחודש יש גם בשר טלה, רק בהזמנה "
             "מראש, ומודיעים לכל מי שהזמין באיזה יום לבוא."
         ),
-        "images": [BEEF, VEG],
+        "images": [VEG, BEEF],
         "fields": {
             "opening_hours": "א'-ה' 08:00-18:00, ו' 08:00-13:00",
             "kosher": "כשר",
@@ -177,12 +198,13 @@ TYPE_BUSINESSES: list[dict[str, Any]] = [
             "kosher": "כשר",
         },
         "locations": [],
-        # Pickup on the baking days only; an order a day ahead.
+        # Pickup on the baking days only. 17 hours before a slot, so even the
+        # last one (13:00) closes by 20:00 the day before (business-types.md T3).
         "orders": {
             "weekdays": (2, 4, 5),
             "start": "08:00",
             "end": "13:00",
-            "lead_time_hours": 12,
+            "lead_time_hours": 17,
             "min_order_agorot": 3000,
         },
         "products": [
@@ -569,7 +591,7 @@ TYPE_BUSINESSES: list[dict[str, Any]] = [
             {
                 "title": "סדנת כבישה למתחילים",
                 "description": "לומדים שלוש שיטות כבישה ומכינים שתי צנצנות לקחת הביתה. כל חומרי הגלם כלולים.",
-                "days_ahead": 12,
+                "min_days_ahead": 12,
                 "event_time": "18:00",
                 "duration_minutes": 150,
                 "max_participants": 12,
@@ -578,7 +600,7 @@ TYPE_BUSINESSES: list[dict[str, Any]] = [
             {
                 "title": "סדנת קימצ׳י",
                 "description": "מכינים קימצ׳י מכרוב סיני ולומדים איך לשמור עליו במקרר. מתאים גם למתחילים.",
-                "days_ahead": 40,
+                "min_days_ahead": 40,
                 "event_time": "18:00",
                 "duration_minutes": 150,
                 "max_participants": 12,

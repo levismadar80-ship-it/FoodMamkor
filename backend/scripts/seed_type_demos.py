@@ -3,8 +3,9 @@ Module:   seed_type_demos
 Purpose:  One rich fictional business per type of docs/business-types.md
           (T1-T9), so a screen checked on staging or in a PR's E2E run meets a
           farm with pickup points, a market stand, a shop with a long
-          catalogue, and not only bakeries. «מאפיית כיכר ושיבולת» (T3) takes
-          orders on the site, on staging too.
+          catalogue, and not only bakeries. «מאפיית כיכר ושיבולת» (T3) and
+          «העוגות של אפרת» (T4) take orders on the site, on staging too; no
+          owner account is seeded for them, so nobody answers an order.
 Touches:  DB tables producers / producer_locations / producer_categories /
           products / producer_order_settings / producer_order_windows /
           experiences / users (one workshop host with no known password).
@@ -25,7 +26,7 @@ Idempotent: a business whose slug exists is left as it is.
 import os
 import secrets
 import sys
-from datetime import time, timedelta
+from datetime import date, time, timedelta
 from typing import Any
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -41,13 +42,16 @@ from app.models.product_orders import (  # noqa: E402
 )
 from app.services.producer_queries import create_primary_branch_location  # noqa: E402
 from app.utils.clock import israel_today, utc_now  # noqa: E402
-from scripts._seed_type_demos_data import TYPE_BUSINESSES  # noqa: E402
+from scripts._seed_type_demos_data import PRODUCT_PHOTOS, TYPE_BUSINESSES  # noqa: E402
 from scripts.seed_demo_producers import _assert_not_production  # noqa: E402
 
 # check_no_demo_data.py finds a row by «DEMO» in admin_notes.
 ADMIN_NOTE = "DEMO BUSINESS — MEH-4878 type demo ({type}). STAGING ONLY."
 # A valid Israeli ID / business number (the check digit holds), not a real one.
 BUSINESS_ID_NUMBER = "000000018"
+# Workshops fall on a Tuesday. The weekly reset always runs on the same weekday,
+# so a plain «N days ahead» put every one of them on a Friday evening.
+TUESDAY = 1  # date.weekday()
 PRODUCT_KEYS = ("name", "description", "price_min", "price_max", "price_unit")
 
 
@@ -103,7 +107,7 @@ def _products(db, producer: Producer, spec: dict[str, Any]) -> None:
             Product(
                 producer_id=producer.id,
                 position=position,
-                image_url=spec["images"][position % len(spec["images"])],
+                image_url=PRODUCT_PHOTOS.get(values[0]),
                 **dict(zip(PRODUCT_KEYS, values, strict=True)),
                 **extra,
             )
@@ -137,26 +141,41 @@ def _orders(db, producer: Producer, spec: dict[str, Any]) -> None:
         )
 
 
+def workshop_date(today: date, min_days_ahead: int) -> date:
+    """The first Tuesday that is at least `min_days_ahead` days away."""
+    first = today + timedelta(days=min_days_ahead)
+    return first + timedelta(days=(TUESDAY - first.weekday()) % 7)
+
+
+def _workshop_host(db, producer: Producer, spec: dict[str, Any]) -> User:
+    """The host's account; one left over from a deleted business is reused."""
+    email = f"{spec['slug']}-host@example.com"
+    host = db.query(User).filter(User.email == email).first()
+    if host is None:
+        host = User(
+            email=email,
+            name=spec["contact_name"],
+            role="producer",
+            email_verified=True,
+            password_hash=hash_password(secrets.token_urlsafe(24)),
+        )
+        db.add(host)
+    host.producer_id = producer.id
+    db.flush()
+    return host
+
+
 def _workshops(db, producer: Producer, spec: dict[str, Any]) -> None:
     if not spec.get("workshops"):
         return
     # An experience belongs to a user; the page finds it through the owner.
-    host = User(
-        email=f"{spec['slug']}-host@example.com",
-        name=spec["contact_name"],
-        role="producer",
-        email_verified=True,
-        producer_id=producer.id,
-        password_hash=hash_password(secrets.token_urlsafe(24)),
-    )
-    db.add(host)
-    db.flush()
+    host = _workshop_host(db, producer, spec)
     for row in spec["workshops"]:
         columns = dict(row)
         db.add(
             Experience(
                 host_user_id=host.id,
-                event_date=israel_today() + timedelta(days=columns.pop("days_ahead")),
+                event_date=workshop_date(israel_today(), columns.pop("min_days_ahead")),
                 event_time=time.fromisoformat(columns.pop("event_time")),
                 image_url=spec["images"][0],
                 category="בישול",

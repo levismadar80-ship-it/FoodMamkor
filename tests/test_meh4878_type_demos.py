@@ -3,15 +3,16 @@ seeded rows really are what the type says (they reach the public page, one of
 them takes orders). Runs the real seed functions on the test DB."""
 
 import re
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 
-from app.models import Category, Producer
+from app.models import Category, Producer, User
 from app.models.product_orders import ProducerOrderSettings
 from app.services.product_order_menu import takes_orders
 from scripts import seed_type_demos
-from scripts._seed_type_demos_data import TYPE_BUSINESSES
+from scripts._seed_type_demos_data import PRODUCT_PHOTOS, TYPE_BUSINESSES
 from scripts.check_no_demo_data import scan
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,13 +49,14 @@ def test_a_second_run_creates_nothing(seeded):
     assert seeded.query(Producer).count() == len(TYPE_BUSINESSES)
 
 
-def test_the_bakery_takes_orders_and_the_market_stand_does_not(seeded):
+def test_the_bakery_and_the_cakes_take_orders_and_the_market_stand_does_not(seeded):
     def takes(slug):
         producer = seeded.query(Producer).filter(Producer.slug == slug).one()
         settings = seeded.get(ProducerOrderSettings, producer.id)
         return takes_orders(producer, settings)
 
     assert takes("maafiyat-kikar-veshibolet") is True
+    assert takes("haugot-shel-efrat") is True
     assert takes("hadochan-shel-naomi") is False
 
 
@@ -68,3 +70,31 @@ def test_the_public_page_answers(client, seeded, spec):
 def test_the_release_check_finds_every_row(seeded):
     found = scan(seeded)["hits"]["producers_admin_notes_demo"]
     assert len(found) == len(TYPE_BUSINESSES)
+
+
+@pytest.mark.parametrize("offset", range(7))
+def test_a_workshop_is_on_a_tuesday_whatever_day_the_seed_runs(offset):
+    # The weekly reset runs on a Sunday (Israel): +12 and +40 days were Fridays.
+    today = date(2026, 12, 27) + timedelta(days=offset)
+    for ahead in (12, 40):
+        day = seed_type_demos.workshop_date(today, ahead)
+        assert day.weekday() == seed_type_demos.TUESDAY
+        assert ahead <= (day - today).days < ahead + 7
+
+
+def test_a_business_deleted_without_its_host_is_seeded_again(db):
+    spec = next(s for s in TYPE_BUSINESSES if s.get("workshops"))
+    email = f"{spec['slug']}-host@example.com"
+    names = {s["category"] for s in TYPE_BUSINESSES}
+    db.add_all(Category(name=name, emoji="x") for name in sorted(names))
+    db.add(User(email=email, name="left over", role="producer", password_hash="x"))
+    db.commit()
+    assert spec["slug"] in seed_type_demos.seed_type_demos(db)
+    host = db.query(User).filter(User.email == email).one()
+    producer = db.query(Producer).filter(Producer.slug == spec["slug"]).one()
+    assert host.producer_id == producer.id
+
+
+def test_every_product_photo_belongs_to_a_seeded_product():
+    names = {row[0] for spec in TYPE_BUSINESSES for row in spec["products"]}
+    assert set(PRODUCT_PHOTOS) <= names
