@@ -36,14 +36,16 @@ import threading
 import uuid
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from typing import cast
 
 from sqlalchemy.orm import Session
 
 from app.models.email_outbox import EmailOutbox
+from app.models.utc_datetime import as_utc
 from app.services import email as email_service
 from app.services import email_quota_wait
 from app.services.outbound_guard import scheduled_send_blocked
-from app.utils.clock import utc_now
+from app.utils.clock import ISRAEL_TZ, utc_now
 
 log = logging.getLogger(__name__)
 
@@ -53,6 +55,13 @@ RETRY_BASE = timedelta(minutes=2)
 # An email this late (a long outage) is dropped, not sent. Two days, not hours:
 # unlike an order update, «your business is live» is still true and useful.
 STALE_AFTER = timedelta(days=2)
+# These say «היום» or «מחר», counted from the day they were queued: after that
+# Israel day they are wrong, so they are dropped (a quota hold lasts into the
+# next day, email_quota_wait). KIND / REMINDER_KIND / EVENING_REMINDER_KIND of
+# owner_tomorrow_email.py and rescue_reminders.py.
+SAME_DAY_KINDS = frozenset(
+    {"owner_orders_tomorrow", "rescue_reminder", "rescue_reminder_eve"}
+)
 BATCH = 25
 # Set by the worker's SIGTERM handler (app/worker.py): the batch ends between
 # rows instead of after up to 25 sends.
@@ -145,10 +154,22 @@ def _retry_later(row: EmailOutbox, code: str, now: datetime) -> None:
         row.send_after = now + RETRY_BASE * (2 ** (int(row.attempts) - 1))
 
 
+def _is_stale(row: EmailOutbox, now: datetime) -> bool:
+    if row.created_at < now - STALE_AFTER:
+        return True
+    if row.kind not in SAME_DAY_KINDS:
+        return False
+    queued, today = (
+        as_utc(at).astimezone(ISRAEL_TZ).date()
+        for at in (cast(datetime, row.created_at), now)
+    )
+    return today > queued
+
+
 def _handle(row: EmailOutbox, now: datetime) -> str:
     """Send one row and mark it. Returns the outcome; on "unconfigured" the
     row is NOT touched (the caller rolls back)."""
-    if row.created_at < now - STALE_AFTER:
+    if _is_stale(row, now):
         _finish(row, "stale", now)
         return "stale"
     # A retry of a send that timed out but left is not a second email.

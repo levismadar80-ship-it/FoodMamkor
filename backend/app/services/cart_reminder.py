@@ -56,7 +56,11 @@ from app.services.mcp_orders import cart_link
 from app.services.product_order_buyer_scope import verified_order_phone
 from app.services.product_order_clock import rest_end_if_inside
 from app.services.product_order_copy import order_item_text
-from app.services.product_order_menu import menu_product_clause, takes_site_orders
+from app.services.product_order_menu import (
+    menu_product_clause,
+    on_break_with_no_dates,
+    takes_site_orders,
+)
 from app.services.product_variants import has_stock
 from app.utils.clock import utc_now
 
@@ -487,7 +491,11 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
     if ordered or _maybe_ordered_since(db, cart, user):
         return "ordered"
     producer = db.get(Producer, cart.producer_id)
-    if producer is None or not takes_site_orders(db, producer):
+    if (
+        producer is None
+        or not takes_site_orders(db, producer)
+        or on_break_with_no_dates(db, producer, now)
+    ):
         return "closed"
     lines = orderable_lines(db, producer, dict(cart.picks or {}))
     if not lines:

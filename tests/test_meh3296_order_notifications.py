@@ -14,6 +14,7 @@ import pytest
 from alembic.script import ScriptDirectory
 
 from app.models.product_orders import (
+    ProductOrderItem,
     PRODUCT_ORDER_NOTICE_CHANNELS,
     PRODUCT_ORDER_NOTICE_KINDS,
     PRODUCT_ORDER_NOTICE_STATUSES,
@@ -29,7 +30,9 @@ from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.services.product_order_create import status_token_for
 from app.services.product_order_slots import is_rest_time
 from app.services.product_order_sweeper import expire_due
+from app.services.product_order_privacy import release_buyer_orders
 from app.utils.clock import ISRAEL_TZ, utc_now
+from app.utils.money import shekels_text
 from tests.conftest import auth_header, make_user
 from tests import test_meh3263_order_route as route
 from tests.test_meh3263_order_route import PHONE_STORED, Shop, send, stored_order
@@ -758,3 +761,44 @@ def test_a_new_order_closed_before_it_went_out_tells_the_business_nothing(
     assert outcome_of(db, closed)[0] == "skipped"
     assert outcome_of(db, confirmed)[0] == "sent"
     assert len(wire.mail) == 1
+
+
+def test_a_deleted_account_cancel_says_which_order_and_nothing_about_her(
+    db, monkeypatch
+):
+    """The name is gone by the time the email is written (release_buyer_orders),
+    so the items and the sum are what tells the business what to refund."""
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    buyer = make_user(db, email=f"d{uuid.uuid4().hex[:8]}@example.com")
+    order = due_order(
+        db,
+        shop,
+        "confirmed",
+        user_id=buyer.id,
+        confirmed_at=utc_now(),
+        paid_at=utc_now(),
+        fulfilment="delivery",
+        delivery_address="הרצל 5",
+        delivery_city="חיפה",
+        note="קומה שלישית",
+        delivery_fee_agorot=3000,
+    )
+    order.items.append(
+        ProductOrderItem(
+            product_id=shop.bread.id, name="חלה", qty=2, unit_price_agorot=2800
+        )
+    )
+    db.commit()
+    name, phone = str(order.customer_name), str(order.customer_phone)
+    release_buyer_orders(db, buyer.id)
+    db.commit()
+    outbox.dispatch_due(db)
+    body = next(m[2] for m in wire.mail if m[1].endswith("הזמנה בוטלה"))
+    assert "מה הוזמן:\n" in body
+    assert "חלה" in body
+    total = shekels_text(order.estimated_total_agorot + order.delivery_fee_agorot)
+    assert f"\nסה״כ: {total} ₪\n" in body
+    assert "סימנתם שהתקבל תשלום." in body
+    for personal in (name, phone, phone[-7:], "הרצל", "חיפה", "קומה"):
+        assert personal not in body

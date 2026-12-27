@@ -59,6 +59,8 @@ from app.services.product_order_slots import (
     horizon_days,
 )
 from app.services.availability_validation import opening_soon  # MEH-4571
+from app.models.utc_datetime import as_utc
+from app.utils.clock import ISRAEL_TZ
 
 
 def windows(db: Session, producer_id: Any) -> list[Any]:
@@ -597,6 +599,21 @@ def open_and_full_slots(
         [slot for slot, free in zip(slots, room, strict=True) if free],
         [slot for slot, free in zip(slots, room, strict=True) if not free],
     )
+
+
+def on_break_with_no_dates(db: Session, producer: Producer, now_utc: datetime) -> bool:
+    """A vacation with no date a buyer can order for: no return date, or one
+    so far that the menu offers nothing after it. For emails that invite her
+    to order (cart reminder, «שוב במלאי»): takes_orders stays true through a
+    vacation. A vacation with open dates after it takes orders now."""
+    closed = closed_days(producer)
+    if closed.open_ended:
+        return True
+    today = as_utc(now_utc).astimezone(ISRAEL_TZ).date()
+    if closed.until is None or closed.until < today:
+        return False
+    row = order_settings(db, producer.id)
+    return row is None or not offered_slots(db, producer, row, now_utc)
 
 
 def _slot_load(

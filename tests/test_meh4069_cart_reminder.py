@@ -578,3 +578,41 @@ class TestRoutes:
     def test_bad_token_400(self, client):
         r = client.post("/cart-reminders/unsubscribe", json={"token": "nope"})
         assert r.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "until,outcome",
+    [
+        (None, "closed"),
+        (timedelta(days=90), "closed"),
+        (timedelta(days=3), "sent"),
+        (timedelta(days=-1), "sent"),
+    ],
+    ids=["no-return-date", "no-date-to-order", "back-within-the-menu", "over"],
+)
+def test_a_vacation_holds_the_reminder_only_while_nothing_can_be_ordered(
+    db, sent, until, outcome
+):
+    user = _buyer(db)
+    producer, products = _business(db)
+    _cart(db, user, producer, products)
+    producer.availability_state = "on_vacation"
+    producer.vacation_until = None if until is None else WEEKDAY_NOON.date() + until
+    db.commit()
+    assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {outcome: 1}
+    assert len(sent) == (1 if outcome == "sent" else 0)
+    # Held, not spent: the cart and her week are free for a later run.
+    assert (db.query(SavedCart).one().reminded_at is None) is (outcome == "closed")
+
+
+def test_a_held_cart_is_reminded_once_the_business_is_back(db, sent):
+    user = _buyer(db)
+    producer, products = _business(db)
+    _cart(db, user, producer, products)
+    producer.availability_state = "on_vacation"
+    db.commit()
+    assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"closed": 1}
+    producer.availability_state = "accepting_orders"
+    db.commit()
+    later = WEEKDAY_NOON + timedelta(hours=1)
+    assert svc.send_due_reminders(db, now=later) == {"sent": 1}

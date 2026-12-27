@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+import pytest
 from conftest import auth_header, make_producer, make_user
 
 from app.models import DeliveryWaitlistEntry
@@ -300,6 +301,39 @@ class TestTrigger:
         )
         assert r.status_code == 200, r.text
         assert calls == [(p.id, ["תל אביב-יפו"])]
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {"delivery_area_cities": ["זכרון יעקב", "תל אביב-יפו"]},
+            {"delivery_areas": [{"city": "זכרון יעקב"}, {"city": "תל אביב-יפו"}]},
+        ],
+        ids=["city-list", "rows"],
+    )
+    def test_admin_edit_adding_a_city_tells_who_waits(
+        self, client, db, monkeypatch, body
+    ):
+        calls, alerts = [], []
+        monkeypatch.setattr(
+            "app.services.delivery_waitlist.notify_cities",
+            lambda db_, producer_id, cities: calls.append((producer_id, list(cities))),
+        )
+        monkeypatch.setattr(
+            "app.routers.alerts.fire_alerts",
+            lambda db_, producer_id, kind, content, cities: alerts.append(
+                (producer_id, kind, list(cities))
+            ),
+        )
+        p = make_producer(db, delivery_cities=["זכרון יעקב"])
+        admin = make_user(db, email="admin-town@example.com", role="admin")
+        url = f"/admin/producers/{p.id}"
+        r = client.put(url, json=body, headers=auth_header(admin))
+        assert r.status_code == 200, r.text
+        assert calls == [(p.id, ["תל אביב-יפו"])]
+        assert alerts == [(p.id, "delivery_area", ["תל אביב-יפו"])]
+        # The same list again adds no town, so nobody is told again.
+        assert client.put(url, json=body, headers=auth_header(admin)).status_code == 200
+        assert len(calls) == len(alerts) == 1
 
 
 # ---------------------------------------------------------------------------
