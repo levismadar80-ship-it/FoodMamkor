@@ -49,10 +49,15 @@ export function addressNavLinks(...parts) {
 }
 
 // A door code: its word, up to two words between («קוד לבניין 123»), the code.
-const CODE_WORD = "[והב]?(?:קודן|קוד|אינטרקום|לובי|מפתח|כספת|entry code|code|gate|intercom|lobby)";
+// A key or a safe is one too, but not in a street name («רחוב המפתח 5», «שדרות מפתח 3»).
+const CODE_WORD = "(?:ו?(?:מפתח|כספת)|[והב]?(?:קודן|קוד|אינטרקום|לובי)|entry code|code|gate|intercom|lobby)";
 const CODE = new RegExp(`(^|[^\\p{L}])${CODE_WORD}(?:\\s+\\p{L}+){0,2}?(?:[\\s:.#*-]*[a-z]*\\d[a-z\\d#*]*)+`, "giu");
 // A longer sentence about a code («קוד לדלת של הבניין 123») goes to its end.
 const CODE_REST = new RegExp(`(^|[^\\p{L}])${CODE_WORD}(?!\\p{L}).*`, "iu");
+const STREET_WORD = /(?:רחוב|רח['׳]|שדרות|סמטת)$/;
+/** @param {string} part @param {RegExp} code */
+const withoutCode = (part, code) =>
+  part.replace(code, (hit, before, at) => (STREET_WORD.test(part.slice(0, at)) ? hit : before));
 const INSIDE = /(^|[^\p{L}])(?:ו?דירה|ו?קומה|ו?כניסה|ו?בניין|apartment|apt|flat|floor|entrance|building)[\s:.]+\S+/giu;
 // «הרצל 5א», «29 בנובמבר 5», "5 Herzl St". Never a number of four digits or one
 // with # or *: that is a code written with no word before it.
@@ -82,6 +87,11 @@ function streetOf(part = "") {
  *  @param {string} part */
 const nameOf = (part) => part.split(/[\d#*]/)[0].trim();
 
+/** «12, הרצל»: the number was written first, so it goes after its street.
+ *  @param {string[]} parts */
+const numberAfterStreet = ([first = "", second, ...rest]) =>
+  second && HOUSE_NUMBER.test(first) ? [second, first, ...rest] : [first, second, ...rest].filter(Boolean);
+
 /**
  * Links to a buyer's delivery address. The form asks her for the apartment,
  * floor and entry code too: they stay on the screen for the courier, but the
@@ -93,8 +103,9 @@ const nameOf = (part) => part.split(/[\d#*]/)[0].trim();
 export function deliveryNavLinks(address, city) {
   const parts = (address || "")
     .split(/[,\n;()|]/)
-    .map((part) => part.replace(CODE, "$1").replace(CODE_REST, "$1").replace(INSIDE, "$1").trim());
-  const [first, ...rest] = parts.filter((part) => streetOf(part) || nameOf(part) || HOUSE_NUMBER.test(part));
+    .map((part) => withoutCode(withoutCode(part, CODE), CODE_REST).replace(INSIDE, "$1").trim());
+  const kept = parts.filter((part) => streetOf(part) || nameOf(part) || HOUSE_NUMBER.test(part));
+  const [first, ...rest] = numberAfterStreet(kept);
   if (first === undefined) return addressNavLinks(city);
   const street = streetOf(first);
   if (street) return addressNavLinks(street, city);
