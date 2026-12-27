@@ -26,6 +26,7 @@ from decimal import Decimal
 from typing import Any, Callable
 
 from app.models import Product
+from app.services.holiday_hours import question_for
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 
@@ -98,6 +99,7 @@ def get_my_page(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         "opening_hours": p.opening_hours,
         "order_window": _order_window(p.order_window),
         "special_hours": _special_hours(p.special_hours),
+        "holiday_days_not_set": (question_for(p) or {}).get("days", []),
         "payment": _payment(p.payment_info),
         "offers_delivery": bool(p.offers_delivery),
         "delivery_fee_ils": p.delivery_fee,

@@ -73,6 +73,9 @@ OWNER_PAGE_DOCS: dict[str, Docs] = {
         "special_hours[].ranges": "Order hours that date; empty = closed.",
         **{f"special_hours[].ranges[].{k}": t for k, t in _RANGE.items()},
         "special_hours[].note": "Her note for that date (Hebrew).",
+        "holiday_days_not_set": "Coming holiday days she has not said if she is open on, for answer_holiday_hours.",
+        "holiday_days_not_set[].date": "The date, YYYY-MM-DD.",
+        "holiday_days_not_set[].holiday": "The holiday (Hebrew).",
         "payment": "How customers pay; null = not stated.",
         "payment.methods": "bit, paybox, bank_transfer, cash, credit_card.",
         "payment.timing": "advance, on_pickup or deposit; null = not stated.",
@@ -410,11 +413,18 @@ OUTPUT_DOCS.update(
         "get_order_settings": {
             "settings": "Her ordering settings as saved (the defaults, ordering off, if never saved).",
             **_under("settings.", _ORDER_SETTINGS),
-            "hand_over_times": "The weekly times she hands orders over (set in the dashboard).",
+            "hand_over_times": "The weekly times she hands orders over.",
             "hand_over_times[].day": "Day of the week, in English.",
             "hand_over_times[].start": "Start, HH:MM, Israel time.",
             "hand_over_times[].end": "End, HH:MM, Israel time.",
             "hand_over_times[].fulfilment": "pickup or delivery.",
+            "hand_over_times[].location_id": "The one pickup point it is for; null = all.",
+            "hand_over_times[].zone_name": "The one delivery zone it is for; null = all.",
+            "pickup_points": "Her pickup points, for location_id in set_order_times.",
+            "pickup_points[].location_id": "The point.",
+            "pickup_points[].label": "Its name (Hebrew); null = none.",
+            "pickup_points[].city": "Its town (Hebrew).",
+            "delivery_zones": "Names of her delivery zones, for zone_name.",
             **_ORDERABLE,
         },
         "get_my_profile": {
@@ -932,6 +942,97 @@ OUTPUT_DOCS.update(
             "after.remove": "True: no video.",
             "video": "The page video as saved.",
             **_under("video.", _VIDEO),
+        },
+    }
+)
+
+# 27/12/2026: product sections (services/mcp_owner_sections.py), hand-over
+# times and holiday hours (services/mcp_owner_schedule.py).
+_SECTION: Docs = {
+    "section_id": "The section; null = a new one.",
+    "name": "Its name (Hebrew).",
+    "served_from": "Its products are for orders from this hour; null = all day.",
+    "served_until": "Until this hour; null = all day.",
+}
+_IN_SECTION: Docs = {
+    "product_id": "The product, for arrange_products.",
+    "name": "Its name (Hebrew).",
+}
+_MOVED: Docs = {
+    **_IN_SECTION,
+    "section": "The section it is in (Hebrew); null = none.",
+}
+_ORDER_TIME: Docs = {
+    "day": "Day of the week, in English.",
+    "start": "Start, HH:MM, Israel time.",
+    "end": "End, HH:MM, Israel time.",
+    "fulfilment": "pickup or delivery.",
+    "location_id": "The one pickup point it is for; null = all.",
+    "zone_name": "The one delivery zone it is for; null = all.",
+}
+_HOLIDAY: Docs = {
+    "days": "The holiday days it answers for.",
+    "days[].date": "The date, YYYY-MM-DD.",
+    "days[].holiday": "The holiday (Hebrew).",
+    "hours": "What the page says of those days.",
+}
+OUTPUT_DOCS.update(
+    {
+        "list_my_sections": {
+            "sections": "The sections of her page, in order. Empty = none.",
+            **_under("sections[].", _SECTION),
+            "sections[].products": "Its products, in the page's order.",
+            **_under("sections[].products[].", _IN_SECTION),
+            "in_no_section": "Products in no section.",
+            **_under("in_no_section[].", _IN_SECTION),
+            "dashboard_url": "Where she edits the page.",
+        },
+        "save_sections": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_CONTENT_STATES,
+            **_SETUP_EFFECT,
+            "will_apply.sections": "The whole list it will save.",
+            **_under("will_apply.sections[].", _SECTION),
+            "will_apply.remove": "The sections it will delete.",
+            "before.sections": "The sections now.",
+            "after.sections": "The sections once saved.",
+            **_both("sections[].", _SECTION),
+            "sections": "The sections as saved, with their ids.",
+            **_under("sections[].", _SECTION),
+        },
+        "arrange_products": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_CONTENT_STATES,
+            "will_apply.product_ids": "The products it moves.",
+            "will_apply.section_id": "The section they go to; null = none.",
+            "will_apply.to_top": "True: they go first on the page.",
+            "before.products": "The products now.",
+            "after.products": "The products once moved.",
+            **_both("products[].", _MOVED),
+            "before.order": "Every product's name in the order now.",
+            "after.order": "Every product's name in the new order.",
+            "products": "The products as moved.",
+            **_under("products[].", _MOVED),
+            "order": "Every product's name in the order as saved.",
+        },
+        "set_order_times": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_CONTENT_STATES,
+            **_SETUP_EFFECT,
+            "will_apply.times": "The whole week it will save.",
+            **_under("will_apply.times[].", _ORDER_TIME),
+            "before.times": "The week now.",
+            "after.times": "The week once saved.",
+            **_both("times[].", _ORDER_TIME),
+            "times": "The week as saved.",
+            **_under("times[].", _ORDER_TIME),
+        },
+        "answer_holiday_hours": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_CONTENT_STATES,
+            "will_apply.choice": "as_usual or closed.",
+            **_both("", _HOLIDAY),
+            "days_set": "How many days were set.",
         },
     }
 )

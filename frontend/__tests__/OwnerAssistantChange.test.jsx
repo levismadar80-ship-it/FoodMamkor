@@ -73,6 +73,11 @@ describe("a change the assistant prepared", () => {
     ["save_faq", { faq_id: "a" }, "save_faq_still_right"],
     ["set_page_video", { url: "https://youtu.be/x" }, "set_page_video"],
     ["set_page_video", { remove: true }, "set_page_video_remove"],
+    ["arrange_products", { product_ids: ["a"], section_id: "s" }, "arrange_products_section"],
+    ["arrange_products", { product_ids: ["a"], no_section: true }, "arrange_products_none"],
+    ["arrange_products", { product_ids: ["a"], to_top: true }, "arrange_products_top"],
+    ["answer_holiday_hours", { choice: "as_usual" }, "answer_holiday_hours_as_usual"],
+    ["answer_holiday_hours", { choice: "closed" }, "answer_holiday_hours_closed"],
   ])("%s with %o says exactly what it does", async (tool, args, key) => {
     await ask({ reply: "הכנתי", change: { ...CHANGE, tool, arguments: args } });
     expect(screen.getByTestId("owner-assistant-change-kind").textContent).toBe(C.tools[key]);

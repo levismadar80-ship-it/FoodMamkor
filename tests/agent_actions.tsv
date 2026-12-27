@@ -64,7 +64,7 @@ GET /producers/me/google-profile/candidates	owner	todo: find her Google business
 GET /producers/me/google-profile/check	owner	todo: compare the page with her Google profile
 GET /producers/me/group-buys	owner	tool: list_my_group_buys
 GET /producers/me/group-buys/{group_buy_id}/pickups	owner	todo: codes and quantities to hand over in a group buy
-GET /producers/me/holiday-hours	owner	partial: get_my_page — the special dates she set; not which coming holiday days are still unset
+GET /producers/me/holiday-hours	owner	tool: get_my_page
 GET /producers/me/kashrut-requests	owner	todo: read where her kashrut request stands
 GET /producers/me/locations	owner	tool: list_my_locations
 GET /producers/me/name-change-requests	owner	todo: read her name-change requests
@@ -72,12 +72,12 @@ GET /producers/me/option-groups	owner	tool: list_addon_groups
 GET /producers/me/order-destinations	owner	no: changes where her orders are sent, proven with a code; she does it herself
 GET /producers/me/order-menu/preview	owner	todo: the order menu as customers will see it, with sizes and add-ons
 GET /producers/me/order-settings	owner	tool: get_order_settings
-GET /producers/me/order-windows	owner	partial: get_order_settings — the times; not which place or delivery zone each belongs to
+GET /producers/me/order-windows	owner	tool: get_order_settings
 GET /producers/me/orders-calendar	owner	no: makes a secret calendar link to her orders, shown once; she copies it herself
 GET /producers/me/orders/handover-link	owner	no: makes a secret link she hands to a helper; a person passes it on
 GET /producers/me/orders/prep	owner	todo: what to prepare, summed per product
 GET /producers/me/posts	owner	tool: list_my_updates
-GET /producers/me/product-groups	owner	todo: read product sections
+GET /producers/me/product-groups	owner	tool: list_my_sections
 GET /producers/me/product-orders	owner	tool: list_orders
 GET /producers/me/product-orders/board	owner	tool: list_orders — the same orders, by status
 GET /producers/me/product-orders/customer-messages	owner	no: sample texts of the messages a customer gets, a preview screen with no data of hers
@@ -220,7 +220,7 @@ POST /producers/me/faqs	owner	tool: save_faq
 POST /producers/me/faqs/check	owner	no: an AI helper inside the dashboard form; an agent reads her answers itself once the FAQ tools exist
 POST /producers/me/faqs/from-site	owner	no: an AI helper inside the dashboard form; an agent reads her site itself once the FAQ tools exist
 POST /producers/me/faqs/{faq_id}/confirm	owner	tool: save_faq
-POST /producers/me/holiday-hours	owner	partial: update_page_details — the dates go in special_hours; «open as usual» on a holiday does not
+POST /producers/me/holiday-hours	owner	tool: answer_holiday_hours
 POST /producers/me/kashrut-request	owner	no: kashrut is shown only from a certificate a person checked; an agent may never claim it (fraud law, kashrut rule 27/11)
 POST /producers/me/locations	owner	todo: add a place or pickup point
 POST /producers/me/menu-import/publish	owner	no: publishes what the menu reader found; an agent adds the products itself with create_product
@@ -325,14 +325,14 @@ PUT /producers/me/option-groups/{group_id}	owner	tool: save_addon_group
 PUT /producers/me/option-groups/{group_id}/options/{option_id}/stock	owner	tool: set_addon_stock
 PUT /producers/me/option-groups/{group_id}/products	owner	tool: save_addon_group
 PUT /producers/me/order-settings	owner	tool: update_order_settings
-PUT /producers/me/order-windows	owner	todo: hand-over times for orders
-PUT /producers/me/product-groups	owner	todo: product sections of the menu
-PUT /producers/me/product-groups/assign	owner	todo: put products into sections
-PUT /producers/me/product-order	owner	todo: the order products appear in
+PUT /producers/me/order-windows	owner	tool: set_order_times
+PUT /producers/me/product-groups	owner	tool: save_sections
+PUT /producers/me/product-groups/assign	owner	tool: arrange_products
+PUT /producers/me/product-order	owner	tool: arrange_products
 PUT /producers/me/product-orders/customers/note	owner	todo: her private note on a customer
 PUT /producers/me/product-orders/{order_id}/owner-note	owner	todo: her private note on an order
 PUT /producers/me/products/{product_id}	owner	tool: update_product, update_product_settings — photo and the health and kashrut claims stay in the dashboard
-PUT /producers/me/products/{product_id}/group	owner	todo: move a product to a section
+PUT /producers/me/products/{product_id}/group	owner	tool: arrange_products
 PUT /producers/me/products/{product_id}/ordering	owner	tool: update_product_settings
 PUT /producers/me/rescue/locations/{location_id}/schedule	owner	todo: set the weekly surprise-bag schedule
 PUT /producers/me/rescue/locations/{location_id}/schedule/skips/{day}	owner	todo: skip one day of the schedule

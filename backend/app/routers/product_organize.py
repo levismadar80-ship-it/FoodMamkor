@@ -71,8 +71,19 @@ def replace_my_product_groups(
     """The whole ordered list in one write: add (no id), rename, reorder,
     delete (absent). Products of a deleted group become ungrouped."""
     producer = _my_producer(user, db)
-    # MEH-4242: a group name is a public chip on the business page. Checked
-    # before replace_groups takes the producer row lock.
+    # Checked before replace_groups takes the producer row lock.
+    check_group_names(background_tasks, producer, user, body)
+    return svc.replace_groups(db, producer, body)
+
+
+def check_group_names(
+    background_tasks: BackgroundTasks,
+    producer: Producer,
+    user: User,
+    body: ProductGroupsIn,
+) -> None:
+    """MEH-4242: a group name is a public chip on the business page. The
+    owner's AI tools check here too (services/mcp_owner_sections.py)."""
     approved_edit_moderation.check_list(
         background_tasks,
         producer,
@@ -81,7 +92,6 @@ def replace_my_product_groups(
         "product_groups",
         bool(producer.is_test or getattr(user, "is_test", False)),
     )
-    return svc.replace_groups(db, producer, body)
 
 
 @router.put("/product-order", response_model=list[ProductOut])

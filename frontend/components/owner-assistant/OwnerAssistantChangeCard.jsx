@@ -33,7 +33,11 @@ function markOf({ tool, arguments: args }) {
     return "question" in args || "answer" in args ? "edit" : "still_right";
   }
   if (tool === "set_page_video" && args?.remove === true) return "remove";
-  return args?.action;
+  if (tool === "arrange_products") {
+    if (args?.section_id) return "section";
+    return args?.to_top === true ? "top" : "none";
+  }
+  return args?.action ?? args?.choice;
 }
 
 /**
