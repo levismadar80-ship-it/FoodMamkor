@@ -6197,6 +6197,25 @@
         "title": "CeremonyOptions",
         "type": "object"
       },
+      "ChatLink": {
+        "description": "A name the reply uses and the page it leads to (a path on our site).",
+        "properties": {
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "href"
+        ],
+        "title": "ChatLink",
+        "type": "object"
+      },
       "ChatMessage": {
         "properties": {
           "content": {
@@ -6253,6 +6272,14 @@
       },
       "ChatResponse": {
         "properties": {
+          "links": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ChatLink"
+            },
+            "title": "Links",
+            "type": "array"
+          },
           "reply": {
             "title": "Reply",
             "type": "string"
@@ -10255,6 +10282,34 @@
           "created_at"
         ],
         "title": "FavoriteOut",
+        "type": "object"
+      },
+      "FavoriteUndoIn": {
+        "properties": {
+          "alerts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlertPrefsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "saved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved At"
+          }
+        },
+        "title": "FavoriteUndoIn",
         "type": "object"
       },
       "FavoritesShareOut": {
@@ -14629,6 +14684,11 @@
             "title": "Deadline",
             "type": "string"
           },
+          "full": {
+            "default": false,
+            "title": "Full",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -14638,6 +14698,11 @@
             "format": "date-time",
             "title": "Joined At",
             "type": "string"
+          },
+          "joins_closed": {
+            "default": false,
+            "title": "Joins Closed",
+            "type": "boolean"
           },
           "pickup_ends_at": {
             "anyOf": [
@@ -15709,6 +15774,56 @@
         "title": "OrderCreatedOut",
         "type": "object"
       },
+      "OrderDestinationChange": {
+        "description": "What the owner may change on an address she added: which orders, and\nwhen they are sent. A field left out stays as it is.",
+        "properties": {
+          "orders_scope": {
+            "anyOf": [
+              {
+                "enum": [
+                  "all",
+                  "point",
+                  "deliveries"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Scope"
+          },
+          "pickup_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Location Id"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          }
+        },
+        "title": "OrderDestinationChange",
+        "type": "object"
+      },
       "OrderDestinationCreate": {
         "properties": {
           "address": {
@@ -15736,6 +15851,22 @@
               }
             ],
             "title": "Label"
+          },
+          "orders_scope": {
+            "anyOf": [
+              {
+                "enum": [
+                  "all",
+                  "point",
+                  "deliveries"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Scope"
           },
           "pickup_location_id": {
             "anyOf": [
@@ -15800,6 +15931,16 @@
               }
             ],
             "title": "Label"
+          },
+          "orders_scope": {
+            "default": "all",
+            "enum": [
+              "all",
+              "point",
+              "deliveries"
+            ],
+            "title": "Orders Scope",
+            "type": "string"
           },
           "pause_reason": {
             "anyOf": [
@@ -17221,6 +17362,41 @@
           "channels"
         ],
         "title": "OrdersMonthOut",
+        "type": "object"
+      },
+      "OrdersScopeChange": {
+        "description": "A change names its choice: an empty body must not widen to every order.",
+        "properties": {
+          "orders_scope": {
+            "anyOf": [
+              {
+                "enum": [
+                  "all",
+                  "point",
+                  "deliveries"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Scope"
+          },
+          "pickup_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Location Id"
+          }
+        },
+        "title": "OrdersScopeChange",
         "type": "object"
       },
       "OrganizerPublicOut": {
@@ -33566,6 +33742,11 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "waitlist_offered": {
+            "default": false,
+            "title": "Waitlist Offered",
+            "type": "boolean"
           }
         },
         "required": [
@@ -34245,6 +34426,11 @@
           "qty": {
             "title": "Qty",
             "type": "integer"
+          },
+          "review_goes_public": {
+            "default": false,
+            "title": "Review Goes Public",
+            "type": "boolean"
           },
           "reviewed": {
             "default": false,
@@ -35853,7 +36039,7 @@
         "type": "object"
       },
       "RescueReviewCreate": {
-        "description": "The buyer's review of a collected bag. Every field but `rating` is\noptional — chunk 4's screen submits one star row and nothing else.",
+        "description": "The buyer's review of a collected bag. Every field but `rating` is\noptional. The form sends the text and one photo only when the rating goes\npublic (`RescueMyOrderOut.review_goes_public`).",
         "properties": {
           "comment": {
             "anyOf": [
@@ -35908,6 +36094,11 @@
               }
             ],
             "title": "Photo Url"
+          },
+          "public": {
+            "default": true,
+            "title": "Public",
+            "type": "boolean"
           },
           "rating": {
             "maximum": 5.0,
@@ -37457,6 +37648,25 @@
         "title": "SavedRecipeOut",
         "type": "object"
       },
+      "SavedUndoIn": {
+        "description": "MEH-3135: «ביטול» on a removed save. What the removal answered, sent\nback as it came (services/favorite_undo.py).",
+        "properties": {
+          "saved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved At"
+          }
+        },
+        "title": "SavedUndoIn",
+        "type": "object"
+      },
       "SearchImpressionsIn": {
         "description": "MEH-4613: body of POST /producers/search-impressions — the term a\nvisitor searched on /producers and the businesses the page showed for it.\n\nSent by the browser, not counted on GET /producers, because the list is\nedge-cached (30 s) and also fetched by the server render: the backend\nsees neither every search nor only real ones. Soft on purpose like the\nview beacon: services/search_terms normalizes the term (or drops it) and\nonly approved businesses are counted.",
         "properties": {
@@ -38359,11 +38569,40 @@
         "type": "object"
       },
       "StaffInviteIn": {
+        "description": "Sending again without a choice keeps the one already made.",
         "properties": {
           "email": {
             "format": "email",
             "title": "Email",
             "type": "string"
+          },
+          "orders_scope": {
+            "anyOf": [
+              {
+                "enum": [
+                  "all",
+                  "point",
+                  "deliveries"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Scope"
+          },
+          "pickup_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Location Id"
           }
         },
         "required": [
@@ -38443,6 +38682,28 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "orders_scope": {
+            "default": "all",
+            "enum": [
+              "all",
+              "point",
+              "deliveries"
+            ],
+            "title": "Orders Scope",
+            "type": "string"
+          },
+          "pickup_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Location Id"
           },
           "status": {
             "enum": [
@@ -57990,6 +58251,63 @@
         "tags": [
           "order-destinations"
         ]
+      },
+      "patch": {
+        "description": "MEH-4467: which orders the address gets from now on, and whether at once\nor as a backup. The address itself never changes here, so its confirmation\nstands.",
+        "operationId": "change_my_order_destination_producers_me_order_destinations__destination_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "destination_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Destination Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderDestinationChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDestinationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Change My Order Destination",
+        "tags": [
+          "order-destinations"
+        ]
       }
     },
     "/producers/me/order-destinations/{destination_id}/sample": {
@@ -61876,6 +62194,63 @@
           }
         ],
         "summary": "Remove Staff",
+        "tags": [
+          "producer-staff"
+        ]
+      },
+      "patch": {
+        "description": "MEH-4467: which orders this person handles, from their next request on.",
+        "operationId": "change_staff_orders_producers_me_staff__staff_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "staff_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Staff Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrdersScopeChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMemberOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Change Staff Orders",
         "tags": [
           "producer-staff"
         ]
@@ -66374,6 +66749,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/FavoriteUndoIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Undo"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "content": {
@@ -66866,6 +67258,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SavedUndoIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Undo"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "content": {
