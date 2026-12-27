@@ -46,7 +46,8 @@ def mark_owner_edits(product: Product, payload: dict[str, Any]) -> None:
     or an admin through admin_product_organize), so a sync never overwrites
     them (ADR-044 §4, «owner edits win»). Only for a product that came from a
     source, only fields whose value really changes. A lock is never cleared
-    here; going back to «follow the source» is a later card."""
+    here; the sync frees a stock lock once the sheet says the same
+    (`catalog_ingest._follow_again_when_agreed`, MEH-4467)."""
     if product.connection_id is None:
         return
     changed = {

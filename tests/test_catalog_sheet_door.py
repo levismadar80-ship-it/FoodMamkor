@@ -713,3 +713,117 @@ def test_clearing_the_sold_out_word_puts_the_product_back(db):
         ingest_snapshot(db, conn, items, utc_now())
         seen.append(db.query(Product).filter_by(connection_id=conn.id).one().in_stock)
     assert seen == [True, False, True]
+
+
+# ---------- rows that could not be read (MEH-4467) ----------
+
+
+def _stock_of(db, producer):
+    db.expire_all()
+    return {
+        p.name: p.in_stock
+        for p in db.query(Product).filter_by(producer_id=producer.id).all()
+    }
+
+
+def test_a_row_that_cannot_be_read_does_not_mark_its_product_sold_out(
+    client, db, google
+):
+    user, producer = _owner(db)
+    google["body"] = (
+        "שם,מחיר,במלאי\nלחם,30,כן\nחלה,20,כן\nפיתה,5,כן\nבאגט,12,כן\n".encode()
+    )
+    cid = _connect(client, user)
+    # The owner typed a stock word the reader does not know on one row.
+    google["body"] = (
+        "שם,מחיר,במלאי\nלחם,30,כן\nחלה,20,אולי\nפיתה,5,כן\nבאגט,12,כן\n".encode()
+    )
+    r = client.post(
+        f"/producers/me/catalog-connections/{cid}/run", headers=auth_header(user)
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["row_errors"] == [{"row": 3, "reason": "unknown_stock"}]
+    assert _stock_of(db, producer) == {
+        "לחם": True,
+        "חלה": True,
+        "פיתה": True,
+        "באגט": True,
+    }
+
+
+def test_rows_past_the_row_limit_do_not_mark_their_products_sold_out(
+    client, db, google, monkeypatch
+):
+    user, producer = _owner(db)
+    google["body"] = "שם,מחיר\nלחם,30\nחלה,20\nפיתה,5\nבאגט,12\n".encode()
+    cid = _connect(client, user)
+    monkeypatch.setattr(catalog_sources, "MAX_ROWS", 3)
+    r = client.post(
+        f"/producers/me/catalog-connections/{cid}/run", headers=auth_header(user)
+    )
+    assert r.status_code == 200, r.text
+    assert _stock_of(db, producer)["באגט"] is True
+
+
+def test_doubled_quotes_are_read_right_in_a_long_file():
+    # The dialect was guessed from the first 4,096 characters, which here end
+    # inside a quoted cell: «""» then stayed doubled in the text.
+    desc = 'עוגה ""טובה"" ' * 400
+    raw = ('שם,מחיר,תיאור\nלחם,30,"' + desc + '"\nחלה,20,רגיל\n').encode()
+    items = parse_csv(raw).items
+    assert items[0].description == ('עוגה "טובה" ' * 400).strip()
+    assert [(i.name, i.price) for i in items] == [("לחם", "30"), ("חלה", "20")]
+
+
+def test_semicolons_are_still_found_in_a_long_quoted_file():
+    desc = 'עוגה ""טובה"" ' * 400
+    raw = ('שם;מחיר;תיאור\nלחם;30;"' + desc + '"\nחלה;20;רגיל\n').encode()
+    assert [(i.name, i.price) for i in parse_csv(raw).items] == [
+        ("לחם", "30"),
+        ("חלה", "20"),
+    ]
+
+
+def test_an_unread_row_keeps_both_its_sku_and_its_name():
+    # A SKU column added in the same sync: the product is still stored under
+    # its name, so the unread row must keep that id too.
+    raw = "שם,מקט,במלאי\nלחם,A1,אולי\n,B2,כן\nחלה,C3,כן\n".encode()
+    got = parse_csv(raw)
+    assert [i.external_id for i in got.items] == ["C3"]
+    assert got.unread_ids == {"A1", "name:לחם", "B2"}
+
+
+def test_an_unread_row_with_no_id_stops_the_gone_marking():
+    got = parse_csv("שם,מחיר,במלאי\nלחם,30,כן\n,25,אולי\n".encode())
+    assert [i.external_id for i in got.items] == ["name:לחם"]
+    assert got.unread_overflow is True
+
+
+def test_a_row_that_names_no_product_keeps_every_product_until_a_clean_sync(
+    client, db, google
+):
+    # Enough valid rows that the shrink guard lets the run through.
+    user, producer = _owner(db)
+    google["body"] = _rows(10)
+    cid = _connect(client, user)
+    path = f"/producers/me/catalog-connections/{cid}/run"
+    damaged = _rows(9).decode() + ",99\n"  # «מוצר 9» left out, a row with no name
+    google["body"] = damaged.encode()
+    assert client.post(path, headers=auth_header(user)).json()["outcome"] == "ok"
+    db.expire_all()
+    last = db.query(Product).filter_by(producer_id=producer.id, name="מוצר 9").one()
+    assert last.in_stock is True
+    google["body"] = _rows(9)
+    assert client.post(path, headers=auth_header(user)).json()["outcome"] == "ok"
+    db.expire_all()
+    db.refresh(last)
+    assert last.in_stock is False
+
+
+def test_unread_rows_past_their_own_limit_stop_the_gone_marking(monkeypatch):
+    monkeypatch.setattr(catalog_sources, "MAX_ROWS", 1)
+    monkeypatch.setattr(catalog_sources, "MAX_UNREAD_IDS", 2)
+    raw = "שם,מחיר\nלחם,30\nחלה,20\nפיתה,5\nבאגט,12\n".encode()
+    got = parse_csv(raw)
+    assert got.unread_overflow is True
+    assert got.unread_ids == set()

@@ -206,3 +206,26 @@ def test_the_orders_tab_switch_does_not_send_an_old_unit_back(client, db, flag_o
     db.refresh(product)
     assert (product.in_stock, product.price_unit) == (False, "bottle")
     assert client.put(url, json={**body, "price_unit": None}, headers=auth_header(owner)).status_code == 422
+
+
+def test_a_change_from_an_old_row_does_not_put_a_sold_out_product_back(
+    client, db, flag_on
+):
+    """MEH-4467: the orders tab once sent the whole row it had read. A product
+    marked sold out elsewhere since then came back on sale with the next tap.
+    Every field is now omitted = kept, and null is refused."""
+    owner, producer = _owner(db)
+    product = Product(
+        producer_id=producer.id, name="לחם", price_min=30, is_orderable=True,
+        in_stock=False,
+    )
+    db.add(product)
+    db.commit()
+    url = f"/producers/me/products/{product.id}/ordering"
+    res = client.put(url, json={"lead_days": 2}, headers=auth_header(owner))
+    assert res.status_code == 200, res.text
+    db.refresh(product)
+    assert (product.in_stock, product.is_orderable, product.lead_days) == (False, True, 2)
+    for field in ("in_stock", "is_orderable", "contains_alcohol"):
+        refused = client.put(url, json={field: None}, headers=auth_header(owner))
+        assert refused.status_code == 422, field

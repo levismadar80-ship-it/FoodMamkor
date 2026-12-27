@@ -784,6 +784,7 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         # One transaction: the stock switch is flushed first, so the save's
         # own refresh-with-lock reads it back and its commit carries both.
         if stock is not None:
+            # MEH-4467: the next sheet sync does not undo it.
             mark_owner_edits(product, {"in_stock": stock})
             product.in_stock = stock  # type: ignore[assignment]
             db.flush()

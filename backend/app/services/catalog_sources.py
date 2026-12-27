@@ -37,6 +37,10 @@ MAX_ROW_ERRORS = 50
 MAX_REDIRECTS = 2
 # Far above MAX_PRODUCTS (100); a sheet longer than this is not a catalog.
 MAX_ROWS = 2000
+# MEH-4467: the ids kept from rows that were there but not read. Past this the
+# list is dropped and the sync marks nothing as gone for that run, so a huge
+# file cannot fill memory and an unread row still never reads as «gone».
+MAX_UNREAD_IDS = 4 * MAX_ROWS
 
 _SHEET_ID = re.compile(r"^/spreadsheets/d/([A-Za-z0-9_-]{20,100})(?:/|$)")
 _GID = re.compile(r"^\d{1,12}$")
@@ -219,6 +223,12 @@ class ParsedSource:
     # (1-based row number as the owner sees it in the sheet, reason code)
     row_errors: list[tuple[int, str]] = field(default_factory=list)
     row_errors_truncated: bool = False
+    # MEH-4467: source ids of rows that were there but not read (a stock word
+    # not known, rows past MAX_ROWS). The sync leaves their products as they
+    # are: a row it could not read is not a product that is gone.
+    unread_ids: set[str] = field(default_factory=set)
+    # More unread rows than MAX_UNREAD_IDS: nothing is marked gone this run.
+    unread_overflow: bool = False
 
     def report(self, row: int, reason: str) -> None:
         if len(self.row_errors) < MAX_ROW_ERRORS:
@@ -231,13 +241,15 @@ def _reader(raw: bytes):  # type: ignore[no-untyped-def]
     text = _decode_csv(raw)
     if "\x00" in text:
         raise SourceError("bad_file", "binary content")
+    # MEH-4467: only the delimiter is guessed. The sample can end inside a
+    # quoted cell, and then the Sniffer also guesses «no doubled quotes»,
+    # which leaves every «""» in the text doubled. Excel and Google Sheets
+    # always double a quote inside a quoted cell.
     try:
-        dialect: type[csv.Dialect] | csv.Dialect = csv.Sniffer().sniff(
-            text[:4096], delimiters=",;\t"
-        )
+        delimiter = csv.Sniffer().sniff(text[:4096], delimiters=",;\t").delimiter
     except csv.Error:
-        dialect = csv.excel
-    return csv.reader(io.StringIO(text), dialect)
+        delimiter = ","
+    return csv.reader(io.StringIO(text), csv.excel, delimiter=delimiter)
 
 
 def _columns(header: list[str]) -> dict[str, int]:
@@ -252,17 +264,29 @@ def _columns(header: list[str]) -> dict[str, int]:
     return columns
 
 
+def _cell(row: list[str], columns: dict[str, int], fld: str) -> str:
+    i = columns.get(fld)
+    return row[i].strip() if i is not None and i < len(row) else ""
+
+
+def _source_id_of_row(row: list[str], columns: dict[str, int]) -> str | None:
+    """The source id a row stands for, or None with no name."""
+    name = _cell(row, columns, "name")
+    if not name:
+        return None
+    return _cell(row, columns, "external_id") or f"name:{_name_key(name)}"
+
+
 def _row_item(row: list[str], columns: dict[str, int]) -> SourceItem | str:
     """One data row → an item, or the reason code it was skipped."""
 
     def cell(fld: str) -> str:
-        i = columns.get(fld)
-        return row[i].strip() if i is not None and i < len(row) else ""
+        return _cell(row, columns, fld)
 
     name = cell("name")
-    if not name:
+    ext = _source_id_of_row(row, columns)
+    if ext is None:
         return "missing_name"
-    ext = cell("external_id") or f"name:{_name_key(name)}"
     if len(ext) > EXTERNAL_ID_MAX:
         return "id_too_long"
     try:
@@ -278,6 +302,30 @@ def _row_item(row: list[str], columns: dict[str, int]) -> SourceItem | str:
         in_stock=in_stock,
         description=cell("description") or None,
     )
+
+
+def _ids_of_row(row: list[str], columns: dict[str, int]) -> list[str]:
+    """Every id a row's product may be stored under: its SKU, and its name
+    (a SKU column added in this very sync, while the product still has its
+    name id). A row with a SKU and no name still names its SKU."""
+    sku = _cell(row, columns, "external_id")
+    name = _cell(row, columns, "name")
+    ids = ([sku] if sku else []) + ([f"name:{_name_key(name)}"] if name else [])
+    return [i for i in ids if len(i) <= EXTERNAL_ID_MAX]
+
+
+def _keep(out: ParsedSource, row: list[str], columns: dict[str, int]) -> None:
+    """Remember a row that was there but not read, up to MAX_UNREAD_IDS."""
+    if out.unread_overflow:
+        return
+    ids = _ids_of_row(row, columns)
+    # MEH-4467: a row with neither a usable SKU nor a name could be any
+    # product, so this sync marks none of them gone (the valid rows still apply).
+    if not ids or len(out.unread_ids) + len(ids) > MAX_UNREAD_IDS:
+        out.unread_overflow = True
+        out.unread_ids = set()
+        return
+    out.unread_ids.update(ids)
 
 
 def parse_csv(raw: bytes) -> ParsedSource:
@@ -297,17 +345,23 @@ def parse_csv(raw: bytes) -> ParsedSource:
         if header is None:
             raise SourceError("no_name_column", "empty file")
         columns = _columns(header)
+        too_many = False
         for n, row in enumerate(reader, start=2):
             if not any(c.strip() for c in row):
                 continue
             if len(out.items) >= MAX_ROWS:
-                out.report(n, "too_many_rows")
-                break
+                if not too_many:
+                    out.report(n, "too_many_rows")
+                    too_many = True
+                _keep(out, row, columns)
+                continue
             got = _row_item(row, columns)
             if isinstance(got, SourceItem) and got.external_id in seen:
                 got = "duplicate"
             if isinstance(got, str):
                 out.report(n, got)
+                if got != "duplicate":  # a duplicate's first row was read
+                    _keep(out, row, columns)
                 continue
             seen.add(got.external_id)
             out.items.append(got)
