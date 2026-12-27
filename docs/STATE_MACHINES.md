@@ -190,9 +190,10 @@ admin), `is_active` (the host's own cancel). Since MEH-4150 a real APPROVED
 verdict on submit, or on a content edit of an approved workshop, publishes it at once (pending →
 approved by `services/content_publish.py` `publish_experience`, from
 `routers/experiences.py`); FLAGGED and the fail-open APPROVED
-(`moderation_common.auto_publishable`) leave it pending for the admin. A content
-edit the model does not really approve sends an approved workshop back to
-pending. Public = approved, active, host
+(`moderation_common.auto_publishable`) leave it pending for the admin. An edit
+of the text, a link or the picture that the model does not really approve sends
+an approved workshop back to pending, with a line in the admin's morning digest;
+a date, places, price or map pin does not (`experience_writes._needs_review`). Public = approved, active, host
 business live, and a future date (a recurring workshop stays open after its
 first date).
 
