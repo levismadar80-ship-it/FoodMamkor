@@ -598,7 +598,10 @@ def _check_reviewable(db: Session, producer_id: UUID, user: User) -> None:
     employer = works_at(db, user)
     if employer is not None and str(employer) == str(producer_id):
         raise HTTPException(
-            status_code=403, detail="אי אפשר לכתוב ביקורת על בית עסק שעובדים בו"
+            status_code=403,
+            detail=api_error_detail(
+                "review_own_workplace", "אי אפשר לכתוב ביקורת על בית עסק שעובדים בו"
+            ),
         )
     if any(
         _shares_category(db, mine, producer_id)  # type: ignore[arg-type]

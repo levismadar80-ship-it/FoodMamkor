@@ -915,6 +915,7 @@
       "billing_receipt_details_closed": "עוד אי אפשר למלא פרטים לקבלות.",
       "billing_receipt_consent_changed": "הנוסח השתנה מאז שהעמוד נפתח. רעננו אותו ונסו שוב.",
       "billing_statement_closed": "הסיכום כבר נסגר, ואי אפשר לשנות אותו.",
+      "review_own_workplace": "אי אפשר לכתוב ביקורת על בית עסק שעובדים בו",
       "billing_statement_changed": "הסכום השתנה מאז שהעמוד נפתח. רעננו ונסו שוב.",
       "billing_lower_too_much": "אי אפשר להוריד יותר ממה שנשאר לתשלום.",
       "workshop_own_date_missing": "כבר יש נרשמים ל-{date}. כדי לשמור, הוסיפו את המועד הזה לרשימה."

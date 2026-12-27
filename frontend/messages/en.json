@@ -915,6 +915,7 @@
       "billing_receipt_details_closed": "Receipt details can't be filled in yet.",
       "billing_receipt_consent_changed": "The wording changed since this page was opened. Refresh it and try again.",
       "billing_statement_closed": "This summary is closed and can't be changed.",
+      "review_own_workplace": "You can't review a business you work for.",
       "billing_statement_changed": "The amount changed since the page was opened. Refresh and try again.",
       "billing_lower_too_much": "You can't take off more than what is left to pay."
     },
