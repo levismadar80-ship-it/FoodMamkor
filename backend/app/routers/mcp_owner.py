@@ -28,7 +28,6 @@ from app.services.mcp_sdk import serve
 from app.services.mcp_transport import (
     bearer_token,
     connection_key,
-    count_wrong_token,
     transport_refusal,
     unauthorized,
 )
@@ -56,7 +55,6 @@ async def mcp_owner_post(request: Request, db: Session = Depends(get_db)) -> Res
         return _owner_unauthorized(invalid=False)
     session = await run_in_threadpool(oauth_server.owner_session_for_token, db, token)
     if session is None:
-        count_wrong_token(request)  # MEH-4900
         return _owner_unauthorized(invalid=True)
     return await serve(request, OWNER_SERVER, OwnerContext(db=db, session=session))
 

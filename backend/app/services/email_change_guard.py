@@ -73,8 +73,11 @@ def _spend(user_id: UUID) -> None:
 def lock_account(db: Session, user_id: Any) -> None:
     """Hold this user's row until the transaction ends. Test-then-spend on the
     counter is two steps around a ~100 ms bcrypt; without the lock a burst of
-    parallel wrong guesses all pass the check before any is counted."""
-    db.query(User.id).filter(User.id == user_id).with_for_update().one()
+    parallel wrong guesses all pass the check before any is counted. The row is
+    read again, so a request that waited sees the password of now."""
+    db.query(User).filter(
+        User.id == user_id
+    ).with_for_update().populate_existing().one()
 
 
 def check_current_password(

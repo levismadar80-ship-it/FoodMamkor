@@ -161,14 +161,21 @@ def _listing_page(
     )
 
 
-def _listing_headers(
-    request: Request, response: Response, *, total: int, end: int, as_of: datetime
+def _listing_headers(  # noqa: PLR0913 — one call, keyword-only
+    request: Request,
+    response: Response,
+    *,
+    total: int,
+    end: int,
+    as_of: datetime,
+    shared: bool = True,
 ) -> None:
     """Total, shared-cache policy and the next page's cursor. `end` is the
-    position after the last row sent; `as_of` the moment the rows were read."""
+    position after the last row sent; `as_of` the moment the rows were read.
+    `shared` is False for an answer that lacks something only for this caller."""
     response.headers["X-Total-Count"] = str(total)
     # MEH-1833: public catalog listing — safe to cache at the edge.
-    response.headers["Cache-Control"] = _PUBLIC_CATALOG_CACHE
+    response.headers["Cache-Control"] = _PUBLIC_CATALOG_CACHE if shared else "no-store"
     if end >= total:
         return
     next_cursor = list_cursor.encode(end, as_of)
@@ -400,7 +407,9 @@ def list_producers(
         offset, as_of = list_cursor.decode(cursor)
     else:
         as_of = datetime.now(timezone.utc)
-    facets = facets and cursor is None and _may_count_facets(request)
+    facets = facets and cursor is None
+    counted = not facets or _may_count_facets(request)
+    facets = facets and counted
     # MEH-4366: every business search goes through search_service.
     filters = SearchFilters(
         lat=lat,
@@ -470,7 +479,12 @@ def list_producers(
         )
         cached = Response(content=page.body, media_type="application/json")
         _listing_headers(
-            request, cached, total=page.total, end=offset + page.count, as_of=page.as_of
+            request,
+            cached,
+            total=page.total,
+            end=offset + page.count,
+            as_of=page.as_of,
+            shared=counted,
         )
         _facet_header(cached, page.facets)
         return cached
@@ -494,7 +508,12 @@ def list_producers(
         # Guarded because `response` is an optional injected param here
         # (defaults to None in direct-call tests).
         _listing_headers(
-            request, response, total=total_count, end=offset + len(results), as_of=as_of
+            request,
+            response,
+            total=total_count,
+            end=offset + len(results),
+            as_of=as_of,
+            shared=counted,
         )
     return results
 

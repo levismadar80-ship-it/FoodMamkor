@@ -159,3 +159,6 @@ def test_past_the_limit_the_list_comes_without_counts(client, db, monkeypatch):
     assert "x-facet-counts" in first.headers
     assert second.status_code == 200 and len(second.json()) == 1
     assert "x-facet-counts" not in second.headers
+    # Nobody else gets the answer that lacks the numbers.
+    assert "s-maxage" in first.headers["cache-control"]
+    assert second.headers["cache-control"] == "no-store"

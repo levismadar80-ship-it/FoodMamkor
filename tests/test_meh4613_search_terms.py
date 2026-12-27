@@ -150,13 +150,13 @@ def test_last_month_is_read_from_the_first_of_the_previous_month(db):
     assert summary["last_month"][0]["term"] == "ריבה"
 
 
-def test_a_full_month_keeps_counting_its_terms_and_takes_no_new_one(
+def test_in_a_full_month_a_new_term_replaces_the_least_searched(
     client, db, monkeypatch
 ):
     monkeypatch.setattr("app.services.search_terms.MAX_TERMS_PER_MONTH", 2)
     full, _ = _business(db)
     other, _ = _business(db, name="מאפיית הבוקר")
-    for term in ("לחם", "גבינה"):
+    for term in ("לחם", "לחם", "גבינה"):
         _impressions(client, term, [full.id])
     _impressions(client, "עוגות", [full.id, other.id])
     _impressions(client, "לחם", [full.id])
@@ -164,7 +164,7 @@ def test_a_full_month_keeps_counting_its_terms_and_takes_no_new_one(
         (r.producer_id, r.term): r.shown for r in db.query(ProducerSearchTermMonthly)
     }
     assert kept == {
-        (full.id, "לחם"): 2,
-        (full.id, "גבינה"): 1,
+        (full.id, "לחם"): 3,
+        (full.id, "עוגות"): 1,
         (other.id, "עוגות"): 1,
     }

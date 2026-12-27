@@ -32,7 +32,7 @@ from datetime import date, timedelta
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import func, update
+from sqlalchemy import delete, func, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -45,7 +45,7 @@ TERM_MAX = 60
 RARE_BELOW = 5
 TOP_TERMS = 10
 # MEH-4900: the beacon is open, so a business keeps at most this many different
-# terms a month. The owner sees the top ten; a term already kept goes on counting.
+# terms a month. A new one takes the place of the one searched least.
 MAX_TERMS_PER_MONTH = 300
 _UNSAFE = re.compile(r"[0-9@/\\]")
 _SPACES = re.compile(r"\s+")
@@ -66,10 +66,11 @@ def _month_start(today: date | None = None) -> date:
     return (today or israel_today()).replace(day=1)
 
 
-def _keeping_term(db: Session, ids: list[UUID], month: date, term: str) -> list[UUID]:
-    """The businesses that keep this term already, or have room for one more."""
+def _make_place(db: Session, ids: list[UUID], month: date, term: str) -> None:
+    """In each business whose month is full and does not hold this term, drop
+    the term searched least. The top ten the owner sees stays."""
     row = ProducerSearchTermMonthly
-    full = {
+    full = [
         pid
         for (pid,) in db.query(row.producer_id)
         .filter(row.producer_id.in_(ids), row.month == month)
@@ -78,8 +79,22 @@ def _keeping_term(db: Session, ids: list[UUID], month: date, term: str) -> list[
             func.count() >= MAX_TERMS_PER_MONTH,
             func.count().filter(row.term == term) == 0,
         )
-    }
-    return [pid for pid in ids if pid not in full]
+    ]
+    if not full:
+        return
+    least = (
+        db.query(row.producer_id, row.term)
+        .filter(row.producer_id.in_(full), row.month == month)
+        .distinct(row.producer_id)
+        .order_by(row.producer_id, row.shown, row.term)
+        .all()
+    )
+    db.execute(
+        delete(row).where(
+            row.month == month,
+            tuple_(row.producer_id, row.term).in_([tuple(r) for r in least]),
+        )
+    )
 
 
 def record_shown(db: Session, producer_ids: Iterable[UUID], raw_term: Any) -> None:
@@ -91,9 +106,7 @@ def record_shown(db: Session, producer_ids: Iterable[UUID], raw_term: Any) -> No
         return
     month = _month_start()
     try:
-        ids = _keeping_term(db, ids, month, term)
-        if not ids:
-            return
+        _make_place(db, ids, month, term)
         stmt = insert(ProducerSearchTermMonthly).values(
             [
                 {"producer_id": pid, "month": month, "term": term, "shown": 1}

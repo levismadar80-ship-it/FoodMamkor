@@ -279,12 +279,16 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
 
 
 def _check_password_again(db: Session, user: User, password: str) -> None:
+    """The row is free again on return: the checks of the new password that
+    follow ask an outside service."""
     email_change_guard.lock_account(db, user.id)
     email_change_guard.check_current_password(
         user.id,  # type: ignore[arg-type]
         user.password_hash,  # type: ignore[arg-type]
         password,
     )
+    db.commit()
+    db.refresh(user)
 
 
 @router.patch("/password", status_code=status.HTTP_204_NO_CONTENT)

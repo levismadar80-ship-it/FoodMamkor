@@ -3,9 +3,9 @@ Module:   mcp_transport
 Purpose:  The HTTP checks every MCP route here runs before the SDK sees the
           request: the Origin and MCP-Protocol-Version checks the Streamable
           HTTP transport asks for, the bearer token and the 401 challenge.
-Touches:  the limiter's storage, for tokens that opened nothing (MEH-4900).
-Does NOT: decide whether a token is valid (services/oauth_server.py), limit a
-          connection (each route's slowapi decorator) or answer the JSON-RPC method
+Touches:  nothing (pure request/response shaping).
+Does NOT: decide whether a token is valid (services/oauth_server.py), rate-limit (each route's
+          slowapi decorator) or answer the JSON-RPC method
           (the SDK, services/mcp_sdk.py).
 Related:  routers/mcp.py · routers/mcp_owner.py ·
           https://modelcontextprotocol.io/specification/2025-11-25/basic/transports
@@ -16,28 +16,19 @@ History:  MEH-2109 core hardening (04/12/2026): moved here from the two
           and reply shaping went to the SDK.
 """
 
-import logging
 import re
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
-from limits import parse as parse_limit
 
 from app.config import settings
 from app.market import MARKET  # MEH-4443
-from app.rate_limit import get_real_client_ip, limiter
+from app.rate_limit import get_real_client_ip
 from app.services.mcp_protocol import INVALID_REQUEST
 from app.services.mcp_sdk import SUPPORTED_VERSIONS
 from app.services.one_time_secret import token_hash
-
-logger = logging.getLogger(__name__)
-
-# Generous: the AI apps call from a few addresses that many owners share, and a
-# connection that ended sends its old token a few times before it signs in again.
-WRONG_TOKEN_LIMIT = "300/minute"
-WRONG_TOKENS = "mcp_wrong_token"
 
 # Origins that may send a request with an Origin header. Our own site comes
 # first: the WebMCP tool (frontend/components/WebMcpTools.jsx) POSTs to
@@ -118,8 +109,6 @@ def transport_refusal(request: Request) -> Response | None:
             },
             status_code=400,
         )
-    if wrong_tokens_spent(request):
-        return JSONResponse({"error": "too many requests"}, status_code=429)
     return None
 
 
@@ -130,29 +119,6 @@ def bearer_token(request: Request) -> str | None:
     if scheme.lower() != "bearer" or not token.strip():
         return None
     return token.strip()
-
-
-def wrong_tokens_spent(request: Request) -> bool:
-    """True when this address sent too many tokens that opened nothing. The
-    limit per connection counts a made-up token as a new connection, so those
-    are counted here, by address (MEH-4900). Fail-open: a broken counter must
-    not close the connector."""
-    try:
-        return not limiter._limiter.test(
-            parse_limit(WRONG_TOKEN_LIMIT), WRONG_TOKENS, get_real_client_ip(request)
-        )
-    except Exception as e:  # noqa: BLE001 — best-effort, logged
-        logger.warning("mcp wrong-token count unavailable: %s", e)
-        return False
-
-
-def count_wrong_token(request: Request) -> None:
-    try:
-        limiter._limiter.hit(
-            parse_limit(WRONG_TOKEN_LIMIT), WRONG_TOKENS, get_real_client_ip(request)
-        )
-    except Exception as e:  # noqa: BLE001 — best-effort, logged
-        logger.warning("mcp wrong-token count unavailable: %s", e)
 
 
 def connection_key(prefix: str) -> Callable[[Request], str]:
