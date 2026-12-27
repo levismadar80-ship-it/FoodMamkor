@@ -10801,7 +10801,7 @@
         "save_failed": "The sale was not saved, please try again",
         "end_failed": "The sale is still on, please try ending it again",
         "end_title": "End the sale now?",
-        "end_body": "The regular price comes back at once. A new sale can open only after 30 days at the regular price."
+        "end_body": "The regular price comes back at once. A new sale can open only after 30 days."
       },
       "section_heading": "Products",
       "where": "Your products appear as a list in your shop, with the name, description and price you enter here.",

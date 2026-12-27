@@ -21,6 +21,7 @@ import Input from "@/components/ui/Input";
 import DiscountLeft, { SizesAfter } from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
 import { afterPercent, wholeIn } from "@/lib/discount-margin";
+import { offerUndo } from "@/lib/offer-undo";
 import { useDiscountRequest, useRemoveDiscount } from "@/lib/use-discount-request";
 
 // The server's bounds (schemas/product_sale.py QtyDiscountStep / QtyDiscountIn).
@@ -55,7 +56,13 @@ function readRows(rows) {
 export function SetPercent({ productId, steps, paused, onSaved }) {
   const t = useTranslations("settings.products.multi_buy");
   const tPrice = useTranslations("product_variants");
-  const { busy, error, remove } = useRemoveDiscount(onSaved, `/producers/me/products/${productId}/quantity-discounts`, { steps });
+  const { busy, error, words, sendRemoval } = useRemoveDiscount(onSaved);
+  const remove = () => sendRemoval(async () => {
+    const removed = await api.delete(`/producers/me/products/${productId}/quantity-discounts`);
+    const putBack = async () => onSaved((await api.put(`/producers/me/products/${productId}/quantity-discounts`, { steps })).data);
+    offerUndo({ id: `quantity-discounts-${productId}`, ...words, undo: putBack });
+    return removed;
+  });
   return (
     <div className="space-y-1" data-testid="product-percent-set">
       {steps.map((step) => (

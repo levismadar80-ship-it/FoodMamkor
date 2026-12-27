@@ -24,6 +24,7 @@ import DiscountLeft from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
 import { formatAgorot } from "@/lib/money";
 import { agorotFromInput } from "@/lib/product-orders";
+import { offerUndo } from "@/lib/offer-undo";
 import { useDiscountRequest, useRemoveDiscount } from "@/lib/use-discount-request";
 
 const MAX_SHEKELS = 10_000; // the server's cap for the price of a set
@@ -35,7 +36,13 @@ const DEFAULT_QTY = "3";
 export function SetDeal({ productId, qty, price, paused, onSaved }) {
   const t = useTranslations("settings.products.multi_buy");
   const tPrice = useTranslations("product_variants");
-  const { busy, error, remove } = useRemoveDiscount(onSaved, `/producers/me/products/${productId}/multi-buy`, { qty, price_agorot: price });
+  const { busy, error, words, sendRemoval } = useRemoveDiscount(onSaved);
+  const remove = () => sendRemoval(async () => {
+    const removed = await api.delete(`/producers/me/products/${productId}/multi-buy`);
+    const putBack = async () => onSaved((await api.put(`/producers/me/products/${productId}/multi-buy`, { qty, price_agorot: price })).data);
+    offerUndo({ id: `multi-buy-${productId}`, ...words, undo: putBack });
+    return removed;
+  });
   return (
     <div className="space-y-1" data-testid="product-multi-buy-set">
       <div className="flex flex-wrap items-center gap-2">
