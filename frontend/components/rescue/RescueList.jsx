@@ -28,7 +28,7 @@ import RescueFilterSheet, { BAG_TYPE_KEYS, TYPE_ICONS, shownKeys, rescueSheetKey
 import { bagType, filterBags, filterCounts, toggleFilter } from "@/lib/rescue-filters";
 import { bagDay, fetchOffers } from "@/lib/rescue";
 import { sortBags } from "@/lib/rescue-sort";
-import useIsraelToday from "@/lib/use-israel-today";
+import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { useMediaQuery } from "@/lib/use-client-store";
 import { useUserLocation } from "@/lib/user-location";
@@ -52,6 +52,7 @@ import { useCityLabel } from "@/lib/place-names-context";
  */
 export default function RescueList({ initialCity = "", limit = null, heading = null }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
+  const now = useNow(); // to the minute: a pickup hour that passes leaves its filter while the list is open
   const t = useTranslations("rescue");
   const cityLabel = useCityLabel();
   const tSearch = useTranslations("search.offer_scope");
@@ -136,9 +137,9 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   // The full page filters; the home module (`limit`) shows a plain slice.
   const dayOf = (/** @type {any} */ o) => bagDay(o.date, day);
   const withFilters = !limit && offers && offers.length > 1;
-  const counts = withFilters ? filterCounts(offers, filters, dayOf) : null;
+  const counts = withFilters ? filterCounts(offers, filters, dayOf, now) : null;
   const shown = limit && offers ? offers.slice(0, limit)
-    : offers && searchRows(filterBags(offers, filters, dayOf));
+    : offers && searchRows(filterBags(offers, filters, dayOf, now));
   // Before the filters on the full page: narrowing to one bag keeps «מיון».
   const sortable = (limit ? shown : offers)?.length > 1;
   const hasDistance = (shown || []).some((o) => typeof o.distance_km === "number");

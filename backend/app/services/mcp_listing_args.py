@@ -29,10 +29,11 @@ from app.listing_filters import (
     RESCUE_PICKUP_HOURS,
 )
 from app.models import Producer
+from app.models.utc_datetime import as_utc
 from app.services.mcp_directory import ToolInputError, _optional_text
 from app.services.offer_search import KIND_WORDS
-from app.services.rescue_emails import israel_hhmm
-from app.utils.clock import israel_today
+from app.services.rescue_emails import israel_date, israel_hhmm
+from app.utils.clock import israel_today, utc_now
 from app.utils.hebrew_search import (
     strip_hebrew_prefix,
     token_variants,
@@ -197,17 +198,29 @@ def _bag_type(row: dict[str, Any]) -> str | None:
     return RESCUE_BAG_TYPE_BY_CATEGORY.get(row["producer"].get("category_slug"))
 
 
-def pickup_in_hours(start: datetime, end: datetime, key: str) -> bool:
-    """The bag can be collected at some moment inside the range: the two
-    overlap. The page's rule: pickupInHours (lib/rescue-filters.js); the cases
+def pickup_in_hours(
+    start: datetime, end: datetime, key: str, now: datetime, days: set[date]
+) -> bool:
+    """The bag can still be collected at some moment inside the range: what is
+    left of its window from `now` overlaps it, on one of `days` when any are
+    asked for. The page's rule: pickupInHours (lib/rescue-filters.js); the cases
     both are held to: tests/fixtures/rescue_pickup_hours_cases.json."""
     since, until = RESCUE_PICKUP_HOURS[key]
+    start = max(as_utc(start), as_utc(now))
+    if start >= as_utc(end):
+        return False
+    first, last = israel_date(start), israel_date(end)
     opens, closes = israel_hhmm(start), israel_hhmm(end)
-    # A window that crosses midnight is its two parts.
+    # A window that crosses midnight is a part on each of its two days.
     parts = (
-        [(opens, closes)] if closes > opens else [(opens, "24:00"), ("00:00", closes)]
+        [(first, opens, closes)]
+        if first == last
+        else [(first, opens, "24:00"), (last, "00:00", closes)]
     )
-    return any(a < (until or "24:00") and b > (since or "00:00") for a, b in parts)
+    return any(
+        (not days or day in days) and a < (until or "24:00") and b > (since or "00:00")
+        for day, a, b in parts
+    )
 
 
 def _searchable(text: str) -> str:
@@ -255,7 +268,8 @@ def filter_bags(
     sort = (chosen(arguments, "sort", RESCUE_AGENT_SORTS) or ["time"])[0]
     words = _bag_words(_optional_text(arguments, "query") or "")
     slug = (_optional_text(arguments, "business") or "").lower()
-    today = israel_today()
+    now = utc_now()
+    today = israel_date(now)
 
     dates = {today + timedelta(days=DAY_OFFSETS[d]) for d in days}
 
@@ -267,7 +281,9 @@ def filter_bags(
             and (
                 not hours
                 or any(
-                    pickup_in_hours(row["pickup_start"], row["pickup_end"], h)
+                    pickup_in_hours(
+                        row["pickup_start"], row["pickup_end"], h, now, dates
+                    )
                     for h in hours
                 )
             )

@@ -25,6 +25,7 @@ from app.models.models import (
 )
 from app.models.recipes import ProducerRecipe
 from app.services.mcp_listing_args import filter_bags
+from app.services.rescue_emails import israel_date
 from app.utils.clock import israel_today, utc_now
 from tests.conftest import make_producer, make_user
 
@@ -521,14 +522,22 @@ PICKUP_HOURS_CASES = json.loads(
 
 
 @pytest.mark.parametrize("case", PICKUP_HOURS_CASES, ids=lambda c: c["name"])
-def test_a_bag_is_in_the_hours_the_page_shows_it_in(case):
+def test_a_bag_is_in_the_hours_the_page_shows_it_in(case, monkeypatch):
     """The page is held to the same cases (rescue-filters.test.js)."""
+    now = datetime.fromisoformat(case["now"])
+    monkeypatch.setattr("app.services.mcp_listing_args.utc_now", lambda: now)
     row = {
         "producer": {},
+        "date": israel_date(datetime.fromisoformat(case["start"])),
         "pickup_start": datetime.fromisoformat(case["start"]),
         "pickup_end": datetime.fromisoformat(case["end"]),
     }
-    shown = [k for k in RESCUE_PICKUP_HOURS if filter_bags([row], {"pickup_hours": [k]})]
+    asked = {"day": case["days"]} if case["days"] else {}
+    shown = [
+        k
+        for k in RESCUE_PICKUP_HOURS
+        if filter_bags([row], {**asked, "pickup_hours": [k]})
+    ]
     assert shown == case["ranges"]
 
 

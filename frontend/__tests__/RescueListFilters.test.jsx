@@ -34,9 +34,11 @@ vi.mock("@/lib/rescue", async (importOriginal) => {
 });
 // The Israel day, moved by a test to cross midnight (the no-match cell).
 let fakeDay = null;
+// The minute the list reads the pickup hours at; null = the real clock.
+let fakeNow = null;
 vi.mock("@/lib/use-israel-today", async (importOriginal) => {
   const actual = await importOriginal();
-  return { ...actual, default: () => fakeDay ?? israelToday() };
+  return { ...actual, default: () => fakeDay ?? israelToday(), useNow: () => fakeNow ?? new Date() };
 });
 vi.mock("@/components/CitySearch", () => ({ default: ({ value, onChange, onSubmit, onClear }) => (
   <div>
@@ -96,6 +98,7 @@ const MANY = [
 beforeEach(() => {
   fetchOffers.mockReset();
   fakeDay = null;
+  fakeNow = null;
 });
 
 it("a suggestion commits its complete city, and clear removes the committed city", async () => {
@@ -180,8 +183,26 @@ describe("RescueList filters", () => {
 
   // Fixed instants (winter, UTC+2): the hours shown do not depend on when the suite runs.
   const between = (row, start, end) => ({ ...row, pickup_start: `2027-01-05T${start}:00Z`, pickup_end: `2027-01-05T${end}:00Z` });
+  const EARLY = new Date("2027-01-05T06:00:00Z");
+
+  it("an hour that passes while the list is open: the bag leaves «עד 12:00» and stays in «הכול»", async () => {
+    fakeNow = EARLY;
+    fetchOffers.mockResolvedValue([between(MANY[0], "07:00", "17:00"), between(MANY[1], "16:00", "18:00")]);
+    const view = show(<RescueList />);
+    fireEvent.click(await screen.findByTestId("header-filters-button"));
+    const hours = within(await screen.findByTestId("rescue-filters-hours"));
+    fireEvent.click(hours.getAllByRole("radio").find((radio) => radio.dataset.value === "until_12"));
+    await waitFor(() => expect(screen.queryByText("עסק 2")).toBeNull());
+    expect(screen.getByText("עסק 1")).toBeTruthy();
+    fakeNow = new Date("2027-01-05T15:00:00Z"); // 17:00
+    view.rerender(<RescueList />);
+    expect((await screen.findByTestId("rescue-list-no-match")).textContent).toContain(f.no_match);
+    fireEvent.click(hours.getByRole("radio", { name: f.all }));
+    await screen.findByText("עסק 1");
+  });
 
   it("bags at different hours: a range keeps the bags one can collect in it, «הכול» brings the rest back", async () => {
+    fakeNow = EARLY;
     fetchOffers.mockResolvedValue([between(MANY[0], "10:30", "12:00"), between(MANY[1], "16:00", "18:00"), between(MANY[2], "17:00", "19:00")]);
     show(<RescueList />);
     fireEvent.click(await screen.findByTestId("header-filters-button"));
@@ -198,6 +219,7 @@ describe("RescueList filters", () => {
   });
 
   it("bags at the same hours: no hours to choose, even when the window touches two ranges", async () => {
+    fakeNow = EARLY;
     fetchOffers.mockResolvedValue(MANY.map((row) => between(row, "17:00", "19:00")));
     show(<RescueList />);
     fireEvent.click(await screen.findByTestId("header-filters-button"));

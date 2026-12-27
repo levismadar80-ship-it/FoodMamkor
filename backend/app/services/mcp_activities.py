@@ -815,8 +815,8 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "pickup_hours": any_of(
                     tuple(RESCUE_PICKUP_HOURS),
-                    "Any of these hours, Israel time: bags that can be "
-                    "collected at some point inside one of them.",
+                    "Any of these hours, Israel time: bags that can still "
+                    "be collected at some point inside one of them.",
                 ),
                 "diet": any_of(
                     RESCUE_DIETS,
