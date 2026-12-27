@@ -332,6 +332,13 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // Not for the business adding an order: she knows where she delivers.
   const cityRefused = delivery && !manual && !needsCity && quoteError?.code === "city_not_served";
 
+  // Read again after the server told us that something changed. A menu that
+  // did not load must not close this sheet or clear the basket: keep the old.
+  const readMenuAgain = async () => {
+    const fresh = await (manual ? loadOwnerMenuPreview() : loadOrderMenu(producer.id));
+    if (fresh?.producer_id === producer.id) setUpdatedMenu({ base: initialMenu, menu: fresh });
+  };
+
   const submit = async (/** @type {any} */ e) => {
     e.preventDefault();
     if (inert || !slot || !quote || submitting.current) return;
@@ -343,6 +350,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       if (repriced) {
         setAnswer({ request, quote: repriced });
         setError(t("price_changed"));
+        await readMenuAgain(); // the prices beside the products, not only the sum
         submitting.current = false;
         setBusy(false);
         return;
@@ -373,10 +381,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         const rejected = JSON.stringify([fulfilment, slot, place]);
         setRejectedSlots((old) => new Set([...old, rejected]));
         setForm((old) => old.slot === slot ? { ...old, slot: "" } : old);
-        // A transient menu-read failure must not close this sheet or clear
-        // the basket. Keep the prior menu minus the rejected slot in that case.
-        const fresh = await (manual ? loadOwnerMenuPreview() : loadOrderMenu(producer.id));
-        if (fresh?.producer_id === producer.id) setUpdatedMenu({ base: initialMenu, menu: fresh });
+        await readMenuAgain();
       } else if (res?.status === CONFLICT) onStale();
       if (verified && res?.status === UNPROCESSABLE) setCodeAsked(true);
       submitting.current = false;

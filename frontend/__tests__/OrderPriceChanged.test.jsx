@@ -16,7 +16,7 @@ vi.mock("@/i18n/navigation", async () => ({
   Link: (await import("./helpers/plain-link")).PlainLink,
   useRouter: () => ({ push }),
 }));
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth }));
 
 import api from "@/lib/api";
@@ -39,6 +39,8 @@ const CHANGED = he.producer.detail.order_sheet.price_changed;
 
 /** What the quote route answers now: a quote, or null for a failure. */
 let price;
+/** What a second read of the menu answers. */
+const menuAt = (agorot, estimate) => ({ ...MENU, products: [{ ...MENU.products[0], price_min_agorot: agorot, price_max_agorot: agorot, price_is_estimate: estimate }] });
 const sends = () => vi.mocked(api.post).mock.calls.filter(([to]) => to === "/product-orders");
 
 async function openSheet() {
@@ -60,6 +62,8 @@ beforeEach(() => {
   forgetSendMemory();
   push.mockReset();
   price = quoteOf(2800);
+  vi.mocked(api.get).mockReset();
+  vi.mocked(api.get).mockImplementation(async () => ({ data: menuAt(price.total_agorot, price.has_estimate) }));
   vi.mocked(api.post).mockReset();
   vi.mocked(api.post).mockImplementation(async (url) => {
     if (url !== "/product-orders/quote") return SENT;
@@ -83,6 +87,24 @@ describe("a price that changed while the order sheet was open", () => {
       expect(sends()).toHaveLength(1);
     },
   );
+
+  it("the price beside the product changes with the total", async () => {
+    await openSheet();
+    price = quoteOf(5600);
+    await tapSend();
+    await waitFor(() => expect(screen.getByTestId("order-sheet-line-price").textContent).toContain("56"));
+  });
+
+  it("a menu that cannot be read again leaves the sheet open with the new total", async () => {
+    await openSheet();
+    price = quoteOf(5600);
+    vi.mocked(api.get).mockRejectedValue(new Error("Network Error"));
+    await tapSend();
+    expect(await screen.findByText(CHANGED)).toBeTruthy();
+    expect(screen.getByTestId("order-sheet-total").textContent).toContain("56");
+    await tapSend();
+    await waitFor(() => expect(push).toHaveBeenCalledOnce());
+  });
 
   it("control: the same price is sent on the first tap", async () => {
     await openSheet();
