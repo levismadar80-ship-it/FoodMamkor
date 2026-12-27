@@ -108,7 +108,6 @@ const RAW_ALLOWED = {
     Info: 1, // the legal disclaimer in the fine print (MEH-2999)
   },
   "app/[locale]/producer/[id]/components/OrderWindowStrip.jsx": {
-    CaretDown: 2, // special-dates disclosure button; «כל השבוע» toggle of the hours table
     CalendarCheck: 1, // hours table column header «מקבלים הזמנות» — a column title, not a fact line
     Storefront: 1, // hours table column header «פתוח למבקרים» — a column title, not a fact line
   },

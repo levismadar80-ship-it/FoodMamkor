@@ -829,7 +829,6 @@ export function HomeProducersGrid({
                 </Link>
               ) : (
                 <ShowMore
-                  size="compact"
                   onClick={onLoadMore}
                   label={t("home.producers.load_more", {
                     count: Math.min(visibleCount + HOME_FIRST_PAGE, LOAD_MORE_CAP, producersTotal) - visibleCount,
