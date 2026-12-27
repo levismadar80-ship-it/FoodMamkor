@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
+import { hydrated } from "../_hydrated";
 
 /**
  * Spec:     manual/mcp-docs
@@ -26,7 +27,10 @@ async function fromFooter(page: Page, hash: string) {
   const link = page.locator(`footer[data-site-footer] a[href$="/mcp${hash}"]`).first();
   if (!(await link.isVisible())) {
     const groupId = await link.evaluate((el) => el.closest('[id^="footer-group"]')?.id);
-    await page.locator(`button[aria-controls="${groupId}"]`).click();
+    const group = page.locator(`button[aria-controls="${groupId}"]`);
+    // A tap before hydration is dropped and the group stays shut (27/12, WebKit).
+    await hydrated(group, "the footer group");
+    await group.click();
   }
   await link.click();
 }

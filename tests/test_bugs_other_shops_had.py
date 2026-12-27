@@ -303,7 +303,7 @@ def test_a_deleted_review_leaves_the_rating_and_she_can_write_again(client, db):
 
 def test_a_reset_link_works_once(client, db):
     user = make_user(db, email="twice@example.com")
-    token = "a-reset-token-used-twice"  # noqa: S105 — the test's own token
+    token = "example-reset-link-used-twice"  # noqa: S105 — the test's own token
     user.reset_token = one_time_secret.token_hash(token)
     user.reset_token_expires_at = utc_now() + timedelta(hours=1)
     db.commit()
