@@ -120,6 +120,28 @@ def test_after_an_admin_said_no_a_person_looks(client, db, monkeypatch):
     assert auto.auto_review_stamp(other_business.id, STAMP, BODY) is True
 
 
+def test_deleting_the_rejected_product_does_not_erase_the_no(client, db, monkeypatch):
+    p = _pending(db)
+    business = p.producer_id
+    admin = make_user(db, role="admin")
+    r = client.post(f"/admin/product-stamps/{p.id}/reject", headers=auth_header(admin))
+    assert r.status_code == 200, r.text
+    db.refresh(p)
+    db.delete(p)
+    again = Product(
+        producer_id=business,
+        name="חסה ערבית בשקית",
+        packaging_supervisor=BODY,
+        packaging_stamp_url=STAMP,
+        packaging_stamp_status="pending",
+    )
+    db.add(again)
+    db.commit()
+    _reads(monkeypatch, _stamp_reading(BODY))
+    assert auto.auto_review_stamp(again.id, STAMP, BODY) is False
+    assert _status(db, again) == "pending"
+
+
 def test_another_body_on_the_photo_stays_for_the_admin(db, monkeypatch):
     p = _pending(db)
     _reads(monkeypatch, _stamp_reading("רבנות מטה יהודה"))

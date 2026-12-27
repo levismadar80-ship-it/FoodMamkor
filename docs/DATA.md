@@ -3127,7 +3127,8 @@ POST   /admin/product-stamps/{id}/approve      admin — body {supervisor, stamp
 POST   /admin/product-stamps/{id}/reject       admin — pending → rejected; else 404. 120/hour.
                                                Owner side: POST/PUT /producers/me/products take packaging_supervisor
                                                (≤120, no «כשר») + packaging_stamp_url (strict: only her own upload in our cloud, else 403); a change to either resets
-                                               the status to pending (both set) or NULL (services/packaging_stamp.py).
+                                               the status to pending (both set) or NULL (services/packaging_stamp.py);
+                                               a new product name takes approved back to pending (MEH-4900).
                                                Owner routes answer OwnerProductOut (raw 3 fields); every public product
                                                read carries only packaging_stamp {supervisor, stamp_url}, set when
                                                approved — «על האריזה: בהשגחת X», never «כשר».
@@ -3510,7 +3511,7 @@ POST /page-freshness/confirm     public — { token } → producers.last_confirm
 POST /holiday-hours/confirm      public — { token, choice: as_usual|closed|stop } (MEH-4568): fills the
                                  open season's unset festival days in producers.special_hours, or turns
                                  the reminder off (holiday_hours_reminders.opted_out_at); 20/hour per IP;
-                                 token scope `holiday_hours`, exp 30 days; one 404 body for every dead link
+                                 token scope `holiday_hours`, exp 30 days, dead once its owner no longer has the business (MEH-4900); one 404 body for every dead link
 GET  /producers/me/holiday-hours owner — the open season's unset festival days, or null (MEH-4568)
 POST /producers/me/holiday-hours owner — { choice: as_usual|closed } → same write as above; 20/hour
 POST /contact                    public — { name, email, message, topic? } → contact_messages row

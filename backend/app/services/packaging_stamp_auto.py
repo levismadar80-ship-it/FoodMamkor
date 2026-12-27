@@ -29,7 +29,7 @@ from uuid import UUID
 
 from sqlalchemy import String, cast, select
 
-from app.services import admin_digest
+from app.services import admin_audit, admin_digest
 from app.services.kashrut_cert_reader import fetch_cert_image, read_certificate
 
 log = logging.getLogger(__name__)
@@ -79,25 +79,25 @@ def full_match(reading: dict[str, Any] | None, typed_body: str | None) -> bool:
     return bodies_match(typed_body, reading.get("issuer"))
 
 
+def rejection_key(producer_id: Any) -> str:
+    """How the admin log names the business of a rejected stamp: a code, the
+    only kind of text the log keeps (admin_audit._CODE_VALUE)."""
+    return f"b-{producer_id}"
+
+
 def _admin_rejected_before(db: Any, product_id: UUID) -> bool:
     """An admin once said no to a stamp of this business: from then on a
     person looks. Read from the admin log, which keeps every rejection
     (services/admin_audit.py), so a new upload does not wipe it."""
     from app.models import Product
-    from app.models.admin_ops import AdminAuditLog
 
-    business = select(Product.producer_id).where(Product.id == product_id)
+    producer_id = db.scalar(select(Product.producer_id).where(Product.id == product_id))
+    # Rejections from before the log named the business are found by product.
     products = select(cast(Product.id, String)).where(
-        Product.producer_id == business.scalar_subquery()
+        Product.producer_id == producer_id
     )
-    return (
-        db.query(AdminAuditLog.id)
-        .filter(
-            AdminAuditLog.action.endswith(REJECT_ROUTE, autoescape=True),
-            AdminAuditLog.target_id.in_(products),
-        )
-        .first()
-        is not None
+    return admin_audit.was_logged(
+        db, REJECT_ROUTE, business=rejection_key(producer_id), targets=products
     )
 
 
