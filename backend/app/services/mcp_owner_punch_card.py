@@ -51,7 +51,7 @@ _ARGS = ("active", "orders_needed", "reward")
 MAX_OWED_LISTED = 50
 
 
-def _shown(view: dict[str, Any]) -> dict[str, Any]:
+def _card_shown(view: dict[str, Any]) -> dict[str, Any]:
     return {
         "active": view["active"],
         "orders_needed": view["needed"],
@@ -96,7 +96,7 @@ def tool_get_punch_card(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     producer_id = ctx.session.producer.id
     view = punch.settings_view(ctx.db, producer_id, order_settings(ctx.db, producer_id))
     return {
-        "punch_card": _shown(view),
+        "punch_card": _card_shown(view),
         "counting_since": israel_iso(view["started_at"]),
         "gifts_owed": view["gifts_owed"],
         "waiting_for_gift": _owed(ctx),
@@ -113,7 +113,7 @@ def tool_update_punch_card(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     db = ctx.db
     producer = ctx.session.producer
     tool = "update_punch_card"
-    before = _shown(
+    before = _card_shown(
         punch.settings_view(db, producer.id, order_settings(db, producer.id))
     )
     after = {**before, **args}
@@ -145,7 +145,7 @@ def tool_update_punch_card(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
 
     def still(view: dict[str, Any]) -> None:
         # The gift's text was checked before the lock, so look again under it.
-        if _shown(view) != before:
+        if _card_shown(view) != before:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT, detail=str(_stale())
             )
@@ -163,7 +163,7 @@ def tool_update_punch_card(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
         "preview": False,
         "applied": True,
         "action": "Change the punch card her repeat customers see",
-        "punch_card": _shown(saved),
+        "punch_card": _card_shown(saved),
         "dashboard_url": site_url(_CARD_URL),
     }
 

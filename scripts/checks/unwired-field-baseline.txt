@@ -24,6 +24,7 @@ MenuProductIn	min_order_qty,order_qty_step	sent-from	frontend/components/dashboa
 ProductCreate	min_order_qty,order_qty_step	sent-from	frontend/components/dashboard/orders/OrderProductsCard.jsx
 ProductUpdate	min_order_qty,order_qty_step,pairs_with	sent-from	frontend/components/dashboard/orders/OrderProductsCard.jsx
 # --- left out by decision; the file says why, or is what fills it
+ProductOrderingIn	contains_alcohol	on-purpose	backend/app/schemas/product_order_offer.py
 FavoriteUndoIn	alerts,saved_at	on-purpose	frontend/lib/favorite-save.js
 SavedUndoIn	saved_at	on-purpose	frontend/lib/favorite-save.js
 OwnerConfirmRequest	confirm_token	on-purpose	frontend/components/owner-assistant/OwnerAssistantChangeCard.jsx

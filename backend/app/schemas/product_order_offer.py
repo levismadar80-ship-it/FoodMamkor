@@ -159,7 +159,8 @@ class ProductOrderingIn(BaseModel):
     MEH-4467: is_orderable, in_stock and contains_alcohol were required, so
     the screen sent the whole row as it read it, and a card read before a
     «נגמר» elsewhere put the product back on sale. Now it sends only what
-    changed; an explicit null is refused.
+    changed; an explicit null is refused. contains_alcohol stays here though
+    no screen sends it any more: a tab opened before the change still does.
 
     MEH-2936: price_unit is optional and omitted means "keep". The owner's
     product form writes it now too, so an orders tab loaded before that edit
