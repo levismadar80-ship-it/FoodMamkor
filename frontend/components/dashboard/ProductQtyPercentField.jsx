@@ -62,7 +62,7 @@ export function SetPercent({ productId, steps, paused, onSaved }) {
   const url = `/producers/me/products/${productId}/quantity-discounts`;
   const putBack = async () => onSaved((await api.put(url, { steps })).data);
   const remove = () => send(async () => {
-    const res = await api.delete(url);
+    const res = await api.delete(`/producers/me/products/${productId}/quantity-discounts`);
     offerUndo({ id: `qty-percent-${productId}`, message: t("percent_removed"), label: tCommon("undo"), failed: t("save_failed"), retry: tError("retry"), undo: putBack });
     return res;
   }, t("remove_failed"));

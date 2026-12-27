@@ -42,7 +42,7 @@ export function SetDeal({ productId, qty, price, paused, onSaved }) {
   const url = `/producers/me/products/${productId}/multi-buy`;
   const putBack = async () => onSaved((await api.put(url, { qty, price_agorot: price })).data);
   const remove = () => send(async () => {
-    const res = await api.delete(url);
+    const res = await api.delete(`/producers/me/products/${productId}/multi-buy`);
     offerUndo({ id: `multi-buy-${productId}`, message: t("removed"), label: tCommon("undo"), failed: t("save_failed"), retry: tError("retry"), undo: putBack });
     return res;
   }, t("remove_failed"));

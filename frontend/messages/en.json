@@ -11006,7 +11006,7 @@
         "save_failed": "The sale was not saved, please try again",
         "end_failed": "The sale is still on, please try ending it again",
         "end_ask": "End the sale now?",
-        "end_ask_body_percent": "Every option goes back to its regular price. A new sale can open after 30 days at the regular price.",
+        "end_ask_body_percent": "Every option goes back to its regular price. A new sale can open after 30 days.",
         "end_ask_body": "The price goes back to {regular}. A new sale can open after 30 days at the regular price."
       },
       "section_heading": "Products",
@@ -11349,7 +11349,6 @@
         "qty_invalid": "A quantity from 2 to 20",
         "invalid": "Write a number, for example 100",
         "save_failed": "Not saved, please try again",
-        "remove_failed": "Not removed, please try again",
         "removed": "The quantity price was removed",
         "percent_removed": "The percent discount was removed",
         "remove_failed": "Not removed, please try again"
