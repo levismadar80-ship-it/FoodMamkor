@@ -5,7 +5,6 @@ import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, CheckCircle, Target, UserPlus } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import { DISCOVERY_CHIP_ICON } from "@/components/ui/discovery-chip";
 import LocationModal from "@/components/LocationModal";

@@ -6,7 +6,7 @@
  * at every width; photo / no photo.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import api from "@/lib/api";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
