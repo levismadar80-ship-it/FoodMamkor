@@ -332,13 +332,19 @@ def carry_size_renames(db: Session, product: Product, renames: dict[str, str]) -
         .all()
     )
     for group in groups:
-        others = [link.product_id for link in group.links if link.product_id != product.id]
-        others_have = {
-            _size_key(name)
-            for (name,) in db.query(ProductVariant.name).filter(
-                ProductVariant.product_id.in_(others)
-            )
-        } if others else set()
+        others = [
+            link.product_id for link in group.links if link.product_id != product.id
+        ]
+        others_have = (
+            {
+                _size_key(name)
+                for (name,) in db.query(ProductVariant.name).filter(
+                    ProductVariant.product_id.in_(others)
+                )
+            }
+            if others
+            else set()
+        )
         options = [dict(o) for o in _options(group)]
         changed = False
         for option in options:
@@ -355,8 +361,11 @@ def _carried_prices(
     before: dict[str, int], renames: dict[str, str], others_have: set[str]
 ) -> dict[str, int]:
     """One option's size_prices after the renames (see carry_size_renames)."""
+
     def price_of(name: str) -> int | None:
-        return next((p for k, p in before.items() if _size_key(k) == _size_key(name)), None)
+        return next(
+            (p for k, p in before.items() if _size_key(k) == _size_key(name)), None
+        )
 
     touched = {_size_key(n) for pair in renames.items() for n in pair} - others_have
     prices = {k: p for k, p in before.items() if _size_key(k) not in touched}
