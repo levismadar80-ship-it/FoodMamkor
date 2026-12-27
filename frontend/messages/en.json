@@ -1986,6 +1986,10 @@
       }
     },
     "holiday_hours": {
+      "closed_day_orders": {
+        "warning": "{count, plural, one {One order you already accepted falls} other {# orders you already accepted fall}} on days you closed: {list}. They stay valid, so let your customers know.",
+        "action": "To orders"
+      },
       "meta_title": "Holiday hours",
       "season_tishrei": "Rosh Hashana, Yom Kippur and Sukkot",
       "row_title": "{season}: open as usual?",
@@ -8063,6 +8067,7 @@
           "dashboard": "Dashboard and assistant"
         },
         "links": {
+          "orders": "To orders",
           "products": "Go to products",
           "delivery": "Go to delivery",
           "events": "Go to my events",
@@ -10359,10 +10364,6 @@
         "heading": "Weekly summary by email",
         "helper": "A short email with the numbers, in a week when your shop had at least 5 views, or when someone contacted you from it. When Sunday is a holiday, it is skipped.",
         "label": "Get the weekly summary"
-      },
-      "closed_day_orders": {
-        "warning": "{count, plural, one {One order you already accepted falls} other {# orders you already accepted fall}} on days you closed: {list}. They stay valid, so let your customers know.",
-        "action": "To orders"
       },
       "staff": {
         "heading": "Order team",

@@ -46,7 +46,7 @@ function SeasonTitle({ season }) {
 export default function HolidayHoursRow() {
   const t = useTranslations("producer.holiday_hours");
   const tErr = useTranslations("error");
-  const tClosed = useTranslations("dashboard.producer.closed_day_orders");
+  const tClosed = useTranslations("producer.holiday_hours.closed_day_orders");
   const locale = useLocale();
   const [question, setQuestion] = useState(
     /** @type {{ season: "tishrei" | "pesach" | "shavuot", days: { date: string }[] } | null} */ (null),

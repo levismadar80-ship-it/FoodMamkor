@@ -7,7 +7,7 @@
  * the card has no row left.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within, act } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -75,11 +75,11 @@ describe("OwnerAttentionCard «הסתרה» (MEH-4467)", () => {
     ["some fixed: the hide keeps the new count", 1, { key: "attention:allergens:1", dismissed: true }],
     ["nothing fixed", 3, null],
     ["a count the server could not read", -1, null],
-  ])("a hidden row returns when products are added after a fix: %s", async (_name, count, sent) => {
+  ])("a hidden row returns when products are added after a fix: %s", (_name, count, sent) => {
     put.mockReset();
     put.mockResolvedValue(ok([]));
     renderCard({ ...none, unreplied_reviews: 1, products: 4, products_no_allergens: count }, ["attention:allergens:3"]);
-    await act(async () => {}); // the effect that syncs the hides has run
+    // render() flushes the effect that syncs the hides.
     expect(put.mock.calls).toEqual(sent ? [["/producers/me/dismissed-hints", sent]] : []);
   });
 

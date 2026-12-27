@@ -89,6 +89,16 @@ function endTimeFrom(start, minutes) {
 // «נשארו N מקומות» shows at this many spots or fewer (approved 4/11).
 const FEW_SPOTS = 3;
 
+/** Approved at once: it shows on the site only when its business does (MEH-4467). */
+function JustApproved({ live }) {
+  const t = useTranslations("experiences");
+  return (
+    <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
+      {live ? t("detail.just_published") : t("new.toast_waiting")}
+    </div>
+  );
+}
+
 /**
  * MEH-3199: `initialExperience` is the page's own server fetch (page.js
  * getExperience), so the first HTML already carries the workshop. The client
@@ -311,9 +321,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           )}
           {/* MEH-4150: the AI approved it, so it went up at once. */}
           {justSubmitted && ex.status === "approved" && (
-            <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
-              {hostBiz ? t("just_published") : tForm("toast_waiting")}
-            </div>
+            <JustApproved live={!!hostBiz} />
           )}
 
           {banner && !justSubmitted && (

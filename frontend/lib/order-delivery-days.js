@@ -96,10 +96,11 @@ export function deliverySlotsForCity(slots, areas, city, now = new Date()) {
  * @param {{ start: string, fulfilment: string, location_id?: string | null } | undefined} slot
  * @param {{ locations?: any[] | null, delivery_areas?: any[] | null }} producer
  * @param {string | null | undefined} city
+ * @param {boolean} [byOwner] an order the owner adds herself has no deadline
  * @returns {string[]}
  */
-export function slotCutoffs(slot, producer, city) {
-  if (!slot || slot.fulfilment === "shipping") return [];
+export function slotCutoffs(slot, producer, city, byOwner = false) {
+  if (byOwner || !slot || slot.fulfilment === "shipping") return [];
   const cutoff = slot.fulfilment === "delivery"
     ? cityDays(producer.delivery_areas, city).cutoff
     : cutoffOfRow((producer.locations || []).find((l) => l && l.id === slot.location_id));

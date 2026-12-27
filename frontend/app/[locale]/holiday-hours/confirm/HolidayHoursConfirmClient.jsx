@@ -31,7 +31,7 @@ export default function HolidayHoursConfirmClient({ token, choice }) {
   const t = useTranslations("producer.holiday_hours");
   const tFresh = useTranslations("page_freshness");
   const tErr = useTranslations("error");
-  const tClosed = useTranslations("dashboard.producer.closed_day_orders");
+  const tClosed = useTranslations("producer.holiday_hours.closed_day_orders");
   const locale = useLocale();
   const { status, send, result } = useEmailLinkAction(
     async () => {

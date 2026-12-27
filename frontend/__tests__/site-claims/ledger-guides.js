@@ -413,10 +413,35 @@ export const GUIDE_CLAIMS = {
       { says: "a copy gives no access to the site", check: () => ["auth.py", "services/order_access.py", "services/staff_membership.py"].every((f) => !/order_?destination/i.test(readFileSync(path.join(REPO, "backend/app", f), "utf8"))) },
     ],
   },
+  "help.cancel.order_body": {
+    sha: "fdb1fc734621",
+    claims: [
+      { says: "after sending, the order's own page opens", check: "vitest:__tests__/OrderSheet.test.jsx::sends the request and lands on the status page with its token in the hash" },
+      { says: "the buyer can cancel on that page", check: "vitest:__tests__/OrderStatusPage.test.jsx::cancel asks first, then sends the token and shows the new state" },
+      { says: "the WhatsApp of the approval carries the link to it", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_due_message_is_sent_once_with_the_buyer_link_in_the_fragment" },
+    ],
+  },
+  "orders_guide.after_steps.ready.body": {
+    sha: "1f6735628810",
+    claims: [
+      { says: "marking ready sends a WhatsApp", check: "pytest:tests/test_meh4113_ready_email.py::test_marking_ready_owes_an_account_buyer_the_whatsapp_and_no_email" },
+      { says: "an email instead, only when WhatsApp cannot reach a buyer with an account", check: "pytest:tests/test_meh4345_whatsapp_only_ready_closed.py::test_a_whatsapp_that_cannot_reach_her_falls_back_to_the_email" },
+      { says: "without an account there is no email", check: "pytest:tests/test_meh4345_whatsapp_only_ready_closed.py::test_a_guest_has_no_email_to_fall_back_to" },
+      { says: "a delivery has no such step", check: "pytest:tests/test_meh4034_delivery_no_ready.py::test_a_delivery_cannot_be_marked_ready" },
+    ],
+  },
+  "recommend.success_wants_update": {
+    sha: "a54482febd64",
+    claims: [
+      { says: "the update is an email, sent once the business has joined", check: "pytest:tests/test_business_suggestions.py::TestThankSuggester::test_happy_path_sends_and_stamps" },
+      { says: "and not before", check: "pytest:tests/test_business_suggestions.py::TestThankSuggester::test_409_when_the_business_is_not_registered_yet" },
+    ],
+  },
   // «חיבור אוטומטי … עוד לא קיים» states an absence; nothing to run.
   "orders_guide.more_courier_body": {
-    sha: "f4213e89216f",
+    sha: "fa4ae10a1fb5",
     claims: [
+      { says: "the buyer's address and phone are in the email copy, and not in the WhatsApp one", check: "pytest:tests/test_meh4424_order_destinations.py::test_a_delivery_copy_shows_the_address_and_phone_by_mail_only" },
       { says: "«רק משלוחים» sends every delivery and no pickup", check: "pytest:tests/test_meh4467_order_scope.py::test_a_courier_address_gets_deliveries_only" },
       { says: "the owner can choose it", check: "vitest:__tests__/OrderDestinationsCard.test.jsx::pickup at her address plus deliveries: a courier row changes to deliveries only" },
       { says: "nothing before the courier confirms", check: "pytest:tests/test_meh4432_order_destination_verify.py::test_an_owner_add_waits_and_owes_no_order" },
