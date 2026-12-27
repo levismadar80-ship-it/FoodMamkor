@@ -254,8 +254,10 @@ const CLAIM_QUERY_ENCODED = new RegExp(String.raw`((?:%3F|%26)claim%3D)${SHORT_C
 // (/reset-password, ResetPasswordClient reads it and leaves it in the address),
 // and a Back to that page sends a back_first_frame event with $current_url.
 // Any `token` query value is a credential here: redact it whole.
-const TOKEN_QUERY = /([?&](?:token|rt|prefill)=)[^&#\s"']+/g;
-const TOKEN_QUERY_ENCODED = /((?:%3F|%26)(?:token|rt|prefill)%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
+// `endpoint` is a device's push address: whoever holds it can write to the device
+// (MEH-4861).
+const TOKEN_QUERY = /([?&](?:token|rt|prefill|endpoint)=)[^&#\s"']+/g;
+const TOKEN_QUERY_ENCODED = /((?:%3F|%26)(?:token|rt|prefill|endpoint)%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
 
 // MEH-4467: GET /register/producer/prefill/<token>, the request that link makes;
 // it answers with the name and phone we hold for the business.

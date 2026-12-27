@@ -629,6 +629,8 @@ def login(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="מייל או סיסמה שגויים"
         )
+    # MEH-4861: the log line of a refusal says which account was tried.
+    request.state.sign_in_user_id = str(user.id)
     if user.password_hash is None:
         # Timing parity: OAuth-only user — same sentinel bcrypt to
         # match wrong-password timing (MEH-626).

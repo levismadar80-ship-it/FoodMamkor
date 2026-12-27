@@ -73,12 +73,15 @@ def log_refusal(
     status = response.status_code
     if status not in (403, 429) and not _is_failed_sign_in(request, response):
         return
+    # Set by /auth/login once the address is found: a wrong password carries no
+    # token, and without it the line could not say which account is attacked.
+    tried = getattr(request.state, "sign_in_user_id", None)
     log.warning(
         "refused",
         status=status,
         method=request.method,
         route=_route_template(request),
-        user_id=_account_id(user_id_of(request)),
+        user_id=_account_id(tried or user_id_of(request)),
         request_id=response.headers.get("x-request-id"),
     )
 

@@ -140,7 +140,7 @@ async def record_request_metrics(
         try:
             log_refusal(request, response, _try_extract_user_id)
         except Exception:
-            log.debug("[security] refusal line failed (non-fatal)", exc_info=True)
+            log.warning("[security] refusal line failed (non-fatal)", exc_info=True)
         return response
     finally:
         duration_ms = (_time.monotonic() - start) * 1000.0

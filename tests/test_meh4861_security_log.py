@@ -41,7 +41,9 @@ def _lines(records, event):
     return [r for r in records if r["event"] == event]
 
 
-@pytest.mark.parametrize("extra", [{}, {"Authorization": "x"}, {"Authorization": "Bearer x"}])
+@pytest.mark.parametrize(
+    "extra", [{}, {"Authorization": "x"}, {"Authorization": "Bearer x"}]
+)
 def test_a_wrong_password_leaves_one_line_without_the_address(client, db, extra):
     user = make_user(db, password=PASSWORD)
     with structlog.testing.capture_logs() as records:
@@ -57,9 +59,19 @@ def test_a_wrong_password_leaves_one_line_without_the_address(client, db, extra)
         "POST",
         "/auth/login",
     )
+    assert line["user_id"] == str(user.id)  # which account was tried
     assert line["request_id"] == r.headers["x-request-id"]
     assert user.email not in json.dumps(records, default=str)
     assert not _lines(records, "session_opened")
+
+
+def test_a_wrong_address_names_no_account(client, db):
+    with structlog.testing.capture_logs() as records:
+        client.post(
+            "/auth/login", json={"email": "none@example.com", "password": "x-1-y-2-z"}
+        )
+    [line] = _lines(records, "refused")
+    assert line["user_id"] is None
 
 
 def test_a_sign_in_leaves_one_line_and_a_refresh_none(client, db):
@@ -188,6 +200,9 @@ def test_every_token_address_is_masked_in_the_access_log():
     addresses = [a.replace("{token}", s) for a in _token_routes() for s in _shapes(a)]
     # Two the schema does not show.
     addresses.append(f"/calendar/orders/{SECRETS[0]}.ics")
+    addresses.append(
+        f"/users/me/push?endpoint=https%3A%2F%2Fpush.example%2F{SECRETS[0]}"
+    )
     addresses.append(f"/webhooks/whatsapp?hub.mode=x&hub.verify_token={SECRETS[1]}")
     assert len(addresses) > 10, addresses  # control: the scan found the routes
     leaks = []
