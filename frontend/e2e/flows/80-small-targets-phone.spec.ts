@@ -16,7 +16,7 @@
  */
 import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
 import { runLayoutChecks } from "../_screen-checks.mjs";
-import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, watchFailedReads } from "./_owner-sweep";
+import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, staysOpen, watchFailedReads } from "./_owner-sweep";
 import { signInAs } from "./_real-session";
 import { LOCAL_BACKEND, MANY } from "./_delivery-days-shared";
 

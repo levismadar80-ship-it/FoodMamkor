@@ -231,7 +231,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       note: "",
       lineNotes: /** @type {Record<string, string>} */ ({}), // MEH-4073
       gift: NO_GIFT, // MEH-4876
-      ownPlace: /** @type {{ city: string, address: string } | null} */ (null), // her own, set aside while the box is ticked
+      ownPlace: /** @type {import("@/lib/order-gift").Place | null} */ (null), // her own, set aside while the box is ticked
       runsOut: /** @type {import("@/components/public/OrderSheetRunsOut").RunsOut} */ ("remove"), // MEH-4875
       age: false,
       repeat: !manual && opensRepeating(producer.id), // MEH-4467

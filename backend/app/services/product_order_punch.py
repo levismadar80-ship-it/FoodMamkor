@@ -291,6 +291,21 @@ def _punch_conflict(detail: Any) -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 
 
+def _start_dearer_card(
+    db: Session, row: ProducerOrderSettings, before: PunchRules, *, stays_on: bool
+) -> None:
+    """A dearer card is a new card: it starts when it is switched on. Off and
+    dearer in one save is the same as one after the other."""
+    if stays_on:
+        raise _punch_conflict(RAISE_WHILE_ON_DETAIL)
+    if owed_count(db, row.producer_id, before):
+        raise _punch_conflict(RAISE_WHILE_OWED_DETAIL)
+    row.punch_card_started_at = None  # type: ignore[assignment]
+    row.punch_card_stopped_at = None  # type: ignore[assignment]
+    row.punch_card_off_spans = None  # type: ignore[assignment]
+    row.punch_card_past_rewards = None  # type: ignore[assignment]
+
+
 def save_settings(
     db: Session,
     row: ProducerOrderSettings,
@@ -310,16 +325,7 @@ def save_settings(
         needed, reward = needed or before.needed, reward or before.reward
     now = utc_now()
     if before is not None and needed is not None and needed > before.needed:
-        # Off and dearer in one save is the same as one after the other.
-        if before.active and active:
-            raise _punch_conflict(RAISE_WHILE_ON_DETAIL)
-        if owed_count(db, row.producer_id, before):
-            raise _punch_conflict(RAISE_WHILE_OWED_DETAIL)
-        # A dearer card is a new card: it starts when it is switched on.
-        row.punch_card_started_at = None  # type: ignore[assignment]
-        row.punch_card_stopped_at = None  # type: ignore[assignment]
-        row.punch_card_off_spans = None  # type: ignore[assignment]
-        row.punch_card_past_rewards = None  # type: ignore[assignment]
+        _start_dearer_card(db, row, before, stays_on=before.active and active)
         before = None
     if before is not None and reward != before.reward:
         row.punch_card_past_rewards = [  # type: ignore[assignment]

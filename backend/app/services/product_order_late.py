@@ -139,13 +139,13 @@ def write_late(
     db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
 ) -> outbox._Message | str:
     """The new hour, and the one it replaces."""
-    address, link = outbox._buyer_address(buyer), outbox.buyer_link(order)
+    address, link = outbox._buyer_address(buyer), facts.buyer_link(order)
     was = late_from(order)
     if address is None or link is None or was is None:
         return "no_address"
-    subject = LATE_SUBJECT.format(business_name=outbox.wa_param(str(producer.name)))
+    subject = LATE_SUBJECT.format(business_name=facts.wa_param(str(producer.name)))
     # A plain dash: the email frame keeps a range left to right by itself.
-    first = f"{outbox._hhmm(was[0])}–{outbox._hhmm(was[1])}"
+    first = f"{facts._hhmm(was[0])}–{facts._hhmm(was[1])}"
     body = LATE_BODY.format(hours=facts._hours_text(order), was=first, link=link)
     return outbox._Message(outbox._mail(address, subject, body, test, "order_late"))
 
