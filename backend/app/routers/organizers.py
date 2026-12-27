@@ -96,8 +96,8 @@ def get_organizer(
         name=organizer.name,
         slug=organizer.slug,
         # MEH-2572: no typed «כשר» without a current certificate.
-        description=public_text(organizer, organizer.description),
-        short_description=public_text(organizer, organizer.short_description),
+        description=public_text(organizer, organizer.description),  # type: ignore[arg-type]
+        short_description=public_text(organizer, organizer.short_description),  # type: ignore[arg-type]
         city=organizer.city,
         images=organizer.images or [],
         phone=organizer.phone,
@@ -106,7 +106,7 @@ def get_organizer(
         facebook=organizer.facebook,
         tiktok=organizer.tiktok,
         # MEH-2475: the profile + contact fields the dashboard collects.
-        owner_bio=public_text(organizer, organizer.owner_bio),
+        owner_bio=public_text(organizer, organizer.owner_bio),  # type: ignore[arg-type]
         owner_photo_url=organizer.owner_photo_url,
         contact_name=organizer.contact_name,
         established_year=organizer.established_year,

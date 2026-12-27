@@ -55,15 +55,18 @@ _DENIAL_RE = re.compile(
     r"|\b(?:not|non)[\s-]+kosher\b",
     re.IGNORECASE,
 )
+# What a business puts before the items of a list. Read, never sent; the three
+# that count as emoji are spelled as escapes (U+2714, U+2705, U+25AA).
+_MARK = r"✓\u2714\u2705•\u25AA|"
 # A sentence ends at . ! ? followed by a space or stuck to the next Hebrew word,
 # at a line break, or at a list mark. A dot after one letter is an initial («הרב
 # א. כהן»). Captured, so the gate puts back every separator it does not drop.
 _SENTENCE_SPLIT = re.compile(
     r"((?<![\s(.][א-ת])[.!?]+(?:\s+|(?=[א-ת]))"
-    r"|\n+|(?<!\s)\s*[✓✔✅•▪|]\s*)"
+    r"|\n+|(?<!\s)\s*[" + _MARK + r"]\s*)"
 )
 _CLAUSE_SPLIT = re.compile(r",|(?<![א-ת])אבל(?![א-ת])")
-_MARKS = " \t✓✔✅•▪|"
+_TRAILING_MARKS = re.compile(rf"[ \t{_MARK}]+\Z")
 _MIN_WORDS = 3
 _LEAD = (
     r"(?:(?:לצערנו|לצערי|כרגע|כיום|עדיין|עוד|בינתיים|אנחנו|אני|אנו|הכול|זה)[\s,]+){0,3}"
@@ -148,7 +151,7 @@ def strip_kashrut_claims(text: str | None) -> str | None:
             kept.append(before + stop + sep)
         elif kept and (not sep or "\n" in sep):
             # The list mark of what went goes with it; the line still ends.
-            kept[-1] = kept[-1].rstrip(_MARKS)
+            kept[-1] = _TRAILING_MARKS.sub("", kept[-1])
             if sep and kept[-1] and "\n" not in kept[-1]:
                 kept[-1] = kept[-1].rstrip() + "\n"
     return "".join(kept).strip() or None
