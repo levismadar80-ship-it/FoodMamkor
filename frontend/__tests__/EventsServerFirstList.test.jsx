@@ -152,6 +152,18 @@ describe("server-first list (MEH-2233)", () => {
     expect(names).not.toContain("events.categories.tasting");
   });
 
+  it("?city= in the town's other spelling finds the same rows", async () => {
+    window.history.replaceState(null, "", `/?city=${encodeURIComponent("קרית גת")}`);
+    api.get.mockReturnValue(new Promise(() => {}));
+    const inTown = ROWS.map((one) => ({ ...one, city: "קריית גת" }));
+    const elsewhere = { ...row("far", "2026-11-19", "טעימות"), city: "אילת" };
+    render(<EventsClient initialRows={{ events: [...inTown, elsewhere], experiences: null }} />, { wrapper: FreshSwr });
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
+    const names = within(screen.getByTestId("chip-row")).getAllByRole("button").map((b) => b.textContent);
+    expect(names).toContain("events.categories.harvest");
+    expect(names).not.toContain("events.categories.tasting");
+  });
+
   it("?city= with a category: the answer does not bring back categories the town lacks", async () => {
     window.history.replaceState(null, "", `/?city=${encodeURIComponent("חיפה")}&category=${encodeURIComponent("קטיף")}`);
     api.get.mockResolvedValue({ data: [row("only", "2026-11-27", "קטיף")] });
