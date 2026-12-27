@@ -12,7 +12,7 @@ The token, register and revoke endpoints take the RFC wire formats
 import uuid
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 
 from app.schemas.rescue import UtcDatetimeOut
 
@@ -53,6 +53,9 @@ class AuthorizeApproveIn(AuthorizeParams):
     admin connection needs (ignored for owner and customer connections)."""
 
     passkey: PasskeyProof | None = None
+    # The unticked line of the consent page: this app may see customer
+    # details. Ignored for customer and admin connections, which have none.
+    customer_details: StrictBool = False
 
 
 class AuthorizeCheckOut(BaseModel):
@@ -86,3 +89,12 @@ class ConnectionOut(BaseModel):
     # browser does not read them as Israel time (MEH-2679, rescue.py).
     created_at: UtcDatetimeOut
     last_used_at: UtcDatetimeOut | None = None
+    # Whether this app sees customer details; None when it is not an owner
+    # connection, which has no such switch.
+    customer_details: bool | None = None
+
+
+class ConnectionUpdateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    customer_details: StrictBool

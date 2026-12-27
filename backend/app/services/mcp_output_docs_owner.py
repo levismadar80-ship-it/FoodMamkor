@@ -1093,5 +1093,17 @@ OUTPUT_DOCS["get_customer_numbers"] = {
     "came_back_last_30_days": "Who ordered in the last 30 days and also before.",
     "quiet_customers": "Two orders or more, none in the last quiet_days.",
     "quiet_days": "The days asked about.",
+    "names": "Where their names are, or why they are hidden here.",
     "dashboard_url": "Her customers list, with names, in the dashboard.",
+}
+
+OUTPUT_DOCS["list_my_customers"] = {
+    "customers": "One entry per person (told apart by phone, which is not given).",
+    "customers[].name": "The name on the latest order.",
+    "customers[].orders": "How many orders since orders_since.",
+    "customers[].last_order_date": "The day of the last order, Israel date.",
+    "total": "How many people match, not only this page.",
+    "next_offset": NEXT_OFFSET_DOC,
+    "orders_since": "Orders before this day are not counted here.",
+    "dashboard_url": "Her full customers list, in the dashboard.",
 }

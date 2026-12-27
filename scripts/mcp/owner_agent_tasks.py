@@ -197,6 +197,15 @@ FIXTURE: dict[str, dict[str, Any]] = {
         "came_back_last_30_days": 9,
         "quiet_customers": 7,
         "quiet_days": 60,
+        "names": "list_my_customers has them.",
+    },
+    "list_my_customers": {
+        "customers": [
+            {"name": "דנה לוי", "orders": 4, "last_order_date": "2027-02-03"}
+        ],
+        "total": 1,
+        "next_offset": None,
+        "orders_since": "2027-01-15",
     },
     "list_my_locations": {
         "locations": [

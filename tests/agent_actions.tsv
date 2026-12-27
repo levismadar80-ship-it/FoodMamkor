@@ -81,7 +81,7 @@ GET /producers/me/product-groups	owner	tool: list_my_sections
 GET /producers/me/product-orders	owner	tool: list_orders
 GET /producers/me/product-orders/board	owner	tool: list_orders — the same orders, by status
 GET /producers/me/product-orders/customer-messages	owner	no: sample texts of the messages a customer gets, a preview screen with no data of hers
-GET /producers/me/product-orders/customers	owner	partial: get_customer_numbers — who they are; names only behind a switch of the business and an updated privacy policy (Sapir 27/12)
+GET /producers/me/product-orders/customers	owner	partial: get_customer_numbers, list_my_customers — phones, sums and her notes on people stay in the dashboard; names only behind the switch of the connection (Sapir 27/12)
 GET /producers/me/product-orders/export	owner	todo: orders and payments of one month or year (list_orders has neither payments nor a period)
 GET /producers/me/product-orders/month	owner	todo: orders of a month
 GET /producers/me/product-orders/{order_id}/history	owner	todo: the history of one order
@@ -119,6 +119,7 @@ GET /users/me/saved/ids	customer	no: tells the site which hearts to fill; GET /u
 PATCH /group-buys/{group_buy_id}/commit	customer	todo: change her share in a group buy
 PATCH /group-buys/{group_buy_id}/settings	owner	todo: change a group buy's settings
 PATCH /group-buys/{group_buy_id}/status	owner	tool: set_group_buy_status
+PATCH /oauth/connections/{grant_id}	owner	no: her consent that an app sees customer details; an agent never gives it to itself (Sapir 27/12)
 PATCH /producers/me/products/ordering	owner	tool: update_product_settings
 PATCH /producers/me/recipes/{recipe_id}	owner	tool: update_recipe
 PATCH /producers/me/weekly-summary	owner	no: notification settings decide what reaches her; she sets them herself

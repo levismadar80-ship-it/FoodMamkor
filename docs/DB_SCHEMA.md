@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1431 columns.
+112 tables, 1432 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -69,7 +69,7 @@
 | `kashrut_badge_requests` | 11 | producers, users |
 | `newsletter_past_consents` | 7 | — |
 | `newsletter_subscribers` | 8 | — |
-| `oauth_grants` | 22 | producers, users |
+| `oauth_grants` | 23 | producers, users |
 | `order_handover_links` | 9 | producers |
 | `outbound_messages` | 9 | — |
 | `outreach_leads` | 20 | — |
@@ -1347,6 +1347,7 @@
 | `client_id` | `VARCHAR(1024)` | NOT NULL |  |  | technical |
 | `client_name` | `VARCHAR(200)` | NOT NULL |  |  | technical |
 | `scope` | `VARCHAR(200)` | NOT NULL |  |  | technical |
+| `customer_details_since` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
 | `token_version` | `INTEGER` | NOT NULL | app: `0` |  | technical |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
 | `last_used_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
@@ -1367,6 +1368,7 @@
 
 - `oauth_grants_audience_check`: `audience IN ('owner', 'customer', 'admin')`
 - `oauth_grants_audience_producer_check`: `(audience = 'owner') = (producer_id IS NOT NULL)`
+- `oauth_grants_customer_details_owner_check`: `customer_details_since IS NULL OR audience = 'owner'`
 
 **UNIQUE**
 

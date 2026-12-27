@@ -2659,6 +2659,11 @@
             ],
             "title": "Code Challenge Method"
           },
+          "customer_details": {
+            "default": false,
+            "title": "Customer Details",
+            "type": "boolean"
+          },
           "passkey": {
             "anyOf": [
               {
@@ -6434,6 +6439,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "customer_details": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Details"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -6459,6 +6475,20 @@
           "created_at"
         ],
         "title": "ConnectionOut",
+        "type": "object"
+      },
+      "ConnectionUpdateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "customer_details": {
+            "title": "Customer Details",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "customer_details"
+        ],
+        "title": "ConnectionUpdateIn",
         "type": "object"
       },
       "ContactClickIn": {
@@ -53596,6 +53626,56 @@
           }
         ],
         "summary": "Disconnect",
+        "tags": [
+          "oauth"
+        ]
+      },
+      "patch": {
+        "description": "The owner's switch: may this app see customer details.",
+        "operationId": "update_connection_oauth_connections__grant_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "grant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Grant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Connection",
         "tags": [
           "oauth"
         ]

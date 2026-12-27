@@ -96,6 +96,8 @@
 >
 > **MEH-4467 (2026-12-15, Sapir 15/12) — `TERMS_VERSION` → `2026-12-v6`.** Business terms §4 «nochoice» and «unpaid» now name what a closed business cannot open (a new paid registration or group buy) instead of «the paid tools close»: product orders are not closed in a closed billing state (`capabilities.PAID_TOOL_ROUTES["product_orders"]` is empty). §12.2 says an order binds once it is approved, by the business or automatically (`product_order_create._may_auto_confirm`). No re-consent screen exists: as with v3–v5, the new string is stamped only at the next acceptance, and rows stamped earlier keep naming the wording they accepted. The same v6 (stacked PR, never released apart) also rewrites §1 (the site passes requests and approves automatically in the business's name; «אינה מתווכת» and «מציגה מידע בלבד» dropped), opens §4 «nochoice» with what a track and the notice period are; written notice is an email to the account's address, deemed received on sending), gives «unpaid» a deadline (`constants.UNPAID_SETTLE_DAYS`, 14, exported as `unpaid_settle_days`) and a good-faith dispute, and §12.2 says an automatic approval happens on sending.
 
+> **Refs MEH-2109 (2026-12-27) — `TERMS_VERSION` → `2026-12v13`; `oauth_grants.customer_details_since`** (migration `c7d1e5a9f3b8`, one nullable column + CHECK: owner grants only). When the owner let that app see customer details; NULL = no, so every connection made before it is off. Set on the consent page (`customer_details` in the approve body) or by `PATCH /oauth/connections/{id}`. Without it the owner tools hide a customer's name and notes (`services/mcp_customer_details.py`). Business terms §3 says what a business may do with them. No re-consent: stamped on the next acceptance only.
+
 > **MEH-4467 (2026-12-26) — `TERMS_VERSION` → `2026-12v12`.** §3 who answers for products, workshops and events, with no release from bodily injury (Standard Contracts Law s.5(b)); §5 the report button on those pages; §7 notice before a material change; §10.6 four months to cancel for a senior citizen, a person with a disability and a new immigrant; §14 rules of conduct (new; contact is now §15); business terms §1 workshops and events. No re-consent: stamped on the next acceptance only.
 
 > **MEH-4467 (2026-12-25) — `TERMS_VERSION` → `2026-12v11`.** §4 says what the kashrut badge means; §6.5 adds the photographer and the people in a photo; §8 leaves the place of jurisdiction to the law; §10.6 how a paid sign-up is cancelled and refunded, §10.8 returning food, §10.9 surprise bags. No re-consent: stamped on the next acceptance only.
@@ -3859,7 +3861,7 @@ POST /mcp/owner                              bearer (OAuth access token) — the
                                              list_my_products, update_page_details,
                                              set_availability, update_product, create_product,
                                              get_my_profile, update_business_profile,
-                                             delete_product, get_product_settings, update_product_settings, set_product_sizes, list_addon_groups, save_addon_group, set_addon_stock, delete_addon_group, list_my_faqs, save_faq, delete_faq, list_my_updates, publish_update, delete_update, set_page_video, list_my_sections, save_sections, arrange_products, set_order_times, answer_holiday_hours, list_my_locations, save_location, delete_location, get_customer_numbers, update_opening_hours, list_my_events, create_event, update_event, list_my_workshops, create_workshop, update_workshop, list_my_group_buys, create_group_buy, set_group_buy_status, list_my_rescue_bags, create_rescue_bag, cancel_rescue_bag, list_my_recipes, create_recipe, update_recipe, delete_recipe, list_my_reviews, reply_to_review, get_my_stats, get_order_settings, update_order_settings,
+                                             delete_product, get_product_settings, update_product_settings, set_product_sizes, list_addon_groups, save_addon_group, set_addon_stock, delete_addon_group, list_my_faqs, save_faq, delete_faq, list_my_updates, publish_update, delete_update, set_page_video, list_my_sections, save_sections, arrange_products, set_order_times, answer_holiday_hours, list_my_locations, save_location, delete_location, get_customer_numbers, list_my_customers, update_opening_hours, list_my_events, create_event, update_event, list_my_workshops, create_workshop, update_workshop, list_my_group_buys, create_group_buy, set_group_buy_status, list_my_rescue_bags, create_rescue_bag, cancel_rescue_bag, list_my_recipes, create_recipe, update_recipe, delete_recipe, list_my_reviews, reply_to_review, get_my_stats, get_order_settings, update_order_settings,
                                              list_orders, get_order, confirm_order,
                                              decline_order, propose_order_change,
                                              update_order_status, sold_out_for_day
@@ -3887,7 +3889,12 @@ POST /oauth/token                            form — authorization_code (+PKCE 
 POST /oauth/revoke                           form — RFC 7009; ends the connection. 30/minute
 GET /oauth/connections                       get_current_user — her live connections
                                              [{id, app_name, audience, business_name,
-                                             created_at, last_used_at}]. 60/minute (MEH-2109)
+                                             created_at, last_used_at, customer_details}].
+                                             60/minute (MEH-2109)
+PATCH /oauth/connections/{grant_id}          get_current_user — {customer_details: bool}, the
+                                             owner lets this app see customers' names and
+                                             notes, or stops it; hers only, else 404.
+                                             204. 30/minute (MEH-2109)
 DELETE /oauth/connections/{grant_id}         get_current_user — disconnect her own (admin:
                                              any); 204, else 404. 30/minute (MEH-2109)
 ```
@@ -3976,7 +3983,7 @@ POST /mcp/owner                              bearer (OAuth access token) — the
                                              list_my_products, update_page_details,
                                              set_availability, update_product, create_product,
                                              get_my_profile, update_business_profile,
-                                             delete_product, get_product_settings, update_product_settings, set_product_sizes, list_addon_groups, save_addon_group, set_addon_stock, delete_addon_group, list_my_faqs, save_faq, delete_faq, list_my_updates, publish_update, delete_update, set_page_video, list_my_sections, save_sections, arrange_products, set_order_times, answer_holiday_hours, list_my_locations, save_location, delete_location, get_customer_numbers, update_opening_hours, list_my_events, create_event, update_event, list_my_workshops, create_workshop, update_workshop, list_my_group_buys, create_group_buy, set_group_buy_status, list_my_rescue_bags, create_rescue_bag, cancel_rescue_bag, list_my_recipes, create_recipe, update_recipe, delete_recipe, list_my_reviews, reply_to_review, get_my_stats, get_order_settings, update_order_settings,
+                                             delete_product, get_product_settings, update_product_settings, set_product_sizes, list_addon_groups, save_addon_group, set_addon_stock, delete_addon_group, list_my_faqs, save_faq, delete_faq, list_my_updates, publish_update, delete_update, set_page_video, list_my_sections, save_sections, arrange_products, set_order_times, answer_holiday_hours, list_my_locations, save_location, delete_location, get_customer_numbers, list_my_customers, update_opening_hours, list_my_events, create_event, update_event, list_my_workshops, create_workshop, update_workshop, list_my_group_buys, create_group_buy, set_group_buy_status, list_my_rescue_bags, create_rescue_bag, cancel_rescue_bag, list_my_recipes, create_recipe, update_recipe, delete_recipe, list_my_reviews, reply_to_review, get_my_stats, get_order_settings, update_order_settings,
                                              list_orders, get_order, confirm_order,
                                              decline_order, propose_order_change,
                                              update_order_status, sold_out_for_day
@@ -4004,7 +4011,12 @@ POST /oauth/token                            form — authorization_code (+PKCE 
 POST /oauth/revoke                           form — RFC 7009; ends the connection. 30/minute
 GET /oauth/connections                       get_current_user — her live connections
                                              [{id, app_name, audience, business_name,
-                                             created_at, last_used_at}]. 60/minute (MEH-2109)
+                                             created_at, last_used_at, customer_details}].
+                                             60/minute (MEH-2109)
+PATCH /oauth/connections/{grant_id}          get_current_user — {customer_details: bool}, the
+                                             owner lets this app see customers' names and
+                                             notes, or stops it; hers only, else 404.
+                                             204. 30/minute (MEH-2109)
 DELETE /oauth/connections/{grant_id}         get_current_user — disconnect her own (admin:
                                              any); 204, else 404. 30/minute (MEH-2109)
 ```

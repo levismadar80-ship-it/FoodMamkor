@@ -41,6 +41,7 @@ from app.schemas.oauth import (
     AuthorizeParams,
     PasskeyProof,
     ConnectionOut,
+    ConnectionUpdateIn,
 )
 from app.services import admin_passkey, oauth_connections, oauth_refusals, oauth_server
 from app.services.auth_emails import send_admin_connection_notice
@@ -221,7 +222,11 @@ def authorize_approve(
                 "החיבור מיועד לבעלי בתי עסק, והחשבון הזה לא מחובר לאף עסק.",
             ),
         )
-    return AuthorizeDecisionOut(redirect_to=oauth_server.approve(db, user, req))
+    return AuthorizeDecisionOut(
+        redirect_to=oauth_server.approve(
+            db, user, req, customer_details=body.customer_details
+        )
+    )
 
 
 # The passkey ceremony of an admin approval has its own ticket purpose: an
@@ -353,6 +358,13 @@ async def oauth_revoke(request: Request, db: Session = Depends(get_db)) -> Respo
     return Response(status_code=200, headers=_NO_STORE)
 
 
+def _connection_not_found() -> HTTPException:
+    return HTTPException(
+        status_code=404,
+        detail=api_error_detail("oauth_connection_not_found", "החיבור לא נמצא"),
+    )
+
+
 # MEH-2109 (08/12): her connected AI apps on the settings page, and
 # disconnecting one there. Session auth (the site's own token), not OAuth.
 @router.get("/oauth/connections", response_model=list[ConnectionOut])
@@ -365,6 +377,23 @@ def list_connections(
     return oauth_connections.list_for_user(db, current_user)
 
 
+@router.patch("/oauth/connections/{grant_id}", status_code=204, response_model=None)
+@limiter.limit("30/minute")
+def update_connection(
+    request: Request,
+    grant_id: uuid.UUID,
+    body: ConnectionUpdateIn,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """The owner's switch: may this app see customer details."""
+    if not oauth_connections.set_customer_details(
+        db, current_user, grant_id, body.customer_details
+    ):
+        raise _connection_not_found()
+    return Response(status_code=204)
+
+
 @router.delete("/oauth/connections/{grant_id}", status_code=204, response_model=None)
 @limiter.limit("30/minute")
 def disconnect(
@@ -374,8 +403,5 @@ def disconnect(
     db: Session = Depends(get_db),
 ) -> Response:
     if not oauth_connections.revoke_for_user(db, current_user, grant_id):
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("oauth_connection_not_found", "החיבור לא נמצא"),
-        )
+        raise _connection_not_found()
     return Response(status_code=204)
