@@ -41,4 +41,10 @@ describe("FactLine", () => {
     render(<FactLine icon={MapPin} as="li" data-testid="li">x</FactLine>);
     expect(screen.getByTestId("li").tagName).toBe("LI");
   });
+
+  it("is muted, and in the text ink when it is the fact itself", () => {
+    render(<><FactLine data-testid="a">x</FactLine><FactLine tone="text" data-testid="b">y</FactLine></>);
+    expect(screen.getByTestId("a")).toHaveClass("text-sm", "text-fg-muted");
+    expect(screen.getByTestId("b")).toHaveClass("text-sm", "text-text");
+  });
 });
