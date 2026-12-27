@@ -296,6 +296,7 @@ class RegistrantEmail:
     item_url: str = ""  # MEH-4357: the reminder links to the item's page
     host_url: str = ""  # MEH-4467: the business's page, "" for a private host
     was: str = ""  # MEH-4467: the day and hour before a move, for the «moved» email
+    was_place: str | None = None  # the place line before an edit that changed it
 
 
 def _on(date_text: str, prefix: str) -> str:
@@ -349,18 +350,32 @@ def send_registrant_cancelled(
     )
 
 
+def _place_row(m: RegistrantEmail) -> tuple[str, str]:
+    if m.was_place is None:
+        return "איפה", m.place
+    before = f" (קודם: {m.was_place})" if m.was_place else ""
+    return "המקום החדש", m.place + before
+
+
 def send_registrant_moved(
     to: str, m: RegistrantEmail, test_cause: bool = False
 ) -> None:
-    """The business moved the date or time; the sign-up stays."""
+    """The business changed the date or time, the place, or both; the sign-up
+    stays."""
     title = _one_line(m.title)
     host = _one_line(m.host_name)
-    subject = f"המועד של «{title}» השתנה"
     when = m.date_text + (f", {m.time_text}" if m.time_text else "")
+    if m.was_place is None:
+        what, verb, time_label = "המועד", "השתנה", "המועד החדש"
+    elif m.was:
+        what, verb, time_label = "המועד והמקום", "השתנו", "המועד החדש"
+    else:
+        what, verb, time_label = "המקום", "השתנה", "מתי"
+    subject = f"{what} של «{title}» {verb}"
     when += f" (במקום {m.was})" if when and m.was else ""
-    rows = [("המועד החדש", when), ("איפה", m.place)]
+    rows = [(time_label, when), _place_row(m)]
     rows = [(k, v) for k, v in rows if v]
-    intro = f"{host} שינו את המועד."
+    intro = f"{host} שינו את {what}."
     outro = "ההרשמה שלכם נשארת בתוקף."
     body = (
         f"{subject}\n\n{GREETING}\n{intro}\n"
@@ -403,7 +418,8 @@ def send_registrant_course_changed(
         word = "מפגש שבוטל" if len(dropped) == 1 else "מפגשים שבוטלו"
         rows.append(f"{word}: {'; '.join(dropped)}")
     if m.place:
-        rows.append(f"איפה: {m.place}")
+        before = f" (קודם: {m.was_place})" if m.was_place else ""
+        rows.append(f"איפה: {m.place}{before}")
     outro = "ההרשמה שלכם לקורס נשארת בתוקף."
     body = (
         f"{subject}\n\n{GREETING}\n{intro}\n"

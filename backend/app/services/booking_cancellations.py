@@ -28,7 +28,7 @@ History:  MEH-3227 (creation); MEH-3310 (leaving site_form tells registrants);
 
 from __future__ import annotations
 
-from datetime import date, time
+from datetime import date, time, timedelta
 from dataclasses import replace
 from functools import partial
 from typing import Any
@@ -676,11 +676,13 @@ def notify_item_moved(  # noqa: PLR0913 — one walk, two emails
     test_cause: bool,
     sender: Any = None,
     was: str = "",
+    was_place: str | None = None,
 ) -> int:
     """The business moved ``item``'s date or time (already applied): each
     active registrant gets the new time and her cancel link. Sign-ups stay.
     MEH-3310: the same walk with ``send_registrant_method_changed`` when the
-    business stops taking sign-ups on the site. ``was`` = the old day and hour."""
+    business stops taking sign-ups on the site. ``was`` = the old day and hour,
+    ``was_place`` = the place line before the edit, when it changed."""
     if not _is_upcoming(item):
         return 0
     sender = sender or send_registrant_moved  # resolved per call (tests patch it)
@@ -701,7 +703,7 @@ def notify_item_moved(  # noqa: PLR0913 — one walk, two emails
             background_tasks.add_task(
                 sender,
                 str(reg.email),
-                replace(_message(reg, item, host_name), was=was),
+                replace(_message(reg, item, host_name), was=was, was_place=was_place),
                 test_cause=test_cause,
             )
     return len(regs)
@@ -727,12 +729,13 @@ def _meeting_changes(
     )
 
 
-def notify_course_changed(
+def notify_course_changed(  # noqa: PLR0913 — the list before, the place before, the send context
     db: Session,
     item: Experience,
     old_meetings: list[dict[str, Any]] | None,
     background_tasks: BackgroundTasks,
     test_cause: bool,
+    was_place: str | None = None,
 ) -> int:
     """MEH-3898: a course's meetings changed: each registrant gets the new
     list. ``after_item_edit`` calls it when the first meeting moved; the route
@@ -747,6 +750,7 @@ def notify_course_changed(
         background_tasks,
         test_cause,
         partial(send_registrant_course_changed, meetings=lines, dropped=dropped),
+        was_place=was_place,
     )
 
 
@@ -763,37 +767,116 @@ def is_test_item(item: Event | Experience) -> bool:
     return bool(business and business.is_test)
 
 
-def item_state(item: Event | Experience) -> tuple[Any, Any, Any, Any]:
-    """What an edit is compared against: (is_active, date, time, method).
+def _shown_place(item: Event | Experience) -> str:
+    """The place line a registrant's emails print (``_message``), tidied, so a
+    space or a trailing comma typed in an edit is not a new place."""
+    street = item.location if isinstance(item, Event) else item.address
+    return address_line(street, item.city)  # type: ignore[arg-type]
+
+
+def item_state(item: Event | Experience) -> tuple[Any, Any, Any, Any, str]:
+    """What an edit is compared against: (is_active, date, time, method, place).
     Read it before the route applies the edit."""
     return (
         bool(item.is_active),
         item.event_date,
         item.event_time,
         item.registration_method,
+        _shown_place(item),
     )
+
+
+def _remind_again(db: Session, item: Event | Experience) -> None:
+    """MEH-3312: the reminder already sent was for the old date, so a later one
+    gets its own. Not when the new date is tomorrow or today: the «moved» email
+    of this edit just said so. A booked session keeps its date and its stamp."""
+    if item.event_date <= israel_today() + timedelta(days=1):
+        return
+    db.query(Registration).filter(
+        _column_for(item) == item.id,
+        Registration.status == "registered",
+        Registration.session_date.is_(None),
+    ).update({"reminder_sent_at": None}, synchronize_session="fetch")
+
+
+def _notify_new_place(  # noqa: PLR0913 — what changed and the send context
+    db: Session,
+    item: Event | Experience,
+    background_tasks: BackgroundTasks,
+    test_cause: bool,
+    *,
+    was: str,
+    was_place: str,
+    was_upcoming: bool,
+) -> int:
+    """The place changed: one email to everyone still due to come. Unlike a
+    date move, that includes a booked session of a recurring workshop. ``was``
+    (the old day and hour) goes only to a sign-up whose date moved too."""
+    # A past one-off moved forward: its registrants were for the old date. A
+    # course is live until its last meeting, a recurring workshop always.
+    undated_live = _is_recurring(item) or (
+        _is_upcoming(item)
+        and (was_upcoming or bool(getattr(item, "course_meetings", None)))
+    )
+    host_name = _host_name_for(item)
+    # A date this same edit removed already cancelled its sign-ups (autoflush off).
+    db.flush()
+    sent = 0
+    for reg in (
+        db.query(Registration)
+        .filter(
+            _column_for(item) == item.id,
+            Registration.status == "registered",
+            _not_past_date(),
+        )
+        .all()
+    ):
+        dated = reg.session_date is not None
+        if not reg.email or not (dated or undated_live):
+            continue
+        message = replace(
+            _message(reg, item, host_name),
+            was="" if dated else was,
+            was_place=was_place,
+        )
+        background_tasks.add_task(
+            send_registrant_moved, str(reg.email), message, test_cause=test_cause
+        )
+        sent += 1
+    return sent
 
 
 def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send context
     db: Session,
     item: Event | Experience,
-    before: tuple[Any, Any, Any, Any],
+    before: tuple[Any, Any, Any, Any, str],
     background_tasks: BackgroundTasks,
     test_cause: bool,
     old_meetings: list[dict[str, Any]] | None = None,
 ) -> int:
     """Call after the edit is applied, before the commit (MEH-3227 D1b):
-    active → cancelled cancels the sign-ups; a new date or time on a live
-    item mails each registrant the new time; MEH-3310: leaving «site_form»
-    tells each registrant her sign-up stands. Anything else sends nothing."""
-    was_active, old_date, old_time, old_method = before
+    active → cancelled cancels the sign-ups; a new date, time or place on a
+    live item mails each registrant one email with what is new; MEH-3310:
+    leaving «site_form» tells each registrant her sign-up stands. Anything
+    else sends nothing."""
+    was_active, old_date, old_time, old_method, old_place = before
     if was_active and not item.is_active:
         return cancel_item_signups(db, item, background_tasks, test_cause)
     sent = 0
     moved = (item.event_date, item.event_time) != (old_date, old_time)
     # A past item moved forward: its registrants were for the old, past date.
     was_upcoming = bool(old_date) and not has_started(old_date, old_time)
-    if item.is_active and moved and was_upcoming and old_meetings:
+    place = _shown_place(item)
+    was_place = old_place if place and place != old_place else None
+    if was_place and was_place.endswith(place):
+        was_place = ""  # the street was taken off: do not print it again
+    if was_upcoming and item.event_date != old_date:
+        _remind_again(db, item)
+    if (
+        item.is_active
+        and old_meetings
+        and ((moved and was_upcoming) or was_place is not None)
+    ):
         # A meeting added before the first one replaces nothing (MEH-4467), so
         # a course sends its list and not «{new} במקום {old}».
         sent += notify_course_changed(
@@ -802,15 +885,21 @@ def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send
             old_meetings,
             background_tasks,
             test_cause,
+            was_place,
         )
-    if item.is_active and moved and was_upcoming and not sent:
-        sent += notify_item_moved(
+    was = day_time_he(old_date, old_time) if moved and was_upcoming else ""
+    if item.is_active and was_place is not None and not sent:
+        sent += _notify_new_place(
             db,
             item,
             background_tasks,
             test_cause,
-            was=day_time_he(old_date, old_time),
+            was=was,
+            was_place=was_place,
+            was_upcoming=was_upcoming,
         )
+    if item.is_active and was and not sent:
+        sent += notify_item_moved(db, item, background_tasks, test_cause, was=was)
     left_site_form = (
         old_method == "site_form" and item.registration_method != "site_form"
     )

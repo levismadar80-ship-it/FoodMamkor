@@ -2084,9 +2084,14 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > `DELETE` on either, cancel the item's `registered` sign-ups and mail each
 > registrant («"{title}" בוטל»); a PUT that changes `event_date` or
 > `event_time` of an active item keeps the sign-ups and mails the new time
-> with the cancel link («המועד של "{title}" השתנה»). A past item sends
-> nothing. All mail is a BackgroundTask (fail-open, `test_cause` for a test
-> business).
+> with the cancel link («המועד של "{title}" השתנה»). A change to the place
+> line the email prints (`location` or `address`, and `city`; spacing and a
+> trailing comma do not count) mails too («המקום של "{title}" השתנה», or
+> «המועד והמקום …» for both, one email per edit), including sign-ups for a
+> booked date of a recurring workshop. A past item sends nothing. A date moved
+> to later than tomorrow clears `reminder_sent_at`, so the new date gets its
+> own reminder. All mail is a BackgroundTask (fail-open, `test_cause` for a
+> test business).
 >
 > **MEH-3312 — the evening-before reminder (2026-11-15).** Migration
 > `b8e4f2a6c9d1` adds `registrations.reminder_sent_at` (TIMESTAMP NULL, naive
