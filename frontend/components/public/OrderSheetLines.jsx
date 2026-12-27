@@ -25,7 +25,6 @@ import OrderStepper from "@/components/public/OrderStepper";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import WasPrice from "@/components/WasPrice";
-import { formatAgorot } from "@/lib/money";
 import ProductThumb from "@/components/ui/ProductThumb";
 import { dealNudge } from "@/lib/deal-nudge";
 import { pickedLine } from "@/lib/order-cart";
