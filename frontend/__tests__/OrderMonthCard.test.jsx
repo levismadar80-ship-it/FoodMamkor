@@ -104,7 +104,7 @@ describe("OrderMonthCard", () => {
     expect(screen.getByTestId("orders-month-total")).toHaveTextContent("סכום ההזמנות: 1,840 ₪");
     expect(screen.getByTestId("orders-month-received")).toHaveTextContent("התקבל בפועל: 1,500 ₪");
     expect(screen.getByTestId("orders-month-cost")).toHaveTextContent("העלות שלכם: 720 ₪");
-    expect(screen.getByTestId("orders-month-left")).toHaveTextContent("נשאר לכם אחרי העלות: 1,120 ₪");
+    expect(screen.getByTestId("orders-month-left")).toHaveTextContent("הרווח אחרי עלות המוצרים: 1,120 ₪");
     expect(screen.getByTestId("orders-files")).toBeInTheDocument();
     expect(screen.queryByTestId("orders-month-without-cost")).toBeNull();
   });

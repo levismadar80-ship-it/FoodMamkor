@@ -89,7 +89,13 @@ export const COMPARE_CLAIMS = {
       { says: "the orders are in one list in the dashboard", check: "vitest:__tests__/ManualOrder.test.jsx::opens the list that holds the order just added" },
     ],
   },
-  "join.compare_page.gains.menu.title": { sha: "33a5ebc1ce6c", noClaim: "a heading; the text under it carries the claims" },
+  "join.compare_page.gains.menu.title": {
+    sha: "f8316da31424",
+    claims: [
+      { says: "a photo of the menu is read into product rows, nothing saved yet", check: "pytest:tests/test_meh3430_menu_import.py::test_read_returns_rows_and_saves_nothing" },
+      { says: "the owner checks and edits the rows before they are published", check: "vitest:__tests__/MenuImport.test.jsx::publish sends the edited rows and reloads the list" },
+    ],
+  },
   "join.compare_page.gains.menu.text": {
     sha: "98c2bb947f48",
     claims: [
@@ -103,10 +109,11 @@ export const COMPARE_CLAIMS = {
   "join.compare_page.faq_when.q": { sha: "74190cb9ed47", noClaim: "a question; its answer carries the claims" },
   "join.compare_page.faq_when.a": { sha: "666fd4458808", noClaim: "says who does not need a shop here; no feature is promised" },
   "join.compare_page.cost.fee": {
-    sha: "e631b9e51aa5",
+    sha: "d041cd926353",
     claims: [
-      { says: "only what came through Mehamakor counts", check: () => he.pricing.page.results_lead.includes("הזמנות בוואטסאפ, בטלפון או באתר אחר שלכם לא נספרות") },
-      { says: "the shop without orders stays free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "an order the business took itself (phone, WhatsApp) is not counted", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_an_order_the_business_entered_itself_is_not_counted" },
+      { says: "the price page says orders on WhatsApp, phone or another site are not counted", check: () => he.pricing.page.results_lead.includes("הזמנות בוואטסאפ, בטלפון או באתר אחר שלכם לא נספרות") },
+      { says: "the shop without paid orders or sign-ups stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
     ],
   },
   "join.compare_page.lead": {
@@ -170,11 +177,11 @@ export const COMPARE_CLAIMS = {
   "join.compare_page.social.steps_title": { sha: "641eb1ebb398", noClaim: "a heading; the text under it carries the claims" },
   "join.compare_page.social.note": { sha: "abbb93e4bf28", noClaim: "when the comparison was checked, and that we are not connected to those companies" },
   "join.compare_page.social.steps.open": {
-    sha: "47c28e80dbfa",
+    sha: "dcdc919567f8",
     claims: [
-      { says: "the menu is read from a photo", check: "pytest:tests/test_meh3430_menu_import.py::test_read_returns_rows_and_saves_nothing" },
-      { says: "the WhatsApp catalog from screenshots", check: "pytest:tests/test_meh4590_whatsapp_catalog.py::test_a_repeat_cut_off_at_a_screenshots_edge_loses_to_the_whole_one" },
-      { says: "the owner sees the rows before anything is published", check: "vitest:__tests__/MenuImport.test.jsx::publish sends the edited rows and reloads the list" },
+      { says: "at sign-up, rows read from the menu wait for her in the dashboard", check: "vitest:__tests__/SignupImportOpener.test.jsx::keeps rows for the dashboard review, and drops them after 14 days" },
+      { says: "a photo of the menu is read into product rows, nothing saved yet", check: "pytest:tests/test_meh3430_menu_import.py::test_read_returns_rows_and_saves_nothing" },
+      { says: "the owner checks and edits the rows before they are published", check: "vitest:__tests__/MenuImport.test.jsx::publish sends the edited rows and reloads the list" },
       { says: "until it is approved the shop is not public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "once approved it is", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
     ],
