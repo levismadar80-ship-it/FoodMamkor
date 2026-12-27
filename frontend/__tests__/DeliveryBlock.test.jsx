@@ -6,6 +6,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 // order CTA was removed (all producer-detail WA CTAs open the same wa.me).
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: () => (key, vars) => {
     // MEH-1233 B3: the delivery day is now labeled ("משלוח ביום {day}").
     if (key === "delivery_day_label") return `משלוח ביום ${vars?.day ?? ""}`;

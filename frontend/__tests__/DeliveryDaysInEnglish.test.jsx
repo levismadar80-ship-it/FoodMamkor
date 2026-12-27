@@ -4,7 +4,7 @@
  * town of Shani. Every surface that prints it names it in the page's language.
  */
 import { describe, expect, it, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import en from "@/messages/en.json";
 import he from "@/messages/he.json";
@@ -51,11 +51,11 @@ describe("delivery days in the page's language", () => {
     ["en", ["שני", "חמישי"], "Pickup on Monday and Thursday"],
     ["he", ["שני", "חמישי"], "שני וחמישי"],
   ])("names a pickup point's days in %s: %s", (locale, days, text) => {
-    const { getByTestId } = render(
+    render(
       <NextIntlClientProvider locale={locale} messages={locale === "en" ? en : he} timeZone="Asia/Jerusalem">
         <PickupSchedule loc={{ pickup_days: days }} />
       </NextIntlClientProvider>,
     );
-    expect(getByTestId("pickup-days").textContent).toContain(text);
+    expect(screen.getByTestId("pickup-days").textContent).toContain(text);
   });
 });
