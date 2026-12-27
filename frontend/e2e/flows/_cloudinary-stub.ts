@@ -166,7 +166,7 @@ export async function freshContext(browser: Browser, options?: BrowserContextOpt
 
 /** A window that does not fit at 200% text only warns until this day, then it fails the test (MEH-4467). */
 const WINDOW_BIG_TEXT_FAILS_FROM = "2027-01-04";
-/** How long the end-of-test check waits for the page to answer (MEH-4854). */
+/** How long the end-of-test check waits for the page of a test that already failed (MEH-4854). */
 const STATE_CHECK_ANSWER_MS = 5000;
 /** The size is held from 375px up, as on the pages (spec 94); a narrower screen only warns. */
 const windowDoesNotFit = (problem: string) => Number(/^window-big-text (\d+)px/.exec(problem)?.[1] ?? 0) >= 375;
@@ -204,19 +204,16 @@ export const test = base.extend<{
       await use();
       // Check the state the test ended in; timers still pending are cancelled.
       // MEH-4854: a frozen page never answers this evaluate; it waited 40 s on
-      // three editor tests and hid their real failure behind a teardown timeout.
-      // A page that does not answer in 5 s fails the test, saying so.
+      // three editor tests and put a teardown timeout over their real error. So
+      // a test that already failed waits 5 s and moves on. A passing test waits
+      // as before: a slow page load also gives no answer, and is no fault.
+      const failed = testInfo.status !== testInfo.expectedStatus;
       for (const p of context.pages()) {
         if (p.isClosed()) continue;
-        const ran = await Promise.race([
-          p
-            .evaluate(() => (window as { __stateChecksRunNow?: () => Promise<unknown> }).__stateChecksRunNow?.())
-            .then(() => "ran", () => "ran"),
-          new Promise<"no answer">((r) => setTimeout(() => r("no answer"), STATE_CHECK_ANSWER_MS)),
-        ]);
-        if (ran === "no answer") {
-          throw new Error(`state-checks: ${p.url()} did not answer the end-of-test check in ${STATE_CHECK_ANSWER_MS / 1000} s; the page is frozen (see the main-thread attachment)`);
-        }
+        const ran = p
+          .evaluate(() => (window as { __stateChecksRunNow?: () => Promise<unknown> }).__stateChecksRunNow?.())
+          .catch(() => {});
+        await (failed ? Promise.race([ran, new Promise((r) => setTimeout(r, STATE_CHECK_ANSWER_MS))]) : ran);
       }
       if (!found.size) return;
       const spec = testInfo.file.replace(/^.*\/e2e\//, "e2e/");
