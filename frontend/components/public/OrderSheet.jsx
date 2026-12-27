@@ -54,6 +54,8 @@ import OrderSheetCartReminder from "@/components/public/OrderSheetCartReminder";
 import { NoDeliveryHelp, NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
+import OrderAddressFields from "@/components/public/OrderAddressFields"; // MEH-4467
+import OrderSheetAllergy from "@/components/public/OrderSheetAllergy"; // MEH-4467
 import OrderSheetFold from "@/components/public/OrderSheetFold"; // MEH-4467
 import OrderSheetGift, { GiftPayer } from "@/components/public/OrderSheetGift"; // MEH-4876
 import OrderSheetVacation from "@/components/public/OrderSheetVacation"; // MEH-4467
@@ -65,7 +67,7 @@ import { PREPAY_TIMINGS } from "@/lib/payment-info"; // MEH-4864
 import AutoConfirmNote from "@/components/public/AutoConfirmNote"; // MEH-4467
 import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
-import { addressLine } from "@/lib/address-line";
+import { addressLine, fullAddress } from "@/lib/address-line";
 import { forgetSavedDeliveryAddress, normalizeDeliveryAddress, parseSavedDeliveryAddress, readSavedDeliveryAddressText, saveDeliveryAddress } from "@/lib/saved-delivery-address";
 import { useStoredValue } from "@/lib/use-client-store";
 import { readUserCity } from "@/lib/use-user-city"; // MEH-4231
@@ -124,7 +126,7 @@ const SLOT_GONE_DETAIL = SHARED.order_slot_gone_detail;
 // slot and the age box are not kept: each belongs to one attempt.
 // MEH-4073: the dish notes are kept with the order note.
 // MEH-3080: `wayPicked` tells her own pick from the way the sheet opened on.
-const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "wayPicked", "place", "city", "address", "name", "phone", "note", "lineNotes", "gift", "ownPlace", "runsOut"]);
+const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "wayPicked", "place", "city", "address", "details", "name", "phone", "note", "lineNotes", "gift", "ownPlace", "runsOut"]);
 /** @type {Map<string, Record<string, any>>} */
 const drafts = new Map();
 
@@ -214,13 +216,14 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       // eslint-disable-next-line structural/saved-city-render -- the sheet mounts on her tap, after the load
       city: manual ? "" : (readUserCity() ?? ""),
       address: "",
+      details: "",
       name: me?.name ?? "",
       phone: me?.phone_verified ? (me.phone ?? "") : "",
       code: "",
       note: "",
       lineNotes: /** @type {Record<string, string>} */ ({}), // MEH-4073
       gift: NO_GIFT, // MEH-4876
-      ownPlace: /** @type {{ city: string, address: string } | null} */ (null), // her own, set aside while the box is ticked
+      ownPlace: /** @type {import("@/lib/order-gift").Place | null} */ (null), // her own, set aside while the box is ticked
       runsOut: /** @type {import("@/components/public/OrderSheetRunsOut").RunsOut} */ ("remove"), // MEH-4875
       age: false,
       repeat: !manual && opensRepeating(producer.id), // MEH-4467
@@ -318,7 +321,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const slot = cityFirst ? "" : slots.some((s) => s.start === form.slot) ? form.slot : lone || (shipping && slots.length) ? slots[0].start : "";
   const body = JSON.stringify(quoteBody({ producerId: producer.id, picks, fulfilment, city: form.city, free }));
   const needsCity = delivery && !form.city.trim();
-  const currentAddress = normalizeDeliveryAddress(form);
+  const currentAddress = normalizeDeliveryAddress({ city: form.city, address: fullAddress(form.address, form.details) });
   // MEH-4876: a gift is a delivery to someone else; on a pickup, or on an order
   // the owner adds, the ticked box counts for nothing.
   const gift = sentGift(form.gift, { away: delivery || shipping, manual });
@@ -430,6 +433,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       <OrderSheetFold count={Object.keys(picks).length} names={[...new Set(Object.keys(picks).map((key) => splitKey(key).productId))].map((id) => byId.get(id)?.name ?? "")} fold={!manual}>
         <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       </OrderSheetFold>
+      {!manual && <OrderSheetAllergy producer={producer} />}
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
         {!manual && productCount(picks) > 1 && <OrderSheetRunsOut value={form.runsOut} onChange={(runsOut) => set({ runsOut })} />}
@@ -441,7 +445,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             {savedAddress && !gift && (
               <div className="flex flex-wrap items-center gap-x-2">
                 <Button size="sm" variant="outlined" type="button" busy={busy}
-                  onClick={() => { set({ ...savedAddress, slot: "" }); setSaveChoice(""); }}
+                  onClick={() => { set({ ...savedAddress, details: "", slot: "" }); setSaveChoice(""); }}
                   data-testid="order-sheet-use-saved-address">{t("use_saved_address", { place: addressLine(savedAddress.address, savedAddress.city) })}</Button>
                 <Button size="sm" variant="text" type="button" busy={busy}
                   data-testid="order-sheet-remove-saved-address"
@@ -455,9 +459,11 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete={fills.city} data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
             {/* MEH-4467: said under the field it asks for. */}
             {cityFirst && !limiting && !short && openSlots.length > 0 && <p id="order-delivery-city-first" className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>}
-            <Input label={t("address")} required value={form.address} onChange={(e) => { setSaveChoice(""); set({ address: e.target.value, slot: "" }); }} autoComplete={fills.address} data-testid="order-sheet-address" aria-describedby={shipping ? undefined : "order-delivery-city-only"} />
-            {/* MEH-4293: a parcel's fee is the same everywhere, so the per-city note is a delivery's only. */}
-            {!shipping && <p id="order-delivery-city-only" className="text-sm text-fg-muted">{t("delivery_city_only")}</p>}
+            <OrderAddressFields address={form.address} details={form.details} testId="order-sheet-address" autoComplete={fills.address} describedBy={shipping ? undefined : "order-delivery-city-only"}
+              onAddress={(address) => { setSaveChoice(""); set({ address, slot: "" }); }} onDetails={(details) => { setSaveChoice(""); set({ details }); }}>
+              {/* MEH-4293: a parcel's fee is the same everywhere, so the per-city note is a delivery's only. */}
+              {!shipping && <p id="order-delivery-city-only" className="text-sm text-fg-muted">{t("delivery_city_only")}</p>}
+            </OrderAddressFields>
             {canRememberAddress && (
               <Checkbox disabled={busy} checked={saveChoice === addressChoice} className="text-sm text-fg-muted"
                 onChange={(event) => setSaveChoice(event.target.checked ? addressChoice : "")}

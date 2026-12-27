@@ -71,6 +71,12 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(t.title);
   });
 
+  it("MEH-4467: the allergy line is said under the products, before how to receive the order", () => {
+    renderSheet();
+    const line = screen.getByTestId("order-sheet-allergy");
+    expect(line.compareDocumentPosition(screen.getAllByTestId(/^order-sheet-fulfilment/)[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("says why the send button is grey: no time picked, then the total on its way, then nothing", async () => {
     let answer;
     vi.mocked(api.post).mockImplementation(() => new Promise((resolve) => { answer = resolve; }));

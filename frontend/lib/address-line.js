@@ -5,12 +5,14 @@
  *           added only when the street a business typed does not already end
  *           with it, so «הרצל 5, חיפה» never reads «הרצל 5, חיפה, חיפה»
  *           (MEH-3959).
+ *           `fullAddress` joins the two address fields of an order form.
  * Does NOT: decide what is public — callers pass the street only where the
  *           API sent it.
  * Related:  backend/app/services/address_line.py (the same rule for emails
  *           and the order page's pickup line).
  * History:  MEH-3959 (creation) · MEH-4467 (labelNamesCity moved to
- *           lib/label-names-city.js: its town list is not for every page).
+ *           lib/label-names-city.js: its town list is not for every page) ·
+ *           MEH-4467 (fullAddress).
  */
 
 /** @param {string | null | undefined} text */
@@ -40,4 +42,20 @@ export function addressLine(address, city) {
     if (last === town || street.endsWith(` ${town}`)) return street;
   }
   return [street, town].filter(Boolean).join(", ");
+}
+
+// The server's limit on an order's address (delivery_address, 300), less the
+// «, » between the two fields.
+const JOIN = ", ";
+export const ADDRESS_ROOM = 298;
+
+/**
+ * The street and the details for the courier, as the one address an order has.
+ * @param {string | null | undefined} street
+ * @param {string | null | undefined} details
+ */
+export function fullAddress(street, details) {
+  const first = trimEnd((street || "").trim());
+  // Details with no street are not an address: the server refuses an empty one.
+  return first && [first, (details || "").trim()].filter(Boolean).join(JOIN);
 }

@@ -89,6 +89,7 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(api.post).toHaveBeenCalledWith("/producers/me/product-orders/manual/quote", expect.anything());
     // The whole line: «לא משלמים עכשיו.» is for a buyer (MEH-4864).
     expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(t.manual_after_send);
+    expect(screen.queryByTestId("order-sheet-allergy")).toBeNull(); // MEH-4467: she is the business
     fireEvent.change(screen.getByTestId("order-sheet-name"), { target: { value: "יוסי" } });
     const field = screen.getByTestId("order-sheet-phone");
     fireEvent.change(field, { target: { value: phone } });

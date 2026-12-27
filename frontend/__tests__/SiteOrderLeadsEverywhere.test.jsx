@@ -118,6 +118,7 @@ const EXEMPT = {
   "components/WhatsAppQuestionChips.jsx": "questions to the business, not ordering",
   "components/public/OrderBar.jsx": "the order bar itself; the contact is the round icon beside «להזמנה»",
   "components/public/OrderSheet.jsx": "the order window itself; the contact shows only when no time is open to order for",
+  "components/public/OrderSheetAllergy.jsx": "a question before ordering: words inside one line of the order window, not a button (MEH-4467)",
   "components/public/NoOpenTimes.jsx": "only names the button in its header; renders none",
   "app/[locale]/cart/CartBusinessCard.jsx": "the cart, already ordering; the contact shows only when no time is open to order for",
   "app/[locale]/order/[id]/OrderBusinessLinks.jsx": "after an order exists: contact about that order",

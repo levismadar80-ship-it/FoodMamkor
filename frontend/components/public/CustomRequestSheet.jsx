@@ -31,6 +31,7 @@ import revealOnMount from "@/lib/reveal-on-mount";
 import IconButton from "@/components/ui/IconButton";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
+import OrderAddressFields from "@/components/public/OrderAddressFields"; // MEH-4467
 import CustomRequestPhoto from "@/components/public/CustomRequestPhoto";
 import { WayChoice } from "@/components/public/OrderSheetChoices";
 import { X } from "@phosphor-icons/react";
@@ -60,7 +61,7 @@ function blankForm(me, ways, draft = null) {
     day: "", guests: "", text: "", imageUrl: "",
     fulfilment: /** @type {"pickup" | "delivery"} */ (ways[0] ?? "pickup"),
     // Her saved city starts the field, as on the order sheet (MEH-4231).
-    city: readUserCity() ?? "", address: "",
+    city: readUserCity() ?? "", address: "", details: "",
     name: me?.name ?? "",
     phone: me?.phone_verified ? (me.phone ?? "") : "",
     code: "",
@@ -158,7 +159,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
           {delivery && (
             <>
               <Input label={ts("city")} required value={form.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" data-testid="custom-request-city" />
-              <Input label={ts("address")} required value={form.address} onChange={(e) => set({ address: e.target.value })} autoComplete="street-address" data-testid="custom-request-address" />
+              <OrderAddressFields address={form.address} details={form.details} testId="custom-request-address" onAddress={(address) => set({ address })} onDetails={(details) => set({ details })} />
             </>
           )}
         </FormPart>
