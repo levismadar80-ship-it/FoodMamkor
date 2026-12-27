@@ -26,6 +26,8 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
  *  its word or a long city's name (e2e 78-cut-labels-phone), and the assistant is
  *  also a row of the search window. */
 export const YIELDS_TO_MAP = "max-[389px]:hidden";
+/** The same, for a header that is also drawn on pages with no map button. @param {string} pathname */
+export const yieldsToMap = (pathname) => (hasBottomNav(pathname) ? YIELDS_TO_MAP : "");
 
 export default function HeaderMapLink({ className = "" }) {
   const t = useTranslations();

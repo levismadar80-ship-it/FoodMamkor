@@ -436,19 +436,22 @@ describe("MEH-1703 — Header link row matches the registry", () => {
   );
 
   // MEH-4467: the map left the bottom bar for the header, on a phone only.
-  it.each([["/about", true], ["/register/producer", false], ["/admin", false]])(
-    "the phone's map button on %s: %s, as the registry's headerPhone surface names it",
-    (path, shown) => {
-      pathnameRef.current = path;
-      userRef.current = null;
-      render(<Header />);
-      const button = screen.queryByTestId("header-map");
-      if (!shown) return expect(button).toBeNull();
-      expect([{ href: button.getAttribute("href"), label: button.getAttribute("aria-label") }])
-        .toEqual(expectedLinks("headerPhone", STATES.guest));
-      expect(button).toHaveClass("md:hidden");
-    },
-  );
+  it("draws the phone's map button as the registry's headerPhone surface names it", () => {
+    pathnameRef.current = "/about";
+    userRef.current = null;
+    render(<Header />);
+    const button = screen.getByTestId("header-map");
+    expect([{ href: button.getAttribute("href"), label: button.getAttribute("aria-label") }])
+      .toEqual(expectedLinks("headerPhone", STATES.guest));
+    expect(button).toHaveClass("md:hidden");
+  });
+
+  it.each(["/register/producer", "/admin"])("draws no map button on %s", (path) => {
+    pathnameRef.current = path;
+    userRef.current = null;
+    render(<Header />);
+    expect(screen.queryByTestId("header-map")).toBeNull();
+  });
 
   it("renders the header controls the registry declares", () => {
     userRef.current = null;

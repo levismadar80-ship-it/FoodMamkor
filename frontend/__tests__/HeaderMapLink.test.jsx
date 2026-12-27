@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const pathnameRef = { current: "/" };
 const toolbarRef = { current: null };
 
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, prefetch: _prefetch, ...rest }) => <a href={href} {...rest}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
   usePathname: () => pathnameRef.current,
   useRouter: () => ({ prefetch: vi.fn() }),
 }));
