@@ -109,6 +109,10 @@ const PREVIEW = "/producer/dashboard/preview";
 const PRACTICE = "/producer/dashboard/orders/practice";
 const ORDER_PREVIEW = "/producer/dashboard/orders/preview";
 
+/** False for a page that leaves on its own when opened by its address: the
+ * previews, and the practice order. */
+export const staysOpen = (route: string): boolean => !route.endsWith("/preview") && route !== PRACTICE;
+
 /**
  * Where a dashboard page ends for the owner signed in on `page`, and whether
  * that is inside the owner frame. The practice order moves to the order
