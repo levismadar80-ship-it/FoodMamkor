@@ -7,10 +7,9 @@ Purpose:  A full event or one-off workshop takes a waitlist through the same
           it, and a waitlisted visitor who signs up keeps her row (promoted).
 Touches:  registrations (status 'waitlisted', waitlist_offered_at), Resend via
           registration_emails (queued by the caller after the commit).
-          A workshop also offers what an edit opened (MEH-4801): a lower
-          off-site number, a higher cap, a page back from review.
-Does NOT: decide visibility (routers/registrations.py does). An event offers
-          only after a cancel or a lower «נרשמו מחוץ לאתר» (MEH-4800).
+          An event or a workshop also offers what an edit opened (MEH-4801,
+          MEH-4467): a lower off-site number, a higher cap, a page back.
+Does NOT: decide visibility (routers/registrations.py does).
           A recurring workshop's waitlist is offered like any other.
 Related:  routers/registrations.py::register_for_event / ::cancel_registration;
           services/booking_cancellations.py::_active_registrations (an item
@@ -193,41 +192,6 @@ def offer_places(
     return offers
 
 
-def _outside(item: Event | Experience, d: date | None, t: time | None) -> int:
-    """The owner's own count of sign-ups off the site, for the item or a date."""
-    if isinstance(item, Experience) and d is not None:
-        found = sessions_svc.find(item, d, t)
-        return int(found["participants_count"]) if found else 0
-    return int(item.participants_count or 0)
-
-
-def offer_after_outside_drop(
-    db: Session,
-    item: Event | Experience,
-    background_tasks: BackgroundTasks,
-    *,
-    before: int,
-    on: tuple[date, time] | None = None,
-) -> None:
-    """MEH-4800: when the owner lowered «נרשמו מחוץ לאתר» from `before`,
-    places opened: offer them to the waitlist, as a cancelled sign-up does.
-    Call after the new number is set and before the commit; `on` names one
-    date of a workshop with dates. The emails go out after the response."""
-    if item.max_participants is None:  # nothing was full
-        return
-    d, t = on or (None, None)
-    if _outside(item, d, t) >= before:
-        return
-    db.flush()
-    places = places_to_offer(db, item, d, t)
-    for to, message, url, test in offer_places(
-        db, item, places, *sessions_svc.scope(d, t)
-    ):
-        background_tasks.add_task(
-            send_waitlist_offer, to, message, url, test_cause=test
-        )
-
-
 def offer_next(
     db: Session, item: Event | Experience, max_party: int | None = None, *scope: Any
 ) -> tuple[Offer, int] | None:
@@ -270,23 +234,25 @@ def offer_next(
     return offer, int(reg.party_size or 1)
 
 
-def offer_open_places(db: Session, ex: Experience) -> list[Offer]:
-    """MEH-4801: offer the places a workshop has open now to whoever is still
-    waiting for them. A waitlist exists only because a date was full, so an
-    open place with somebody waiting means an edit opened it, and no cancel
-    will ever offer it. A place offered in the last day (OFFER_STANDS) is not
-    offered again, so any edit may call this. Only while the page is
-    up and takes sign-ups. The caller commits, then `queue_offers`."""
-    if ex.registration_method != "site_form" or not page_is_up(db, ex):
+def offer_open_places(db: Session, item: Event | Experience) -> list[Offer]:
+    """MEH-4801: offer the places an event or a workshop has open now to
+    whoever is still waiting for them. A waitlist exists only because it was
+    full, so an open place with somebody waiting means an edit opened it (a
+    higher cap or none, a lower «נרשמו מחוץ לאתר», a page back from review),
+    and no cancel will ever offer it. MEH-4467 (25): events too, through the
+    same door. A place offered in the last day (OFFER_STANDS) is not offered
+    again, so any edit may call this. Only while the page is up and takes
+    sign-ups. The caller commits, then `queue_offers`."""
+    if item.registration_method != "site_form" or not _page_up(db, item):
         return []
-    if paid_stopped(db, ex):  # MEH-3180: the form would refuse her
+    if paid_stopped(db, item):  # MEH-3180: the form would refuse her
         return []
     db.flush()  # the session does not autoflush; the counts below read rows
     offers: list[Offer] = []
-    for scope, left in _open_places(db, ex):
+    for scope, left in _open_places(db, item):
         # No cap any more: there is a place for the whole list.
         places = sys.maxsize if left is None else left
-        offers += offer_places(db, ex, places - _on_offer(db, ex, scope), *scope)
+        offers += offer_places(db, item, places - _on_offer(db, item, scope), *scope)
     return offers
 
 
@@ -299,10 +265,14 @@ def queue_offers(background_tasks: BackgroundTasks, offers: list[Offer]) -> None
 
 
 def _open_places(
-    db: Session, ex: Experience
+    db: Session, ex: Event | Experience
 ) -> list[tuple[tuple[Any, ...], int | None]]:
     """[(scope, places left)]: one per upcoming date, or the one pool of a
-    workshop without dates that is still ahead."""
+    workshop without dates, or of an event, that is still ahead."""
+    if isinstance(ex, Event):
+        if has_started(ex.event_date, ex.event_time):  # type: ignore[arg-type]
+            return []
+        return [(sessions_svc.scope(None, None), places_to_offer(db, ex))]
     if sessions_svc.has_sessions(ex):
         return [
             (
@@ -325,12 +295,15 @@ def _open_places(
     return [(sessions_svc.scope(None, None), left)]
 
 
-def _on_offer(db: Session, ex: Experience, scope: tuple[Any, ...]) -> int:
+def _on_offer(db: Session, ex: Event | Experience, scope: tuple[Any, ...]) -> int:
     """Places offered lately to people who have not signed up yet."""
+    column = (
+        Registration.event_id if isinstance(ex, Event) else Registration.experience_id
+    )
     held = (
         db.query(func.sum(Registration.party_size))
         .filter(
-            Registration.experience_id == ex.id,
+            column == ex.id,
             Registration.status == "waitlisted",
             Registration.waitlist_offered_at > utc_now() - OFFER_STANDS,
             *scope,

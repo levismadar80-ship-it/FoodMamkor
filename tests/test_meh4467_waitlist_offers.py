@@ -7,6 +7,8 @@ keeps her turn, and the offer goes out when the page is back.
 
 from datetime import timedelta
 
+import pytest
+
 from app.models.models import Experience, Registration
 import app.services.experience_writes as ew
 import app.services.registration_waitlist as wl
@@ -117,3 +119,22 @@ class TestAnOfferThatWasLostIsMadeAgain:
         self._stamp(db, "w@example.com", timedelta(days=2))
         assert _cancel(client, db, "a@example.com").status_code == 200
         assert _offers(mail) == ["x@example.com"]
+
+
+@pytest.mark.parametrize("cap", [3, None], ids=["higher", "removed"])
+def test_an_event_whose_cap_is_raised_offers_its_waitlist(
+    client, db, monkeypatch, cap
+):
+    """Bug 25: workshops and group buys offered a raised cap, events not."""
+    owner = _owner(db, email="o@example.com")
+    ev = _event(db, owner, max_participants=1)
+    assert _join_event(client, ev, "a@example.com").status_code == 201
+    res = _join_event(client, ev, "w@example.com", waitlist=True)
+    assert res.json()["status"] == "waitlisted"
+    sent = []
+    monkeypatch.setattr(wl, "send_waitlist_offer", lambda to, *_a, **_k: sent.append(to))
+    res = client.put(
+        f"/events/{ev.id}", json={"max_participants": cap}, headers=auth_header(owner)
+    )
+    assert res.status_code == 200, res.text
+    assert sent == ["w@example.com"]
