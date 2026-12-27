@@ -87,14 +87,15 @@ describe("Footer link groups sit side by side on desktop (MEH-4467)", () => {
     expect(nav.parentElement).toHaveClass("grid-cols-1", "xl:grid-cols-[1.3fr_1fr_1fr_1fr_1.3fr]");
   });
 
-  it("the brand block reads logo, social links, sentence, and is a wrapping row on a phone", () => {
+  // Sapir 26/12: the social links sit under the sentence, as up to v1.5.50,
+  // not beside the logo.
+  it("the brand block reads logo, sentence, social links, and is a wrapping row on a phone", () => {
     render(<Footer />);
     const logo = screen.getByRole("link", { name: "nav.footer.brand_aria" });
     const instagram = screen.getByRole("link", { name: "nav.footer.instagram_aria" });
     const sentence = screen.getByTestId("footer-brand-line");
-    expect(logo.compareDocumentPosition(instagram)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(instagram.compareDocumentPosition(sentence)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    // gap-y only: a column gap pushes the icons to a second row at 320px.
+    expect(logo.compareDocumentPosition(sentence)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(sentence.compareDocumentPosition(instagram)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(sentence.parentElement).toHaveClass("flex", "flex-wrap", "gap-y-2", "xl:block");
   });
 
