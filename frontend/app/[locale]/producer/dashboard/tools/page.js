@@ -41,7 +41,7 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 import { useRouter } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ShoppingBagOpen, CalendarPlus, UsersThree, CookingPot, Star, ShareNetwork, Tag } from "@phosphor-icons/react";
+import { ShoppingBagOpen, CalendarPlus, UsersThree, CookingPot, Star, ShareNetwork, Stamp, Tag } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import RequestReviewCard from "@/components/producer/RequestReviewCard";
@@ -227,6 +227,17 @@ export default function ProducerDashboardToolsPage() {
                 Icon={Tag}
                 title={tPosts("page_title")}
                 sub={tPosts("tile_sub")}
+              />
+            )}
+            {/* Sapir 26/12/2026: a gift after a number of orders. Orders are
+                counted, so never an organizer. */}
+            {!isOrganizer && (
+              <ToolRow
+                href="/producer/dashboard/punch-card"
+                testId="tools-punch-card-tile"
+                Icon={Stamp}
+                title={t("punch_card.title")}
+                sub={t("punch_card.tile_sub")}
               />
             )}
           </div>

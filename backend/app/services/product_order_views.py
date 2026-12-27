@@ -32,6 +32,14 @@ from app.models.product_orders import (
     ProductOrderEvent,
     ProductOrderItem,
 )
+from app.services.product_order_punch import (
+    Card,
+    PunchRules,
+    buyer_card,
+    cards as punch_cards,
+    owner_cards,
+    rules_by_business,
+)
 from app.services.producer_images import first_image  # MEH-4066
 from app.services.producer_listing import is_business_row
 from app.services.product_order_actions import buyer_can_cancel, cancel_until
@@ -265,7 +273,7 @@ BUYER_VIEW_LOADS = (
 )
 
 
-_ALL_PARTS = ("producers", "settings", "primary", "points", "closing")
+_ALL_PARTS = ("producers", "settings", "primary", "points", "closing", "punch")
 
 
 @dataclass(frozen=True)
@@ -281,6 +289,8 @@ class _BuyerFacts:
     points: dict[Any, ProducerLocation]
     closing: dict[Any, ProductOrderEvent]  # the newest event into its status
     logged: set[Any]  # cancelled orders the business logged a payment on
+    punch: dict[Any, PunchRules]  # «כרטיסייה ללקוחות» of each business
+    cards: dict[tuple[Any, str], Card]  # each buyer's card there
 
     @classmethod
     def load(
@@ -293,6 +303,10 @@ class _BuyerFacts:
         (pickup_address, business_note): the rest stay empty."""
         ids = {o.producer_id for o in orders}
         pick_ids = {o.producer_id for o in orders if _picks_up(o)}
+        # An order the business typed in proves nobody's phone, so it asks for
+        # no card (its page may be open to whoever holds that number).
+        proved = [o for o in orders if o.source == "site"] if "punch" in parts else []
+        punch = rules_by_business(db, (o.producer_id for o in proved))
         return cls(
             producers=_producers(db, ids) if "producers" in parts else {},
             settings=_settings(db, ids) if "settings" in parts else {},
@@ -300,6 +314,8 @@ class _BuyerFacts:
             points=_points(db, orders) if "points" in parts else {},
             closing=_closing_events(db, orders) if "closing" in parts else {},
             logged=with_logged_payment(db, orders) if "closing" in parts else set(),
+            punch=punch,
+            cards=punch_cards(db, punch, (str(o.customer_phone) for o in proved)),
         )
 
     def pickup_address(self, order: ProductOrder) -> str | None:
@@ -384,6 +400,12 @@ class _BuyerFacts:
             and event.actor in ("business", "admin")
         )
 
+    def punch_card(self, order: ProductOrder, now: datetime) -> dict[str, Any] | None:
+        if order.source != "site" or not order.customer_phone:
+            return None
+        key = (order.producer_id, str(order.customer_phone))
+        return buyer_card(self.punch.get(order.producer_id), self.cards.get(key), now)
+
     def lapsed_proposal(self, order: ProductOrder) -> bool:
         """Expired because the buyer did not answer the business's change."""
         event = self.closing.get(order.id)
@@ -420,6 +442,7 @@ class _BuyerFacts:
             "can_cancel": buyer_can_cancel(order, cutoff, now),
             "cancel_until": cancel_until(order, cutoff, now),
             "business_note": self.business_note(order),
+            "punch_card": self.punch_card(order, now),
             "lapsed_proposal": self.lapsed_proposal(order),
             # MEH-3180: what she may say about the order now, and what she said.
             "answer_options": answer_options(order, self.closing.get(order.id), now),
@@ -555,6 +578,7 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
     counts: dict[str, int] | None = None,
     no_shows: dict[str, int] | None = None,
     payments: dict[str, list[dict[str, Any]]] | None = None,
+    punch: dict[str, dict[str, Any] | None] | None = None,
     owner: bool = False,
 ) -> dict[str, Any]:
     """The owner's view. `only` is order_places.only_places for the order's
@@ -574,6 +598,8 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         )
     if payments is None:
         payments = payments_by_order(db, [order.id])
+    if punch is None:
+        punch = owner_cards(db, order.producer_id, [str(order.customer_phone)])
     logged = payments.get(str(order.id), [])
     return {
         **_common(order),
@@ -618,6 +644,10 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         # MEH-4769: her «לא הגיעו» with this business in the last year, the same
         # number the customers list shows. The buyer never sees it.
         "customer_no_shows": no_shows.get(str(order.customer_phone), 0),
+        # «כרטיסייה ללקוחות»: her card here, and which order to mark when the
+        # gift is handed over.
+        "punch_card": punch.get(str(order.customer_phone)),
+        "punch_gift_at": _aware(order.punch_gift_at),  # type: ignore[arg-type]
         # MEH-3962: the business's payment log (a deposit, the balance).
         "payments": logged,
         "paid_agorot": sum(p["amount_agorot"] for p in logged),

@@ -254,6 +254,11 @@ erDiagram
         smallint shipping_transit_days "MEH-4293: nullable, 1..14, shown to the buyer"
         boolean alcohol_licensed "admin only"
         string business_id_number "MEH-3216: 9 digits, required to take orders"
+        smallint punch_card_needed "27/12/2026: 2..20 orders fill a card; NULL = never set"
+        string punch_card_reward "27/12/2026: the gift, <= 80 chars"
+        timestamp punch_card_started_at "27/12/2026: orders handed before it do not count"
+        jsonb punch_card_off_spans "27/12/2026: orders handed while it was off do not count"
+        timestamp punch_card_stopped_at "27/12/2026: NULL while the card is on"
         timestamp created_at
         timestamp updated_at
     }
@@ -329,6 +334,7 @@ erDiagram
         string buyer_answer "MEH-3180: came received not_received paid_more"
         timestamp buyer_answer_at "MEH-3180: when she wrote it"
         timestamp thanked_at "MEH-4867: when the buyer sent a private thank-you"
+        timestamp punch_gift_at "27/12/2026: on the order that filled a punch card, when the gift was given"
         string status_token_hash "MEH-3263: sha256 of the buyer's token; partial UNIQUE"
         string idempotency_key "MEH-3263: client UUID per attempt; partial UNIQUE"
         string delivery_city "MEH-3263: canonical city, delivery only"

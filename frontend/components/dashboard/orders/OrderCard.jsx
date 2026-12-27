@@ -54,6 +54,7 @@ import { useInPractice } from "@/lib/practice-order";  // MEH-4882
 import { saveOrderNote } from "@/lib/owner-notes";
 import ExternalLink from "@/components/ui/ExternalLink";
 import OrderPaidControl, { hasPayment } from "./OrderPaidControl";  // MEH-3962
+import OrderPunchGift from "./OrderPunchGift";
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
@@ -533,6 +534,7 @@ export default function OrderCard({ order, onChanged, payLink = null, inWaiting 
       <OrderActions part="next" order={order} onChanged={onChanged} inWaiting={inWaiting}>
         {order.customer_phone && !practice ? <ContactIcons order={order} /> : null}
       </OrderActions>
+      {!practice && <OrderPunchGift order={order} onChanged={onChanged} />}
       {!practice && <CardFooter order={order} onChanged={onChanged} payLink={payLink} />}
     </Card>
   );

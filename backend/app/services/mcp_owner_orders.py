@@ -52,6 +52,7 @@ from app.services import mcp_confirm_token as confirm_token
 from app.services import product_order_actions as actions
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
+from app.services.product_order_punch import owner_cards
 from app.services.product_order_copy import order_item_text
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
@@ -168,6 +169,22 @@ def _order_summary(order: ProductOrder) -> dict[str, Any]:
     }
 
 
+def _punch(
+    cards: dict[str, dict[str, Any] | None], order: ProductOrder
+) -> dict[str, Any] | None:
+    """«כרטיסייה ללקוחות»: this customer's card, as the order card shows it."""
+    card = cards.get(str(order.customer_phone))
+    if card is None:
+        return None
+    gift = card["gift_order_id"]
+    return {
+        "stamps": card["stamps"],
+        "needed": card["needed"],
+        "reward": card["reward"],
+        "gift_order_id": None if gift is None else str(gift),
+    }
+
+
 def line_options(stored: Any) -> list[dict[str, Any]]:
     """MEH-4572: the add-ons picked for one unit of a line, as the copy
     stored with the order (a menu edit later does not change it)."""
@@ -259,8 +276,13 @@ def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         .limit(limit)
         .all()
     )
+    cards = owner_cards(
+        ctx.db, access.producer_id, [str(o.customer_phone) for o in orders]
+    )
     return {
-        "orders": [_order_summary(order) for order in orders],
+        "orders": [
+            {**_order_summary(o), "punch_card": _punch(cards, o)} for o in orders
+        ],
         "total": total,
         "shown": len(orders),
         "next_offset": next_offset(offset, len(orders), total),
@@ -271,7 +293,9 @@ def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 def get_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known(arguments, {"order_id"})
     access = _access(ctx, "business:read")
-    return _order_detail(_owned_order(ctx.db, access, _order_id(arguments)))
+    order = _owned_order(ctx.db, access, _order_id(arguments))
+    cards = owner_cards(ctx.db, access.producer_id, [str(order.customer_phone)])
+    return {**_order_detail(order), "punch_card": _punch(cards, order)}
 
 
 # --- preview-and-confirm ----------------------------------------------------

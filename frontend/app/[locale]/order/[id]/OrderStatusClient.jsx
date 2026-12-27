@@ -69,6 +69,7 @@ import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import OrderShabbatReminder from "./OrderShabbatReminder"; // MEH-4871
 import OrderChangeScope from "./OrderChangeScope";  // MEH-4467
 import { stopRepeatAsBuyer } from "@/lib/order-repeat";
+import PunchCard from "@/components/public/PunchCard";
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
 import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
 import OrderProgress from "./OrderProgress";  // MEH-4119
@@ -414,6 +415,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
       {/* MEH-3620: the business's verified-review link, sent only once handed.
           MEH-4467: right under the status, not below the business and the seller.
           MEH-4867: beside the thank-you while she can still send one. */}
+      {order.punch_card && <PunchCard name={order.producer_name} card={order.punch_card} />}
       <OrderThanks order={order} busy={Boolean(state.busy)} error={state.error ?? null} review={reviewButton} onThank={() => run(thankBusiness)} />
       {((reviewButton && !order.can_thank) || canOrderAgain(order)) && (
         <ActionRow data-testid="order-next">

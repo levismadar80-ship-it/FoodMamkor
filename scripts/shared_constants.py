@@ -106,6 +106,10 @@ def build() -> dict[str, object]:
         "offer_headline_max": catalog.MAX_OFFER_HEADLINE,
         "post_max_chars": producer_posts.POST_MAX_CHARS,
         "max_live_posts": limits.MAX_LIVE_POSTS,
+        # «כרטיסייה ללקוחות»: orders to a gift, and the gift's text.
+        "punch_card_min_needed": product_orders.PUNCH_CARD_MIN_NEEDED,
+        "punch_card_max_needed": product_orders.PUNCH_CARD_MAX_NEEDED,
+        "punch_card_reward_max": product_orders.PUNCH_CARD_REWARD_MAX,
         # MEH-3506: the business's own questions and answers.
         "faq_question_max": producer_faqs.FAQ_QUESTION_MAX,
         "faq_answer_max": producer_faqs.FAQ_ANSWER_MAX,
