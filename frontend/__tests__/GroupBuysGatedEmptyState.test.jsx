@@ -166,6 +166,21 @@ describe("group-buys dashboard — gated empty state (MEH-1709)", () => {
     });
   });
 
+  describe("MEH-4821 · the two explanations share one row under the heading", () => {
+    it.each([["no group buys", 0], ["one group buy", 1]])("%s: the guide link sits beside «מה זה?», and the panel opens under both", async (_name, count) => {
+      fixture.status = "approved";
+      fixture.groupBuys = count ? [groupBuy()] : [];
+      render(<ProducerGroupBuysPage />);
+      await screen.findByText(count ? K.openForm : K.emptyCta);
+      const trigger = screen.getByTestId("whats-this-group-buy");
+      const guide = screen.getByTestId("group-buys-guide-link");
+      expect(guide.parentElement).toBe(trigger.parentElement);
+      const panel = document.getElementById(trigger.getAttribute("aria-controls"));
+      expect(trigger.parentElement.contains(panel)).toBe(false);
+      expect(trigger.parentElement.nextElementSibling).toBe(panel);
+    });
+  });
+
   describe("F3 · approved producer with group buys — unchanged", () => {
     it("restores the header button and renders the list", async () => {
       fixture.status = "approved";

@@ -3,7 +3,8 @@
  * Module:   join/ToolGuideLink
  * Purpose:  «איך זה עובד» on a tool's dashboard screen, opening that tool's
  *           explainer page under /join (group buys today). A plain text link
- *           after the screen's main button, not a second button (MEH-4467).
+ *           in the row under the heading, beside «מה זה?» (MEH-4821), not a
+ *           second button (MEH-4467).
  * Does NOT: hold the label — the caller passes `join.guide_link`.
  * History:  MEH-4316 (creation, 2026-12-04).
  */
