@@ -175,8 +175,8 @@ export default function Footer({ year }) {
     { href: "/map", label: t("nav.map") },
     // Sapir 26/12: the season hub (MEH-4406) and the category index (MEH-4615)
     // were reachable only from one home section and the category pages. The
-    // labels repeat each page's approved heading (season_page.heading,
-    // producers.filters.category_all). Every page offered to Google has a
+    // labels are each page's approved heading (nav.footer.season, which the
+    // season page's H1 reads too; producers.filters.category_all). Every page offered to Google has a
     // footer decision in FooterCoverageGuard.test.js (NOT_IN_FOOTER).
     { href: "/categories", label: t("producers.filters.category_all") },
     { href: "/producers/season", label: t("nav.footer.season") },
