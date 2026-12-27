@@ -738,7 +738,7 @@ export default function ProducerGroupBuysPage() {
               <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
             )}
           </div>
-          <div className="flex shrink-0 max-w-[60%] items-start gap-1">
+          <div className="flex shrink-0 max-w-[60%] flex-wrap items-start justify-end gap-1">
             <StatePill tone={deadlinePassed ? "neutral" : STATUS_TONE[gb.status]}>
               {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}
             </StatePill>
