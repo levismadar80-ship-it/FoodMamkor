@@ -9,7 +9,8 @@
  *           Does NOT send anything on the Hebrew site: Hebrew is the default.
  * Related:  lib/order-sheet.js sendOrder, lib/custom-request.js
  *           sendCustomRequest, backend/app/routers/product_order_buyer.py
- *           The account's requests get it in lib/api.js, from the page's address.
+ *           The account's requests and the sign-ups get it in lib/api.js, from the
+ *           page's address.
  * History:  MEH-4467 (creation)
  */
 import { routing } from "@/i18n/routing";
@@ -47,14 +48,24 @@ const ACCOUNT_EMAIL_PATHS = new Set([
 ]);
 
 /**
- * Adds the page's language to a request about her account that sends an email.
+ * The same, for what a visitor leaves with no account: a sign-up for an event or
+ * a workshop, and «tell me when they deliver to my town».
+ */
+const VISITOR_EMAIL_PATHS = [
+  /^\/(events|experiences)\/[^/]+\/registrations$/,
+  /^\/producers\/[^/]+\/delivery-waitlist$/,
+];
+
+/**
+ * Adds the page's language to a request that is answered by an email.
  * One place for all of them, because a button for the same request stands on
  * several screens.
  * @param {{ url?: string, method?: string, params?: any }} config
  */
-export function addAccountEmailLocale(config) {
+export function addEmailLocale(config) {
   if (typeof window === "undefined" || (config.method ?? "get").toLowerCase() === "get") return;
-  if (!ACCOUNT_EMAIL_PATHS.has(config.url ?? "")) return;
+  const url = config.url ?? "";
+  if (!ACCOUNT_EMAIL_PATHS.has(url) && !VISITOR_EMAIL_PATHS.some((path) => path.test(url))) return;
   const { params } = buyerLocaleOptions(pageLocale());
   if (params) config.params = { ...config.params, ...params };
 }

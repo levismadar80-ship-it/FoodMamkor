@@ -860,6 +860,7 @@ erDiagram
         string attendance "MEH-3315 NULL|attended|no_show"
         date session_date "MEH-3440 workshop date, NULL = none"
         time session_time "MEH-3440"
+        string buyer_locale "MEH-4467: a language code (en), the site she signed up on; NULL reads as Hebrew"
     }
 
     business_billing {
@@ -1157,6 +1158,7 @@ erDiagram
         timestamp notified_at "once-only guard; NULL = still waiting"
         bool wants_to_host "MEH-2673 — confirmed by email: share the address with this business as a pickup host"
         timestamp host_confirm_sent_at "MEH-2673 — 24h resend cooldown for the confirmation mail"
+        string buyer_locale "MEH-4467: a language code (en), the site she asked on; NULL reads as Hebrew"
     }
 
     inbound_messages {

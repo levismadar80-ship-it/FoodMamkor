@@ -2,7 +2,8 @@
 """
 Module:   booking_copy_en
 Purpose:  The English twin of booking_copy, under the same names, for a customer
-          who last used the English site (users.locale).
+          who last used the English site (users.locale), or signed up on it with no
+          account (buyer_locale).
 Touches:  nothing.
 Does NOT: hold a business's text: that stays in Hebrew.
           DO NOT add a sentence the Hebrew email does not say.
@@ -64,7 +65,7 @@ GROUP_DELISTED_BODY = (
     "{business} is no longer listed on Mehamakor.\n"
     "{next_step}\n\n{other_groups}" + _END
 )
-GROUP_DELISTED_GO_ON = (
+DELISTED_GO_ON = (
     "If you arranged something directly with the business, you can go on with it "
     "as usual."
 )
@@ -225,3 +226,97 @@ BAG_NO_SHOW_RULE = (
     "Cancelling by the time shown in the reservation email doesn't count as a no-show."
 )
 BAG_NO_SHOW_AGAIN = "You can reserve again from {day}."
+
+# --- a sign-up for an event or a workshop -------------------------------------
+WHEN = "When"
+PLACE = "Where"
+HOST = "Host"
+TO_EVENT = "To the event page"
+TO_WORKSHOP = "To the workshop page"
+TO_COURSE = "To the course page"
+MORE_EVENTS = "More events"
+MORE_WORKSHOPS = "More workshops"
+SIGN_UP = "Sign up"
+SIGNUP_CANCEL = "Cancel sign-up"
+WAITLIST_LEAVE = "Leave the waitlist"
+RECURRING = "Recurring"
+RECURRING_ON = "Recurring: {schedule}"
+SIGNUP_ON_DAY = " on {day},"
+SIGNUP_PLANNED_FOR = ", planned for {day}"
+SIGNUP_INSTEAD = "{new} (instead of {old})"
+
+SIGNUP_RECEIVED_SUBJECT = "You're signed up for “{title}”"
+
+SIGNUP_CANCELLED_SUBJECT = "Your sign-up for “{title}” was cancelled"
+SIGNUP_DELISTED = (
+    "The business {host} is no longer listed on Mehamakor, so your sign-up for "
+    "“{title}”{on_day} was cancelled."
+)
+ITEM_CANCELLED_SUBJECT = "“{title}” was cancelled"
+ITEM_CANCELLED = (
+    "{host} cancelled “{title}”{planned_for}, so your sign-up was cancelled. "
+    "There is no need to come."
+)
+ASK_HOST = "Questions? Contact {host} directly."
+
+ITEM_MOVED_SUBJECT = "“{title}” has a new date or time"
+ITEM_MOVED = "{host} changed the date or time."
+ITEM_MOVED_WHEN = "New date and time"
+SIGNUP_STANDS = "Your sign-up still stands."
+
+COURSE_CHANGED_SUBJECT = "The meetings of “{title}” changed"
+COURSE_CHANGED = "{host} updated the course. These are the meetings now:"
+COURSE_MEETING = "Meeting {number}: {when}"
+COURSE_NEW_MEETING = "{when} (new meeting)"
+COURSE_DROPPED_ONE = "Cancelled meeting"
+COURSE_DROPPED_MANY = "Cancelled meetings"
+COURSE_SIGNUP_STANDS = "Your sign-up for the course still stands."
+
+ITEM_TOMORROW_SUBJECT = "Reminder: “{title}” is tomorrow"
+ITEM_TOMORROW = "See you tomorrow at “{title}”."
+
+SIGNUP_VALID_SUBJECT = "Your sign-up for “{title}” still stands"
+SIGNUPS_MOVED_AWAY = (
+    "Sign-ups for “{title}” with {host} are no longer made through Mehamakor."
+)
+SIGNUP_VALID = (
+    "Your sign-up still stands, and the business sees it in its sign-up list."
+)
+
+WAITLIST_JOINED_SUBJECT = "You're on the waitlist for “{title}”"
+WAITLIST_JOINED = (
+    "There are no spots right now. If a spot opens up, we'll email the first people "
+    "on the list a sign-up link."
+)
+PLACE_FREED_SUBJECT = "A spot opened up at “{title}”"
+PLACE_FREED = "It's with {host}."
+PLACE_FREED_NOT_HELD = (
+    "The spot is open to anyone who visits the page, so it's best to sign up soon."
+)
+
+DATE_OPENED_SUBJECT = "A date opened for “{title}”"
+DATE_OPENED = "The business {host} opened a date for “{title}”: {when}."
+DATE_OPENED_NO_MORE = "Don't want more updates about this workshop?"
+STOP_UPDATES = "Stop these updates"
+
+# --- "Tell me when you do" ----------------------------------------------------
+ABOUT_MEHAMAKOR = (
+    "Mehamakor: food from local businesses. You order from the business and pay it "
+    "directly."
+)
+DELIVERY_OPENED_SUBJECT = "{business} now delivers to {city}"
+DELIVERY_OPENED = (
+    "You asked us to tell you when {business} delivers to {city}, and now it does. "
+    "You can order."
+)
+ORDER_FROM = "Order from {business}"
+ORDER = "Order"
+HOST_POINT_SUBJECT = "Please confirm: a pickup point for {business} in {city}"
+HOST_POINT_BODY = (
+    "Hello,\n\n"
+    "We got a request to host a pickup point for {business} in {city}. "
+    "If this is you, confirm with one click, and your email address will be passed to "
+    "{business} to arrange it with you. If you didn't ask for this, you can ignore "
+    "this email.\n\n"
+    "Yes, pass it on: {url}\n\n" + ABOUT_MEHAMAKOR
+)

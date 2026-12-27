@@ -33,11 +33,21 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.data.cities import city_key, city_variants, town_key
+from app.data.site_languages import DEFAULT_LANGUAGE
 from app.database import end_transaction
 from app.models import DeliveryWaitlistEntry, Producer, User
 from app.services.email import send_email
-from app.services.email_layout import MAX_LABEL, MUTED, frame, greeting_html
-from app.services.registration_emails import _button
+from app.services.buyer_language import (
+    CustomerEmail,
+    booking_words,
+    buyer_locale,
+    email_language,
+    language_frame,
+    language_site_url,
+    words_in,
+)
+from app.services.email_layout import MAX_LABEL, MUTED
+from app.services.registration_emails import _button, customer_shell
 from app.services.producer_listing import is_business
 from app.services.signup_race import canonical_email
 from app.utils.clock import utc_now
@@ -163,8 +173,14 @@ def find_entry(
     )
 
 
-def add_entry(
-    db: Session, producer: Producer, *, email: str, city: str, user: User | None
+def add_entry(  # noqa: PLR0913 — what the visitor sent, by name
+    db: Session,
+    producer: Producer,
+    *,
+    email: str,
+    city: str,
+    user: User | None,
+    locale: str | None = None,
 ) -> DeliveryWaitlistEntry:
     """Add (not commit) one waitlist row. The caller checks for the duplicate
     first (find_entry) so it can answer 200/exists instead of 201 — the UNIQUE
@@ -181,6 +197,7 @@ def add_entry(
         city_key=town_key(city),
         email=canonical_email(email),
         user_id=user.id if user is not None else None,
+        buyer_locale=locale,
     )
     db.add(entry)
     if user is not None and not (user.city or "").strip():
@@ -188,46 +205,51 @@ def add_entry(
     return entry
 
 
-def _producer_url(producer_id: UUID) -> str:
+def _producer_url(producer_id: UUID, locale: str) -> str:
     # The UUID route, not the slug: it always resolves (retired slugs, renames).
-    return f"{settings.frontend_url}/producer/{producer_id}"
+    return f"{language_site_url(locale)}/producer/{producer_id}"
 
 
-def _unsubscribe_url(entry_id: UUID) -> str:
+def _unsubscribe_url(entry_id: UUID, locale: str) -> str:
     return (
-        f"{settings.frontend_url}/delivery-waitlist/unsubscribe"
+        f"{language_site_url(locale)}/delivery-waitlist/unsubscribe"
         f"?token={create_unsubscribe_token(entry_id)}"
     )
 
 
 def _email_copy(
-    producer_name: str, city: str, producer_id: UUID, entry_id: UUID
+    producer_name: str,
+    city: str,
+    producer_id: UUID,
+    entry_id: UUID,
+    locale: str = DEFAULT_LANGUAGE,
 ) -> tuple[str, str, str]:
     """Subject, text and HTML."""
     # Copy approved by Sapir 30/10 («מאשרת הכל», thread «בירור הודעה כשקבוצת
     # רכש לא מגיעה לעיר»). {city} is the VISITOR's spelling — it is her city.
     # MEH-3594: no «צוות מהמקור» line here. The unsubscribe line follows it,
     # so text_to_html could not drop it, and the frame footer signed it again.
-    subject = f"המשלוחים של {producer_name} מגיעים עכשיו גם ל{city}"
+    words = booking_words(locale)
+    facts = {"business": producer_name, "city": words_in(locale).town(city)}
+    subject = words.DELIVERY_OPENED_SUBJECT.format(**facts)
     # MEH-4467: the button says where it goes, and the opt-out is a quiet link
     # under it, apart from the closing line.
-    news = f"ביקשתם שנעדכן כשהמשלוחים של {producer_name} יגיעו ל{city}, וזה קרה. עכשיו אפשר להזמין."
-    order = f"להזמנה מ{producer_name}"
-    order = order if len(order) <= MAX_LABEL else "להזמנה"
-    opt_out = "להסרה מהעדכונים"
-    about = "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
-    page, off = _producer_url(producer_id), _unsubscribe_url(entry_id)
-    body = f"שלום,\n\n{news}\n\n{order}: {page}\n\n{opt_out}: {off}\n\n{about}"
+    news = words.DELIVERY_OPENED.format(**facts)
+    order = words.ORDER_FROM.format(**facts)
+    order = order if len(order) <= MAX_LABEL else words.ORDER
+    opt_out, about = words.STOP_UPDATES, words.ABOUT_MEHAMAKOR
+    page, off = _producer_url(producer_id, locale), _unsubscribe_url(entry_id, locale)
+    body = (
+        f"{words.GREETING}\n\n{news}\n\n{order}: {page}\n\n{opt_out}: {off}\n\n{about}"
+    )
     e = html_escape
     quiet = (
         f'<tr><td style="padding:6px 22px 24px;text-align:right;font-size:13px;color:{MUTED};line-height:1.7;">'
-        f'<a href="{e(off)}" style="color:{MUTED};text-decoration:underline;">{opt_out}</a>'
+        f'<a href="{e(off)}" style="color:{MUTED};text-decoration:underline;">{e(opt_out)}</a>'
         f'<div style="margin:14px 0 0;">{e(about)}</div></td></tr>'
     )
-    html = frame(
-        e(subject),
-        greeting_html("שלום,") + e(news),
-        _button(page, order, primary=True) + quiet,
+    html = customer_shell(
+        e(subject), e(news), _button(page, order) + quiet, lang=locale
     )
     return subject, body, html
 
@@ -285,6 +307,7 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
             entry.city,  # type: ignore[arg-type]
             producer.id,  # type: ignore[arg-type]
             entry.id,  # type: ignore[arg-type]
+            buyer_locale(entry),
         )
         try:
             # MEH-2952: is_business() above already drops a test row; the
@@ -306,29 +329,35 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
         db.commit()
 
 
-def _host_confirm_url(entry_id: UUID) -> str:
-    return (
-        f"{settings.frontend_url}/delivery-waitlist/host-confirm"
-        f"?token={create_host_confirm_token(entry_id)}"
-    )
-
-
 def _host_confirm_copy(
-    producer_name: str, city: str, entry_id: UUID
+    producer_name: str, city: str, entry_id: UUID, locale: str = DEFAULT_LANGUAGE
 ) -> tuple[str, str]:
     # MEH-2673 — copy approved word for word by Sapir 05/11 («מאשרת», thread
     # «בדיקת פתרון לניהול נקודות איסוף לבתי עסק»). Neutral reader address
     # per ADR-037.
-    subject = f"נדרש אישור: נקודת מסירה של {producer_name} ב{city}"
-    body = (
-        "שלום,\n\n"
-        f"קיבלנו בקשה לארח נקודת מסירה של {producer_name} ב{city}. "
-        f"אם זה אתם, אשרו בלחיצה, והמייל שלכם יועבר ל{producer_name} "
-        f"כדי לתאם איתכם. אם לא ביקשתם, אפשר להתעלם מהמייל הזה.\n\n"
-        f"מאשרים, אפשר להעביר: {_host_confirm_url(entry_id)}\n\n"
-        "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
+    words = booking_words(locale)
+    facts = {"business": producer_name, "city": words_in(locale).town(city)}
+    url = (
+        f"{language_site_url(locale)}/delivery-waitlist/host-confirm"
+        f"?token={create_host_confirm_token(entry_id)}"
     )
-    return subject, body
+    return (
+        words.HOST_POINT_SUBJECT.format(**facts),
+        words.HOST_POINT_BODY.format(**facts, url=url),
+    )
+
+
+def host_mail_args(
+    entry: DeliveryWaitlistEntry, producer: Producer
+) -> tuple[UUID, CustomerEmail, str, str]:
+    """What `send_host_confirmation` needs, read before the commit that expires
+    the row."""
+    return (
+        entry.id,  # type: ignore[return-value]
+        CustomerEmail(entry.email, entry.buyer_locale),
+        entry.city,
+        producer.name,
+    )
 
 
 def send_host_confirmation(
@@ -342,12 +371,20 @@ def send_host_confirmation(
     ticked the box. Until the link is clicked `wants_to_host` stays False, so
     an address typed by someone else never reaches the business. Runs as a
     BackgroundTask and reads nothing from the DB — the caller passes what the
-    copy needs. Fail-open like every mail (send_email never raises)."""
-    subject, body = _host_confirm_copy(producer_name, city, entry_id)
+    copy needs (`email` carries the reader's language). Fail-open like every
+    mail (send_email never raises)."""
+    subject, body = _host_confirm_copy(
+        producer_name, city, entry_id, email_language(email)
+    )
     # MEH-2952: `test_cause` — the business or the signed-in visitor is a
     # seeded test row.
     send_email(
-        email, subject, body, test_cause=test_cause, kind="delivery_host_confirm"
+        email,
+        subject,
+        body,
+        test_cause=test_cause,
+        kind="delivery_host_confirm",
+        **language_frame(email, subject, body),
     )
 
 

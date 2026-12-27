@@ -11,14 +11,14 @@ Related:  app/data/site_languages.py (the list), product_order_copy.py and
           product_order_repeat.py, product_order_no_show_email.py,
           auth_emails.py and auth_email_copy*.py (the account),
           notice_copy*.py (back in stock, a freed time, a cart, a block),
-          booking_copy*.py (group buys, surprise bags)
+          booking_copy*.py (group buys, surprise bags, sign-ups)
 History:  MEH-4467 (creation)
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import date
+from datetime import date, time
 from importlib import import_module
 from types import ModuleType
 from typing import Annotated, Any
@@ -48,8 +48,9 @@ def page_language(value: str | None) -> str:
 
 
 def buyer_locale(order: Any) -> str:
-    """The language of the site the order was sent from. NULL is Hebrew: every
-    order from before the column, and one the business added."""
+    """The language of the site an order was sent from, or a sign-up or a
+    delivery request with no account (their `buyer_locale` column). NULL is
+    Hebrew: every row from before the column, and an order the business added."""
     return page_language(getattr(order, "buyer_locale", None))
 
 
@@ -81,7 +82,8 @@ def notice_words(locale: str) -> ModuleType:
 
 
 def booking_words(locale: str) -> ModuleType:
-    """The texts about a group buy or a surprise bag, in a language in LANGUAGES."""
+    """The texts about a group buy, a surprise bag or a sign-up, in a language in
+    LANGUAGES."""
     return import_module(f"app.services.{LANGUAGES[locale].booking_texts}")
 
 
@@ -129,6 +131,14 @@ def language_frame(address: str, subject: str, body: str) -> dict[str, Any]:
 def notice_day(words: ModuleType, day: date) -> str:
     """A day in one of those emails: «יום שישי, 08.01.2027», «Friday, 08.01.2027»."""
     return f"{words.DATED_DAYS[day.weekday()]}, {day:%d.%m.%Y}"
+
+
+def day_in(locale: str, day: date | None, at: time | None = None) -> str:
+    """A day in a language of LANGUAGES, with its hour when there is one; ""
+    without a day."""
+    if day is None:
+        return ""
+    return notice_day(booking_words(locale), day) + (f", {at:%H:%M}" if at else "")
 
 
 def language_prefix(locale: str) -> str:

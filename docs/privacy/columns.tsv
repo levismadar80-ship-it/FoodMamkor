@@ -220,6 +220,7 @@ delivery_areas.producer_id	business	where a business delivers
 delivery_areas.zone_name	business	where a business delivers
 delivery_areas.created_at	business	where a business delivers
 delivery_areas.updated_at	business	where a business delivers
+delivery_waitlist.buyer_locale	identity	the language of the site the request was left on (such as en), so that its emails come in it (MEH-4467)
 delivery_waitlist.city	identity	email and town of someone waiting for delivery to their town
 delivery_waitlist.city_key	identity	email and town of someone waiting for delivery to their town
 delivery_waitlist.created_at	identity	email and town of someone waiting for delivery to their town
@@ -1000,6 +1001,7 @@ products.source_image_url	business	a product a business lists
 products.source_producer_id	business	a product a business lists: the business on the site it comes from
 products.storage_info	business	a product a business lists
 registrations.attendance	registrations	a sign-up for an event or workshop
+registrations.buyer_locale	registrations	the language of the site the sign-up was sent from (such as en), so that its emails come in it (MEH-4467)
 registrations.cancel_token	registrations	a sign-up for an event or workshop
 registrations.cancelled_at	registrations	a sign-up for an event or workshop
 registrations.created_at	registrations	a sign-up for an event or workshop

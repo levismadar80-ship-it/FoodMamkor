@@ -3,18 +3,21 @@
 Module:   booking_copy
 Purpose:  The Hebrew of the emails a customer gets about a group buy she
           joined (joined, goal reached or lost, cancelled, final price, pickup,
-          a freed place, a no-show) and about a surprise bag (reserved,
-          reminder, cancelled, a no-show).
+          a freed place, a no-show), about a surprise bag (reserved, reminder,
+          cancelled, a no-show), about a sign-up for an event or a workshop, and
+          about a delivery to a town she asked to be told of.
 Touches:  nothing.
 Does NOT: hold a business's text. The sentences moved here word for word from
           group_buy_notifications.py, group_buy_goal_flap.py,
           group_buy_pickup_text.py, group_buy_no_show.py, rescue_emails.py,
-          rescue_no_show.py and prepay_copy.py.
+          rescue_no_show.py, prepay_copy.py, registration_emails.py,
+          experience_interest.py, booking_cancellations.py and
+          delivery_waitlist.py.
           DO NOT put a participant list, a phone or an email into a text
           (MEH-1651, the privacy contract in group_buy_notifications.py).
 Related:  booking_copy_en.py (the English, under the same names),
           buyer_language.py, tests/test_english_group_buys.py,
-          tests/test_english_rescue_bags.py
+          tests/test_english_rescue_bags.py, tests/test_english_signups.py
 History:  MEH-4467 (creation)
 """
 
@@ -68,7 +71,7 @@ GROUP_DELISTED_BODY = (
     "כבר לא מופיע במהמקור.\n"
     "{next_step}\n\n{other_groups}" + _END
 )
-GROUP_DELISTED_GO_ON = "אם סיכמתם משהו ישירות מול בית העסק, אפשר להמשיך מולו כרגיל."
+DELISTED_GO_ON = "אם סיכמתם משהו ישירות מול בית העסק, אפשר להמשיך מולו כרגיל."
 
 GROUP_EXPIRED_SUBJECT = "מהמקור: הקבוצה «{title}» לא הגיעה ליעד"
 GROUP_EXPIRED_BODY = (
@@ -220,3 +223,91 @@ BAG_NO_SHOW_RULE = (
     "ביטול עד השעה שכתובה במייל השריון לא נחשב אי-הגעה."
 )
 BAG_NO_SHOW_AGAIN = "אפשר יהיה לשריין שוב מ{day}."
+
+# --- a sign-up for an event or a workshop -------------------------------------
+# MEH-2763, MEH-3227, MEH-3312, MEH-3314, MEH-4019: approved word for word by
+# Sapir (6/11, 14/11 and 29/11/2026). Gender-neutral (ADR-037).
+WHEN = "מתי"
+PLACE = "איפה"
+HOST = "בית העסק"
+# The words the cancel page uses (he.json registration.cancel.back_*).
+TO_EVENT = "לדף האירוע"
+TO_WORKSHOP = "לדף הסדנה"
+TO_COURSE = "לדף הקורס"
+MORE_EVENTS = "לאירועים נוספים"
+MORE_WORKSHOPS = "לסדנאות נוספות"
+SIGN_UP = "להרשמה"
+# MEH-4337 (Sapir 06/12): a sign-up email does not invite a cancel. The link
+# stays (the page behind it only cancels), as a quiet line at the end.
+SIGNUP_CANCEL = "ביטול ההרשמה"
+WAITLIST_LEAVE = "יציאה מרשימת ההמתנה"
+# A workshop with no one date (messages/he.json experiences.detail.recurring).
+RECURRING = "מתקיימת באופן קבוע"
+RECURRING_ON = "מתקיימת באופן קבוע: {schedule}"
+# {day} inside a sentence; left out for an item with no day to name.
+SIGNUP_ON_DAY = " ב{day}"
+SIGNUP_PLANNED_FOR = " שתוכנן ל{day}"
+SIGNUP_INSTEAD = "{new} (במקום {old})"
+
+SIGNUP_RECEIVED_SUBJECT = "ההרשמה ל«{title}» נקלטה"
+
+SIGNUP_CANCELLED_SUBJECT = "ההרשמה ל«{title}» בוטלה"
+SIGNUP_DELISTED = (
+    "בית העסק {host} כבר לא מופיע במהמקור, ולכן ההרשמה שלכם ל«{title}»{on_day} בוטלה."
+)
+ITEM_CANCELLED_SUBJECT = "«{title}» בוטל"
+ITEM_CANCELLED = (
+    "{host} ביטלו את «{title}»{planned_for}, ולכן ההרשמה שלכם בוטלה. אין צורך להגיע."
+)
+ASK_HOST = "לשאלות אפשר לפנות ישירות ל{host}."
+
+ITEM_MOVED_SUBJECT = "המועד של «{title}» השתנה"
+ITEM_MOVED = "{host} שינו את המועד."
+ITEM_MOVED_WHEN = "המועד החדש"
+SIGNUP_STANDS = "ההרשמה שלכם נשארת בתוקף."
+
+COURSE_CHANGED_SUBJECT = "המפגשים של «{title}» השתנו"
+COURSE_CHANGED = "{host} עדכנו את הקורס. אלה המפגשים עכשיו:"
+COURSE_MEETING = "מפגש {number}: {when}"
+COURSE_NEW_MEETING = "{when} (מפגש חדש)"
+COURSE_DROPPED_ONE = "מפגש שבוטל"
+COURSE_DROPPED_MANY = "מפגשים שבוטלו"
+COURSE_SIGNUP_STANDS = "ההרשמה שלכם לקורס נשארת בתוקף."
+
+ITEM_TOMORROW_SUBJECT = "תזכורת: «{title}» מחר"
+ITEM_TOMORROW = "מחכים לכם מחר ב«{title}»."
+
+SIGNUP_VALID_SUBJECT = "ההרשמה שלכם ל«{title}» בתוקף"
+SIGNUPS_MOVED_AWAY = "ההרשמות ל«{title}» אצל {host} כבר לא נעשות דרך מהמקור."
+SIGNUP_VALID = "ההרשמה שלכם נשארת בתוקף, ובית העסק רואה אותה ברשימת הנרשמים."
+
+WAITLIST_JOINED_SUBJECT = "נכנסתם לרשימת ההמתנה ל«{title}»"
+WAITLIST_JOINED = (
+    "כרגע אין מקומות. אם יתפנה מקום, נשלח מייל לראשונים ברשימה עם קישור להרשמה."
+)
+PLACE_FREED_SUBJECT = "התפנה מקום ב«{title}»"
+PLACE_FREED = "המקום אצל {host}."
+PLACE_FREED_NOT_HELD = "המקום פתוח לכל מי שנכנס לדף, ולכן כדאי להירשם בהקדם."
+
+DATE_OPENED_SUBJECT = "נפתח מועד ל«{title}»"
+DATE_OPENED = "בית העסק {host} פתח מועד ל«{title}»: {when}."
+DATE_OPENED_NO_MORE = "לא רוצים עוד עדכונים על החוויה הזו?"
+STOP_UPDATES = "להסרה מהעדכונים"
+
+# --- «תודיעו לי כשתגיעו ל{עיר}» ------------------------------------------------
+# MEH-2618, MEH-2673: approved by Sapir 30/10 and 05/11/2026.
+ABOUT_MEHAMAKOR = "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
+DELIVERY_OPENED_SUBJECT = "המשלוחים של {business} מגיעים עכשיו גם ל{city}"
+DELIVERY_OPENED = (
+    "ביקשתם שנעדכן כשהמשלוחים של {business} יגיעו ל{city}, וזה קרה. עכשיו אפשר להזמין."
+)
+ORDER_FROM = "להזמנה מ{business}"
+ORDER = "להזמנה"
+HOST_POINT_SUBJECT = "נדרש אישור: נקודת מסירה של {business} ב{city}"
+HOST_POINT_BODY = (
+    "שלום,\n\n"
+    "קיבלנו בקשה לארח נקודת מסירה של {business} ב{city}. "
+    "אם זה אתם, אשרו בלחיצה, והמייל שלכם יועבר ל{business} "
+    "כדי לתאם איתכם. אם לא ביקשתם, אפשר להתעלם מהמייל הזה.\n\n"
+    "מאשרים, אפשר להעביר: {url}\n\n" + ABOUT_MEHAMAKOR
+)

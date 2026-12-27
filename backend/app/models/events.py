@@ -329,6 +329,11 @@ class Registration(UpdatedAt, Base):
             "session_time IS NULL OR session_date IS NOT NULL",
             name="ck_registrations_session_time_needs_date",
         ),
+        CheckConstraint(
+            # MEH-4467: the shape and not the list (app/data/site_languages.py).
+            "buyer_locale ~ '^[a-z]{2}$'",
+            name="registrations_buyer_locale_check",
+        ),
         Index("ix_registrations_event_id", "event_id"),
         Index("ix_registrations_experience_id", "experience_id"),
         # MEH-3440: places, waitlist and the duplicate check count per date.
@@ -377,6 +382,8 @@ class Registration(UpdatedAt, Base):
     # no date (an event, a one-off, or a recurring one with no dates set).
     session_date = Column(Date, nullable=True)
     session_time = Column(Time, nullable=True)
+    # MEH-4467: which site she signed up on; only her own emails read it.
+    buyer_locale = Column(String(2), nullable=True)
 
     event = relationship("Event")
     experience = relationship("Experience")

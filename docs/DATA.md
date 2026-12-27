@@ -695,7 +695,8 @@ registrations (
   waitlist_offered_at,                           -- MEH-3314: the one offer email went out
   party_size smallint DEFAULT 1 CHECK 1..10,     -- MEH-3315: places this sign-up takes
   attendance NULL|attended|no_show,              -- MEH-3315: the owner's note, blocks nothing
-  session_date date NULL, session_time time NULL -- MEH-3440: the workshop date this sign-up is for; NULL = no date. CHECK: a date only with experience_id, a time only with a date
+  session_date date NULL, session_time time NULL, -- MEH-3440: the workshop date this sign-up is for; NULL = no date. CHECK: a date only with experience_id, a time only with a date
+  buyer_locale varchar(2) NULL                   -- MEH-4467: the site she signed up on (en); NULL = Hebrew
 )
 ```
 
@@ -1307,6 +1308,7 @@ delivery_waitlist      (id uuid PK, producer_id uuid FK→producers CASCADE,
                         user_id uuid FK→users SET NULL nullable, created_at, notified_at nullable,
                         wants_to_host bool NOT NULL DEFAULT false,
                         host_confirm_sent_at nullable, host_confirmed_at nullable,  -- MEH-2673
+                        buyer_locale varchar(2) nullable,  -- MEH-4467
                         UNIQUE(producer_id,city_key,email), INDEX(producer_id,city_key))  -- MEH-2618
 category_requests      (id uuid PK, requested_name varchar(100), examples text nullable,
                         producer_id uuid FK→producers SET NULL nullable (indexed),
@@ -1700,6 +1702,8 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 > **MEH-4424 — order destinations, schema only (08/12/2026):** revision `4adbd83a87df` on `e8a4c2f6b1d9`, expand-only: two new tables. `producer_order_destinations` = extra places a business's new orders go besides its own route (a staff member's phone or email, a branch tied to one pickup point, a backup at step 2). `product_order_destination_deliveries` = one message per (order, kind, destination), the same outbox shape as `product_order_notifications` in its own table, because swapping that table's unique index would break the running code's `ON CONFLICT` during a deploy. The engine (`services/order_destination_outbox.py`) and the admin routes (`routers/admin_order_destinations.py`) came in the next PR: `_owe_born` in `product_order_outbox.py` also owes each live destination (step 1 now, step 2 at the owner's 4-hour reminder, a pickup point's destination only for that point's orders, a revoked staff member's never); a buyer's cancel is owed to the email destinations that were sent the order; the order tick runs `dispatch_due` of both lanes. Three address failures pause a destination (`pause_reason="failures"`, an admin can resume it), an opt-out pauses it at once (`"opted_out"`, never resumed by an admin). Design and edge cases: [ADR-045](./decisions/ADR-045-order-delivery-routes.md).
 
 > **MEH-4467 — the language of an account (27/12/2026):** `users.locale` (varchar 2, **NULL**able, no default, no backfill, CHECK on the shape `^[a-z]{2}$`), migration `a8d4f2c6e913`, expand-only. The language of the site the account last used while signed in, for emails that come later with no page to read it from: a product is back, an order time freed up, a cart, what a block cancelled. `PUT /users/me/locale?locale=he|en` writes it (204); a missing or unknown value changes nothing. The page sends it only when `GET /auth/me` answers another one (`frontend/lib/account-locale.js`). NULL reads as Hebrew. It goes with the account when she deletes it.
+
+> **MEH-4467 — sign-ups in the language of the site (27/12/2026):** `registrations.buyer_locale` and `delivery_waitlist.buyer_locale` (varchar 2, **NULL**able, no default, no backfill, CHECK on the shape `^[a-z]{2}$`), migration `c5b9e3a7f2d8`, expand-only. Neither needs an account, so `users.locale` can't answer for them. `POST /events/{id}/registrations`, `POST /experiences/{id}/registrations` and `POST /producers/{id}/delivery-waitlist` take `?locale=he|en`; an unknown value is dropped (NULL), and NULL reads as Hebrew. The emails follow the site she used last: a repeated sign-up or delivery request changes it, also when nothing else is written. A sign-up through an AI app keeps the language of her earlier sign-up for the same event or workshop, and otherwise stores NULL. It goes with its row (30 or 180 days for a sign-up). The business's own emails stay in Hebrew.
 
 > **MEH-4467 — order emails in the language of the site (27/12/2026):** `product_orders.buyer_locale` (varchar 2, **NULL**able, no default, no backfill, CHECK on the shape `^[a-z]{2}$`, so a new language needs no migration), migration `f1a6c3d8e2b5`, expand-only. `POST /product-orders` and `POST /product-orders/custom` take the query parameter `?locale=he|en`; an unknown value is dropped (stored NULL), never a 422, and NULL reads as Hebrew. It is a query parameter and not a body field so that a page newer than the server still sends orders: the body refuses unknown fields. An order the business typed in stores NULL; a week made from a weekly order copies the first order's value. It decides the language of the emails to the buyer and the `/en` of the link in her messages; the WhatsApp templates, the business and the admin stay in Hebrew.
 

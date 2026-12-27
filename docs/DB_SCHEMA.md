@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1433 columns.
+112 tables, 1438 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -47,7 +47,7 @@
 | `cities` | 6 | — |
 | `contact_messages` | 6 | — |
 | `delivery_areas` | 15 | producers |
-| `delivery_waitlist` | 12 | producers, users |
+| `delivery_waitlist` | 13 | producers, users |
 | `email_events` | 10 | users |
 | `email_log` | 12 | users |
 | `email_outbox` | 14 | — |
@@ -84,7 +84,7 @@
 | `producer_locations` | 20 | producers |
 | `producer_name_change_requests` | 10 | producers |
 | `producer_offers` | 11 | producers |
-| `producer_order_destinations` | 17 | producer_locations, producer_staff, producers |
+| `producer_order_destinations` | 18 | producer_locations, producer_staff, producers |
 | `producer_order_feeds` | 4 | producers |
 | `producer_order_settings` | 22 | producers |
 | `producer_order_windows` | 10 | producer_locations, producers |
@@ -95,7 +95,7 @@
 | `producer_review_checks` | 8 | admin_checklist_items, producers, users |
 | `producer_reviews` | 14 | producers, users |
 | `producer_search_terms_monthly` | 8 | producers |
-| `producer_staff` | 13 | producers, users |
+| `producer_staff` | 15 | producer_locations, producers, users |
 | `producer_unanswered_topics_monthly` | 6 | producers |
 | `producer_whatsapp_clicks` | 7 | producers, users |
 | `producers` | 153 | products, users |
@@ -114,7 +114,7 @@
 | `product_tags` | 8 | products, users |
 | `product_variants` | 10 | products |
 | `products` | 47 | catalog_connections, producers |
-| `registrations` | 18 | events, experiences |
+| `registrations` | 19 | events, experiences |
 | `reports` | 15 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 5 | — |
 | `rescue_offers` | 21 | producer_locations, products |
@@ -770,7 +770,12 @@
 | `wants_to_host` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | identity |
 | `host_confirm_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
 | `host_confirmed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
+| `buyer_locale` | `VARCHAR(2)` | yes |  |  | identity |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | identity |
+
+**CHECK**
+
+- `delivery_waitlist_buyer_locale_check`: `buyer_locale ~ '^[a-z]{2}$'`
 
 **UNIQUE**
 
@@ -1689,6 +1694,7 @@
 | `address` | `VARCHAR(254)` | NOT NULL |  |  | orders |
 | `label` | `VARCHAR(60)` | yes |  |  | orders |
 | `step` | `SMALLINT` | NOT NULL | server: `1`<br>app: `1` |  | orders |
+| `orders_scope` | `VARCHAR(10)` | NOT NULL | server: `'all'`<br>app: `'all'` |  | orders |
 | `pickup_location_id` | `UUID` | yes |  | FK → `producer_locations.id` ON DELETE CASCADE | orders |
 | `staff_id` | `UUID` | yes |  | FK → `producer_staff.id` ON DELETE CASCADE | orders |
 | `verified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
@@ -1705,6 +1711,7 @@
 
 - `producer_order_destinations_channel_check`: `channel IN ('whatsapp', 'email')`
 - `producer_order_destinations_failures_check`: `failures >= 0`
+- `producer_order_destinations_orders_scope_check`: `orders_scope IN ('all', 'point', 'deliveries')`
 - `producer_order_destinations_pause_reason_check`: `pause_reason IN ('failures', 'opted_out') OR pause_reason IS NULL`
 - `producer_order_destinations_step_check`: `step IN (1, 2)`
 
@@ -1957,6 +1964,8 @@
 | `user_id` | `UUID` | yes |  | FK → `users.id` ON DELETE CASCADE | orders |
 | `invited_email` | `VARCHAR(255)` | NOT NULL |  |  | orders |
 | `role` | `VARCHAR(20)` | NOT NULL | server: `orders`<br>app: `'orders'` |  | orders |
+| `orders_scope` | `VARCHAR(10)` | NOT NULL | server: `'all'`<br>app: `'all'` |  | orders |
+| `pickup_location_id` | `UUID` | yes |  | FK → `producer_locations.id` ON DELETE SET NULL | orders |
 | `token_hash` | `VARCHAR(64)` | yes |  |  | orders |
 | `expires_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | orders |
 | `invited_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | orders |
@@ -1970,10 +1979,12 @@
 
 - `ck_producer_staff_role`: `role IN ('orders')`
 - `ck_producer_staff_status`: `status IN ('pending', 'active', 'revoked')`
+- `producer_staff_orders_scope_check`: `orders_scope IN ('all', 'point', 'deliveries')`
 
 **Indexes**
 
 - `ix_producer_staff_invited_by` (invited_by)
+- `ix_producer_staff_pickup_location_id` (pickup_location_id)
 - `ix_producer_staff_producer_id` (producer_id)
 - `ix_producer_staff_user_id` (user_id)
 - `uq_producer_staff_active_user` UNIQUE (user_id) WHERE `status = 'active'`
@@ -2706,6 +2717,7 @@
 | `attendance` | `VARCHAR(10)` | yes |  |  | registrations |
 | `session_date` | `DATE` | yes |  |  | registrations |
 | `session_time` | `TIME WITHOUT TIME ZONE` | yes |  |  | registrations |
+| `buyer_locale` | `VARCHAR(2)` | yes |  |  | registrations |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | registrations |
 
 **CHECK**
@@ -2716,6 +2728,7 @@
 - `ck_registrations_session_experience`: `session_date IS NULL OR experience_id IS NOT NULL`
 - `ck_registrations_session_time_needs_date`: `session_time IS NULL OR session_date IS NOT NULL`
 - `ck_registrations_status`: `status IN ('registered', 'cancelled', 'waitlisted', 'interested')`
+- `registrations_buyer_locale_check`: `buyer_locale ~ '^[a-z]{2}$'`
 
 **UNIQUE**
 

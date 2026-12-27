@@ -1,6 +1,7 @@
 /**
  * MEH-4467 — a request about her account that answers by email names the
  * page's language, so the email comes in it (backend/app/services/auth_emails.py).
+ * So does a sign-up or a request a visitor leaves with no account.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -20,6 +21,13 @@ const EMAILS = [
   ["post", "/auth/me/delete"],
   ["patch", "/users/me"],
   ["patch", "/users/me/password"],
+];
+
+// What a visitor sends with no account: the server's path, and one as the page sends it.
+const VISITOR = [
+  ["/events/{event_id}/registrations", "/events/7c1e/registrations"],
+  ["/experiences/{experience_id}/registrations", "/experiences/7c1e/registrations"],
+  ["/producers/{producer_id}/delivery-waitlist", "/producers/7c1e/delivery-waitlist"],
 ];
 
 let went;
@@ -52,6 +60,16 @@ describe("the language of an account email", () => {
     expect(reads).toContain(saves);
     const account = reads.filter((route) => / \/(auth|users)\//.test(route) && route !== saves);
     expect(account.toSorted()).toEqual(EMAILS.map((email) => email.join(" ")).toSorted());
+    // An order names it itself (lib/order-sheet.js, lib/custom-request.js).
+    const visitor = reads.filter((route) => !/ \/(auth|users|product-orders)(\/|$)/.test(route));
+    expect(visitor.toSorted()).toEqual(VISITOR.map(([path]) => `post ${path}`).toSorted());
+  });
+
+  it.each(VISITOR)("%s from /en asks for English, and its list is left alone", async (_, url) => {
+    at("/en/events/7c1e");
+    await api.post(url, {});
+    await api.get(url);
+    expect(went.map((config) => config.params)).toEqual([{ locale: "en" }, undefined]);
   });
 
   it.each(EMAILS)("%s %s from /en asks for English", async (method, url) => {

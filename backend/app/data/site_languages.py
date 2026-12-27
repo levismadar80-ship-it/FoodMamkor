@@ -37,7 +37,7 @@ class SiteLanguage:
     texts: str  # the file of the texts about an order, in app/services
     account_texts: str  # the file of the texts about her account
     notice_texts: str  # the file of the texts she did not ask for at that moment
-    booking_texts: str  # the file of the texts about a group buy or a bag
+    booking_texts: str  # the file of the texts about a group buy, a bag or a sign-up
     # How the texts write a sum and a weight, so that the frame draws them as
     # the rows of a card (email_layout).
     total: str

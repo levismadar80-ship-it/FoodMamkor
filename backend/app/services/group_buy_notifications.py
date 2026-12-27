@@ -366,7 +366,7 @@ def notify_participant_cancelled_delisted(
         business=producer_name,
         next_step=f"{_refund_line(producer_name, locale)} {words.OFF_SITE_CONTACT}"
         if may_have_paid
-        else words.GROUP_DELISTED_GO_ON,
+        else words.DELISTED_GO_ON,
         other_groups=_other_groups(locale),
     )
     _tell_participant(

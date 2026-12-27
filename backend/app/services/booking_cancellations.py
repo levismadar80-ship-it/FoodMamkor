@@ -30,7 +30,6 @@ from __future__ import annotations
 
 from datetime import date, time
 from dataclasses import replace
-from functools import partial
 from typing import Any
 
 from fastapi import BackgroundTasks
@@ -64,11 +63,17 @@ from app.services.product_order_actions import (  # MEH-3768
     count_unaccepted_orders,
     release_unaccepted_orders,
 )
-from app.services.buyer_language import CustomerEmail
+from app.services.buyer_language import (
+    CustomerEmail,
+    booking_words,
+    buyer_locale,
+    day_in,
+    language_site_url,
+    words_in,
+)
 from app.services.rescue_emails import send_delisted_cancel_email
 from app.utils.clock import israel_now, israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
-from app.services.email_dates import day_he, day_time_he
 from app.services.producer_listing import is_business_row
 from app.services.social_post_queue import cancel_queued  # MEH-3327
 
@@ -113,31 +118,34 @@ def _message(
     day, at = item.event_date, item.event_time
     if reg.session_date is not None:  # MEH-3441: the date she booked
         day, at, past_first = reg.session_date, reg.session_time, False
+    locale = buyer_locale(reg)
+    site = language_site_url(locale)
     return RegistrantEmail(
         title=item.title or "",  # type: ignore[arg-type]
         # MEH-2871: a recurring experience's event_date is its FIRST occasion;
         # once that is past the email names no date rather than a past one.
-        date_text="" if past_first else day_he(day),  # type: ignore[arg-type]
+        date_text="" if past_first else day_in(locale, day),  # type: ignore[arg-type]
         time_text="" if past_first else _time_text(at),  # type: ignore[arg-type]
-        place=place,
+        place=words_in(locale).town(place),
         host_name=host_name,
-        cancel_url=f"{settings.frontend_url}/registration/{reg.cancel_token}",
-        item_url=f"{settings.frontend_url}/{_kind_path(item)}/{item.id}",
-        host_url=_host_url(item),
+        cancel_url=f"{site}/registration/{reg.cancel_token}",
+        item_url=f"{site}/{_kind_path(item)}/{item.id}",
+        host_url=_host_url(item, site),
+        locale=locale,
     )
 
 
-def _host_url(item: Event | Experience) -> str:
+def _host_url(item: Event | Experience, site: str) -> str:
     """MEH-4467: the business's public page; "" for a host without one."""
     if isinstance(item, Event):
         host = item.producer
     else:
         host = item.host.producer if item.host else None
     if host is not None and host.kind == "organizer":  # no page without a slug
-        return f"{settings.frontend_url}/organizers/{host.slug}" if host.slug else ""
+        return f"{site}/organizers/{host.slug}" if host.slug else ""
     if not is_business_row(host):  # off the site: a 404
         return ""
-    return f"{settings.frontend_url}/producer/{host.id}"
+    return f"{site}/producer/{host.id}"
 
 
 def _kind_path(item: Event | Experience) -> str:
@@ -676,7 +684,7 @@ def notify_item_moved(  # noqa: PLR0913 — one walk, two emails
     background_tasks: BackgroundTasks,
     test_cause: bool,
     sender: Any = None,
-    was: str = "",
+    was: tuple[date, time | None] | None = None,
 ) -> int:
     """The business moved ``item``'s date or time (already applied): each
     active registrant gets the new time and her cancel link. Sign-ups stay.
@@ -699,31 +707,39 @@ def notify_item_moved(  # noqa: PLR0913 — one walk, two emails
     )
     for reg in regs:
         if reg.email:
+            message = _message(reg, item, host_name)
+            if was:
+                message = replace(message, was=day_in(message.locale, *was))
             background_tasks.add_task(
                 sender,
                 str(reg.email),
-                replace(_message(reg, item, host_name), was=was),
+                message,
                 test_cause=test_cause,
             )
     return len(regs)
 
 
 def _meeting_changes(
-    old: list[dict[str, Any]], new: list[dict[str, Any]]
+    old: list[dict[str, Any]], new: list[dict[str, Any]], locale: str
 ) -> tuple[tuple[str, ...], tuple[str, ...]]:
     """MEH-4467: (the new list, the meetings that are off). As many meetings as
     before → meeting 2 names what meeting 2 was; otherwise a new one is marked
     «מפגש חדש» and the ones that went are listed."""
+    words = booking_words(locale)
 
     def line(m: dict[str, Any]) -> str:
-        return f"{day_he(date.fromisoformat(str(m['date'])))}, {m['time']}"
+        return f"{day_in(locale, date.fromisoformat(str(m['date'])))}, {m['time']}"
 
     before, after = [line(m) for m in old], [line(m) for m in new]
     if len(before) == len(after):
         pairs = zip(before, after, strict=True)
-        return tuple(a if a == b else f"{a} (במקום {b})" for b, a in pairs), ()
+        return tuple(
+            a if a == b else words.SIGNUP_INSTEAD.format(new=a, old=b) for b, a in pairs
+        ), ()
     return (
-        tuple(x if x in before else f"{x} (מפגש חדש)" for x in after),
+        tuple(
+            x if x in before else words.COURSE_NEW_MEETING.format(when=x) for x in after
+        ),
         tuple(x for x in before if x not in after),
     )
 
@@ -741,14 +757,15 @@ def notify_course_changed(
     new: list[dict[str, Any]] = item.course_meetings or []  # type: ignore[assignment]
     if not (item.is_active and old_meetings and new) or new == old_meetings:
         return 0
-    lines, dropped = _meeting_changes(old_meetings, new)
-    return notify_item_moved(
-        db,
-        item,
-        background_tasks,
-        test_cause,
-        partial(send_registrant_course_changed, meetings=lines, dropped=dropped),
-    )
+    before = old_meetings
+
+    def send(to: str, m: RegistrantEmail, test_cause: bool) -> None:
+        meetings, dropped = _meeting_changes(before, new, m.locale)
+        send_registrant_course_changed(
+            to, m, test_cause=test_cause, meetings=meetings, dropped=dropped
+        )
+
+    return notify_item_moved(db, item, background_tasks, test_cause, send)
 
 
 def registrant_message(reg: Registration, item: Event | Experience) -> RegistrantEmail:
@@ -810,7 +827,7 @@ def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send
             item,
             background_tasks,
             test_cause,
-            was=day_time_he(old_date, old_time),
+            was=(old_date, old_time),
         )
     left_site_form = (
         old_method == "site_form" and item.registration_method != "site_form"
