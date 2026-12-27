@@ -248,7 +248,15 @@ class TestAnEditThatOpensAPlace:
             "app.services.experience_writes.auto_publishable", lambda *a, **k: False
         )
         host, ex = waiting
-        self._put(client, host, ex, max_participants=4)
+        # The words changed too, so the page goes back to review. Places alone
+        # do not send it there (test_workshop_edit_review.py).
+        self._put(
+            client,
+            host,
+            ex,
+            max_participants=4,
+            description="תיאור חדש ומפורט יותר לסדנה",
+        )
         db.refresh(ex)
         assert (ex.status, offered) == ("pending", [])
         admin = make_user(db, role="admin", email="admin4801b@example.com")
