@@ -95,6 +95,7 @@ import { splitKey } from "@/lib/product-variants";
 import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
 import Checkbox from "@/components/ui/Checkbox";
+import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { forgetRepeat, opensRepeating } from "@/lib/repeat-mark"; // MEH-4467
 import { forgetChosenWay, noteChosenWay, openingWay } from "@/lib/chosen-way";
 import { QuoteError, SendError } from "@/components/public/OrderErrors";
@@ -203,6 +204,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       wayPicked: false,
       place: "", // MEH-4191: the pickup point, when there are two or more
       slot: "",
+      handover: "", // the hour of a day order the owner adds
       // MEH-4231: the city she saved on the site (or in her profile) starts
       // the field; read when the sheet opens on her tap, so nothing moves
       // under her eyes (MEH-3857). Never on the owner's own order (MEH-4200).
@@ -332,6 +334,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // Not for the business adding an order: she knows where she delivers.
   const cityRefused = delivery && !manual && !needsCity && quoteError?.code === "city_not_served";
 
+  // Born confirmed, so a day order the owner adds needs its hour (a parcel has none).
+  const asksHour = manual && menu.time_mode === "day" && !shipping;
+
   const submit = async (/** @type {any} */ e) => {
     e.preventDefault();
     if (inert || !slot || !quote || submitting.current) return;
@@ -341,7 +346,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     try {
       const [kind, send] = manual ? SEND.owner : SEND.customer; // MEH-4200
       const href = await sendOnce(
-        { kind, body: orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, free }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
+        { kind, body: orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, handoverFrom: asksHour ? form.handover : "", pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, free }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
         send,
       );
       if ((delivery || shipping) && addressChoice && saveChoice === addressChoice) {
@@ -484,6 +489,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             ) : (places.length === 0 || place) && (
               <SlotChoice key={`${fulfilment}:${place}`} slots={slots} value={slot} onChange={(start) => set({ slot: start })} onOtherTime={askOtherTime} dayOnly={menu.time_mode === "day"} full={fullSlots} producerId={manual || inert ? undefined : producer.id} />
             )}
+            {asksHour && <TimeOfDaySelect label={t("handover_time")} value={form.handover} onChange={(handover) => set({ handover })} optional required testId="order-sheet-handover-time" />}
           </>
         )}
         {!noTimes && <>

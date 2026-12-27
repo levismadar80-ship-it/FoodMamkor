@@ -243,6 +243,7 @@ export function pickupPlaces(slots, points, cityLabel) {
  *   city: string, address: string, note: string, ageDeclared: boolean,
  *   repeatWeekly?: boolean, lineNotes?: Record<string, string>,
  *   pickupLocationId?: string, free?: import("@/lib/manual-free-lines").FreeLine[], channel?: string | null,
+ *   handoverFrom?: string,
  * }} f
  */
 export function orderBody(f) {
@@ -253,6 +254,7 @@ export function orderBody(f) {
     ...freeItemsBody(f.free), // MEH-4518
     fulfilment: f.fulfilment,
     slot_start: f.slotStart,
+    ...(f.handoverFrom ? { handover_from: f.handoverFrom } : {}), // the owner's own order only
     customer_name: f.name.trim(),
     phone: f.phone.trim(),
     // MEH-3680: no code for a buyer ordering to her own verified phone.

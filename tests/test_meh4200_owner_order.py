@@ -8,7 +8,7 @@ the caller's own business.
 """
 
 import uuid
-from datetime import timedelta
+from datetime import time, timedelta
 from types import SimpleNamespace
 
 from app.models.product_orders import (
@@ -17,7 +17,7 @@ from app.models.product_orders import (
     ProductOrderNotification,
 )
 from app.services.product_order_buyer_scope import own_orders_clause
-from app.utils.clock import utc_now
+from app.utils.clock import ISRAEL_TZ, utc_now
 from tests import test_meh3263_order_route as route
 from tests._test_meh3263_order_route__common import PHONE_STORED, stored_order
 from tests.test_meh3263_order_route import Shop, slot_of, valid_order_payload
@@ -189,3 +189,41 @@ def test_an_owner_order_is_not_hers_by_phone(client, db, flag_on):
     seen = {o.id for o in db.query(ProductOrder).filter(own_orders_clause(user))}
     assert guest.id in seen  # control: the guest site order is hers
     assert owner.id not in seen
+
+
+# --- a business that works by days (MEH-4467) ----------------------------------
+
+
+def test_a_day_order_the_owner_adds_needs_the_agreed_hour(client, db, flag_on):
+    """It is born confirmed, and nothing sets the hour after that: the same rule
+    as confirming a day order."""
+    shop = Shop(db, time_mode="day")
+    res = _add(client, shop)
+    assert res.status_code == 422, res.text
+    assert res.json()["detail"]["code"] == "order_handover_needed"
+    db.expire_all()
+    assert db.query(ProductOrder).count() == 0
+
+
+def test_a_day_order_the_owner_adds_keeps_the_agreed_hour(client, db, flag_on):
+    shop = Shop(db, time_mode="day")
+    slot = slot_of(client, shop, nth=1)
+    res = _add(client, shop, slot_start=slot, handover_from="17:30")
+    assert res.status_code == 201, res.text
+    assert res.json()["status"] == "confirmed"
+    db.expire_all()
+    order = db.get(ProductOrder, uuid.UUID(res.json()["id"]))
+    assert order.time_coordinated is True
+    start = order.handover_start.astimezone(ISRAEL_TZ)
+    end = order.handover_end.astimezone(ISRAEL_TZ)
+    day = order.slot_start.astimezone(ISRAEL_TZ).date()
+    assert (start.date(), start.time(), end.time()) == (day, time(17, 30), time(18, 30))
+
+
+def test_an_hour_order_the_owner_adds_ignores_a_sent_hour(client, db, flag_on):
+    shop = Shop(db)
+    res = _add(client, shop, handover_from="17:30")
+    assert res.status_code == 201, res.text
+    db.expire_all()
+    order = db.get(ProductOrder, uuid.UUID(res.json()["id"]))
+    assert (order.time_coordinated, order.handover_start) == (False, None)

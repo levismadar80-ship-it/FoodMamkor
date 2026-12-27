@@ -32,7 +32,7 @@ import hashlib
 import hmac
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -78,6 +78,7 @@ from app.services import product_daily_stock  # daily stock (27/11)
 from app.services.product_order_actions import assign_pickup_code
 from app.services.product_order_buyer_answer import uncontested  # MEH-3180
 from app.services.product_order_free_lines import free_lines  # MEH-4518
+from app.services.product_order_handover import set_handover
 from app.services.product_order_margin import line_cost  # MEH-3962
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
 from app.services.one_time_secret import token_hash  # MEH-4258: the one sha256 helper
@@ -688,12 +689,17 @@ def _settle_born_order(  # noqa: PLR0913 — the order and how it was born
     lines: list[ProductOrderItem],
     subtotal: int,
     owner: Actor | None,
+    handover: time | None,
 ) -> None:
     """Confirm the order when it is born confirmed: always for an order the
     business added itself (MEH-4200), else when automatic confirmation may."""
     has_estimate = any(line.price_is_estimate for line in lines)
     if owner is None and not _may_auto_confirm(db, row, order, has_estimate):
         return
+    # A day order is confirmed with its hour, as in business_confirm (422
+    # without one). Only the owner's reaches this line: a day order is never
+    # confirmed automatically.
+    set_handover(order, handover, None, bool(row.shabbat_observant))
     apply_transition(db, order, "confirmed", owner or SYSTEM)
     order.final_total_agorot = subtotal  # type: ignore[assignment]
     assign_pickup_code(db, order)
@@ -779,6 +785,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     free_items: Sequence[FreeLineIn] = (),
     check_only: bool = False,
     device: str | None = None,
+    handover: time | None = None,
 ) -> Created:
     """Write the order and return it with the buyer's status token.
 
@@ -804,7 +811,10 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
 
     MEH-4518: `free_items` are the owner's lines that are not on the menu.
     They join after the checks that belong to a product (day, lead time,
-    daily stock) and count in the total and its cap."""
+    daily stock) and count in the total and its cap.
+
+    `handover` is the hour the owner agreed for a day order she
+    adds, required for one: it is born confirmed (Israel clock)."""
     if owner is None:
         # Checked first, so a refused owner spends no phone code.
         _refuse_own_business(body, user)
@@ -890,7 +900,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     record_created(db, order, owner or _creator(user, repeat_id))
     if owner is None:
         _start_repeat_if_asked(db, order, body, repeat_id)
-    _settle_born_order(db, row, order, lines, subtotal, owner)
+    _settle_born_order(db, row, order, lines, subtotal, owner, handover)
     proof_id = spend_code(db, code_row, user, phone)
     db.commit()
     return Created(order, token, guest_proof_id=proof_id)

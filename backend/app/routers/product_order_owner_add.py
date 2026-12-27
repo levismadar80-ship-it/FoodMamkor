@@ -14,7 +14,7 @@ Does NOT: take a business from anyone but the caller: the body's
 Related:  app/routers/product_order_business.py (the same prefix: the list
           and the moves), app/services/order_access.py (owner or staff)
 History:  MEH-4200 (creation; stage 3c of MEH-4157); MEH-4518 (lines not
-          on the menu, `free_items`)
+          on the menu, `free_items`); MEH-4467 (a day order asks its hour)
 """
 
 from typing import Any
@@ -70,7 +70,12 @@ def add_owner_order(
     owner = Actor("business", access.user.id)  # type: ignore[arg-type]
     # MEH-4518: lines that are not on the menu ride beside the menu lines.
     created = create_order(
-        db, body, access.user, owner=owner, free_items=body.free_items
+        db,
+        body,
+        access.user,
+        owner=owner,
+        free_items=body.free_items,
+        handover=body.handover_from,
     )
     response.headers["Cache-Control"] = "no-store"
     return {
