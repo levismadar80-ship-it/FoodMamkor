@@ -118,7 +118,9 @@ def test_an_english_account_gets_it_in_english(  # noqa: PLR0913
     client, db, flag_on, sent, monkeypatch, name
 ):
     subject, body, html = EMAILS[name](client, db, sent, monkeypatch, "en")
-    assert SHOP in subject and SHOP in body and SHOP in html
+    # The plain text of «time freed» has her shop in the subject only, as in Hebrew.
+    assert SHOP in subject and SHOP in html
+    assert SHOP in body or name == "time freed"
     # The one Hebrew word: the law names the word itself (advertising_mail.py).
     assert not HEBREW.search((subject + body + html).replace("פרסומת", ""))
     assert ("פרסומת" in subject) == (name == "cart")
