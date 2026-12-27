@@ -172,8 +172,18 @@ def tool_list_my_products(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         .limit(limit)
         .all()
     )
+    products = [_product_view(row) for row in rows]
+    # A partner deleted since is not hers to name any more.
+    named = {UUID(i) for view in products for i in view["goes_with"]}
+    if named:
+        live = {
+            str(i)
+            for (i,) in query.with_entities(Product.id).filter(Product.id.in_(named))
+        }
+        for view in products:
+            view["goes_with"] = [i for i in view["goes_with"] if i in live]
     return {
-        "products": [_product_view(row) for row in rows],
+        "products": products,
         "total": total,
         "shown": len(rows),
         "next_offset": next_offset(offset, len(rows), total),

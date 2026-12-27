@@ -112,24 +112,29 @@ def own_pairs(
 ) -> list[UUID] | None:
     """The products offered beside this one («מתאים גם»), as stored: each once,
     in her order, NULL for none. 422 for the product itself or another
-    business's."""
+    business's. One already stored and deleted since is dropped quietly: a
+    screen or an app that read it back must not be refused for it."""
     wanted = list(dict.fromkeys(ids or []))
     if not wanted:
         return None
-    own = db.query(Product.id).filter(
-        Product.id.in_(wanted),
-        Product.id != product.id,
-        Product.producer_id == product.producer_id,
-        Product.is_draft.is_(False),
-    )
-    if own.count() != len(wanted):
+    own = {
+        row.id
+        for row in db.query(Product.id).filter(
+            Product.id.in_(wanted),
+            Product.id != product.id,
+            Product.producer_id == product.producer_id,
+            Product.is_draft.is_(False),
+        )
+    }
+    stored = set(cast(list[UUID] | None, product.pairs_with) or [])
+    if any(i not in own and i not in stored for i in wanted):
         raise HTTPException(
             status_code=422,
             detail=api_error_detail(
                 "product_pair_not_own", "אפשר לבחור רק מוצרים אחרים של בית העסק"
             ),
         )
-    return wanted
+    return [i for i in wanted if i in own] or None
 
 
 def apply_product_update(product: Product, payload: dict[str, Any]) -> None:

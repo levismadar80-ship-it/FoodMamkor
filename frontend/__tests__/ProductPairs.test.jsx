@@ -23,9 +23,9 @@ const product = (id, more = {}) => ({
   id, name: `מוצר ${id}`, in_stock: true, price_min_agorot: 2400, price_max_agorot: 2400, price_unit: "unit",
   variants: [], option_groups: [], pairs_with: [], ...more,
 });
-const offered = (products, { slot = "", stock = [], picks = { bread: 1 } } = {}) => {
+const offered = (products, { slot = "", stock = [], shipping = false, picks = { bread: 1 } } = {}) => {
   const byId = new Map(products.map((p) => [p.id, p]));
-  return pairsFor(picks, byId, { menu: { stock }, slots, slot, now: NOW }).map((p) => p.id);
+  return pairsFor(picks, byId, { menu: { stock }, slots, slot, shipping, now: NOW }).map((p) => p.id);
 };
 const bread = (...pairs) => product("bread", { pairs_with: pairs });
 
@@ -48,6 +48,8 @@ describe("which products are offered", () => {
     ["chosen by size", { variants: [{ id: "s", in_stock: true }, { id: "l", in_stock: true }] }],
     ["none left on any day", {}, { stock: ["2027-01-03", "2027-01-04"].map((day) => ({ day, product_id: "jam", left: 0 })) }],
     ["fewer left than its minimum", { min_order_qty: 6 }, { stock: ["2027-01-03", "2027-01-04"].map((day) => ({ day, product_id: "jam", left: 5 })) }],
+    ["not sent, in a parcel", {}, { shipping: true }],
+    ["one line too many for the cart", {}, { picks: { bread: 1, ...Object.fromEntries(Array.from({ length: 49 }, (_, i) => [`x${i}`, 1])) } }],
     ["not made on the day she picked", { available_weekdays: 2 }, { slot: SUNDAY }],
   ])("not one that is %s", (_why, fields, order) => {
     expect(offered([bread("jam"), product("jam", fields)], order)).toEqual([]);
@@ -75,20 +77,18 @@ describe("in the order", () => {
     expect(onAdd).toHaveBeenCalledWith("jam", 2);
   });
 
-  it("the focus goes with the product to its new line", async () => {
+  it.each([[false, "order-plus"], [true, "order-minus"]])("the focus goes with the product to its new line (last one left: %s)", async (last, target) => {
     const add = () => {
-      const plus = document.createElement("button");
-      plus.dataset.testid = "order-plus";
-      screen.getByTestId("order-sheet-lines").append(plus);
+      screen.getByTestId("order-sheet-lines").innerHTML = `<li data-testid="order-stepper"><button data-testid="order-minus"></button><button data-testid="order-plus" ${last ? "disabled" : ""}></button></li>`;
     };
     wrap(<form><ul data-testid="order-sheet-lines" /><OrderPairs products={[product("jam")]} onAdd={add} /></form>);
     fireEvent.click(screen.getByTestId("order-add"));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("order-plus")));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId(target)));
   });
 });
 
 describe("the owner's pick", () => {
-  const mine = ["bread", "a", "b", "c", "d"].map((id) => product(id, { is_orderable: id !== "d" }));
+  const mine = ["bread", "a", "b", "c", "d", "e"].map((id) => product(id, { is_orderable: id !== "d", can_pair: id !== "e" }));
   const field = (pairs, products = mine) => {
     const onSave = vi.fn();
     wrap(<ProductPairsField product={{ ...products[0], pairs_with: pairs }} products={products} busy={false} onSave={onSave} />);
@@ -113,6 +113,11 @@ describe("the owner's pick", () => {
     field(["a", "b", "c"]);
     expect(screen.queryByLabelText("להציע איתו גם")).toBeNull();
     expect(screen.getAllByRole("button")).toHaveLength(3);
+  });
+
+  it("one that is closed since says so", () => {
+    field(["d"]);
+    expect(screen.getByText("מוצר d (לא מוצג עכשיו)")).toBeTruthy();
   });
 
   it("a business with one product does not see it", () => {

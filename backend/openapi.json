@@ -14849,6 +14849,11 @@
       "MyProductOrderingOut": {
         "description": "One of the owner's own products, as the orders tab lists it: enough\nto tell the products apart and to know a price is set.",
         "properties": {
+          "can_pair": {
+            "default": false,
+            "title": "Can Pair",
+            "type": "boolean"
+          },
           "contains_alcohol": {
             "title": "Contains Alcohol",
             "type": "boolean"

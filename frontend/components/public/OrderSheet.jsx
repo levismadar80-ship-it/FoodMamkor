@@ -415,7 +415,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       <OrderSheetFold count={Object.keys(picks).length} names={[...new Set(Object.keys(picks).map((key) => splitKey(key).productId))].map((id) => byId.get(id)?.name ?? "")} fold={!manual} show={wrongAmount}>
         <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       </OrderSheetFold>
-      {!manual && <OrderPairs onAdd={onChange} products={pairsFor(picks, byId, { menu, slots: slotsFor(menu, fulfilment, hasAlcohol), slot, now })} />}
+      {!manual && <OrderPairs onAdd={onChange} products={pairsFor(picks, byId, { menu, slots: cityFirst ? openSlots : place ? slots : remaining, slot, shipping, now })} />}
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
         <WayChoice ways={ways} value={fulfilment} onChange={pickWay} />

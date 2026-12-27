@@ -5,17 +5,22 @@
  * Purpose:  «מתאים גם» on a product's row in the orders tab: the owner names
  *           up to three of her other products, and the order sheet offers them
  *           to whoever orders this one.
- * Does NOT: save (the row does, through its save), or list a product that is
- *           closed for ordering: customers could not add it.
+ * Does NOT: save (the row does, through its save), or list a product one tap
+ *           cannot add (closed, sizes, add-ons, alcohol): the server says which
+ *           (`can_pair`), and one that became so since says it is not shown.
  * Related:  OrderProductsCard.jsx (the host), lib/product-pairs.js
  * History:  27/12/2026 (creation)
  */
 
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import Select from "@/components/ui/Select";
 import { PAIRS_MAX } from "@/lib/product-pairs";
+
+/** Customers can be offered it: open for ordering, and one tap adds it. @param {any} p */
+const shown = (p) => p.is_orderable && p.can_pair;
 
 /**
  * @param {{ product: any, products: any[], busy: boolean, onSave: (ids: string[]) => void }} props
@@ -27,12 +32,27 @@ export default function ProductPairsField({ product, products, busy, onSave }) {
   const byId = new Map(products.map((p) => [String(p.id), p]));
   // A product deleted since is gone from the list, and from the next save.
   const chosen = /** @type {string[]} */ (product.pairs_with ?? []).map(String).filter((other) => byId.has(other));
-  const free = products.filter((p) => p.is_orderable && !p.contains_alcohol && p.id !== product.id && !chosen.includes(String(p.id)));
+  const free = products.filter((p) => shown(p) && p.id !== product.id && !chosen.includes(String(p.id)));
   const canAdd = chosen.length < PAIRS_MAX && free.length > 0;
   const Title = canAdd ? "label" : "p";
+  // The pressed pill (or the list, at three) leaves once the save is back:
+  // focus goes to what is left of the field instead of to the page's top.
+  const root = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const touched = useRef(false);
+  useEffect(() => {
+    if (!touched.current) return;
+    touched.current = false;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    /** @type {HTMLElement | null | undefined} */ (root.current?.querySelector("select, button"))?.focus();
+  }, [chosen.length]);
+  const change = (/** @type {string[]} */ ids) => {
+    if (busy) return;
+    touched.current = true;
+    onSave(ids);
+  };
   if (free.length === 0 && chosen.length === 0) return null;
   return (
-    <div className="space-y-1 py-1" data-testid={id}>
+    <div ref={root} className="space-y-1 py-1" data-testid={id}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <Title htmlFor={canAdd ? `${id}-add` : undefined} className="text-sm text-fg-muted">{t("pairs")}</Title>
         {canAdd && (
@@ -44,7 +64,7 @@ export default function ProductPairsField({ product, products, busy, onSave }) {
             value=""
             aria-busy={busy}
             aria-describedby={`${id}-hint`}
-            onChange={(/** @type {any} */ e) => !busy && e.target.value && onSave([...chosen, e.target.value])}
+            onChange={(/** @type {any} */ e) => e.target.value && change([...chosen, e.target.value])}
             data-testid={`${id}-add`}
           >
             <option value="">{t("pairs_add")}</option>
@@ -59,9 +79,9 @@ export default function ProductPairsField({ product, products, busy, onSave }) {
           {chosen.map((other) => (
             <li key={other} className="min-w-0 max-w-full">
               <AppliedFilterPill
-                label={byId.get(other).name}
+                label={shown(byId.get(other)) ? byId.get(other).name : t("pairs_hidden", { name: byId.get(other).name })}
                 accessibleLabel={t("pairs_remove", { name: byId.get(other).name })}
-                onRemove={() => !busy && onSave(chosen.filter((x) => x !== other))}
+                onRemove={() => change(chosen.filter((x) => x !== other))}
                 testId={`${id}-${other}`}
               />
             </li>

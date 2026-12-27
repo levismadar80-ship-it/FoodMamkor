@@ -6,11 +6,12 @@ is sold there · an AI app reads, sets and clears it.
 """
 
 import uuid
+from datetime import date
 
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from app.models.models import Product
+from app.models.models import Product, ProductVariant
 from tests.conftest import auth_header, make_user
 from tests.test_meh3263_order_route import Shop, flag_on  # noqa: F401 — fixtures
 from tests.test_owner_mcp_page_writes import _call, _confirm, _error, _ok, _token
@@ -92,7 +93,8 @@ def test_only_other_products_of_the_same_business(client, db, flag_on):  # noqa:
 def test_a_product_that_is_not_sold_here_is_not_offered(client, db, flag_on, gone):  # noqa: F811
     shop = Shop(db)
     jam, cheese = _more(db, shop, "ריבה", "גבינה")
-    _put(client, shop, pairs_with=_ids(jam, cheese))
+    both = _ids(jam, cheese)
+    _put(client, shop, pairs_with=both)
     if gone == "deleted":
         db.delete(jam)
     elif gone == "draft":
@@ -101,6 +103,56 @@ def test_a_product_that_is_not_sold_here_is_not_offered(client, db, flag_on, gon
         jam.is_orderable = False
     db.commit()
     assert _on_menu(client, shop) == _ids(cheese)
+    # A screen that still shows it saves with no refusal; a gone one drops out.
+    again = _put(client, shop, pairs_with=both)
+    assert again.status_code == 200, again.text
+    assert again.json()["pairs_with"] == (both if gone == "closed" else both[1:])
+
+
+def test_the_list_says_which_can_be_offered(client, db, flag_on):  # noqa: F811
+    shop = Shop(db)
+    _more(db, shop, "ריבה")
+    _more(db, shop, "יין", contains_alcohol=True)
+    _more(db, shop, "נגמר", available_until=date(2020, 1, 1))
+    _more(db, shop, "טיוטה", is_draft=True)
+    (cake,) = _more(db, shop, "עוגה")
+    db.add_all(
+        ProductVariant(product_id=cake.id, name=n, position=i)
+        for i, n in enumerate(("קטנה", "גדולה"))
+    )
+    db.commit()
+    listed = client.get("/producers/me/products/ordering", headers=shop.headers).json()
+    names = {p["name"]: p["can_pair"] for p in listed["products"]}
+    assert "טיוטה" not in names
+    assert {n: names[n] for n in ("ריבה", "יין", "נגמר", "עוגה")} == {
+        "ריבה": True,
+        "יין": False,
+        "נגמר": False,
+        "עוגה": False,
+    }
+
+
+def test_the_product_form_writes_them_by_the_same_rule(client, db):
+    shop = Shop(db)
+    (jam,) = _more(db, shop, "ריבה")
+    url = f"/producers/me/products/{shop.bread.id}"
+    pid = shop.bread.id
+
+    def put(**body):
+        return client.put(url, json=body, headers=shop.headers)
+
+    def stored():
+        db.expire_all()
+        return db.get(Product, pid).pairs_with
+
+    assert put(pairs_with=_ids(jam)).status_code == 200
+    assert stored() == [jam.id]
+    # A form that does not know the field leaves it as it was.
+    assert put(name="לחם כפרי").status_code == 200
+    assert stored() == [jam.id]
+    assert put(pairs_with=[str(pid)]).status_code == 422
+    assert put(pairs_with=[]).status_code == 200
+    assert stored() is None
 
 
 def test_the_database_holds_three(db):
@@ -124,6 +176,11 @@ def test_an_ai_app_of_the_owner_reads_sets_and_clears_them(client, db):
         )
     )
     assert saved["product"]["goes_with"] == _ids(jam)
+    # A partner she deleted since is not named.
+    shop.bread.pairs_with = [*_ids(jam), str(uuid.uuid4())]
+    db.commit()
+    listed = _ok(_call(client, token, "list_my_products", {}))["products"]
+    assert next(p for p in listed if p["id"] == pid)["goes_with"] == _ids(jam)
     # Refused at the preview, before anything is asked of her.
     _error(
         _call(client, token, "update_product", {"product_id": pid, "goes_with": [pid]})

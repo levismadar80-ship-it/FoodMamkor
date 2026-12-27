@@ -61,12 +61,14 @@ from app.schemas.product_order_offer import (
 )
 from app.services import order_places  # MEH-4180
 from app.services import product_daily_stock  # daily stock (27/11)
+from app.services import product_options  # MEH-4572
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 from app.services import product_order_delivery as delivery  # MEH-3970
 from app.services.delivery_zones import follow_order_hours, zone_names  # MEH-4157
 from app.services.edit_conflict import merge_with_newer  # MEH-3625
 from app.services.order_access import OrderAccess, require_order_access
 from app.services.owner_products import own_pairs
+from app.services.product_weekdays import season_is_over
 from app.services.product_order_menu_view import (
     menu_body as _menu_body,
 )  # MEH-2109: shared with the MCP
@@ -240,10 +242,22 @@ def get_my_products_ordering(
     return {"products": _my_products(db, _own_producer_id(user))}
 
 
+def _one_tap(p: Product) -> bool:
+    """«מתאים גם» offers only what one tap adds: no size or add-on to choose,
+    no alcohol, still sold (frontend/lib/product-pairs.js checks the rest)."""
+    return not (
+        p.contains_alcohol
+        or len(p.variants) > 1
+        or product_options.dish_groups(p)
+        or season_is_over(p)
+    )
+
+
 def _my_products(db: Session, producer_id: Any) -> list[dict[str, Any]]:
     rows = (
         db.query(Product)
-        .filter(Product.producer_id == producer_id)
+        # A synced product she deleted stays as a draft; every write refuses it.
+        .filter(Product.producer_id == producer_id, Product.is_draft.is_(False))
         .order_by(Product.position.asc().nullslast(), Product.name)
         .all()
     )
@@ -264,6 +278,7 @@ def _my_products(db: Session, producer_id: Any) -> list[dict[str, Any]]:
             "min_order_qty": p.min_order_qty,
             "order_qty_step": p.order_qty_step,
             "pairs_with": p.pairs_with,
+            "can_pair": _one_tap(p),
             "ships": bool(p.ships) and not p.contains_alcohol,  # MEH-4293
             "variants": p.variants,
         }

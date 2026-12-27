@@ -17,6 +17,7 @@ import ProductThumb from "@/components/ui/ProductThumb";
 import { agorotToShekels } from "@/lib/money";
 import { quantityRule } from "@/lib/order-quantity";
 import { pairLine } from "@/lib/product-pairs";
+import { productUnitLabel } from "@/lib/product-price";
 import useQuantityText from "@/lib/use-quantity-text";
 import { formatPriceRange } from "@/lib/utils";
 import { variantsOf } from "@/lib/product-variants";
@@ -33,6 +34,7 @@ function priceOf(product) {
 /** @param {{ products: any[], onAdd: (key: string, qty: number) => void }} props */
 export default function OrderPairs({ products, onAdd }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const tUnit = useTranslations("price_unit");
   const { ruleLine } = useQuantityText();
   const titleId = useId();
   const root = useRef(/** @type {HTMLElement | null} */ (null));
@@ -44,8 +46,10 @@ export default function OrderPairs({ products, onAdd }) {
     onAdd(key, qty);
     requestAnimationFrame(() => {
       const fold = sheet?.querySelector("[data-testid=order-sheet-fold][aria-expanded=false]");
-      const plus = [...(sheet?.querySelectorAll("[data-testid=order-sheet-lines] [data-testid=order-plus]") ?? [])].at(-1);
-      /** @type {HTMLElement | null | undefined} */ (fold ?? plus)?.focus();
+      const line = [...(sheet?.querySelectorAll("[data-testid=order-sheet-lines] [data-testid=order-stepper]") ?? [])].at(-1);
+      // «+» is off when that was the last one left.
+      const button = line?.querySelector("[data-testid=order-plus]:not(:disabled)") ?? line?.querySelector("[data-testid=order-minus]");
+      /** @type {HTMLElement | null | undefined} */ (fold ?? button)?.focus();
     });
   };
   return (
@@ -60,7 +64,7 @@ export default function OrderPairs({ products, onAdd }) {
               <ProductThumb src={product.image_url} name={product.name} px={THUMB_PX} className="w-11 h-11 rounded-lg" initialClassName="text-lg" decorative />
               <span className="min-w-0 flex-1">
                 <span className="block text-text">{product.name}</span>
-                <span className="block text-xs text-fg-muted">{[priceOf(product), rule].filter(Boolean).join(" · ")}</span>
+                <span className="block text-xs text-fg-muted">{[[priceOf(product), productUnitLabel(product, tUnit)].filter(Boolean).join(" "), rule].filter(Boolean).join(" · ")}</span>
               </span>
               <OrderStepper product={{ id: key, name: product.name, in_stock: true }} qty={0} onChange={add} compact rule={quantityRule(product)} />
             </li>
