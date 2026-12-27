@@ -28,7 +28,6 @@ import { formatPriceRange } from "@/lib/utils";
 export default function ProductPrice({ product }) {
   const tUnit = useTranslations("price_unit");
   const t = useTranslations("product_variants");
-  const locale = useLocale();
   const now = useNow();
   const sale = runningSale(product, now);
   // The sale carries the price to show: of the cheapest size when it is a
@@ -50,9 +49,7 @@ export default function ProductPrice({ product }) {
           {/* Relative, so it stays smaller than the sale price in a text-xs row. */}
           <WasPrice agorot={sale.regular_agorot} className="text-[0.875em]" testId="product-price-sale" />
           {" "}
-          <span className="block text-sm font-normal text-fg-muted" data-testid="product-price-sale-until">
-            {t("sale_until", { date: formatDate(sale.ends_at, locale, "dayMonthShort") })}
-          </span>
+          <SaleUntil endsAt={sale.ends_at} />
         </>
       )}
       {deal && (
@@ -70,5 +67,16 @@ export default function ProductPrice({ product }) {
         </span>
       ))}
     </>
+  );
+}
+
+/** Until when the sale runs. @param {{ endsAt: string }} props */
+function SaleUntil({ endsAt }) {
+  const t = useTranslations("product_variants");
+  const locale = useLocale();
+  return (
+    <span className="block text-sm font-normal text-fg-muted" data-testid="product-price-sale-until">
+      {t("sale_until", { date: formatDate(endsAt, locale, "dayMonthShort") })}
+    </span>
   );
 }
