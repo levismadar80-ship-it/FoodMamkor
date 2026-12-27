@@ -25,7 +25,7 @@ import { variantsOf } from "@/lib/product-variants";
 const THUMB_PX = 44;
 
 /** What it costs: one size's own price, else the product's. @param {any} product */
-function priceOf(product) {
+function pairPrice(product) {
   const only = variantsOf(product)[0];
   const [low, high] = only ? [only.price_agorot, only.price_agorot] : [product.price_min_agorot, product.price_max_agorot];
   return formatPriceRange(agorotToShekels(low), agorotToShekels(high));
@@ -64,7 +64,7 @@ export default function OrderPairs({ products, onAdd }) {
               <ProductThumb src={product.image_url} name={product.name} px={THUMB_PX} className="w-11 h-11 rounded-lg" initialClassName="text-lg" decorative />
               <span className="min-w-0 flex-1">
                 <span className="block text-text">{product.name}</span>
-                <span className="block text-xs text-fg-muted">{[[priceOf(product), productUnitLabel(product, tUnit)].filter(Boolean).join(" "), rule].filter(Boolean).join(" · ")}</span>
+                <span className="block text-xs text-fg-muted">{[[pairPrice(product), productUnitLabel(product, tUnit)].filter(Boolean).join(" "), rule].filter(Boolean).join(" · ")}</span>
               </span>
               <OrderStepper product={{ id: key, name: product.name, in_stock: true }} qty={0} onChange={add} compact rule={quantityRule(product)} />
             </li>
