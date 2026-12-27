@@ -37,7 +37,7 @@ import OwnerPasskeyCard, { useOwnerPasskeys } from "@/components/OwnerPasskeyCar
 import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
 import ButtonSpinner from "@/components/ButtonSpinner";
-import SlowLoadingWatch from "@/components/SlowLoadingWatch";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259

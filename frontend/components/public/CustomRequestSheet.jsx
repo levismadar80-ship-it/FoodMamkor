@@ -30,7 +30,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import revealOnMount from "@/lib/reveal-on-mount";
 import IconButton from "@/components/ui/IconButton";
 import ButtonSpinner from "@/components/ButtonSpinner";
-import SlowLoadingWatch from "@/components/SlowLoadingWatch";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import CustomRequestPhoto from "@/components/public/CustomRequestPhoto";
 import { WayChoice } from "@/components/public/OrderSheetChoices";

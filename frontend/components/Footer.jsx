@@ -14,7 +14,7 @@ import { InstagramLogo, FacebookLogo, TiktokLogo, YoutubeLogo, ArrowRight, Caret
 import { useTranslations, useLocale } from "next-intl";
 import revealOnMount from "@/lib/reveal-on-mount";
 import ButtonSpinner from "@/components/ButtonSpinner";
-import SlowLoadingWatch from "@/components/SlowLoadingWatch";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { humanCheck } from "@/lib/human-check"; // MEH-4467

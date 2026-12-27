@@ -33,7 +33,7 @@
 import { forwardRef } from "react";
 import { useTranslations } from "next-intl";
 import ButtonSpinner from "@/components/ButtonSpinner";
-import SlowLoadingWatch from "@/components/SlowLoadingWatch";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import { useFocusAfterPress, usePressedWhile } from "@/lib/use-press-job";
 
 /**

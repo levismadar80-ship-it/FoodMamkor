@@ -46,7 +46,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import NoOpenTimes from "@/components/public/NoOpenTimes";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
 import ButtonSpinner from "@/components/ButtonSpinner";
-import SlowLoadingWatch from "@/components/SlowLoadingWatch";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import OrderSheetDayConflict from "@/components/public/OrderSheetDayConflict";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import DialogFooter from "@/components/ui/DialogFooter";

@@ -5,7 +5,7 @@ import { CARD_SURFACE } from "@/components/ui/cardSurface";
 import Card from "@/components/ui/Card";
 import { useTranslations } from "next-intl";
 import { useSlowLoading } from "@/lib/slow-loading"; // MEH-4316
-import SlowLoadingWatch from "@/components/SlowLoadingWatch";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 
 /**
  * Loading placeholders: the shape of what is coming, in its own size, so

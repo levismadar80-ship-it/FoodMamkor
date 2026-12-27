@@ -2,7 +2,7 @@
 "use client";
 
 /**
- * Module:   SlowLoadingWatch
+ * Module:   ui/SlowLoadingWatch
  * Purpose:  Drawn inside a loader that has no hook of its own: when the element
  *           around it has been in view for 6 seconds, the site says so
  *           (lib/slow-loading.js). It draws nothing.

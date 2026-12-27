@@ -7,7 +7,7 @@
  *           a normal wait, so the site can say «עדיין טוען» instead of leaving
  *           a grey shape or a silent button (Sapir 27/12/2026).
  *           Every shared loader calls useSlowLoading() and puts the ref on its
- *           own element, or draws components/SlowLoadingWatch.jsx inside it
+ *           own element, or draws components/ui/SlowLoadingWatch.jsx inside it
  *           (`<SkeletonBlock watch>`); components/SlowLoadingNotice.jsx says
  *           the sentence.
  * Why 6 s:  design systems that set a number change the message between 5 and
