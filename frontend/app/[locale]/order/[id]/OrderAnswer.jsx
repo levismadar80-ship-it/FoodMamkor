@@ -79,7 +79,7 @@ export default function OrderAnswer({ order, busy, onAnswer }) {
   return (
     <div className="space-y-3" role="group" aria-labelledby="order-answer-ask" data-testid="order-answer">
       <p id="order-answer-ask" className="font-medium text-text">{t(words.ask)}</p>
-      <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         {options.map((answer) => (
           <Button key={answer} variant="outlined" busy={busy} onClick={() => pick(answer)} data-testid={`order-answer-${answer}`}>
             {t(words.picks.get(answer) ?? `pick_${answer}`)}
