@@ -19,6 +19,7 @@ History:  MEH-3962 (creation, 09/12/2026).
 from typing import Any
 
 from app.models.product_orders import NOT_A_SALE, WEIGHED_PRICE_UNITS, ProductOrder
+from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 
 
 def line_cost(product: Any, variant: Any) -> dict[str, int | None]:
@@ -50,7 +51,7 @@ def _line_costs(order: ProductOrder) -> tuple[int, int] | None:
 
 
 def _lines_total(order: ProductOrder) -> int:
-    return sum(int(line.unit_price_agorot) * int(line.qty) for line in order.items)
+    return product_multi_buy.lines_total_agorot(order.items)
 
 
 def order_margin(order: ProductOrder) -> dict[str, int] | None:

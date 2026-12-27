@@ -26,6 +26,8 @@ from app.services import (
     product_daily_stock,
     product_group_hours,
     product_options,
+    product_multi_buy,
+    product_sale,
     product_variants,
 )
 from app.services import product_order_shipping as shipping  # MEH-4293
@@ -35,15 +37,13 @@ from app.services.product_order_menu import (
     open_and_full_slots,
     pickup_needs_place,
 )
-from app.utils.money import agorot_from_shekels as _agorot
 from app.models.utc_datetime import as_utc
 
 
 def menu_product(
     product: Product, group_hours: dict[str, dict[str, str]] | None = None
 ) -> dict[str, Any]:
-    low = _agorot(product.price_min)  # type: ignore[arg-type]
-    high = _agorot(product.price_max) if product.price_max is not None else low  # type: ignore[arg-type]
+    low, high = product_sale.price_agorot_now(product)  # a running sale
     weighed = product.price_unit in WEIGHED_PRICE_UNITS
     return {
         "id": product.id,
@@ -75,6 +75,9 @@ def menu_product(
         "variants": product_variants.menu_variants(product, low, high, weighed),
         "option_groups": product_options.dish_groups(product),  # MEH-4572
         "ships": bool(product.ships) and not product.contains_alcohol,  # MEH-4293
+        # The running sale, so the menu shows «במקום X»; None otherwise.
+        "sale": product_sale.public_sale(product),
+        "multi_buy": product_multi_buy.public_deal(product),  # «3 ב-100»
     }
 
 

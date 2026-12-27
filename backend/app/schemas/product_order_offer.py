@@ -17,6 +17,10 @@ from datetime import date, datetime, time
 from typing import Any, Literal
 from uuid import UUID
 
+from app.schemas.product_sale import (
+    MultiBuyOut,
+    ProductSaleOut,
+)  # sale price, «3 ב-100» (26/12)
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.product_options import ProductOptionGroupOut  # MEH-4572
@@ -300,6 +304,11 @@ class OrderMenuProductOut(BaseModel):
     price_is_estimate: bool
     in_stock: bool
     contains_alcohol: bool
+    # A running sale: price_min_agorot is already the sale price; this
+    # carries the regular price for «במקום X». None = no sale.
+    sale: ProductSaleOut | None = None
+    # «3 ב-100»: the order charges each full set this price. None = no deal.
+    multi_buy: MultiBuyOut | None = None
     # MEH-3618: the days the product is made, Sunday = 1 … Saturday = 64;
     # NULL = every day. The sheet offers only slots on days every line is made.
     available_weekdays: int | None = None

@@ -285,6 +285,24 @@ describe("/cart", () => {
     }
   });
 
+  it("«3 ב-100»: the minimum counts the deal price, as the server does, and the saving is shown", async () => {
+    const deal = { ...product(BREAD, "חלה", 2800), multi_buy: { qty: 3, price_agorot: 7500 } };
+    READS[`/producers/${BAKERY}/order-menu`] = menu(BAKERY, [deal], 8000);
+    try {
+      saveCart(BAKERY, { [BREAD]: 3 });
+      show(<CartClient />);
+      const card = await screen.findByTestId("cart-business");
+      // 3 × 28 = 84 at the unit price, but the set costs 75: 5 short of 80.
+      expect((await within(card).findByTestId("cart-min-short")).textContent).toContain("5");
+      expect(within(card).getByTestId("cart-deal-saving").textContent.replaceAll("\u00A0", " ")).toBe("הנחת כמות−9 ₪");
+      expect(within(card).getByTestId("cart-total").textContent).toContain("75");
+      fireEvent.click(within(card).getByTestId("order-minus"));
+      await waitFor(() => expect(within(card).queryByTestId("cart-deal-saving")).toBeNull());
+    } finally {
+      READS[`/producers/${BAKERY}/order-menu`] = menu(BAKERY, [product(BREAD, "חלה", 2800)]);
+    }
+  });
+
   it("the total rolls to the new sum (23/12)", async () => {
     const rolled = [];
     Element.prototype.animate = function animate() { rolled.push(this); return { finished: new Promise(() => {}) }; };

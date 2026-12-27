@@ -23,6 +23,7 @@ from app.data.cities import canonical_city
 from app.models.models import Producer, User
 from app.schemas.product_order_buy import OrderQuoteIn, OrderQuoteOut
 from app.schemas.product_order_owner_add import FreeLineIn  # MEH-4518
+from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 from app.services.product_order_guards import order_settings
 from app.services import product_order_delivery as delivery
 from app.services import product_order_shipping as shipping  # MEH-4293
@@ -91,7 +92,7 @@ def quote_order(  # noqa: PLR0913 — who asks decides which checks run
         )
     lines = order_lines(db, body, bool(row.alcohol_licensed))
     lines += free_lines(free_items)  # MEH-4518
-    subtotal = sum(int(line.unit_price_agorot) * int(line.qty) for line in lines)
+    subtotal = product_multi_buy.lines_total_agorot(lines)
     if subtotal > MAX_ORDER_TOTAL_AGOROT:
         raise _conflict(TOO_LARGE_DETAIL)
     minimum = row.min_order_agorot
@@ -115,4 +116,5 @@ def quote_order(  # noqa: PLR0913 — who asks decides which checks run
         has_estimate=any(bool(line.price_is_estimate) for line in lines),
         free_above_agorot=free_above,
         takes_expected_total=True,  # MEH-3216
+        deal_saving_agorot=sum(int(line.discount_agorot or 0) for line in lines),
     )

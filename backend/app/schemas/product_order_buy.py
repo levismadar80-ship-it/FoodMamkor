@@ -273,6 +273,8 @@ class OrderQuoteOut(BaseModel):
     # None by default: a `true` default would reach the generated client too,
     # and stand in for the answer of a server that does not know the field.
     takes_expected_total: bool | None = None
+    # «3 ב-100»: what the deals took off; subtotal_agorot is already after it.
+    deal_saving_agorot: int = 0
 
 
 class BuyerRefIn(BaseModel):
@@ -308,6 +310,9 @@ class OrderLineOut(BaseModel):
     note: str | None = None  # MEH-4073: the buyer's note on this dish
     qty: int
     unit_price_agorot: int
+    # «3 ב-100»: what the deal took off this line; it costs
+    # unit_price_agorot * qty - discount_agorot.
+    discount_agorot: int = 0
     price_unit: str
     price_is_estimate: bool
     contains_alcohol: bool

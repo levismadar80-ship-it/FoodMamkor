@@ -71,6 +71,7 @@ from app.services import product_order_device  # MEH-3684
 from app.services import product_order_phone as phone_codes
 from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services import product_variants  # MEH-3617
+from app.services import product_multi_buy, product_sale  # sale price «במקום X» (26/12)
 from app.services import user_phone_verify
 from app.services import product_weekdays  # MEH-3618
 from app.services import product_lead_days  # MEH-3932
@@ -93,7 +94,6 @@ from app.services.product_order_state import (
     record_created,
 )
 from app.utils.clock import utc_now
-from app.utils.money import agorot_from_shekels as _agorot
 from app.utils.phone import canonical_il_msisdn
 
 # Sapir's decisions of 14/11: three open orders to one phone across the site;
@@ -354,8 +354,7 @@ def order_lines(
                 detail=DUPLICATE_PRODUCT_DETAIL,
             )
         seen.add(resolved)
-        low = _agorot(product.price_min)  # type: ignore[arg-type]
-        high = _agorot(product.price_max) if product.price_max is not None else low  # type: ignore[arg-type]
+        low, high = product_sale.price_agorot_now(product)  # a running sale
         price, is_range = product_variants.unit_price(low, high, variant)
         price += options.extra_agorot  # MEH-4572
         lines.append(
@@ -375,6 +374,7 @@ def order_lines(
                 **line_cost(product, variant),  # MEH-3962
             )
         )
+    product_multi_buy.apply(lines, by_id)  # «3 ב-100» over the product's lines
     return lines
 
 
@@ -752,7 +752,7 @@ def _check_products(  # noqa: PLR0913 — what the products are checked against
 def _checked_subtotal(
     row: ProducerOrderSettings, lines: list[ProductOrderItem], owner: Actor | None
 ) -> int:
-    subtotal = sum(int(line.unit_price_agorot) * int(line.qty) for line in lines)
+    subtotal = product_multi_buy.lines_total_agorot(lines)
     if subtotal > MAX_ORDER_TOTAL_AGOROT:
         raise _conflict(TOO_LARGE_DETAIL)
     if _below_minimum(row, subtotal, owner):

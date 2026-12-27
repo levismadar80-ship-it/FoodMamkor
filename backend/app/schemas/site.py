@@ -17,6 +17,7 @@ from typing import Any, Literal
 from uuid import UUID
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from app.schemas.password import PasswordField
+from app.schemas.product_sale import MultiBuyOut, ProductSaleOut
 from app.schemas.product_variants import ProductVariantOut
 from app.schemas.seen import SeenMixin
 from app.services.push_endpoint import is_push_service
@@ -221,6 +222,8 @@ class ProductCardOut(BaseModel):
     # What its «+» moves by (product_daily_stock.py); NULL = by one.
     min_order_qty: int | None = None
     order_qty_step: int | None = None
+    sale: ProductSaleOut | None = None
+    multi_buy: MultiBuyOut | None = None
 
 
 class CategoryHit(BaseModel):
