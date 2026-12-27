@@ -171,7 +171,11 @@ jobs:
                       and j["conclusion"] != "skipped"]
                 if not pw:
                     continue
-                ok = all(j["conclusion"] == "success" for j in pw)
+                # MEH-4467: the forms and the whole orders run in a job of
+                # their own; a red one there runs again the next night.
+                own = [j for j in jobs if j["name"] == "Every form (nightly)"
+                       and j["conclusion"] != "skipped"]
+                ok = all(j["conclusion"] == "success" for j in pw + own)
                 verdict = "true" if ok else "false"
                 src = ("green" if ok else "red") + " run " + run["html_url"]
                 break
@@ -1327,6 +1331,9 @@ jobs:
       # forms: those change the same businesses' settings.
       - name: Walk the whole orders
         id: orders
+        # About 6 minutes (measured locally 27/12). A dead order backend fails
+        # each test slowly; past this the forms below still get their time.
+        timeout-minutes: 15
         working-directory: frontend
         run: |
           mapfile -t specs < <(grep -lE '\bLOCAL_BACKEND\b' e2e/flows/*.spec.ts)
@@ -1339,32 +1346,33 @@ jobs:
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
 
-      # A skipped spec reads as a pass, so the order journeys themselves are
-      # counted. The report is moved aside: the forms step writes its own.
+      # A skipped test reads as a pass. This job gives every one of these specs
+      # what it asks for, so none may skip, and the two journeys must be there.
       - name: The orders were walked
+        id: walked
         if: always() && steps.orders.outcome != 'skipped' && steps.orders.outcome != 'cancelled'
         working-directory: frontend
         run: |
-          read -r ran skipped flaky < <(node -e 'const s=require("./playwright-report/results.json").stats; console.log(s.expected + s.unexpected + s.flaky, s.skipped, s.flaky)')
-          journeys=$(node -e '
-            const names = ["57-order-journey", "98-delivery-order-journey"];
+          node -e '
             const walk = (s) => [...(s.specs ?? []), ...(s.suites ?? []).flatMap(walk)];
-            const specs = require("./playwright-report/results.json").suites.flatMap(walk);
-            console.log(names.filter((n) => specs.some((x) => x.file.includes(n) && x.tests.some((t) => t.status !== "skipped"))).length);')
-          mkdir -p orders-report && mv playwright-report test-results orders-report/ 2>/dev/null || true
-          echo "ran $ran tests, $skipped skipped, $flaky passed only on the second try, $journeys of 2 order journeys ran"
-          if [ "$flaky" -gt 0 ]; then echo "::warning::$flaky order tests passed only on the second try"; fi
-          if [ "$journeys" -ne 2 ]; then
-            echo "::error::an order journey did not run."
-            exit 1
-          fi
+            const { suites, stats } = require("./playwright-report/results.json");
+            const specs = suites.flatMap(walk);
+            const skipped = specs.filter((x) => x.tests.some((t) => t.status === "skipped"));
+            console.log(`ran ${specs.length - skipped.length} tests, ${skipped.length} skipped, ${stats.flaky} passed only on the second try`);
+            if (stats.flaky) console.log(`::warning::${stats.flaky} order tests passed only on the second try`);
+            for (const x of skipped) console.log(`::error::did not run: ${x.file} › ${x.title}`);
+            const missing = ["57-order-journey", "98-delivery-order-journey"].filter((n) => !specs.some((x) => x.file.includes(n)));
+            for (const n of missing) console.log(`::error::the journey ${n} is not in the run`);
+            process.exitCode = skipped.length || missing.length ? 1 : 0;'
 
       - name: Upload the orders report
-        if: always() && steps.orders.outcome == 'failure'
+        if: always() && (steps.orders.outcome == 'failure' || steps.walked.outcome == 'failure')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: whole-orders-report
-          path: frontend/orders-report/
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
           retention-days: 7
           if-no-files-found: warn
 

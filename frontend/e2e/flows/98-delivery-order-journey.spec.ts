@@ -34,6 +34,10 @@ import { CAKE_BUYERS, FARM_BUYERS, buyerFor } from "./_persona-shared";
  */
 const DAYS = 4; // the day row shows a week at first
 const dayOf = (offset: number) => israelDayPlus(3 + ((test.info().repeatEachIndex * 2 + offset) % DAYS));
+/** The PR burn-in repeats a changed spec ×10 from one IP, two at a time: past
+ *  the second repeat two workers would share a day's link, and 20 orders are
+ *  the hour's limit per IP. */
+const REPEATS = 2;
 const STREET = "הנביאים 3";
 
 test.describe("a delivery order, buyer to driver (MEH-4467)", () => {
@@ -41,21 +45,24 @@ test.describe("a delivery order, buyer to driver (MEH-4467)", () => {
   test.skip(!LOCAL_BACKEND, NO_LOCAL_BACKEND);
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the project (device and engine), not the page: one owner login per run
   test.skip(({ isMobile, browserName }) => !isMobile || browserName !== "chromium", "the Chromium phone project only");
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's repeat index (one link a day, 20 orders an hour per IP), not on the page
+  test.beforeEach(() => test.skip(test.info().repeatEachIndex >= REPEATS, "a day of its own for two repeats only"));
   test.describe.configure({ timeout: 180_000 });
 
   test("ordered, confirmed, delivered: each side sees what the other did", async ({ page, browser }) => {
-    const { buyer, name, phone, close } = await order(page, browser, FARM_BUYERS, dayOf(0));
+    const day = dayOf(0);
+    const { buyer, name, phone, total, close } = await order(page, browser, FARM_BUYERS, day);
     const owner = await ownerContext(browser, new URL(buyer.url()).origin, MANY.owner);
     try {
       const board = await owner.newPage();
       const card = await confirm(board, name);
       await expectStatus(buyer, "confirmed");
 
-      const driver = await driverList(await owner.newPage(), page, name, dayOf(0));
+      const driver = await driverList(await owner.newPage(), page, name, day);
       const stop = driver.getByTestId("handover-row").filter({ hasText: name });
       await expect(stop.getByTestId("handover-address")).toContainText(STREET);
       await expect(stop.getByTestId("handover-call")).toHaveAttribute("href", `tel:+972${phone.slice(1)}`);
-      await expect(stop.getByTestId("handover-collect")).toContainText("₪");
+      await expect(stop.getByTestId("handover-collect")).toContainText(total);
 
       await card.getByTestId("order-action-handed").click();
       const dialog = board.getByTestId("order-handed-dialog");
@@ -72,13 +79,14 @@ test.describe("a delivery order, buyer to driver (MEH-4467)", () => {
   });
 
   test("cancelled after the confirm: it leaves the driver's list and the owner's open orders", async ({ page, browser }) => {
-    const { buyer, name, close } = await order(page, browser, CAKE_BUYERS, dayOf(1));
+    const day = dayOf(1);
+    const { buyer, name, close } = await order(page, browser, CAKE_BUYERS, day);
     const owner = await ownerContext(browser, new URL(buyer.url()).origin, MANY.owner);
     try {
       const board = await owner.newPage();
       await confirm(board, name);
       await expectStatus(buyer, "confirmed");
-      await driverList(await owner.newPage(), page, name, dayOf(1));
+      await driverList(await owner.newPage(), page, name, day);
 
       await buyer.getByTestId("order-cancel").click();
       await buyer.getByTestId("order-cancel-confirm").click();
@@ -111,10 +119,11 @@ async function order(page: Page, browser: Browser, first: number, day: string) {
   await expect(sheet.getByTestId("order-sheet-phone")).toHaveValue(seeded.phone);
   const send = sheet.getByTestId("order-sheet-send");
   await expect(send).toBeEnabled({ timeout: 15_000 });
+  const total = ((await sheet.getByTestId("order-sheet-total").textContent()) ?? "").match(/[\d.,]+/)?.[0] ?? "no total in the form";
   await send.click();
   await buyer.waitForURL(/\/order\/[0-9a-f-]{36}/, { timeout: 20_000 });
   await expect(buyer.getByTestId("order-status")).toHaveAttribute("data-status", "pending");
-  return { buyer, name, phone: seeded.phone, close: () => seeded.context.close() };
+  return { buyer, name, phone: seeded.phone, total, close: () => seeded.context.close() };
 }
 
 /** The owner reads the address on the waiting card and confirms; returns the confirmed card. */
