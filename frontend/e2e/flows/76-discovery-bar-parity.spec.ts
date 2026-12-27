@@ -228,16 +228,17 @@ async function readChoices(browser: Browser, route: string, side: Side, width = 
     if ((await trigger.count()) > 0) {
       await hydrated(trigger, `${route} «סינון» (${side})`);
       await expect(trigger, `${route}: «סינון» is on screen (${side})`).toBeInViewport();
-      // Until the counts answer, the panel shows every choice, then drops the
-      // ones that leave nothing. Three equal reads can all land before a slow
-      // answer (staging, 23/12: 546 ms), so wait for the answer itself.
-      const counts = COUNTED.includes(route)
-        ? page.waitForResponse((r) => r.url().includes("facets=true") && r.ok())
-        : null;
       await trigger.click();
       await expect(page.locator(SHEET), `${route}: «סינון» opens its sheet (${side})`).toBeVisible();
-      await counts;
+      // The panel holds its choices until their numbers answer (26/12: it drew
+      // every choice, then dropped the ones that leave nothing). The first
+      // choices it shows are its final ones.
+      await expect(page.locator(`${SHEET} [data-testid="filter-sheet-choices-pending"]`)).toHaveCount(0);
+      const first = await choicesIn(page, SHEET);
       sheet = await stableChoices(page, SHEET);
+      if (COUNTED.includes(route)) {
+        expect(sheet, `${route}: «סינון» opens once, with its final choices (${side})`).toEqual(first);
+      }
       await page.keyboard.press("Escape");
       await expect(page.locator(SHEET), `${route}: Escape closes «סינון» (${side})`).toBeHidden();
     }

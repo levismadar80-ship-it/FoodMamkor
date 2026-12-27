@@ -209,7 +209,7 @@ export function HomeProducersGrid({
     },
     { defer: Boolean(initialChipGate) && !filterSheetOpen },
   );
-  const optionCounts = useFacetCounts(Boolean(filterSheetOpen), listParams);
+  const { counts: optionCounts, settled: optionCountsSettled } = useFacetCounts(Boolean(filterSheetOpen), listParams);
   const gatedChips = useMemo(
     () =>
       visibleAxisChips({
@@ -383,6 +383,7 @@ export function HomeProducersGrid({
       // grid says: the FILTERED feed home last fetched (MEH-3080: its total).
       resultCount={producersLoading ? null : producersTotal}
       optionCounts={optionCounts}
+      optionCountsSettled={optionCountsSettled}
       onClearAll={advanced ? () => onClearChips("advanced") : allFilters ? () => onClearChips(true) : deliveryPanel ? onClearDelivery : () => onClearChips("other")}
       // «מתי?» leads the filter panel; the place panel holds only the place.
       beforeGroups={allFilters && placeOptions}

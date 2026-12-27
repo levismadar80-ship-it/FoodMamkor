@@ -2,7 +2,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { DISCOVERY_FILTER_ANCHOR_ID } from "@/lib/discovery-filter-anchor";
 import { useTranslations } from "next-intl";
@@ -16,7 +16,7 @@ import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { SupervisorFilterNote } from "@/components/KashrutSupervision";
 import FilterOption from "@/components/FilterOption";
-import { facetCountFor } from "@/lib/use-facet-counts";
+import { facetCountFor, useHoldChoices } from "@/lib/use-facet-counts";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import Pressable from "@/components/ui/Pressable";
 import Heading from "@/components/ui/Heading";
@@ -222,6 +222,9 @@ export default function FilterSheet({
   resultKind = "businesses",
   onClearAll,
   beforeGroups = null,
+  // The choices in `beforeGroups` are not known yet: the open panel waits for
+  // them, as it waits for `optionCounts` (MEH-4239; /events, /experiences).
+  holdBeforeGroups = false,
   // Shown at every width, above beforeGroups (e.g. /producers' phone sort, MEH-3080).
   leading = null,
   separatePhoneFulfillment = false,
@@ -252,6 +255,8 @@ export default function FilterSheet({
   align = "end",
   // MEH-4239: what each choice leaves (lib/use-facet-counts.js), or null.
   optionCounts = null,
+  // Whether `optionCounts` answer the list the page shows now (useFacetCounts).
+  optionCountsSettled = true,
 }) {
   const t = useTranslations();
   const withBadgeCopy = useBadgeCopy();
@@ -270,6 +275,25 @@ export default function FilterSheet({
     return desktop ? all.filter((el) => !el.hasAttribute("data-phone-only")) : all;
   };
 
+  const choices = useHoldChoices(Boolean(open), optionCountsSettled);
+  // `beforeGroups` waits for as long as it takes: unlike the numbers, there is
+  // no full set to fall back on, and a failed list ends the wait too.
+  const [groupsSeen, setGroupsSeen] = useState(false);
+  if (open && !holdBeforeGroups && !groupsSeen) setGroupsSeen(true);
+  if (!open && groupsSeen) setGroupsSeen(false);
+  const groupsWait = holdBeforeGroups && !groupsSeen;
+  const holdChoices = choices === "hold" || groupsWait;
+  // This opening began by waiting: the panel keeps the height it opened with.
+  const [held, setHeld] = useState(false);
+  if (holdChoices && !held) setHeld(true);
+  if (!open && held) setHeld(false);
+  // Gave up waiting: every choice, and no late numbers that would drop some.
+  const shownCounts = choices === "gave-up" ? null : optionCounts;
+  // Held at open, focus waits on the panel; the first choice takes it after.
+  useEffect(() => {
+    if (!holdChoices && document.activeElement === panelRef.current) focusables()[0]?.focus();
+  }, [holdChoices]);
+
   // REUSES: frontend/components/AccountSheet.jsx:40-68 — modal a11y, split in
   // two effects (PR #1565 review): focus capture/restore keys on [open] ONLY,
   // so a caller re-render that recreates onClose (chipState changes on every
@@ -278,7 +302,9 @@ export default function FilterSheet({
   useEffect(() => {
     if (!open) return;
     const prevActive = document.activeElement;
-    focusables()[0]?.focus();
+    // Choices held at open (useHoldChoices): the panel itself, until they come.
+    if (panelRef.current?.querySelector('[aria-busy="true"]')) panelRef.current.focus();
+    else focusables()[0]?.focus();
     return () => {
       if (prevActive instanceof HTMLElement) prevActive.focus();
     };
@@ -425,12 +451,12 @@ export default function FilterSheet({
 
   // MEH-4239: how many businesses the choice leaves, when the server said.
   const countProps = (key) => {
-    const count = facetCountFor(optionCounts, key);
+    const count = facetCountFor(shownCounts, key);
     return count === null ? null : { count, countLabel: t("filters.sheet.option_count", { count }) };
   };
   // MEH-4239 (Sapir 22/12): a choice that would leave nothing is not offered.
   // A lit one stays, so it can be switched off; no number is not a 0.
-  const leavesSome = (chip) => !!chipState[chip.key] || facetCountFor(optionCounts, chip.key) !== 0;
+  const leavesSome = (chip) => !!chipState[chip.key] || facetCountFor(shownCounts, chip.key) !== 0;
   const refinementsOf = (chip) => chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c));
 
   const overlay = (
@@ -449,6 +475,7 @@ export default function FilterSheet({
       <div
         ref={panelRef}
         id="filter-sheet-panel"
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="filter-sheet-title"
@@ -491,9 +518,19 @@ export default function FilterSheet({
 
         <div ref={bodyRef} data-testid="filter-sheet-body" className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3">
         {leading}
-        {!phoneHasAreaPicker && beforeGroups}
+        {/* A phone panel that opened waiting keeps one height until it closes: it
+            hangs from the bottom, so growing or shrinking when the choices come
+            moved all of it (CLS 0.18 on /map). Most lists fill it anyway. */}
+        <div className={held ? "max-lg:min-h-[64dvh]" : undefined} data-testid="filter-sheet-choices">
+        {!phoneHasAreaPicker && !groupsWait && beforeGroups}
 
-        {GROUP_ORDER.map((group) => {
+        {holdChoices ? (
+          // 26/12: the choices wait for their numbers, so the panel does not
+          // show choices that leave nothing and then take them away. Room is
+          // kept for them; no placeholder, which would only flash, since the
+          // numbers are mostly asked before the panel opens.
+          <div aria-busy="true" data-testid="filter-sheet-choices-pending" className="min-h-48" />
+        ) : GROUP_ORDER.map((group) => {
           const groupChips = chipsForGroup(group, chips)
             .filter(chip => !(phoneHasAreaPicker || areaPickerOutside) || (chip.key !== "has_delivery" && chip.key !== "pickup_points"))
             .filter(chip => !phoneHasAreaPicker || !railKeys.includes(chip.key))
@@ -563,6 +600,7 @@ export default function FilterSheet({
           </FilterSheetSection>
           );
         })}
+        </div>
 
         </div>
 
