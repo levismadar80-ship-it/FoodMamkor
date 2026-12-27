@@ -94,7 +94,6 @@ describe("Footer utility row — login link is guest-only (MEH-2554)", () => {
       "/accessibility",
       "/help",
       "/contact",
-      "/third-party-licenses.txt",
     ]);
   });
 });
