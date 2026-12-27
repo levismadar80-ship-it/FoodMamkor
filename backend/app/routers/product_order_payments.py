@@ -53,7 +53,13 @@ def add_order_payment(  # noqa: PLR0913 — FastAPI dependencies, not arguments
     """One payment the business got. Paid in full marks the order paid."""
     own = _own_order_id(db, order_id, access)
     order = payments.add_payment(
-        db, own, body.amount_agorot, body.method, body.paid_on, access.user.id
+        db,
+        own,
+        body.amount_agorot,
+        body.method,
+        body.paid_on,
+        access.user.id,
+        body.idempotency_key,
     )
     return _done(db, response, order, access)
 

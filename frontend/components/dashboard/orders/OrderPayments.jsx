@@ -12,9 +12,10 @@
  *           this): paying in full sets it on the server.
  * Related:  OrderPaymentForm.jsx, lib/order-payments.js
  * History:  MEH-3962 (creation, 09/12/2026)
+ *           MEH-4467 (27/12/2026: a payment sent again after a lost answer is one)
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Trash } from "@phosphor-icons/react";
 
@@ -25,6 +26,7 @@ import { detailToMessage } from "@/lib/errors";
 import { canMarkPaid } from "@/lib/order-paid";
 import { addOrderPayment, deleteOrderPayment, leftAgorot, paidAgorot } from "@/lib/order-payments";
 import { dayLabel, israelDay, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { answerLost } from "@/lib/send-once";
 import { showToast } from "@/lib/toast";
 import { useAskFirst } from "@/lib/use-ask-first";
 import useIsraelToday from "@/lib/use-israel-today";
@@ -90,21 +92,43 @@ function usePaymentCall(onChanged) {
   const tActions = useTranslations("dashboard.producer.orders.actions");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  /** @param {() => Promise<any>} call */
-  const run = async (call) => {
+  /** @param {() => Promise<any>} call @param {string} [lost] what to say when no answer came */
+  const run = async (call, lost) => {
     setBusy(true);
     setError("");
     try {
       onChanged(await call());
       return true;
     } catch (error_) {
-      setError(detailToMessage(/** @type {any} */ (error_)?.response?.data?.detail) || tActions("failed"));
+      const response = /** @type {any} */ (error_)?.response;
+      setError(detailToMessage(response?.data?.detail) || (lost && answerLost(response) ? lost : tActions("failed")));
       return false;
     } finally {
       setBusy(false);
     }
   };
   return { busy, error, run };
+}
+
+/**
+ * The key of each payment whose answer has not come: the same amount, method and
+ * day sent again is the same payment, also after the form was closed. A reload
+ * needs none: the order comes back with the payment if it was saved.
+ */
+function usePaymentKeys() {
+  /** @type {import("react").RefObject<Map<string, string>>} */
+  const keys = useRef(new Map());
+  return {
+    /** @param {object} payment */
+    keyOf: (payment) => {
+      const text = JSON.stringify(payment);
+      const key = keys.current.get(text) ?? crypto.randomUUID();
+      keys.current.set(text, key);
+      return key;
+    },
+    /** @param {object} payment */
+    settle: (payment) => keys.current.delete(JSON.stringify(payment)),
+  };
 }
 
 /** @param {{ order: any, onChanged: (order: any) => void }} props */
@@ -114,6 +138,7 @@ export default function OrderPayments({ order, onChanged }) {
   const today = useIsraelToday();
   const [open, setOpen] = useState(false);
   const { busy, error, run } = usePaymentCall(onChanged);
+  const { keyOf, settle } = usePaymentKeys();
   const logged = order.payments ?? [];
 
   return (
@@ -136,7 +161,9 @@ export default function OrderPayments({ order, onChanged }) {
           busy={busy}
           onCancel={() => setOpen(false)}
           onSave={async (payment) => {
-            if (!(await run(() => addOrderPayment(order.id, payment)))) return;
+            const sent = { ...payment, idempotency_key: keyOf(payment) };
+            if (!(await run(() => addOrderPayment(order.id, sent), t("no_answer")))) return;
+            settle(payment);
             setOpen(false);
             showToast.success(tSettings("saved"));
           }}

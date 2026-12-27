@@ -20467,13 +20467,25 @@
       },
       "OrderPaymentIn": {
         "additionalProperties": false,
-        "description": "One payment. No day = today in Israel.",
+        "description": "One payment. No day = today in Israel. `idempotency_key`: the same form\nsent again carries the same key and is one payment; none = an older form.",
         "properties": {
           "amount_agorot": {
             "maximum": 10000000.0,
             "minimum": 1.0,
             "title": "Amount Agorot",
             "type": "integer"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
           },
           "method": {
             "enum": [

@@ -11038,7 +11038,8 @@
           "save": "Save the payment",
           "row": "{amount} ₪ · {method} · {date}",
           "delete": "Delete the payment",
-          "amount_invalid": "Enter an amount above zero"
+          "amount_invalid": "Enter an amount above zero",
+          "no_answer": "We're not sure the payment was saved. You can press save again, and it won't be recorded twice."
         },
         "manual_add": "Add an order",
         "manual_add_hint": "An order you took by phone, on WhatsApp or at your stall",
