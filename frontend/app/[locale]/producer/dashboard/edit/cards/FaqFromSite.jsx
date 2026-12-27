@@ -25,6 +25,7 @@ import { detailToMessage, errorKind } from "@/lib/errors";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import LongWaitNote from "@/components/ui/LongWaitNote";
 import Pressable from "@/components/ui/Pressable";
 
 /** @typedef {{ question: string, answer: string, shortened: boolean }} SiteFaq */
@@ -68,10 +69,11 @@ export default function FaqFromSite({ taken, locked, onPick }) {
   if (left.length === 0) {
     return (
       <div className="mb-3" data-testid="faq-from-site">
-        <Button variant="text" size="sm" onClick={read} loading={reading} disabled={locked} data-testid="faq-from-site-read">
+        <Button variant="text" size="sm" onClick={read} loading={reading} loadingText={t("from_site_reading")} disabled={locked} data-testid="faq-from-site-read">
           <DownloadSimple size={16} aria-hidden="true" />
           {t("from_site_cta")}
         </Button>
+        {reading && <LongWaitNote className="mt-2" />}
         {error && <InlineMessage tone="error" size="xs" className="mt-2">{error}</InlineMessage>}
         {note && <InlineMessage tone="info" size="xs" className="mt-2">{t(note)}</InlineMessage>}
       </div>

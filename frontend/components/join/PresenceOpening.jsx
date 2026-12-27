@@ -27,6 +27,7 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import LongWaitNote from "@/components/ui/LongWaitNote";
 import ToggleChips from "@/components/ui/ToggleChips";
 
 /**
@@ -145,6 +146,7 @@ export default function PresenceOpening({ last, quiet, onStart }) {
         <Button type="submit" size="lg" variant={quiet ? "outlined" : "primary"} loading={busy} loadingText={t("link.scanning")} disabled={busy} data-testid="presence-start">
           {t("start")}
         </Button>
+        {busy && <LongWaitNote className="mt-2" />}
       </div>
     </form>
   );

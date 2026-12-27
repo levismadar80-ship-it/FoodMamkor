@@ -87,15 +87,17 @@ export function mergeMenuRows(lists) {
  * @template F
  * @param {F[]} files
  * @param {(batch: F[]) => Promise<R[]>} read
+ * @param {(part: { n: number, total: number }) => void} [onPart] called before each read (MEH-4316)
  * @returns {Promise<{ rows: R[], merged: number, failed: boolean, capped: boolean, lastError: unknown }>}
  */
-export async function readMenuInBatches(files, read) {
+export async function readMenuInBatches(files, read, onPart) {
   const batches = menuBatches(files);
   /** @type {R[][]} */
   const lists = [];
   /** @type {unknown} */
   let lastError = null;
-  for (const batch of batches) {
+  for (const [i, batch] of batches.entries()) {
+    onPart?.({ n: i + 1, total: batches.length });
     try {
       lists.push(await read(batch));
     } catch (err) {

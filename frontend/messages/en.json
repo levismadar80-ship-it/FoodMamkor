@@ -8993,6 +8993,7 @@
           }
         },
         "uploading": "Uploading image…",
+        "uploading_of": "Uploading image {n} of {total}…",
         "remove_aria": "Remove image",
         "last_photo": "You can't remove the last photo. Add another photo first, then remove this one.",
         "save_cta": "Save images",
@@ -9328,6 +9329,7 @@
         "delete_error": "Couldn't delete it. Try again.",
         "conflict": "This answer doesn't seem to match what your shop says about {about}. Check which is right and fix it.",
         "from_site_cta": "Import from your website",
+        "from_site_reading": "Reading the website…",
         "from_site_found": "{count, plural, one {We found one question with an answer on your website.} other {We found # questions with answers on your website.}} Open it, check that the answer is right, and save it.",
         "from_site_pick": "Check and save",
         "from_site_pick_aria": "Check and save: {question}",
@@ -11218,6 +11220,11 @@
         "business_load_failed": "We couldn't load your business details, and the account can't be deleted without them."
       }
     }
+  },
+  "long_wait": {
+    "minute": "This can take up to a minute. Please keep this page open.",
+    "each_part": "Each part can take up to a minute. Please keep this page open.",
+    "reading_part": "Reading part {n} of {total}…"
   },
   "screenshot_import": {
     "wolt_how": "Open your store in the Wolt app, scroll to the end and take screenshots. Overlap is fine. Up to 20 at once.",

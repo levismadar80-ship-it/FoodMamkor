@@ -31,6 +31,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
+import LongWaitNote from "@/components/ui/LongWaitNote";
 import { fieldKey } from "@/lib/pricing-draft";
 import { shrinkMenuImage } from "@/lib/menu-image"; // REUSES: the menu photo's shrink (Vercel body cap)
 import {
@@ -206,6 +207,7 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
             {t(`ai_fill.${mode}_send`)}
           </Button>
         </ActionRow>
+        {photoReading && <LongWaitNote />}
         {/* always mounted, so a screen reader announces what arrives in it */}
         <div role="status">{outcome && <FillOutcome outcome={outcome} t={t} packed={packed} byWeight={byWeight} />}</div>
       </div>

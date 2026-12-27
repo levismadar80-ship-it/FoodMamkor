@@ -883,6 +883,11 @@ Concrete applications:
   `BrandLoader`. Nothing shows for the first 300–400 ms, so a fast load has no
   flash. A placeholder that replaces one already on the screen goes under
   `loader-instant`, which skips that wait. The words stay for screen readers.
+- **Long work (tens of seconds: reading a menu or a site):** `ui/LongWaitNote`
+  under the button while it runs, «זה יכול לקחת עד דקה. כדאי להשאיר את הדף
+  פתוח.», and only where the reading is really cut by a minute. Count what is
+  known («קוראים חלק 2 מתוך 3…», «מעלה תמונה 2 מתוך 5…»). No percent and no
+  «כמעט סיימנו» where the server answers once, at the end (Sapir 27/12/2026).
 - **Vacation / unavailable:** background stays cream; text = `fg-muted`. The
   vacation banner is **not** amber and **not** slate — it recedes via
   `fg-muted`, it does not recolor.

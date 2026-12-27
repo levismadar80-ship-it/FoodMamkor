@@ -154,11 +154,11 @@ function SaveStatus({ saved = false, error }) {
   ) : null;
 }
 
-/** @param {{ atCap: boolean, checking: boolean, uploading: boolean, dragOver: boolean }} zone */
-function zoneKey({ atCap, checking, uploading, dragOver }) {
+/** @param {{ atCap: boolean, checking: boolean, uploading: boolean, several: boolean, dragOver: boolean }} zone */
+function zoneKey({ atCap, checking, uploading, several, dragOver }) {
   if (atCap) return "zone_full";
   if (checking) return "coach.checking";
-  if (uploading) return "uploading";
+  if (uploading) return several ? "uploading_of" : "uploading";
   return dragOver ? "drop_here" : "add_cta";
 }
 
@@ -179,6 +179,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   const seed = profile?.images || [];
   const [images, setImages] = useState(seed);
   const [uploading, setUploading] = useState(false);
+  const [sending, setSending] = useState({ n: 0, total: 0 }); // which photo is on its way (MEH-4316)
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
@@ -256,7 +257,8 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
     setUploading(true);
     try {
       const uploaded = [];
-      for (const file of files) {
+      for (const [i, file] of files.entries()) {
+        setSending({ n: i + 1, total: files.length });
         uploaded.push(await sendImage(file));
       }
       const next = [...images, ...uploaded];
@@ -288,6 +290,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
       setErrorMsg(detailToMessage(err?.response?.data?.detail) || t("upload_error"));
     } finally {
       setUploading(false);
+      setSending({ n: 0, total: 0 });
     }
   };
 
@@ -473,7 +476,8 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
           disabled={uploading || atCap}
           onChange={handleUpload}
         />
-        {t(zoneKey({ atCap, checking, uploading, dragOver }))}
+        {/* a screen reader hears which photo is on its way */}
+        <span aria-live="polite">{t(zoneKey({ atCap, checking, uploading, several: sending.total > 1, dragOver }), sending)}</span>
       </label>
 
       {/* MEH-4826: ideas by business type below five photos, the photography
