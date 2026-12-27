@@ -4,6 +4,14 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-12-27 — חמש שורות קטנות סביב ההזמנה (PR #7957, #7958, #7960, #7963, #7964)
+
+**שורה אחת:** ‏חמשתם ב-staging מאז 27/12 ומחכים לגרסה הבאה.
+
+**מה צריך לדעת לפני עבודה:** ‏«בית העסק ראה את הבקשה» תלוי ב-`product_orders.seen_at`, שנכתב פעם אחת כשלוח ההזמנות מציג הזמנה שמחכה, בלי לשנות את `updated_at` (אסימוני האישור של העוזרים תלויים בו). ‏«לא משלמים עכשיו.» לא מופיע כשהתשלום מראש או במקדמה.
+
+**הצעד הבא:** ‏אין לשרשור הזה. MEH-4868 (זמן תגובה) מתחיל כשיש בית עסק עם 10 הזמנות שנענו.
+
 ## 2026-12-24 — רכבות 34, 36, 37 (#7432) ורכבת 38
 
 **שורה אחת:** ‏כ-170 PRs נכנסו ל-staging ב-24/12 בשני PRs גדולים (‏#7489 ב-07:49 UTC); שום דבר מזה עוד לא באתר החי.
