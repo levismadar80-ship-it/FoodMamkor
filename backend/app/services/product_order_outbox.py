@@ -111,6 +111,7 @@ from app.services.product_order_facts import (
     business_pickup_place,
     buyer_link,
     order_facts,
+    pickup_facts,
     pickup_place,
     wa_param,
 )
@@ -677,7 +678,7 @@ def _ready_email(
     name = wa_param(str(producer.name))
     body = READY_BODY[str(order.fulfilment)].format(
         business_name=name,
-        facts=order_facts(order, pickup_place(db, order)),
+        facts=pickup_facts(db, order),
         link=link,
         seller=seller_line(db, producer),
     )
@@ -793,7 +794,7 @@ def _confirmed_email(
     name = wa_param(str(producer.name))
     body = CONFIRMED_BODY.format(
         business_name=name,
-        facts=order_facts(order, pickup_place(db, order)),
+        facts=pickup_facts(db, order),
         cancel=_cancel_line(db, order),
         link=link,
         seller=seller_line(db, producer),

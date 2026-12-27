@@ -23,6 +23,9 @@ from typing import Any
 from app.market import MARKET  # MEH-4443
 
 ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
+# MEH-3593: the place's «הוראות איסוף», in the rescue email's words
+# (rescue_emails.py), under the address it explains.
+PICKUP_NOTE_LINE = "הוראות איסוף: {note}\n"
 DELIVERY_ADDRESS_LINE = "כתובת למשלוח: {address}\n"
 FEE_LINE = "דמי משלוח: {fee} " + MARKET.currency_symbol + "\n"
 # Screen survey 23/12, topic 9: the buyer's emails give one fact per line, so

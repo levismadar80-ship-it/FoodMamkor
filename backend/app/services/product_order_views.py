@@ -167,6 +167,15 @@ def pickup_address(db: Session, order: ProductOrder) -> str | None:
     return facts.pickup_address(order)
 
 
+def order_pickup_note(db: Session, order: ProductOrder) -> str | None:
+    """MEH-3593: the «הוראות איסוף» of the place pickup_address names, as the
+    dashboard promises («ובמייל אחרי ההזמנה»). None when that place is
+    approximate (the note may name the street it hides, as on the business
+    page, catalog.py), is saved text only, or has no note."""
+    facts = _BuyerFacts.load(db, [order], parts=("primary", "points"))
+    return facts.pickup_note(order)
+
+
 def _picks_up(order: ProductOrder) -> bool:
     return bool(
         order.fulfilment == "pickup" and order.status in PRODUCT_ORDER_CODE_STATUSES
@@ -309,6 +318,24 @@ class _BuyerFacts:
         if order.place_label:
             return str(order.place_label)
         return _location_text(self.primary.get(order.producer_id))
+
+    def pickup_note(self, order: ProductOrder) -> str | None:
+        """MEH-3593: the same place as pickup_address, its note only if exact."""
+        if not _picks_up(order):
+            return None
+        loc = None
+        if order.pickup_location_id is not None:
+            loc = self.points.get(order.pickup_location_id)
+            if loc is not None and loc.producer_id != order.producer_id:
+                loc = None
+        if loc is None:
+            if order.place_label:
+                return None  # a removed point's saved text has no note
+            loc = self.primary.get(order.producer_id)
+        if loc is None or loc.location_precision != "exact":
+            return None
+        note: str | None = loc.pickup_note  # type: ignore[assignment]
+        return " ".join(note.split()) if note and note.strip() else None
 
     def pickup_navigation_address(self, order: ProductOrder) -> str | None:
         """Route only to an agreed pickup's current published street.
