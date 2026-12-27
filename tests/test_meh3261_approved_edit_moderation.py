@@ -328,3 +328,24 @@ def test_digest_line(monkeypatch, flagged, line):
     with patch("app.services.admin_digest.defer") as digest:
         mod.notify_admin_content_edit("משק", ["description"], flagged)
     digest.assert_called_once_with("approve", line)
+
+
+def test_a_paused_business_is_checked_too(client, db):
+    # MEH-4900: un-pausing puts the page back up, so its text is read when saved.
+    user, _ = _owner(db, status="inactive")
+    m, n = _calls("REJECTED")
+    with m as ai, n:
+        r = _put(client, user, {"description": "תיאור אחר לגמרי של המשק"})
+    assert r.status_code == 422, r.text
+    ai.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "text, verdict",
+    [('{"status": "REJECTED", "reason": "ארו', "REJECTED"), ('{"sta', "FLAGGED")],
+)
+def test_an_answer_that_was_cut_is_still_read(monkeypatch, text, verdict):
+    monkeypatch.setattr(
+        mod, "_get_client", lambda: _fake_client(stop_reason="max_tokens", text=text)
+    )
+    assert mod.moderate({"description": "x"}, "producer_content") == verdict

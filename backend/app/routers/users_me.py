@@ -27,7 +27,6 @@ from app.auth import (
     generate_fingerprint,
     get_current_user,
     hash_password,
-    verify_password,
 )
 from app.database import get_db
 from app.models import User
@@ -111,10 +110,7 @@ def _change_email(
     # this, a stolen session could change the address, ask for a password
     # reset there and take the account. MEH-3425: wrong passwords are capped
     # per account, and an account with no password gets its own message.
-    # MEH-3425: lock this user's row first. Test-then-spend on the counter
-    # is two steps around a ~100 ms bcrypt; without the lock a burst of
-    # parallel wrong guesses all pass the check before any is counted.
-    db.query(User).filter(User.id == user.id).with_for_update().one()
+    email_change_guard.lock_account(db, user)
     email_change_guard.check_current_password(
         user.id,  # type: ignore[arg-type]
         user.password_hash,  # type: ignore[arg-type]
@@ -282,6 +278,19 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     return me_out(db, user)
 
 
+def _check_password_again(db: Session, user: User, password: str) -> None:
+    """The row is free again on return: the checks of the new password that
+    follow ask an outside service."""
+    email_change_guard.lock_account(db, user)
+    email_change_guard.check_current_password(
+        user.id,  # type: ignore[arg-type]
+        user.password_hash,  # type: ignore[arg-type]
+        password,
+    )
+    db.commit()
+    db.refresh(user)
+
+
 @router.patch("/password", status_code=status.HTTP_204_NO_CONTENT)
 @limiter.limit("5/hour")
 async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
@@ -320,20 +329,15 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
             ),
         )
     # MEH-306: bcrypt verify blocks ~50-200ms; offload to a thread
-    # so the async handler doesn't block the event loop.
-    if not await asyncio.to_thread(
-        verify_password,
-        data.current_password,
-        user.password_hash,  # type: ignore[arg-type]
-    ):
-        raise HTTPException(
-            status_code=403,
-            detail="הסיסמה הנוכחית שגויה",
-        )
+    # so the async handler doesn't block the event loop. MEH-4900: wrong tries
+    # are counted per account, whatever the IP.
+    await run_db_worker_for_session(
+        db, _check_password_again, db, user, data.current_password
+    )
     # MEH-306: full policy + reuse check. current_hash blocks "rotate to
     # the same password" — common pattern when users are forced to "change"
     # but don't want to remember a new one. HIBP fail-open is internal.
-    # Order matters: verify_password (above) runs first so a wrong-current
+    # Order matters: the password check (above) runs first so a wrong-current
     # caller gets 403, not 422. Per workflow rule 6 (guard test invariant).
     result = await validate_password(data.new_password, current_hash=user.password_hash)  # type: ignore[arg-type]
     if not result.ok:

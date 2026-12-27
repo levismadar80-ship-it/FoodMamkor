@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 import app.services.group_buy_capacity as capacity
+import app.services.group_buy_goal_flap as goal_flap
 from app.models.models import GroupBuyCommit, GroupBuyWaitlist
 from app.utils.clock import utc_now
 from conftest import auth_header, make_user
@@ -388,3 +389,69 @@ def test_a_join_is_taken_or_refused_as_the_page_says(client, db, mail, case):
     else:
         assert r.status_code == 400
         assert r.json()["detail"]["code"] in REFUSED_AS[case["state"]]
+
+
+# --- MEH-4900: a verified address, and a few changes a day ------------------
+
+
+@pytest.mark.parametrize("path", ["commit", "waitlist"])
+def test_joining_needs_a_verified_address(client, db, mail, path):
+    gb, _ = _group(db, max_participants=2 if path == "waitlist" else None)
+    if path == "waitlist":
+        _member(db, gb, "a@example.com")
+        _member(db, gb, "b@example.com")
+    url = f"/group-buys/{gb.id}/{path}"
+    typed = make_user(db, email="typed@example.com", email_verified=False)
+    r = client.post(url, json={"quantity": 1}, headers=auth_header(typed))
+    assert r.status_code == 403 and r.json()["detail"]["code"] == "email_unverified"
+    proved = make_user(db, email="proved@example.com")
+    r = client.post(url, json={"quantity": 1}, headers=auth_header(proved))
+    assert r.status_code == 201, r.text
+
+
+def test_one_member_joins_and_leaves_a_few_times_a_day(client, db, mail, monkeypatch):
+    monkeypatch.setattr(capacity, "CHANGES_PER_MEMBER", "2/day")
+    gb, _ = _group(db)
+    her, other = (make_user(db, email=f"{n}@example.com") for n in ("her", "other"))
+    for _ in range(2):
+        assert _join(client, gb, her).status_code == 201
+        r = client.delete(f"/group-buys/{gb.id}/commit", headers=auth_header(her))
+        assert r.status_code == 200
+    assert _join(client, gb, her).status_code == 429
+    assert _join(client, gb, other).status_code == 201
+
+
+def test_a_new_pickup_time_mails_the_members_a_few_times_a_day(client, db, mail, monkeypatch):
+    monkeypatch.setattr(capacity, "NOTICES_PER_GROUP", "2/day")
+    gb, owner = _group(db)
+    _member(db, gb, "a@example.com")
+
+    def move(hours):
+        start = gb.deadline + timedelta(hours=hours)
+        return client.patch(
+            f"/group-buys/{gb.id}/settings",
+            json={
+                "pickup_starts_at": start.isoformat(),
+                "pickup_ends_at": (start + timedelta(hours=1)).isoformat(),
+            },
+            headers=auth_header(owner),
+        ).status_code
+
+    assert [move(h) for h in (1, 2, 2, 3)] == [200, 200, 200, 429]
+    # Another kind of change has a count of its own, and a refused one is free.
+    r = client.patch(
+        f"/group-buys/{gb.id}/settings",
+        json={"allergens": ["milk"]},
+        headers=auth_header(owner),
+    )
+    assert r.status_code == 200, r.text
+
+
+def test_mails_go_only_to_an_address_that_was_proved(client, db, mail):
+    """She joined, then changed the account's address and did not confirm it."""
+    gb, _ = _group(db, max_participants=2)
+    kept = _member(db, gb, "kept@example.com")
+    moved = _member(db, gb, "moved@example.com")
+    moved.email_verified = False
+    db.commit()
+    assert goal_flap.participant_emails(db, gb) == [kept.email]

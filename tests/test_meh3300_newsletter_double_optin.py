@@ -329,3 +329,21 @@ class TestConsentProof:
         assert row.consent_version == marketing.NEWSLETTER_CONSENT_VERSION
         assert row.consented_at is not None
         assert mail["sent"] == []  # no second welcome for an existing row
+
+
+def test_a_full_day_answers_new_and_known_addresses_alike(
+    client, db, mail, monkeypatch
+):
+    """MEH-4900: sign-up mails leave room for verification and password mails."""
+    monkeypatch.setattr(marketing, "NEWSLETTER_CONFIRMS_PER_DAY", 1)
+    db.add(NewsletterSubscriber(email="known@example.com"))
+    db.commit()
+    first = client.post("/newsletter", json={"email": "first@example.com"})
+    assert first.status_code == 201
+    answers = [
+        client.post("/newsletter", json={"email": e})
+        for e in ("known@example.com", "second@example.com")
+    ]
+    assert [a.status_code for a in answers] == [429, 429]
+    assert answers[0].json()["detail"] == answers[1].json()["detail"]
+    assert len(mail["sent"]) == 1

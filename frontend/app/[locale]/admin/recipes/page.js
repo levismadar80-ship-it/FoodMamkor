@@ -68,7 +68,7 @@ export default function AdminRecipesPage() {
     setBusy(true);
     try {
       await api.post(`/admin/recipes/${recipe.id}/approve`, undefined, {
-        params: { expected_status: recipe.moderation_status },
+        params: { expected_status: recipe.moderation_status, seen_updated_at: recipe.updated_at },
       });
       showToast.success(t("recipes.approve_toast"), { icon: <Bread size={18} /> });
       load();

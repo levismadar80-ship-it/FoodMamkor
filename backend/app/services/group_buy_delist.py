@@ -96,6 +96,7 @@ def cancel_live_group_buys(
             .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
             .filter(GroupBuyCommit.group_buy_id == gb.id)
             .filter(_not_own(producer))
+            .filter(User.email_verified.is_(True))  # MEH-4900
             .all()
         ]
         move(gb, "cancelled")

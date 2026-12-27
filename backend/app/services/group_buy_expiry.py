@@ -59,6 +59,7 @@ def member_emails(db: Session, gb: GroupBuy) -> list[str]:
         db.query(User.email)
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
         .filter(GroupBuyCommit.group_buy_id == gb.id)
+        .filter(User.email_verified.is_(True))  # MEH-4900
     )
     return [email for (email,) in rows if email]
 
@@ -175,6 +176,7 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
             db.query(User.email, GroupBuyCommit.quantity)
             .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
             .filter(GroupBuyCommit.group_buy_id == gb.id)
+            .filter(User.email_verified.is_(True))  # MEH-4900
             .all()
         )
         for email, quantity in sorted({(str(e), q or 1) for e, q in rows if e}):

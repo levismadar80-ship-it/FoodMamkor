@@ -9,6 +9,7 @@ from sqlalchemy.orm import selectinload, Session
 from app.auth import (
     get_current_user,
     get_current_user_optional,
+    require_verified_email,
     require_admin,
     require_producer,
     require_verified_producer,
@@ -69,6 +70,8 @@ admin_router = APIRouter(prefix="/admin/group-buys", tags=["admin-group-buys"])
 me_router = APIRouter(tags=["group-buys"])
 
 
+PUBLIC_LIST_LIMIT = 200
+
 # MEH-3128: the three tabs /group-buys shows (GroupBuysClient.jsx chips).
 
 
@@ -76,12 +79,13 @@ me_router = APIRouter(tags=["group-buys"])
 @limiter.limit("120/minute", key_func=public_read_key)
 def list_group_buys(
     request: Request,
-    city: str | None = Query(None),
-    status: str = Query("open"),
+    city: str | None = Query(None, max_length=100),
+    status: str = Query("open", max_length=20),
     # MEH-2602: the business page lists that business's own open group buys.
     producer_id: UUID | None = Query(None),
     db: Session = Depends(get_db),
 ) -> list[GroupBuyOut] | list[dict[str, Any]]:
+    is_open = status == "open"
     q = group_buy_tab_query(db, status, city)
     if producer_id:
         q = q.filter(GroupBuy.producer_id == producer_id)
@@ -103,10 +107,12 @@ def list_group_buys(
             selectinload(GroupBuy.producer),
             selectinload(GroupBuy.pickup_location),  # MEH-3610: _enrich reads it
         )
-        .order_by(GroupBuy.deadline.asc())
+        # MEH-4900: past tabs only grow, so a page of them is the latest ones.
+        .order_by(GroupBuy.deadline.asc() if is_open else GroupBuy.deadline.desc())
+        .limit(PUBLIC_LIST_LIMIT)
         .all()
     )
-    return [_enrich(gb) for gb in items]
+    return [_enrich(gb) for gb in (items if is_open else reversed(items))]
 
 
 # DO NOT move this below `/{group_buy_id}` — FastAPI matches in declaration
@@ -217,7 +223,7 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
     group_buy_id: UUID,
     data: GroupBuyCommitRequest,
     background_tasks: BackgroundTasks,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_verified_email),  # MEH-4900
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     # MEH-773: lock the group_buy row so concurrent commits serialize.
@@ -279,6 +285,7 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
             ),
         )
     capacity.refuse_unless_room(gb, current_count, current_units, 1, data.quantity)
+    capacity.refuse_many_changes(gb, current_user)  # MEH-4900
     # MEH-3592: a waitlisted visitor who joins leaves the waitlist.
     capacity.drop_from_waitlist(db, group_buy_id, current_user.id)
 

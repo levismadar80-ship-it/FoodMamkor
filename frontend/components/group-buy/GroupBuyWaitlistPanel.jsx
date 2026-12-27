@@ -12,7 +12,8 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
+import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import { useAskFirst } from "@/lib/use-ask-first";
 import Pressable from "@/components/ui/Pressable";
@@ -27,6 +28,7 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [verifyFirst, setVerifyFirst] = useState(false); // MEH-4900
   const { ask, question } = useAskFirst();
 
   const act = async (/** @type {"join" | "leave"} */ kind) => {
@@ -42,6 +44,7 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
       await onChanged();
     } catch (error_) {
       setError(detailToMessage(error_.response?.data?.detail) || t("errors.action_failed"));
+      setVerifyFirst(isUnverifiedEmailError(error_));
     } finally {
       setBusy(false);
     }
@@ -75,7 +78,7 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
           <p className="text-xs text-fg-muted text-center">{t("waitlist_hint")}</p>
         </>
       )}
-      {error && <InlineMessage>{error}</InlineMessage>}
+      {error && (verifyFirst ? <UnverifiedEmailNotice text={error} /> : <InlineMessage>{error}</InlineMessage>)}
       {question}
     </div>
   );

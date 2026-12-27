@@ -43,6 +43,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.data.cities import canonical_city
 from app.models.models import Producer, Product, User
+from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import (
     PRODUCT_ORDER_CODE_STATUSES,
     PRODUCT_ORDER_OPEN_STATUSES,
@@ -235,7 +236,10 @@ def _check_phone_standing(
             # nobody proved, so it never counts against that phone.
             ProductOrder.source == "site",
             ProductOrder.status == "no_show",
-            ProductOrder.closed_at >= now - NO_SHOW_WINDOW,
+            # By the day of the order, not of the mark: a mark undone and made
+            # again does not start the 90 days over (MEH-4900).
+            func.coalesce(ProductOrder.handover_end, ProductOrder.slot_end)
+            >= now - NO_SHOW_WINDOW,
             _marked_by_the_owner(),
             uncontested(),  # MEH-3180: she says she came
         )
@@ -255,7 +259,12 @@ def _check_phone_standing(
             ProductOrder.customer_phone == phone,
             ProductOrder.source == "site",  # MEH-4200 review
             ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
-            ProductOrder.repeat_id.is_(None),
+            # An order of a running weekly repeat has its own cap; once the
+            # repeat is stopped, its open orders count here (MEH-4900).
+            ~exists().where(
+                ProductOrderRepeat.id == ProductOrder.repeat_id,
+                ProductOrderRepeat.state == "active",
+            ),
         )
         .scalar()
     )
@@ -885,6 +894,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         via_app=via_app,
         # MEH-4575: the buyer's way in; an order the business typed has none.
         channel=None if owner else body.channel,
+        cancel_cutoff_hours=row.cancel_cutoff_hours,
     )
     _insert_order(db, order)
     record_created(db, order, owner or _creator(user, repeat_id))

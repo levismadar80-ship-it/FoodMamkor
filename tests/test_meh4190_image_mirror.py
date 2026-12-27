@@ -228,6 +228,13 @@ def test_failed_download_is_fail_open(monkeypatch):
 
 
 @pytest.mark.usefixtures("r2")
+def test_a_photo_sent_with_a_request_is_never_copied():
+    assert image_mirror.mirror_path(URL) is not None
+    asked = URL.replace("mehamakor/u/ab", "mehamakor/requests/ab")
+    assert asked != URL and image_mirror.mirror_path(asked) is None
+
+
+@pytest.mark.usefixtures("r2")
 def test_kashrut_certificates_are_never_copied():
     cert = URL.replace("mehamakor/u/ab", "mehamakor/kashrut/u/ab")
     assert mirror_path(cert) is None
@@ -815,7 +822,9 @@ def test_a_photo_put_in_by_hand_is_copied_within_the_hour(monkeypatch, hourly):
     assert s3.deleted == []  # a short listing is never a reason to delete
     (call,) = hourly.asked
     assert call["direction"] == "asc"  # "desc" lists what is older than start_at
-    since = datetime.strptime(call["start_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+    since = datetime.strptime(call["start_at"], "%Y-%m-%dT%H:%M:%SZ").replace(
+        tzinfo=UTC
+    )
     assert timedelta(hours=2) < before - since < timedelta(hours=4)
 
 
@@ -843,9 +852,7 @@ def test_the_nightly_sweep_still_lists_everything(monkeypatch, hourly):
 def test_both_copy_jobs_run_in_production_only(monkeypatch, production):
     from unittest.mock import MagicMock
 
-    monkeypatch.setattr(
-        "app.services.outbound_guard.is_production", lambda: production
-    )
+    monkeypatch.setattr("app.services.outbound_guard.is_production", lambda: production)
     scheduler = MagicMock()
     assert image_mirror.register_image_mirror_sweep(scheduler) is production
     ids = {c.kwargs["id"] for c in scheduler.add_job.call_args_list}

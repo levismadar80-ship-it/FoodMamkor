@@ -121,18 +121,10 @@ def submit_experience_for(
         on_request=data.price_on_request,  # MEH-4423
     )
 
-    verdict = validate_experience(data.model_dump(mode="json"))
-    if verdict["status"] == "REJECTED":
-        raise HTTPException(
-            status_code=400,
-            detail={
-                "error": "experience_rejected",
-                "reason": verdict.get("reason") or "התוכן לא מתאים לפלטפורמה",
-            },
-        )
-
     # MEH-3022: cap on upcoming (or recurring) experiences this host holds;
-    # rejected ones never reach the page and do not count.
+    # rejected ones never reach the page and do not count. The host's row is
+    # held first, so two sends at once are counted in turn (MEH-4900).
+    db.query(User.id).filter(User.id == host.id).with_for_update().first()
     enforce_cap(
         db.query(Experience)
         .filter(
@@ -144,6 +136,16 @@ def submit_experience_for(
         .count(),
         "experiences",
     )
+    verdict = validate_experience(data.model_dump(mode="json"))
+    if verdict["status"] == "REJECTED":
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "experience_rejected",
+                "reason": verdict.get("reason") or "התוכן לא מתאים לפלטפורמה",
+            },
+        )
+
     # MEH-3898: a course signs up once, against its first meeting.
     meetings = course_svc.normalise_meetings(
         [m.model_dump() for m in data.course_meetings or []], None
@@ -269,8 +271,9 @@ _REVIEWED_FIELDS = (
 def _needs_review(ex: Experience, before: dict[str, Any], fields: set[str]) -> bool:
     """Whether this edit goes back to the check. A page the admin sent back or
     rejected returns to her queue on any content field: a new price can be the
-    very fix she asked for."""
-    if ex.status == "approved":
+    very fix she asked for. One still waiting is checked again too, so the verdict
+    the admin sees is about the text she sees (MEH-4900)."""
+    if ex.status in ("approved", "pending"):
         return any(
             (getattr(ex, f) or "") != (before[f] or "") for f in _REVIEWED_FIELDS
         )
@@ -576,12 +579,20 @@ def update_experience_row(
     # MEH-4150: the model approved the new content
     publish_now = reviewed and _moderate_again(ex)
 
-    # MEH-4019: an open date on a public page emails the interested (once).
-    interest_svc.notify_date_opened(db, ex)
-    offers = offer_open_places(db, ex)  # MEH-4801: none while it is in review
-    db.commit()
-    queue_offers(background_tasks, offers)
-    db.refresh(ex)
+    if publish_now:
+        # MEH-4150: the model approved the edit, so it goes straight back on
+        # the site (publish_experience pings IndexNow itself). It commits the
+        # edit and the approval as one, under the row lock: no other edit can
+        # land between them (MEH-4900).
+        db.flush()
+        publish_experience(db, ex, background_tasks, notify_host=False)
+    else:
+        # MEH-4019: an open date on a public page emails the interested (once).
+        interest_svc.notify_date_opened(db, ex)
+        offers = offer_open_places(db, ex)  # MEH-4801: none while in review
+        db.commit()
+        queue_offers(background_tasks, offers)
+        db.refresh(ex)
 
     ex = cast(  # re-read of the row just committed
         Experience,
@@ -590,11 +601,7 @@ def update_experience_row(
         .filter(Experience.id == ex.id)
         .first(),
     )
-    if publish_now:
-        # MEH-4150: the model approved the edit — straight back on the site
-        # (publish_experience pings IndexNow itself).
-        publish_experience(db, ex, background_tasks, notify_host=False)
-    elif reviewed and was_up:
+    if reviewed and was_up and not publish_now:
         # Off the site until the admin approves it, so she has to hear of it.
         notify_admin_edit_waiting(ex.title, test_cause=is_test_item(ex))  # type: ignore[arg-type]
     # MEH-2852: the public page changed (cancel/reactivate, a tally) or went

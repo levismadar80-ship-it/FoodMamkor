@@ -145,12 +145,13 @@ def test_admin_clear_reply_removes_it(client, db, monkeypatch):
     assert r.status_code == 200, r.text
     db.refresh(review)
     assert review.reply is None
-    assert review.reply_at is None
+    # reply_at stays in the table (the reviewer is mailed once) and is not shown.
     assert review.reply_ai_moderation_status is None
     assert review.body == "היה טעים מאוד"  # the review itself is untouched
     assert review.is_hidden is False
     public = client.get(f"/producers/{review.producer_id}/reviews").json()
-    assert public["reviews"][0]["reply"] is None
+    shown = public["reviews"][0]
+    assert (shown["reply"], shown["reply_at"]) == (None, None)
 
 
 def test_clear_reply_is_admin_only(client, db, monkeypatch):
@@ -181,3 +182,17 @@ def test_reply_prompt_names_the_reply_not_a_review():
     assert "פרטי הקשר שלו עצמו" in rules
     assert "פרטים אישיים של הלקוחה" in rules
     assert "פרסומת" not in rules.split("REJECTED")[1]
+
+
+def test_a_reply_cleared_and_written_again_mails_the_reviewer_once(
+    client, db, monkeypatch
+):
+    owner, _, review = _setup(db)
+    _calls(monkeypatch, "APPROVED")
+    sent = []
+    monkeypatch.setattr(
+        reviews_mod, "notify_reviewer_reply", lambda *a, **k: sent.append(a)
+    )
+    for text in (REPLY, "", REPLY + " שוב"):
+        assert _reply(client, owner, review, text).status_code == 200
+    assert len(sent) == 1

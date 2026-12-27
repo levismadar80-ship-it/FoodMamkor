@@ -22,6 +22,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.database import get_db
 from app.rate_limit import limiter
 from app.services.product_order_guards import require_product_orders_enabled
@@ -41,6 +42,11 @@ router = APIRouter(
     prefix="/producers/me/product-orders/manual",
     tags=["product-orders"],
     dependencies=[Depends(require_product_orders_enabled)],
+)
+
+NOT_HER_PLACE_DETAIL = api_error_detail(
+    "order_not_in_your_scope",
+    "אפשר להוסיף רק הזמנות מהסוג או מהמקום שמופיעים אצלכם ברשימה.",
 )
 
 
@@ -66,6 +72,11 @@ def add_owner_order(
     """Write the order as the business: born confirmed, `source` "owner".
     A weekly repeat is the buyer's own choice, so it is not started here."""
     _own_business(access, body.producer_id)
+    # MEH-4900: a helper adds only what she would then see on her own list.
+    if not access.scope.covers(body.fulfilment, body.pickup_location_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=NOT_HER_PLACE_DETAIL
+        )
     body = body.model_copy(update={"repeat_weekly": False, "code": None})
     owner = Actor("business", access.user.id)  # type: ignore[arg-type]
     # MEH-4518: lines that are not on the menu ride beside the menu lines.

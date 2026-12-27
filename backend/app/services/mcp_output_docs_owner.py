@@ -319,7 +319,7 @@ _RECIPE_ARGS: Docs = {
 _REVIEW: Docs = {
     "review_id": "The review's id, for reply_to_review.",
     "stars": "1 to 5.",
-    "text": "What the customer wrote; null for stars only.",
+    "text": "What the customer wrote; null for stars only or a hidden review.",
     "created_at": "When it was written (UTC).",
     "hidden": "True when Mehamakor took it down; it is not on her page.",
     "reply": "Her public reply; null if none.",

@@ -52,6 +52,15 @@ def test_global_cap_is_shared_across_ips_and_skips_the_model(monkeypatch):
     assert len(calls) == 2  # the over-cap message never reached the model
 
 
+def test_the_chat_leaves_a_part_of_the_day_to_the_owners_tools(monkeypatch):
+    """MEH-4900: every message may take two calls, so the chat's own count of
+    answers did not keep it from using the whole shared ceiling."""
+    assert chat.CHAT_CALLS_PER_DAY < chat.ai_budget.DAILY_LIMITS["fast"]
+    monkeypatch.setattr(chat, "CHAT_CALLS_PER_DAY", 2)
+    assert [chat._chat_budget_allowed() for _ in range(3)] == [True, True, False]
+    assert chat.ai_budget.allow("fast") is True
+
+
 def test_global_cap_fails_open_when_the_counter_breaks(monkeypatch):
     monkeypatch.setattr(chat, "GLOBAL_DAILY_LIMIT", "not a limit")
     assert chat._global_chat_allowed() is True

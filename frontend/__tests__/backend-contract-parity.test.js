@@ -152,7 +152,6 @@ const KNOWN_UNDECLARED = {
     "phone_verified",
     "pickup_points",
     "products",
-    "report_count",
     "status",
     "story_card_url",
     // MEH-4455: updated_at declared on ProducerListSchema (sitemap lastmod).

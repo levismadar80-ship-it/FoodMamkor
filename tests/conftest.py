@@ -667,6 +667,19 @@ def israel_days_ago(days: int, *, now: datetime | None = None) -> datetime:
     return (base - timedelta(days=days)).astimezone(timezone.utc)
 
 
+def own_cert_url(user: User) -> str:
+    """A certificate photo in the user's own folder, as POST
+    /upload/kashrut-cert returns it (services/image_ownership.py)."""
+    from app.config import settings
+    from app.services.image_ownership import owner_key
+
+    cloud = settings.cloudinary_cloud_name or "demo"
+    return (
+        f"https://res.cloudinary.com/{cloud}/image/upload/v1/"
+        f"mehamakor/kashrut/u/{owner_key(user.id)}/cert.jpg"
+    )
+
+
 def auth_header(user: User) -> dict:
     token = create_access_token(user.id)
     return {"Authorization": f"Bearer {token}"}

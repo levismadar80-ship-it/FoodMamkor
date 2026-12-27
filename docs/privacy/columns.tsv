@@ -1264,6 +1264,7 @@ product_orders.handover_end	orders	an order from a business
 oauth_grants.audience	not-personal	which MCP server a connection opens, owner or customer (MEH-2109); a fixed value, nothing about a person
 oauth_grants.updated_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
 product_orders.channel	orders	the link a buyer's site order came through (QR, WhatsApp, Instagram, Facebook), part of her order record (MEH-4575)
+product_orders.cancel_cutoff_hours	orders	until how many hours before the hand-over this order may be cancelled (MEH-4900)
 product_orders.via_app	orders	the AI app (e.g. Claude) a buyer sent her order through, part of her order record (MEH-2109)
 catalog_connections.id	business	where a business's catalog syncs from, with its consent (MEH-4422)
 catalog_connections.producer_id	business	where a business's catalog syncs from, with its consent (MEH-4422)

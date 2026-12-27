@@ -18,6 +18,7 @@ from datetime import timedelta
 from conftest import auth_header, make_producer, make_user
 
 from app.models import DeliveryWaitlistEntry
+from app.services.delivery_waitlist_requests import MAX_CITIES_PER_BUSINESS
 from app.services import delivery_waitlist as svc
 
 
@@ -63,6 +64,23 @@ class TestSignup:
         assert r.status_code == 200
         assert r.json()["status"] == "exists"
         assert len(_entries(db, p.id)) == 1
+
+    def test_one_address_waits_for_a_few_cities_of_a_business(self, client, db):
+        # MEH-4900: every entry is one email to an address nobody confirmed.
+        p, other = make_producer(db), make_producer(db, name="מאפייה אחרת")
+
+        def join(city, producer=p, email="dana@example.com"):
+            return client.post(
+                f"/producers/{producer.id}/delivery-waitlist",
+                json={"email": email, "city": city},
+            ).status_code
+
+        cities = ["חיפה", "עכו", "נהריה", "טבריה", "צפת", "עפולה"]
+        assert len(cities) == MAX_CITIES_PER_BUSINESS + 1
+        assert [join(c) for c in cities] == [201] * MAX_CITIES_PER_BUSINESS + [409]
+        assert join("חיפה") == 200  # already there: still «exists»
+        assert join("עפולה", email="noa@example.com") == 201
+        assert join("עפולה", producer=other) == 201
 
     def test_concurrent_duplicate_is_exists_not_500(self, client, db, monkeypatch):
         # The check-then-insert race: find_entry sees nothing, the UNIQUE
@@ -590,6 +608,19 @@ class TestHostConfirmAbuseGuards:
         # The 4th is told the truth — nothing was sent for it — not «check
         # your inbox», which is what already_sent means.
         assert statuses == ["sent"] * svc.HOST_CONFIRM_ADDRESS_CAP + ["limit_reached"]
+        assert len(sent) == svc.HOST_CONFIRM_ADDRESS_CAP
+
+    def test_spellings_of_one_inbox_share_the_cap(self, client, db, monkeypatch):
+        # MEH-4900: `+tag` and Gmail dots all land in one inbox.
+        sent = _capture_mail(monkeypatch)
+        p = make_producer(db)
+        spellings = ["dana.k@gmail.com", "danak+1@gmail.com", "d.anak@gmail.com"]
+        assert len(spellings) == svc.HOST_CONFIRM_ADDRESS_CAP
+        for email in [*spellings, "danak+4@gmail.com"]:
+            client.post(
+                f"/producers/{p.id}/delivery-waitlist",
+                json={"email": email, "city": "חיפה", "wants_to_host": True},
+            )
         assert len(sent) == svc.HOST_CONFIRM_ADDRESS_CAP
 
     def test_double_tap_with_box_is_exists_not_500(self, client, db, monkeypatch):

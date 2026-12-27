@@ -8,9 +8,12 @@ the attribute on the live module is enough.
 """
 
 import logging
+import re
+from pathlib import Path
 
 import pytest
 
+from app import cloudinary_utils
 from app.cloudinary_utils import (
     CLOUDINARY_TIMEOUT_S,
     destroy_image,
@@ -18,6 +21,9 @@ from app.cloudinary_utils import (
     extract_public_id,
 )
 
+
+# An address with a version (v123…/folder/name.jpg), as the site's code writes it.
+_SITE_PICTURE = re.compile(r"/v\d{6,}/([\w./-]+?)\.(?:jpe?g|png|webp|avif)")
 
 # ---------- extract_public_id ----------
 
@@ -220,6 +226,40 @@ class TestDestroyImage:
         assert destroy_image(url) is True
         assert calls == []
 
+    def test_every_picture_the_site_names_is_protected(self):
+        """Reads the source: a picture's address is data, nothing runs it."""
+        frontend = Path(__file__).resolve().parent.parent / "frontend"
+        named = {
+            m.group(1)
+            for folder in ("app", "components", "lib", "messages")
+            for path in (frontend / folder).rglob("*")
+            if path.is_file() and path.suffix in {".js", ".jsx", ".ts", ".tsx", ".json"}
+            for m in _SITE_PICTURE.finditer(path.read_text(encoding="utf-8"))
+        }
+        assert "home/hero-produce" in named  # control: the search finds pictures
+        assert [
+            p for p in sorted(named) if not p.startswith(cloudinary_utils.SITE_PICTURES)
+        ] == []
+
+    def test_a_photo_in_an_import_folder_is_destroyed(
+        self, monkeypatch, cloudinary_configured
+    ):
+        """Photos the team brought in for a business are the business's."""
+        calls = _install_destroy_recorder(monkeypatch, return_value={"result": "ok"})
+        url = "https://res.cloudinary.com/mehamakor/image/upload/v1/business-fill/a.jpg"
+        assert destroy_image(url) is True
+        assert len(calls) == 1
+
+    @pytest.mark.parametrize("bypass", [False, True])
+    def test_a_site_picture_is_never_destroyed(
+        self, monkeypatch, cloudinary_configured, bypass
+    ):
+        """MEH-4899: the site's own pictures are named only in frontend code."""
+        calls = _install_destroy_recorder(monkeypatch)
+        url = "https://res.cloudinary.com/mehamakor/image/upload/v1/home/picture.jpg"
+        assert destroy_image(url, bypass_reserved=bypass) is True
+        assert calls == []
+
     def test_destroy_returns_ok_yields_true_with_correct_kwargs(
         self, monkeypatch, cloudinary_configured
     ):
@@ -278,7 +318,9 @@ class TestDestroyRemovedImages:
         from app import cloudinary_utils
 
         calls: list[str | None] = []
-        monkeypatch.setattr(cloudinary_utils, "destroy_image", lambda url, **_: calls.append(url))
+        monkeypatch.setattr(
+            cloudinary_utils, "destroy_image", lambda url, **_: calls.append(url)
+        )
         destroy_removed_images(None, None)
         destroy_removed_images([], [])
         assert calls == []
@@ -287,7 +329,9 @@ class TestDestroyRemovedImages:
         from app import cloudinary_utils
 
         calls: list[str | None] = []
-        monkeypatch.setattr(cloudinary_utils, "destroy_image", lambda url, **_: calls.append(url))
+        monkeypatch.setattr(
+            cloudinary_utils, "destroy_image", lambda url, **_: calls.append(url)
+        )
         destroy_removed_images(["a", "b", "c"], [])
         # Order is unspecified (set iteration); compare as sets.
         assert set(calls) == {"a", "b", "c"}
@@ -297,7 +341,9 @@ class TestDestroyRemovedImages:
         from app import cloudinary_utils
 
         calls: list[str | None] = []
-        monkeypatch.setattr(cloudinary_utils, "destroy_image", lambda url, **_: calls.append(url))
+        monkeypatch.setattr(
+            cloudinary_utils, "destroy_image", lambda url, **_: calls.append(url)
+        )
         destroy_removed_images(["a", "b", "c"], ["a", "c", "d"])
         assert calls == ["b"]
 
@@ -308,7 +354,9 @@ class TestDestroyRemovedImages:
         from app import cloudinary_utils
 
         calls: list[str | None] = []
-        monkeypatch.setattr(cloudinary_utils, "destroy_image", lambda url, **_: calls.append(url))
+        monkeypatch.setattr(
+            cloudinary_utils, "destroy_image", lambda url, **_: calls.append(url)
+        )
         destroy_removed_images(["a", "a", "b"], [])
         assert set(calls) == {"a", "b"}
         assert len(calls) == 2

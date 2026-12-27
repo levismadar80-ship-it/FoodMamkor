@@ -9,7 +9,7 @@ same path, so a 404 / empty answer is the gate and not a broken route.
 
 import pytest
 
-from app.models import Favorite, FavoriteAlert, ProducerReview
+from app.models import DeliveryArea, Favorite, FavoriteAlert, ProducerReview
 from app.routers.alerts import fire_alerts
 from app.schemas.schemas import AlertContent
 from conftest import auth_header, make_producer, make_user
@@ -114,15 +114,54 @@ def test_fire_alerts_silent_for_unapproved(db, monkeypatch, status):
     assert calls == ["/ok"]
 
 
-def test_review_reads_unchanged_for_unapproved(client, db):
-    """The public review list is deliberately NOT gated (DATA.md, MEH-2513):
-    the owner's page preview of her own suspended business reads it."""
+@pytest.mark.parametrize("path", ["/producers/{}/reviews", "/reviews?producer_id={}"])
+def test_reviews_of_a_page_that_is_not_live_are_read_by_its_owner_only(
+    client, db, path
+):
+    """MEH-4900: they are read where the page is. The owner's preview of her own
+    suspended page still shows them (MEH-2513)."""
     hidden = make_producer(db, name="עסק מוסתר", status="inactive")
-    user = make_user(db)
+    writer, owner = (
+        make_user(db),
+        make_user(db, email="own@example.com", role="producer"),
+    )
+    owner.producer_id = hidden.id
     db.add(
         ProducerReview(
-            producer_id=hidden.id, user_id=user.id, stars=5, body="נכתבה לפני ההשעיה"
+            producer_id=hidden.id, user_id=writer.id, stars=5, body="נכתבה לפני ההשעיה"
         )
     )
     db.commit()
-    assert client.get(f"/producers/{hidden.id}/reviews").json()["total"] == 1
+
+    def read(user=None):
+        body = client.get(
+            path.format(hidden.id), headers=auth_header(user) if user else {}
+        ).json()
+        return len(body["reviews"] if isinstance(body, dict) else body)
+
+    assert (read(), read(writer), read(owner)) == (0, 0, 1)
+
+
+@pytest.mark.parametrize("path", ["whatsapp-click", "contact-click"])
+def test_a_page_that_is_not_live_counts_no_clicks(client, db, path):
+    shown = make_producer(db, name="עסק מאושר")
+    hidden = make_producer(db, name="עסק מוסתר", status="draft")
+    body = {"method": "phone"} if path == "contact-click" else None
+    answers = [
+        client.post(f"/producers/{p.id}/{path}", json=body).status_code
+        for p in (shown, hidden)
+    ]
+    assert answers[0] < 300 and answers[1] == 404, answers
+
+
+@pytest.mark.parametrize("path", ["/cities", "/search"])
+def test_a_town_only_a_page_that_is_not_live_delivers_to_is_not_offered(
+    client, db, path
+):
+    for status, town in (("approved", "קריית הדגמה"), ("draft", "קריית הסתר")):
+        p = make_producer(db, name=f"עסק {status}", status=status)
+        db.add(DeliveryArea(producer_id=p.id, city=town))
+    db.commit()
+    text = client.get(path, params={"q": "קריית ה"}).text
+    assert "קריית הדגמה" in text
+    assert "קריית הסתר" not in text

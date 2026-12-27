@@ -169,7 +169,7 @@ class GroupBuyCreate(BaseModel):
     # letter floor — while sibling Create schemas (HomeProduct/Experience/Recipe)
     # all carry both. group_buys.py:202-203 persists both fields verbatim.
     title: SanitizedTitleField = Field(..., min_length=2, max_length=200)
-    description: str | None = None
+    description: str | None = Field(None, max_length=10000)
     # MEH-1626 chunk 3: surfaced by the family-based guard, NOT by the
     # asymmetry scan — both siblings were equally unvalidated, so the pair
     # looked symmetric and was invisible to a comparison-based check.

@@ -129,7 +129,7 @@ describe("customers CSV", () => {
     ]);
   });
 
-  it.each(["=HYPERLINK(\"x\")", "+972", "-1", "@SUM(A1)", "\tx"])(
+  it.each(["=HYPERLINK(\"x\")", "+972", "-1", "@SUM(A1)", "\tx", " =1", "\u200B=1"])(
     "a name that starts a formula (%s) is written as text",
     (name) => {
       expect(csvCell(name).startsWith(`"'`)).toBe(true);

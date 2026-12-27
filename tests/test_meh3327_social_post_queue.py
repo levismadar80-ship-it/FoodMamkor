@@ -13,6 +13,7 @@ import pytest
 
 import app.routers.admin_decisions as admin_decisions
 import app.services.social_post_queue as queue
+from app.config import settings
 from app.models import Producer
 from app.models.social_posts import SocialPost
 from app.utils.clock import ISRAEL_TZ
@@ -111,11 +112,23 @@ def test_image_is_the_first_photo_cropped_4_5_jpeg():
         "https://x.co/y.jpg",
         "https://evil.example/?res.cloudinary.com/image/upload/x.jpg",
         "https://res.cloudinary.com/demo/image/fetch/https://x.co/y.jpg",
+        "https://res.cloudinary.com/another-cloud/image/upload/v1/farm.jpg",
+        "https://res.cloudinary.com/demo/image/upload/v1/mehamakor/avatars/user_1.jpg",
+        "https://res.cloudinary.com/demo/image/upload/v1/mehamakor/owner/owner_1.jpg",
     ],
-    ids=["other-host", "marker-in-query", "fetch-not-upload"],
+    ids=[
+        "other-host",
+        "marker-in-query",
+        "fetch-not-upload",
+        "other-cloud",
+        "avatar-replaced-in-place",
+        "owner-photo-replaced-in-place",
+    ],
 )
-def test_only_a_cloudinary_upload_counts_as_a_photo(url):
-    """Meta takes a JPEG only; anything we cannot crop to one is no photo."""
+def test_only_an_upload_to_our_cloud_counts_as_a_photo(url, monkeypatch):
+    """Meta takes a JPEG only, and the photo must stay the approved one
+    (MEH-4899); anything else is no photo."""
+    monkeypatch.setattr(settings, "cloudinary_cloud_name", "demo")
     assert queue.post_image_url(Producer(images=[url])) is None
 
 

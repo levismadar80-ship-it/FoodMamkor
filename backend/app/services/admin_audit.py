@@ -34,7 +34,7 @@ from typing import Any
 
 import structlog
 from fastapi import BackgroundTasks, Request
-from sqlalchemy import tuple_
+from sqlalchemy import or_, tuple_
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
@@ -117,6 +117,21 @@ def add_in_transaction(db: Any, row: dict[str, Any], note: dict[str, Any]) -> An
     entry = AdminAuditLog(**row, details=note or None)
     db.add(entry)
     return entry
+
+
+def was_logged(db: Any, route_end: str, *, business: str, targets: Any) -> bool:
+    """Did an admin ever call a route that ends like this for one of `targets`
+    (a select of ids), or with `business` in its note? A read."""
+    noted = AdminAuditLog.details["after"]["business"].astext
+    return (
+        db.query(AdminAuditLog.id)
+        .filter(
+            AdminAuditLog.action.endswith(route_end, autoescape=True),
+            or_(noted == business, AdminAuditLog.target_id.in_(targets)),
+        )
+        .first()
+        is not None
+    )
 
 
 def _route_template(request: Request) -> str:

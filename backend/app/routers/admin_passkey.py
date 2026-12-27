@@ -25,7 +25,6 @@ from sqlalchemy.orm import Session
 from app.auth import (
     end_presented_session,
     require_admin,
-    verify_password,
 )
 from app.database import get_db
 from app.models import User
@@ -45,6 +44,7 @@ from app.schemas.admin_passkey import (
 )
 from app.schemas.registration import Token
 from app.services import admin_passkey as pk
+from app.services import email_change_guard
 from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/auth/passkey", tags=["auth"])
@@ -98,6 +98,24 @@ def _issue_session(
     return Token(access_token=issue_session(response, user))
 
 
+def _check_password(db: Session, user: User, password: str | None) -> None:
+    # MEH-4900: wrong tries are counted per account, as in the settings.
+    email_change_guard.lock_account(db, user)
+    try:
+        email_change_guard.check_current_password(
+            user.id,  # type: ignore[arg-type]
+            str(user.password_hash),
+            password,
+        )
+    except HTTPException as exc:
+        if exc.status_code != 403:
+            raise
+        raise HTTPException(
+            status_code=403,
+            detail=api_error_detail("admin_passkey_reauth_required", _STEP_UP),
+        )
+
+
 def _check_step_up(db: Session, user: User, proof: StepUp) -> None:
     """Raise 403 unless `proof` is the strongest one this account can give."""
     if pk.passkeys_of(db, user):
@@ -137,14 +155,7 @@ def _check_step_up(db: Session, user: User, proof: StepUp) -> None:
             )
         return
     if user.password_hash:
-        if not proof.password or not verify_password(
-            proof.password,
-            user.password_hash,  # type: ignore[arg-type]
-        ):
-            raise HTTPException(
-                status_code=403,
-                detail=api_error_detail("admin_passkey_reauth_required", _STEP_UP),
-            )
+        _check_password(db, user, proof.password)
     # No passkey and no password (a Google / Apple account): the session is
     # the only proof there is, and the same proof the sign-in itself gave.
 

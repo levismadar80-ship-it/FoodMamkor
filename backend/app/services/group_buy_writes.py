@@ -214,6 +214,7 @@ def _cancel_recipients(db: Session, gb: GroupBuy, actor_id: UUID) -> list[str]:
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
         .filter(GroupBuyCommit.group_buy_id == gb.id)
         .filter(User.id != actor_id)
+        .filter(User.email_verified.is_(True))  # MEH-4900: an address she proved
         .all()
     ]
 

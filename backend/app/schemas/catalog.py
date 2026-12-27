@@ -17,6 +17,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    FiniteFloat,
     StrictInt,
     field_validator,
     model_validator,
@@ -26,6 +27,7 @@ from app.constants import PLACE_FEATURES  # MEH-4478
 from app.limits import MAX_PRODUCTS  # MEH-2312
 from app.limits import (  # MEH-3484
     MAX_CITIES_PER_ZONE,
+    OPENING_HOURS_MAX,
     ZONE_CITIES_DETAIL,
     cap_list,
 )
@@ -577,7 +579,7 @@ class ProducerLocationCreate(BaseModel):
     address: SanitizedAddressField | None = None
     lat: float | None = Field(None, ge=-90, le=90)
     lng: float | None = Field(None, ge=-180, le=180)
-    opening_hours: str | None = None
+    opening_hours: str | None = Field(None, max_length=OPENING_HOURS_MAX)
     phone: PhoneNumberField | None = None
     is_primary: bool = False
     location_precision: _LOCATION_PRECISION = "exact"
@@ -641,7 +643,7 @@ class ProducerLocationUpdate(SeenMixin):
     address: SanitizedAddressField | None = None
     lat: float | None = Field(None, ge=-90, le=90)
     lng: float | None = Field(None, ge=-180, le=180)
-    opening_hours: str | None = None
+    opening_hours: str | None = Field(None, max_length=OPENING_HOURS_MAX)
     phone: PhoneNumberField | None = None
     is_primary: bool | None = None
     location_precision: _LOCATION_PRECISION | None = None
@@ -1282,7 +1284,7 @@ class ProductImportRow(BaseModel):
     name: str | None = Field(None, max_length=500)
     description: str | None = Field(None, max_length=5000)
     # bool kept as bool, so JSON true is refused
-    price: str | bool | float | None = None
+    price: Annotated[str, Field(max_length=100)] | bool | FiniteFloat | None = None
     unit: str | None = Field(None, max_length=40)
     source_image_url: str | None = Field(None, max_length=2000)
     # MEH-3472: the source store's category; the import creates a product

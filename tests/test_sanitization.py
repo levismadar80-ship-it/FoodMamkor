@@ -4,6 +4,9 @@ Behavior lock. Since MEH-3317 the output is plain text (entities decoded,
 tags stripped until stable). If a bleach upgrade changes any output, verify
 no stored value can open a tag before updating an assertion.
 """
+import pytest
+
+from app.services import sanitization
 from app.services.sanitization import sanitize_text
 
 
@@ -89,3 +92,20 @@ def test_strips_script_close_tag():
     # out of the script context. Sanitization at write strips both the
     # leading "</script>" and the inner "<script>...</script>".
     assert sanitize_text("</script><script>alert(1)</script>") == "alert(1)"
+
+
+@pytest.mark.parametrize("cap", [100, 1000, 10_000])
+def test_long_text_is_cut_before_it_is_cleaned(monkeypatch, cap):
+    """MEH-4891: cleaning costs time per character, so it never sees more than
+    a small multiple of what will be kept."""
+    seen = []
+    real = sanitization.bleach.clean
+    monkeypatch.setattr(
+        sanitization.bleach, "clean", lambda text, **kw: seen.append(len(text)) or real(text, **kw)
+    )
+    assert sanitize_text("א" * (cap * 10 + 5000), max_length=cap) == "א" * cap
+    assert max(seen) <= cap * 2 + 2000
+
+
+def test_markup_around_a_short_value_still_leaves_the_value():
+    assert sanitize_text("<b>" * 300 + "דבש", max_length=100) == "דבש"

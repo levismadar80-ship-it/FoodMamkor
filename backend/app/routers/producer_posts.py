@@ -97,7 +97,8 @@ def create_my_post(
     texts = moderation.changed_texts(None, {"body": data.body}, fields)
     verdict = moderation.check_or_reject(texts, surface)
     public = producer.status == "approved"
-    if verdict == "FLAGGED" and public:
+    # MEH-4900: also before the page is up, when nothing else shows her this.
+    if verdict == "FLAGGED":
         moderation.fire_content_edit(
             background_tasks, producer, [label], True, _test_cause(producer, user)
         )

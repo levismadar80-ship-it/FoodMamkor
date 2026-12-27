@@ -57,6 +57,7 @@ def _maybe_notify_funded(
         for (email,) in db.query(User.email)
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
         .filter(GroupBuyCommit.group_buy_id == gb.id)
+        .filter(User.email_verified.is_(True))  # MEH-4900: an address she proved
         .all()
     ]
     if not participant_emails:
@@ -98,7 +99,7 @@ def _notify_late_joiner(
     email, to her alone. The group-wide send is latched (funded_notified_at,
     MEH-1651) and never fires again, so without this she would never get the
     «how to arrange your order» email the others got."""
-    if not user.email:
+    if not user.email or not user.email_verified:  # MEH-4900: as _confirm_join
         return
     background_tasks.add_task(
         send_funded_notifications,

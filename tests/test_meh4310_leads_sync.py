@@ -391,3 +391,10 @@ def test_lead_prefill_token_never_goes_out(client, db, monkeypatch):
     r = _get(client)
     assert "t" * 40 not in r.text
     assert r.json()["leads"][0]["phones"] == []
+
+
+def test_a_typed_formula_reaches_the_sheet_as_text(client, db, monkeypatch):
+    _on(monkeypatch)
+    make_producer(db, name="=1+1", status="draft")
+    make_producer(db, name="לחם = אהבה", status="draft")
+    assert set(_by_name(_get(client).json())) == {"'=1+1", "לחם = אהבה"}

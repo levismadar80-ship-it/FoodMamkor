@@ -221,9 +221,11 @@ def _site_key() -> str:
 
 
 @router.post("/pricing/ai-fill", response_model=PricingFillOut)
-@limiter.limit(PRICING_HOURLY_CAP)
-@limiter.limit(PRICING_DAILY_CAP)
+# The site's cap is first in the list, so counted last: a press the visitor's
+# own limits refused does not spend everybody's (MEH-4900).
 @limiter.limit(PRICING_SITE_CAP, key_func=_site_key)
+@limiter.limit(PRICING_DAILY_CAP)
+@limiter.limit(PRICING_HOURLY_CAP)
 async def fill_pricing_calculator(
     request: Request,  # required by slowapi
     body: PricingFillIn,
@@ -251,8 +253,8 @@ def _image_site_key() -> str:
 
 
 @router.post("/pricing/ai-fill-image", response_model=FormFillImageOut)
-@limiter.limit("3/hour;6/day")
 @limiter.limit(PRICING_IMAGE_SITE_CAP, key_func=_image_site_key)
+@limiter.limit("3/hour;6/day")
 async def read_pricing_photo(
     request: Request,  # required by slowapi
     file: UploadFile = File(...),

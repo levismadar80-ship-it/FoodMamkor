@@ -133,9 +133,14 @@ def _with_matching_pages(
         if found:
             # MEH-4399 review: prefer the ownerless draft over a live or owned
             # page that shares a signal — only that row can get a /v/ link.
-            def sendable(m: Any) -> bool:
+            # MEH-4900: a request anyone can send proves nothing by the link it
+            # names, so there the phone has to be the page's own.
+            asked = bool(lead.source == SELF_REQUEST_SOURCE)
+
+            def sendable(m: Any, asked: bool = asked) -> bool:
                 return (
                     m.status == "draft"
+                    and (not asked or "phone" in m.reasons)
                     and m.owner_email is None
                     and page_kind.get(m.producer_id) == "producer"
                 )

@@ -23,9 +23,12 @@ History:  MEH-1943 (creation; 16/12 fallback no longer mirrors he.json);
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from fastapi import HTTPException
+
+from app.models.utc_datetime import as_utc
 
 
 def api_error_detail(code: str, message: str, **params: Any) -> dict[str, Any]:
@@ -83,3 +86,11 @@ def refuse_if_decided_since(
             status_code=409,
             detail=_BUSINESS_DECIDED if business else _ITEM_DECIDED,
         )
+
+
+def refuse_if_edited_since(updated_at: Any, seen: datetime | None) -> None:
+    """409 when the owner saved the item after the admin's list was read: an
+    approval is for the text on her screen (MEH-4900). The caller holds the
+    row lock. A caller that sends no `seen` is not checked."""
+    if seen is not None and as_utc(updated_at) != as_utc(seen):
+        raise HTTPException(status_code=409, detail=_ITEM_DECIDED)

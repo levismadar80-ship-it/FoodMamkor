@@ -26,6 +26,7 @@ from app.schemas.product_order_buy import (
     _MIN_NAME_LETTERS,
     _MIN_NOTE_LETTERS,
 )
+from app.services.sanitization import person_name
 
 REQUEST_TEXT_DETAIL = "צריך לכתוב מה תרצו שנכין"
 GUESTS_DETAIL = f"מספר המוזמנים צריך להיות בין 1 ל-{CUSTOM_REQUEST_MAX_GUESTS}"
@@ -68,7 +69,7 @@ class CustomRequestIn(BaseModel):
     @field_validator("customer_name")
     @classmethod
     def _real_name(cls, value: str) -> str:
-        cleaned = _clean(value) or ""
+        cleaned = person_name(value)  # MEH-4900
         if len(_LETTER.findall(cleaned)) < _MIN_NAME_LETTERS:
             raise ValueError(NAME_DETAIL)
         return cleaned
