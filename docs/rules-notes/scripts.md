@@ -7,6 +7,8 @@
 ## The index
 
 - landed-check: REMAINING MATCH / CARRIED compare current merge-base-relative postimages only.
+  Exit 2 = matches need review, 1 = inconclusive or error. No verdict authorizes closure.
+- close-train-members.py: MEH-4440 (26/12/2026). 212 PRs stayed open after trains 39-41, because a squash does not mark its members merged.
 - check-body.sh takes ~5 s. Its PASS / FAIL is per guard that reads the body (Skills, Big sites, Reviewer, Closes…).
 - release.py `finish`: MEH-4762.
 - quality_report.py: MEH-4467.
