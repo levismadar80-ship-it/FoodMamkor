@@ -10726,14 +10726,14 @@
         "end": "End the sale",
         "not_eligible": "A sale price is only for a product with one fixed price",
         "wait": "A sale can open from {date}, after 30 days at the regular price",
-        "open": "Sale price",
+        "open": "Add a sale price",
         "price_label": "Sale price in ₪",
         "until_label": "Until",
         "helper": "The regular price will appear struck through next to it",
         "save": "Save sale",
         "price_invalid": "Write the price as a number, for example 22",
         "save_failed": "The sale was not saved, please try again",
-        "end_failed": "The sale was not ended, please try again"
+        "end_failed": "The sale is still on, please try ending it again"
       },
       "section_heading": "Products",
       "where": "Your products appear as a list in your shop, with the name, description and price you enter here.",
