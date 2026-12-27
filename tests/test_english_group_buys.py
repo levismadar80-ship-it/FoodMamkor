@@ -21,8 +21,9 @@ from fastapi import BackgroundTasks
 
 from app.config import settings
 from app.data.site_languages import DEFAULT_LANGUAGE, LANGUAGES
-from app.models.models import GroupBuyCommit, GroupBuyWaitlist
+from app.models.models import GroupBuyCommit, GroupBuyWaitlist, ProducerLocation
 from app.services import (
+    buyer_language,
     group_buy_capacity,
     group_buy_expiry,
     group_buy_goal_flap,
@@ -264,6 +265,34 @@ def test_the_business_still_reads_hebrew(client, db, group, mails):
     _goal(client, db, gb, owner)
     _, subject, body, html, _ = _one(mails, owner.email, "group_buy_funded")
     assert HEBREW.search(subject) and "Hello" not in body and html is None
+
+
+def test_the_pickup_point_and_its_note_reach_her_in_english(client, db, group, mails):
+    gb, owner = group
+    point = ProducerLocation(
+        producer_id=gb.producer_id, address="10 Prophets St", city="חיפה"
+    )
+    db.add(point)
+    db.flush()
+    gb.pickup_location_id = point.id
+    gb.pickup_note = "Map: see https://x.example/m before you come"
+    db.commit()
+    _pickup(client, db, gb, owner)
+    _, subject, body, html, _ = _one(mails, EN, "group_buy_pickup_changed")
+    assert "Where: 10 Prophets St, Haifa" in body
+    assert "Pickup details: Map: see https://x.example/m" in body
+    assert ">Open link<" in html and not HEBREW.search(subject + body + html)
+    assert "10 Prophets St, חיפה" in _one(mails, HE, "group_buy_pickup_changed")[2]
+
+
+def test_a_page_that_cannot_be_drawn_costs_nobody_an_email(mails, monkeypatch):
+    def broken(*a, **k):
+        raise ValueError("no page")
+
+    monkeypatch.setattr(buyer_language, "text_to_html", broken)
+    people = [CustomerEmail(EN, "en"), CustomerEmail("b@example.com", "en")]
+    group_buy_goal_flap.send_below_goal_emails(people, TITLE, SHOP, "g")
+    assert [m[0] for m in mails] == people and mails[0][3] is None
 
 
 def test_who_may_have_paid_is_told_in_english_whom_to_ask(mails):

@@ -45,7 +45,7 @@ GROUP_JOINED_SUBJECT = "You joined the group buy “{title}”"
 GROUP_JOINED_BODY = (
     "Hello,\n\n"
     "You joined the group buy “{title}”. Quantity you chose: {quantity}.\n"
-    "So far {joined} of the {goal} people the group needs to go ahead have joined.\n\n"
+    "Joined so far: {joined}. The group needs {goal} people to go ahead.\n\n"
     "We'll email you when the group reaches its goal, or if it hasn't by {day}.\n\n"
     "See the group: {group_url}\n\n{seller}" + _END
 )
