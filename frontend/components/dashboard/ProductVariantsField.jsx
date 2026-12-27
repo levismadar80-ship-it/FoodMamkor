@@ -101,6 +101,9 @@ export function bodyFrom(rows) {
  */
 export function rowsAfterSave(now, { sent, stored }) {
   if (JSON.stringify(now) === JSON.stringify(sent)) return rowsFrom(stored);
+  // A list that came back other than she sent it (another window saved too):
+  // its rows win, so `seen` never vouches for sizes she did not see.
+  if (variantsKey(sent) !== variantsKey(rowsFrom(stored))) return rowsFrom(stored);
   // A new row is found by its name: the stored list may come back in another order.
   const known = new Set(sent.map((r) => r.id).filter(Boolean));
   const fresh = stored.filter((v) => !known.has(v.id));
@@ -111,6 +114,11 @@ export function rowsAfterSave(now, { sent, stored }) {
     if (match) idByKey.set(r.key, match.id);
   }
   return now.map((r) => (!r.id && idByKey.has(r.key) ? { ...r, id: idByKey.get(r.key) ?? null } : r));
+}
+
+/** What a list of rows says, in any order: name, price and stock. @param {Row[]} rows */
+function variantsKey(rows) {
+  return JSON.stringify(rows.map((r) => [r.name.trim(), r.price === "" ? null : Number(r.price), r.in_stock]).sort());
 }
 
 /**

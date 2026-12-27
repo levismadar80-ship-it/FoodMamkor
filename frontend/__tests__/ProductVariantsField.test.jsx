@@ -106,6 +106,15 @@ describe("ProductVariantsField (MEH-3617)", () => {
     expect(rowsAfterSave(sent, { sent, stored })).toEqual(rowsFrom(stored));
   });
 
+  // MEH-4467: another window added a size during her save: the stored list
+  // wins, or her next save would delete that size with no conflict.
+  it("after a save that came back with a size she never saw, the stored rows win", () => {
+    const sent = [{ key: "new-1", id: null, name: "קטנה", price: "45", in_stock: true }];
+    const now = [{ ...sent[0], name: "קטנה מאוד" }];
+    const stored = [{ id: S, name: "קטנה", price_agorot: 4500, in_stock: true }, { id: L, name: "גדולה", price_agorot: 9000, in_stock: true }];
+    expect(rowsAfterSave(now, { sent, stored })).toEqual(rowsFrom(stored));
+  });
+
   it("bodyFrom drops a blank row; an empty price is null", () => {
     const rows = [...rowsFrom([{ id: S, name: "a", price_agorot: 1250, in_stock: true }]), { key: "n", id: null, name: "  ", price: "", in_stock: true }];
     expect(bodyFrom(rows)).toEqual({ variants: [{ id: S, name: "a", price_agorot: 1250, in_stock: true }] });

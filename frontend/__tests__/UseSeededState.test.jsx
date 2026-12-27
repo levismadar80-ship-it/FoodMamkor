@@ -45,6 +45,15 @@ describe("useSeededDraft", () => {
     expect(result.current[0]).toBe("sent and more");
   });
 
+  it("keeps a change back to the old value made while the save was on its way", () => {
+    const { result, rerender } = renderHook(({ seed }) => useSeededDraft(seed, how(seed)), { initialProps: { seed: "a" } });
+    act(() => result.current[1]("B"));
+    act(() => result.current[2]("B"));
+    act(() => result.current[1]("from a"));
+    rerender({ seed: "B" });
+    expect(result.current[0]).toBe("from a");
+  });
+
   // use-seen moves with the seed, so an edit made against a value she never
   // saw is not kept (it would overwrite the other card's change unasked).
   it("follows a seed another card moved, after a failed save as with none", () => {

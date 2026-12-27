@@ -24,6 +24,7 @@ import { addressLine } from "@/lib/address-line";
 import AddressSearch from "@/components/AddressSearch";
 import CitySearch from "@/components/CitySearch";
 import ChoiceDisclosure from "@/components/ui/ChoiceDisclosure";
+import { usePinTown } from "@/lib/use-pin-town";
 
 export const EVENT_PLACE_ID = "event-place";
 const OTHER = "other";
@@ -105,8 +106,7 @@ function AddressFields({ state, value, onChange, error }) {
   const t = useTranslations("sweep_tail.event_new");
   // MEH-4467: the map point, and the last whole town she had under it. A new
   // point (a suggestion, a saved place) starts from the town shown with it.
-  const [pin, setPin] = useState({ lat: value.lat, lng: value.lng, town: value.city || "" });
-  if (pin.lat !== value.lat || pin.lng !== value.lng) setPin({ lat: value.lat, lng: value.lng, town: value.city || "" });
+  const townMoves = usePinTown(value);
   const edit = (/** @type {Partial<EventPlace>} */ patch) => {
     state.markEdited();
     onChange(patch);
@@ -127,9 +127,7 @@ function AddressFields({ state, value, onChange, error }) {
           // keystroke: only a whole known town counts, and filling in an empty
           // town (a saved point with none) keeps its point.
           onChange={(/** @type {string} */ city, /** @type {{ known?: boolean } | undefined} */ meta) => {
-            const moved = Boolean(meta?.known) && Boolean(pin.town) && city !== pin.town;
-            if (meta?.known && !moved) setPin({ ...pin, town: city });
-            edit(moved ? { city, ...NO_PIN } : { city });
+            edit(townMoves(city, meta) ? { city, ...NO_PIN } : { city });
           }}
           placeholder={t("field_city_placeholder")}
           aria-describedby={error ? "city-error" : undefined}

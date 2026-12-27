@@ -379,7 +379,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
       </div>
 
       {/* ONE explicit save for the whole card. */}
-      <CardSaveButton t={t} saving={saving} saved={saved} onClick={save} disabled={!dirty} />
+      <CardSaveButton t={t} saving={saving} saved={saved && !dirty} onClick={save} disabled={!dirty} />
 
       {error && !assistOpen && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">

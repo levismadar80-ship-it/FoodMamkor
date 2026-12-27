@@ -177,7 +177,7 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
         </InlineMessage>
       )}
 
-      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty} className="mt-4" />
+      <CardSaveButton t={t} saving={saving} saved={saved && !dirty} onClick={handleSave} disabled={!dirty} className="mt-4" />
 
       {/* Reads the SAVED categories, so it appears after «שמירה», not on a tap. */}
       {(profile?.categories || []).some(hasCuisine) && (

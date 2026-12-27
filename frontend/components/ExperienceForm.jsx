@@ -70,6 +70,7 @@ import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import { usePinTown } from "@/lib/use-pin-town";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -328,7 +329,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const [verdict, setVerdict] = useState(null); // { status, reason, suggestion }
   const [checking, setChecking] = useState(false);
   // MEH-4467: the last whole town she had, under which the map point stands.
-  const [pinTown, setPinTown] = useState(() => form.city || "");
+  const townMoves = usePinTown(form);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
   const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
@@ -359,13 +360,12 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     // MEH-4467: a known town other than the one the map point was set in is
     // another place, so the point goes. CitySearch reports every keystroke:
     // only a whole known town counts, and filling an empty town keeps it.
-    const moved = Boolean(meta?.known) && Boolean(pinTown) && value !== pinTown;
-    if (meta?.known) setPinTown(value);
+    const moved = townMoves(value, meta);
     setForm((f) => (moved ? { ...f, city: value, lat: null, lng: null } : { ...f, city: value }));
     // Same "a field being corrected stops shouting" rule as setField — city
     // does not go through it because CitySearch reports a value, not an event.
     setFieldErrors((errs) => (errs.city ? { ...errs, city: undefined } : errs));
-  }, [setForm, pinTown]);
+  }, [setForm, townMoves]);
 
   const setLocationType = useCallback((value) => {
     setForm((f) => ({ ...f, location_type: value }));

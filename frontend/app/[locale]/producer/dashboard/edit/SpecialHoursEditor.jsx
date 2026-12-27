@@ -91,6 +91,8 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
   const [errorMsg, setErrorMsg] = useState(null);
 
   const current = serializeSpecialHours(rows);
+  // MEH-4467: by date, not by row order: the stored rows come back sorted.
+  const currentKey = JSON.stringify(Object.entries(current ?? {}).sort(([a], [b]) => a.localeCompare(b)));
   const dirty = JSON.stringify(current) !== seedPayload;
   const issues = today ? specialHoursIssues(rows, today) : [];
   const issueByRow = new Map(issues.map((issue) => [issue.index, issue.reason]));
@@ -195,7 +197,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
       const payload = { special_hours: current };
       onSave(seen.saved(payload, await send(rows, () => api.put("/producers/me", seen.add(payload)))));
       // MEH-4467: «נשמר» is said about what was sent; an edit after it hides it.
-      setSaved(JSON.stringify(current));
+      setSaved(currentKey);
       // MEH-3770: orders she already accepted on a date she just closed.
       // Only dates newly closed in this save, from today on: a note edit does
       // not re-warn about a date she closed (and saw the warning for) before.
@@ -391,7 +393,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
         )}
       </ActionRow>
 
-      {saved === JSON.stringify(current) && !errorMsg && (
+      {saved === currentKey && !errorMsg && (
         <p
           className="mt-3 flex items-center gap-1.5 text-xs text-primary"
           role="status"

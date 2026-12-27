@@ -65,6 +65,13 @@ function rowsFrom(windows, pointIds = null, zones = null) {
   }));
 }
 
+/** What a list of windows says, in any order. @param {any[]} rows */
+function windowsKey(rows) {
+  return JSON.stringify(
+    rows.map((r) => [r.weekday, String(r.start_time).slice(0, HHMM_LENGTH), String(r.end_time).slice(0, HHMM_LENGTH), r.fulfilment, r.location_id ?? null, r.zone_name ?? null].join("|")).sort(),
+  );
+}
+
 /** producers.order_window → pickup rows, to prefill an empty week. */
 export function prefillFrom(orderWindow) {
   return daysFromOrderWindow(orderWindow).flatMap((day, weekday) =>
@@ -243,7 +250,10 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
       const saved = await saveWindows(rows, seen.add({ windows: rows }).seen?.windows);
       seen.open({ windows: saved });
       const fresh = rowsFrom(saved, pointIds, zoneSet);
-      setRows((old) => (JSON.stringify(old) === sent ? fresh : old));
+      // Rows typed during the save stay only when the answer is what was sent;
+      // otherwise (another window saved too) the stored rows win, as `seen` does.
+      const asSent = windowsKey(fresh) === windowsKey(rows);
+      setRows((old) => (asSent && JSON.stringify(old) !== sent ? old : fresh));
       setBaseline(JSON.stringify(fresh));
       onSaved?.(saved);
       setState({ saved: JSON.stringify(fresh) });

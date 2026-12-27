@@ -22,7 +22,8 @@
  * the gate the only way a user never can.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, renderHook } from "@testing-library/react";
+import { usePinTown } from "@/lib/use-pin-town";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -160,5 +161,19 @@ describe("ExperienceForm — the map point after an edit", () => {
     fireEvent.click(saveButton());
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     expect(api.put.mock.calls[0][1].lat).toBe(lat);
+  });
+});
+
+describe("usePinTown — which town a map point stands under (MEH-4467)", () => {
+  it("a point that arrives with its town (a filled draft, a picked address) is that town's", () => {
+    const { result, rerender } = renderHook(({ place }) => usePinTown(place), { initialProps: { place: { lat: null, lng: null, city: "" } } });
+    rerender({ place: { lat: 32.8, lng: 35, city: "חיפה" } });
+    expect(result.current("עכו", { known: true })).toBe(true);
+  });
+
+  it("another spelling of the same town keeps the point; half a name does not count", () => {
+    const { result } = renderHook(() => usePinTown({ lat: 32.08, lng: 34.78, city: "תל אביב-יפו" }));
+    expect(result.current("תל אביב - יפו", { known: true })).toBe(false);
+    expect(result.current("תל", { known: false })).toBe(false);
   });
 });

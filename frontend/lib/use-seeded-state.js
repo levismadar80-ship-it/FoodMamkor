@@ -54,20 +54,18 @@ export function useSeededState(seedKey, makeState) {
 export function useSeededDraft(seedKey, { make, toKey }) {
   const [state, setState] = useState(make);
   const [seededFrom, setSeededFrom] = useState(seedKey);
-  // What the form showed when it was last seeded, and what was last sent: a
-  // form that still holds one of them has nothing of hers to keep.
-  const [seededKey, setSeededKey] = useState(() => toKey(state));
+  // What was last sent: while its answer is on its way, a form that still
+  // holds it has nothing of hers to keep; one she changed since (back to the
+  // old value too) is hers.
   const [sentKey, setSentKey] = useState(/** @type {string | null} */ (null));
   if (!Object.is(seededFrom, seedKey)) {
     const next = make();
-    const now = toKey(state);
     setSeededFrom(seedKey);
-    setSeededKey(toKey(next));
     setSentKey(null);
     // Kept only while her own save is answered: a value another card moved
     // re-seeds the form as before, so use-seen never vouches for edits made
     // against a value she did not see.
-    if (sentKey === null || now === seededKey || now === sentKey) setState(next);
+    if (sentKey === null || toKey(state) === sentKey) setState(next);
   }
   const markSent = (/** @type {T | null} */ sent) => setSentKey(sent === null ? null : toKey(sent));
   /** @type {<R>(sent: T, request: () => Promise<R>) => Promise<R>} */
