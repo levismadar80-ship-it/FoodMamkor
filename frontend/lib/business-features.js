@@ -77,7 +77,6 @@ export const BUSINESS_FEATURES = [
   { id: "product_details", group: "page", status: "live", tile: true, codeRef: ["frontend/components/ProductsSection.jsx", "frontend/components/public/ProductSheet.jsx", "frontend/components/MenuImport.jsx", "frontend/components/CatalogSync.jsx"] },
   // MEH-4896 (27/12): live tools that were missing from the list (Sapir: «מאשרת אז תוסיף את הכל»).
   { id: "menu_photo_import", group: "page", status: "live", codeRef: ["frontend/components/MenuImport.jsx", "backend/app/routers/menu_import.py"] },
-  { id: "dish_options", group: "page", status: "live", codeRef: ["frontend/components/dashboard/options/ProductOptionGroupsField.jsx", "frontend/components/public/DishChoiceBlock.jsx"] },
   { id: "top_product", group: "page", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/PricingCard.jsx"] },
   { id: "hours", group: "page", status: "live", tile: true, codeRef: ["frontend/lib/hours.js", "frontend/app/[locale]/producer/[id]/lib/order-status.js", "frontend/app/[locale]/producer/dashboard/edit/HoursCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/LocationHoursField.jsx", "frontend/app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/ExtraHoursEditor.jsx", "frontend/lib/extra-hours.js"] },
   { id: "vacation_mode", group: "page", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx", "frontend/components/dashboard/OpeningDateField.jsx"] },
@@ -131,6 +130,7 @@ export const BUSINESS_FEATURES = [
   // carries this entry. Each business still opts in from its dashboard.
   { id: "product_orders", group: "contact", status: "live", tip: true, codeRef: ["frontend/components/public/OrderSheet.jsx", "frontend/components/dashboard/orders/OrderSettingsCard.jsx", "backend/app/routers/product_order_buyer.py", "frontend/components/dashboard/staff/StaffCard.jsx", "frontend/components/dashboard/orders/LeadDaysField.jsx", "frontend/components/dashboard/orders/OrderDaySheet.jsx", "frontend/components/dashboard/orders/OrderWindowsCard.jsx", "frontend/components/dashboard/orders/OrderDestinationsCard.jsx"], guide: ORDERS_GUIDE_PATH },
   // MEH-4896 (27/12): live tools that were missing from the list (Sapir: «מאשרת אז תוסיף את הכל»).
+  { id: "dish_options", group: "contact", status: "live", codeRef: ["frontend/components/dashboard/options/ProductOptionGroupsField.jsx", "frontend/components/public/DishChoiceBlock.jsx"] },
   { id: "manual_orders", group: "contact", status: "live", codeRef: ["frontend/app/[locale]/producer/dashboard/orders/new/ManualOrderClient.jsx"] },
   { id: "order_calendar", group: "contact", status: "live", codeRef: ["frontend/components/dashboard/orders/OrderCalendarFeedCard.jsx"] },
   { id: "orders_from_ai", group: "contact", status: "live", tip: true, codeRef: ["frontend/app/[locale]/mcp/page.js", "backend/app/services/mcp_owner_orders.py"] },

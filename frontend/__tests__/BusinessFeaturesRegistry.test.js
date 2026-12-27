@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
+
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import {
@@ -64,17 +65,13 @@ describe("shape", () => {
     expect(firstIndex).toEqual([...firstIndex].sort((a, b) => a - b));
     for (const group of BUSINESS_FEATURE_GROUPS) {
       const idx = seen.flatMap((g, i) => (g === group ? [i] : []));
-      expect(idx[idx.length - 1] - idx[0], `${group} is not contiguous`).toBe(
-        idx.length - 1,
-      );
+      expect(idx[idx.length - 1] - idx[0], `${group} is not contiguous`).toBe(idx.length - 1);
     }
   });
 
   it("every status is one of the three declared values", () => {
     for (const feature of BUSINESS_FEATURES) {
-      expect(["live", "soon", "unverified"], feature.id).toContain(
-        feature.status,
-      );
+      expect(["live", "soon", "unverified"], feature.id).toContain(feature.status);
     }
   });
 
@@ -93,14 +90,10 @@ describe("the drift guard — codeRef must resolve", () => {
     const missing = [];
     for (const feature of BUSINESS_FEATURES) {
       for (const ref of feature.codeRef ?? []) {
-        if (!existsSync(path.join(REPO_ROOT, ref)))
-          missing.push(`${feature.id} → ${ref}`);
+        if (!existsSync(path.join(REPO_ROOT, ref))) missing.push(`${feature.id} → ${ref}`);
       }
     }
-    expect(
-      missing,
-      "a registry entry points at code that no longer exists",
-    ).toEqual([]);
+    expect(missing, "a registry entry points at code that no longer exists").toEqual([]);
   });
 
   it("every live/soon entry carries at least one codeRef", () => {
@@ -113,12 +106,8 @@ describe("the drift guard — codeRef must resolve", () => {
   it("control: the resolver really can fail", () => {
     // Without this, "0 missing" has two causes — nothing broken, or a
     // resolver that silently matches everything.
-    expect(
-      existsSync(path.join(REPO_ROOT, "frontend/lib/business-features.js")),
-    ).toBe(true);
-    expect(
-      existsSync(path.join(REPO_ROOT, "frontend/lib/__no_such_file__.js")),
-    ).toBe(false);
+    expect(existsSync(path.join(REPO_ROOT, "frontend/lib/business-features.js"))).toBe(true);
+    expect(existsSync(path.join(REPO_ROOT, "frontend/lib/__no_such_file__.js"))).toBe(false);
   });
 });
 
@@ -133,9 +122,7 @@ const EDIT_DIR = "frontend/app/[locale]/producer/dashboard/edit";
 function editorFiles() {
   const out = [];
   const walk = (rel) => {
-    for (const entry of readdirSync(path.join(REPO_ROOT, rel), {
-      withFileTypes: true,
-    })) {
+    for (const entry of readdirSync(path.join(REPO_ROOT, rel), { withFileTypes: true })) {
       const child = `${rel}/${entry.name}`;
       if (entry.isDirectory()) walk(child);
       else if (/\.(jsx?|tsx?)$/.test(entry.name)) out.push(child);
@@ -162,9 +149,7 @@ describe("the reverse guard — every dashboard editor belongs to a tool (MEH-34
     const claimed = new Set(BUSINESS_FEATURES.flatMap((f) => f.codeRef ?? []));
     const bad = Object.entries(EDITOR_FILES_WITHOUT_TOOL).filter(
       ([file, why]) =>
-        !existsSync(path.join(REPO_ROOT, file)) ||
-        claimed.has(file) ||
-        why.trim().length < 10,
+        !existsSync(path.join(REPO_ROOT, file)) || claimed.has(file) || why.trim().length < 10,
     );
     expect(bad).toEqual([]);
   });
@@ -173,13 +158,7 @@ describe("the reverse guard — every dashboard editor belongs to a tool (MEH-34
     const files = editorFiles();
     expect(files.length).toBeGreaterThan(10);
     const ghost = `${EDIT_DIR}/cards/BrandNewToolCard.jsx`;
-    expect(
-      unclaimed(
-        [...files, ghost],
-        BUSINESS_FEATURES,
-        EDITOR_FILES_WITHOUT_TOOL,
-      ),
-    ).toEqual([ghost]);
+    expect(unclaimed([...files, ghost], BUSINESS_FEATURES, EDITOR_FILES_WITHOUT_TOOL)).toEqual([ghost]);
   });
 });
 
@@ -205,10 +184,9 @@ describe("copy", () => {
   ])("%s has tips exactly where the registry declares one", (_lang, msgs) => {
     for (const feature of BUSINESS_FEATURES) {
       const hasTip = Boolean(msgs.business_features.items[feature.id]?.tip);
-      expect(
-        hasTip,
-        `${feature.id}: tip present=${hasTip}, declared=${!!feature.tip}`,
-      ).toBe(feature.tip === true);
+      expect(hasTip, `${feature.id}: tip present=${hasTip}, declared=${!!feature.tip}`).toBe(
+        feature.tip === true,
+      );
     }
   });
 
@@ -216,9 +194,7 @@ describe("copy", () => {
     ["he", he],
     ["en", en],
   ])("%s has no orphan copy under business_features.items", (_lang, msgs) => {
-    const orphans = Object.keys(msgs.business_features.items).filter(
-      (k) => !IDS.includes(k),
-    );
+    const orphans = Object.keys(msgs.business_features.items).filter((k) => !IDS.includes(k));
     expect(orphans, "copy for an id the registry does not define").toEqual([]);
   });
 
@@ -228,10 +204,7 @@ describe("copy", () => {
   ])("%s total_line is derived, not a written number", (_lang, msgs) => {
     const line = msgs.business_features.total_line;
     expect(line).toMatch(/\{count[,}]/);
-    expect(
-      line,
-      "the count must come from countVisibleBusinessFeatures()",
-    ).not.toMatch(/\d/);
+    expect(line, "the count must come from countVisibleBusinessFeatures()").not.toMatch(/\d/);
     expect(msgs.business_features.note_line).toBeTruthy();
   });
 
@@ -242,9 +215,7 @@ describe("copy", () => {
       ns.total_line,
       ns.note_line,
       ...Object.values(ns.groups).flatMap((g) => [g.label, g.lead]),
-      ...Object.values(ns.items).flatMap((i) =>
-        [i.label, i.tip].filter(Boolean),
-      ),
+      ...Object.values(ns.items).flatMap((i) => [i.label, i.tip].filter(Boolean)),
     ];
     for (const value of values) expect(hebrew.test(value), value).toBe(false);
   });
@@ -255,12 +226,7 @@ describe("visibility", () => {
     // MEH-3295: the registry holds no unverified entry today, so the old loop
     // ran zero times and this test passed while checking nothing (caught by
     // vitest `expect.requireAssertions`). Plant one, then remove it.
-    const planted = {
-      ...BUSINESS_FEATURES[0],
-      id: "meh3295_planted_unverified",
-      status: "unverified",
-      flag: undefined,
-    };
+    const planted = { ...BUSINESS_FEATURES[0], id: "meh3295_planted_unverified", status: "unverified", flag: undefined };
     BUSINESS_FEATURES.push(planted);
     try {
       const visible = visibleBusinessFeatures().map((f) => f.id);
@@ -273,9 +239,7 @@ describe("visibility", () => {
 
   it("drops rescue_bags when its flag is off, keeps it when on", () => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "false");
-    expect(visibleBusinessFeatures().map((f) => f.id)).not.toContain(
-      "rescue_bags",
-    );
+    expect(visibleBusinessFeatures().map((f) => f.id)).not.toContain("rescue_bags");
 
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "true");
     expect(visibleBusinessFeatures().map((f) => f.id)).toContain("rescue_bags");
@@ -293,13 +257,9 @@ describe("visibility", () => {
 
   it("drops the weekly bag routine with the bags", () => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "false");
-    expect(visibleBusinessFeatures().map((f) => f.id)).not.toContain(
-      "rescue_schedule",
-    );
+    expect(visibleBusinessFeatures().map((f) => f.id)).not.toContain("rescue_schedule");
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "true");
-    expect(visibleBusinessFeatures().map((f) => f.id)).toContain(
-      "rescue_schedule",
-    );
+    expect(visibleBusinessFeatures().map((f) => f.id)).toContain("rescue_schedule");
   });
 });
 
@@ -314,27 +274,17 @@ const SPEC_TILES = {
   found: ["vanity_link", "discovery", "share_cards", "qr_code"],
   contact: ["primary_cta", "wa_prefill", "delivery_checker", "nav_buttons"],
   return: ["group_buys", "events", "recipes", "rescue_bags"],
-  trust: [
-    "verified_badge",
-    "kashrut_verified",
-    "editor_pick",
-    "reviews_contacted",
-  ],
+  trust: ["verified_badge", "kashrut_verified", "editor_pick", "reviews_contacted"],
   insights: ["views", "contact_clicks", "top_cities", "demand_cities"],
 };
 const TILED = BUSINESS_FEATURES.filter((f) => f.tile);
 const visibleTilesOf = (group) =>
-  visibleBusinessFeatures()
-    .filter((f) => f.group === group && f.tile)
-    .map((f) => f.id);
+  visibleBusinessFeatures().filter((f) => f.group === group && f.tile).map((f) => f.id);
 
 describe("tiles (MEH-2799)", () => {
   it("the tiled ids are exactly the 24 the design names, in group and registry order", () => {
     const byGroup = Object.fromEntries(
-      BUSINESS_FEATURE_GROUPS.map((g) => [
-        g,
-        TILED.filter((f) => f.group === g).map((f) => f.id),
-      ]),
+      BUSINESS_FEATURE_GROUPS.map((g) => [g, TILED.filter((f) => f.group === g).map((f) => f.id)]),
     );
     expect(byGroup).toEqual(SPEC_TILES);
     expect(TILED).toHaveLength(24);
@@ -350,9 +300,7 @@ describe("tiles (MEH-2799)", () => {
   it("flag off: 3 tiles in return (rescue_bags drops), 4 everywhere else", () => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "false");
     for (const group of BUSINESS_FEATURE_GROUPS) {
-      expect(visibleTilesOf(group), group).toHaveLength(
-        group === "return" ? 3 : 4,
-      );
+      expect(visibleTilesOf(group), group).toHaveLength(group === "return" ? 3 : 4);
     }
     expect(visibleTilesOf("return")).not.toContain("rescue_bags");
   });
@@ -360,36 +308,18 @@ describe("tiles (MEH-2799)", () => {
   it.each([
     ["he", he],
     ["en", en],
-  ])(
-    "%s has tile_title + tile_line for every tile, and card copy for every group",
-    (_lang, msgs) => {
-      const ns = msgs.business_features;
-      for (const feature of TILED) {
-        expect(
-          ns.items[feature.id]?.tile_title,
-          `items.${feature.id}.tile_title`,
-        ).toBeTruthy();
-        expect(
-          ns.items[feature.id]?.tile_line,
-          `items.${feature.id}.tile_line`,
-        ).toBeTruthy();
-      }
-      for (const group of BUSINESS_FEATURE_GROUPS) {
-        expect(
-          ns.groups[group]?.card_title,
-          `groups.${group}.card_title`,
-        ).toBeTruthy();
-        expect(
-          ns.groups[group]?.card_line,
-          `groups.${group}.card_line`,
-        ).toBeTruthy();
-      }
-      expect(
-        ns.groups.return?.card_line_no_rescue,
-        "groups.return.card_line_no_rescue",
-      ).toBeTruthy();
-    },
-  );
+  ])("%s has tile_title + tile_line for every tile, and card copy for every group", (_lang, msgs) => {
+    const ns = msgs.business_features;
+    for (const feature of TILED) {
+      expect(ns.items[feature.id]?.tile_title, `items.${feature.id}.tile_title`).toBeTruthy();
+      expect(ns.items[feature.id]?.tile_line, `items.${feature.id}.tile_line`).toBeTruthy();
+    }
+    for (const group of BUSINESS_FEATURE_GROUPS) {
+      expect(ns.groups[group]?.card_title, `groups.${group}.card_title`).toBeTruthy();
+      expect(ns.groups[group]?.card_line, `groups.${group}.card_line`).toBeTruthy();
+    }
+    expect(ns.groups.return?.card_line_no_rescue, "groups.return.card_line_no_rescue").toBeTruthy();
+  });
 
   it.each([
     ["he", he],
@@ -400,26 +330,16 @@ describe("tiles (MEH-2799)", () => {
     const orphanTiles = Object.entries(ns.items)
       .filter(([id, v]) => (v.tile_title || v.tile_line) && !tiledIds.has(id))
       .map(([id]) => id);
-    expect(
-      orphanTiles,
-      "tile copy on an item the registry does not tile",
-    ).toEqual([]);
-    expect(Object.keys(ns.groups).sort()).toEqual(
-      [...BUSINESS_FEATURE_GROUPS].sort(),
-    );
+    expect(orphanTiles, "tile copy on an item the registry does not tile").toEqual([]);
+    expect(Object.keys(ns.groups).sort()).toEqual([...BUSINESS_FEATURE_GROUPS].sort());
     const allowed = { default: ["label", "lead", "card_title", "card_line"] };
     for (const [group, keys] of Object.entries(ns.groups)) {
       const extra = group === "return" ? ["card_line_no_rescue"] : [];
-      expect(Object.keys(keys).sort(), group).toEqual(
-        [...allowed.default, ...extra].sort(),
-      );
+      expect(Object.keys(keys).sort(), group).toEqual([...allowed.default, ...extra].sort());
     }
     for (const [id, v] of Object.entries(ns.items)) {
       for (const key of Object.keys(v)) {
-        expect(
-          ["label", "tip", "tile_title", "tile_line"],
-          `items.${id}.${key}`,
-        ).toContain(key);
+        expect(["label", "tip", "tile_title", "tile_line"], `items.${id}.${key}`).toContain(key);
       }
     }
   });
@@ -428,10 +348,7 @@ describe("tiles (MEH-2799)", () => {
     const hebrew = /[֐-׿]/;
     const ns = en.business_features;
     const values = [
-      ...TILED.flatMap((f) => [
-        ns.items[f.id].tile_title,
-        ns.items[f.id].tile_line,
-      ]),
+      ...TILED.flatMap((f) => [ns.items[f.id].tile_title, ns.items[f.id].tile_line]),
       ...Object.values(ns.groups).flatMap((g) =>
         [g.card_title, g.card_line, g.card_line_no_rescue].filter(Boolean),
       ),
@@ -449,85 +366,19 @@ describe("tiles (MEH-2799)", () => {
 /**
  * MEH-4896 — the editor guard reads one folder, so orders, customers, the month
  * summary and product discounts all shipped without a place in the tool list.
- * This one starts from what a business can DO: every /producers/me route
- * and every other write outside admin and sign-in has a row in
- * fixtures/owner-surface-tools.tsv with a tool id or a reason. Dashboard pages
- * have their own guard (DashboardPlacementGuard.test.js).
- * openapi.json is kept equal to the routers by openapi-codegen-drift-guard.sh.
+ * fixtures/owner-surface-tools.tsv gives every route a business can use a tool
+ * or a reason. tests/test_owner_surface_tools.py holds it to the API (it runs
+ * when only the backend changed); this half holds it to the registry.
  */
-const SURFACE_FILE = path.join(
-  __dirname,
-  "fixtures",
-  "owner-surface-tools.tsv",
-);
-const OTHER_AUDIENCES = [
-  "/admin",
-  "/auth",
-  "/users",
-  "/oauth",
-  "/webhook",
-  "/mcp",
-];
-const METHODS = ["get", "post", "put", "patch", "delete"];
-
-function ownerRoutes(openapi) {
-  return Object.entries(openapi.paths).flatMap(([route, operations]) =>
-    METHODS.filter((method) => method in operations)
-      .filter(
-        (method) =>
-          route.startsWith("/producers/me") ||
-          (method !== "get" &&
-            !OTHER_AUDIENCES.some((prefix) => route.startsWith(prefix))),
-      )
-      .map((method) => `${method.toUpperCase()} ${route}`),
-  );
-}
-
-function surfaceRows() {
-  return readFileSync(SURFACE_FILE, "utf8")
-    .split("\n")
-    .filter((line) => line && !line.startsWith("#"))
-    .map((line) => line.split("\t"));
-}
-
-describe("the surface guard — every owner action belongs to a tool (MEH-4896)", () => {
-  const openapi = JSON.parse(
-    readFileSync(path.join(REPO_ROOT, "backend/openapi.json"), "utf8"),
-  );
-  const surface = ownerRoutes(openapi);
-  const rows = surfaceRows();
-  const listed = rows.map(([entry]) => entry);
-  const missing = (entries) =>
-    entries.filter((entry) => !listed.includes(entry));
-
-  it("every route has a row", () => {
+describe("every owner route belongs to a real tool (MEH-4896)", () => {
+  it("each row names a tool of the registry or says why it is not one", () => {
+    const rows = readFileSync(path.join(__dirname, "fixtures", "owner-surface-tools.tsv"), "utf8")
+      .split("\n")
+      .filter((line) => line && !line.startsWith("#"))
+      .map((line) => line.split("\t"));
+    expect(rows).not.toHaveLength(0);
     expect(
-      missing(surface),
-      "add a row to __tests__/fixtures/owner-surface-tools.tsv; a new tool also needs a place in lib/business-features.js",
+      rows.filter(([, tool = ""]) => !IDS.includes(tool) && !/^none: .{10,}/.test(tool)),
     ).toEqual([]);
-  });
-
-  it("no row names a route that is gone, and none is listed twice", () => {
-    expect(listed.filter((entry) => !surface.includes(entry))).toEqual([]);
-    expect(new Set(listed).size).toBe(listed.length);
-  });
-
-  it("every row names a real tool or says why it is not one", () => {
-    const bad = rows.filter(
-      ([, tool = ""]) => !IDS.includes(tool) && !/^none: .{10,}/.test(tool),
-    );
-    expect(bad).toEqual([]);
-  });
-
-  it("control: a new owner route is caught, a new admin route is not", () => {
-    expect(surface.length).toBeGreaterThan(200);
-    const ghosts = ownerRoutes({
-      paths: {
-        "/producers/me/brand-new": { post: {} },
-        "/admin/brand-new": { post: {} },
-      },
-    });
-    expect(ghosts).toEqual(["POST /producers/me/brand-new"]);
-    expect(missing([...surface, ...ghosts])).toEqual(ghosts);
   });
 });

@@ -1,7 +1,7 @@
 # Every API route a business can use, and the tool of lib/business-features.js it belongs to (MEH-4896).
-# Checked by BusinessFeaturesRegistry.test.js against backend/openapi.json.
+# Checked by tests/test_owner_surface_tools.py (routes) and BusinessFeaturesRegistry.test.js (tool ids).
 # A new route needs a row: a tool id, or "none: <why it is not a tool a business should hear about>".
-# Every write outside /admin, /auth, /users, /oauth, /webhook and /mcp needs one, also a customer's.
+# In scope: all of /producers/me, and every write or signed-in read outside admin and sign-in, a customer's too.
 POST /business-suggestions	none: customer or visitor action, not a business tool
 POST /cart-reminders/unsubscribe	none: one-click link from an email or a message, no login
 POST /cart-reminders/unsubscribe/one-click	none: one-click link from an email or a message, no login
@@ -14,16 +14,24 @@ POST /cities/match	none: customer or visitor action, not a business tool
 POST /contact	none: customer or visitor action, not a business tool
 POST /delivery-waitlist/host-confirm	none: one-click link from an email or a message, no login
 POST /delivery-waitlist/unsubscribe	none: one-click link from an email or a message, no login
+GET /events	none: a public read; signing in only adds detail
 POST /events	events
+GET /events/mine	events
 DELETE /events/{event_id}	events
+GET /events/{event_id}	none: a public read; signing in only adds detail
 PUT /events/{event_id}	events
+GET /events/{event_id}/registrations	events
 POST /events/{event_id}/registrations	none: customer or visitor action, not a business tool
 POST /experiences	experiences
+GET /experiences/mine	experiences
 POST /experiences/validate	experiences
 DELETE /experiences/{experience_id}	experiences
+GET /experiences/{experience_id}	none: a public read; signing in only adds detail
 PUT /experiences/{experience_id}	experiences
+GET /experiences/{experience_id}/registrations	experiences
 POST /experiences/{experience_id}/registrations	none: customer or visitor action, not a business tool
 POST /group-buys	group_buys
+GET /group-buys/{group_buy_id}	none: a public read; signing in only adds detail
 DELETE /group-buys/{group_buy_id}/commit	none: customer or visitor action, not a business tool
 PATCH /group-buys/{group_buy_id}/commit	none: customer or visitor action, not a business tool
 POST /group-buys/{group_buy_id}/commit	none: customer or visitor action, not a business tool
@@ -44,8 +52,8 @@ POST /order-destinations/verify	none: one-click link from an email or a message,
 POST /owner-emails/unsubscribe	none: one-click link from an email or a message, no login
 POST /owner-emails/unsubscribe/one-click	none: one-click link from an email or a message, no login
 POST /page-freshness/confirm	none: one-click link from an email or a message, no login
-POST /pricing/ai-fill	guides
-POST /pricing/ai-fill-image	guides
+POST /pricing/ai-fill	none: fills the price calculator inside a public guide
+POST /pricing/ai-fill-image	none: fills the price calculator inside a public guide
 POST /producer-access-request	draft_claim
 POST /producer-claim	draft_claim
 POST /producer-claim/new-link-request	draft_claim
@@ -214,13 +222,18 @@ PUT /producers/me/video	video
 GET /producers/me/weekly-summary	weekly_summary
 PATCH /producers/me/weekly-summary	weekly_summary
 POST /producers/search-impressions	none: customer or visitor action, not a business tool
+GET /producers/{producer_id}	none: a public read; signing in only adds detail
 POST /producers/{producer_id}/contact-click	none: customer or visitor action, not a business tool
 POST /producers/{producer_id}/delivery-waitlist	none: customer or visitor action, not a business tool
 POST /producers/{producer_id}/item-click	none: customer or visitor action, not a business tool
+GET /producers/{producer_id}/order-menu	none: a public read; signing in only adds detail
 POST /producers/{producer_id}/report	none: customer or visitor action, not a business tool
+GET /producers/{producer_id}/restock-requests/mine	none: customer or visitor action, not a business tool
+GET /producers/{producer_id}/reviews	none: a public read; signing in only adds detail
 POST /producers/{producer_id}/reviews	none: customer or visitor action, not a business tool
 DELETE /producers/{producer_id}/slot-alert	none: customer or visitor action, not a business tool
 PUT /producers/{producer_id}/slot-alert	none: customer or visitor action, not a business tool
+GET /producers/{producer_id}/slot-alerts/mine	none: customer or visitor action, not a business tool
 POST /producers/{producer_id}/view	none: customer or visitor action, not a business tool
 POST /producers/{producer_id}/whatsapp-click	none: customer or visitor action, not a business tool
 POST /product-orders	none: customer or visitor action, not a business tool
@@ -248,11 +261,14 @@ POST /reports/{kind}/{item_id}	none: customer or visitor action, not a business 
 POST /rescue/offers	rescue_bags
 POST /rescue/offers/{offer_id}/cancel	rescue_bags
 POST /rescue/orders	none: customer or visitor action, not a business tool
+GET /rescue/orders/history	none: customer or visitor action, not a business tool
+GET /rescue/orders/mine	none: customer or visitor action, not a business tool
 POST /rescue/orders/{order_id}/cancel	none: customer or visitor action, not a business tool
 POST /rescue/orders/{order_id}/handed	rescue_bags
 POST /rescue/orders/{order_id}/no-show	rescue_bags
 POST /rescue/orders/{order_id}/paid	rescue_bags
 POST /rescue/orders/{order_id}/review	none: customer or visitor action, not a business tool
+GET /reviews	none: a public read; signing in only adds detail
 DELETE /reviews/{review_id}	none: customer or visitor action, not a business tool
 PUT /reviews/{review_id}/reply	reviews_contacted
 POST /reviews/{review_id}/reply/suggest	reviews_contacted
