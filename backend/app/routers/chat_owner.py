@@ -21,6 +21,8 @@ History:  owner assistant (26/11); products, cards in the chat, English,
           unanswered questions (26/11, MEH-3902).
 """
 
+import hashlib
+import json
 import logging
 from typing import Any, cast
 
@@ -176,6 +178,43 @@ def _heavy_allowed(business: str) -> bool:
     except Exception as e:  # noqa: BLE001 — best-effort ceiling, logged
         logger.warning("owner chat heavy counter unavailable: %s", e)
         return True
+
+
+# A change her button applied, kept a little longer than a confirm token
+# lives (15 minutes), so a second press of the same button (a lost answer, a
+# double tap) answers «saved» and not «not saved», for every tool, also the
+# old ones that refuse a used token as stale. Per process, like the spent
+# tokens in mcp_owner_page_writes (one worker, startup.py).
+APPLIED_LIMIT = "1/30minutes"
+APPLIED_NAMESPACE = "owner_chat_applied"
+
+
+def _applied_key(
+    producer_id: Any, tool: str, arguments: dict[str, Any], token: str
+) -> str:
+    """The whole button: a used token sent with other arguments is not it."""
+    shown = json.dumps(arguments, sort_keys=True, ensure_ascii=False, default=str)
+    digest = hashlib.sha256(f"{tool}\n{shown}\n{token}".encode()).hexdigest()
+    return f"{producer_id}:{digest}"
+
+
+def _was_applied(key: str) -> bool:
+    """True when this very button was applied before. Fails closed to False:
+    then the tool itself answers, as before this check."""
+    try:
+        return not limiter._limiter.test(
+            parse_limit(APPLIED_LIMIT), APPLIED_NAMESPACE, key
+        )
+    except Exception as e:  # noqa: BLE001 — best-effort, logged
+        logger.warning("owner chat applied store unavailable: %s", e)
+        return False
+
+
+def _mark_applied(key: str) -> None:
+    try:
+        limiter._limiter.hit(parse_limit(APPLIED_LIMIT), APPLIED_NAMESPACE, key)
+    except Exception as e:  # noqa: BLE001 — best-effort, logged
+        logger.warning("owner chat applied store unavailable: %s", e)
 
 
 def _owner_chat_key(request: Request) -> str:
@@ -417,6 +456,15 @@ def owner_chat_confirm(
             status_code=404,
             detail=api_error_detail("business_not_found", NOT_FOUND_DETAIL),
         )
+    # Pressed again after a lost answer: the first press saved it. «Not saved»
+    # would have her ask again, and a second product, event or order would be
+    # written. The tool is not run again: the same token is the same change.
+    applied_key = _applied_key(
+        producer.id, body.tool, body.arguments, body.confirm_token
+    )
+    if _was_applied(applied_key):
+        logger.info("owner chat change pressed again: tool=%s", body.tool)
+        return OwnerConfirmResponse(ok=True, reply=lines["change_saved"])
     ctx = owner_assistant_tools.dashboard_context(db, user, producer)
     payload, is_error = owner_assistant_tools.apply_change(
         ctx, body.tool, body.arguments, body.confirm_token
@@ -424,12 +472,14 @@ def owner_chat_confirm(
     if is_error and payload.get("crashed"):
         logger.warning("owner chat change crashed: tool=%s", body.tool)
         return OwnerConfirmResponse(ok=False, reply=lines["change_failed"])
-    # Pressed again after a lost answer: the first press saved it. «Not saved»
-    # would have her ask again, and a second order or payment would be written.
     already = payload.get("already_applied") is True
     if is_error or not (payload.get("applied") is True or already):
+        # Two presses at once: the other one saved it while this one waited.
+        if _was_applied(applied_key):
+            return OwnerConfirmResponse(ok=True, reply=lines["change_saved"])
         # Never the tool's own text: it is written for a model, in English.
         logger.info("owner chat change refused: tool=%s", body.tool)
         return OwnerConfirmResponse(ok=False, reply=lines["change_stale"])
+    _mark_applied(applied_key)
     logger.info("owner chat change applied: tool=%s", body.tool)
     return OwnerConfirmResponse(ok=True, reply=lines["change_saved"])

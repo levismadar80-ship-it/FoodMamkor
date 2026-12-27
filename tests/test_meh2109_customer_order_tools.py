@@ -348,6 +348,35 @@ def test_a_price_change_after_the_preview_makes_it_stale(client, db, on):
     assert _count(db, me) == 0
 
 
+def test_a_price_change_after_the_requote_still_refuses_the_order(
+    client, db, on, monkeypatch
+):
+    """The confirm re-quotes, then sends: a price the business changes in
+    between is caught by create_order under its locks (agreed), so no order
+    goes out at a price she was not shown."""
+    from app.services import mcp_customer_orders
+
+    me = _buyer(db)
+    shop = _shop(db)
+    token = _connect(client, me)
+    cart = _cart(client, shop)
+    preview = _ok(_call(client, token, "send_order", cart))
+    real_quote = mcp_customer_orders._quote
+
+    def quote_then_price_moves(ctx, cart_):
+        quote = real_quote(ctx, cart_)
+        shop.bread.price_min = shop.bread.price_max = 280
+        db.commit()
+        return quote
+
+    monkeypatch.setattr(mcp_customer_orders, "_quote", quote_then_price_moves)
+    yes = {**cart, "confirm": True, "confirm_token": preview["confirm_token"]}
+    assert create_module.PRICE_MOVED_DETAIL in _error(
+        _call(client, token, "send_order", yes)
+    )
+    assert _count(db, me) == 0
+
+
 def test_a_cancel_token_dies_when_the_order_changes(client, db, on):
     me = _buyer(db)
     order = stored_order(db, _shop(db), user_id=me.id)

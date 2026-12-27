@@ -516,7 +516,9 @@ def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> Created:
+def _create(
+    ctx: Any, cart: dict[str, Any], key: uuid.UUID, quote: Any
+) -> Created:
     db: Session = ctx.db
     try:
         created = create_order(
@@ -525,6 +527,9 @@ def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> Created:
             ctx.session.user,
             # MEH-2109: which app sent it, in the order's own transaction.
             via_app=ctx.session.grant.client_name,
+            # The price her yes covered, read again under the order's locks:
+            # a price changed after the re-quote above refuses the order.
+            agreed=(quote.subtotal_agorot, quote.delivery_fee_agorot),
         )
     except HTTPException as exc:
         db.rollback()
@@ -555,7 +560,8 @@ def tool_send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         return _send_preview(ctx, cart)
     token = arguments.get("confirm_token")
     # Re-quoted now: a token covers the price she saw, not today's price.
-    if not _customer_token_ok(ctx, _send_subject(cart, _quote(ctx, cart)), token):
+    quote = _quote(ctx, cart)
+    if not _customer_token_ok(ctx, _send_subject(cart, quote), token):
         raise ToolInputError(_STALE)
     # The same token gives the same key: a retried confirm replays the order
     # (product_order_create._replayed) instead of sending a second one.
@@ -570,7 +576,7 @@ def tool_send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     # like the first one, so the assistant told her «sent» twice. create_order
     # says whether it replayed, decided under its phone lock: a pre-check here
     # would let two concurrent retries both read «not sent yet».
-    created = _create(ctx, cart, key)
+    created = _create(ctx, cart, key, quote)
     ctx.db.refresh(created.order)
     return _sent_answer(ctx, created.order, already_sent=created.replayed)
 
