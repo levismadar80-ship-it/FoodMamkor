@@ -10,8 +10,6 @@ DELETE /producers/{producer_id}/slot-alert
 DELETE /products/{product_id}/restock-request
 DELETE /users/me/favorites/{producer_id}
 DELETE /users/me/saved/{item_type}/{item_id}
-GET /events/{event_id}/registrations
-GET /experiences/{experience_id}/registrations
 GET /producers/me/alert-reach
 GET /producers/me/catalog-connections
 GET /producers/me/google-profile
@@ -40,7 +38,6 @@ GET /users/me/group-buys
 GET /users/me/saved
 PATCH /group-buys/{group_buy_id}/commit
 PATCH /group-buys/{group_buy_id}/settings
-PATCH /registrations/{registration_id}/attendance
 POST /events/{event_id}/registrations
 POST /experiences course_meetings
 POST /experiences/{experience_id}/registrations
@@ -92,7 +89,6 @@ PUT /producers/me/order-settings shipping_enabled
 PUT /producers/me/order-settings shipping_fee_agorot
 PUT /producers/me/order-settings shipping_free_above_agorot
 PUT /producers/me/order-settings shipping_transit_days
-PUT /producers/me/product-orders/customers/note
 PUT /producers/me/product-orders/{order_id}/owner-note
 PUT /producers/me/rescue/locations/{location_id}/schedule
 PUT /producers/me/rescue/locations/{location_id}/schedule/skips/{day}

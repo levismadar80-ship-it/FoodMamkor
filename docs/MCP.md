@@ -453,6 +453,7 @@ asks. The public server above is untouched and stays anonymous.
 | `set_order_times` | `business:write` | the whole week of hand-over times, through the dashboard's save; a time may be for one pickup point or delivery zone, hers only |
 | `answer_holiday_hours` | `business:write` | open as usual, or closed, on the coming holiday days she has not set |
 | `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand) with hours, phone, pickup days, order cutoff and pickup note; the street is never sent, and a pickup note of a place whose street is hidden is not sent either |
+| `get_customer_numbers` | `business:read` | how many customers she has, came back, are new or went quiet; numbers only, never who they are |
 | `save_location` | `business:write` | add a place by its town, or change one; a street address and pin stay in the dashboard |
 | `delete_location` | `business:write` | delete a place, saying what goes with it (order times, alerts, surprise bags) |
 | `update_opening_hours` | `business:write` | change or clear one place's regular opening hours (the dashboard's location save, AI check of a live page included). Address, kind and the main place stay in the dashboard |

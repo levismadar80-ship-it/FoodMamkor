@@ -120,6 +120,47 @@ def list_customers(db: Session, producer_id: UUID) -> list[CustomerRow]:
     ]
 
 
+def customer_numbers(db: Session, producer_id: UUID, quiet_days: int) -> dict[str, int]:
+    """How many customers, with nothing about any one of them (refs MEH-2109:
+    what an AI agent may know). A customer is what list_customers calls one.
+    «Quiet» is someone who ordered at least twice, not in the last quiet_days."""
+    now = utc_now()
+    month = now - timedelta(days=30)
+    per_customer = (
+        db.query(
+            func.count(ProductOrder.id).label("orders"),
+            func.min(ProductOrder.created_at).label("first"),
+            func.max(ProductOrder.created_at).label("last"),
+        )
+        .filter(*_customer_orders_filter(producer_id))
+        .group_by(ProductOrder.customer_phone)
+        .subquery()
+    )
+    c = per_customer.c
+    counted = (
+        db.query(
+            func.count(),
+            func.count().filter(c.orders >= 2),
+            func.count().filter(c["last"] >= month),
+            func.count().filter(c["first"] >= month),
+            func.count().filter(
+                c.orders >= 2, c["last"] < now - timedelta(days=quiet_days)
+            ),
+        )
+        .select_from(per_customer)
+        .one()
+    )
+    total, returning, recent, new, quiet = (int(n) for n in counted)
+    return {
+        "customers": total,
+        "ordered_more_than_once": returning,
+        "ordered_last_30_days": recent,
+        "first_order_last_30_days": new,
+        "came_back_last_30_days": recent - new,
+        "quiet_customers": quiet,
+    }
+
+
 def _customer_orders_filter(producer_id: UUID) -> tuple[Any, ...]:
     """The orders that make someone a customer of this business."""
     return (

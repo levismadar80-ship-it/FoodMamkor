@@ -56,6 +56,7 @@
   "mehamakor-owner:delete_product": "39a071be244a322e7863798d5944aea62d1126a34638cba6e0f5d343d43430e2",
   "mehamakor-owner:delete_recipe": "36bf5dc09d9c9a484448867077f03210ac15f6839a4f52c9e8253b0b0327291f",
   "mehamakor-owner:delete_update": "490336c028509ee4f9ff8b3b890b220e1578f7a408f68b09ba54d630f4b7932d",
+  "mehamakor-owner:get_customer_numbers": "23474aa6321df3e4e08cfcff119d98d5ae6b8f930fe55261ee426a659b5f85a7",
   "mehamakor-owner:get_my_business": "4841d3d3866dbdbc94789a050232e9a8d16df919d5606b9db64096566fd39f23",
   "mehamakor-owner:get_my_page": "f582b2aaae14d10c013e609af107da338b8594cb9f10905d97b17a646a28399f",
   "mehamakor-owner:get_my_profile": "e524aad1589530c38b8c4abefca57a62c060380e7312699f19c8dd91e21671a3",

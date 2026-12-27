@@ -189,6 +189,15 @@ FIXTURE: dict[str, dict[str, Any]] = {
         "next_offset": None,
     },
     "get_my_profile": {"description": "מאפייה קטנה בכפר.", "instagram": None},
+    "get_customer_numbers": {
+        "customers": 48,
+        "ordered_more_than_once": 19,
+        "ordered_last_30_days": 14,
+        "first_order_last_30_days": 5,
+        "came_back_last_30_days": 9,
+        "quiet_customers": 7,
+        "quiet_days": 60,
+    },
     "list_my_locations": {
         "locations": [
             {

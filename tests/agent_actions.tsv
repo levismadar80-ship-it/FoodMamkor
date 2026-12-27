@@ -45,9 +45,9 @@ DELETE /users/me/staff-membership	customer	no: gives or removes access to the ac
 GET /auth/me	-	no: tells the site who is signed in; an agent's connection already belongs to one person
 GET /auth/owner-passkey	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
 GET /events/mine	owner	tool: list_my_events
-GET /events/{event_id}/registrations	owner	todo: who signed up for an event; other people's personal data, so a privacy check comes first
+GET /events/{event_id}/registrations	owner	no: names, phones and emails given for the sign-up only and deleted after 30 days (/privacy); list_my_events has how many (Sapir 27/12)
 GET /experiences/mine	owner	tool: list_my_workshops
-GET /experiences/{experience_id}/registrations	owner	todo: who signed up for a workshop; other people's personal data, so a privacy check comes first
+GET /experiences/{experience_id}/registrations	owner	no: names, phones and emails given for the sign-up only and deleted after 30 days (/privacy); list_my_workshops has how many (Sapir 27/12)
 GET /oauth/connections	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
 GET /producers/me	owner	tool: get_my_page
 GET /producers/me/alert-reach	owner	todo: how many people get her updates
@@ -81,7 +81,7 @@ GET /producers/me/product-groups	owner	tool: list_my_sections
 GET /producers/me/product-orders	owner	tool: list_orders
 GET /producers/me/product-orders/board	owner	tool: list_orders — the same orders, by status
 GET /producers/me/product-orders/customer-messages	owner	no: sample texts of the messages a customer gets, a preview screen with no data of hers
-GET /producers/me/product-orders/customers	owner	todo: her customers list, incl. who has not ordered in a while; other people's personal data, so a privacy check comes first
+GET /producers/me/product-orders/customers	owner	partial: get_customer_numbers — who they are; names only behind a switch of the business and an updated privacy policy (Sapir 27/12)
 GET /producers/me/product-orders/export	owner	todo: orders and payments of one month or year (list_orders has neither payments nor a period)
 GET /producers/me/product-orders/month	owner	todo: orders of a month
 GET /producers/me/product-orders/{order_id}/history	owner	todo: the history of one order
@@ -122,7 +122,7 @@ PATCH /group-buys/{group_buy_id}/status	owner	tool: set_group_buy_status
 PATCH /producers/me/products/ordering	owner	tool: update_product_settings
 PATCH /producers/me/recipes/{recipe_id}	owner	tool: update_recipe
 PATCH /producers/me/weekly-summary	owner	no: notification settings decide what reaches her; she sets them herself
-PATCH /registrations/{registration_id}/attendance	owner	todo: mark who came to a workshop or event
+PATCH /registrations/{registration_id}/attendance	owner	no: marks one named person, and the names stay in the dashboard (Sapir 27/12)
 PATCH /users/me	customer	no: her account's name and sign-in email; she changes them herself
 PATCH /users/me/password	customer	no: gives or removes access to the account or business; a security step the person does herself
 POST /auth/apple	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
@@ -329,7 +329,7 @@ PUT /producers/me/order-windows	owner	tool: set_order_times
 PUT /producers/me/product-groups	owner	tool: save_sections
 PUT /producers/me/product-groups/assign	owner	tool: arrange_products
 PUT /producers/me/product-order	owner	tool: arrange_products
-PUT /producers/me/product-orders/customers/note	owner	todo: her private note on a customer
+PUT /producers/me/product-orders/customers/note	owner	no: a note about one named person, and the names stay in the dashboard (Sapir 27/12)
 PUT /producers/me/product-orders/{order_id}/owner-note	owner	todo: her private note on an order
 PUT /producers/me/products/{product_id}	owner	tool: update_product, update_product_settings — photo and the health and kashrut claims stay in the dashboard
 PUT /producers/me/products/{product_id}/group	owner	tool: arrange_products
