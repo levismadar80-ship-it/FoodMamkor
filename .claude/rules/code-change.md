@@ -175,3 +175,15 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     only. It changes no behaviour. Claude Code asks for it by itself because the
     skill sits in the repo (code.claude.com/docs/en/skills, «Run your checks
     before each commit»); no check here proves that it ran.
+
+52. **A change to orders, prices or stock is tested with what it touches,
+    and every review finding ends in a fix, a card or a reason.**
+    - A diff that changes ordering, a price or stock gets a test that runs it
+      with every other place that reads the same value (cart, order sheet,
+      owner dashboard, emails, MCP quote, repeat orders, rescue bags, group
+      buys). The rule-5a reviewer names the test for each place it reaches.
+    - Each finding of a review or audit (rule 5a, cold read,
+      `/security-review`, a bug sweep) is fixed in the PR, becomes a Linear
+      card, or is closed in the PR body with its reason. Linear full: a
+      GitHub issue labelled `needs-card`, moved when there is room. Not to
+      be fixed: a row in `docs/TECH_DEBT.md`. No check.

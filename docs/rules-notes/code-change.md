@@ -18,3 +18,16 @@ fixed in single files; one search on 24/12 found it in 22 more places.
 Why design and wording too (24/12/2026): of the 99 `fix` PRs opened since 23/12,
 97 carried `Prevents:`, which a guard asks for, and 10 carried `Siblings:`,
 which nothing asked for yet. Sapir's card the same day: «כן, גם עיצוב וטקסט».
+
+## Rule 52, orders, prices and stock; review findings
+
+Sapir approved it on 26/12/2026 («כן לשלושתן», to the wording «כל שינוי
+בהזמנות, במחיר או במלאי נבדק גם יחד עם מה שהוא נוגע בו, וכל ממצא של ביקורת
+הופך לכרטיס או נסגר עם סיבה»). The same day, a comparison with public bug
+lists of other shops found bugs such as a price changed mid-order and a
+rescue-bag price of 19.90, where one change met a flow its own tests did not
+run (project files, bug-comparison-2026-12-26).
+
+Why GitHub issues when Linear is full: the Linear free plan caps non-archived
+issues at 250, and creates were refused again on 26/12. The recurring checks
+already open GitHub issues for the same reason (docs/ci/recurring-checks.patch.md).
