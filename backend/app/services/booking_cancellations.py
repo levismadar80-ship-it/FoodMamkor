@@ -759,13 +759,13 @@ def notify_course_changed(
         return 0
     before = old_meetings
 
-    def send(to: str, m: RegistrantEmail, test_cause: bool) -> None:
+    def tell_of_meetings(to: str, m: RegistrantEmail, test_cause: bool) -> None:
         meetings, dropped = _meeting_changes(before, new, m.locale)
         send_registrant_course_changed(
             to, m, test_cause=test_cause, meetings=meetings, dropped=dropped
         )
 
-    return notify_item_moved(db, item, background_tasks, test_cause, send)
+    return notify_item_moved(db, item, background_tasks, test_cause, tell_of_meetings)
 
 
 def registrant_message(reg: Registration, item: Event | Experience) -> RegistrantEmail:

@@ -1292,11 +1292,6 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ): (1, CON, "wrapper param ← gb.producer.is_test (MEH-3311)"),
     (
         "services/registration_emails.py",
-        "send_registration_reminder",
-        "send_email",
-    ): (1, CON, "wrapper param ← is_test_item(item) (MEH-3312)"),
-    (
-        "services/registration_emails.py",
         "send_waitlist_confirmation",
         "send_email",
     ): (1, CON, "wrapper param ← producer.is_test / host_test_cause(host) (MEH-3314)"),
@@ -1366,7 +1361,9 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "wrapper param ← producer.is_test / host_test_cause(host)",
     ),
-    ("services/registration_emails.py", "send_registrant_moved", "send_email"): (
+    # The «moved» and the reminder emails share this sender (MEH-4467); their own
+    # callers are held to the flag by wrapper_violations.
+    ("services/registration_emails.py", "_send_rows", "send_email"): (
         1,
         CON,
         "wrapper param ← producer.is_test / host_test_cause(host)",
