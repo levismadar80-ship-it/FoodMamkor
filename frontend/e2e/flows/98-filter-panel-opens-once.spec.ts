@@ -36,6 +36,7 @@ const SHEET = "#filter-sheet-panel";
 const PENDING = "filter-sheet-choices-pending";
 const TRIGGER = [
   "header-discovery-filters",
+  "header-filters-button",
   "home-hero-filter-button",
   "home-filters-button",
   "producers-filters-button",

@@ -29,6 +29,7 @@ import FilterSheetSection from "@/components/FilterSheetSection";
 // eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps, and the city button offers it from the first frame (spec 49)
 import { useUserCityInRender } from "@/lib/use-user-city";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
+import { cityMatchKey } from "@/lib/order-delivery-days";
 import { WHEN_CHIP_PREFIX, WHEN_KEYS, matchesWhen } from "@/lib/event-date-filter";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
 import useIsraelToday from "@/lib/use-israel-today";
@@ -251,10 +252,10 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // MEH-4239 (26/12): while a town's own list loads, the server's whole list
   // already says which of its rows are in that town, so the chips and the
   // «סינון» sheet are right from their first frame instead of losing choices
-  // when the answer lands. No row found (a town spelled otherwise, a server
-  // list that never came) = unknown, and the sheet waits for the answer.
+  // when the answer lands. No row found (none in that town, a server list
+  // that never came) = unknown, and the sheet waits for the answer.
   const serverTownRows = useMemo(() => {
-    const inTown = (serverRows ?? []).filter((row) => !city || row.city === city);
+    const inTown = (serverRows ?? []).filter((row) => !city || cityMatchKey(row.city) === cityMatchKey(city));
     return inTown.length > 0 ? inTown : null;
   }, [serverRows, city]);
   const townRows = busy ? serverTownRows : null;
