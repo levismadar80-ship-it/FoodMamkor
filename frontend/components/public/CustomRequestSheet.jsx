@@ -158,7 +158,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
           {delivery && (
             <>
               <Input label={ts("city")} required value={form.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" data-testid="custom-request-city" />
-              <Input label={ts("address")} required value={form.address} onChange={(e) => set({ address: e.target.value })} autoComplete="street-address" data-testid="custom-request-address" />
+              <Input label={ts("address")} required value={form.address} onChange={(e) => set({ address: e.target.value })} autoComplete="street-address" helperText={ts("address_hint")} data-testid="custom-request-address" />
             </>
           )}
         </FormPart>

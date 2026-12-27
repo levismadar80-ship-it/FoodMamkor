@@ -1813,6 +1813,8 @@
         "shipping": "Nationwide shipping",
         "shipping_day": "The parcel goes out on {day}.",
         "shipping_transit": "{days, plural, one {It usually arrives a business day later.} other {It usually arrives # business days later.}}",
+        "allergy": "Severe allergy? <link>Talk to the business</link> before you order.",
+        "address_hint": "It helps to add the apartment, floor and entry code.",
         "delivery_city_only": "Delivery fees and times are set by city. The full address goes to the business with the order.",
         "save_address_for_later": "Save this address in this browser for next time",
         "use_saved_address": "Use saved address: {place}",

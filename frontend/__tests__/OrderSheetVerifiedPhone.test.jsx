@@ -241,6 +241,10 @@ describe("OrderSheet saved delivery address", () => {
     expect(screen.getByTestId("order-sheet-address")).toHaveValue(destination.address);
     expect(screen.getByTestId("order-sheet-city")).toHaveValue(destination.city);
     expect(screen.getByText(he.producer.detail.order_sheet.delivery_city_only)).toBeVisible();
+    // MEH-4467: what a courier needs beyond the street, heard with the field too.
+    expect(screen.getByTestId("order-sheet-address")).toHaveAccessibleDescription(
+      `${he.producer.detail.order_sheet.address_hint} ${he.producer.detail.order_sheet.delivery_city_only}`,
+    );
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/product-orders/quote", expect.objectContaining({ delivery_city: destination.city })));
     for (const [url, payload] of vi.mocked(api.post).mock.calls) {
       if (url === "/product-orders/quote") {
