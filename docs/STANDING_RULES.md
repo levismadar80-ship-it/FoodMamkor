@@ -123,9 +123,9 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   step, workflow.md rule 4.
 - **Flaky tests are fixed at once, unasked (06/12):** testing.md «E2E flake
   prevention», in their own PR.
-- **Build the efficient way (25/11).** When recurring work could be done more
-  efficiently, build it instead of suggesting it. Reversible work goes ahead;
-  irreversible steps still need her yes.
+- **Nothing is done by hand (25/11, 26/12).** No feature or promise may rest
+  on a manual step, hers or ours (a deletion on request, a flag): build it
+  automatic in the same change. Only her approvals (core.md 7) stay hers. No check.
 - **Look for an existing skill or checklist before building one (16/12)**, and
   recommend it unasked: code-change.md rule 45.
 - **Check every state, not only the page load (15/12).** A page check covers
