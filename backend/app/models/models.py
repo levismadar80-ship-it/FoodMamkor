@@ -37,7 +37,8 @@ from sqlalchemy.schema import SchemaItem
 
 # MEH-2139: imported under its own name so the column definition below reads as
 # a declaration rather than a call into a service.
-from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, false_flag
+from app.models.utc_datetime import CreatedAt, SiteLanguage, UpdatedAt, UtcDateTime
+from app.models.utc_datetime import false_flag
 from app.services.category_slug import _column_default as _category_slug_default
 
 from app.data.cities import canonical_city
@@ -46,7 +47,6 @@ from app.data.cities import canonical_city
 from app.services.producer_video import video_dict
 from app.database import Base
 from app.models.producer_notifications import ProducerNotificationColumns
-from app.models.user_language import UserLanguageColumn
 
 # MEH-1823: Producer.active_offer expires in Israel time, as vacation_until
 # does. clock.py imports only app.config, so this adds no cycle.
@@ -1100,7 +1100,7 @@ class Producer(ProducerNotificationColumns, Base):
     )
 
 
-class User(UserLanguageColumn, UpdatedAt, Base):
+class User(SiteLanguage, UpdatedAt, Base):
     __tablename__ = "users"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

@@ -457,7 +457,7 @@ def keep_site_language(
     nothing, or a page newer than the server would reset her."""
     known = known_language(locale)
     if known is not None and known != user.locale:
-        user.locale = known  # type: ignore[assignment]
+        user.locale = known
         db.commit()
 
 
