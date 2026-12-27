@@ -168,6 +168,15 @@ def test_shipping_is_free_at_the_threshold(client, db, flag_on, sent):
     assert res.json()["delivery_fee_agorot"] == 0
 
 
+@pytest.mark.parametrize(
+    ("fee", "free_above", "expected"),
+    [(3000, 20000, 20000), (3000, None, None), (0, 20000, None), (None, 20000, None)],
+)
+def test_the_free_shipping_line_needs_a_fee_to_waive(fee, free_above, expected):
+    row = SimpleNamespace(shipping_fee_agorot=fee, shipping_free_above_agorot=free_above)
+    assert shipping.free_shipping_from_agorot(row) == expected
+
+
 def test_a_product_not_marked_to_ship_is_refused(client, db, flag_on, sent):
     shop = _shipping_shop(db)
     res = _ship(
@@ -226,6 +235,7 @@ def test_the_quote_carries_the_shipping_fee(client, db, flag_on):
     assert res.status_code == 200, res.text
     assert res.json()["delivery_fee_agorot"] == FEE
     assert res.json()["total_agorot"] == 5600 + FEE
+    assert res.json()["free_above_agorot"] == FREE_ABOVE  # MEH-4857
     body["items"] = [{"product_id": str(shop.cheese.id), "qty": 1}]
     refused = client.post("/product-orders/quote", json=body)
     assert refused.status_code == 409
