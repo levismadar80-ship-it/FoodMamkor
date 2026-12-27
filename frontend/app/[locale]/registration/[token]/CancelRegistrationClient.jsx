@@ -201,7 +201,7 @@ export default function CancelRegistrationClient({ token }) {
       )}
       {!over && waitlisted && (
         <p className="mt-3 text-text" data-testid="registration-cancel-waitlisted">
-          {t("waitlisted")}
+          {t(info.waitlist_offered ? "waitlist_offered" : "waitlisted")}
         </p>
       )}
       {failed && <InlineMessage className="mt-3">{t("generic")}</InlineMessage>}

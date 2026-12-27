@@ -131,6 +131,9 @@ export function infoGroupLabel(keys, t, { locale, short = false }) {
   return listFormat(locale, { type: "conjunction" }).format(words.map((w, i) => (i === 0 ? w : w.toLowerCase())));
 }
 
+/** The towns a business delivers to, each once. @param {any} producer @returns {string[]} */
+const townsOf = (producer) => [...new Set((producer.delivery_areas || []).map((/** @type {any} */ a) => a?.city).filter(Boolean))];
+
 /** @param {any} producer @param {Translate} t @param {CityLabel} cityLabel */
 function deliverySummary(producer, t, cityLabel) {
   if (producer.delivery_nationwide) {
@@ -139,7 +142,7 @@ function deliverySummary(producer, t, cityLabel) {
       ? t("producer.detail.info.nationwide_except", { count: out })
       : t("producer.detail.info.nationwide");
   }
-  const towns = [...new Set((producer.delivery_areas || []).map((/** @type {any} */ a) => a?.city).filter(Boolean))];
+  const towns = townsOf(producer);
   if (towns.length === 0) return t("group_buys.delivery.arranged_group");
   return towns.length === 1 ? cityLabel(String(towns[0])) : t("producer.detail.info.towns", { count: towns.length });
 }
@@ -204,7 +207,7 @@ function hoursSummary(producer, t, now) {
 }
 
 /**
- * The one line under a row's title, or null.
+ * The one line under a closed row's title, or null.
  * @param {InfoRowKey} key @param {any} producer
  * @param {{ t: Translate, now: Date, cityLabel?: CityLabel }} context `cityLabel`
  *   prints a town in the page's language (lib/place-names-context.js)
@@ -216,4 +219,19 @@ export function infoRowSummary(key, producer, { t, now, cityLabel = (city) => ci
   if (key === "hours") return hoursSummary(producer, t, now);
   if (key === "location") return producer.city ? cityLabel(producer.city) : null;
   return null;
+}
+
+/**
+ * The part of that line the open details do not say themselves. A row is open
+ * after a tap, and always from lg, so what is in both would stand twice on one
+ * screen: «לכל הארץ», the one town, and the pickup places are in the details;
+ * the number of towns, the price of pickup and today's hours are not.
+ * @param {InfoRowKey} key @param {any} producer
+ * @param {{ t: Translate, now: Date, cityLabel?: CityLabel }} context
+ * @returns {string | null}
+ */
+export function infoRowOpenSummary(key, producer, context) {
+  if (key === "delivery") return !producer.delivery_nationwide && townsOf(producer).length > 1 ? infoRowSummary(key, producer, context) : null;
+  if (key === "pickup") return context.t("group_buys.delivery.free");
+  return infoRowSummary(key, producer, context);
 }

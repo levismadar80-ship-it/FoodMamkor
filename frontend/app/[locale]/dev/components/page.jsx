@@ -156,6 +156,12 @@ export default function DevComponentsPage() {
             <DevTimeRange />
             <Input inline size="xs" type="number" aria-label="Quantity" className="w-20" defaultValue="3" />
           </div>
+          {/* MEH-4467: the currency inside a compact field. */}
+          <div className="flex flex-wrap items-end gap-2">
+            <Input inline size="xs" type="number" aria-label="Delivery fee" startAdornment={MARKET.currencySymbol} className="w-24" defaultValue="1500" />
+            <div className="w-28"><Input size="sm" label="Price" dir="ltr" startAdornment={MARKET.currencySymbol} defaultValue="45.50" /></div>
+            <div className="w-28"><Input size="sm" label="Price" type="number" startAdornment={MARKET.currencySymbol} placeholder="35" /></div>
+          </div>
           {/* MEH-3958: the shared date field, empty and with a day. */}
           <DevDates />
           <Select label="Region" defaultValue="center" helperText="Pick one">

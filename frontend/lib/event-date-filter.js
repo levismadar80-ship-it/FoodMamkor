@@ -6,6 +6,10 @@
  *           Pure date arithmetic on the Israel calendar; no fetch.
  * Does NOT: fetch or change the list request — the page filters the rows it
  *           already has. It does not render anything.
+ *           A recurring workshop happens on each of its coming dates, not only
+ *           the first: the assistants' search follows the same rule
+ *           (services/mcp_listing_args.py on_a_day), both held to
+ *           tests/fixtures/workshop_dates_cases.json.
  * Related:  lib/israel-date.js (the clock), lib/event-when.js (the card's
  *           «היום / מחר / השבוע» label uses the same day arithmetic),
  *           app/[locale]/events/EventsClient.jsx (the only caller)
@@ -66,4 +70,65 @@ export function matchesWhen(date, when, today = israelToday()) {
     return diff >= 0 && upcomingWeekend(new Date(b).getUTCDay()).includes(diff);
   }
   return true;
+}
+
+/** @param {{ event_date?: string, event_time?: string | null }} row */
+const whenOf = (row) => `${String(row.event_date).slice(0, ISO_DATE_LEN)} ${row.event_time || "99"}`;
+
+/**
+ * A row dated by the first of its own date and its coming dates that `fits`;
+ * null when none does. A row that keeps its own date is returned as it is.
+ * A moved row drops the sessions before its new date, so dating it again (the
+ * card does) lands on the same one.
+ * @param {any} row @param {(date: string) => boolean} fits
+ */
+function datedBy(row, fits) {
+  const dates = [row, ...(row.sessions ?? []).map((s) => ({ event_date: s.date, event_time: s.time }))];
+  const [hit] = dates
+    .filter((d) => d.event_date && fits(d.event_date))
+    .sort((a, b) => whenOf(a).localeCompare(whenOf(b)));
+  if (!hit) return null;
+  if (hit === row) return row;
+  const sessions = (row.sessions ?? []).filter((s) => whenOf({ event_date: s.date, event_time: s.time }) >= whenOf(hit));
+  return { ...row, event_date: hit.event_date, event_time: hit.event_time, sessions };
+}
+
+/**
+ * A row as of today: a recurring workshop carries its next coming date and
+ * time, not its first one. With no coming date known (or «by arrangement»)
+ * the row stays as it is.
+ * @param {any} row
+ * @param {string} [today] `YYYY-MM-DD` in Israel
+ */
+export function comingDate(row, today = israelToday()) {
+  if (row.by_arrangement) return row;
+  return datedBy(row, (date) => date.slice(0, ISO_DATE_LEN) >= today) ?? row;
+}
+
+/** «By arrangement» last, then by day and time. @param {any} a @param {any} b */
+const bySoonest = (a, b) =>
+  Number(Boolean(a.by_arrangement)) - Number(Boolean(b.by_arrangement)) || whenOf(a).localeCompare(whenOf(b));
+
+/**
+ * The list's rows, soonest first, each dated by the date the reader should
+ * see: the next coming one, or the one that matched the shortcut. With a
+ * shortcut, «by arrangement» has no date to match (MEH-4020). With none, rows
+ * whose dates all stand are returned as they came.
+ * @param {any[]} rows
+ * @param {string | null} when
+ * @param {string} [today] `YYYY-MM-DD` in Israel
+ * @returns {any[]}
+ */
+export function rowsWhen(rows, when, today = israelToday()) {
+  if (!when) {
+    const dated = rows.map((row) => comingDate(row, today));
+    return dated.every((row, i) => row === rows[i]) ? rows : dated.sort(bySoonest);
+  }
+  return rows
+    .flatMap((row) => {
+      if (row.by_arrangement) return [];
+      const hit = datedBy(row, (date) => matchesWhen(date, when, today));
+      return hit ? [hit] : [];
+    })
+    .sort(bySoonest);
 }

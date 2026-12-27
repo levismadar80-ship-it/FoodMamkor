@@ -36,7 +36,7 @@ test.describe("on a wide screen", () => {
 
   test("the filters of /producers", async ({ page }) => {
     await page.goto("/producers");
-    await expectFocusStays(page, page.getByTestId("producers-filters-button").filter({ visible: true }));
+    await expectFocusStays(page, page.getByTestId("header-filters-button").filter({ visible: true }));
   });
 });
 

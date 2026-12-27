@@ -7,13 +7,12 @@ import * as path from "path";
  *
  * The positive case (a business with an open group buy that has a quantity
  * price) exists on no seeded backend, so this spec freezes it and captures
- * both screens whole: the search card («הנחת כמות על …») and the group-buy row
- * on the business page. Each project (desktop 1440, mobile) attaches its
+ * the group-buy row on the business page whole. (The line left the search card on
+ * 26/12/2026.) Each project (desktop 1440, mobile) attaches its
  * full-page shots to the report, which is the PR's browser evidence.
  *
  * ── Placement + MEH-417 no-mocks EXCEPTION ────────────────────────────────
- * Same carve-out as badge-overflow-collision.spec.ts (search card) and
- * delivery-cities-wrap.spec.ts (business page): the subject is what renders,
+ * Same carve-out as delivery-cities-wrap.spec.ts (business page): the subject is what renders,
  * the data is noise. DO NOT copy into e2e/flows/.
  */
 
@@ -22,22 +21,6 @@ const FIXTURE = JSON.parse(
 );
 
 const GB_ID = "8f0d4a52-3c1e-4b7a-9d2f-6a1e5c3b7d90";
-
-const CARD = {
-  id: 1,
-  name: "מכוורת עמק חפר",
-  city: "חדרה",
-  avg_rating: 4.8,
-  reviews_count: 12,
-  products_count: 3,
-  bulk_offer: {
-    group_buy_id: GB_ID,
-    product_name: "דבש פרחי בר",
-    unit: "צנצנת",
-    min_units: 6,
-    price_per_unit: "32.00",
-  },
-};
 
 const GROUP_BUY = {
   id: GB_ID,
@@ -84,45 +67,6 @@ async function noSideScroll(page: Page) {
   );
   expect(over, "the page must not scroll sideways").toBeLessThanOrEqual(1);
 }
-
-test("MEH-4698 search card shows the quantity price", async ({ page }) => {
-  // Reverse registration order: the catch-all first, the specific handlers after.
-  await page.route("**/api/**", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
-  );
-  await page.route("**/api/search*", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ products: [] }) }),
-  );
-  await page.route("**/api/producers*", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      headers: { "x-total-count": "2" },
-      body: JSON.stringify([
-        CARD,
-        { ...CARD, id: 2, name: "מכוורת השם הארוך", bulk_offer: { ...CARD.bulk_offer, product_name: LONG_NAME, unit: LONG_UNIT } },
-      ]),
-    }),
-  );
-  await page.goto(`/producers?q=${encodeURIComponent("דבש")}`);
-  const line = page.getByTestId("card-bulk-offer").first();
-  await expect(line).toBeVisible({ timeout: 20_000 });
-  await expect(line).toContainText("הנחת כמות על דבש פרחי בר");
-  // The unit sits in bidi isolates, so its order holds in a Hebrew line.
-  await expect(line).toContainText(/6 \u2068?צנצנת/);
-
-  const card = line.locator("xpath=ancestor::article[1]");
-  const [l, c] = [await line.boundingBox(), await card.boundingBox()];
-  expect(l, "the line must have a box").toBeTruthy();
-  expect(c, "the card must have a box").toBeTruthy();
-  expect(l!.x).toBeGreaterThanOrEqual(c!.x - 0.5);
-  expect(l!.x + l!.width).toBeLessThanOrEqual(c!.x + c!.width + 0.5);
-  await noInnerOverflow(page, "card-bulk-offer");
-  await noSideScroll(page);
-
-  await line.scrollIntoViewIfNeeded();
-  await shot(page, "search-card-whole-page");
-});
 
 async function openBusinessPage(page: Page, groupBuys: unknown[]) {
   await page.route("**/api/group-buys*", (route) =>

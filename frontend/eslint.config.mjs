@@ -361,6 +361,7 @@ export default [
       "structural/chip-row-gate": "warn",
       "structural/saved-city-render": "warn",
       "structural/reduced-motion-scroll": "warn",
+      "structural/card-rail-owner": "warn",
     },
   },
 

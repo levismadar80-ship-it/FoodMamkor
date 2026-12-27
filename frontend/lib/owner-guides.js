@@ -14,7 +14,7 @@
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { GROUP_BUYS_GUIDE_PATH, RESCUE_GUIDE_PATH, rescueGuideLive } from "@/lib/tool-guides";
 
-const GUIDES_INDEX_PATH = "/about/for-businesses/guides";
+export const GUIDES_INDEX_PATH = "/about/for-businesses/guides";
 
 /**
  * The guides with a page under GUIDES_INDEX_PATH, in index order.

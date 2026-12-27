@@ -44,6 +44,7 @@ from app.services.signup_race import (  # MEH-4104
     commit_new_oauth_user,
     commit_new_signup,
     drop_orphan_avatar,
+    email_taken_error,  # MEH-4467
     user_by_email,  # Refs MEH-4259: one address, any letter case
 )
 from app.services import one_time_secret  # stored tokens are hashes
@@ -708,10 +709,7 @@ def _oauth_account(
     # two siblings). `if not getattr(...)` let an account linked to a
     # DIFFERENT Google/Apple identity through with a full session.
     if not is_new and getattr(user, sub_field) != oauth_sub:
-        raise HTTPException(
-            status_code=409,
-            detail="מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
-        )
+        raise email_taken_error(user, data.provider)
     return user, is_new
 
 

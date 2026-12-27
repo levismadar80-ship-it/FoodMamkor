@@ -25,6 +25,7 @@ export default function DiscoveryFilterButton({ toolbar, testId = "header-discov
       aria-expanded={toolbar.open}
       aria-label={[toolbar.filterLabel, toolbar.scopeLabel, toolbar.count || ""].filter(Boolean).join(" · ")}
       onClick={(event) => { event.currentTarget.focus(); toolbar.onOpen?.(); }}
+      onPointerEnter={toolbar.onFilterIntent} onTouchStart={toolbar.onFilterIntent} onFocus={toolbar.onFilterIntent}
       className={`relative ${label ? LABELLED : "flex min-w-touch items-center justify-center"} h-11 shrink-0 text-primary focus-ring ${embedded ? "rounded-e-full before:absolute before:inset-y-2 before:start-0 before:border-s before:border-border before:content-['']" : "rounded-full border border-border bg-surface"} ${className}`}
       data-testid={testId}>
       <Faders size={20} aria-hidden="true" />

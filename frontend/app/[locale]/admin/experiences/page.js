@@ -23,6 +23,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
+import AdminEmpty from "@/components/admin/AdminEmpty";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
 const TAB_VALUES = ["pending", "changes_requested", "approved", "rejected", "all"];
@@ -165,9 +166,9 @@ export default function AdminExperiencesPage() {
         <SkeletonTable rows={5} cols={5} label={t("common.loading_f")} />
       ) : rows.length === 0 ? (
         !list.error && (
-          <div className="bg-surface border border-border rounded-lg p-8 text-center text-fg-muted">
+          <AdminEmpty>
             {t("experiences.empty")}
-          </div>
+          </AdminEmpty>
         )
       ) : (
         // MEH-2426: overflow-x-auto, not -hidden — between md and lg the six

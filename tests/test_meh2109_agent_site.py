@@ -3,6 +3,7 @@
 really answers, with the versions it really speaks."""
 
 import json
+import os
 from pathlib import Path
 
 from app.services.mcp_protocol import SERVER_INFO
@@ -53,19 +54,20 @@ def test_pricing_cannot_be_a_business_slug(client, db):
     assert resp.status_code == 400, resp.text
 
 
-def test_webmcp_tool_is_a_subset_of_the_server_tool():
-    """frontend/lib/webmcp-search-tool.json: every argument the browser tool
-    offers exists on the server's search_businesses with the same type."""
+def test_webmcp_tool_takes_every_argument_of_the_server_tool():
+    """frontend/lib/webmcp-search-tool.json carries the server's own input
+    schema, so a filter added to search_businesses reaches the agent in the
+    browser too. Rewrite it: UPDATE_WEBMCP_TOOL=1 pytest <this test>."""
     from app.services.mcp_protocol import TOOLS
 
-    web = json.loads(
-        (CARD.parents[3] / "lib/webmcp-search-tool.json").read_text(encoding="utf-8")
-    )
+    path = CARD.parents[3] / "lib/webmcp-search-tool.json"
+    web = json.loads(path.read_text(encoding="utf-8"))
     [server] = [t for t in TOOLS if t["name"] == web["name"]]
-    server_props = server["inputSchema"]["properties"]
-    for name, prop in web["inputSchema"]["properties"].items():
-        assert name in server_props, name
-        assert prop["type"] == server_props[name]["type"], name
+    if os.environ.get("UPDATE_WEBMCP_TOOL"):
+        web["inputSchema"] = server["inputSchema"]
+        text = json.dumps(web, ensure_ascii=False, indent=2) + "\n"
+        path.write_text(text, encoding="utf-8")
+    assert web["inputSchema"] == server["inputSchema"], "stale: UPDATE_WEBMCP_TOOL=1"
     assert web["annotations"]["readOnlyHint"] is True
 
 

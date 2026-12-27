@@ -38,6 +38,7 @@ import EntityCover from "@/components/EntityCover";
 import { CATEGORY_ICON } from "@/components/EventEntryRow";
 import { downloadIcs } from "@/lib/event-ics";
 import { eventWhen, addressNavLinks } from "@/lib/event-when";
+import { comingDate } from "@/lib/event-date-filter";
 import useIsraelToday from "@/lib/use-israel-today";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import { SkeletonDetail } from "@/components/Skeleton";
@@ -58,6 +59,7 @@ import OffNotice from "@/components/ui/OffNotice";
 import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -234,8 +236,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   // With a date open it reads like any recurring workshop, from that date —
   // never from the placeholder.
   const firstSession = byArrangement ? (ex.sessions ?? [])[0] : null;
-  const shownDate = firstSession?.date ?? ex.event_date;
-  const shownTime = firstSession ? firstSession.time : ex.event_time;
+  const next = comingDate(ex, today);
+  const shownDate = firstSession?.date ?? next.event_date;
+  const shownTime = firstSession ? firstSession.time : next.event_time;
   const isCourse = meetings.length > 0;
   const isPast = when === "past";
   // A course is over after its last meeting, not after the first.
@@ -251,7 +254,8 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const month = formatEventDate(shownDate, locale, { month: locale === "he" ? "long" : "short" });
   // A full experience swaps the sign-up CTA for a WhatsApp waitlist message.
   const isFull = ex.max_participants != null && ex.spots_left === 0;
-  const fewLeft = !isFull && ex.max_participants != null && ex.spots_left != null && ex.spots_left <= FEW_SPOTS;
+  // MEH-4467: only while someone can still sign up (the event page's rule).
+  const fewLeft = !isPast && !isCancelled && !isFull && ex.max_participants != null && ex.spots_left != null && ex.spots_left <= FEW_SPOTS;
   // A host-cancelled experience drops from the feed but its link still opens;
   // it must not offer sign-up or a waitlist.
   const showCta = isApproved && !isPast && ex.is_active !== false;
@@ -367,7 +371,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                   letterClassName="text-sm font-bold"
                 />
                 <span>{t("host_label")} {hostName}</span>
-                <CaretLeft size={14} className="text-primary ltr:rotate-180" aria-hidden="true" />
+                <CaretLeft size={14} className="shrink-0 text-primary ltr:rotate-180" aria-hidden="true" />
               </Link>
             ) : (
               <p data-testid="experience-byline" className="text-base text-text">
@@ -387,7 +391,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           )}
         </div>
 
-        <aside className="mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24">
+        <aside className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY}`}>
           <div className="bg-surface border border-border rounded-lg overflow-hidden lg:shadow-lg" data-testid="experience-info">
             {/* MEH-2476: a recurring experience leads with its schedule, so the
                 date below reads as a start, not as the only occasion. */}

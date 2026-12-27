@@ -38,6 +38,7 @@ vi.mock("next/link", () => ({
 vi.mock("next-intl", () => ({
   useTranslations: (scope) => (key) => (scope ? `${scope}.${key}` : key),
   useLocale: () => "he",
+  useMessages: () => ({}),
 }));
 
 import AdminLayout from "@/app/[locale]/admin/AdminLayoutClient";

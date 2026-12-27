@@ -20,6 +20,12 @@ beforeEach(async () => {
   (await import("../lib/use-kept-draft")).forgetKeptDrafts();
 });
 
+// The filter panel's numbers are shared for a few seconds between callers of
+// the same list (lib/use-facet-counts.js); each test asks afresh.
+beforeEach(async () => {
+  (await import("../lib/use-facet-counts")).resetFacetCountsShare();
+});
+
 // MEH-729: jsdom omits a few browser APIs that components touch during
 // render/interaction. Stub them globally so unit tests don't each have to.
 // These are environment shims, not behavioural mocks — no component logic

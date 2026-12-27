@@ -192,3 +192,48 @@ test.describe("MEH-4135 FadeInSection fails visible", () => {
     expect(removed, "data-reveal was removed although the app ran").toBe(false);
   });
 });
+
+/**
+ * 26/12: /producers draws a plain search form for a visitor whose scripts never
+ * run. It came in after 4 s and left when the app started, so with slow scripts
+ * «סינון» moved 56px twice, and a tap landed beside it. Slow is not broken.
+ */
+test.describe("/producers: the search form for a page without scripts", () => {
+  const FORM = "[data-discovery-search-fallback]";
+  const SCRIPTS = "**/_next/static/**/*.js";
+
+  test.describe("scripts slower than the gate", () => {
+    test.use({ loadGuard: "off" });
+
+    test("the filter row stays where it was drawn", async ({ page }) => {
+      test.slow(); // the scripts are held on purpose, longer than the gate
+      await page.addInitScript(() => {
+        const tops: number[] = [];
+        (window as unknown as { __tops: number[] }).__tops = tops;
+        const read = () => {
+          const bar = document.querySelector("[data-discovery-bar], [data-testid=producers-sticky-controls]");
+          const box = bar?.getBoundingClientRect();
+          if (box?.height && tops.at(-1) !== Math.round(box.top)) tops.push(Math.round(box.top));
+          requestAnimationFrame(read);
+        };
+        requestAnimationFrame(read);
+      });
+      await page.route(SCRIPTS, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, REVEAL_GATE_TIMEOUT_MS + 2_000));
+        await route.continue();
+      });
+      await page.goto("/producers");
+      await expect.poll(() => page.evaluate(() => (window as { __revealReady?: boolean }).__revealReady === true), { timeout: 45_000 }).toBe(true);
+      await layoutSettled(page.locator("[data-discovery-bar], [data-testid=producers-sticky-controls]").first());
+      const tops = await page.evaluate(() => (window as unknown as { __tops: number[] }).__tops);
+      expect(tops.length, "control: the row was read").toBeGreaterThan(0);
+      expect(Math.max(...tops) - Math.min(...tops), `tops of the row: ${tops.join(", ")}`).toBeLessThanOrEqual(10);
+    });
+
+    test("scripts that never arrive: the form shows", async ({ page }) => {
+      await page.route(SCRIPTS, (route) => route.abort());
+      await page.goto("/producers");
+      await expect(page.locator(FORM).first()).toBeVisible({ timeout: REVEAL_GATE_TIMEOUT_MS + 10_000 });
+    });
+  });
+});

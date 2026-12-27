@@ -32,7 +32,6 @@ frontend/__tests__/OrderCardPlace.test.jsx
 frontend/__tests__/OrderCartSaved.test.jsx
 frontend/__tests__/OrderCloseReason.test.jsx
 frontend/__tests__/OrderEstimateCopy.test.jsx
-frontend/__tests__/OrderSheet.test.jsx
 frontend/__tests__/OrderWeighedLine.test.jsx
 frontend/__tests__/OwnerInviteAcceptSignsIn.test.jsx
 frontend/__tests__/Prepay.test.jsx
@@ -48,7 +47,6 @@ frontend/__tests__/RescueMultiBranch.test.jsx
 frontend/__tests__/RescueOfferPage.test.jsx
 frontend/__tests__/RescueSectionItems.test.jsx
 frontend/__tests__/RescueShareSort.test.jsx
-frontend/__tests__/RescueSimplerScreens.test.jsx
 frontend/__tests__/RescueSingleItem.test.jsx
 frontend/__tests__/SearchProductRow.test.jsx
 frontend/__tests__/SecurityTxt.test.js

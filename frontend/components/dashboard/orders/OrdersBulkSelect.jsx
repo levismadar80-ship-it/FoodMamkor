@@ -67,7 +67,7 @@ function BulkOrderRow({ order, on, toggle }) {
         data-testid={`orders-bulk-select-${order.id}`}
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium text-text">{order.customer_name}</span>
+          <span className="block truncate own-direction font-medium text-text">{order.customer_name}</span>
           <span className="block text-sm text-fg-muted">{when}</span>
           {isOwed(order) && <span className="mt-1 inline-flex" data-testid="orders-bulk-unpaid"><Badge>{t("paid.unpaid")}</Badge></span>}
         </span>

@@ -26,6 +26,10 @@ class MyGroupBuyOut(BaseModel):
     quantity: int
     unit: str | None = None
     deadline: datetime
+    # MEH-4467: so the row never says «open to join» about a group that is not:
+    # the business stopped joins, or no place or unit is left.
+    joins_closed: bool = False
+    full: bool = False
     pickup_starts_at: datetime | None = None
     pickup_ends_at: datetime | None = None
     joined_at: datetime

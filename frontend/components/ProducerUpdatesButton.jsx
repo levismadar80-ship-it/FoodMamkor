@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { postFavorite, putFavoriteAlerts } from "@/lib/favorite-save";
+import { dropHeartMessage } from "@/lib/use-heart-save";
 import { showToast } from "@/lib/toast";
 import {
   isFavorited as isFavoritedCache,
@@ -189,6 +190,7 @@ export default function ProducerUpdatesButton({
       if (!saved) {
         await postFavorite(producerId);
         setFavoritedLocal(producerId, true);
+        dropHeartMessage();
         saved = true;
       }
       const currentlyOn = saved && prefs?.enabled && TYPES.some((k) => prefs[k]);

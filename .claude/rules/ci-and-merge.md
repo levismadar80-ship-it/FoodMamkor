@@ -164,7 +164,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
          pending, or a UI PR whose Skills line says screenshot-review did not
          run, fails `pr-evidence-guard.sh`. A VRT diff still fails its own spec.
     3. Every reviewer / CI-bot comment newer than the last push answered.
-    4. A fresh reviewer subagent (rule 5a), every finding fixed or answered.
+    4. A fresh reviewer subagent where rule 5a owes one, findings answered.
     5. Every Hebrew string diffed against the card's approved table (generic UI
        copy excepted, rule 22).
 
@@ -221,7 +221,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     - **A gate that aggregated a SKIPPED run is not evidence**. Read
       per-JOB conclusions, not the run's.
     - Rule 39 = when a red may be passed; this = there must be a run at all.
-      Unit-test-only PRs still need the rule-5a reviewer.
+      Unit-test-only PRs follow rule 5a like any other.
 
 ---
 

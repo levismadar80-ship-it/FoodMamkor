@@ -40,6 +40,7 @@ import Dialog from "@/components/ui/Dialog";
 import Textarea from "@/components/ui/Textarea";
 import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-constants.json";
+import AdminEmpty from "@/components/admin/AdminEmpty";
 
 export default function AdminNameChangeRequestsPage() {
   const t = useTranslations("admin.name_change_requests");
@@ -136,12 +137,9 @@ export default function AdminNameChangeRequestsPage() {
         </div>
 
         {requests.length === 0 && (
-          <div
-            className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted"
-            data-testid="name-change-queue-empty"
-          >
+          <AdminEmpty testId="name-change-queue-empty">
             {t("empty")}
-          </div>
+          </AdminEmpty>
         )}
 
         <AdminPagedList rows={requests} className="space-y-6">

@@ -3,8 +3,8 @@ Module:   admin_test_business
 Purpose:  The admin's «עסק בדיקה — מוסתר מהאתר» switch: marks a business as a
           seeded test row (`producers.is_test`), which hides it from every
           listing (list, search, map, sitemap) and from every outbound send
-          (MEH-2952 chunks 1–2). Its own page still opens at the direct URL,
-          with noindex (chunk 3), for the golden-path run.
+          (MEH-2952 chunks 1–2). Its own page is 404 to everyone; an admin opens
+          it at /producer/<id>?preview=1 to place a test order.
 Touches:  producers.is_test; IndexNow (the page URL it leaves or returns to).
 Does NOT: Expose `is_test` in any schema. The request field is `hidden`, the
           list answers ids only, and ProducerAdminOut stays free of the
@@ -20,7 +20,7 @@ History:  MEH-2952 chunk 4 (creation).
 
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy.orm import Session
 
 from app.auth import require_admin
@@ -36,7 +36,7 @@ from app.services.social_post_queue import (
     cancel_queued,
     queue_social_post_after_commit,
 )  # MEH-3327
-from app.api_errors import api_error_detail
+from app.services.producer_queries import get_producer_or_404
 
 # Admin-only routes: exempt from the MEH-3022 per-route rate limit and cap
 # (security.md: «every non-admin write route»), like the rest of /admin.
@@ -66,12 +66,7 @@ def set_test_business(
     _: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> TestBusinessFlagOut:
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if producer is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית העסק לא נמצא"),
-        )
+    producer = get_producer_or_404(db, producer_id)
 
     if bool(producer.is_test) != data.hidden:
         # MEH-2952: a test row has no public URL (producer_urls → []), so the

@@ -11,7 +11,7 @@ import { contractRow, uuidFor } from "./helpers/contract-row";
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 const info = vi.fn();
-vi.mock("@/lib/toast", () => ({ showToast: { info: (...a) => info(...a) } }));
+vi.mock("@/lib/toast", () => ({ showToast: { info: (...a) => info(...a), success: vi.fn() } }));
 
 const get = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => get(...a) } }));
@@ -110,7 +110,7 @@ describe("which business can be a stop", () => {
 
   it("the list passes the tapped pin on", () => {
     ui(<MapCardList visibleProducers={[biz(1)]} cardRefs={{ current: new Map() }} activeProducerId="p1" selectedLocation={stand} />);
-    fireEvent.click(screen.getByTestId("map-route-row"));
+    fireEvent.click(screen.getByTestId("map-route-tile"));
     expect(getRouteStops()[0].lat).toBe(32.3);
   });
 });
@@ -134,20 +134,64 @@ describe("add and remove", () => {
     fill(MAX_ROUTE_STOPS);
     ui(<VisitRouteTile producer={biz(9)} />);
     fireEvent.click(screen.getByTestId("map-route-tile"));
-    expect(info).toHaveBeenCalledWith(he.map.route.full);
+    expect(info).toHaveBeenCalledWith(he.map.route.full, { action: { label: he.map.route.title, onClick: expect.any(Function) } });
     expect(getRouteStops()).toHaveLength(MAX_ROUTE_STOPS);
   });
 
   it("the list offers it under the active row only", () => {
     const { rerender } = ui(<MapCardList visibleProducers={[biz(1), biz(2)]} cardRefs={{ current: new Map() }} activeProducerId={null} />);
-    expect(screen.queryByTestId("map-route-row")).toBeNull();
+    expect(screen.queryByTestId("map-route-tile")).toBeNull();
     rerender(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
         <MapCardList visibleProducers={[biz(1), biz(2)]} cardRefs={{ current: new Map() }} activeProducerId="p2" />
       </NextIntlClientProvider>,
     );
-    fireEvent.click(screen.getByTestId("map-route-row"));
+    fireEvent.click(screen.getByTestId("map-route-tile"));
     expect(getRouteStops().map((s) => s.name)).toEqual(["עסק 2"]);
+  });
+});
+
+describe("the picked row in the list", () => {
+  /** @param {object} props */
+  const list = (props) => ui(<MapCardList visibleProducers={[biz(1), biz(2)]} cardRefs={{ current: new Map() }} activeProducerId="p1" {...props} />);
+
+  it("the computer's list opens the phone card's own row of actions", () => {
+    const { unmount: closePhone } = ui(<MobileSheetSelectedCard selectedProducer={biz(1)} selectedLocation={null} onClose={() => {}} />);
+    const row = () => screen.getByTestId("map-picked-actions").textContent;
+    const onPhone = row();
+    closePhone();
+    list();
+    expect(onPhone).toContain(he.map.route.add);
+    expect(row()).toBe(onPhone);
+  });
+
+  it("the X closes the pick, and so does Escape", () => {
+    const onClosePicked = vi.fn();
+    list({ onClosePicked });
+    const close = screen.getByRole("button", { name: he.common.aria.close });
+    fireEvent.click(close);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClosePicked).toHaveBeenCalledTimes(2);
+  });
+
+  it("names the tapped branch, and nothing when the pick came from the list", () => {
+    const branch = list({ selectedLocation: { ...biz(1).locations[0], label: "דוכן בשוק" } });
+    expect(screen.getByTestId("map-selected-card-location")).toHaveTextContent("דוכן בשוק");
+    branch.unmount();
+    list();
+    expect(screen.queryByTestId("map-selected-card-location")).toBeNull();
+  });
+
+  it("the phone's sheet leaves the actions to the picked card", () => {
+    list({ pickedPanel: false });
+    expect(screen.queryByTestId("map-picked-actions")).toBeNull();
+  });
+
+  it("hovered and picked: the card's own frame only; hovered alone: the ring", () => {
+    const picked = list({ hoveredProducerId: "p1" });
+    expect(picked.container.querySelector("#card-p1")).not.toHaveClass("ring-2");
+    picked.unmount();
+    expect(list({ hoveredProducerId: "p2" }).container.querySelector("#card-p2")).toHaveClass("ring-2");
   });
 });
 

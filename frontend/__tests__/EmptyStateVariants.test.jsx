@@ -279,3 +279,13 @@ describe("EmptyState — `gated` variant (MEH-1630 decision 4)", () => {
     expect(container.querySelectorAll("button")).toHaveLength(0);
   });
 });
+
+describe("EmptyState compact (spec 94 on #8046, 27/12)", () => {
+  it("drops its side padding only inside a narrow container; off by default", () => {
+    const { container, rerender } = render(<EmptyState title="אין מיקומים" />);
+    expect(container.firstElementChild.className).not.toContain("@container");
+    rerender(<EmptyState title="אין מיקומים" compact />);
+    expect(container.firstElementChild.className).toContain("px-6");
+    expect(container.firstElementChild.className).toContain("[@container_(max-width:12rem)]:px-0");
+  });
+});

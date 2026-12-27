@@ -5,10 +5,10 @@ import { distinctFrom } from "@/lib/distinct-text";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { UsersThree, Clock, MapPin, Truck, CalendarBlank, ArrowRight, Info } from "@phosphor-icons/react";
+import { UsersThree, Clock, MapPin, Truck, CalendarBlank, ArrowRight, Info, UserPlus, Target, CheckCircle } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
-import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryBar from "@/components/DiscoveryBar";
+import { DISCOVERY_CHIP_ICON } from "@/components/ui/discovery-chip";
 import LocationModal from "@/components/LocationModal";
 import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import HubShell from "@/components/HubShell";
@@ -22,8 +22,6 @@ import { groupBuyProgressPct, groupBuyDiscountPct, groupBuyJoined } from "@/lib/
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
 import { useScopedSearch } from "@/lib/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
-import FilterSheet from "@/components/FilterSheet";
-import FilterSheetSection from "@/components/FilterSheetSection";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 // eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps, and the city button offers it from the first frame (spec 49)
 import { useUserCityInRender } from "@/lib/use-user-city"; // MEH-3736
@@ -38,7 +36,8 @@ import HubAlertHint from "@/components/HubAlertHint";
 import HostAddCta from "@/components/HostAddCta";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 import { SkeletonBlock } from "@/components/Skeleton";
-import { groupBuyDaysLeft } from "@/lib/group-buy-deadline";
+import GroupBuyTimeLeft from "@/components/group-buy/GroupBuyTimeLeft";
+import { groupBuyJoinState } from "@/lib/group-buy-join";
 import StruckPrice from "@/components/ui/StruckPrice";
 import OfferListMedia from "@/components/ui/OfferListMedia";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
@@ -48,7 +47,6 @@ import { pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
 import { useCityLabel } from "@/lib/place-names-context";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
-const NO_BUSINESS_FACETS = []; // The shared sheet contains only city and group status.
 
 // One known prefix per pass, with an explicit separator; repeated prefixes
 // are removed one at a time (a nested quantifier here is a ReDoS shape).
@@ -82,7 +80,8 @@ function GroupBuyCard({ gb, wide = false }) {
   const funded = gb.status === "funded";
   const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
   const pct = groupBuyProgressPct(joined, gb.min_participants);
-  const daysLeft = groupBuyDaysLeft(gb.deadline, now.getTime());
+  // Full or stopped: the card must not ask for more people (MEH-4467).
+  const noMoreJoins = ["full", "closed"].includes(groupBuyJoinState(gb, now));
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const remaining = Math.max(0, gb.min_participants - joined);
   const imgSrc = gb.producer_image_url
@@ -95,6 +94,7 @@ function GroupBuyCard({ gb, wide = false }) {
     <Link
       href={`/group-buys/${gb.id}`}
       data-testid="group-buy-card"
+      data-row-card={wide ? undefined : ""}
       className={`group ${CARD_SURFACE} ${CARD_SURFACE_HOVER} flex flex-col focus-ring${wide ? " md:flex-row" : ""}`}
     >
       <OfferListMedia variant="cover" data-testid="group-buy-card-image" className={`bg-green-50${wide ? " md:w-1/2 md:shrink-0 md:aspect-auto md:min-h-[320px]" : ""}`}>
@@ -131,7 +131,10 @@ function GroupBuyCard({ gb, wide = false }) {
         )}
       </OfferListMedia>
 
-      <div className={`p-4 flex flex-col gap-2 flex-1${wide ? " md:p-8" : ""}`}>
+      {/* Two shared rows (globals.css «Align within each row only»): what it is,
+          then the price and progress, level across a row. */}
+      <div className={`p-4 flex flex-col gap-2 flex-1${wide ? " md:p-8" : ""}`} data-row-card-body={wide ? undefined : ""}>
+        <div className="flex flex-col gap-2">
         <p className="text-sm text-fg-muted">
           {[gb.producer_name, cityLabel(gb.city)].filter(Boolean).join(" · ")}
         </p>
@@ -146,6 +149,9 @@ function GroupBuyCard({ gb, wide = false }) {
           </p>
         )}
 
+        </div>
+
+        <div className="flex flex-1 flex-col gap-2">
         {/* No forced direction: ₪ sits on the same side as in the struck price
             beside it and in the sentences around it (finding 17, 24/12). */}
         <div className="flex flex-wrap items-baseline gap-x-2 mt-1">
@@ -163,7 +169,7 @@ function GroupBuyCard({ gb, wide = false }) {
           <p className="mt-1.5 text-sm font-medium text-text" data-testid="group-buy-progress-line">
             {/* MEH-3289 · MEH-3588: from the minimum on, the count alone —
                 «5 מתוך 5» read as «full» (see detail page). */}
-            {joined >= gb.min_participants
+            {joined >= gb.min_participants || noMoreJoins
               ? t("progress_joined", { commits: joined })
               : funded || remaining === 0
               ? t("progress_label", { commits: joined, min: gb.min_participants })
@@ -171,13 +177,13 @@ function GroupBuyCard({ gb, wide = false }) {
           </p>
         </div>
 
-        <div className="mt-auto pt-2 flex flex-col gap-1 text-sm text-fg-muted">
+        <div className={`pt-2 flex flex-col gap-1 text-sm text-fg-muted${wide ? " mt-auto" : ""}`}>
           {/* MEH-2233: this card is in the ISR HTML too, which can be older
               than the moment it hydrates, so the day count may differ by one.
               The quiet refresh after mount brings the list itself up to date. */}
           <span className="inline-flex items-center gap-1.5" suppressHydrationWarning>
             <Clock size={16} aria-hidden="true" className="shrink-0" />
-            {daysLeft > 0 ? t("days_left", { days: daysLeft }) : t("expired")}
+            <GroupBuyTimeLeft gb={gb} now={now.getTime()} />
           </span>
           {pickupWhen && (
             <span className="inline-flex items-start gap-1.5 min-w-0" data-testid="group-buy-card-pickup-window">
@@ -206,6 +212,7 @@ function GroupBuyCard({ gb, wide = false }) {
               </span>
             ))}
         </div>
+        </div>
       </div>
     </Link>
   );
@@ -232,7 +239,6 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const t = useTranslations("group_buys.list");
   const cityLabel = useCityLabel();
   const tSearch = useTranslations("search.offer_scope");
-  const tFilters = useTranslations("filters");
   const tErr = useTranslations();
   // MEH-2233: the server's list is the first paint for its own query (status
   // «open», no city), then refreshed quietly (no skeleton): the HTML can be up
@@ -268,12 +274,14 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
       variant="toggle"
       data-chip-gate="dropZeroChips" chips={dropZeroChips({
         chips: [
-          { key: "open", label: t("status_open") },
-          { key: "funded", label: t("status_funded") },
-          { key: "fulfilled", label: t("status_fulfilled") },
+          { key: "open", label: t("status_open"), icon: <UserPlus size={16} className={DISCOVERY_CHIP_ICON} /> },
+          { key: "funded", label: t("status_funded"), icon: <Target size={16} className={DISCOVERY_CHIP_ICON} /> },
+          { key: "fulfilled", label: t("status_fulfilled"), icon: <CheckCircle size={16} className={DISCOVERY_CHIP_ICON} /> },
         ],
         counts: statusCounts,
-        active: [statusFilter],
+        // «Open» is where the page starts, so the way back to it stays also
+        // when no group is open.
+        active: [statusFilter, "open"],
       })}
       activeKeys={statusKeys}
       onChipClick={setStatusFilter}
@@ -317,13 +325,12 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const load = () => list.mutate();
   // After `items`: the scoped search filters the rows this read returned.
   const searchResults = useMemo(() => searchRows(items), [items, searchRows]);
-  const { connected, open: filtersOpen, onClose: dismissFilters } = useMobileDiscoveryPanel({
+  useMobileDiscoveryPanel({
+    filters: false, // the status is the only filter, and it is on the row
     route: "/group-buys",
     ...searchPanelFor(loading || error || items.length > 0),
     scopeLabel: cityLabel(city) || undefined,
     locationLabel: cityLabel(city) || null, onLocation: () => setLocationOpen(true), savedCity: savedCityOffered,
-    filterLabel: tFilters("button"),
-    count: Number(statusFilter !== "open"),
   });
 
   return (
@@ -356,40 +363,19 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
       <div className="max-w-5xl mx-auto px-4 pt-4 pb-16">
         {/* Keep the hub's desktop controls exactly where they were. On a phone
             with the shared Header the list only summarizes the applied scope. */}
-        <div data-discovery-fallback="group-buys" className={connected ? "hidden md:block" : undefined}>
-          {/* MEH-3080 (Sapir 15/12, «הכפתורים לא נראים מסודרים»): one desktop
-              row, city then status, the shape of every discovery bar (city ·
-              «סינון» · chips). Group buys has no «סינון» on desktop: the status
-              is the only filter and it is on the row. */}
-          <DiscoveryBar className="mb-3 flex flex-wrap" testId="group-buys-bar"
-            slots={{ city: "w-full", chipRow: "w-full md:w-auto" }}
-            city={<DiscoveryEntryRow city={city || null} showFulfillment={false}
-              onPick={() => setLocationOpen(true)} testId="group-buys-bar-location" savedCity={savedCityOffered} chip />}
+        <div className="contents">
+          {/* MEH-3080 (Sapir 15/12, «הכפתורים לא נראים מסודרים»): one row, the
+              status; the city is in the header's bar at every width. There is no «סינון» here: the status is the only
+              filter and it is on the row, on a phone too (Sapir 26/12). */}
+          <DiscoveryBar phoneChips className="md:mb-1" testId="group-buys-bar"
+            slots={{ chipRow: "max-md:-mx-4 max-md:px-4 max-md:mb-1" }}
             chipRow={<div data-testid="group-buys-desktop-status">{renderStatus()}</div>} />
         </div>
-        {(city || statusFilter !== "open") && (
-          <div className="mb-2 flex flex-wrap gap-2 md:hidden" aria-live="polite" data-testid="group-buys-applied-scope">
-            {city && <AppliedFilterPill label={cityLabel(city)} onRemove={() => submitCity("")} testId="group-buys-active-city" />}
-            {statusFilter !== "open" && <AppliedFilterPill label={t(`status_${statusFilter}`)} onRemove={() => setStatusFilter("open")} testId="group-buys-active-status" />}
+        {city && (
+          <div className="mb-2 flex flex-wrap gap-2" aria-live="polite" data-testid="group-buys-applied-scope">
+            <AppliedFilterPill label={cityLabel(city)} onRemove={() => submitCity("")} testId="group-buys-active-city" />
           </div>
         )}
-        <FilterSheet
-          open={filtersOpen}
-          onClose={dismissFilters}
-          chipState={statusKeys}
-          data-chip-gate="none: the group status is gated separately and there are no business facets" chips={NO_BUSINESS_FACETS}
-          resultCount={loading || error ? null : searchResults.length} resultKind="group_buys"
-          onToggleChip={setStatusFilter}
-          onClearAll={() => setStatusFilter("open")}
-          beforeGroups={<>
-            {/* MEH-3080 (Sapir 15/12): the city is picked in the top bar's city
-                control only; the sheet keeps the status. */}
-            <FilterSheetSection title={t("filter_status_label")}>
-              {renderStatus()}
-            </FilterSheetSection>
-          </>}
-        />
-
         {searchQuery && <div className="mb-3" aria-live="polite"><AppliedFilterPill
           label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
           testId="group-buys-active-search" /></div>}

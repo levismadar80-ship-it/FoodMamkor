@@ -21,7 +21,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.services.business_owner import owner_email
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404
 from app.api_errors import api_error_detail
 from app.auth import require_admin, require_producer
 from app.database import get_db
@@ -79,13 +79,6 @@ def _parse_or_422(raw: str) -> ParsedVideo:
     return parsed
 
 
-def _locked_producer(db: Session, producer_id: object) -> Producer:
-    p = db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
-    if p is None:
-        raise business_not_found()
-    return p
-
-
 def _set_live(p: Producer, parsed: ParsedVideo | None) -> None:
     p.video_provider = parsed.provider if parsed else None  # type: ignore[assignment]
     p.video_id = parsed.key if parsed else None  # type: ignore[assignment]
@@ -138,9 +131,7 @@ def get_my_video(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> OwnerVideoOut:
-    p = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if p is None:
-        raise business_not_found()
+    p = get_producer_or_404(db, user.producer_id)
     return _owner_view(p)
 
 
@@ -154,7 +145,7 @@ def set_my_video(
 ) -> OwnerVideoOut:
     """The owner's new link waits for the admin; the live one stays meanwhile."""
     parsed = _parse_or_422(body.url)
-    p = _locked_producer(db, user.producer_id)
+    p = get_producer_or_404(db, user.producer_id, lock=True)
     p.video_rejection_reason = None  # type: ignore[assignment]
     same_as_live = (
         p.video_verified_at is not None
@@ -190,7 +181,7 @@ def remove_my_video(
     db: Session = Depends(get_db),
 ) -> OwnerVideoOut:
     """Removing needs no review: it can only take content off the page."""
-    p = _locked_producer(db, user.producer_id)
+    p = get_producer_or_404(db, user.producer_id, lock=True)
     _set_live(p, None)
     _clear_pending(p)
     p.video_rejection_reason = None  # type: ignore[assignment]
@@ -245,7 +236,7 @@ def approve_video(  # noqa: PLR0913 — FastAPI-injected args
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> OwnerVideoOut:
-    p = _locked_producer(db, producer_id)
+    p = get_producer_or_404(db, producer_id, lock=True)
     _require_reviewed_pending(p, body)
     parsed = ParsedVideo(str(p.video_pending_provider), str(p.video_pending_id))
     _set_live(p, parsed)
@@ -277,7 +268,7 @@ def reject_video(  # noqa: PLR0913 — FastAPI-injected args
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> OwnerVideoOut:
-    p = _locked_producer(db, producer_id)
+    p = get_producer_or_404(db, producer_id, lock=True)
     _require_reviewed_pending(p, body)
     _clear_pending(p)
     p.video_rejection_reason = body.reason.strip()  # type: ignore[assignment]
@@ -306,7 +297,7 @@ def admin_set_video(
 ) -> OwnerVideoOut:
     """An admin's link is approved as it is saved (the admin is the reviewer)."""
     parsed = _parse_or_422(body.url)
-    p = _locked_producer(db, producer_id)
+    p = get_producer_or_404(db, producer_id, lock=True)
     _set_live(p, parsed)
     _clear_pending(p)
     p.video_rejection_reason = None  # type: ignore[assignment]
@@ -323,7 +314,7 @@ def admin_remove_video(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> OwnerVideoOut:
-    p = _locked_producer(db, producer_id)
+    p = get_producer_or_404(db, producer_id, lock=True)
     _set_live(p, None)
     _clear_pending(p)
     p.video_rejection_reason = None  # type: ignore[assignment]

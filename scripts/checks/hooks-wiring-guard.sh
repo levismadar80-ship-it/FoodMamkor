@@ -136,6 +136,15 @@ if [ -f "$SETTINGS" ]; then
              | sed -E 's/[^A-Za-z0-9]$//' | sort -u)
 fi
 
+# ── direction C — an allowlist line that excuses nothing (MEH-4467) ─────────
+if [ -f "$ALLOWLIST" ]; then
+  while IFS= read -r name; do
+    if [ -f "$HOOKS_DIR/$name" ] && ! grep -qF "$name" "$SETTINGS" 2>/dev/null; then continue; fi
+    note "  FAIL $ALLOWLIST:1: '$name' is gone or wired by now, delete its line."
+    fail=1
+  done < <(sed -nE 's/^[[:space:]]*([^#[:space:]]+)[[:space:]]*::.*/\1/p' "$ALLOWLIST")
+fi
+
 # ── self-test ────────────────────────────────────────────────────────────────
 # Proves BOTH directions fire and that a reasoned allowlist entry suppresses.
 # Runs against a synthetic tree, never the real one.
@@ -176,6 +185,13 @@ if [ "${1:-}" = "--self-test" ]; then
   # case 5 — direction B: settings references a file that is not on disk → FAIL
   printf '{"hooks":{"PreToolUse":[{"hooks":[{"command":"bash .claude/hooks/wired.sh"},{"command":"bash .claude/hooks/ghost.sh"}]}]}}\n' > "$tmp/.claude/settings.json"
   expect 1 "case 5 — direction B (referenced, absent from disk)"
+
+  # case 5b — an allowlist line for a hook that is gone → FAIL (settings healthy again)
+  printf '{"hooks":{"PreToolUse":[{"hooks":[{"command":"bash .claude/hooks/wired.sh"}]}]}}\n' > "$tmp/.claude/settings.json"
+  expect 0 "case 5b control — healthy again"
+  printf 'long-gone.sh :: was deleted\n' >> "$tmp/scripts/checks/hooks-wiring-allowlist.txt"
+  expect 1 "case 5b — stale allowlist line"
+  printf 'orphan.sh :: deliberately unwired pending a decision\n' > "$tmp/scripts/checks/hooks-wiring-allowlist.txt"
 
   # case 6 — zero hooks scanned must FAIL, not pass vacuously
   printf '{"hooks":{}}\n' > "$tmp/.claude/settings.json"

@@ -14,14 +14,11 @@ Related:  frontend/app/[locale]/unsubscribe/owner/ (the landing page that
 History:  created 10/12/2026 (notifications audit; card pending, Linear limit).
 """
 
-from urllib.parse import urlencode
-
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
-from app.config import settings
 from app.database import get_db
 from app.models import Producer
 from app.rate_limit import limiter
@@ -32,6 +29,7 @@ from app.services.owner_email_prefs import (
     decode_token,
     opt_out,
 )
+from app.services.email_link_token import token_page
 
 router = APIRouter(tags=["marketing"])
 
@@ -90,6 +88,6 @@ def one_click_owner_email_landing(
 ) -> RedirectResponse:
     """A client that opens the header's URL lands on the page the body link
     opens. Changes nothing; the target is always our own page."""
-    base = settings.frontend_url.rstrip("/")
-    query = urlencode({"token": token[:_MAX_TOKEN]})
-    return RedirectResponse(f"{base}{UNSUBSCRIBE_PATH}?{query}", status_code=303)
+    return RedirectResponse(
+        token_page(UNSUBSCRIBE_PATH, token[:_MAX_TOKEN]), status_code=303
+    )

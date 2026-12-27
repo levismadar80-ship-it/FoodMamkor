@@ -136,7 +136,6 @@ const FAQ_KEYS = ["cost", "integrations", "orders", "customers", "leave"];
 // MEH-2799 (Sapir, 07/11): the site's FAQ pattern — a <details> accordion
 // (/about/for-businesses/page.js:183) — with EVERY question closed on load.
 // That page used to open its cost question; since MEH-3003 both are all-closed.
-const FAQ_OPEN = new Set();
 
 export default async function JoinPage({ params }) {
   const { locale } = await params;
@@ -287,7 +286,7 @@ export default async function JoinPage({ params }) {
               </Link>
             </JoinFaqRow>
             {FAQ_KEYS.map((key) => (
-              <JoinFaqRow key={key} title={faqQ(key)} testId="join-faq-item" open={FAQ_OPEN.has(key)}>
+              <JoinFaqRow key={key} title={faqQ(key)} testId="join-faq-item">
                 {/* MEH-3166: the cost answer takes its numbers from lib/pricing.js
                     and is the one place on /join that links to the price list. */}
                 <p className="relative leading-relaxed text-text/85 whitespace-pre-line">

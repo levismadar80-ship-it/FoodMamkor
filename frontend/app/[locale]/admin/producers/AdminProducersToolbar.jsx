@@ -48,29 +48,53 @@ function StatusSelect({ value, onChange }) {
   );
 }
 
-function IncompleteToggle({ active, count, onToggle }) {
+/**
+ * One look for the queue filters beside the search: a pill, yellow when on.
+ * `count` is drawn at 0 too: a badge that comes and goes changes the button's
+ * width, the toolbar wraps to a second line or back, and the table jumps 56px.
+ * @param {{ active: boolean, onToggle: (next: (v: boolean) => boolean) => void, label: string, title?: string, Icon?: any, count?: number, testId?: string }} props
+ */
+function QueueToggle({ active, onToggle, label, title, Icon, count, testId }) {
   const t = useTranslations("admin");
-  const cls = active
-    ? "bg-warning-100 border-warning-400 text-warning-800"
-    : "bg-surface border-border text-muted hover:border-warning-400";
   return (
     <Pressable
+      type="button"
       onClick={() => onToggle((v) => !v)}
-      className={`min-h-touch md:min-h-0 px-4 py-2 rounded-md text-sm border whitespace-nowrap transition ${cls}`}
-      title={t("producers.toolbar.incomplete_title")}
+      aria-pressed={active}
+      title={title}
+      data-testid={testId}
+      className={`inline-flex min-h-touch items-center gap-1.5 rounded-full border px-4 text-sm whitespace-nowrap transition ${
+        active
+          ? "bg-warning-100 border-warning-400 text-warning-900"
+          : "bg-surface border-border text-text hover:border-warning-400"
+      }`}
     >
-      <Warning size={ICON_SIZE_SM} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {active ? t("producers.toolbar.show_all") : t("producers.toolbar.incomplete_label")}
-      {/* Drawn at 0 too: a badge that comes and goes changes the button's width,
-          the toolbar wraps to a second line or back, and the table jumps 56px. */}
-      <span className={`me-2 inline-flex items-center justify-center min-w-[1.5rem] h-5 px-1.5 rounded-full text-compact font-bold ${count > 0 ? "bg-warning-200 text-warning-900" : "bg-background-alt text-fg-muted"}`}>
-        {count}
-      </span>
+      {Icon && <Icon size={ICON_SIZE_SM} weight="fill" aria-hidden="true" />}
+      {active ? t("producers.toolbar.show_all") : label}
+      {count !== undefined && (
+        <span className={`inline-flex items-center justify-center min-w-[1.5rem] h-5 px-1.5 rounded-full text-compact font-bold ${count > 0 ? "bg-warning-200 text-warning-900" : "bg-background-alt text-fg-muted"}`}>
+          {count}
+        </span>
+      )}
     </Pressable>
   );
 }
 
-// MEH-2274 (MEH-1494 chunk B): the annual-review queue. Same shape as
-// IncompleteToggle above on purpose — but it is a SERVER filter, not a
+function IncompleteToggle({ active, count, onToggle }) {
+  const t = useTranslations("admin");
+  return (
+    <QueueToggle
+      active={active}
+      onToggle={onToggle}
+      count={count}
+      Icon={Warning}
+      label={t("producers.toolbar.incomplete_label")}
+      title={t("producers.toolbar.incomplete_title")}
+    />
+  );
+}
+
+// MEH-2274 (MEH-1494 chunk B): the annual-review queue. A SERVER filter, not a
 // client-side narrowing of the fetched list, because `recommended_at` is
 // admin-only and never reaches the list payload. It therefore carries no
 // count badge: the count IS the length of the filtered result, and showing a
@@ -78,19 +102,14 @@ function IncompleteToggle({ active, count, onToggle }) {
 // exist elsewhere", which is not what it would mean.
 function ReviewDueToggle({ active, onToggle }) {
   const t = useTranslations("admin");
-  const cls = active
-    ? "bg-warning-100 border-warning-400 text-warning-900"
-    : "bg-surface border-border text-muted hover:border-warning-400";
   return (
-    <Pressable
-      onClick={() => onToggle((v) => !v)}
-      className={`min-h-touch md:min-h-0 px-4 py-2 rounded-md text-sm border whitespace-nowrap transition ${cls}`}
+    <QueueToggle
+      active={active}
+      onToggle={onToggle}
+      Icon={Star}
+      label={t("producers.toolbar.review_due_label")}
       title={t("producers.toolbar.review_due_title")}
-      aria-pressed={active}
-    >
-      <Star size={ICON_SIZE_SM} weight="fill" className="inline align-[-2px]" aria-hidden="true" />{" "}
-      {active ? t("producers.toolbar.show_all") : t("producers.toolbar.review_due_label")}
-    </Pressable>
+    />
   );
 }
 
@@ -99,18 +118,13 @@ function ReviewDueToggle({ active, onToggle }) {
 // admin-only and the clause needs the clock.
 function StaleToggle({ active, onToggle }) {
   const t = useTranslations("admin");
-  const cls = active
-    ? "bg-warning-100 border-warning-400 text-warning-900"
-    : "bg-surface border-border text-muted hover:border-warning-400";
   return (
-    <Pressable
-      onClick={() => onToggle((v) => !v)}
-      className={`min-h-touch md:min-h-0 px-4 py-2 rounded-md text-sm border whitespace-nowrap transition ${cls}`}
-      aria-pressed={active}
-      data-testid="admin-freshness-stale-toggle"
-    >
-      {active ? t("producers.toolbar.show_all") : t("producers.toolbar.freshness_stale_label")}
-    </Pressable>
+    <QueueToggle
+      active={active}
+      onToggle={onToggle}
+      label={t("producers.toolbar.freshness_stale_label")}
+      testId="admin-freshness-stale-toggle"
+    />
   );
 }
 

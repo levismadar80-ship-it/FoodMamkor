@@ -160,7 +160,7 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 - **Thread model (30/11).** New threads start on Opus. A light thread that
   will not commit to the repo (a message draft, a photo swap, an admin edit
   of a business page, Linear cleanup, screenshots, research) may start on
-  Sonnet. A thread that may commit starts on Opus. Subagents:
+  Sonnet. Simple commits too (25/12); else Opus. Subagents:
   [model-routing.md](../.claude/rules/model-routing.md).
 - **Fix obvious mistakes, then report (02/12).** E.g. a business in the wrong
   category. Ask only when the right value is unclear or it changes the

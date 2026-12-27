@@ -308,7 +308,7 @@ const nationwide = (page: Page) => page.getByRole("checkbox", { name: "משלו�
 /** The delivery-cities block (not the nationwide exclusion block, which has its own combobox). */
 const citiesBlock = (page: Page) => typeSection(page).getByTestId("delivery-cities-block");
 const cityInput = (page: Page) => citiesBlock(page).getByRole("combobox");
-const chip = (page: Page, city: string) => citiesBlock(page).getByRole("button", { name: `הסר ${city}` });
+const chip = (page: Page, city: string) => citiesBlock(page).getByRole("button", { name: `הסרת ${city}` });
 /**
  * Remove a city chip by keyboard. On the CI mobile runner a pointer click on the
  * 12px × was intercepted for 20 s by the chip wrapper / the chip itself (measured
@@ -522,7 +522,7 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await input.press("ArrowDown");
     await input.press("Enter");
     await expect(chip(page, "חיפה")).toBeVisible();
-    await expect(citiesBlock(page).getByRole("button", { name: /^הסר / })).toHaveText(["×", "×"]);
+    await expect(citiesBlock(page).getByRole("button", { name: /^הסרת / })).toHaveText(["×", "×"]);
     await expect(input).toHaveValue("");
     await input.press("Backspace");
     await expect(chip(page, "חיפה")).toHaveCount(0);

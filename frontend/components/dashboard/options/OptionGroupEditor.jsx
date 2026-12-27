@@ -272,7 +272,7 @@ function OptionRowFields({ row, index, last, sizes, edit, move, remove }) {
             onChange={(e) => edit(index, { name: e.target.value })} data-testid="option-name" />
         </div>
         <div className="w-28 max-w-full shrink-0">
-          <Input size="sm" label={t("option_price_label")} value={row.price} inputMode="decimal" dir="ltr" placeholder="0"
+          <Input size="sm" label={t("option_price_label")} startAdornment={MARKET.currencySymbol} value={row.price} inputMode="decimal" dir="ltr" placeholder="0"
             onChange={(e) => edit(index, { price: e.target.value })} data-testid="option-price" />
         </div>
       </div>
@@ -299,7 +299,7 @@ function OptionRowFields({ row, index, last, sizes, edit, move, remove }) {
         <div className="flex flex-wrap gap-2" data-testid="option-size-prices">
           {sizes.map((size) => (
             <div key={size} className="w-32">
-              <Input size="sm" label={t("size_price_label", { size })} value={row.sizes[size] ?? ""} inputMode="decimal" dir="ltr"
+              <Input size="sm" label={t("size_price_label", { size })} startAdornment={MARKET.currencySymbol} value={row.sizes[size] ?? ""} inputMode="decimal" dir="ltr"
                 placeholder={row.price} onChange={(e) => edit(index, { sizes: { ...row.sizes, [size]: e.target.value } })} />
             </div>
           ))}
