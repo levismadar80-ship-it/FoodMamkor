@@ -35,6 +35,7 @@ if str(ROOT) not in sys.path:
 from app.cloudinary_utils import RESERVED_PUBLIC_ID_PREFIXES  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.database import SessionLocal  # noqa: E402
+from app.services import outbound_guard  # noqa: E402
 
 # MEH-3247: the referenced-column registry lives in ONE place, shared with the
 # pre-destroy reference check. It used to be a second, shorter list here that
@@ -424,6 +425,17 @@ def _batch_delete_orphans(
     return deleted, not_found, errors
 
 
+def _refuse_outside_production() -> None:
+    """MEH-4878: one Cloudinary cloud serves staging and production. Compared
+    with staging's database, every photo of the live site is an "orphan"."""
+    if not outbound_guard.is_production():
+        logger.error(
+            "--apply refused: not the production environment, so live photos "
+            "would be read as orphans"
+        )
+        sys.exit(1)
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(
         level=logging.INFO,
@@ -436,6 +448,9 @@ def main(argv: list[str] | None = None) -> int:
     if not settings.cloudinary_cloud_name:
         logger.info("Cloudinary not configured — no-op")
         return 0
+
+    if args.apply:
+        _refuse_outside_production()
 
     # Lazy import: keeps `--help` and the missing-config exit path from
     # paying the SDK import cost. The SDK reaches out to the network on
