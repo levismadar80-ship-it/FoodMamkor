@@ -11786,6 +11786,9 @@
     "showing": "Showing {shown} of {total} businesses",
     "breadcrumb_producers": "Businesses",
     "back_to_hub": "All businesses",
+    "order_by": "Order by {date}",
+    "order_by_time": "Order by {date}, {time}",
+    "order_closed": "Holiday orders have closed",
     "offers_heading": "Ahead of {name}: events and group buys"
   },
   "season_page": {

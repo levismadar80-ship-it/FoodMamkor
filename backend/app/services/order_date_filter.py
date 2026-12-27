@@ -130,6 +130,8 @@ def _loads(
             ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
             ProductOrder.slot_start >= day_start,
             ProductOrder.slot_start < day_end,
+            # As in order_places.load_between: a personal request takes no seat.
+            ProductOrder.is_custom.is_(False),
         )
         .group_by(
             ProductOrder.producer_id,

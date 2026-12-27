@@ -1091,6 +1091,7 @@ from app.schemas.catalog import (  # noqa: E402
     ProducerLocationUpdate as ProducerLocationUpdate,
     ProducerOfferCreate as ProducerOfferCreate,
     ProducerOfferOut as ProducerOfferOut,
+    HolidayOrderByOut as HolidayOrderByOut,
     ProducerRandomOut as ProducerRandomOut,
     AdminProductPriceIn as AdminProductPriceIn,
     AdminProductRenameIn as AdminProductRenameIn,

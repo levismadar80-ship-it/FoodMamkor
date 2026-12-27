@@ -129,6 +129,13 @@ class ProducerRandomOut(BaseModel):
     slug: str | None = None
 
 
+class HolidayOrderByOut(BaseModel):
+    """MEH-4870 — one card of a holiday page: when ordering for the holiday
+    closes (aware UTC), or null when it already has."""
+
+    open_until: datetime | None
+
+
 # --- MEH-3484: several days per city, named zones ---
 ZONE_NAME_MAX = 40
 CITY_MAX = 100  # delivery_areas.city String(100)

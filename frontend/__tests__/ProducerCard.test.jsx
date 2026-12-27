@@ -1451,3 +1451,16 @@ describe("ProducerCard — every card in a row keeps the row's size", () => {
     expect(card.className).toMatch(/(^|\s)h-full(\s|$)/);
   });
 });
+
+// MEH-4870: only the holiday pages pass a line; every other list stays as it was.
+describe("ProducerCard — «הזמנה עד» on a holiday page", () => {
+  it("shows the line under the name, quieter once closed, and nothing without one", () => {
+    const { rerender } = render(<ProducerCard producer={minimalProducer} orderByLine={{ text: "הזמנה עד ד׳ 10.2", closed: false }} />);
+    expect(screen.getByTestId("card-order-by")).toHaveTextContent("הזמנה עד ד׳ 10.2");
+    expect(screen.getByTestId("card-order-by")).toHaveClass("text-primary");
+    rerender(<ProducerCard producer={minimalProducer} orderByLine={{ text: "ההזמנות לחג נסגרו", closed: true }} />);
+    expect(screen.getByTestId("card-order-by")).toHaveClass("text-fg-muted");
+    rerender(<ProducerCard producer={minimalProducer} />);
+    expect(screen.queryByTestId("card-order-by")).not.toBeInTheDocument();
+  });
+});
