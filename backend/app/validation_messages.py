@@ -154,5 +154,13 @@ def client_hint(error: Mapping[str, Any]) -> str:
 
 
 def in_hebrew(errors: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """Each error with its `msg` in Hebrew; every other key as it was."""
-    return [{**error, "msg": hebrew_message(error)} for error in errors]
+    """Each error with its `msg` in Hebrew. Without `input` (MEH-4891): it sent
+    the whole form back, a password included, and an infinite number in it
+    cannot be written as JSON, so the answer was a 500."""
+    return [
+        {
+            **{k: v for k, v in error.items() if k != "input"},
+            "msg": hebrew_message(error),
+        }
+        for error in errors
+    ]

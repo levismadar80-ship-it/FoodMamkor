@@ -1064,7 +1064,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
-                "maxLength": 300,
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -1393,7 +1393,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
-                "maxLength": 300,
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -8820,7 +8820,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
-                "maxLength": 300,
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -9891,7 +9891,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
-                "maxLength": 300,
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -10903,7 +10903,7 @@
           "description": {
             "anyOf": [
               {
-                "maxLength": 5000,
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -21214,7 +21214,7 @@
           "opening_hours": {
             "anyOf": [
               {
-                "maxLength": 500,
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -23601,7 +23601,7 @@
           "opening_hours": {
             "anyOf": [
               {
-                "maxLength": 500,
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -26371,7 +26371,7 @@
           "opening_hours": {
             "anyOf": [
               {
-                "maxLength": 500,
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -26924,7 +26924,7 @@
           "opening_hours": {
             "anyOf": [
               {
-                "maxLength": 500,
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -30597,7 +30597,7 @@
           "opening_hours": {
             "anyOf": [
               {
-                "maxLength": 500,
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -30973,7 +30973,7 @@
         "type": "object"
       },
       "ProducerViewIn": {
-        "description": "MEH-2159: body of POST /producers/{id}/view.\n\n`referrer` is the `?from=` value off the PAGE url (ProducerCard.jsx:205\nbuilds `/{slug}?from={referrer}`). It reaches the API for the first time\nhere: before this endpoint the page-url query string was never forwarded\nby either fetch, so `producer_page_views.referrer` was NULL for every row\never written.\n\nDeliberately unvalidated at the schema layer — `record_analytics_event`\nnormalizes against the `_ALLOWED_REFERRERS` allowlist and writes NULL for\nanything else (services/analytics.py:213, applied at :305). A 422 here\nwould turn a fire-and-forget beacon into a client error for a value the\nwriter would have discarded anyway.",
+        "description": "MEH-2159: body of POST /producers/{id}/view.\n\n`referrer` is the `?from=` value off the PAGE url (ProducerCard.jsx:205\nbuilds `/{slug}?from={referrer}`). It reaches the API for the first time\nhere: before this endpoint the page-url query string was never forwarded\nby either fetch, so `producer_page_views.referrer` was NULL for every row\never written.\n\nOnly its size is checked at the schema layer — `record_analytics_event`\nnormalizes against the `_ALLOWED_REFERRERS` allowlist and writes NULL for\nanything else (services/analytics.py:213, applied at :305). A 422 here\nwould turn a fire-and-forget beacon into a client error for a value the\nwriter would have discarded anyway.",
         "properties": {
           "referrer": {
             "anyOf": [
@@ -36480,7 +36480,7 @@
           },
           "items": {
             "items": {
-              "maxLength": 100,
+              "maxLength": 300,
               "type": "string"
             },
             "maxItems": 12,

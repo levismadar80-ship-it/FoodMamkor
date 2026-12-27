@@ -655,7 +655,7 @@ class ProducerViewIn(BaseModel):
     by either fetch, so `producer_page_views.referrer` was NULL for every row
     ever written.
 
-    Deliberately unvalidated at the schema layer — `record_analytics_event`
+    Only its size is checked at the schema layer — `record_analytics_event`
     normalizes against the `_ALLOWED_REFERRERS` allowlist and writes NULL for
     anything else (services/analytics.py:213, applied at :305). A 422 here
     would turn a fire-and-forget beacon into a client error for a value the

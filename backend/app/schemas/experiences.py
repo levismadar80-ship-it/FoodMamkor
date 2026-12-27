@@ -258,7 +258,7 @@ class ExperienceCreate(BaseModel):
     price_on_request: bool = False
     requirements: str | None = None
     is_recurring: bool = False
-    recurring_schedule: str | None = Field(None, max_length=300)
+    recurring_schedule: str | None = Field(None, max_length=1000)
     # MEH-3441: a recurring workshop's dates. max_length bounds the body
     # (MEH-3022); the rule of 12 upcoming is checked against what is stored.
     sessions: list[ExperienceSessionIn] | None = Field(None, max_length=24)
@@ -375,7 +375,7 @@ class ExperienceUpdate(SeenMixin):
     requirements: str | None = None
     is_recurring: bool | None = None
     by_arrangement: bool | None = None  # MEH-4019: null = unchanged
-    recurring_schedule: str | None = Field(None, max_length=300)
+    recurring_schedule: str | None = Field(None, max_length=1000)
     # MEH-3441: a recurring workshop's dates. max_length bounds the body
     # (MEH-3022); the rule of 12 upcoming is checked against what is stored.
     sessions: list[ExperienceSessionIn] | None = Field(None, max_length=24)

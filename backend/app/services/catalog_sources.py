@@ -231,20 +231,32 @@ def _reader(raw: bytes):  # type: ignore[no-untyped-def]
     text = _decode_csv(raw)
     if "\x00" in text:
         raise SourceError("bad_file", "binary content")
-    # MEH-4891: counted in the title row, outside quotes. csv.Sniffer guesses
-    # with regular expressions that can take very long on some files.
-    title_row = "".join(text.lstrip().split("\n", 1)[0][:4096].split('"')[::2])
-    delimiter = max(",;\t", key=title_row.count)
+    # MEH-4891: the one that gives the most titles we know, then the most
+    # columns. csv.Sniffer guesses with regular expressions that can take very
+    # long on some files.
+    start = text.lstrip()[:4096]
+    rows = {d: _first_row(start, d) for d in ",;\t"}
+    delimiter = max(rows, key=lambda d: (len(_known_titles(rows[d])), len(rows[d])))
     return csv.reader(io.StringIO(text), delimiter=delimiter, skipinitialspace=True)
 
 
-def _columns(header: list[str]) -> dict[str, int]:
+def _first_row(text: str, delimiter: str) -> list[str]:
+    rows = csv.reader(io.StringIO(text), delimiter=delimiter, skipinitialspace=True)
+    return next(rows, [])
+
+
+def _known_titles(header: list[str]) -> dict[str, int]:
     columns: dict[str, int] = {}
     for i, cell in enumerate(header):
         key = _header_key(cell)
         for fld, names in _HEADERS.items():
             if fld not in columns and key in names:
                 columns[fld] = i
+    return columns
+
+
+def _columns(header: list[str]) -> dict[str, int]:
+    columns = _known_titles(header)
     if "name" not in columns:
         raise SourceError("no_name_column", "no name header")
     return columns
