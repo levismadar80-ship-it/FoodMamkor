@@ -53,8 +53,8 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
   const shownBusiness = matching(business, query);
   const shownGuides = offersMatching(guides, query, (g) => [g.title, g.preview, guidesTitle]);
   const questions = size(shownCustomers) + size(shownBusiness);
-  const order = [{ title: t("order_problem.title"), body: t.markup("order_problem.body", { link: (chunks) => chunks }) }];
-  const showOrder = offersMatching(order, query, (o) => [o.title, o.body]).length > 0;
+  const order = [{ title: t("order_problem.title"), body: t.markup("order_problem.body", { link: (chunks) => chunks }), words: t("order_problem.words") }];
+  const showOrder = offersMatching(order, query, (o) => [o.title, o.body, o.words]).length > 0;
   const count = questions + shownGuides.length + (showOrder ? 1 : 0);
   const openOnly = searching && questions === 1;
   const businessTitle = tNav("group_business_heading");
@@ -81,6 +81,9 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
             <Heading level={2} size={4} id="help-order-problem">{order[0].title}</Heading>
             <p className="mt-1 text-base">
               {t.rich("order_problem.body", { link: (chunks) => <Link href="/my-orders">{chunks}</Link> })}
+            </p>
+            <p className="mt-1 text-base">
+              {t.rich("order_problem.guest", { link: (chunks) => <Link href="/contact">{chunks}</Link> })}
             </p>
           </Card>
         )}

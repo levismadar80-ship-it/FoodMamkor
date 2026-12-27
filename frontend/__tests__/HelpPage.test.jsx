@@ -137,9 +137,12 @@ describe("/help", () => {
     await open();
     const box = screen.getByRole("region", { name: he.help.order_problem.title });
     expect(within(box).getByRole("link", { name: he.my_orders.title })).toHaveAttribute("href", "/my-orders");
-    expect(box).toHaveTextContent("הזמנתם בלי חשבון? פתחו את הקישור שקיבלתם בוואטסאפ.");
-    search("בעיה בהזמנה");
-    expect(screen.getByRole("region", { name: he.help.order_problem.title })).toBeInTheDocument();
+    expect(box).toHaveTextContent("הקישור להזמנה מגיע בוואטסאפ כשבית העסק עונה.");
+    expect(within(box).getByRole("link", { name: "כתבו לנו" })).toHaveAttribute("href", "/contact");
+    for (const word of ["בעיה בהזמנה", "ביטול", "החזר"]) {
+      search(word);
+      expect(screen.getByRole("region", { name: he.help.order_problem.title })).toBeInTheDocument();
+    }
     search("רישיון");
     expect(screen.queryByRole("region", { name: he.help.order_problem.title })).toBeNull();
   });
