@@ -97,11 +97,15 @@ it("a suggestion commits its complete city, and clear removes the committed city
   render(<RescueList initialCity="תל אביב" />);
   await screen.findByTestId("rescue-list-empty");
   const before = fetchOffers.mock.calls.length;
-  fireEvent.change(screen.getByTestId("rescue-city-draft"), { target: { value: "חי" } });
+  // The desktop row's city chip opens the city window, as on /group-buys.
+  fireEvent.click(screen.getByTestId("rescue-bar-location"));
+  const dialog = await screen.findByRole("dialog", { name: he.modals.location.title });
+  fireEvent.change(within(dialog).getByTestId("rescue-city-draft"), { target: { value: "חי" } });
   expect(fetchOffers).toHaveBeenCalledTimes(before);
-  fireEvent.click(screen.getByTestId("rescue-city-suggestion"));
+  fireEvent.click(within(dialog).getByTestId("rescue-city-suggestion"));
   await waitFor(() => expect(fetchOffers.mock.lastCall[0]).toMatchObject({ city: "חיפה" }));
-  fireEvent.click(screen.getByTestId("rescue-city-clear"));
+  fireEvent.click(screen.getByTestId("rescue-bar-location"));
+  fireEvent.click(within(await screen.findByRole("dialog", { name: he.modals.location.title })).getByRole("button", { name: he.modals.location.clear_location }));
   await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBeUndefined());
 });
 
@@ -113,6 +117,13 @@ it("keeps bag imagery compact without hiding pickup, price, or stock", async () 
   expect(screen.getByTestId("rescue-row-price")).toBeVisible();
   expect(screen.getByTestId("rescue-row-stock")).toBeVisible();
 });
+
+// The bag filters open in the shared FilterSheet (27/12), as on /events and /group-buys.
+const findSheet = () => screen.findByRole("dialog", { name: he.filters.sheet.title });
+const sheetOpen = () => screen.queryByRole("dialog", { name: he.filters.sheet.title });
+const footerButtons = () => within(screen.getByTestId("filter-sheet-apply-footer")).getAllByRole("button");
+const apply = () => footerButtons()[0];
+const clear = () => footerButtons()[1];
 
 const dayAfterToday = () => new Date(Date.parse(`${israelToday()}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
@@ -134,9 +145,9 @@ describe("RescueList filters", () => {
   it("many bags: the panel opens on tap and offers only what matches a bag", async () => {
     fetchOffers.mockResolvedValue(MANY);
     render(<RescueList />);
-    expect(screen.queryByTestId("rescue-filters-sheet")).toBeNull();
+    expect(sheetOpen()).toBeNull();
     fireEvent.click(await screen.findByTestId("rescue-filters"));
-    const panel = await screen.findByTestId("rescue-filters-sheet");
+    const panel = await findSheet();
     expect(within(panel).getByText(he.filters.sheet.title)).toBeTruthy();
     expect(within(panel).queryByTestId("rescue-filters-kosher")).not.toBeNull();
     expect(within(panel).queryByTestId("rescue-filters-bakery")).not.toBeNull();
@@ -150,15 +161,16 @@ describe("RescueList filters", () => {
     fetchOffers.mockResolvedValue(MANY);
     render(<RescueList />);
     fireEvent.click(await screen.findByTestId("rescue-filters"));
+    await findSheet();
     fireEvent.click(screen.getByTestId("rescue-filters-kosher"));
     await waitFor(() => expect(screen.queryByText("עסק 2")).toBeNull());
     expect(screen.getByText("עסק 1")).toBeTruthy();
     expect(screen.getByText("עסק 3")).toBeTruthy();
-    expect(screen.getByTestId("rescue-filters-apply").textContent).toBe(
+    expect(apply().textContent).toBe(
       "הצגת שני סלים",
     );
-    expect(screen.getByTestId("rescue-filters-count").textContent).toBe("1");
-    fireEvent.click(screen.getByTestId("rescue-filters-clear"));
+    expect(screen.getByTestId("rescue-filters-count").textContent).toBe(" · 1");
+    fireEvent.click(clear());
     await screen.findByText("עסק 2");
   });
 
@@ -166,9 +178,10 @@ describe("RescueList filters", () => {
     fetchOffers.mockResolvedValue(MANY);
     render(<RescueList />);
     fireEvent.click(await screen.findByTestId("rescue-filters"));
-    fireEvent.click(screen.getByTestId("rescue-filters-apply"));
+    await findSheet();
+    fireEvent.click(apply());
     await waitFor(() =>
-      expect(screen.queryByTestId("rescue-filters-sheet")).toBeNull(),
+      expect(sheetOpen()).toBeNull(),
     );
   });
 
@@ -188,9 +201,10 @@ describe("RescueList filters", () => {
     fetchOffers.mockResolvedValue(rows);
     const view = render(<RescueList />);
     fireEvent.click(await screen.findByTestId("rescue-filters"));
+    await findSheet();
     fireEvent.click(within(screen.getByTestId("rescue-filters-day")).getByText(he.events.list.when_tomorrow));
     await waitFor(() => expect(screen.queryByText("עסק 1")).toBeNull());
-    fireEvent.click(screen.getByTestId("rescue-filters-apply"));
+    fireEvent.click(apply());
     // Midnight: tomorrow's bag is today's now, so «מחר» matches nothing.
     fakeDay = tomorrow;
     view.rerender(<RescueList />);
@@ -206,7 +220,7 @@ describe("RescueList filters", () => {
 function RescueHeaderProbe() {
   const toolbar = useHeaderDiscoveryToolbar("/rescue");
   return toolbar && (
-    <Pressable data-testid="test-header" aria-expanded={toolbar.open} aria-controls={toolbar.panelId}
+    <Pressable data-testid="test-header" aria-expanded={toolbar.open} aria-controls={toolbar.panelId ?? "filter-sheet-panel"}
       onClick={(event) => { event.currentTarget.focus(); toolbar.onOpen(); }}>
       {toolbar.filterLabel}{toolbar.scopeLabel && ` · ${toolbar.scopeLabel}`}
     </Pressable>
@@ -227,7 +241,8 @@ describe("shared mobile Rescue toolbar", () => {
   it("opens the shared area picker without delivery choices and commits or clears the list city", async () => {
     fetchOffers.mockResolvedValue(MANY);
     render(<><RescueAreaProbe /><RescueList /></>);
-    const trigger = await screen.findByRole("button", { name: he.home.location.choose_locality });
+    // The probe (the header's city button) is first; the desktop row's chip comes after it.
+    const [trigger] = await screen.findAllByRole("button", { name: he.home.location.choose_locality });
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: he.modals.location.title });
     expect(within(dialog).queryByText("משלוח בלבד")).toBeNull();
@@ -262,14 +277,14 @@ describe("shared mobile Rescue toolbar", () => {
     render(<><RescueHeaderProbe /><RescueList /></>);
     const trigger = await screen.findByRole("button", { name: he.filters.sheet.title });
     fireEvent.click(trigger);
-    const panel = await screen.findByTestId("rescue-mobile-filters-sheet");
+    const panel = await findSheet();
     expect(panel.id).toBe(trigger.getAttribute("aria-controls"));
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect(within(panel).queryByTestId("rescue-city-draft")).toBeNull();
     expect(within(panel).queryByTestId("rescue-mobile-sort")).toBeNull();
-    await waitFor(() => expect(within(panel).getByTestId("rescue-filters-apply").disabled).toBe(false));
-    fireEvent.click(within(panel).getByTestId("rescue-filters-apply"));
-    await waitFor(() => expect(screen.queryByTestId("rescue-mobile-filters-sheet")).toBeNull());
+    await waitFor(() => expect(apply().disabled).toBe(false));
+    fireEvent.click(apply());
+    await waitFor(() => expect(sheetOpen()).toBeNull());
     expect(trigger).toHaveFocus();
   });
 
@@ -279,7 +294,7 @@ describe("shared mobile Rescue toolbar", () => {
     render(<><RescueHeaderProbe /><RescueList initialCity="חיפה" /></>);
     await screen.findByText("עסק 4");
     fireEvent.click(screen.getByRole("button", { name: `${he.filters.sheet.title} · חיפה` }));
-    const panel = await screen.findByTestId("rescue-mobile-filters-sheet");
+    const panel = await findSheet();
     const scope = within(panel);
     expect(scope.queryByTestId("rescue-city-draft")).toBeNull();
     expect(scope.getByTestId("rescue-filters-day")).toBeTruthy();
@@ -290,7 +305,7 @@ describe("shared mobile Rescue toolbar", () => {
     expect(screen.getByTestId("rescue-list-sort").value).toBe("cheap");
     fireEvent.click(scope.getByTestId("rescue-filters-kosher"));
     expect(screen.queryByText("עסק 2")).toBeNull();
-    fireEvent.click(scope.getByTestId("rescue-filters-clear"));
+    fireEvent.click(clear());
     await screen.findByText("עסק 2");
     expect(order()).toBe("time");
     expect(fetchOffers.mock.lastCall[0].city).toBe("חיפה");

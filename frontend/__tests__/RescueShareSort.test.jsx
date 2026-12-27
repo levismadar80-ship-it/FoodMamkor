@@ -13,7 +13,7 @@
  *   - the share button left on a handed bag -> "gone once the bag is handed"
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { renderHe as render } from "./helpers/render-with-he";
 import he from "../messages/he.json";
@@ -125,7 +125,9 @@ describe("the sort control on /rescue", () => {
     const { rerender } = render(<RescueList initialCity="חיפה" />);
     await screen.findAllByTestId("rescue-bag-row");
     expect(fetchOffers).toHaveBeenCalledTimes(1);
-    const field = screen.getByTestId("city-field");
+    // The town is picked in the city window the row's chip opens (27/12/2026).
+    fireEvent.click(screen.getByTestId("rescue-bar-location"));
+    const field = within(await screen.findByRole("dialog")).getByTestId("city-field");
     fireEvent.change(field, { target: { value: "עכו" } });
     fireEvent.keyDown(field, { key: "Enter" });
     await waitFor(() => expect(fetchOffers).toHaveBeenCalledTimes(2));
@@ -133,7 +135,7 @@ describe("the sort control on /rescue", () => {
     rerender(<RescueList initialCity="חיפה" />);
     await waitFor(() => expect(fetchOffers).toHaveBeenCalledTimes(3));
     expect(fetchOffers.mock.calls[2][0]).toEqual({ city: "עכו", lat: 32.8, lng: 35 });
-    expect(field.value).toBe("עכו");
+    expect(screen.getByTestId("rescue-bar-location").getAttribute("aria-label")).toContain("עכו");
   });
 
   it("no bags: no control", async () => {

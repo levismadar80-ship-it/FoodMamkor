@@ -79,12 +79,9 @@ export default async function RescuePage({ params }) {
         title={t("home.title")}
         subtitle={t("page.lead")}
         serverSupply={{ groupBuys: groupBuysCount }}
+        help={<HubFaqLink hub="rescue" variant="list" />}
       />
       <div className={`${HUB_CONTENT_CLASS} pt-4 pb-16`}>
-        {/* MEH-3949: the way to the questions under the list, above it. */}
-        <p className="text-sm text-fg-muted mb-3">
-          <HubFaqLink hub="rescue" variant="list" />
-        </p>
         <RescueList />
       </div>
       {/* MEH-3737: common questions under the list, with FAQPage JSON-LD. */}

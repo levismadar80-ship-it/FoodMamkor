@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import CitySearch from "@/components/CitySearch";
+import DiscoveryBar from "@/components/DiscoveryBar";
+import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
 import { useScopedSearch } from "@/lib/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
@@ -25,7 +27,6 @@ import { filterBags, filterCounts } from "@/lib/rescue-filters";
 import { bagDay, fetchOffers } from "@/lib/rescue";
 import { sortBags } from "@/lib/rescue-sort";
 import useIsraelToday from "@/lib/use-israel-today";
-import { useMediaQuery } from "@/lib/use-client-store";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { useUserLocation } from "@/lib/user-location";
 // eslint-disable-next-line structural/saved-city-render -- painted inside the city window, which a tap opens, and in the header city button, which this page adds after the load
@@ -43,7 +44,10 @@ import { useCityLabel } from "@/lib/place-names-context";
  * History:  MEH-2648 (creation); MEH-3117 (alert hint in the empty state);
  *           MEH-3626 (empty state + loading skeleton shaped like /group-buys);
  *           MEH-3702 (tomorrow's bags under «מחר», after today's);
- *           MEH-3704 (sort: time / closest / cheapest / rating)
+ *           MEH-3704 (sort: time / closest / cheapest / rating);
+ *           MEH-4467 27/12/2026 (Sapir: «למה הם לא בנויים על אותם רכיבים»):
+ *           the desktop row is the shared DiscoveryBar with the city chip and
+ *           LocationModal, as on /events and /group-buys
  */
 export default function RescueList({ initialCity = "", limit = null, heading = null }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
@@ -140,6 +144,9 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     : offers && searchRows(filterBags(offers, filters, dayOf));
   // Before the filters on the full page: narrowing to one bag keeps «מיון».
   const sortable = (limit ? shown : offers)?.length > 1;
+  // The list's controls are drawn from the loaded list, not the filtered one,
+  // so a choice that empties it keeps them.
+  const listed = Boolean(offers && offers.length > 0 && !failed);
   const hasDistance = (shown || []).some((o) => typeof o.distance_km === "number");
   // «הכי קרוב» picked, then the location went away: fall back to the server's
   // order rather than sorting every row as "distance unknown".
@@ -158,8 +165,6 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
 
   const [locationOpen, setLocationOpen] = useState(false);
   const closeLocation = useCallback(() => setLocationOpen(false), []);
-  const desktop = useMediaQuery("(min-width: 768px)");
-  const mobilePanelId = "rescue-mobile-filters-panel";
   const filterLabel = useRescueFilterLabel();
   const selectedCount = filters.size + Number(order !== "time");
   // The shared panel hook: route-scoped open state, and a desktop resize
@@ -169,7 +174,6 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     route: "/rescue",
     ...searchPanelFor(offers === null || offers.length > 0),
     enabled: !limit,
-    panelId: mobilePanelId,
     filterLabel: tSheet("title"),
     scopeLabel: cityLabel(committedCity),
     locationLabel: cityLabel(committedCity) || null,
@@ -180,9 +184,6 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     count: selectedCount,
   });
 
-  // The area picker is a phone surface: on desktop (or with no phone bar) it
-  // is closed during render, so it cannot reopen on the way back.
-  if (locationOpen && (!unified || desktop === true)) setLocationOpen(false);
 
   const cityField = (
     <CitySearch
@@ -217,12 +218,12 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   );
 
   return (
-    <section data-testid="rescue-list" className="space-y-4">
+    <section data-testid="rescue-list" className="flex flex-col gap-4">
       {heading}
 
       {/* Rescue bags are pickup-only: reuse the area picker without a fulfillment selector. */}
-      {unified && <LocationModal
-        open={locationOpen && desktop !== true}
+      {!limit && <LocationModal
+        open={locationOpen}
         onClose={closeLocation}
         onSelectCity={commitCity}
         onNearMe={undefined}
@@ -231,7 +232,22 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         onClearLocation={committedCity ? () => commitCity("") : undefined}
       />}
 
-      <div data-discovery-fallback={!limit ? "rescue" : undefined} className={unified ? "hidden md:block" : undefined}>{cityField}</div>
+      {/* The desktop row of every hub tab (DiscoveryBar): the city chip that
+          opens the city window, «סינון», then «מיון» at the end, as on
+          /events and /group-buys (27/12, Sapir: one set of parts). On a
+          phone the header holds city and «סינון». The home module keeps its
+          own small city field. */}
+      {limit ? cityField : (
+        <div data-discovery-fallback="rescue" className={unified ? "hidden md:block" : undefined}>
+          <DiscoveryBar testId="rescue-bar" className="flex flex-wrap" slots={{ city: "w-full md:w-auto" }}
+            city={<DiscoveryEntryRow city={committedCity || null} showFulfillment={false}
+              onPick={() => setLocationOpen(true)} testId="rescue-bar-location" savedCity={savedCityOffered} chip />}
+            filter={listed && withFilters && counts
+              ? <RescueFilterSheet counts={counts} active={filters} resultCount={shown.length} onChange={setFilters} />
+              : null}
+            end={listed && sortable ? sortField() : null} />
+        </div>
+      )}
       {unified && (
         <RescueFilterSheet
           counts={counts ?? {}}
@@ -239,12 +255,10 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
           resultCount={shown?.length ?? 0}
           onChange={setFilters}
           mobile={{
-            id: mobilePanelId,
             open: mobileOpen,
             onClose: closeMobile,
             city: null, // The route's shared Area picker owns mobile city selection.
             sort: sortable ? sortChoice() : null,
-            dirty: selectedCount > 0,
             loading: offers === null,
             failed,
             onRetry: retry,
@@ -314,11 +328,11 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         </div>
       )}
 
-      {offers && offers.length > 0 && !failed && (sortable || withFilters) && (
+      {limit && listed && sortable && (
         // The «סינון» button beside «מיון» (Sapir 04/12/2026, like Too Good To
         // Go): the list's two controls on one line. Drawn from the loaded
         // list, not the filtered one, so a choice that empties it keeps both.
-        <div data-discovery-fallback={!limit ? "rescue" : undefined} className={`${unified ? "hidden md:flex" : "flex"} items-center gap-2`}>
+        <div className="flex items-center gap-2">
           {/* MEH-3704: one bag has nothing to sort, so the control appears
               from two. The same «מיון» a buyer knows from Too Good To Go and
               Wolt: a short list, the server's order first. */}
@@ -326,9 +340,6 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
             <div className="flex-1 md:flex-none">
               {sortField()}
             </div>
-          )}
-          {withFilters && counts && (
-            <RescueFilterSheet counts={counts} active={filters} resultCount={shown.length} onChange={setFilters} />
           )}
         </div>
       )}

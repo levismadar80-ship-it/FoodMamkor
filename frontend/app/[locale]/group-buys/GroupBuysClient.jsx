@@ -28,6 +28,7 @@ import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 // eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps, and the city button offers it from the first frame (spec 49)
 import { useUserCityInRender } from "@/lib/use-user-city"; // MEH-3736
 import ChipScrollRow from "@/components/ChipScrollRow";
+import PillChoice from "@/components/ui/PillChoice";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
 import { CountGroupBuysByStatusGroupBuysCountsGetResponse as StatusCountsOut } from "@/lib/generated/api.zod";
 import Button from "@/components/ui/Button";
@@ -263,20 +264,33 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   // MEH-2233: the server's counts draw the first tabs; the effect still asks
   // for fresh ones, which replace them without a flicker.
   const [statusCounts, setStatusCounts] = useState(initialParsedCounts);
+  const statusChips = () => dropZeroChips({
+    chips: [
+      { key: "open", label: t("status_open") },
+      { key: "funded", label: t("status_funded") },
+      { key: "fulfilled", label: t("status_fulfilled") },
+    ],
+    counts: statusCounts,
+    active: [statusFilter],
+  });
   const renderStatus = () => (
     <ChipScrollRow
       variant="toggle"
-      data-chip-gate="dropZeroChips" chips={dropZeroChips({
-        chips: [
-          { key: "open", label: t("status_open") },
-          { key: "funded", label: t("status_funded") },
-          { key: "fulfilled", label: t("status_fulfilled") },
-        ],
-        counts: statusCounts,
-        active: [statusFilter],
-      })}
+      data-chip-gate="dropZeroChips" chips={statusChips()}
       activeKeys={statusKeys}
       onChipClick={setStatusFilter}
+    />
+  );
+  // MEH-4467 (Sapir 27/12): inside the sheet a single choice looks the way the
+  // rescue sheet's day does (PillChoice), not like the desktop row's chips.
+  const renderSheetStatus = () => (
+    <PillChoice
+      hideLabel
+      label={t("filter_status_label")}
+      value={statusFilter}
+      options={statusChips().map((chip) => ({ value: chip.key, label: chip.label }))}
+      onChange={setStatusFilter}
+      testId="group-buys-sheet-status"
     />
   );
   useEffect(() => {
@@ -335,8 +349,8 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
         active="groupBuys"
         title={t("hero_title")}
         subtitle={t("hero_subtitle")}
-        subtitleAction={(
-          <details className="inline text-sm" data-testid="group-buys-info">
+        help={(
+          <details className="text-sm" data-testid="group-buys-info">
             <summary data-testid="group-buys-info-summary" className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-md text-primary underline underline-offset-4 align-middle focus-ring [&::-webkit-details-marker]:hidden">
               <Info size={16} aria-hidden="true" className="shrink-0" data-testid="group-buys-info-symbol" />
               <span>{tSearch("group_how_it_works")}</span>
@@ -385,7 +399,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
             {/* MEH-3080 (Sapir 15/12): the city is picked in the top bar's city
                 control only; the sheet keeps the status. */}
             <FilterSheetSection title={t("filter_status_label")}>
-              {renderStatus()}
+              {renderSheetStatus()}
             </FilterSheetSection>
           </>}
         />

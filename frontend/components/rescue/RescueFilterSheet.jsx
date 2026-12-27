@@ -11,12 +11,16 @@
  * Does NOT: filter or count (lib/rescue-filters.js), or hold the choice
  *           (RescueList owns it). An option that would leave no bag is not
  *           shown (dropZeroChips, MEH-3128); a picked one always stays.
- * Related:  components/ui/Dialog.jsx (the modal contract) ·
+ * Related:  components/FilterSheet.jsx (the panel) ·
  *           components/ui/PillChoice.jsx · components/FilterOption.jsx.
  * History:  rescue-filters (creation, 04/12/2026; replaced the chip row).
+ *           27/12/2026 (Sapir: «למה הם לא בנויים על אותם רכיבים»): the panel
+ *           is the shared FilterSheet, as on /events and /group-buys, instead
+ *           of its own Dialog with another header, footer and colours.
  */
 
-import { useId, useState } from "react";
+import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import {
   Bread,
@@ -24,18 +28,19 @@ import {
   Cheese,
   Faders,
   ForkKnife,
-  X,
 } from "@phosphor-icons/react";
-import Button from "@/components/ui/Button";
 import FilterOption from "@/components/FilterOption";
 import FilterSheetSection from "@/components/FilterSheetSection";
-import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
-import IconButton from "@/components/ui/IconButton";
+import Pressable from "@/components/ui/Pressable";
+import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import ListLoadError from "@/components/ui/ListLoadError";
 import PillChoice from "@/components/ui/PillChoice";
 import { dropZeroChips } from "@/lib/chip-gate";
 import { RESCUE_FILTERS, setDay } from "@/lib/rescue-filters";
+import { optionalChunk } from "@/lib/optional-chunk";
+
+// Loaded on the first open, as on /events: the list paints without it.
+const FilterSheet = dynamic(optionalChunk(() => import("@/components/FilterSheet"), "FilterSheet"));
 
 const TYPE_ICONS = {
   meal: ForkKnife,
@@ -44,6 +49,8 @@ const TYPE_ICONS = {
   produce: Carrot,
 };
 const DAY_KEYS = ["today", "tomorrow"];
+// The two-column option grid of the shared sheet (components/FilterSheet.jsx GRID).
+const OPTION_GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.5rem,49%_-_0.25rem)),1fr))] gap-2";
 const DIET_KEYS = ["kosher", "vegan"];
 
 /** One name for each option, both inside the sheet and on applied tags. */
@@ -73,9 +80,9 @@ function shownKeys({ keys, counts, active }) {
 /**
  * @param {{ counts: Record<string, number>, active: Set<string>, resultCount: number,
  *   onChange: (next: Set<string>) => void,
- *   mobile?: { open: boolean, onClose: () => void, id: string,
+ *   mobile?: { open: boolean, onClose: () => void,
  *     city: import("react").ReactNode, sort: import("react").ReactNode,
- *     onClear: () => void, dirty: boolean, loading: boolean, failed: boolean, onRetry: () => void } }} props
+ *     onClear: () => void, loading: boolean, failed: boolean, onRetry: () => void } }} props
  */
 export default function RescueFilterSheet({
   counts,
@@ -92,7 +99,6 @@ export default function RescueFilterSheet({
   const tSheet = useTranslations("filters.sheet");
   const label = useRescueFilterLabel();
   const [open, setOpen] = useState(false);
-  const titleId = useId();
   const dayKeys = shownKeys({ keys: DAY_KEYS, counts, active });
   // One day only (every bag is today's) is the same as «הכל»: no day group.
   const days =
@@ -116,120 +122,99 @@ export default function RescueFilterSheet({
   };
   const day = DAY_KEYS.find((key) => active.has(key)) || "all";
   const close = mobile ? mobile.onClose : () => setOpen(false);
+  const isOpen = mobile ? mobile.open : open;
+  // While the list loads the count is unknown: the shared sheet then says
+  // «הצגת התוצאות» without a number, as on the other hub tabs.
+  const count = mobile?.loading || mobile?.failed ? null : resultCount;
+
+  const groups = (
+    <>
+      {mobile?.city}
+      {mobile?.failed && <ListLoadError inline message={tList("failed")} onRetry={mobile.onRetry} testId="rescue-filter-load-error" />}
+      {mobile?.sort}
+      {days.length > 0 && (
+        <FilterSheetSection title={t("group_day")}>
+          <PillChoice
+            hideLabel
+            label={t("group_day")}
+            value={day}
+            options={[
+              { value: "all", label: t("all") },
+              ...days.map((key) => ({ value: key, label: label(key) })),
+            ]}
+            onChange={(v) => onChange(setDay(active, /** @type {"all"|"today"|"tomorrow"} */ (v)))}
+            testId="rescue-filters-day"
+          />
+        </FilterSheetSection>
+      )}
+
+      {diets.length > 0 && (
+        <FilterSheetSection title={t("group_diet")}>
+          <div className={OPTION_GRID}>
+            {diets.map((key) => (
+              <FilterOption key={key} label={label(key)} active={active.has(key)} onToggle={() => toggle(key)}
+                testId={`rescue-filters-${key}`} describedBy={key === "kosher" ? "rescue-kosher-note" : undefined} />
+            ))}
+          </div>
+          {diets.includes("kosher") && (
+            <p id="rescue-kosher-note" className="text-xs text-fg-muted">{t("kosher_note")}</p>
+          )}
+        </FilterSheetSection>
+      )}
+
+      {types.length > 0 && (
+        <FilterSheetSection title={t("group_type")}>
+          <div className={OPTION_GRID}>
+            {types.map((key) => {
+              const Icon = TYPE_ICONS[/** @type {keyof typeof TYPE_ICONS} */ (key)];
+              return (
+                <FilterOption key={key} label={label(key)} active={active.has(key)} onToggle={() => toggle(key)}
+                  icon={Icon ? <Icon size={18} /> : null} testId={`rescue-filters-${key}`} />
+              );
+            })}
+          </div>
+        </FilterSheetSection>
+      )}
+    </>
+  );
 
   return (
     <>
-      {!mobile && <Button
-        variant={active.size ? "secondary" : "outlined"}
-        size="sm"
-        leadingIcon={<Faders aria-hidden="true" size={16} />}
-        onClick={() => setOpen(true)}
-        data-testid="rescue-filters"
-        aria-haspopup="dialog"
-      >
-        {tSheet("title")}
-        {active.size > 0 && (
-          <span
-            className="ms-1 rounded-full bg-primary text-white text-compact font-bold min-w-5 h-5 px-1.5 inline-grid place-items-center"
-            data-testid="rescue-filters-count"
-          >
-            {active.size}
-          </span>
-        )}
-      </Button>}
+      {/* The same «סינון» trigger as the events and business lists' desktop
+          row (FILTER_TRIGGER_CLASS); the panel opens under it from lg. */}
+      {!mobile && (
+        <Pressable
+          type="button"
+          onClick={(event) => { event.currentTarget.focus(); setOpen((v) => !v); }}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-controls="filter-sheet-panel"
+          data-testid="rescue-filters"
+          className={FILTER_TRIGGER_CLASS}
+        >
+          <Faders size={16} aria-hidden="true" />
+          {tSheet("title")}
+          {active.size > 0 && <span className="numeric" data-testid="rescue-filters-count">{` · ${active.size}`}</span>}
+        </Pressable>
+      )}
 
-      <Dialog
-        id={mobile?.id}
-        mobileSheet={Boolean(mobile)}
-        open={mobile?.open ?? open}
-        onClose={close}
-        labelledBy={titleId}
-        size="md"
-        testId={mobile ? "rescue-mobile-filters-sheet" : "rescue-filters-sheet"}
-      >
-        <div className="flex items-center justify-between gap-3 pb-3 border-b border-border">
-          <Heading level={2} id={titleId} className="text-xl">
-            {tSheet("title")}
-          </Heading>
-          <IconButton
-            label={tSheet("close_aria")}
-            onClick={close}
-            className="w-11 h-11 rounded-full grid place-items-center hover:bg-primary/5"
-          >
-            <X size={20} aria-hidden="true" />
-          </IconButton>
-        </div>
-
-        <div className={mobile ? "pb-4" : "max-h-[60vh] overflow-y-auto pb-4"}>
-          {mobile?.city}
-          {mobile?.failed && <ListLoadError inline message={tList("failed")} onRetry={mobile.onRetry} testId="rescue-filter-load-error" />}
-          {mobile?.sort}
-          {days.length > 0 && (
-            <FilterSheetSection title={t("group_day")}>
-              <PillChoice
-                hideLabel
-                label={t("group_day")}
-                value={day}
-                options={[
-                  { value: "all", label: t("all") },
-                  ...days.map((key) => ({ value: key, label: label(key) })),
-                ]}
-                onChange={(v) => onChange(setDay(active, /** @type {"all"|"today"|"tomorrow"} */ (v)))}
-                testId="rescue-filters-day"
-              />
-            </FilterSheetSection>
-          )}
-
-          {diets.length > 0 && (
-            <FilterSheetSection title={t("group_diet")}>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.5rem,49%_-_0.25rem)),1fr))] gap-2">
-                {diets.map((key) => (
-                  <FilterOption key={key} label={label(key)} active={active.has(key)} onToggle={() => toggle(key)}
-                    testId={`rescue-filters-${key}`} describedBy={key === "kosher" ? "rescue-kosher-note" : undefined} />
-                ))}
-              </div>
-              {diets.includes("kosher") && (
-                <p id="rescue-kosher-note" className="text-xs text-fg-muted">{t("kosher_note")}</p>
-              )}
-            </FilterSheetSection>
-          )}
-
-          {types.length > 0 && (
-            <FilterSheetSection title={t("group_type")}>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.5rem,49%_-_0.25rem)),1fr))] gap-2">
-                {types.map((key) => {
-                  const Icon = TYPE_ICONS[/** @type {keyof typeof TYPE_ICONS} */ (key)];
-                  return (
-                    <FilterOption key={key} label={label(key)} active={active.has(key)} onToggle={() => toggle(key)}
-                      icon={Icon ? <Icon size={18} /> : null} testId={`rescue-filters-${key}`} />
-                  );
-                })}
-              </div>
-            </FilterSheetSection>
-          )}
-        </div>
-
-        <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
-          <Button
-            variant="text"
-            size="sm"
-            onClick={mobile ? mobile.onClear : () => onChange(new Set())}
-            disabled={mobile ? !mobile.dirty : !active.size}
-            data-testid="rescue-filters-clear"
-          >
-            {tSheet("clear")}
-          </Button>
-          <Button
-            variant="primary"
-            size="md"
-            onClick={close}
-            disabled={mobile?.loading}
-            data-testid="rescue-filters-apply"
-          >
-            {mobile?.loading ? tList("loading") : mobile?.failed ? tSheet("close_aria") : t("apply", { count: resultCount })}
-          </Button>
-        </div>
-      </Dialog>
+      {/* One filter sheet for every hub tab (components/FilterSheet.jsx):
+          its handle, title, close, padding and footer. The bag groups are
+          passed in as `beforeGroups`, as /events and /group-buys pass theirs. */}
+      {isOpen && (
+        <FilterSheet
+          open
+          onClose={close}
+          chipState={{}}
+          data-chip-gate="none: the bag sheet has no business facet chips; its options are gated by dropZeroChips above"
+          chips={[]}
+          onToggleChip={() => {}}
+          resultCount={count}
+          resultKind="bags" align="start"
+          onClearAll={mobile ? mobile.onClear : () => onChange(new Set())}
+          beforeGroups={groups}
+        />
+      )}
     </>
   );
 }

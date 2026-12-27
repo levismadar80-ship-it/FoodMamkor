@@ -318,10 +318,11 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     const cityControl = page.getByTestId(mobile ? "header-discovery-location" : "group-buys-bar-location").filter({ visible: true });
     await expect(page.getByTestId("group-buys-applied-scope")).toHaveCount(0);
     if (mobile) await trigger.click();
-    const statusRow = mobile
-      ? page.getByRole("dialog").getByRole("toolbar")
-      : page.getByTestId("group-buys-desktop-status");
-    const chips = statusRow.locator("[aria-pressed]");
+    // 27/12/2026: in the sheet the status is one choice (PillChoice radios),
+    // as the rescue day is; the desktop row keeps its toggle chips.
+    const chips = mobile
+      ? page.getByRole("dialog").getByTestId("group-buys-sheet-status").getByRole("radio")
+      : page.getByTestId("group-buys-desktop-status").locator("[aria-pressed]");
     const chipsAtLoad = await chips.count();
     expect(chipsAtLoad, "the status choices must stay in the filter controls").toBeGreaterThan(0);
     // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows

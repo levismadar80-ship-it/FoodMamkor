@@ -78,7 +78,8 @@ import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 import Pressable from "@/components/ui/Pressable";
 
-const chip = (k) => document.querySelector(`[data-key="${k}"]`);
+// A sheet option is the FilterOption switch inside its [data-key] cell.
+const chip = (k) => { const el = document.querySelector(`[data-key="${k}"]`); return el?.querySelector('[role="switch"]') ?? el; };
 const keysIn = (testId) => [...screen.getByTestId(testId).querySelectorAll("[data-key]")].map((b) => b.dataset.key);
 const shown = () => ROWS.map((r) => r.id).filter((id) => screen.queryByText(`event ${id}`));
 const mount = async () => {
@@ -134,7 +135,7 @@ describe("matchesWhen", () => {
 // one row, city · «סינון» · categories · view toggle. «מתי» lives in
 // «סינון», as the delivery day does on /producers; the categories stay on
 // the row with «הכל» first.
-const isOn = (el) => (el.dataset.active ?? el.getAttribute("aria-pressed")) === "true";
+const isOn = (el) => (el.dataset.active ?? el.getAttribute("aria-checked")) === "true";
 // «סינון» loads its sheet on first open (next/dynamic), so opening waits for it.
 const openFilters = async () => {
   if (screen.queryByTestId("events-sheet-when")) return;
@@ -255,11 +256,12 @@ it("uses the connected mobile sheet for date filters and keeps applied choices r
   // Review 15/12: two short headings, not one «filter by…» line under «סינון».
   const whenGroup = within(refinements).getByTestId("events-sheet-when");
   expect(within(refinements).getByText("events.list.sheet_when")).toBeInTheDocument();
-  expect(within(whenGroup).getAllByRole("button").every((b) => /when_/.test(b.textContent))).toBe(true);
-  const shortcut = within(whenGroup).getByRole("button", { name: /when_tomorrow/ });
-  expect(shortcut).toHaveAttribute("aria-pressed", "false");
+  // The sheet's own option (FilterOption), the same as on /rescue and /map.
+  expect(within(whenGroup).getAllByRole("switch").every((b) => /when_/.test(b.textContent))).toBe(true);
+  const shortcut = within(whenGroup).getByRole("switch", { name: /when_tomorrow/ });
+  expect(shortcut).toHaveAttribute("aria-checked", "false");
   fireEvent.click(shortcut);
-  expect(shortcut).toHaveAttribute("aria-pressed", "true");
+  expect(shortcut).toHaveAttribute("aria-checked", "true");
   expect(shown()).toEqual(["tomorrow"]);
   fireEvent.click(screen.getByTestId("filter-sheet-close"));
   const applied = screen.getByTestId("events-applied-filters");

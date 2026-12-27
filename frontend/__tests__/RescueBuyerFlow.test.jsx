@@ -330,7 +330,7 @@ describe("the full list — the town arrives late (staging 5/11)", () => {
     const { rerender } = render(<RescueList initialCity="" />);
     rerender(<RescueList initialCity="תל אביב-יפו" />);
     expect((await screen.findByTestId("rescue-list-empty")).textContent).toContain("תל אביב-יפו");
-    expect(screen.getByTestId("city-input").value).toBe("תל אביב-יפו");
+    expect(screen.getByTestId("rescue-bar-location").getAttribute("aria-label")).toContain("תל אביב-יפו");
     releaseTownless([offer()]);
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByTestId("rescue-bag-row")).toBeNull();

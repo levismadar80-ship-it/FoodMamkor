@@ -221,9 +221,10 @@ test.describe("MEH-3153 — «הכל» is visible right after load", () => {
       await expect(chipRow(page)).toBeHidden();
       await page.getByTestId("header-discovery-filters").filter({ visible: true }).click();
       const sheet = page.getByTestId("events-sheet-refinements");
-      for (const c of cats) await expect(sheet.getByRole("button", { name: c, exact: true })).toBeVisible();
+      // 27/12/2026: each category is a FilterOption (role switch), as in the other sheets.
+      for (const c of cats) await expect(sheet.getByRole("switch", { name: c, exact: true })).toBeVisible();
       const panel = await page.locator("#filter-sheet-panel").boundingBox();
-      for (const chip of await sheet.getByRole("button").all()) {
+      for (const chip of await sheet.getByRole("switch").all()) {
         const b = (await chip.boundingBox())!;
         expect(b.x, "chip starts inside the sheet").toBeGreaterThanOrEqual(panel!.x - 1);
         expect(b.x + b.width, "chip ends inside the sheet").toBeLessThanOrEqual(panel!.x + panel!.width + 1);

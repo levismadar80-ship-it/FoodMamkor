@@ -28,6 +28,7 @@ import AppliedFilterPill from "@/components/AppliedFilterPill";
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
 import { useScopedSearch } from "@/lib/use-scoped-search";
 import FilterSheetSection from "@/components/FilterSheetSection";
+import FilterOption from "@/components/FilterOption";
 // eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps, and the city button offers it from the first frame (spec 49)
 import { useUserCityInRender } from "@/lib/use-user-city";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
@@ -71,6 +72,8 @@ import { releaseOfferCityGate } from "@/lib/offer-city-gate-inline";
 
 // MEH-869: category sets moved to the shared lib/event-categories.js
 // (were duplicated across 5 call-sites). withAll() prepends the "all" chip.
+// The two-column option grid of the shared sheet (components/FilterSheet.jsx GRID).
+const SHEET_OPTION_GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.5rem,49%_-_0.25rem)),1fr))] items-start gap-2";
 const FilterSheet = dynamic(optionalChunk(() => import("@/components/FilterSheet"), "FilterSheet"));
 
 const CATEGORY_KEYS = withAll(EVENT_CATEGORIES);
@@ -465,15 +468,15 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     const groupChips = gatedChips.filter(inGroup);
     if (groupChips.length === 0) return null;
     return <FilterSheetSection key={group} title={title}>
-      <div className="flex flex-wrap gap-2" data-testid={`events-sheet-${group}`}>
-        {groupChips.map((chip) => {
-          const selected = activeChipKeys.has(chip.key);
-          return <Pressable key={chip.key} type="button" aria-pressed={selected} data-key={chip.key}
-            className={`min-h-touch rounded-lg border px-3 py-2 text-sm font-medium focus-ring ${selected ? "bg-primary border-primary text-white" : "bg-surface border-border text-text"}`}
-            onClick={() => onChipClick(chip.key)}>
-            {chip.label}
-          </Pressable>;
-        })}
+      {/* The one option of every filter sheet (FilterOption) in its two-column
+          grid, as on /rescue and /map (27/12: one set of parts). */}
+      <div className={SHEET_OPTION_GRID} data-testid={`events-sheet-${group}`}>
+        {groupChips.map((chip) => (
+          <div key={chip.key} data-key={chip.key} className="min-w-0">
+            <FilterOption label={chip.label} active={activeChipKeys.has(chip.key)}
+              onToggle={() => onChipClick(chip.key)} testId={`events-sheet-chip-${chip.key}`} />
+          </div>
+        ))}
       </div>
     </FilterSheetSection>;
   })}</div>;

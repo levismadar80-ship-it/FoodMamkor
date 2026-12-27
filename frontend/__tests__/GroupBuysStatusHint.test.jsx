@@ -36,16 +36,16 @@ describe("the status hint in the hero disclosure", () => {
     expect(screen.getByTestId("group-buys-info")).not.toHaveAttribute("open");
   });
 
-  it("puts the only help control directly after the subtitle", () => {
+  it("puts the only help control in the hub's help line, right under the tabs", () => {
     render(<GroupBuysClient />);
-    const hero = screen.getByTestId("hub-head");
+    const help = screen.getByTestId("hub-help");
     const disclosure = screen.getByTestId("group-buys-info");
-    expect(hero).toContainElement(disclosure);
-    const subtitle = screen.getByTestId("hub-head-subtitle");
-    expect(subtitle).toHaveTextContent(`${NS}.hero_subtitle`);
-    expect(subtitle.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // Nothing with text sits between the subtitle and the disclosure.
-    expect(hero.textContent).toContain(`${NS}.hero_subtitle search.offer_scope.group_how_it_works`);
+    expect(help).toContainElement(disclosure);
+    // Not in the head: the tab row sits at the same height on all four tabs.
+    expect(screen.getByTestId("hub-head")).not.toContainElement(disclosure);
+    expect(screen.getByTestId("hub-head-subtitle")).toHaveTextContent(`${NS}.hero_subtitle`);
+    const tabs = screen.getAllByRole("tab")[0];
+    expect(tabs.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const summary = within(disclosure).getByTestId("group-buys-info-summary");
     expect(summary).toHaveTextContent("search.offer_scope.group_how_it_works");
     expect(summary).toContainElement(screen.getByTestId("group-buys-info-symbol"));

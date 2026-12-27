@@ -8,7 +8,7 @@
  * already shows «משלוח» and «איסוף עצמי».
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -96,13 +96,14 @@ describe("the location dialog remembers the city itself", () => {
 });
 
 describe("rescue offers the saved city", () => {
-  it("in its city field, never filled in", async () => {
+  it("on its city chip, as an offer that is never applied by itself", async () => {
     renderHook(() => useUserCity()).result.current.setCity("חיפה");
     show(<RescueList />);
-    const input = document.getElementById("rescue-city");
-    expect(input).toHaveValue("");
-    fireEvent.focus(input);
-    expect(await screen.findByRole("option", { name: /חיפה/ })).toBeInTheDocument();
+    const chip = await screen.findByTestId("rescue-bar-location");
+    // «חיפה?»: one tap applies it; until then the chip opens no window.
+    await waitFor(() => expect(chip).toHaveTextContent("חיפה"));
+    expect(chip).not.toHaveAttribute("aria-haspopup");
+    expect(chip).toHaveAttribute("aria-label", he.modals.location.use_saved_city.replace("{city}", "חיפה"));
   });
 });
 
