@@ -20,12 +20,12 @@ const report = (status: Status) => ({ status, expectedStatus: "passed" as const,
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-const WAYS: { name: string; status: Status; make: (page: Page) => Promise<unknown>; verdict: RegExp | null }[] = [
-  { name: "an endless loop is busy, and names the function", status: "failed", verdict: /^busy: spinForever /, make: (page) => page.evaluate("setTimeout(spinForever, 0)") },
-  { name: "a long task that ends is slow, not busy", status: "failed", verdict: /^slow: /, make: (page) => page.evaluate("setTimeout(() => spinFor(1600), 0)") },
-  { name: "a page that answers is idle", status: "failed", verdict: /^idle$/, make: async () => {} },
-  { name: "a page load that waits for its server is loading", status: "failed", verdict: /^loading: http:\/\/main-thread\.test\/slow$/, make: (page) => page.evaluate("location.href = '/slow'") },
-  { name: "a passing test gets no verdict", status: "passed", verdict: null, make: async () => {} },
+const WAYS: { name: string; status: Status; make: (page: Page) => Promise<unknown>; verdict: string }[] = [
+  { name: "an endless loop is busy, and names the function", status: "failed", verdict: "busy: spinForever", make: (page) => page.evaluate("setTimeout(spinForever, 0)") },
+  { name: "a long task that ends is slow, not busy", status: "failed", verdict: "slow:", make: (page) => page.evaluate("setTimeout(() => spinFor(1600), 0)") },
+  { name: "a page that answers is idle", status: "failed", verdict: "idle", make: async () => {} },
+  { name: "a page load that waits for its server is loading", status: "failed", verdict: `loading: ${AT}slow`, make: (page) => page.evaluate("location.href = '/slow'") },
+  { name: "a passing test gets no verdict", status: "passed", verdict: "none", make: async () => {} },
 ];
 
 for (const { name, status, make, verdict } of WAYS) {
@@ -42,9 +42,9 @@ for (const { name, status, make, verdict } of WAYS) {
     await wait(100); // the timer above starts after its evaluate returned
     const info = report(status);
     const said = await explainFailure(page, probe, info);
-    if (verdict) expect(said).toMatch(verdict);
-    else expect(said).toBeNull();
-    expect(info.annotations.map((a) => a.description ?? null)).toEqual(said === null ? [] : [said]);
+    // The first words only: what follows is the frame's file and line.
+    expect((said ?? "none").slice(0, verdict.length)).toBe(verdict);
+    expect(info.annotations.map((a) => a.description)).toEqual([said].filter(Boolean));
     await context.close();
   });
 }
