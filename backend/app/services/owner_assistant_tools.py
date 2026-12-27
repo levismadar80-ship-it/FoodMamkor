@@ -25,6 +25,7 @@ History:  MEH-2109 (20/12/2026): one engine, two doors (Sapir 13/12, «מאשר�
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -74,6 +75,10 @@ class _DashboardSession:
     grant: _DashboardGrant
     user: User
     producer: Producer
+    # Her button's own mark (chat_owner._mark_applied), called by a write the
+    # moment it commits, before its pings: a second press during a slow ping
+    # then says «saved», not «not saved». None for the chat's own turns.
+    on_saved: Callable[[], None] | None = None
 
     def has_scope(self, scope: str) -> bool:
         return scope in self.grant.scope.split()
@@ -95,10 +100,17 @@ class PendingChange:
     confirm_token: str
 
 
-def dashboard_context(db: Session, user: User, producer: Producer) -> OwnerContext:
+def dashboard_context(
+    db: Session,
+    user: User,
+    producer: Producer,
+    on_saved: Callable[[], None] | None = None,
+) -> OwnerContext:
     # token_version is in the id: signing out everywhere voids open previews.
     grant = _DashboardGrant(id=f"dashboard:{user.id}:{user.token_version or 0}")
-    session = _DashboardSession(grant=grant, user=user, producer=producer)
+    session = _DashboardSession(
+        grant=grant, user=user, producer=producer, on_saved=on_saved
+    )
     return OwnerContext(db=db, session=cast(Any, session))
 
 
