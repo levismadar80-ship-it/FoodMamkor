@@ -27,6 +27,7 @@ hand steps.
 | Sync the branch with staging before a push | `bash scripts/merge-staging.sh` | the merge, with message JSON and `openapi.json` conflicts settled (workflow rule 25) |
 | Check the Skills: line names the skills `.claude/required-skills.json` needs for the changed files | `bash scripts/checks/required-skills-guard.sh` (`--self-test`) | OK, or a warning naming the missing skills; warn only, the CI Visual review runs their checks |
 | Run every repo guard locally | `bash scripts/checks/run-all.sh` | verdicts, as CI's «Repo guards» |
+| Who calls a function, its tests, a file's importers (cloud only) | `python3 scripts/code_map.py callers\|def\|tests\|importers <name>` | file:line per use, fewer tokens than `rg`; first run 1-2 minutes |
 | Check the frontend calls real routes | `python scripts/check_api_contract.py` | mismatches and orphans (testing.md) |
 | Change the same thing in more than 5 files (`script-first-guard.sh` warns when the PR body names no script) | a codemod in `scripts/codemods/`; for the word «חנות» (ADR-049): `python scripts/checks/owner_word.py list`, `prepare <word> <out.tsv>`, read it, `apply <in.tsv>` | the files changed and the ones it could not change (STANDING_RULES) |
 | Move a hand-written part onto its owner | `scripts/codemods/<name> [--dry] <file>…`: `button.mjs`, `button-busy.mjs`, `button-pills.mjs`, `card.mjs`, `dashboard-page.mjs`, `external-link.mjs`, `html-field.mjs`, `price-nbsp.mjs`, `real-session.mjs`, `as_utc.py`, `meh1943_error_codes.py` | moved / left, why |
