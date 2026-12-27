@@ -78,6 +78,13 @@ def _shows_street(loc: Any) -> bool:
     return loc.location_precision == "exact" and bool(loc.address)
 
 
+def _shows_features(loc: Any) -> bool:
+    """An exact place with no pin becomes approximate on its next save
+    (producer_me_locations._fill_centroid_when_unpinned)."""
+    pinned = loc.lat is not None and loc.lng is not None
+    return bool(loc.location_precision == "exact" and pinned)
+
+
 def _place_view(loc: Any) -> dict[str, Any]:
     """What an app may read. The note of a place whose street is hidden may
     name that street («הרצל 5, דלת אחורית»), so only its being there is said,
@@ -262,6 +269,16 @@ def _times_notes(
     return []
 
 
+def _seen_before(loc: Any, changed: list[str]) -> dict[str, Any]:
+    """The values that change, as she may read them. A changed note that the
+    page hides is said to be there, or the preview would read as a first note."""
+    view = _place_view(loc)
+    seen = {k: v for k, v in view.items() if k in changed}
+    if "pickup_note" in changed and view["pickup_note_hidden"]:
+        seen["pickup_note_hidden"] = True
+    return seen
+
+
 def _place_effect(
     ctx: Any, loc: Any, before: dict[str, Any] | None, after: dict[str, Any]
 ) -> str | None:
@@ -287,6 +304,11 @@ def _place_effect(
         notes.append(
             "The page does not show the pickup note of a place without a "
             "street, only a WhatsApp group link in it."
+        )
+    if not exact and was.get("pickup_note") not in (None, after["pickup_note"]):
+        notes.append(
+            "The pickup note she wrote before goes, with any group link in it. "
+            "It can be read in the dashboard."
         )
     if before and before["pickup_days"] and after["kind"] == "branch":
         notes.append("A branch has no pickup days, so they go.")
@@ -372,10 +394,10 @@ def _edit_location(
     clean = body.model_dump(exclude_unset=True)
     before = _place_state(loc)
     after = _after(before, clean)
-    if loc.location_precision == "exact" and (loc.lat is None or loc.lng is None):
+    if loc.location_precision == "exact" and not _shows_features(loc):
         # The save gives such a row its town's centre, and stops the street.
         after["shows_street"] = False
-    _refuse_hidden(after["kind"], loc.location_precision == "exact", clean)
+    _refuse_hidden(after["kind"], _shows_features(loc), clean)
     _check_edit(ctx, loc, clean)
     tool = "save_location"
     action = f"Change the place «{loc.label or loc.city or loc.kind}»"
@@ -389,7 +411,7 @@ def _edit_location(
             tool,
             action,
             args,
-            {k: v for k, v in _place_view(loc).items() if k in changed},
+            _seen_before(loc, changed),
             {k: after[k] for k in changed},
             bound=_pinned_state(loc),
         )
@@ -434,18 +456,15 @@ def _goes_with(db: Session, loc: Any) -> dict[str, int]:
     alerts = (
         db.query(ProducerOrderDestination).filter_by(pickup_location_id=loc.id).count()
     )
-    bags = (
-        db.query(RescueOffer)
-        .filter(
-            RescueOffer.producer_location_id == loc.id,
-            RescueOffer.pickup_end > utc_now(),
-        )
-        .count()
-    )
+    all_bags = db.query(RescueOffer).filter_by(producer_location_id=loc.id)
+    bags = all_bags.filter(
+        RescueOffer.status == "active", RescueOffer.pickup_end > utc_now()
+    ).count()
     return {
         "order_times": times,
         "order_alerts": alerts,
         "bags": bags,
+        "past_bags": all_bags.count() - bags,
         "bag_schedule": int(loc.rescue_schedule is not None),
         "open_orders": db.query(ProductOrder)
         .filter(
@@ -469,6 +488,7 @@ _GOES_TEXT = {
     "order_times": "the weekly order times set for this place alone ({})",
     "order_alerts": "the order alerts sent only for this place ({})",
     "bags": "the surprise bags waiting there ({})",
+    "past_bags": "the record of ended or cancelled surprise bags there ({})",
     "bag_schedule": "its weekly surprise-bag schedule",
 }
 

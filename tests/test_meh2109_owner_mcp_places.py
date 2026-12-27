@@ -8,6 +8,7 @@ what she saw, and only her own rows are reached.
 from datetime import time
 
 import pytest
+from app.constants import PLACE_FEATURES
 from app.models import Producer, ProducerLocation, RescueOrder
 from app.models.events import GroupBuy
 from app.models.product_order_repeats import ProductOrderRepeat
@@ -153,11 +154,20 @@ def test_a_place_is_changed_and_values_are_cleared(s):
         "label": None,
         "pickup_days": ["tuesday"],
         "pickup_note": None,  # hidden with the street
+        "pickup_note_hidden": True,
     }
+    assert "note she wrote before goes" in preview["effect"]
     assert _places(s)[1].pickup_note is None
     assert done["location"]["pickup_days"] == ["friday"]
     assert done["location"]["pickup_note"] is None
     assert "Nothing to change" in _error(s.call(SAVE, args))
+
+
+def test_an_exact_place_with_no_pin_takes_no_features(s):
+    s.main.location_precision, s.main.lat, s.main.lng = "exact", None, None
+    s.db.commit()
+    args = {"location_id": str(s.main.id), "place_features": [PLACE_FEATURES[0]]}
+    assert "exact address" in _error(s.call(SAVE, args))
 
 
 def test_a_town_moves_only_without_a_street_or_a_pin(s):
@@ -342,6 +352,13 @@ def test_a_place_with_reserved_bags_stays(s):
     offer = _seed_offer(s.db, point, qty_left=3)
     args = {"location_id": place["location_id"]}
     assert "surprise bags waiting there (1)" in _ok(s.call(DELETE, args))["effect"]
+    offer.status = "cancelled"
+    s.db.commit()
+    effect = _ok(s.call(DELETE, args))["effect"]
+    assert "waiting there" not in effect
+    assert "ended or cancelled surprise bags there (1)" in effect
+    offer.status = "active"
+    s.db.commit()
     buyer = make_user(s.db, email="bag@example.com")
     s.db.flush()
     s.db.add(
