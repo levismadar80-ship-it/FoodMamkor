@@ -192,6 +192,14 @@ def test_towns_are_shown_by_their_english_name(db, mail):
     assert "Seller: Levi Bakery · " in body and " · Haifa. Mehamakor" in body
 
 
+@pytest.mark.parametrize("street", ["1 Herzl St", "1 Herzl St, חיפה"])
+def test_the_delivery_town_is_the_name_she_picked(db, mail, street):
+    """The order stores the Hebrew name; the English site showed her «Haifa»."""
+    way = {**WAYS["delivery"], "delivery_city": "חיפה", "delivery_address": street}
+    body = _email(db, mail, _order(db, "confirmed", **way), "confirmed")[1]
+    assert "Delivery address: 1 Herzl St, Haifa\n" in body
+
+
 @pytest.mark.parametrize("kind", list(BUSINESS))
 def test_the_business_reads_hebrew_about_an_english_order(db, mail, kind):
     """The same email, to the letter, as for an order from the Hebrew site."""

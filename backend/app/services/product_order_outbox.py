@@ -424,7 +424,10 @@ def _delivery_address_line(order: ProductOrder, words: ModuleType = hebrew) -> s
         return ""
     # A street that ends with its city is not given the city twice; one named
     # after a city («דרך חיפה 10») still gets it.
-    line = address_line(order.delivery_address, order.delivery_city)  # type: ignore[arg-type]
+    city = " ".join(str(order.delivery_city or "").split())
+    line = address_line(str(order.delivery_address or ""), city)
+    if city and line.endswith(city):
+        line = line.removesuffix(city) + words.town(city)
     address = _no_links(line)
     return words.DELIVERY_ADDRESS_LINE.format(address=address) if address else ""
 

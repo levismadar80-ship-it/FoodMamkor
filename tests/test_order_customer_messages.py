@@ -11,6 +11,7 @@ business's name → the name case goes red; no ownership check → the no-busine
 case goes 200.
 """
 
+from app.models.product_orders import ProductOrder
 from app.services import (
     product_order_copy,
     product_order_outbox,
