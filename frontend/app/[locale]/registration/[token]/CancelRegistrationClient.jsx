@@ -135,7 +135,7 @@ export default function CancelRegistrationClient({ token }) {
   if (!info || state === "loading") {
     return (
       <StatusPage testid="registration-cancel">
-        <SkeletonBlock as="div" className="h-6 w-48 rounded mx-auto" aria-busy="true" />
+        <SkeletonBlock as="div" watch className="h-6 w-48 rounded mx-auto" aria-busy="true" />
       </StatusPage>
     );
   }

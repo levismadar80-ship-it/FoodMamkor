@@ -84,7 +84,7 @@ export default function RegistrationsList({ kind, itemId, count = 0 }) {
         {failed ? (
           <ListLoadError inline message={t("load_error")} onRetry={load} testId="registrations-load-error" />
         ) : rows === null ? (
-          <SkeletonBlock as="div" className="h-5 w-40 rounded" aria-busy="true" />
+          <SkeletonBlock as="div" watch className="h-5 w-40 rounded" aria-busy="true" />
         ) : rows.length === 0 ? (
           <p className="text-fg-muted" data-testid="registrations-empty">
             {t("empty")}

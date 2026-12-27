@@ -5,12 +5,19 @@
  * Module:   slow-loading
  * Purpose:  Know when something on the screen has been loading for longer than
  *           a normal wait, so the site can say «עדיין טוען» instead of leaving
- *           a grey shape with no word (Sapir 27/12/2026).
+ *           a grey shape or a silent button (Sapir 27/12/2026).
  *           Every shared loader calls useSlowLoading() and puts the ref on its
- *           own element; components/SlowLoadingNotice.jsx says the sentence.
+ *           own element, or draws components/SlowLoadingWatch.jsx inside it
+ *           (`<SkeletonBlock watch>`); components/SlowLoadingNotice.jsx says
+ *           the sentence.
+ * Why 6 s:  design systems that set a number change the message between 5 and
+ *           15 seconds (Cengage React Magma: 1-5 s «Loading», 5-15 s «still
+ *           loading», later «there may be a problem»), and Nielsen puts the
+ *           limit of attention at 10 s. Our third step is the error at 15 s.
  * Does NOT: stop or retry anything. A request that gives up is an error, and
  *           its screen says so (lib/api.js: 15 s for most requests).
- *           Cover a button that sends: ButtonSpinner is not a page that loads.
+ *           Speak for a button that already says what it does
+ *           (`loadingText`), or for a strip the page can do without.
  * Related:  components/Skeleton.jsx, components/BrandLoader.jsx,
  *           components/NavigationProgress.jsx, lib/toast.js.
  * History:  MEH-4316 (creation, 27/12/2026).
@@ -18,12 +25,14 @@
 
 import { useEffect, useRef } from "react";
 
-/** How long a loader is on before the notice. */
+/** How long a loader is in view, without a break, before the notice. */
 export const SLOW_AFTER_MS = 6000;
-const RECHECK_MS = 1000;
+const TICK_MS = 1000;
 
-/** @type {Set<object>} the loaders that passed SLOW_AFTER_MS in view */
-const slow = new Set();
+/** @typedef {"page" | "action"} SlowKind what waits: a screen, or a button that was pressed */
+
+/** @type {Map<object, SlowKind>} the loaders that passed SLOW_AFTER_MS in view */
+const slow = new Map();
 /** @type {Set<() => void>} */
 const listeners = new Set();
 const tell = () => listeners.forEach((listener) => listener());
@@ -36,7 +45,11 @@ export function subscribeSlowLoading(listener) {
   };
 }
 
-export const isSlowLoading = () => slow.size > 0;
+/** What the notice is about; a pressed button comes first. @returns {SlowKind | null} */
+export function slowLoadingKind() {
+  if (slow.size === 0) return null;
+  return [...slow.values()].includes("action") ? "action" : "page";
+}
 
 /** A list that waits below the fold for a scroll is not a slow page. @param {Element | null} element */
 function isInView(element) {
@@ -47,28 +60,26 @@ function isInView(element) {
 
 /**
  * @param {boolean} [active] false while the loader is mounted and not loading
+ * @param {SlowKind} [kind]
  * @returns {import("react").RefObject<any>} goes on the loader's own element
  */
-export function useSlowLoading(active = true) {
+export function useSlowLoading(active = true, kind = "page") {
   const ref = useRef(/** @type {any} */ (null));
   useEffect(() => {
     if (!active) return undefined;
     const token = {};
-    /** @type {ReturnType<typeof setTimeout>} */
-    let timer;
-    const check = () => {
-      if (isInView(ref.current)) {
-        slow.add(token);
-        tell();
-      } else {
-        timer = setTimeout(check, RECHECK_MS);
-      }
-    };
-    timer = setTimeout(check, SLOW_AFTER_MS);
+    let seenMs = 0;
+    const timer = setInterval(() => {
+      seenMs = isInView(ref.current) ? seenMs + TICK_MS : 0;
+      if (seenMs < SLOW_AFTER_MS) return;
+      clearInterval(timer);
+      slow.set(token, kind);
+      tell();
+    }, TICK_MS);
     return () => {
-      clearTimeout(timer);
+      clearInterval(timer);
       if (slow.delete(token)) tell();
     };
-  }, [active]);
+  }, [active, kind]);
   return ref;
 }

@@ -1,6 +1,7 @@
 /**
  * MEH-4316 (Sapir 27/12/2026) — a loader in view for more than 6 seconds brings
- * «עדיין טוען» in a toast, and the toast leaves with the loader.
+ * «עדיין טוען» in a toast, a pressed button brings its own words, and the toast
+ * leaves with what waited.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen } from "@testing-library/react";
@@ -9,10 +10,13 @@ import he from "../messages/he.json";
 import BrandLoader from "@/components/BrandLoader";
 import SlowLoadingNotice from "@/components/SlowLoadingNotice";
 import Toaster from "@/components/Toaster";
-import { SkeletonList, SkeletonProducerGrid } from "@/components/Skeleton";
+import { SkeletonBlock, SkeletonList, SkeletonProducerGrid } from "@/components/Skeleton";
+import Button from "@/components/ui/Button";
+import Pressable from "@/components/ui/Pressable";
 import { SLOW_AFTER_MS } from "@/lib/slow-loading";
 
 const TEXT = he.a11y.slow_loading;
+const ACTION = he.a11y.slow_action;
 let top = 0;
 const page = (loaders) => (
   <NextIntlClientProvider locale="he" messages={he}>
@@ -37,6 +41,7 @@ describe("the slow-loading notice", () => {
   it.each([
     ["a skeleton list", <SkeletonList key="l" />],
     ["the businesses grid", <SkeletonProducerGrid key="g" />],
+    ["a hand-made loader", <SkeletonBlock key="s" watch />],
     ["the brand loader", <BrandLoader key="b" label="טוען…" />],
   ])("%s: nothing before 6 seconds, the notice after, gone with the loader", (_name, loader) => {
     const { rerender } = render(page(loader));
@@ -58,14 +63,47 @@ describe("the slow-loading notice", () => {
     expect(screen.queryByText(TEXT)).toBeNull();
   });
 
-  it("a list that waits below the fold says nothing until it is scrolled to", () => {
+  it("a list that waits below the fold says nothing, and counts from when it is seen", () => {
     top = window.innerHeight + 1;
     render(page(<SkeletonList />));
     wait(SLOW_AFTER_MS * 3);
     expect(screen.queryByText(TEXT)).toBeNull();
     top = 0;
+    wait(SLOW_AFTER_MS - 1000);
+    expect(screen.queryByText(TEXT)).toBeNull();
     wait(1000);
     expect(screen.getByText(TEXT)).toBeInTheDocument();
+  });
+
+  it("a plain block says nothing", () => {
+    render(page(<SkeletonBlock />));
+    wait(SLOW_AFTER_MS * 2);
+    expect(screen.queryByText(TEXT)).toBeNull();
+  });
+
+  it.each([
+    ["Button", (loading) => <Button loading={loading}>שליחה</Button>],
+    ["Pressable", (loading) => <Pressable loading={loading}>שליחה</Pressable>],
+  ])("a %s that works for 6 seconds: its own words, gone when it ends", (_name, button) => {
+    const { rerender } = render(page(button(true)));
+    wait(SLOW_AFTER_MS);
+    expect(screen.getByText(ACTION)).toBeInTheDocument();
+    expect(screen.queryByText(TEXT)).toBeNull();
+    rerender(page(button(false)));
+    expect(screen.queryByText(ACTION)).toBeNull();
+  });
+
+  it("a button that already says what it does adds nothing", () => {
+    render(page(<Button loading loadingText="קוראים את התפריט…">קריאה</Button>));
+    wait(SLOW_AFTER_MS * 2);
+    expect(screen.queryByText(ACTION)).toBeNull();
+  });
+
+  it("a page and a button both slow: the button's words", () => {
+    render(page([<SkeletonList key="l" />, <Button key="b" loading>שליחה</Button>]));
+    wait(SLOW_AFTER_MS);
+    expect(screen.getByText(ACTION)).toBeInTheDocument();
+    expect(screen.queryByText(TEXT)).toBeNull();
   });
 
   it("a quick load never says it", () => {

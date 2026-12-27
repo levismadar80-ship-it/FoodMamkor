@@ -4,6 +4,7 @@
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import SlowLoadingWatch from "@/components/SlowLoadingWatch";
 import { useFocusAfterPress, usePressedWhile } from "@/lib/use-press-job";
 import { buttonLook } from "./button-look";
 
@@ -206,6 +207,7 @@ function Face({ loading, loadingText, wrapped, children }) {
       {loading && (
         <span className="absolute inset-0 flex items-center justify-center">
           <ButtonSpinner size={22} />
+          <SlowLoadingWatch kind="action" />
         </span>
       )}
     </>

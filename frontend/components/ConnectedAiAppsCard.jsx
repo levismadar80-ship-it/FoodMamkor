@@ -159,7 +159,7 @@ export default function ConnectedAiAppsCard() {
       )}
 
       {!failed && rows === undefined && (
-        <SkeletonBlock className="h-16 rounded-md" />
+        <SkeletonBlock watch className="h-16 rounded-md" />
       )}
 
       {rows && rows.length === 0 && (

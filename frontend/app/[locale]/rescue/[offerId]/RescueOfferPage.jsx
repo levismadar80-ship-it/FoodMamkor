@@ -111,7 +111,7 @@ export default function RescueOfferPage({ offerId }) {
     return (
       <Shell t={t}>
         <p className="sr-only" role="status">{t("offer_page.loading")}</p>
-        <SkeletonBlock as="div" className="h-[210px] w-full rounded-md" />
+        <SkeletonBlock as="div" watch className="h-[210px] w-full rounded-md" />
         <SkeletonBlock as="div" className="h-8 w-2/3 mt-5" />
       </Shell>
     );

@@ -121,7 +121,7 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
       </section>
       {error && !groups && <ListLoadError inline message={error} onRetry={show} testId="option-groups-load-error" />}
       {error && groups && <InlineMessage tone="error">{error}</InlineMessage>}
-      {!groups && !error && <SkeletonBlock className="block h-24 w-full" data-testid="option-groups-loading" />}
+      {!groups && !error && <SkeletonBlock watch className="block h-24 w-full" data-testid="option-groups-loading" />}
       {groups && groups.length === 0 && <EmptyGroups t={t} onPick={(draft) => setEditing({ id: null, draft })} />}
       {groups && groups.length > 0 && (
         <ul className="divide-y divide-border border-y border-border" data-testid="option-groups-list">

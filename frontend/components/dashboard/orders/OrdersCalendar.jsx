@@ -157,7 +157,7 @@ export default function OrdersCalendar({ board = [], payLink = null, onChanged }
           <Button variant="text" size="sm" onClick={retry}>{t("retry")}</Button>
         </InlineMessage>
       )}
-      {!failed && orders === null && <SkeletonBlock className="h-40 w-full" />}
+      {!failed && orders === null && <SkeletonBlock watch className="h-40 w-full" />}
       {orders !== null && (
         <>
           <Stats orders={orders} />

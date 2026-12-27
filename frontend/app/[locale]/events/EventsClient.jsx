@@ -840,7 +840,7 @@ function EventListSkeleton({ srLabel }) {
       {[0, 1, 2, 3, 4].map((i) => (
         <div key={i} className="grid grid-cols-[64px_1fr] md:grid-cols-[104px_1fr] border-b border-border">
           <div className="py-5 grid justify-items-center content-start gap-2">
-            <SkeletonBlock className="w-8 h-8 rounded" />
+            <SkeletonBlock watch={i === 0} className="w-8 h-8 rounded" />
             <SkeletonBlock className="w-7 h-2.5 rounded" />
           </div>
           <div className="py-5 ps-3 pe-4 grid gap-2.5">

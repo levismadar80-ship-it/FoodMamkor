@@ -166,7 +166,7 @@ function PasskeyCardLoading() {
       <Heading level={2} size={4}>{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("subtitle")}</p>
       <p className="sr-only">{tCommon("loading")}</p>
-      <SkeletonBlock className="block h-5 w-40 rounded-md" />
+      <SkeletonBlock watch className="block h-5 w-40 rounded-md" />
       <div className="grid gap-3 sm:max-w-md">
         <SkeletonBlock className="block h-[72px] rounded-md" />
         <SkeletonBlock className="block h-[96px] rounded-md" />
