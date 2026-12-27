@@ -9,13 +9,19 @@ vi.mock("@/lib/api", () => ({ default: { put: vi.fn(), delete: vi.fn() } }));
 
 import api from "@/lib/api";
 import ProductPrice from "@/components/ProductPrice";
-import ProductSaleField from "@/components/dashboard/ProductSaleField";
+import ProductDiscountField from "@/components/dashboard/ProductDiscountField";
 
 const ID = "0a000000-0000-4000-8000-00000000000a";
 const SALE = { price_agorot: 2200, regular_agorot: 2800, ends_at: new Date(Date.now() + 3 * 86_400_000).toISOString() };
 const product = (over = {}) => ({ id: ID, price_min: 28, price_max: null, price_unit: "unit", variants: [], sale: null, sale_opens_at: null, ...over });
 const wrap = (node) => render(<NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{node}</NextIntlClientProvider>);
 const text = (el) => el.textContent.replaceAll("\u00A0", " ");
+
+/** «להוסיף הנחה», then one of the choices. */
+const pick = (kind) => {
+  fireEvent.click(screen.getByTestId("product-discount-open"));
+  fireEvent.click(document.getElementById(`discount-${ID}-${kind}`));
+};
 
 beforeEach(() => {
   api.put.mockReset();
@@ -49,19 +55,19 @@ describe("ProductPrice with a sale", () => {
   });
 });
 
-describe("ProductSaleField", () => {
+describe("the owner's sale", () => {
   it("a sale past its end, on a page left open, no longer shows as running", () => {
     const ended = { ...SALE, ends_at: new Date(Date.now() - 60_000).toISOString() };
-    wrap(<ProductSaleField product={product({ sale: ended, sale_opens_at: new Date(Date.now() + 29 * 86_400_000).toISOString() })} onSaved={vi.fn()} />);
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product({ sale: ended, sale_opens_at: new Date(Date.now() + 29 * 86_400_000).toISOString() })} onSaved={vi.fn()} />);
     expect(screen.queryByTestId("product-sale-running")).toBeNull();
-    expect(screen.getByTestId("product-sale-note")).toBeInTheDocument();
+    expect(screen.getByTestId("product-discount-open")).toBeInTheDocument();
   });
 
   it("a running sale: the line, and the button ends it", async () => {
     const saved = product();
     api.delete.mockResolvedValue({ data: saved });
     const onSaved = vi.fn();
-    wrap(<ProductSaleField product={product({ sale: { ...SALE, ends_at: "2099-01-03T21:59:00Z" } })} onSaved={onSaved} />);
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product({ sale: { ...SALE, ends_at: "2099-01-03T21:59:00Z" } })} onSaved={onSaved} />);
     expect(text(screen.getByTestId("product-sale-running"))).toContain("מבצע: 22 ₪ במקום 28 ₪ עד 3.1");
     fireEvent.click(screen.getByTestId("product-sale-end"));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
@@ -73,22 +79,23 @@ describe("ProductSaleField", () => {
     ["a size with its own price", { variants: [{ price_agorot: 3000 }] }],
     ["no price", { price_min: null }],
   ])("%s: only the line that says why", (_, over) => {
-    wrap(<ProductSaleField product={product(over)} onSaved={() => {}} />);
-    expect(screen.getByTestId("product-sale-note").textContent).toBe(he.settings.products.sale.not_eligible);
-    expect(screen.queryByTestId("product-sale-open")).toBeNull();
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product(over)} onSaved={() => {}} />);
+    expect(screen.getByTestId("product-discount-note").textContent).toBe(he.settings.products.discount.not_eligible);
+    expect(screen.queryByTestId("product-discount-open")).toBeNull();
   });
 
   it("before sale_opens_at: the date it can open from", () => {
-    wrap(<ProductSaleField product={product({ sale_opens_at: "2027-01-10T08:00:00Z" })} onSaved={() => {}} />);
-    expect(screen.getByTestId("product-sale-note").textContent).toContain("מ-10.1");
-    expect(screen.queryByTestId("product-sale-open")).toBeNull();
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product({ sale_opens_at: "2027-01-10T08:00:00Z" })} onSaved={() => {}} />);
+    fireEvent.click(screen.getByTestId("product-discount-open"));
+    expect(screen.getByLabelText(/מחיר מבצע/)).toBeDisabled();
+    expect(screen.getByText(/מ-10\.1/)).toBeInTheDocument();
   });
 
   it("sends agorot and the end of the day in Israel, 7 days ahead", async () => {
     api.put.mockResolvedValue({ data: product({ sale: SALE }) });
     const onSaved = vi.fn();
-    wrap(<ProductSaleField product={product()} onSaved={onSaved} />);
-    fireEvent.click(screen.getByTestId("product-sale-open"));
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product()} onSaved={onSaved} />);
+    pick("sale");
     fireEvent.change(screen.getByTestId("product-sale-price-input"), { target: { value: "22" } });
     fireEvent.click(screen.getByTestId("product-sale-save"));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
@@ -100,8 +107,8 @@ describe("ProductSaleField", () => {
 
   it("shows the server's sentence on a 409, and sends nothing for a non-number", async () => {
     api.put.mockRejectedValue({ response: { status: 409, data: { detail: "מחיר המבצע צריך להיות נמוך מהמחיר הרגיל" } } });
-    wrap(<ProductSaleField product={product()} onSaved={() => {}} />);
-    fireEvent.click(screen.getByTestId("product-sale-open"));
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product()} onSaved={() => {}} />);
+    pick("sale");
     fireEvent.click(screen.getByTestId("product-sale-save"));
     expect(api.put).not.toHaveBeenCalled();
     fireEvent.change(screen.getByTestId("product-sale-price-input"), { target: { value: "30" } });

@@ -6,8 +6,7 @@
  *           steps (27/12/2026): the steps that are set with their removal
  *           (SetPercent), and the form that sets them (PercentForm).
  * Touches:  PUT / DELETE /producers/me/products/{product_id}/quantity-discounts.
- * Does NOT: decide which of the two quantity prices is shown
- *           (ProductMultiBuyField.jsx) or price an order (lib/order-cart.js,
+ * Does NOT: decide when it is shown (ProductDiscountField.jsx) or price an order (lib/order-cart.js,
  *           backend services/product_multi_buy.py).
  */
 
@@ -19,7 +18,9 @@ import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import DiscountLeft from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
+import { afterPercent } from "@/lib/discount-margin";
 import { detailToMessage } from "@/lib/errors";
 
 // The server's bounds (schemas/product_sale.py QtyDiscountStep / QtyDiscountIn).
@@ -89,8 +90,8 @@ export function SetPercent({ productId, steps, paused, onSaved }) {
   );
 }
 
-/** @param {{ productId: string, onSaved: (product: any) => void, onClose: () => void }} props */
-export function PercentForm({ productId, onSaved, onClose }) {
+/** @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void }} props */
+export function PercentForm({ productId, margin, onSaved, onClose }) {
   const t = useTranslations("settings.products.multi_buy");
   const tCommon = useTranslations("common");
   const [rows, setRows] = useState(/** @type {Row[]} */ ([{ id: 0, qty: "5", percent: "10" }]));
@@ -121,6 +122,8 @@ export function PercentForm({ productId, onSaved, onClose }) {
     e.preventDefault();
     save();
   };
+  // The deepest discount typed: where the least is left.
+  const deepest = Math.max(0, ...rows.map((row) => wholeIn(row.percent, PERCENT) ?? 0));
   return (
     <div className="space-y-2" data-testid="product-percent-form">
       <p className="text-xs text-fg-muted">{t("percent_helper")}</p>
@@ -145,6 +148,7 @@ export function PercentForm({ productId, onSaved, onClose }) {
       {rows.length < MAX_STEPS && (
         <Button type="button" variant="text" size="sm" onClick={add} data-testid="product-percent-add">{t("percent_add")}</Button>
       )}
+      <DiscountLeft margin={margin} after={deepest ? afterPercent(margin.regular, deepest) : null} percent={deepest} />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-percent-save">{t("percent_save")}</Button>
         <Button type="button" variant="text" size="sm" onClick={onClose} data-testid="product-percent-cancel">{tCommon("undo")}</Button>

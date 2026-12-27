@@ -3,14 +3,14 @@
 /**
  * Module:   ProductSaleField
  * Purpose:  The owner's sale price on a saved product (26/12/2026): the running
- *           sale with «לסיים את המבצע», why none can open, or a short form
- *           (price, last day). Saved on its own buttons.
+ *           sale with «לסיים את המבצע» (RunningSale), and the short form that
+ *           opens one (SaleForm: price, last day). Saved on its own buttons.
  * Touches:  PUT / DELETE /producers/me/products/{product_id}/sale.
  * Does NOT: ask for the regular price (the server takes the product's own),
  *           hold the rules (backend services/product_sale.py refuses with a
- *           Hebrew sentence, shown as is), or render on the add form.
- * Related:  components/dashboard/ProductMoreFields.jsx (mount),
- *           components/ProductPrice.jsx (what the page shows).
+ *           Hebrew sentence, shown as is), or decide when it is shown
+ *           (ProductDiscountField.jsx).
+ * Related:  components/ProductPrice.jsx (what the page shows).
  */
 
 import { useState } from "react";
@@ -20,6 +20,7 @@ import Button from "@/components/ui/Button";
 import DateField from "@/components/ui/DateField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import DiscountLeft from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
 import { detailToMessage } from "@/lib/errors";
@@ -27,31 +28,13 @@ import { formatDate } from "@/lib/format-date";
 import { formatAgorot } from "@/lib/money";
 import { addDays } from "@/lib/order-date";
 import { agorotFromInput } from "@/lib/product-orders";
-import useIsraelToday, { useNow } from "@/lib/use-israel-today";
+import useIsraelToday from "@/lib/use-israel-today";
 
 const MAX_SHEKELS = 10_000; // the cap of a product's price
 const DEFAULT_DAYS = 7;
 // The server allows 30 days from the start; a sale ends at 23:59, so the last
 // day that always fits is 29 days ahead.
 const LAST_DAY_AHEAD = 29;
-
-/**
- * @typedef {{
- *   id: string,
- *   price_min?: number | string | null,
- *   price_max?: number | string | null,
- *   variants?: { price_agorot?: number | null }[] | null,
- *   sale?: { price_agorot: number, regular_agorot: number, ends_at: string } | null,
- *   sale_opens_at?: string | null,
- * }} SaleProduct
- */
-
-/** One exact price and no size priced on its own. @param {SaleProduct} p */
-export function hasOneFixedPrice(p) {
-  if (p.price_min === null || p.price_min === undefined) return false;
-  if (p.price_max !== null && p.price_max !== undefined && Number(p.price_max) !== Number(p.price_min)) return false;
-  return !(p.variants || []).some((v) => typeof v.price_agorot === "number");
-}
 
 /**
  * The request to the sale route, its busy flag and the refusal to show.
@@ -76,27 +59,10 @@ function useSaleRequest(onSaved) {
   return { busy, error, setError, send };
 }
 
-/** @param {{ product: SaleProduct, onSaved: (product: any) => void }} props */
-export default function ProductSaleField({ product, onSaved }) {
+/** @param {{ productId: string, sale: { price_agorot: number, regular_agorot: number, ends_at: string }, onSaved: (product: any) => void }} props */
+export function RunningSale({ productId, sale, onSaved }) {
   const t = useTranslations("settings.products.sale");
-  const locale = useLocale();
-  const now = useNow();
-  /** @param {string} iso */
-  const day = (iso) => formatDate(parseNaiveUtc(iso), locale, "dayMonthShort");
-  // A form left open past the end: the server already charges the regular
-  // price, so the running line goes and the wait line takes its place.
-  if (product.sale && parseNaiveUtc(product.sale.ends_at) > now) {
-    return <RunningSale productId={product.id} sale={product.sale} until={day(product.sale.ends_at)} onSaved={onSaved} />;
-  }
-  const opens = product.sale_opens_at ? parseNaiveUtc(product.sale_opens_at) : null;
-  const note = !hasOneFixedPrice(product) ? t("not_eligible") : opens && opens > now ? t("wait", { date: day(String(product.sale_opens_at)) }) : null;
-  if (note) return <p className="text-xs text-fg-muted" data-testid="product-sale-note">{note}</p>;
-  return <SaleForm productId={product.id} onSaved={onSaved} />;
-}
-
-/** @param {{ productId: string, sale: NonNullable<SaleProduct["sale"]>, until: string, onSaved: (product: any) => void }} props */
-function RunningSale({ productId, sale, until, onSaved }) {
-  const t = useTranslations("settings.products.sale");
+  const until = formatDate(parseNaiveUtc(sale.ends_at), useLocale(), "dayMonthShort");
   const { busy, error, send } = useSaleRequest(onSaved);
   const end = () => send(() => api.delete(`/producers/me/products/${productId}/sale`), t("end_failed"));
   return (
@@ -110,11 +76,11 @@ function RunningSale({ productId, sale, until, onSaved }) {
   );
 }
 
-/** @param {{ productId: string, onSaved: (product: any) => void }} props */
-function SaleForm({ productId, onSaved }) {
+/** @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void }} props */
+export function SaleForm({ productId, margin, onSaved, onClose }) {
   const t = useTranslations("settings.products.sale");
+  const tCommon = useTranslations("common");
   const today = useIsraelToday();
-  const [open, setOpen] = useState(false);
   const [price, setPrice] = useState("");
   const [picked, setPicked] = useState("");
   const { busy, error, setError, send } = useSaleRequest(onSaved);
@@ -125,11 +91,6 @@ function SaleForm({ productId, onSaved }) {
     const body = { price_agorot: agorot, ends_at: israelWallClockToIso(`${lastDay}T23:59`) };
     return send(() => api.put(`/producers/me/products/${productId}/sale`, body), t("save_failed"));
   };
-  if (!open) {
-    return (
-      <Button type="button" variant="outlined" size="sm" onClick={() => setOpen(true)} data-testid="product-sale-open">{t("open")}</Button>
-    );
-  }
   return (
     <div className="space-y-2" data-testid="product-sale-form">
       <Input size="sm" inputMode="decimal" label={t("price_label")} value={price} helperText={t("helper")}
@@ -142,7 +103,11 @@ function SaleForm({ productId, onSaved }) {
         }} />
       <DateField label={t("until_label")} value={lastDay} onChange={setPicked} required
         min={today} max={addDays(today, LAST_DAY_AHEAD)} testId="product-sale-until" />
-      <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-sale-save">{t("save")}</Button>
+      <DiscountLeft margin={margin} after={agorotFromInput(price, MAX_SHEKELS)} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-sale-save">{t("save")}</Button>
+        <Button type="button" variant="text" size="sm" onClick={onClose} data-testid="product-sale-cancel">{tCommon("undo")}</Button>
+      </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>
   );
