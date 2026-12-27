@@ -236,7 +236,7 @@ function changedOnly(payload, form, seed) {
 function Section({ title, children, testId }) {
   return (
     <Card padding="wide" data-testid={testId}>
-      <Heading level={2} size={3} className="mb-4 text-primary">{title}</Heading>
+      <Heading level={2} size={3} className="mb-4">{title}</Heading>
       {children}
     </Card>
   );
@@ -754,16 +754,16 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             />
             {producerId && (
               <div>
-                <Pressable
+                <Button
                   type="button"
                   onClick={handleGooglePlaceSearch}
                   disabled={placeSearching}
-                  className="rounded-lg border border-border min-h-touch md:min-h-0 px-3 py-1.5 text-sm text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  variant="outlined" size="sm"
                 >
                   {placeSearching
                     ? t("producers.form.fields.google_place_searching")
                     : t("producers.form.fields.google_place_search")}
-                </Pressable>
+                </Button>
                 <p className="mt-1 text-xs text-muted">
                   {t("producers.form.fields.google_place_search_hint")}
                 </p>

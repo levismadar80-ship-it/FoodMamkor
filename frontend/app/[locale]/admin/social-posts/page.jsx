@@ -35,6 +35,7 @@ import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
+import AdminEmpty from "@/components/admin/AdminEmpty";
 
 const TABS = "social-posts";
 
@@ -250,9 +251,9 @@ export default function AdminSocialPostsPage() {
           />
         )}
         {!loading && !loadFailed && rows.length === 0 && (
-          <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
+          <AdminEmpty>
             {t(`social_posts.empty_${view}`)}
-          </div>
+          </AdminEmpty>
         )}
         {!loading && !loadFailed && rows.length > 0 && (
           <AdminPagedList rows={rows} resetKey={view}>

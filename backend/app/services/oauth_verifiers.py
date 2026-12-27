@@ -303,6 +303,14 @@ def verify_apple_token(id_token: str) -> dict[str, Any] | None:
             audience=settings.apple_client_id,
             issuer="https://appleid.apple.com",
         )
+        # MEH-4467: Apple sends "true"/"false" as a string or a boolean, and
+        # says false for a Work & School account whose address it did not check.
+        # Such an address proves nothing (as MEH-3813 for Google). A token with
+        # no claim at all is Apple's to omit, not the visitor's, and passes.
+        verified = payload.get("email_verified", True)
+        if str(verified).lower() != "true":
+            logger.warning("[APPLE AUTH] Refused: email not verified by Apple")
+            return None
         return payload
     except Exception as e:
         logger.warning(

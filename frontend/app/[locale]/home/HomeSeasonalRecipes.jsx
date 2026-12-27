@@ -14,6 +14,7 @@
 
 import { useTranslations } from "next-intl";
 import RecipeCard from "@/components/public/RecipeCard";
+import CardRail from "@/components/ui/CardRail";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SEASONAL_MIN_PRODUCERS } from "@/app/[locale]/home/HomeSeasonalNow";
 
@@ -30,7 +31,7 @@ export default function HomeSeasonalRecipes({ recipes }) {
       <SectionHeading id="home-seasonal-recipes-heading" className="mb-4">
         {t("heading")}
       </SectionHeading>
-      <div className="relative flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-proximity -me-4 pe-4 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:me-0 md:pe-0">
+      <CardRail colClassName="auto-cols-[min(62%,240px)]">
         {rows.map((r) => (
           <RecipeCard
             key={r.id}
@@ -39,7 +40,7 @@ export default function HomeSeasonalRecipes({ recipes }) {
             byline={t("byline", { business: r.producer_name })}
           />
         ))}
-      </div>
+      </CardRail>
     </section>
   );
 }

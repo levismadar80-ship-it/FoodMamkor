@@ -25,14 +25,20 @@ from typing import Any
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.models import GroupBuy, ProducerLocation, RescueOffer
+from app.services.order_scope import OrderScope
 
 # A group buy still collecting people may yet reach its goal, so it is shown
 # apart («עוד לא הגיעה ליעד»); a cancelled or delivered one is not work.
 GROUP_BUY_PREP_STATUSES = ("open", "funded")
 
 
-def group_buys_by_day(
-    db: Session, producer_id: Any, days: list[date], lo: Any, hi: Any
+def group_buys_by_day(  # noqa: PLR0913 — the week as days and as bounds
+    db: Session,
+    producer_id: Any,
+    days: list[date],
+    lo: Any,
+    hi: Any,
+    scope: OrderScope,
 ) -> dict[date, list[dict[str, Any]]]:
     """Group buys whose pickup starts on one of `days`, with units committed.
 
@@ -62,6 +68,8 @@ def group_buys_by_day(
         # Nobody joined: nothing to prepare, so no «0 ×» line.
         if day not in wanted or units == 0:
             continue
+        if not scope.covers_pickup_at(gb.pickup_location_id):
+            continue
         out[day].append(
             {
                 "id": gb.id,
@@ -76,7 +84,7 @@ def group_buys_by_day(
 
 
 def bags_by_day(
-    db: Session, producer_id: Any, days: list[date]
+    db: Session, producer_id: Any, days: list[date], scope: OrderScope
 ) -> dict[date, list[dict[str, Any]]]:
     """The business's live surprise-bag offers on each of `days`."""
     rows = (
@@ -94,6 +102,8 @@ def bags_by_day(
     for offer in rows:
         # Nothing reserved: nothing to hand over, so no «0 ×» line.
         if offer.qty_total == offer.qty_left:
+            continue
+        if not scope.covers_pickup_at(offer.producer_location_id):
             continue
         out[offer.date].append(  # type: ignore[index]
             {

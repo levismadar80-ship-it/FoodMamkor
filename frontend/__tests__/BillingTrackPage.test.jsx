@@ -4,7 +4,7 @@
 // stopped with no approval · opened again.
 import { createElement } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -282,7 +282,9 @@ describe("a launch joiner", () => {
     expect(await screen.findByTestId("billing-track-saved")).toHaveTextContent("האישור נשמר. המסלול מתחיל ב-01.03.2027");
     expect(server.posts[0][1]).toEqual({ track: "commission", price_list_version: 3, terms_accepted: true });
     expect(card()).toHaveTextContent("המסלול שלכם מ-01.03.2027");
-    expect(screen.getByTestId("billing-track-saved")).toHaveFocus(); // the form is gone
+    // The form is gone. The focus moves in an effect, which may run after the message is found.
+    const said = screen.getByTestId("billing-track-saved");
+    await waitFor(() => expect(said).toHaveFocus());
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
   });
@@ -323,7 +325,8 @@ describe("the last day passed with no approval", () => {
     tick();
     save();
     expect(await screen.findByTestId("billing-reopened")).toHaveTextContent("ההזמנות בתשלום פתוחות שוב");
-    expect(screen.getByTestId("billing-reopened")).toHaveFocus();
+    const said = screen.getByTestId("billing-reopened");
+    await waitFor(() => expect(said).toHaveFocus());
     expect(screen.getByTestId("billing-running")).toHaveTextContent("מ-10.04.2027");
     expect(screen.queryByTestId("billing-stopped")).toBeNull();
   });

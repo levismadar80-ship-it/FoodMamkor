@@ -20,7 +20,7 @@ from test_meh2763_registrations import _event, _experience, _owner, _signup
 
 @pytest.fixture(autouse=True)
 def _no_ai(monkeypatch):
-    import app.routers.experiences as exr
+    import app.services.experience_writes as exr
 
     monkeypatch.setattr(
         exr, "validate_experience", lambda payload: {"status": "APPROVED"}

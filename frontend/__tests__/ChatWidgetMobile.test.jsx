@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent, act } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, act, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -18,6 +18,7 @@ import en from "../messages/en.json";
 // the next-intl Link — stubbed like the register/EventForm suites do, so the
 // key-echo next-intl mock above/below does not drag next/navigation in.
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/",
   Link: ({ href, children, ...rest }) => (
     <a href={typeof href === "string" ? href : "#"} {...rest}>
       {children}
@@ -108,6 +109,20 @@ describe("ChatWidget i18n (MEH-1617)", () => {
     // The launcher label resolves from en.json, not the old hardcoded Hebrew.
     expect(screen.getByRole("button", { name: launcherName(en) })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: launcherName(he) })).not.toBeInTheDocument();
+  });
+
+  // Sapir 26/12: three questions, not six.
+  it("offers three suggested questions, as one named group", () => {
+    mockMatchMedia(true);
+    renderWidget("he");
+    fireEvent.click(screen.getByRole("button", { name: launcherName(he) }));
+    const group = screen.getByRole("list", { name: he.chat.panel_title });
+    const { register, find_nearby, is_free } = he.chat.prompts;
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual([register, find_nearby, is_free]);
+    // After an answer the ones not asked yet stay on offer.
+    fireEvent.click(screen.getByRole("button", { name: register }));
+    const after = screen.getByRole("list", { name: he.chat.panel_title });
+    expect(within(after).getAllByRole("button").map((b) => b.textContent)).toEqual([find_nearby, is_free]);
   });
 
   it.each([

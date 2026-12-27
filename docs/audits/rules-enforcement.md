@@ -34,7 +34,7 @@ is true. Those are marked «line». The reviewer checks the claim
 
 | Rule | Held by | State |
 |---|---|---|
-| Never weaken a guardrail (32) | `guardrail-shrink-guard.sh` | Blocks since this PR (line). A guard rewritten to check less: reviewer |
+| Never weaken a guardrail (32) | `guardrail-shrink-guard.sh` | Blocks since this PR (line), also for a deleted rule, a retired one and a dropped banned phrase. A guard rewritten to check less: reviewer |
 | Login limits: 15 minutes, 14 days, HS256, four checks on every request | `tests/test_meh4467_login_limits_pinned.py` | Blocks since this PR for the code. A value set in Railway wins over it and is not checked |
 | CVE search on sign-in, upload and permission code | `pr-evidence-guard.sh` | Warns, blocks from 30/12 (line) |
 | `/security-review` on routers and `auth.py`; Fable on RED | `pr-evidence-guard.sh` | Blocks (line) |
@@ -42,7 +42,7 @@ is true. Those are marked «line». The reviewer checks the claim
 | Open write says what stops a robot | `tests/test_meh4454_route_access_map.py` | Blocks |
 | Rate limits, list caps, table caps | `tests/test_meh3022_resource_caps.py` | Blocks |
 | Alembic only, one head, no `create_all` | `prose-rules-guard.sh`, `alembic-head-guard.sh`, squawk, migrations on a copy of staging | Blocks |
-| An Alembic revision waits for Sapir's OK | none | **Nothing**: reviewer |
+| A revision that changes or deletes data waits for Sapir's OK (additions pass on checks, 24/12) | none | **Nothing**: reviewer |
 | No secret in the repo | `secret-scan-guard.sh`, `secrets-scan-guard.sh` | Blocks |
 | New environment variable is listed | `Env drift` job | Blocks |
 | New account, token or service has a row in ACCESS.md | `access-register-guard.sh` | Blocks |
@@ -60,6 +60,7 @@ is true. Those are marked «line». The reviewer checks the claim
 | do-not-merge label (30) | `do-not-merge-gate`, Mergify | Blocks |
 | Full browser suite before staging (40) | Mergify batch, `E2E gate` | Blocks |
 | Fresh reviewer (5a) | `pr-evidence-guard.sh` | Blocks (line) |
+| Money code is always reviewed, against the money list (5a) | `pr-evidence-guard.sh`; scenarios: `tests/test_money_scenarios.py` | Warns, blocks from 3/1/2027 (line); the scenarios block (test) |
 | Screenshots and self-check on UI (23, 38) | `pr-evidence-guard.sh`, `PR screenshots`, `Visual review` | Blocks |
 | Hebrew copy approved, skills, cold read (22, 43) | `pr-evidence-guard.sh`, `hebrew-copy-skills-guard.sh` | Blocks (line) |
 | Skills line (43) | `skills-line-guard.sh` | Blocks (line) |

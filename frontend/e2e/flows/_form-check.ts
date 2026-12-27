@@ -40,7 +40,8 @@ export type Rounds = { empty: Round; mistakes: Round; offline: Round; ended: Rou
 /** What a write meets: a server that fails, no network, or a session that ended while the form was open. */
 type Trouble = "server" | "offline" | "session";
 
-const COUNTERS = /\/(view|contact-click|whatsapp-click|item-click|search-impressions|web-vitals|csp-report|client-error|refresh|check-password)$/;
+/** What the page sends by itself, not the form: counts, and «the business saw the order» (MEH-4858). */
+const COUNTERS = /\/(product-orders\/seen|view|contact-click|whatsapp-click|item-click|search-impressions|web-vitals|csp-report|client-error|refresh|check-password)$/;
 const FIELDS = "input:not([type=hidden]):not([type=file]):not([type=search]), textarea, select";
 const SAY = "[role=alert], [role=status], [aria-live=polite], [aria-live=assertive]";
 /** Long enough for a slow answer and a toast; a form that says nothing costs this once. */
@@ -267,7 +268,13 @@ class FormOnPage {
   private async form(): Promise<Locator> {
     const send = await this.button(this.entry.send);
     const own = send.locator("xpath=ancestor::*[self::form or self::fieldset][1]"); // a part with its own send button sits in the product's form
-    if ((await own.count()) > 0) return own;
+    if ((await own.count()) > 0) {
+      // By its place on the page: a field found through its form is looked up on every step, and through the
+      // send button's name each look-up reads the whole page. With the 82 fields of the admin's business form
+      // that was most of the test's time (MEH-4883).
+      const place = await own.evaluate((el) => [...document.querySelectorAll("form, fieldset")].indexOf(el));
+      return this.page.locator("form, fieldset").nth(place);
+    }
     const near = send.locator("xpath=ancestor::*[.//input or .//textarea or .//select][1]");
     return (await near.count()) > 0 ? near : this.front();
   }

@@ -19,8 +19,9 @@ const BAG_WORD = /(?<![א-ת])[ובהלמשכ]{0,3}סל(?:ים|י)?(?![א-ת])/u
 const ABOUT_BAGS = /rescue|bag/i;
 
 // Real baskets, a study's basket of vegetables, and surprise bags in the
-// privacy policy and on the price page («סל ששמור ללקוח»): not the site's cart.
-const REAL_BASKET = new Set(["privacy.sections.retention.body", "about.img.story_alt", "about_why_local.money_body", "pricing.page.counted_unmarked", "dashboard.producer.images.ideas.fresh.second"]);
+// privacy policy, on the price page («סל ששמור ללקוח») and in what the AI
+// assistant needs to reserve one («לשריון סל», MEH-4467): not the site's cart.
+const REAL_BASKET = new Set(["privacy.sections.retention.body", "about.img.story_alt", "about_why_local.money_body", "pricing.page.counted_unmarked", "dashboard.producer.images.ideas.fresh.second", "mcp_docs.sections.customers.phone"]);
 
 /** @returns {string[]} */
 function cartSaidAsBag(/** @type {any} */ messages) {

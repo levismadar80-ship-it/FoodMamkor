@@ -9,10 +9,13 @@ import { useMediaQuery } from "@/lib/use-client-store";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
 import CollectionNotice from "@/components/CollectionNotice";
+import { usePathname } from "@/i18n/navigation";
+import { SITE_PROMPT_IDS, siteChatPrompts, sitePromptKey } from "@/lib/site-chat-prompts";
 import ChatMessageText from "@/components/ChatMessageText";
 import { trackEvent } from "@/lib/analytics";
 import { CHAT_INPUT_MAX, useBusinessChatRequest } from "@/lib/business-chat";
 import BusinessChatAfterAnswer from "@/components/BusinessChatAfterAnswer";
+import AssistantQuestions from "@/components/AssistantQuestions";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 
@@ -40,31 +43,12 @@ import IconButton from "@/components/ui/IconButton";
  *   returns to the button that asked.
  */
 
-// Suggested prompts — restructured April 2026 (feature/chatbot-plain-hebrew-v2)
-// around the mental model of a first-time visitor. The old list mixed early-
-// funnel questions ("what is this site?") with later-stage ones ("how do I
-// report a problem?") in random order, and phrased "האישור" without saying
-// what was being approved. New grouping:
-//   1-2: canonical instant answers (see ANSWERED_PROMPT_IDS)
-//   3-4: visitor orientation — "what is this?" + "is it free?"
-//   5:   buyer — contacting a business
-//   6:   seller follow-up — how long until their business is approved
-// Dropped: "איך מדווחים על בעיה?" (later-stage concern, not a first-visit Q);
-// plus the removed home-cook ("neighbor") feature prompts (MEH-133).
-//
-// MEH-1617: these are IDs, not copy. The rendered question comes from
-// t(`prompts.${id}`); the order here is the render order.
-const SUGGESTED_PROMPT_IDS = [
-  "register",
-  "find_nearby",
-  "what_is",
-  "is_free",
-  "contact",
-  "approval_time",
-];
+// The suggested questions of the site-wide chat are chosen by page
+// (lib/site-chat-prompts.js). They are IDs, not copy: the rendered question
+// comes from the message files (sitePromptKey, MEH-1617).
 
 // The two prompts that answer instantly from the message file — no API call,
-// no model drift, no Anthropic cost. The other four still go to Claude Haiku
+// no model drift, no Anthropic cost. The others go to Claude Haiku
 // via POST /chat, which uses the matching knowledge-base sections in
 // backend/app/routers/chat.py::SYSTEM_PROMPT so the answers stay consistent
 // with these canonical ones.
@@ -123,7 +107,7 @@ export default function ChatWidget({ launcher = true } = {}) {
   const [open, setOpen] = useState(false);
   // MEH-4467: the phone's Back closes the panel, as every other overlay.
   useBackCloses(open, () => setOpen(false));
-  const [messages, setMessages] = useState([openingMessage]);
+  const [messages, setMessages] = useState(/** @type {{ role: string, content: string, links?: { text: string, href: string }[] }[]} */ ([openingMessage]));
   // MEH-3489: the business the panel is scoped to (null = the site chat).
   // The opening line is kept in a ref so the API filter below drops it by
   // reference, whichever opening is showing.
@@ -136,13 +120,16 @@ export default function ChatWidget({ launcher = true } = {}) {
   const panelRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const inputRef = useRef(null);
 
+  const tAny = useTranslations();
+  const sitePrompts = siteChatPrompts(usePathname());
+
   // MEH-1617: reverse index (rendered question → id) for the CURRENT locale.
   // Before the i18n move, typing a suggested question by hand hit the canned
   // answer just like clicking it, because the lookup was on raw text. This
   // preserves that behaviour per-locale; without it, typing the question would
   // silently start costing an API call.
   const promptIdByLabel = {};
-  for (const id of SUGGESTED_PROMPT_IDS) promptIdByLabel[t(`prompts.${id}`)] = id;
+  for (const id of SITE_PROMPT_IDS) promptIdByLabel[tAny(sitePromptKey(id))] = id;
 
   // ── Responsive: desktop vs mobile ──
   // MEH-2499: `viewportKnown` is false until the media query has been read.
@@ -176,6 +163,7 @@ export default function ChatWidget({ launcher = true } = {}) {
   const returnFocusRef = useRef(/** @type {HTMLElement | null} */ (null));
   // MEH-3505: a question tapped on the page, sent once the panel has the business.
   const pendingAskRef = useRef(/** @type {string | null} */ (null));
+  const [askCount, setAskCount] = useState(0); // a question sent into an open window changes nothing else
   const openForBusiness = useCallback((next) => {
     if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
       returnFocusRef.current = document.activeElement;
@@ -195,7 +183,7 @@ export default function ChatWidget({ launcher = true } = {}) {
   }, [tBusiness]);
   // MEH-4821: the site chat, asked for by the header button, the search screen
   // or the account menu. A conversation about one business is not carried in.
-  const openForSite = useCallback(() => {
+  const openForSite = useCallback((ask) => {
     if (document.activeElement instanceof HTMLElement) returnFocusRef.current = document.activeElement;
     if (businessIdRef.current !== null) {
       businessIdRef.current = null;
@@ -204,7 +192,8 @@ export default function ChatWidget({ launcher = true } = {}) {
       setBusiness(null);
       setError("");
     }
-    pendingAskRef.current = null;
+    pendingAskRef.current = ask || null; // the words typed in the search
+    if (ask) setAskCount((count) => count + 1);
     setOpen(true);
   }, [openingMessage]);
   useBusinessChatRequest(openForBusiness, openForSite);
@@ -228,8 +217,14 @@ export default function ChatWidget({ launcher = true } = {}) {
     }
   }, [open]);
 
+  // Only after a close. The chat's code arrives with the first request, so its
+  // first run here is still closed with the button already noted: returning
+  // focus then used the note up, and the first real close had nowhere to go.
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (open || !returnFocusRef.current) return;
+    const closed = wasOpenRef.current && !open;
+    wasOpenRef.current = open;
+    if (!closed || !returnFocusRef.current) return;
     const el = returnFocusRef.current;
     returnFocusRef.current = null;
     if (el.isConnected) el.focus();
@@ -270,7 +265,7 @@ export default function ChatWidget({ launcher = true } = {}) {
         ...(await humanCheck("chat", scrollRef.current))[0],
       });
       const reply = res.data?.reply || t("fallback_reply");
-      setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
+      setMessages((prev) => [...prev, { role: "assistant", content: reply, links: res.data?.links }]);
     } catch (e) {
       if (e.response?.status === 429) {
         setError(t("error_rate_limit"));
@@ -284,12 +279,12 @@ export default function ChatWidget({ launcher = true } = {}) {
   // business, so it carries producer_id. Read once, then cleared.
   useEffect(() => {
     // MEH-3505: wait out a reply still in flight, or sendMessage drops the ask.
-    if (!open || !business || sending || !pendingAskRef.current) return;
+    if (!open || sending || !pendingAskRef.current) return;
     const ask = pendingAskRef.current;
     pendingAskRef.current = null;
     sendMessage(ask);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sendMessage is recreated each render; the ref gates it
-  }, [open, business, sending]);
+  }, [open, business, sending, askCount]);
 
   const handleSubmit = (e) => { e.preventDefault(); sendMessage(input); };
 
@@ -378,7 +373,7 @@ export default function ChatWidget({ launcher = true } = {}) {
           <div className="bg-primary text-white px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2 min-w-0">
               <Sparkle size={20} aria-hidden="true" className="flex-shrink-0" />
-              <span className="font-headline-md font-bold text-base truncate">
+              <span className="font-headline-md font-bold text-base leading-snug line-clamp-2">
                 {business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
               </span>
             </div>
@@ -403,7 +398,7 @@ export default function ChatWidget({ launcher = true } = {}) {
                 <div className={`max-w-[85%] px-3 py-2 rounded-md text-sm leading-relaxed whitespace-pre-line ${
                   m.role === "user" ? "bg-primary text-white" : "bg-surface text-text border border-border"
                 }`}>
-                  {m.role === "assistant" ? <ChatMessageText text={m.content} /> : m.content}
+                  {m.role === "assistant" ? <ChatMessageText text={m.content} links={m.links} /> : m.content}
                 </div>
               </div>
             ))}
@@ -427,19 +422,28 @@ export default function ChatWidget({ launcher = true } = {}) {
             {business && messages.length > 1 && !sending && messages[messages.length - 1].role === "assistant" && (
               <BusinessChatAfterAnswer business={business} messages={messages} onAsk={(label) => sendMessage(label)} />
             )}
+            {!business && messages.length > 1 && !sending && messages[messages.length - 1].role === "assistant" && (
+              <AssistantQuestions
+                onPage
+                className="pt-1"
+                aria-label={t("panel_title")}
+                questions={sitePrompts
+                  .map((id) => ({ id, label: tAny(sitePromptKey(id)) }))
+                  .filter(({ label }) => !messages.some((m) => m.role === "user" && m.content === label))}
+                onAsk={(label, id) => sendMessage(label, id)}
+              />
+            )}
             {messages.length === 1 && !sending && (!business || (business.prompts || []).length > 0) && (
-              <ul className="flex flex-col gap-2 pt-1" data-testid={business ? "business-chat-suggestions" : undefined}>
-                {(business
+              <AssistantQuestions
+                onPage
+                className="pt-1"
+                aria-label={business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
+                data-testid={business ? "business-chat-suggestions" : undefined}
+                questions={business
                   ? (business.prompts || []).map((p) => ({ id: p.id, label: tBusiness(`prompts.${p.id}`, p.values) }))
-                  : SUGGESTED_PROMPT_IDS.map((id) => ({ id, label: t(`prompts.${id}`) }))
-                ).map(({ id, label }) => (
-                  <li key={id}>
-                    <Pressable type="button" onClick={() => sendMessage(label, business ? undefined : id)}
-                      className="min-h-touch md:min-h-0 w-full text-start text-xs text-primary bg-green-50 hover:bg-green-50/70 border border-border rounded-sm px-3 py-2 transition focus-visible:ring-2 focus-visible:ring-primary"
-                    >{label}</Pressable>
-                  </li>
-                ))}
-              </ul>
+                  : sitePrompts.map((id) => ({ id, label: tAny(sitePromptKey(id)) }))}
+                onAsk={(label, id) => sendMessage(label, business ? undefined : id)}
+              />
             )}
           </div>
 

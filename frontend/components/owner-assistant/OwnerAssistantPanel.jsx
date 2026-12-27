@@ -53,19 +53,22 @@ const DEFAULT_PROMPTS = ["this_screen", "next_step", "fill"];
  *   photosAdded?: number, change?: any, changeGen?: number, changeLine?: string }} OwnerMessage
  */
 
+const NO_DRAFT = { words: "" };
+
 /**
  * `ask`: a question to send once on open (an `owner_assistant.prompts` key).
+ * `draft`: words typed elsewhere (the dashboard search), waiting in the field.
  * @param {{ messages: OwnerMessage[], setMessages: (fn: (m: OwnerMessage[]) => OwnerMessage[]) => void,
- *   section: string | null, onClose: () => void, onNewChat: () => void, ask?: string | null,
+ *   section: string | null, onClose: () => void, onNewChat: () => void, ask?: string | null, draft?: { words: string },
  *   panelRef?: import("react").Ref<HTMLDivElement> }} props
  */
-export default function OwnerAssistantPanel({ messages, setMessages, section, onClose, onNewChat, ask = null, panelRef }) {
+export default function OwnerAssistantPanel({ messages, setMessages, section, onClose, onNewChat, ask = null, draft = NO_DRAFT, panelRef }) {
   const t = useTranslations("owner_assistant");
   const locale = useLocale();
   const tNotice = useTranslations("privacy.collection_notice");
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const tContact = useTranslations("contact");
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(draft.words);
   const [sending, setSending] = useState(false);
   // MEH-4013: what the wait line says — an answer, or photos being read.
   const [waitLine, setWaitLine] = useState({ key: "typing", count: 0 });
@@ -76,6 +79,19 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
   const sendingRef = useRef(false);
   // Bumped by «שיחה חדשה»: an answer to the old conversation is dropped.
   const generation = useRef(0);
+
+  // The panel may be open already when words arrive from the search (desktop).
+  // Words she has typed here stay. Taken while rendering, when the draft
+  // changes (React: «adjusting state when a prop changes»); the focus after.
+  const [seenDraft, setSeenDraft] = useState(draft);
+  if (draft !== seenDraft) {
+    setSeenDraft(draft);
+    if (draft.words) setInput((typed) => (typed.trim() ? typed : draft.words));
+  }
+  useEffect(() => {
+    if (!draft.words) return;
+    /** @type {HTMLElement | null} */ (document.querySelector('[data-testid="owner-assistant-input"]'))?.focus();
+  }, [draft]);
 
   // MEH-4467: on a phone the panel covers the page, so Back closes it. From md
   // it sits beside the page, and Back stays the page's.

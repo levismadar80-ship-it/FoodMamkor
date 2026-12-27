@@ -15,12 +15,14 @@ import {
   MISSING_LOCATION,
   MISSING_PHONE_VERIFIED,
   MISSING_PRODUCT,
+  MISSING_RECEIVING,
   ORGANIZER_MISSING_DESCRIPTION,
   ORGANIZER_MISSING_EVENT,
   ORGANIZER_SUBMISSION_REQUIREMENTS,
   SUBMISSION_REQUIREMENTS,
   isOrganizer,
   isDeliveryOnly,
+  receivingAnchor,
   submissionMissingItems,
 } from "@/lib/submission-gate";
 import Pressable from "@/components/ui/Pressable";
@@ -56,6 +58,7 @@ function missingItemHref(code, producer) {
   if (code === MISSING_LOCATION && isDeliveryOnly(producer)) {
     return `${EDIT_HUB}#delivery`;
   }
+  if (code === MISSING_RECEIVING) return `${EDIT_HUB}#${receivingAnchor(producer)}`;
   return MISSING_TARGETS[code];
 }
 

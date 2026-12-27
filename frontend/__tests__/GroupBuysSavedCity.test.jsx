@@ -9,12 +9,15 @@
  * The real CitySearch is rendered: the suggestion is its behaviour.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { withTopBar } from "./helpers/top-bar";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import api from "@/lib/api";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { FreshSwr } from "./helpers/fresh-swr";
 import Pressable from "@/components/ui/Pressable";
+
+const show = withTopBar("/group-buys", FreshSwr);
 
 // The list ends with «פתחו קבוצת רכישה» (HostAddCta), which reads the session.
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
@@ -54,7 +57,7 @@ const cityAsked = () => api.get.mock.calls.some(([, cfg]) => cfg?.params?.city);
 // location dialog that the city row (and the phone top bar) opens; the
 // «סינון» panel has no city field.
 const field = () => {
-  if (!screen.queryByRole("dialog")) fireEvent.click(screen.getByTestId("group-buys-bar-location"));
+  if (!screen.queryByRole("dialog")) fireEvent.click(screen.getByTestId("header-bar-location"));
   return within(screen.getByRole("dialog")).getByRole("combobox");
 };
 const options = () => screen.queryAllByRole("option");
@@ -72,8 +75,8 @@ function mockApi() {
 
 function TestHeader() {
   const toolbar = useHeaderDiscoveryToolbar("/group-buys");
-  return toolbar && (
-    <Pressable aria-label={toolbar.filterLabel} aria-expanded={toolbar.open}
+  return toolbar?.onOpen && (
+    <Pressable aria-label="filters.button" aria-expanded={toolbar.open}
       onClick={(event) => { event.currentTarget.focus(); toolbar.onOpen(); }}>
       {toolbar.count}
     </Pressable>
@@ -89,20 +92,20 @@ beforeEach(() => {
 describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () => {
   it("a saved city is only offered after the load, and nothing is asked for it", async () => {
     localStorage.setItem("user_city", "זכרון יעקב");
-    render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>, { wrapper: FreshSwr });
+    show(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>);
     await waitFor(() => expect(listCalls()).toHaveLength(1));
     await settle();
-    expect(screen.getByTestId("group-buys-bar-location")).toHaveTextContent(/^זכרון יעקב\?$/);
+    expect(screen.getByTestId("header-bar-location")).toHaveTextContent(/^זכרון יעקב\?$/);
     expect(cityAsked()).toBe(false);
   });
 
   // MEH-3080 (Sapir 23/12): the city button itself offers it, so no dialog opens.
   it("one tap on the offer filters the list; the next tap opens the dialog, to change it", async () => {
     localStorage.setItem("user_city", "זכרון יעקב");
-    render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>, { wrapper: FreshSwr });
+    show(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>);
     await settle();
     expect(cityAsked()).toBe(false);
-    fireEvent.click(screen.getByTestId("group-buys-bar-location"));
+    fireEvent.click(screen.getByTestId("header-bar-location"));
     await waitFor(() =>
       expect(listCalls().some(([, cfg]) => cfg.params.city === "זכרון יעקב")).toBe(true),
     );
@@ -111,7 +114,7 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
   });
 
   it("no saved city: focusing the empty field offers nothing", async () => {
-    render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>, { wrapper: FreshSwr });
+    show(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>);
     await settle();
     fireEvent.focus(field());
     expect(options()).toHaveLength(0);
@@ -120,9 +123,9 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
 
   it("does not query for typing; Enter commits the exact selected suggestion", async () => {
     localStorage.setItem("user_city", "זכרון יעקב");
-    render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>, { wrapper: FreshSwr });
+    show(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>);
     await settle();
-    fireEvent.click(screen.getByTestId("group-buys-bar-location")); // the offer; the next tap opens the dialog
+    fireEvent.click(screen.getByTestId("header-bar-location")); // the offer; the next tap opens the dialog
     await settle();
     api.get.mockClear();
     fireEvent.change(field(), { target: { value: "חיפ" } });
@@ -147,7 +150,7 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
     api.get.mockImplementation((url, cfg) =>
       url === "/group-buys" && cfg?.params?.city === offList ? Promise.resolve({ data: [] }) : base(url, cfg),
     );
-    render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>, { wrapper: FreshSwr });
+    show(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>);
     await settle();
     fireEvent.change(field(), { target: { value: offList } });
     fireEvent.keyDown(field(), { key: "Enter" });
@@ -164,11 +167,11 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
     expect(api.get.mock.calls.some(([, cfg]) => cfg?.params?.city === offList)).toBe(false);
   });
 
-  it("registers one named mobile action; the sheet has no city field and the count leaves the city out", async () => {
-    render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>);
+  it("the status is on the row at every width, so the header gets no «סינון»; the city still gets a tag", async () => {
+    show(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>);
     await settle();
-    const opener = screen.getByRole("button", { name: "filters.button" });
-    expect(opener).toHaveTextContent("0");
+    expect(screen.queryByRole("button", { name: "filters.button" })).toBeNull();
+    expect(screen.getByTestId("group-buys-desktop-status").parentElement).toHaveClass("max-md:sticky");
     expect(screen.queryByTestId("group-buys-applied-scope")).not.toBeInTheDocument();
 
     // The city comes from the one city control (the location dialog).
@@ -176,14 +179,14 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
     fireEvent.keyDown(field(), { key: "Enter" });
     await waitFor(() => expect(screen.getByTestId("group-buys-applied-scope")).toHaveTextContent("חיפה"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    // The top bar already shows the city, so «סינון» does not count it.
-    expect(opener).toHaveTextContent("0");
+  });
 
-    fireEvent.click(opener);
-    expect(within(screen.getByRole("dialog")).queryByRole("combobox")).not.toBeInTheDocument();
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(opener).toHaveFocus();
+  it("no open group: from another status there is a way back to «open»", async () => {
+    show(<GroupBuysClient initialItems={[]} initialCounts={{ open: 0, funded: 2, fulfilled: 1 }} />);
+    const row = within(screen.getByTestId("group-buys-desktop-status"));
+    fireEvent.click(row.getByRole("button", { name: /funded|ליעד/ }));
+    await settle();
+    expect(row.getByRole("button", { name: /status_open|פתוחות/ })).toBeVisible();
   });
 
   it("an older all-cities answer landing last does not replace the city's list", async () => {
@@ -198,7 +201,7 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
         releaseAll = () => r({ data: [{ ...GB, id: "gb-all" }] });
       });
     });
-    render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>, { wrapper: FreshSwr });
+    show(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>);
     await waitFor(() => expect(typeof releaseAll).toBe("function"));
     fireEvent.change(field(), { target: { value: "זכרון יעקב" } });
     fireEvent.keyDown(field(), { key: "Enter" });

@@ -19,10 +19,11 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_admin, require_producer
 from app.database import get_db
-from app.models import Producer, User
+from app.models import User
 from app.rate_limit import get_real_client_ip, limiter
 from app.schemas.product_describe import ProductDescribeIn, ProductDescribeOut
 from app.services import description_writer
+from app.services.producer_queries import get_producer_or_404
 
 router = APIRouter(tags=["producer-management"])
 
@@ -81,6 +82,5 @@ def admin_suggest_product_description(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> ProductDescribeOut:
-    if not db.query(Producer.id).filter(Producer.id == producer_id).first():
-        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
+    get_producer_or_404(db, producer_id)
     return _answer(body)

@@ -202,8 +202,8 @@ function CardHeading({ variant, title, description, bare, codeSent }) {
  *  «אמתו» after it, with the resend as a quiet text button under the box.
  *  While she waits, the same place holds a line to read, not a dimmed button.
  *  Focus is in the code box by then, and the line is not a live region.
- *  @param {{ cooldown: number, sending: boolean, codeSent: boolean, onSend: () => void }} props */
-function SendSlot({ cooldown, sending, codeSent, onSend }) {
+ *  @param {{ cooldown: number, sending: boolean, codeSent: boolean, onSend: () => void, secondary?: boolean }} props */
+function SendSlot({ cooldown, sending, codeSent, onSend, secondary = false }) {
   const t = useTranslations("phone_verify");
   if (codeSent && cooldown > 0) {
     return (
@@ -220,7 +220,8 @@ function SendSlot({ cooldown, sending, codeSent, onSend }) {
       data-testid="phone-verify-send"
       onClick={onSend}
       disabled={sending}
-      variant={codeSent ? "text" : "primary"}
+      // secondary: another step of the checklist holds the one filled button.
+      variant={codeSent ? "text" : secondary ? "outlined" : "primary"}
       size={codeSent ? "sm" : "md"}
       className={codeSent ? "mt-2 !px-0 w-full sm:max-w-xs" : "w-full sm:w-auto"}
     >
@@ -230,7 +231,7 @@ function SendSlot({ cooldown, sending, codeSent, onSend }) {
 }
 
 /**
- * @param {{ onVerified?: () => void, variant?: "submit" | "reverify" | "user" | "inline", title?: string, description?: string, phone?: string | null, bare?: boolean }} props
+ * @param {{ onVerified?: () => void, variant?: "submit" | "reverify" | "user" | "inline", title?: string, description?: string, phone?: string | null, bare?: boolean, secondary?: boolean }} props
  * `phone` (MEH-3868): the business number the code goes to. When given, the
  * card names it and links to where it is changed. Not passed under the phone
  * field itself, nor for the `user` flow.
@@ -243,7 +244,7 @@ function SendSlot({ cooldown, sending, codeSent, onSend }) {
  * `bare`: the caller already draws the box and the title (the row on
  * «ההזמנות שלי»), so only the description and the controls are drawn.
  */
-export default function PhoneVerifyCard({ onVerified, variant = "submit", title, description, phone = null, bare = false }) {
+export default function PhoneVerifyCard({ onVerified, variant = "submit", title, description, phone = null, bare = false, secondary = false }) {
   const reverify = variant === "reverify";
   const userFlow = variant === "user";
   // MEH-3659: inside the draft checklist's WhatsApp row, which already names
@@ -304,6 +305,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
     try {
       await api.post(base);
       lastAutoRef.current = ""; // a new code: anything typed may auto-send again
+      setCode(""); // the old code is dead, and a full box would not take the new one
       focusCodeRef.current = true;
       setCodeSent(true);
       setSentTo(tailOf(phone));
@@ -380,7 +382,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       )}
 
       {/* One slot: the send button, or the wait before a new code. */}
-      <SendSlot cooldown={cooldown} sending={sending} codeSent={codeSent} onSend={handleSend} />
+      <SendSlot cooldown={cooldown} sending={sending} codeSent={codeSent} onSend={handleSend} secondary={secondary} />
     </div>
   );
 }

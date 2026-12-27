@@ -22,7 +22,8 @@ from app.utils.clock import utc_now
 from app.services.advertising_mail import NEWSLETTER_ADVERTISING_VERSIONS
 from app.services.email_layout import button, frame, note_row
 from app.services.email import send_email
-from app.services.holiday_campaigns import campaign_unsubscribe_headers
+from app.services.email_link_token import one_click_headers, read_link, sign_link
+from app.services.holiday_campaigns import ONE_CLICK_PATH
 from app.services.human_check import require_human  # MEH-4467
 from app.services.newsletter_consents import end_subscription
 from app.services.newsletter_sync import sync_subscribe, sync_unsubscribe
@@ -77,8 +78,7 @@ def _unsubscribe_key() -> OctKey:
 
 
 def create_unsubscribe_token(email: str) -> str:
-    payload = {"sub": email, "scope": _UNSUBSCRIBE_SCOPE}
-    return jose_jwt.encode({"alg": settings.algorithm}, payload, _unsubscribe_key())
+    return sign_link(_UNSUBSCRIBE_SCOPE, email)
 
 
 def decode_unsubscribe_token(token: str) -> str | None:
@@ -88,16 +88,7 @@ def decode_unsubscribe_token(token: str) -> str | None:
     (bad signature, wrong/absent scope, malformed) resolves to None so the
     endpoint returns a calm error state instead of a 500.
     """
-    try:
-        token_obj = jose_jwt.decode(
-            token, _unsubscribe_key(), algorithms=[settings.algorithm]
-        )
-    except (JoseError, ValueError):
-        return None
-    if token_obj.claims.get("scope") != _UNSUBSCRIBE_SCOPE:
-        return None
-    sub = token_obj.claims.get("sub")
-    return sub if isinstance(sub, str) and sub else None
+    return read_link(_UNSUBSCRIBE_SCOPE, token) or None
 
 
 # ============================================================
@@ -125,7 +116,9 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # wording still does joins them, or its subscribers get no holiday email.
 # MEH-4467: v7 = the same consent; the field is named «עדכונים במייל» and the
 # privacy link has a text of its own.
-NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v7"
+# MEH-4467: v8 = the same consent in a shorter line under the form, and what the
+# mail brings (businesses before a holiday) above it (Sapir 26/12).
+NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v9"
 # What a confirm link without `cv` agreed to: links mailed before `cv` existed.
 _LINK_BEFORE_CV = "2026-12-footer-v4"
 CONFIRM_TTL = timedelta(hours=48)
@@ -371,9 +364,23 @@ def _send_newsletter_welcome(email: str) -> None:
         "ברוכים הבאים למהמקור",
         plain,
         html=html_body,
-        headers=campaign_unsubscribe_headers(token),
+        headers=one_click_headers(ONE_CLICK_PATH, token),
         kind="newsletter_welcome",
     )
+
+
+def end_by_token(db: Session, token: str, background_tasks: BackgroundTasks) -> bool:
+    """Take the address the token names off the list, here and at Resend.
+    False = a bad token. Used by the page's POST below and by the mail
+    client's own button (routers/newsletter_one_click.py)."""
+    email = decode_unsubscribe_token(token)
+    if not email:
+        return False
+    address = canonical_email(email)
+    end_subscription(db, address)
+    db.commit()
+    background_tasks.add_task(sync_unsubscribe, address)
+    return True
 
 
 @router.post("/newsletter/unsubscribe", status_code=200, response_model=None)
@@ -391,12 +398,8 @@ def unsubscribe_newsletter(
     invalid/expired/wrong-scope token returns 400 with a gentle Hebrew message
     and no stack trace. Never reveals whether the address existed.
     """
-    email = decode_unsubscribe_token(data.token)
-    if not email:
+    if not end_by_token(db, data.token, background_tasks):
         raise HTTPException(status_code=400, detail="הקישור אינו תקין או שפג תוקפו.")
-    end_subscription(db, canonical_email(email))
-    db.commit()
-    background_tasks.add_task(sync_unsubscribe, canonical_email(email))
     return {"detail": "הוסרת מרשימת התפוצה."}
 
 

@@ -2,7 +2,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
-import { tabStops } from "@/lib/tab-stops";
+import { keepTabInside } from "@/lib/tab-stops";
 import { useEffect, useRef, useState } from "react";
 import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -78,26 +78,8 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
     if (!open) return;
     const onKey = (e) => {
       if (e.key === "Escape") { onCloseRef.current(); return; }
-      if (e.key !== "Tab") return;
-
-      // MEH-1430: the X is display:none on mobile (bottom-sheet, no X), so
-      // the trap skips anything not rendered — otherwise a wrap would aim at
-      // an element that cannot take focus and the Tab would leave the panel.
-      const focusables = tabStops(panelRef.current);
-      if (!focusables.length) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-
-      // MEH-3271: focus that has left the panel (a click on the scrim, a
-      // removed element) is pulled back in, not allowed to walk the page.
-      const outside = !panelRef.current?.contains(document.activeElement);
-      if (e.shiftKey && (document.activeElement === first || outside)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || outside)) {
-        e.preventDefault();
-        first.focus();
-      }
+      // The X is display:none on a phone (MEH-1430); tabStops leaves it out.
+      if (e.key === "Tab") keepTabInside(e, panelRef.current);
     };
     // On the window, not the document (useDialogEscape's rule): the App Router
     // hydrates React onto the document, so a field inside that stops its own
