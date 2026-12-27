@@ -755,7 +755,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               </span>
             )}
             {producer.city ? (
-              <span data-testid="card-place" className={`shrink-0 max-w-full ${locale === "en" ? "" : "sm:truncate sm:max-w-[70%]"}`}>
+              // No percentage cap: the line shrink-wraps the town, so a cap of
+              // its own width cut «ירושלים» to «ירו…» on a wide card (VRT 27/12).
+              // «…» only when the town is wider than the whole line.
+              <span data-testid="card-place" className={`shrink-0 max-w-full ${locale === "en" ? "" : "sm:truncate"}`}>
                 {/* From sm the category opens the line, so the pin would stand mid-line. */}
                 <MapPin size={14} weight="bold" className="me-1 inline-block align-text-bottom sm:hidden" aria-hidden="true" />
                 <bdi>{cityLabel(producer.city)}</bdi>
