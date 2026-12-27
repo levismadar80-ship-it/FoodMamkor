@@ -34,11 +34,19 @@ describe("the words of an open window", () => {
     expect(tooManyWords(windowOf(""))).toBeNull();
   });
 
-  it("buttons, labels, headings and a closed line are not counted; an open one is", () => {
-    const inside = "<h2>כותרת של החלון הזה כאן</h2><label>שם מלא של מי שמזמין</label><button><span>שליחת הבקשה לבית העסק עכשיו</span></button>";
+  it("buttons, labels, headings and errors are not counted", () => {
+    const inside = "<h2>כותרת של החלון הזה כאן</h2><label>שם מלא של מי שמזמין</label><button><span>שליחת הבקשה לבית העסק עכשיו</span></button><p role='alert'>הבקשה לא נשלחה ואפשר לנסות שוב</p>";
+    expect(explainingLines(windowOf(inside))).toEqual([]);
+  });
+
+  it("text behind a line she opens herself is not counted, open or closed", () => {
     const fold = (open) => `<details ${open}><summary>פרטים</summary><p>כאן כתוב כל מה שלא חייבים</p></details>`;
-    expect(explainingLines(windowOf(inside + fold("")))).toEqual([]);
-    expect(explainingLines(windowOf(inside + fold("open")))).toHaveLength(1);
+    const seller = '<button aria-expanded="true" aria-controls="seller">פרטי המוכר</button><div id="seller"><p>המוכר הוא המאפייה של רותי מחיפה</p></div>';
+    const el = windowOf(fold("") + fold("open") + seller);
+    el.setAttribute("role", "presentation"); // in the page for the id lookup, unseen by the suite-wide check
+    document.body.append(el);
+    expect(explainingLines(el)).toEqual([]);
+    el.remove();
   });
 
   it("a sentence with a link inside counts once", () => {

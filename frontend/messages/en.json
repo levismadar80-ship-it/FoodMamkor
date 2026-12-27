@@ -1685,7 +1685,7 @@
         "photo_remove": "Remove the photo",
         "photo_login": "Log in to add an example photo",
         "photo_failed": "The photo did not upload. Please try again.",
-        "after_send": "The request goes without a price. The business sends you a price, and the order is set only if you accept it."
+        "after_send": "No price yet. The business sends an offer, and the order is set only if you accept."
       },
       "order_cart": {
         "min_short": "{sum} more to reach the minimum order",
@@ -1756,7 +1756,7 @@
         "name": "Full name",
         "phone": "Mobile phone",
         "phone_help": "We send a code and order updates to it on WhatsApp",
-        "needs_city": "Enter a city to see the total and send the request.",
+        "needs_city": "Enter a city to see the total.",
         "pick_slot": "Pick a time to send the request.",
         "pick_place": "Pick a pickup point to send the request.",
         "quote_pending": "Working out the total…",
@@ -1779,7 +1779,7 @@
         "free_delivery_short": "{sum} more for free delivery",
         "free_delivery_reached": "You've reached free delivery",
         "order_by": "To get it on {day}, send the request by {by}.",
-        "after_send": "After you send it, the business confirms the order and we message you on WhatsApp.",
+        "after_send": "After you send it, the business confirms and you get a WhatsApp message.",
         "not_paying_now": "Nothing to pay now.",
         "auto_title": "Automatic confirmation",
         "auto_after_send": "Your order is confirmed as soon as you send it, and we message you on WhatsApp.",

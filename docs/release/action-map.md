@@ -190,13 +190,13 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 115 | POST | `/producers/me/billing/track` | `billing.choose_billing_track` | business/organizer · verified email | `tests/test_meh3180_billing_notice.py:93` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 7 |
 | 116 | POST | `/producers/me/billing/receipt-details` | `billing.save_billing_receipt_details` | business/organizer · verified email | `tests/test_meh3180_receipt_details.py:63` | `tests/test_meh3180_receipt_details.py:197` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 5 |
 | 117 | POST | `/admin/producers/{producer_id}/billing/notice` | `billing.admin_send_billing_notice` | admin | `tests/test_meh3180_billing_notice.py:86` | GAP | — | 7 |
-| 118 | GET | `/producers/me/billing/statements` | `billing_statements.my_billing_statements` | business/organizer | `tests/test_meh3180_monthly_summary.py:430` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 5 |
-| 119 | GET | `/producers/me/billing/statements/{statement_id}` | `billing_statements.my_billing_statement` | business/organizer | `tests/test_meh3180_monthly_summary.py:276` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 5 |
+| 118 | GET | `/producers/me/billing/statements` | `billing_statements.my_billing_statements` | business/organizer | `tests/test_meh3180_monthly_summary.py:439` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 5 |
+| 119 | GET | `/producers/me/billing/statements/{statement_id}` | `billing_statements.my_billing_statement` | business/organizer | `tests/test_meh3180_monthly_summary.py:285` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 5 |
 | 120 | GET | `/producers/me/billing/receipts` | `billing_statements.my_billing_receipts` | business/organizer | `tests/test_meh3180_receipts_list.py:50` | `tests/test_meh3180_receipts_list.py:106` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 3 |
 | 121 | POST | `/producers/me/billing/statements/{statement_id}/reports` | `billing_statements.report_billed_booking` | business/organizer · verified email | `tests/test_meh3180_monthly_summary.py:152` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 9 |
-| 122 | GET | `/admin/billing/statements` | `billing_statements.admin_billing_statements` | admin | `tests/test_meh3180_monthly_summary.py:504` | `tests/test_meh3180_monthly_summary.py:635` | — | 3 |
+| 122 | GET | `/admin/billing/statements` | `billing_statements.admin_billing_statements` | admin | `tests/test_meh3180_monthly_summary.py:513` | `tests/test_meh3180_monthly_summary.py:644` | — | 3 |
 | 123 | POST | `/admin/billing/reports/{report_id}/answer` | `billing_statements.admin_answer_billing_report` | admin | `tests/test_meh3180_monthly_summary.py:160` | GAP | — | 7 |
-| 124 | POST | `/admin/billing/statements/{statement_id}/lower` | `billing_statements.admin_lower_billing_statement` | admin | `tests/test_meh3180_monthly_summary.py:642` | GAP | — | 7 |
+| 124 | POST | `/admin/billing/statements/{statement_id}/lower` | `billing_statements.admin_lower_billing_statement` | admin | `tests/test_meh3180_monthly_summary.py:651` | GAP | — | 7 |
 | 125 | POST | `/admin/producers/{producer_id}/claim-link` | `producer_claim.create_claim_link` | admin | `tests/test_admin_mcp_outward.py:261` | `tests/test_meh2496_claim_link_sent_at.py:117` | — | 8 |
 | 126 | POST | `/producer-claim/preview` | `producer_claim.preview_claim` | anonymous (token in request) | `tests/test_meh3865_draft_twin_merge.py:662` | n/a | — | 7 |
 | 127 | POST | `/producer-claim/phone-code` | `producer_claim.send_claim_phone_code` | registered user · verified email | `tests/test_meh4370_preview_code_claims.py:74` | `tests/test_meh4370_preview_code_claims.py:290` | — | 7 |
@@ -336,7 +336,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 261 | POST | `/newsletter/confirm` | `marketing.confirm_newsletter` | anonymous | `tests/test_meh2611_newsletter_resend_sync.py:46` | n/a | — | 6 |
 | 262 | POST | `/newsletter/unsubscribe` | `marketing.unsubscribe_newsletter` | anonymous (token in request) | `tests/test_meh2611_newsletter_resend_sync.py:61` | n/a | — | 4 |
 | 263 | POST | `/weekly-summary/unsubscribe` | `marketing.unsubscribe_weekly_summary` | anonymous (token in request) | `tests/test_meh3079_weekly_owner_summary.py:420` | n/a | — | 4 |
-| 264 | POST | `/contact` | `marketing.submit_contact` | anonymous | `tests/_test_api__p03.py:626` | n/a | e2e-mock `frontend/e2e/flows/94-every-page-big-text.spec.ts:185` | 6 |
+| 264 | POST | `/contact` | `marketing.submit_contact` | anonymous | `tests/_test_api__p03.py:626` | n/a | e2e-mock `frontend/e2e/flows/94-every-page-big-text.spec.ts:187` | 6 |
 | 265 | GET | `/events` | `events.list_events` | anonymous (optional auth) | `tests/_test_experiences__p02.py:520` | n/a | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:19` | 1 |
 | 266 | GET | `/events/upcoming` | `events.upcoming_events` | anonymous | `tests/test_meh1161_event_producer_gate.py:119` | n/a | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:19` | 1 |
 | 267 | GET | `/events/mine` | `events.list_my_events` | business/organizer | `tests/test_events_mine.py:46` | `tests/test_events_mine.py:69` | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:19` | 3 |
@@ -584,14 +584,14 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 519 | GET | `/producers/{producer_id}/restock-requests/mine` | `product_restock.get_my_restock_requests` | registered user | `tests/test_meh4000_restock_requests.py:99` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:134` | 4 |
 | 520 | PUT | `/products/{product_id}/restock-request` | `product_restock.put_restock_request` | registered user · verified email | `tests/test_meh4000_restock_requests.py:71` | `tests/test_meh4000_restock_requests.py:136` | — | 6 |
 | 521 | DELETE | `/products/{product_id}/restock-request` | `product_restock.delete_restock_request` | registered user | `tests/test_meh4000_restock_requests.py:235` | GAP | — | 9 |
-| 522 | PUT | `/users/me/saved-carts/{producer_id}` | `saved_carts.put_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:353` | `tests/test_meh4069_cart_reminder.py:435` | — | 6 |
-| 523 | DELETE | `/users/me/saved-carts/{producer_id}` | `saved_carts.delete_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:356` | GAP | — | 9 |
-| 524 | GET | `/users/me/cart-reminder` | `saved_carts.get_cart_reminder` | registered user | `tests/test_meh4069_cart_reminder.py:440` | GAP | — | 4 |
-| 525 | PUT | `/users/me/cart-reminder` | `saved_carts.put_cart_reminder` | registered user · verified email | `tests/test_meh4069_cart_reminder.py:441` | `tests/test_meh4069_cart_reminder.py:477` | — | 4 |
-| 526 | DELETE | `/users/me/cart-reminder` | `saved_carts.delete_cart_reminder` | registered user | `tests/test_meh4069_cart_reminder.py:443` | GAP | — | 7 |
-| 527 | POST | `/cart-reminders/unsubscribe` | `saved_carts.unsubscribe_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:484` | n/a | — | 4 |
-| 528 | POST | `/cart-reminders/unsubscribe/one-click` | `saved_carts.one_click_unsubscribe_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:492` | n/a | — | 4 |
-| 529 | GET | `/cart-reminders/unsubscribe/one-click` | `saved_carts.one_click_landing_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:500` | n/a | — | 1 |
+| 522 | PUT | `/users/me/saved-carts/{producer_id}` | `saved_carts.put_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:368` | `tests/test_meh4069_cart_reminder.py:450` | — | 6 |
+| 523 | DELETE | `/users/me/saved-carts/{producer_id}` | `saved_carts.delete_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:371` | GAP | — | 9 |
+| 524 | GET | `/users/me/cart-reminder` | `saved_carts.get_cart_reminder` | registered user | `tests/test_meh4069_cart_reminder.py:455` | GAP | — | 4 |
+| 525 | PUT | `/users/me/cart-reminder` | `saved_carts.put_cart_reminder` | registered user · verified email | `tests/test_meh4069_cart_reminder.py:456` | `tests/test_meh4069_cart_reminder.py:492` | — | 4 |
+| 526 | DELETE | `/users/me/cart-reminder` | `saved_carts.delete_cart_reminder` | registered user | `tests/test_meh4069_cart_reminder.py:458` | GAP | — | 7 |
+| 527 | POST | `/cart-reminders/unsubscribe` | `saved_carts.unsubscribe_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:499` | n/a | — | 4 |
+| 528 | POST | `/cart-reminders/unsubscribe/one-click` | `saved_carts.one_click_unsubscribe_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:507` | n/a | — | 4 |
+| 529 | GET | `/cart-reminders/unsubscribe/one-click` | `saved_carts.one_click_landing_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:515` | n/a | — | 1 |
 | 530 | GET | `/producers/{producer_id}/slot-alerts/mine` | `product_order_slot_alerts.get_my_slot_alerts` | registered user | `tests/test_slot_alerts.py:104` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:134` | 4 |
 | 531 | PUT | `/producers/{producer_id}/slot-alert` | `product_order_slot_alerts.put_slot_alert` | registered user · verified email | `tests/test_slot_alerts.py:72` | `tests/test_slot_alerts.py:142` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 6 |
 | 532 | DELETE | `/producers/{producer_id}/slot-alert` | `product_order_slot_alerts.delete_slot_alert` | registered user | `tests/test_slot_alerts.py:173` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 9 |
@@ -841,7 +841,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/producers` | `frontend/e2e/flows/03-view-producer-detail.spec.ts:46` | `frontend/__tests__/EntityShareMetadata.test.js:59` | covered |
 | `/producers/region/[region]` | GAP | `frontend/__tests__/CategoryLandingPage.test.jsx:49` | covered |
 | `/producers/season` | GAP | `frontend/__tests__/SeasonHubPage.test.jsx:42` | covered |
-| `/recommend` | `frontend/e2e/flows/88-focus-not-covered.spec.ts:176` | `frontend/__tests__/OwnBusinessRequest.test.jsx:9` | covered |
+| `/recommend` | `frontend/e2e/flows/88-focus-not-covered.spec.ts:182` | `frontend/__tests__/OwnBusinessRequest.test.jsx:9` | covered |
 | `/register/organizer` | GAP | `frontend/__tests__/RegisterOrganizerMeta.test.js:18` | covered |
 | `/register` | `frontend/e2e/flows/09-login-console-clean.spec.ts:147` | `frontend/__tests__/NoindexPageMetadata.test.js:44` | covered |
 | `/register/producer` | `frontend/e2e/flows/10-producer-oauth-409.spec.ts:39` | `frontend/__tests__/RegisterProducerShareMeta.test.js:18` | covered |

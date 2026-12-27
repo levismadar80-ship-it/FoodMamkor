@@ -441,7 +441,7 @@ describe("the page around it", () => {
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(notFound).not.toHaveBeenCalled();
     const box = screen.getByTestId("order-link-inactive");
-    expect(box.textContent).toContain("הקישור להזמנה הזאת כבר לא פעיל.");
+    expect(box.textContent).toContain("הקישור הזה כבר לא פעיל.");
     expect(within(box).getByRole("link")).toHaveAttribute("href", "/my-orders");
   });
 

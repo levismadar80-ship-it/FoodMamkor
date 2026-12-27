@@ -307,7 +307,7 @@ describe("OrderSheet", () => {
     // Beside the send, not among the small print (MEH-4467).
     expect(screen.queryByTestId("order-sheet-terms")).toBeNull();
     expect(screen.getByTestId("order-sheet-cancel-passed").textContent).toBe(
-      "אחרי שההזמנה מאושרת אי אפשר לבטל או לשנות אותה באתר, רק מול בית העסק.",
+      "אחרי האישור, אפשר לבטל או לשנות רק מול בית העסק.",
     );
   });
 
@@ -451,7 +451,7 @@ describe("OrderSheet", () => {
     renderSheet();
     expect(screen.queryByTestId("order-sheet-needs-city")).toBeNull();
     pick("order-sheet-fulfilment", "delivery");
-    expect(screen.getByTestId("order-sheet-needs-city").textContent).toBe("כתבו עיר כדי לראות את הסכום ולשלוח את הבקשה.");
+    expect(screen.getByTestId("order-sheet-needs-city").textContent).toBe("כתבו עיר כדי לראות את הסכום.");
     fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "חיפה" } });
     expect(screen.queryByTestId("order-sheet-needs-city")).toBeNull();
   });
