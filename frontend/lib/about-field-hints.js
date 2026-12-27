@@ -9,6 +9,7 @@
  *           It is a heuristic: a hint is «look here», never «this is wrong».
  * Related:  components/admin/AdminAboutFieldHints.jsx (the panel),
  *           lib/hours.js resolveStoreHours (store hours, location-aware).
+ *           lib/text-offers.js (the owner's offers after a save, MEH-2572).
  * History:  MEH-3953 (creation, after the 27/11 audit of the 14 live pages:
  *           payment, pickup, cutoffs, fees and workshops were text-only).
  */
@@ -18,6 +19,7 @@ import { hasLiveKashrutBadge } from "@/lib/kashrut-lapsed"; // MEH-2572
 /** @param {any} p */
 const areas = (p) => (Array.isArray(p?.delivery_areas) ? p.delivery_areas : []);
 /** @param {any} p */
+const zones = (p) => (Array.isArray(p?.delivery_zones) ? p.delivery_zones : []);
 /** null and undefined both mean «not filled». */
 const isSet = (v) => v !== null && v !== undefined;
 const locs = (p) => (Array.isArray(p?.locations) ? p.locations : []);
@@ -62,6 +64,12 @@ const RULES = [
     code: "delivery_fee",
     says: /דמי משלוח|תוספת (?:משלוח )?(?:של )?[\d.]{1,7}\s?₪|[\d.]{1,7}\s?₪ (?:ל)?משלוח/,
     missing: (p) => Boolean(p.offers_delivery) && !isSet(p.delivery_fee) && !areas(p).some((a) => isSet(a.delivery_fee)),
+  },
+  {
+    // MEH-2572: «משלוחים יוצאים בכל יום חמישי», with no day on any area.
+    code: "delivery_days",
+    says: /(?:משלוח(?:ים)?|שולחים)[^.\n]{0,40}(?:יום|ימי|ימים|ב)\s?(?:ראשון|שני|שלישי|רביעי|חמישי|שישי)(?![א-ת])/,
+    missing: (p) => Boolean(p.offers_delivery) && ![...areas(p), ...zones(p)].some((a) => (a.delivery_days || []).length || a.delivery_day),
   },
   {
     code: "cutoff",
@@ -112,4 +120,10 @@ export function aboutFieldHints(producer) {
   const text = String(producer?.description || "");
   if (!text.trim()) return [];
   return RULES.filter((r) => r.says.test(text) && r.missing(producer)).map((r) => r.code);
+}
+
+/** Does this text say the fact, whatever the field holds?
+ * @param {string} code @param {string} text */
+export function saysAbout(code, text) {
+  return RULES.some((r) => r.code === code && r.says.test(text));
 }

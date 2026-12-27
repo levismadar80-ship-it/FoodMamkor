@@ -3522,6 +3522,7 @@
         "hours_24_7": "Hours: the description says 24/7, and the opening hours field says otherwise.",
         "no_delivery": "Delivery: the description says there is no delivery, and the business is marked as delivering.",
         "delivery_fee": "Delivery fee: the description names a delivery amount, and the delivery fee fields are empty.",
+        "delivery_days": "Delivery days: the description mentions days, and none are selected in the delivery details.",
         "cutoff": "Order cutoff: the description names a last time to order, and no cutoff is set.",
         "lead_time": "Delivery time: the description says how many days it takes, and «Delivery time» is empty.",
         "order_days": "Order days: the description says which days orders are taken, and «When are orders taken» is empty.",
@@ -7105,6 +7106,7 @@
       "ai_fill_both": "What you write or attach here is sent to Anthropic's AI to fill in the details.",
       "ai_fill_file": "What you attach here is sent to Anthropic's AI to fill in the details.",
       "ai_suggest": "What you write here is sent to Anthropic's AI to suggest wording.",
+      "ai_offer": "When you save, what you write here is sent to Anthropic's AI to suggest details for your shop.",
       "pricing_fill": "What you write or attach here is sent to Anthropic's AI to fill in the calculator. If you attach a customer's message, remove their name, phone and address first.",
       "review": "Your review, with photos if you attach any, is published on the site after an automated check by AI (Anthropic).",
       "reply": "Your reply is published on the site after an automated check by AI (Anthropic).",
@@ -8812,7 +8814,7 @@
           "competitors": "Businesses named in the answers you were not in: {names}",
           "steps_title": "What to fill in in your shop, because customers ask about it:",
           "steps": {
-            "kosher": "Say whether the products are kosher, and under which supervision",
+            "kosher": "Upload a kashrut certificate, if you have one",
             "prices": "Add prices to the products",
             "delivery_fee": "Say where you deliver and what delivery costs",
             "allergens": "Say which allergens the products contain",
@@ -9565,6 +9567,82 @@
         "error_generate": "Something went wrong creating the description. Try again.",
         "error_session_expired": "Your session has expired. Sign in again to continue.",
         "error_save": "Save failed. Check your connection and try again."
+      },
+      "text_offers": {
+        "title": "Suggestions from the description you saved",
+        "value_cta": "Add to shop",
+        "move_cta": "Remove",
+        "move_keep": "Keep in the description",
+        "move_text": "Your shop already shows this. Remove the sentence “<sentence></sentence>” from the description?",
+        "moved": "The sentence was removed from the description.",
+        "kept": "Suggestion hidden.",
+        "rows": {
+          "kashrut": {
+            "label": "Kashrut",
+            "text": "Customers don't see the sentence about kashrut. It will show once we approve a valid certificate.",
+            "cta": "Upload certificate"
+          },
+          "payment": {
+            "label": "Payment methods",
+            "text": "You wrote how customers pay, but no payment method is selected.",
+            "cta": "To payment methods"
+          },
+          "pickup": {
+            "label": "Pickup",
+            "text": "You wrote that customers can pick up, but there is no pickup point yet.",
+            "cta": "To pickup points"
+          },
+          "delivery_days": {
+            "label": "Delivery days",
+            "text": "You wrote which days you deliver, but no days are selected in the delivery details.",
+            "cta": "To delivery"
+          },
+          "delivery_fee": {
+            "label": "Delivery cost",
+            "text": "You wrote what delivery costs, but the delivery details have no price.",
+            "cta": "To delivery"
+          },
+          "lead_time": {
+            "label": "Delivery time",
+            "text": "You wrote how long an order takes, but the delivery details don't say it.",
+            "cta": "To delivery"
+          },
+          "cutoff": {
+            "label": "Order cutoff",
+            "text": "You wrote until what time customers can order, but no time is set.",
+            "cta": "To order hours"
+          },
+          "order_days": {
+            "label": "Order days",
+            "text": "You wrote which days you take orders, but no days are selected.",
+            "cta": "To order days"
+          },
+          "year": {
+            "label": "Year founded",
+            "text": "You wrote since when the business exists, but the year is empty.",
+            "cta": "To the year"
+          },
+          "experience": {
+            "label": "Workshop, tour or picking",
+            "text": "You wrote about one. You can add it with a date and sign-up.",
+            "cta": "Add an activity"
+          },
+          "price": {
+            "label": "A price in the description",
+            "text": "If the price changes, update it in the description too.",
+            "cta": "To products"
+          },
+          "promo": {
+            "label": "An offer in the description",
+            "text": "The offer stays in the description after it ends.",
+            "cta": "Add an offer"
+          },
+          "link": {
+            "label": "A link in the description",
+            "text": "Customers can't tap a link written in the description. In the contact details they can.",
+            "cta": "To contact details"
+          }
+        }
       },
       "owner_story": {
         "heading": "Behind the business",

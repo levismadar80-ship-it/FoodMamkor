@@ -7,6 +7,7 @@
 #                             their own namespace; moving them to one `common` key is a
 #                             cross-cutting refactor, not done before launch.
 # Never edit by hand. Shrinking is the point; growing needs a reason in the PR body.
+duplicate	10	איסוף עצמי
 duplicate	10	בשליחה…
 duplicate	10	בתי עסק
 duplicate	10	חוויות
@@ -51,6 +52,7 @@ duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים: ימים פתוחים, דוכנים בשוק וקטיף
 duplicate	2	אישור
 duplicate	2	אם חל מע״מ על המחירים, הוא כבר כלול בהם.
+duplicate	2	אמצעי תשלום
 duplicate	2	אני רוצה להצטרף
 duplicate	2	אנליטיקס
 duplicate	2	אפשר לשריין עד שני סלים.
@@ -179,6 +181,7 @@ duplicate	2	יום לפני המועד
 duplicate	2	יוצרת קישור…
 duplicate	2	יין, בירה ומשקאות
 duplicate	2	יישוב
+duplicate	2	ימי משלוח
 duplicate	2	יציאה מרשימת ההמתנה
 duplicate	2	יצירת קישור לרשימה
 duplicate	2	יש להזין מספר שלם
@@ -210,6 +213,7 @@ duplicate	2	לבטל את ההזמנה
 duplicate	2	לבתי העסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
 duplicate	2	לדחות
+duplicate	2	להסיר
 duplicate	2	להרשמה ←
 duplicate	2	להשלמת החנות שלכם
 duplicate	2	לוח הבקרה
@@ -218,6 +222,7 @@ duplicate	2	לחם מחמצת
 duplicate	2	ליצירת קשר:
 duplicate	2	לכל בתי העסק ←
 duplicate	2	למה לבחור אוכל מקומי?
+duplicate	2	למוצרים
 duplicate	2	לסיפור המלא
 duplicate	2	לפחות {min} תווים
 duplicate	2	לקודי האיסוף
@@ -381,6 +386,7 @@ duplicate	2	שם העסק
 duplicate	2	שמירת הסיסמה
 duplicate	2	שמרו הגדרות
 duplicate	2	שמרו שינויים
+duplicate	2	שנת הקמה
 duplicate	2	שעות
 duplicate	2	שעות פעילות
 duplicate	2	שריינתם הרבה סלים בזמן קצר. אפשר לנסות שוב מחר.
@@ -442,7 +448,6 @@ duplicate	3	כל הכלים לבתי עסק
 duplicate	3	כן, לבטל
 duplicate	3	כניסה לחשבון
 duplicate	3	כניסה למהמקור
-duplicate	3	כשרות
 duplicate	3	כשרות מאומתת
 duplicate	3	לבתי עסק
 duplicate	3	לדף של {name}
@@ -527,10 +532,12 @@ duplicate	4	טעימות
 duplicate	4	כותרת
 duplicate	4	כניסה
 duplicate	4	כניסה חופשית
+duplicate	4	כשרות
 duplicate	4	כתבו לנו
 duplicate	4	לכל בתי העסק
 duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
+duplicate	4	למשלוחים
 duplicate	4	מופיע בחנות שלכם
 duplicate	4	מחיר ליחידה
 duplicate	4	משהו השתבש. נסו שוב בעוד רגע.
@@ -590,7 +597,6 @@ duplicate	8	סלי הפתעה
 duplicate	8	עריכה
 duplicate	8	קטגוריה
 duplicate	8	שמרו
-duplicate	9	איסוף עצמי
 duplicate	9	פעולות
 duplicate	9	צרו קשר
 unused	about.consumer.contact.email_direct

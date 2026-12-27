@@ -113,6 +113,7 @@ import { autoOpenKeyFor } from "@/lib/edit-auto-open"; // MEH-3762
 import { ContactChannelsCard, METHOD_FIELD } from "./cards/ContactChannelsCard";
 import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
+import useTextOffers from "@/hooks/useTextOffers"; // MEH-2572
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { scrollBehavior } from "@/lib/reduced-motion";
@@ -344,9 +345,14 @@ function EditPageInner() {
 
   // MEH-3902: the dashboard assistant saved fields — read the business again,
   // as the «ספרו לנו על העסק» panel's onSaved does below.
-  useOwnerPageUpdated(() => {
-    api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!anyDirty) setFillKey((k) => k + 1); }, () => {});
-  });
+  // Read when the answer lands: what she typed meanwhile must not be reseeded.
+  const dirtyNow = useRef(false);
+  useEffect(() => { dirtyNow.current = anyDirty; }, [anyDirty]);
+  const reloadCards = (onReseed) =>
+    api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!dirtyNow.current) { onReseed?.(); setFillKey((k) => k + 1); } }, () => {});
+  useOwnerPageUpdated(() => { reloadCards(); });
+  // Here, above the cards' key, so the offers outlive the reseed an accept makes.
+  const textOffers = useTextOffers(profile && { ...profile, locations: liveLocations ?? profile.locations }, reloadCards);
 
   useEffect(() => {
     if (authLoading) return;
@@ -853,6 +859,9 @@ function EditPageInner() {
             profile={profile}
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
             reportDirty={reportDirty}
+            textOffers={textOffers}
+            onOpenCard={jumpToCard}
+            blocked={anyDirty}
           />
         </EditAccordionCard>
 

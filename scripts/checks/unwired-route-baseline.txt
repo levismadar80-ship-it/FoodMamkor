@@ -18,7 +18,6 @@ POST	/cart-reminders/unsubscribe	scanner-miss	frontend/app/[locale]/unsubscribe/
 PUT	/users/me/saved-carts/{_}	scanner-miss	frontend/lib/saved-cart-server.js
 DELETE	/users/me/saved-carts/{_}	scanner-miss	frontend/lib/saved-cart-server.js
 GET	/organizers/{_}	scanner-miss	frontend/app/[locale]/organizers/[slug]/page.js
-POST	/producers/me/page-fill/read	scanner-miss	frontend/app/[locale]/producer/dashboard/edit/page.js
 POST	/admin/producers/{_}/page-fill/read	scanner-miss	frontend/app/[locale]/admin/producers/[id]/edit/page.js
 GET	/producers/me/weekly-summary	scanner-miss	frontend/components/producer/WeeklySummaryToggle.jsx
 PATCH	/producers/me/weekly-summary	scanner-miss	frontend/components/producer/WeeklySummaryToggle.jsx

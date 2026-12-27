@@ -189,7 +189,9 @@ _CURRENCY = {"שח", "בשח", "שקלים", "בשקלים", "ils", "nis"}
 
 def _header_key(cell: str) -> str:
     text = re.sub(r"[\"'״׳”“’]", "", (cell or "").lower())
-    words = re.sub(r"[()\[\]₪]", " ", text).split()  # guard-ok: the shekel sign in an Israeli sheet header
+    words = re.sub(
+        r"[()\[\]₪]", " ", text
+    ).split()  # guard-ok: the shekel sign in an Israeli sheet header
     return " ".join(w for w in words if w not in _CURRENCY)
 
 
