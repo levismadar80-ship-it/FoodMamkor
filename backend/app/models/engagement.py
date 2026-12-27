@@ -623,4 +623,6 @@ class SearchQuery(CreatedAt, UpdatedAt, Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     query = Column(Text, nullable=False)
     results_count = Column(Integer, nullable=False, default=0)
+    # MEH-4872: the town the search was filtered by; NULL = none was chosen.
+    city = Column(String(80), nullable=True)
     searched_at = Column(UtcDateTime, nullable=False, default=utc_now)

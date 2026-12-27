@@ -38,5 +38,16 @@ describe("AdminSearchMisses", () => {
     const items = screen.getAllByRole("listitem");
     expect(items.map((li) => li.textContent)).toEqual(["kombucha3 פעמים", "שמן זית אשדודפעמיים"]);
     expect(screen.queryByText(copy.search_misses_empty)).toBeNull();
+    expect(screen.queryByText(/חיפשו בעיר/)).toBeNull(); // an answer from before the towns
+  });
+
+  it("the towns chosen in a search, and no line when none was", () => {
+    mount([
+      { query: "קומבוצ'ה", count: 4, cities: [{ city: "רחובות", count: 2 }, { city: "אשדוד", count: 1 }] },
+      { query: "טמפה", count: 1, cities: [] },
+    ]);
+    const [first, second] = screen.getAllByRole("listitem");
+    expect(first).toHaveTextContent("חיפשו בעיר: רחובות (2), אשדוד (1)");
+    expect(second).not.toHaveTextContent("בעיר");
   });
 });

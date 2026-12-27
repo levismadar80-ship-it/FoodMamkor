@@ -9,17 +9,20 @@ edges sit a full day away from the 30-day line.
 
 from datetime import timedelta
 
+import pytest
+
 from app.models import SearchQuery
 from app.services.admin_dashboard import SEARCH_MISSES_LIMIT
 from app.utils.clock import utc_now
 from conftest import auth_header, make_user
 
 
-def _search(db, query, results=0, days_ago=1):
+def _search(db, query, results=0, days_ago=1, city=None):
     db.add(
         SearchQuery(
             query=query,
             results_count=results,
+            city=city,
             searched_at=utc_now() - timedelta(days=days_ago),
         )
     )
@@ -74,3 +77,41 @@ def test_admin_only(client, db):
     user = make_user(db)
     resp = client.get("/admin/analytics", headers=auth_header(user))
     assert resp.status_code == 403
+
+
+def test_the_towns_chosen_in_those_searches(client, db):
+    for city in ("רחובות", "אשדוד", "רחובות", None):
+        _search(db, "Kombucha", city=city)
+    _search(db, "kombucha", results=2, city="חיפה")  # found something there
+    _search(db, "kombucha", days_ago=31, city="אילת")
+    _search(db, "טמפה")
+    db.commit()
+    rows = {r["query"]: r for r in _misses(client, db)}
+    assert rows["kombucha"]["count"] == 4
+    assert rows["kombucha"]["cities"] == [
+        {"city": "רחובות", "count": 2},
+        {"city": "אשדוד", "count": 1},
+    ]
+    assert rows["טמפה"]["cities"] == []
+
+
+@pytest.mark.parametrize(
+    ("chosen", "logged"),
+    [
+        ({"near_city": " רחובות "}, "רחובות"),
+        ({"delivery_city": "רחובות"}, "רחובות"),
+        ({"city": "רחובות"}, "רחובות"),
+        ({"delivery_cities": ["רחובות"]}, "רחובות"),
+        ({"delivery_cities": ["רחובות", "אשדוד"]}, None),
+        # One spelling, and never the text of a typed address or an area.
+        ({"near_city": "תל אביב"}, "תל אביב-יפו"),
+        ({"near_city": "הרצל 5 רחובות"}, None),
+        ({"city": "אזור המרכז"}, None),
+        ({}, None),
+    ],
+)
+def test_a_search_logs_the_town_it_was_filtered_by(client, db, chosen, logged):
+    assert (
+        client.get("/producers", params={"q": "קומבוצ'ה", **chosen}).status_code == 200
+    )
+    assert [row.city for row in db.query(SearchQuery)] == [logged]
