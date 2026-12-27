@@ -146,10 +146,15 @@ def test_what_a_block_cancelled_is_listed_in_english(client, db, customer, every
     starts = ["Order from ", "Surprise bag from ", "Group buy “", "Sign-up for “"]
     assert len(lines) == 4
     assert all(any(x[2:].startswith(s) for x in lines) for s in starts), lines
+    # The day of the order and of the event too, not only the words around it.
+    dated = [x for x in lines if x.startswith(("• Order", "• Sign-up"))]
+    assert all(re.search(r"(Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day", x) for x in dated)
     assert '<html dir="ltr" lang="en">' in html
     # The businesses are written to in Hebrew.
     for row in db.query(EmailOutbox).filter_by(kind="blocked_orders_business"):
-        assert "ביטלנו" in row.body or HEBREW.search(row.subject)
+        assert HEBREW.search(row.subject)
+        assert all(HEBREW.search(x) for x in row.body.splitlines() if x[:2] == "• ")
+        assert not any(x in row.body for x in ("Order from", "Surprise bag", "Sign-up"))
 
 
 # --- what the account keeps -----------------------------------------------------
