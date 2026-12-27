@@ -27,7 +27,7 @@ from app.rate_limit import limiter
 from app.schemas.product_variants import ProductVariantsIn, ProductVariantsOut
 from app.services import approved_edit_moderation  # MEH-4242
 from app.services.edit_conflict import merge_with_newer  # MEH-3625
-from app.services.product_setup_writes import replace_variants
+from app.services.owner_products import replace_variants
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 
 router = APIRouter(tags=["product-variants"])

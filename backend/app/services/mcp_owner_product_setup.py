@@ -7,7 +7,7 @@ Purpose:  Owner MCP tools for how a product is sold: its sizes, its ordering
           (sauces, toppings, «בלי…»). Every write is preview, then confirm.
 Touches:  products, product_variants, product_option_groups,
           product_option_links — through the dashboard's own rules
-          (product_setup_writes, product_options, the AI check of public
+          (owner_products, product_options, the AI check of public
           names) · the owner tools' shared write budget.
 Does NOT: change a price of the product itself, its texts or its stock
           (mcp_owner_page_writes.update_product), mark alcohol (the
@@ -21,6 +21,7 @@ History:  refs MEH-2109 (27/12/2026)
 from __future__ import annotations
 
 from contextlib import contextmanager
+from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Callable, Iterator
 from uuid import UUID
@@ -66,10 +67,13 @@ from app.services.mcp_owner_page_writes import (
     _stale,
 )
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
-from app.services.owner_products import own_product_or_404
+from app.services.owner_products import (
+    apply_ordering,
+    own_product_or_404,
+    replace_variants,
+)
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.product_options import _size_key
-from app.services.product_setup_writes import apply_ordering, replace_variants
 from app.utils.weekdays import days_of, mask_of
 
 _PRODUCTS_URL = "producer/dashboard/offer"
@@ -305,6 +309,15 @@ def tool_list_addon_groups(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
 # ------------------------------------------------------ update_product_settings
 
 
+def _whole_number(name: str, value: Any, top: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= top:
+        raise ToolInputError(
+            f"{name} must be a whole number from 1 to {top}; to remove it, "
+            "name it in clear"
+        )
+    return value
+
+
 def _settings_change(arguments: dict[str, Any], clear: list[str]) -> dict[str, Any]:
     """The products columns to write, validated by the dashboard's own shapes."""
     fields: dict[str, Any] = {_SETTING_FIELDS[name]: None for name in clear}
@@ -315,17 +328,7 @@ def _settings_change(arguments: dict[str, Any], clear: list[str]) -> dict[str, A
             fields[_SETTING_FIELDS[name]] = arguments[name]
     for name, top in (("days_ahead", PRODUCT_LEAD_DAYS_MAX), ("per_day", _PER_DAY_MAX)):
         if name in arguments:
-            value = arguments[name]
-            if (
-                isinstance(value, bool)
-                or not isinstance(value, int)
-                or not 1 <= value <= top
-            ):
-                raise ToolInputError(
-                    f"{name} must be a whole number from 1 to {top}; to remove "
-                    "it, name it in clear"
-                )
-            fields[_SETTING_FIELDS[name]] = value
+            fields[_SETTING_FIELDS[name]] = _whole_number(name, arguments[name], top)
     if "sale_days" in arguments:
         days = arguments["sale_days"]
         if not isinstance(days, list) or not days or set(map(str, days)) - set(_DAYS):
@@ -494,6 +497,9 @@ def _sizes_body(
                 "in_stock": merged["in_stock"],
             }
         )
+        if merged["per_day"] != known.get("per_day") and not _orders_enabled():
+            # Set or cleared, both are a change of the ordering side.
+            raise ToolInputError("per_day is part of ordering, which is not open yet.")
         limits.append(merged["per_day"])
     body: ProductVariantsIn = _page_validated(ProductVariantsIn, {"variants": items})
     for limit in limits:
@@ -551,8 +557,6 @@ def tool_set_product_sizes(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
         return before, after, body, {"product_id": str(product.id), "sizes": after}
 
     before, after, body, args = plan()
-    if not _orders_enabled() and any("per_day" in row for row in arguments["sizes"]):
-        raise ToolInputError("per_day is part of ordering, which is not open yet.")
     action = f"Set the sizes of «{product.name}»"
     if not _confirm_flag(arguments):
         with _refusals():
@@ -722,80 +726,150 @@ def _group_effect(db: Session, after: dict[str, Any]) -> str:
     return " ".join(says)
 
 
+@dataclass(frozen=True)
+class _GroupPlan:
+    """The group to save, what the token signs, and what it was."""
+
+    body: ProductOptionGroupIn
+    args: dict[str, Any]
+    bound: Any
+
+
+def _group_plan(
+    ctx: Any,
+    arguments: dict[str, Any],
+    product_ids: list[UUID] | None,
+    now: dict[str, Any] | None,
+) -> _GroupPlan:
+    producer_id = ctx.session.producer.id
+    body = _group_body(arguments, now)
+    args = {
+        "group_id": now["id"] if now else None,
+        "group": body.model_dump(mode="json"),
+        "product_ids": sorted(map(str, product_ids))
+        if product_ids is not None
+        else None,
+    }
+    if now is not None:
+        names = _product_names_by_id(ctx.db, producer_id)
+        return _GroupPlan(body, args, _group_view(now, names))
+    # A new group: the token is good for the number of groups she has now.
+    groups = ctx.db.query(ProductOptionGroup).filter(
+        ProductOptionGroup.producer_id == producer_id
+    )
+    return _GroupPlan(body, args, groups.count())
+
+
+def _group_products(arguments: dict[str, Any]) -> list[UUID] | None:
+    if "product_ids" not in arguments:
+        return None
+    raw = arguments["product_ids"]
+    if not isinstance(raw, list) or len(raw) > MAX_PRODUCTS:
+        raise ToolInputError(f"product_ids must be a list of up to {MAX_PRODUCTS}")
+    return [_product_id({"product_id": pid}) for pid in raw]
+
+
+def _group_attempt(
+    ctx: Any,
+    group_id: UUID | None,
+    body: ProductOptionGroupIn,
+    product_ids: list[UUID] | None,
+) -> dict[str, Any]:
+    """The save itself, undone: exactly what it would leave, and what the
+    dashboard refuses is refused here."""
+    db: Session = ctx.db
+    names = _product_names_by_id(db, ctx.session.producer.id)
+    attempt = db.begin_nested()
+    try:
+        with _refusals():
+            group = _group(ctx, group_id) if group_id else None
+            return _group_view(_write_group(ctx, group, body, product_ids), names)
+    finally:
+        if attempt.is_active:
+            attempt.rollback()
+        db.expire_all()
+
+
+def _group_preview(
+    ctx: Any,
+    action: str,
+    plan: _GroupPlan,
+    after: dict[str, Any],
+    sent: list[str],
+) -> dict[str, Any]:
+    group_id = plan.args["group_id"]
+    before = plan.bound if group_id else None
+    kept = {o["option_id"] for o in (before or {}).get("options", [])}
+    for option in after["options"]:
+        if option["option_id"] not in kept:
+            option["option_id"] = None  # it gets its id when saved
+    if group_id is None:
+        after["group_id"] = None
+    preview = _page_preview(
+        ctx,
+        "save_addon_group",
+        action,
+        plan.args,
+        {"group": before},
+        {"group": after},
+        bound=plan.bound,
+    )
+    # `after` shows it whole; three copies of a long group would not fit.
+    preview["will_apply"] = {"group_id": group_id, "changes": sent}
+    preview["effect"] = _group_effect(ctx.db, after)
+    return preview
+
+
 def tool_save_addon_group(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known_page_args(arguments, {*_GROUP_FIELDS, "group_id", "options", "product_ids"})
     _require_write(ctx)
-    db: Session = ctx.db
-    producer = ctx.session.producer
     sent = sorted(set(arguments) & {*_GROUP_FIELDS, "options", "product_ids"})
     if not sent:
         raise ToolInputError("Nothing to change: give at least one field.")
     group_id = _uuid_arg(arguments, "group_id") if "group_id" in arguments else None
-    product_ids: list[UUID] | None = None
-    if "product_ids" in arguments:
-        raw = arguments["product_ids"]
-        if not isinstance(raw, list) or len(raw) > MAX_PRODUCTS:
-            raise ToolInputError(f"product_ids must be a list of up to {MAX_PRODUCTS}")
-        product_ids = [_product_id({"product_id": pid}) for pid in raw]
-    names = _product_names_by_id(db, producer.id)
-    tool = "save_addon_group"
-
-    def plan(now: dict[str, Any] | None) -> tuple[ProductOptionGroupIn, Any, Any]:
-        """The group to save, what the token signs, and what it was."""
-        body = _group_body(arguments, now)
-        args = {
-            "group_id": str(group_id) if group_id else None,
-            "group": body.model_dump(mode="json"),
-            "product_ids": sorted(map(str, product_ids or []))
-            if product_ids is not None
-            else None,
-        }
-        if now is not None:
-            return body, args, _group_view(now, names)
-        # A new group: the token is good for the number of groups she has now.
-        groups = db.query(ProductOptionGroup).filter(
-            ProductOptionGroup.producer_id == producer.id
-        )
-        return body, args, groups.count()
-
+    product_ids = _group_products(arguments)
     now = _group_now(ctx, group_id) if group_id else None
-    body, args, bound = plan(now)
-    action = f"{'Change' if now else 'Add'} the add-on group «{body.name}»"
+    plan = _group_plan(ctx, arguments, product_ids, now)
+    action = f"{'Change' if now else 'Add'} the add-on group «{plan.body.name}»"
     if not _confirm_flag(arguments):
-        before = bound if now else None
-        # The save itself, undone: the preview is exactly what it would leave,
-        # and what the dashboard refuses is refused here.
-        attempt = db.begin_nested()
-        try:
-            with _refusals():
-                group = _group(ctx, group_id) if group_id else None
-                after = _group_view(_write_group(ctx, group, body, product_ids), names)
-        finally:
-            if attempt.is_active:
-                attempt.rollback()
-            db.expire_all()
-        kept = {o["option_id"] for o in (before or {}).get("options", [])}
-        for option in after["options"]:
-            if option["option_id"] not in kept:
-                option["option_id"] = None  # it gets its id when saved
-        if now is None:
-            after["group_id"] = None
-        preview = _page_preview(
-            ctx, tool, action, args, {"group": before}, {"group": after}, bound=bound
-        )
-        # `after` shows it whole; three copies of a long group would not fit.
-        preview["will_apply"] = {"group_id": args["group_id"], "changes": sent}
-        preview["effect"] = _group_effect(db, after)
-        return preview
+        after = _group_attempt(ctx, group_id, plan.body, product_ids)
+        return _group_preview(ctx, action, plan, after, sent)
+    saved = _group_confirmed(ctx, arguments, group_id, product_ids, now)
+    return {
+        "preview": False,
+        "applied": True,
+        "action": action,
+        "group": _group_view(
+            saved, _product_names_by_id(ctx.db, ctx.session.producer.id)
+        ),
+        "dashboard_url": site_url(_PRODUCTS_URL),
+    }
+
+
+def _group_confirmed(
+    ctx: Any,
+    arguments: dict[str, Any],
+    group_id: UUID | None,
+    product_ids: list[UUID] | None,
+    now: dict[str, Any] | None,
+) -> dict[str, Any]:
+    db: Session = ctx.db
+    tool = "save_addon_group"
     token = arguments.get("confirm_token")
-    if not _page_token_ok(ctx, tool, args, bound, token):
-        db.rollback()
-        raise _stale()
+
+    def signed(state: dict[str, Any] | None) -> _GroupPlan:
+        plan = _group_plan(ctx, arguments, product_ids, state)
+        if not _page_token_ok(ctx, tool, plan.args, plan.bound, token):
+            db.rollback()
+            raise _stale()
+        return plan
+
+    plan = signed(now)
     checked = _ai_check_new_names(
         ctx,
         tool,
         product_options.option_names([now]) if now else [],
-        product_options.group_in_names(body),
+        product_options.group_in_names(plan.body),
         "option_groups",
     )
     # Now the lock, and the same question again: did anything move?
@@ -804,11 +878,8 @@ def tool_save_addon_group(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         group = _group(ctx, group_id)
         now = product_options.owner_dict(db, group)
     else:
-        _lock_producer_updates(db, producer.id)
-    body, args, bound = plan(now)
-    if not _page_token_ok(ctx, tool, args, bound, token):
-        db.rollback()
-        raise _stale()
+        _lock_producer_updates(db, ctx.session.producer.id)
+    body = signed(now).body
 
     def save(tasks: BackgroundTasks) -> dict[str, Any]:
         tasks.tasks.extend(checked.tasks)
@@ -819,14 +890,8 @@ def tool_save_addon_group(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         db.commit()
         return saved
 
-    saved = _apply(ctx, token, save)
-    return {
-        "preview": False,
-        "applied": True,
-        "action": action,
-        "group": _group_view(saved, names),
-        "dashboard_url": site_url(_PRODUCTS_URL),
-    }
+    saved: dict[str, Any] = _apply(ctx, token, save)
+    return saved
 
 
 def tool_set_addon_stock(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
