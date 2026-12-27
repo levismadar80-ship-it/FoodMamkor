@@ -110,6 +110,7 @@ LINES: dict[str, dict[str, str]] = {
             "השינוי לא נשמר, כי עברה יותר מרבע שעה או שהחנות שלכם עודכנה בינתיים. "
             "כתבו לי שוב מה לשנות ואכין שינוי חדש."
         ),
+        "guide_link": "המדריך המלא:",
     },
     "en": {
         "draft_ready": "I've prepared a suggestion. Tick what to keep and tap Save.",
@@ -151,6 +152,7 @@ LINES: dict[str, dict[str, str]] = {
             "page was updated in the meantime. Tell me again what to change and "
             "I'll prepare a new one."
         ),
+        "guide_link": "The full guide:",
     },
 }
 # Kept as names for the tests and callers that read them.
@@ -360,7 +362,12 @@ def owner_chat(
     }
     try:
         response, change = owner_assistant_turn.run_turn(
-            client, turn_request, db, user, api_messages
+            client,
+            turn_request,
+            db,
+            user,
+            api_messages,
+            guide_label=lines["guide_link"],
         )
     except Exception as e:  # noqa: BLE001 — network/quota; the widget stays up
         logger.warning("owner chat completion failed: %s", e)

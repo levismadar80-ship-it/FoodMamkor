@@ -61,3 +61,24 @@ def read_guide(arguments: Any) -> tuple[str, bool]:
     return json.dumps(
         {k: guide[k] for k in ("title", "path", "text")}, ensure_ascii=False
     ), False
+
+
+def guide_path(arguments: Any) -> str | None:
+    """The page of the guide a read_guide call asked for, if it is one."""
+    key = arguments.get("guide") if isinstance(arguments, dict) else None
+    guide = _guides().get(key) if isinstance(key, str) else None
+    return guide["path"] if guide else None
+
+
+def with_guide_link(text: str, paths: list[str], label: str = "המדריך המלא:") -> str:
+    """The answer, ending with the guide it was written from.
+
+    The prompt asks the model to end with the guide's path, and on staging it
+    often ended with a dashboard link instead (post-deploy golden checks,
+    27/12): the link is added here, so it does not depend on the model.
+    `label` is in her language (routers/chat_owner.py LINES); the path is
+    the guide's canonical one.
+    """
+    if not paths or not text.strip() or any(p in text for p in paths):
+        return text
+    return f"{text.rstrip()}\n\n{label} {paths[0]}"
