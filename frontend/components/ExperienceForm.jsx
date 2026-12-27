@@ -147,11 +147,12 @@ function hasDatesList(form, isEdit) {
   return form.is_recurring && (!form.by_arrangement || isEdit);
 }
 
-/** The people on the saved dates. Saving as one date removes every one of them,
- * and the server cancels the sign-ups and emails each person
- * (experience_writes._sessions_edit). */
-function peopleOnDates(saved) {
-  return (saved?.sessions ?? []).reduce((sum, s) => sum + (s.registered ?? 0), 0);
+/** The people on the saved dates that `kept` leaves out: the server cancels
+ * their sign-ups and emails each of them (experience_writes._sessions_edit). */
+function peopleLosingDates(saved, kept) {
+  const key = (s) => `${s.date} ${String(s.time).slice(0, 5)}`;
+  const stay = new Set(kept.map(key));
+  return (saved?.sessions ?? []).filter((s) => !stay.has(key(s))).reduce((sum, s) => sum + (s.registered ?? 0), 0);
 }
 
 function seed(initial) {
@@ -333,6 +334,7 @@ function validateExperienceForm(f, t, tReg, isEdit) {
 export default function ExperienceForm({ mode = "create", initial = null, onSuccess, cancelHref = "/experiences", emailUnverified = false, adminProducerId = null, onCancel = undefined }) {
   const t = useTranslations("experiences.new");
   const tReg = useTranslations("registration.form");
+  const tApi = useTranslations("error.api");
   const tCat = useTranslations("experiences.categories");
   // MEH-1981: notice-at-collection (copy approved verbatim 02/09, rule 22).
   const tNotice = useTranslations("privacy.collection_notice");
@@ -352,6 +354,10 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [unverifiedHits, setUnverifiedHits] = useState(0); // MEH-2918: 403 count, re-mounts the notice
   const isEdit = mode === "edit";
+  // The row as this form shows it. The page can read it again meanwhile (she
+  // left and came back) while the fields stay, so what she was told and what
+  // the server compares with come from here, never from the newer row.
+  const [opened] = useState(initial);
   const { ask, question } = useAskFirst();
 
   const setField = fieldSetter(setForm, setFieldErrors);
@@ -509,39 +515,46 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         form.registration_method === "external_url" ? form.registration_url.trim() || null : null,
     };
 
-    // The × of one date asks before it cancels people; so does leaving them all.
-    const losing = isEdit && !form.is_recurring ? peopleOnDates(initial) : 0;
-    if (losing > 0) {
-      ask({
-        title: t("sessions_remove_all_confirm", { count: losing }),
-        confirm: t("save_cta"),
-        // Not awaited: the question closes, and the form shows the save and its error.
-        run: () => {
-          send(payload);
-        },
-      });
-      return;
-    }
-    await send(payload);
+    // The × of one date asked before it took it off; leaving them all asks here.
+    const losing = isEdit ? peopleLosingDates(opened, payload.sessions ?? []) : 0;
+    if (losing > 0 && !form.is_recurring) askToCancel(t("sessions_remove_all_confirm", { count: losing }), payload, losing);
+    else await send(payload, losing);
   };
 
-  const send = async (payload) => {
+  /** Not awaited: the question closes, and the form shows the save and its error. */
+  const askToCancel = (title, payload, people) =>
+    ask({
+      title,
+      confirm: t("save_cta"),
+      run: () => {
+        send(payload, people);
+      },
+    });
+
+  /** `people`: how many she knows this save cancels. When someone signed up
+   * since the form was opened the server refuses, and she is asked again. */
+  const send = async (values, people = 0) => {
+    const payload = people > 0 ? { ...values, cancels_people: people } : values;
     setSubmitting(true);
     try {
       // REUSES: components/EventForm.jsx (MEH-3873) — the admin routes take the
       // owner's body plus `owner_consent: true`.
       const r = adminProducerId
         ? isEdit
-          ? await api.put(`/admin/experiences/${initial.id}`, withSeen({ ...payload, owner_consent: true }, initial))
+          ? await api.put(`/admin/experiences/${initial.id}`, withSeen({ ...payload, owner_consent: true }, opened))
           : await api.post(`/admin/producers/${adminProducerId}/experiences`, { ...payload, owner_consent: true })
         : isEdit
-          ? await api.put(`/experiences/${initial.id}`, withSeen(payload, initial))
+          ? await api.put(`/experiences/${initial.id}`, withSeen(payload, opened))
           : await api.post("/experiences", payload);
       forgetForm();
       onSuccess?.(r.data);
     } catch (err) {
       const detail = err.response?.data?.detail;
       if (isUnverifiedEmailError(err)) setUnverifiedHits((h) => h + 1);
+      else if (detail?.code === "workshop_cancels_people") {
+        const now = detail.params.count;
+        askToCancel(tApi("workshop_cancels_people", { count: now }), values, now);
+      }
       else if (detail && typeof detail === "object" && detail.reason) setServerError(detail.reason);
       else if (typeof detail === "string") setServerError(detail);
       // MEH-2766: «איך נרשמים?» prerequisites answer {code, message}.
