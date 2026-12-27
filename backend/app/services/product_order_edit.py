@@ -282,7 +282,7 @@ def _new_totals(order: ProductOrder, plan: _Plan, body: OrderEditIn) -> None:
     order.final_total_agorot = final
 
 
-def _refuse_past_the_cap(db: Session, order: ProductOrder) -> None:
+def refuse_past_the_cap(db: Session, order: ProductOrder) -> None:
     edits = (
         db.query(ProductOrderEvent.id)
         .filter(
@@ -316,7 +316,7 @@ def edit_order(
     plan = _plan(db, order, body)
     if _changes_nothing(plan, order) and body.final_total_agorot is None:
         return order
-    _refuse_past_the_cap(db, order)
+    refuse_past_the_cap(db, order)
     note = _edit_note(plan, order) or _price_note(body)
     owed_before = payments.to_pay_agorot(order)
     units_before = _units(order)

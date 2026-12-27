@@ -240,6 +240,10 @@ CLOSED_EMAIL = {
         "ההזמנה שלכם מ{business_name} ל{day} בוטלה. לא חויבתם.",
     ),
 }
+# MEH-4035: the business said it runs late. DO NOT MERGE as is: only the facts,
+# with no wording, until the site owner approves the subject and the sentence.
+LATE_SUBJECT = "{business_name}"
+LATE_BODY = "{hours} ({was})\nלפרטי ההזמנה: {link}"
 # MEH-4113: the business marked the order ready. Shopify's «Ready for pickup»
 # notification is the model: one email, when to come, the order link.
 READY_SUBJECT = "ההזמנה מ{business_name} מוכנה"

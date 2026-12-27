@@ -296,6 +296,13 @@ class ProposalOut(BaseModel):
     note: str | None
 
 
+class LateFromOut(BaseModel):
+    """MEH-4035: the hand-over hour before the business said it runs late."""
+
+    start: datetime
+    end: datetime
+
+
 class _OrderOut(BaseModel):
     id: UUID
     producer_id: UUID
@@ -307,6 +314,7 @@ class _OrderOut(BaseModel):
     time_coordinated: bool = False
     handover_start: datetime | None = None
     handover_end: datetime | None = None
+    late_from: LateFromOut | None = None  # MEH-4035
     items: list[OrderLineOut]
     estimated_total_agorot: int
     final_total_agorot: int | None

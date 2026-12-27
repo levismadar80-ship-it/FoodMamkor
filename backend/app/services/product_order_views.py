@@ -97,6 +97,13 @@ def _line_image(line: Any) -> str | None:
     return url if isinstance(url, str) and url.startswith("https://") else None
 
 
+def _late_from(order: ProductOrder) -> dict[str, datetime] | None:
+    from app.services.product_order_late import late_from  # cycle
+
+    was = late_from(order)
+    return None if was is None else {"start": was[0], "end": was[1]}
+
+
 def _common(order: ProductOrder) -> dict[str, Any]:
     proposal = None
     if order.status == "change_proposed":
@@ -117,6 +124,8 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         "time_coordinated": bool(order.time_coordinated),
         "handover_start": _aware(order.handover_start),  # type: ignore[arg-type]
         "handover_end": _aware(order.handover_end),  # type: ignore[arg-type]
+        # MEH-4035: the hour it was before the business said it runs late.
+        "late_from": _late_from(order),
         "items": [
             {
                 "id": line.id,  # 26/12: the line «עריכת ההזמנה» keeps

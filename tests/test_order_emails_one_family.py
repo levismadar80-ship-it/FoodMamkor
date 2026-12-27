@@ -34,6 +34,7 @@ BUYER = {
     "closed_email": "declined",
     "change_email": "change_proposed",
     "no_show_email": "no_show",
+    "late_email": "confirmed",
 }
 BUSINESS = {
     "new_order": "pending",
@@ -71,6 +72,10 @@ def _send(db, monkeypatch, kind, **over):
     if status in ("pending", "change_proposed"):
         over.setdefault("expires_at", utc_now() + timedelta(hours=5))
     order = due_order(db, Shop(db), status, user_id=buyer.id, **over)
+    if kind == "late_email":  # MEH-4035: an hour later than it was
+        order.late_from_start = order.slot_start
+        order.handover_start = order.slot_start + timedelta(hours=1)
+        order.handover_end = order.slot_end + timedelta(hours=1)
     db.add(
         ProductOrderItem(
             order_id=order.id, name="חלה מחמצת", qty=2, unit_price_agorot=2800

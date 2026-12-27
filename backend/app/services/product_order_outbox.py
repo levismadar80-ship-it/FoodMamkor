@@ -115,6 +115,8 @@ from app.services.product_order_copy import (  # MEH-4467
     NEW_ORDER_SUBJECT,
     NEW_ORDER_SUMMARY,
     ORDER_NEWS,
+    LATE_BODY,
+    LATE_SUBJECT,
     NOT_CHARGED,
     READY_BODY,
     READY_SUBJECT,
@@ -204,6 +206,7 @@ _BUYER_EMAIL_KINDS = (
     "ready_email",
     "change_email",
     "no_show_email",  # MEH-3180
+    "late_email",  # MEH-4035
 )
 
 _BUSINESS_KINDS = (
@@ -327,6 +330,27 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
             _destinations().owe_news(db, order, "buyer_cancelled", now)
     elif to_status in ("cancelled", "declined", "expired"):
         _owe_closed(db, order, now)
+
+
+def owe_buyer_late(db: Session, order: ProductOrder, now: datetime) -> None:
+    """MEH-4035: the business runs late (product_order_late): an email to the
+    buyer now. A second delay is news again, so a row that already went out is
+    owed once more; it is composed at send time and reads the latest hour."""
+    if order.user_id is None:
+        return  # a guest has no address on file
+    _owe(db, order, "late_email", ("email",), now)
+    db.query(ProductOrderNotification).filter(
+        ProductOrderNotification.order_id == order.id,
+        ProductOrderNotification.kind == "late_email",
+    ).update(
+        {
+            "outcome": "pending",
+            "attempts": 0,
+            "send_after": now,
+            "sent_at": None,
+            "last_error": None,
+        }
+    )
 
 
 def _owe_reminders(db: Session, order: ProductOrder, now: datetime) -> None:
@@ -1048,6 +1072,28 @@ def _ready_email(
     return _Message(_mail(address, subject, body, test, "order_ready", html=html))
 
 
+def _late_email(
+    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
+) -> _Message | str:
+    """MEH-4035: the new hour, and the one it replaces."""
+    from app.services.product_order_late import late_from  # cycle
+
+    address, link, was = _buyer_address(buyer), buyer_link(order), late_from(order)
+    if address is None or link is None or was is None:
+        return "no_address"
+    name = wa_param(str(producer.name))
+    body = LATE_BODY.format(
+        hours=_hours_text(order),
+        was=f"{_hhmm(was[0])}–{_hhmm(was[1])}",
+        link=link,
+    )
+    return _Message(
+        _mail(
+            address, LATE_SUBJECT.format(business_name=name), body, test, "order_late"
+        )
+    )
+
+
 def _change_proposal_email(
     db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
 ) -> _Message | str:
@@ -1290,6 +1336,7 @@ def _compose(
             "ready_email": _ready_email,
             "change_email": _change_proposal_email,
             "no_show_email": no_show_email.write_no_show,
+            "late_email": _late_email,
         }.get(str(row.kind), _confirmed_email)
         return writer(db, order, producer, buyer, test)
     if row.kind in _BUSINESS_KINDS:

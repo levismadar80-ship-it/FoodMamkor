@@ -4785,6 +4785,16 @@
             "title": "Items",
             "type": "array"
           },
+          "late_from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LateFromOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "margin": {
             "anyOf": [
               {
@@ -5355,6 +5365,16 @@
             "default": false,
             "title": "Lapsed Proposal",
             "type": "boolean"
+          },
+          "late_from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LateFromOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "note": {
             "anyOf": [
@@ -13492,6 +13512,27 @@
         "title": "KeptLineIn",
         "type": "object"
       },
+      "LateFromOut": {
+        "description": "MEH-4035: the hand-over hour before the business said it runs late.",
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "LateFromOut",
+        "type": "object"
+      },
       "LeadsSyncBusiness": {
         "additionalProperties": false,
         "properties": {
@@ -15524,6 +15565,16 @@
             "title": "Lapsed Proposal",
             "type": "boolean"
           },
+          "late_from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LateFromOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "note": {
             "anyOf": [
               {
@@ -16116,6 +16167,21 @@
           "events"
         ],
         "title": "OrderHistoryOut",
+        "type": "object"
+      },
+      "OrderLateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "starts": {
+            "format": "time",
+            "title": "Starts",
+            "type": "string"
+          }
+        },
+        "required": [
+          "starts"
+        ],
+        "title": "OrderLateIn",
         "type": "object"
       },
       "OrderLineIn": {
@@ -19101,6 +19167,16 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "late_from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LateFromOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "margin": {
             "anyOf": [
@@ -59963,6 +60039,65 @@
           }
         ],
         "summary": "Get Order History",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/{order_id}/late": {
+      "post": {
+        "description": "A later hour on the same day; the buyer is told by email.",
+        "operationId": "mark_order_late_producers_me_product_orders__order_id__late_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderLateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Mark Order Late",
         "tags": [
           "product-orders"
         ]
