@@ -85,9 +85,9 @@ describe("OrderProgress", () => {
         <OrderProgress status={status} fulfilment={fulfilment} />
       </NextIntlClientProvider>,
     );
-    const circles = [...screen.getByTestId("order-progress").querySelectorAll('[data-testid^="order-progress-icon-"]')];
+    const circles = screen.getAllByTestId(/^order-progress-icon-/);
     expect(circles.map((c) => c.getAttribute("data-icon"))).toEqual(icons);
-    for (const c of circles) expect(c.querySelector("svg")).not.toBeNull();
+    for (const c of circles) expect(c.innerHTML).toContain("<svg");
     const filled = circles.map((c) => c.className.includes("bg-primary"));
     const at = status === "handed" ? circles.length - 1 : 1;
     expect(filled).toEqual(circles.map((_, i) => i <= at));
