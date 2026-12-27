@@ -207,6 +207,29 @@ export default function ProducerDashboardEditPage() {
   );
 }
 
+/** The business as the page shows it: places she moved since it was read.
+ * @param {any} profile @param {any[] | null} liveLocations */
+const withLiveLocations = (profile, liveLocations) => profile && { ...profile, locations: liveLocations ?? profile.locations };
+
+/**
+ * Reads the business again. Whether a card holds unsaved typing is read when
+ * the answer lands, so what she typed meanwhile is not reseeded (MEH-2572).
+ * @param {{ anyDirty: boolean, setProfile: Function, setLiveLocations: Function, setFillKey: Function }} setters
+ * @returns {(onReseed?: () => void) => Promise<void>}
+ */
+function useReloadCards({ anyDirty, setProfile, setLiveLocations, setFillKey }) {
+  const dirtyNow = useRef(false);
+  useEffect(() => { dirtyNow.current = anyDirty; }, [anyDirty]);
+  return (onReseed) =>
+    api.get("/producers/me").then((r) => {
+      setProfile(r.data);
+      setLiveLocations(null);
+      if (dirtyNow.current) return;
+      onReseed?.();
+      setFillKey((/** @type {number} */ k) => k + 1);
+    }, () => {});
+}
+
 function EditPageInner() {
   const router = useRouter();
   const pathname = usePathname();
@@ -345,14 +368,10 @@ function EditPageInner() {
 
   // MEH-3902: the dashboard assistant saved fields — read the business again,
   // as the «ספרו לנו על העסק» panel's onSaved does below.
-  // Read when the answer lands: what she typed meanwhile must not be reseeded.
-  const dirtyNow = useRef(false);
-  useEffect(() => { dirtyNow.current = anyDirty; }, [anyDirty]);
-  const reloadCards = (onReseed) =>
-    api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!dirtyNow.current) { onReseed?.(); setFillKey((k) => k + 1); } }, () => {});
+  const reloadCards = useReloadCards({ anyDirty, setProfile, setLiveLocations, setFillKey });
   useOwnerPageUpdated(() => { reloadCards(); });
   // Here, above the cards' key, so the offers outlive the reseed an accept makes.
-  const textOffers = useTextOffers(profile && { ...profile, locations: liveLocations ?? profile.locations }, reloadCards);
+  const textOffers = useTextOffers(withLiveLocations(profile, liveLocations), reloadCards);
 
   useEffect(() => {
     if (authLoading) return;

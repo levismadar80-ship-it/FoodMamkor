@@ -47,7 +47,7 @@ export default function useTextOffers(profile, reload) {
   const [kept, setKept] = useState(/** @type {string[]} */ ([]));
   const latest = useRef(0);
   // Accepting remounts the cards; the new block takes the keyboard back.
-  const refocus = useRef(false);
+  const refocusRef = useRef(false);
 
   const text = String(profile?.description || "");
   const facts = seen ? factOffers(profile) : [];
@@ -86,7 +86,7 @@ export default function useTextOffers(profile, reload) {
 
   return {
     offers: list(),
-    refocus,
+    refocusRef,
     /** After «תיאור העסק» was saved. @param {any} saved @param {boolean} changed the description itself changed */
     onSaved: (saved, changed) => {
       setSeen((before) => [...new Set([...(before ?? []), ...factOffers(saved)])]);
@@ -101,7 +101,7 @@ export default function useTextOffers(profile, reload) {
       if (producer) await api.put("/producers/me", withSeen(producer, profile));
       if (location) await api.put(`/producers/me/locations/${location.id}`, { opening_hours: location.opening_hours });
       setAccepted((r) => [...r, row]);
-      await reload(() => { refocus.current = true; });
+      await reload(() => { refocusRef.current = true; });
     },
     /** Hide one offer for this visit. @param {Offer} offer */
     keep: (offer) => setKept((k) => [...k, `${offer.kind}:${offer.code}`]),

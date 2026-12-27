@@ -100,12 +100,12 @@ export default function TextOffers({ profile, state, text, onText, onOpenCard, b
   const [undo, setUndo] = useState(/** @type {{ text: string, before?: string, after?: string, offer?: Offer } | null} */ (null));
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
 
-  const { refocus } = state;
+  const { refocusRef } = state;
   useEffect(() => {
-    if (!refocus.current) return;
-    refocus.current = false;
+    if (!refocusRef.current) return;
+    refocusRef.current = false;
     box.current?.focus();
-  }, [refocus]);
+  }, [refocusRef]);
 
   const offers = state.offers.filter((o) => o.kind !== "fact" || !hints.isDismissed(`about:${o.code}`));
 
