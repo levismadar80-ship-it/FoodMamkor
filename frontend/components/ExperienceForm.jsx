@@ -38,7 +38,7 @@
 
 import { flushSync } from "react-dom";
 import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
@@ -351,7 +351,6 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const [serverError, setServerError] = useState("");
   const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [unverifiedHits, setUnverifiedHits] = useState(0); // MEH-2918: 403 count, re-mounts the notice
-  const debounceRef = useRef(null);
   const isEdit = mode === "edit";
   const { ask, question } = useAskFirst();
 
@@ -398,45 +397,47 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   });
   const handleImageUpload = (e) => pick(e, (image_url) => setForm((f) => ({ ...f, image_url })));
 
-  // Debounced real-time moderation check (create + edit both re-validate).
-  const checkContent = useMemo(
-    () => (payload) => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(async () => {
-        if (!payload.title || payload.title.length < 4) {
-          setVerdict(null);
-          return;
-        }
-        setChecking(true);
-        try {
-          const r = await api.post("/experiences/validate", payload);
-          setVerdict(r.data);
-        } catch {
-          setVerdict(null);
-        } finally {
-          setChecking(false);
-        }
-      }, 1500);
-    },
-    []
-  );
-
+  // Debounced real-time moderation check (create + edit both re-validate). An
+  // answer counts only while the text it was asked about is still in the form:
+  // answers can arrive out of order, and an old rejection blocks the submit.
   useEffect(() => {
-    checkContent({
-      title: form.title,
-      description: form.description,
-      category: form.category || undefined,
-      city: form.city || undefined,
-      // MEH-2013: omit rather than send "" now that the form starts unselected
-      // — matching how category/city above are already sent.
-      location_type: form.location_type || undefined,
-      price_per_person:
-        form.price_per_person && !form.price_on_request ? Number(form.price_per_person) : undefined,
-      // MEH-4423: without it the live check reads an empty price as «חינם».
-      price_on_request: Boolean(form.price_on_request),
-      max_participants: form.max_participants ? Number(form.max_participants) : undefined,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let current = true;
+    const timer = setTimeout(async () => {
+      if (form.title.length < 4) {
+        setVerdict(null);
+        setChecking(false);
+        return;
+      }
+      setChecking(true);
+      /** @type {any} */
+      let answer = null;
+      try {
+        const r = await api.post("/experiences/validate", {
+          title: form.title,
+          description: form.description,
+          category: form.category || undefined,
+          city: form.city || undefined,
+          // MEH-2013: omit rather than send "" now that the form starts unselected
+          // — matching how category/city above are already sent.
+          location_type: form.location_type || undefined,
+          price_per_person:
+            form.price_per_person && !form.price_on_request ? Number(form.price_per_person) : undefined,
+          // MEH-4423: without it the live check reads an empty price as «חינם».
+          price_on_request: Boolean(form.price_on_request),
+          max_participants: form.max_participants ? Number(form.max_participants) : undefined,
+        });
+        answer = r.data;
+      } catch {
+        // No verdict: the server checks again on the submit itself.
+      }
+      if (!current) return;
+      setVerdict(answer);
+      setChecking(false);
+    }, 1500);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   }, [
     form.title,
     form.description,

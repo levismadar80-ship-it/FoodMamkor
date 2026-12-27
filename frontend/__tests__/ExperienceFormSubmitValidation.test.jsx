@@ -12,8 +12,8 @@
  *
  * REUSES: __tests__/EventFormSubmitValidation.test.jsx (harness shape).
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -216,5 +216,59 @@ describe("ExperienceForm — submit validation (MEH-1809)", () => {
       "/experiences",
       expect.objectContaining({ title: "סדנת גבינות", event_date: "2026-09-01" }),
     );
+  });
+});
+
+// The live content check answers in its own time: an answer about text that is
+// no longer in the form must not decide whether she can publish.
+describe("ExperienceForm — the live check answers out of order", () => {
+  const REJECTED = { data: { status: "REJECTED", reason: "הטקסט הראשון נפסל" } };
+  const OK = { data: { status: "APPROVED" } };
+  const titleField = () => screen.getByLabelText(new RegExp(`^${T.field_title}`));
+  const type = async (value) => {
+    fireEvent.change(titleField(), { target: { value } });
+    await act(() => vi.advanceTimersByTimeAsync(1500));
+  };
+  /** Each check waits until its answer is given here. */
+  const heldAnswers = () => {
+    const answers = [];
+    api.post.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    return answers;
+  };
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("a rejection of the old text does not block the corrected one", async () => {
+    const answers = heldAnswers();
+    renderForm();
+    await type("כותרת ראשונה");
+    await type("כותרת מתוקנת");
+    expect(answers).toHaveLength(2);
+    await act(async () => answers[1](OK));
+    await act(async () => answers[0](REJECTED));
+    expect(screen.queryByText("הטקסט הראשון נפסל")).toBeNull();
+    expect(submitButton()).toBeEnabled();
+  });
+
+  it("an answer about the text in the form still blocks", async () => {
+    const answers = heldAnswers();
+    renderForm();
+    await type("כותרת ראשונה");
+    expect(screen.getByText(T.checking_content)).toBeInTheDocument();
+    await act(async () => answers[0](REJECTED));
+    expect(screen.getByText("הטקסט הראשון נפסל")).toBeInTheDocument();
+    expect(screen.queryByText(T.checking_content)).toBeNull();
+    expect(screen.getByRole("button", { name: T.cannot_publish })).toBeDisabled();
+  });
+
+  it("text cut short while a check is on its way: no verdict, and no «checking» left on", async () => {
+    const answers = heldAnswers();
+    renderForm();
+    await type("כותרת ראשונה");
+    await type("כו");
+    await act(async () => answers[0](REJECTED));
+    expect(screen.queryByText("הטקסט הראשון נפסל")).toBeNull();
+    expect(screen.queryByText(T.checking_content)).toBeNull();
   });
 });
