@@ -16,6 +16,11 @@ import Pressable from "@/components/ui/Pressable";
 const show = withTopBar("/map");
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
+// The «סינון» panel is loaded on first open (next/dynamic); here it is the real panel, at once.
+vi.mock("next/dynamic", async () => {
+  const { default: FilterSheet } = await import("@/components/FilterSheet");
+  return { default: () => FilterSheet };
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
