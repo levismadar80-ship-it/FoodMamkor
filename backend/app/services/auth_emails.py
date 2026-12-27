@@ -498,7 +498,7 @@ def send_admin_access_notice(
     body = (
         "שלום,\n\n"
         f"{ADMIN_ACCESS_CHANGES[change]}\n\n"
-        "אם זה שלך, אין צורך לעשות דבר.\n"
+        "אם עשיתם את זה, אין צורך לעשות דבר.\n"
         f"אם לא, כדאי לבחור מיד סיסמה חדשה: {base}/forgot-password\n"
         f"אחר כך כדאי לבדוק את מפתחות הגישה: {base}/admin/settings\n\n"
         "בברכה,\nצוות מהמקור"
