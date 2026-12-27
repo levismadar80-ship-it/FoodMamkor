@@ -11059,7 +11059,7 @@
         "percent_open": "Add a percent discount",
         "percent_from": "From how many units",
         "percent_off": "Percent off",
-        "percent_helper": "For example 10% off orders of 5 or more: the discount applies to every unit in the order",
+        "percent_helper": "For example 10% off 5 units or more: from 5 units of the product in one order, the discount applies to all of them",
         "percent_add": "Add a discount for a larger quantity",
         "percent_drop": "Remove this row",
         "percent_save": "Save percent discount",
@@ -13463,7 +13463,7 @@
     "save_failed": "The options were not saved. Please try again.",
     "price_invalid": "The price must be a number from 1 to 10,000, for example 45",
     "multi_buy": "{qty} for {price}",
-    "qty_discount": "{percent}% off orders of {qty} or more"
+    "qty_discount": "{percent}% off {qty} units or more"
   },
   "product_weekdays": {
     "editor_title": "Days the product is available",
