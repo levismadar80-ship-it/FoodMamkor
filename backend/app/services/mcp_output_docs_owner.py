@@ -225,7 +225,7 @@ _PROFILE: Docs = {
     "tiktok": "Her TikTok page; null if none.",
 }
 _PLACE: Docs = {
-    "location_id": "The place's id, for update_opening_hours.",
+    "location_id": "The place's id, for save_location, update_opening_hours and delete_location.",
     "kind": "branch, pickup (a pickup point) or market_stand.",
     "label": "Her name for the place; null if none.",
     "city": "The town.",
@@ -503,11 +503,6 @@ OUTPUT_DOCS.update(
             "removed": "True: the product is off her page.",
             "hidden_only": "True when a connected shop still sends this product, so it was hidden, not deleted.",
             "dashboard_url": "Where she manages her products herself.",
-        },
-        "list_my_locations": {
-            "locations": "The places of her business, the main one first.",
-            **_under("locations[].", _PLACE),
-            "dashboard_url": "Where she edits her places herself.",
         },
         "update_opening_hours": {
             **_PAGE_WRITE_ENVELOPE,
@@ -1088,6 +1083,49 @@ OUTPUT_DOCS.update(
             "will_apply.choice": "as_usual or closed.",
             **_both("", _HOLIDAY),
             "days_set": "How many days were set.",
+        },
+    }
+)
+
+# 27/12/2026: her places (services/mcp_owner_places.py).
+_PLACE_DETAILS: Docs = {
+    **_PLACE,
+    "phone": "The place's own phone; null if none.",
+    "pickup_days": "Days orders are collected there, in English. Empty = by arrangement.",
+    "order_cutoff_day": "The last day to order for it, in English; null = the business's own.",
+    "order_cutoff_time": "Until this hour that day, HH:MM; null = the business's own.",
+    "pickup_note": "How to collect there (Hebrew); null if none, or if hidden.",
+    "pickup_note_hidden": "True: she wrote a note, kept in the dashboard because it may name a street the page hides.",
+    "place_features": "What a visitor finds there, as she declared it. Empty = nothing declared.",
+    "shows_street": "True when the page shows its street. The street is only in the dashboard.",
+}
+_PLACE_URL: Docs = {"dashboard_url": "Where she edits her places herself."}
+OUTPUT_DOCS.update(
+    {
+        "list_my_locations": {
+            "locations": "The places of her business, the main one first.",
+            **_under("locations[].", _PLACE_DETAILS),
+            **_PLACE_URL,
+        },
+        "save_location": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_CONTENT_STATES,
+            **_SETUP_EFFECT,
+            **_under("will_apply.", _PLACE_DETAILS),
+            **_both("", _PLACE_DETAILS),
+            "location": "The place as saved.",
+            **_under("location.", _PLACE_DETAILS),
+            **_PLACE_URL,
+        },
+        "delete_location": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_CONTENT_STATES,
+            **_SETUP_EFFECT,
+            "will_apply.location_id": "The place it will delete.",
+            **_under("before.", _PLACE_DETAILS),
+            **_GOES,
+            "deleted": "The id of the deleted place.",
+            **_PLACE_URL,
         },
     }
 )

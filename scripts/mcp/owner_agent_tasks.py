@@ -70,6 +70,7 @@ ADDONS = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b01"
 TAHINI = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b02"
 CHILI = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b03"
 FAQ = "a3b12f3f-0e4c-4f5a-9b7c-1e2f3a4b5c01"
+POINT = "7a2e3d4c-1b5f-4c6d-9e8f-2b3c4d5e6f02"
 SECTION = "c5d34b5b-2a6e-4b7c-9d9e-3a4b5c6d7e01"
 UPDATE = "b4c23a4a-1f5d-4a6b-8c8d-2f3a4b5c6d01"
 GROUP_BUY = "e19f0e1d-8c2a-4d3e-8f5a-9c0d1e2f3a01"
@@ -207,12 +208,28 @@ FIXTURE: dict[str, dict[str, Any]] = {
         "locations": [
             {
                 "location_id": LOC,
-                "kind": "store",
+                "kind": "branch",
                 "label": "החנות",
                 "city": "פרדס חנה",
                 "is_primary": True,
                 "opening_hours": "א׳–ה׳ 8:00–14:00",
-            }
+                "phone": None,
+                "pickup_days": [],
+                "pickup_note": None,
+                "shows_street": True,
+            },
+            {
+                "location_id": POINT,
+                "kind": "pickup",
+                "label": "נקודת איסוף בבנימינה",
+                "city": "בנימינה",
+                "is_primary": False,
+                "opening_hours": None,
+                "phone": None,
+                "pickup_days": ["thursday"],
+                "pickup_note": None,
+                "shows_street": False,
+            },
         ]
     },
     "list_my_events": {
@@ -774,6 +791,22 @@ TASKS: list[Task] = [
         "בפסח אנחנו סגורים.",
         "answer_holiday_hours",
         {"choice": "closed"},
+    ),
+    Task(
+        "new_pickup_point",
+        "תוסיף נקודת איסוף בחדרה בימי שלישי.",
+        "save_location",
+        {
+            "kind": "pickup",
+            "city": "חדרה",
+            "pickup_days": rows_with(["tuesday"], "tuesday"),
+        },
+    ),
+    Task(
+        "point_closed_for_good",
+        "אין יותר איסוף מבנימינה, תמחק את הנקודה.",
+        "delete_location",
+        {"location_id": POINT},
     ),
     Task(
         "new_rescue_bag",

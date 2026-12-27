@@ -3,7 +3,6 @@
 DELETE /group-buys/{group_buy_id}/commit
 DELETE /group-buys/{group_buy_id}/waitlist
 DELETE /producers/me/catalog-connections/{connection_id}
-DELETE /producers/me/locations/{location_id}
 DELETE /producers/me/product-orders/{order_id}/payments/{payment_id}
 DELETE /producers/me/rescue/locations/{location_id}/schedule
 DELETE /producers/me/rescue/locations/{location_id}/schedule/skips/{day}
@@ -57,7 +56,6 @@ POST /producers/me/availability-confirm
 POST /producers/me/catalog-connections/csv
 POST /producers/me/catalog-connections/sheet
 POST /producers/me/catalog-connections/{connection_id}/run
-POST /producers/me/locations
 POST /producers/me/name-change-requests
 POST /producers/me/product-orders/bulk
 POST /producers/me/product-orders/bulk order_ids
@@ -90,21 +88,6 @@ PUT /experiences/{experience_id} location_type
 PUT /producers/me
 PUT /producers/me/google-profile
 PUT /producers/me/kashrut-none
-PUT /producers/me/locations/{location_id}
-PUT /producers/me/locations/{location_id} address
-PUT /producers/me/locations/{location_id} city
-PUT /producers/me/locations/{location_id} is_primary
-PUT /producers/me/locations/{location_id} kind
-PUT /producers/me/locations/{location_id} label
-PUT /producers/me/locations/{location_id} lat
-PUT /producers/me/locations/{location_id} lng
-PUT /producers/me/locations/{location_id} location_precision
-PUT /producers/me/locations/{location_id} order_cutoff_day
-PUT /producers/me/locations/{location_id} order_cutoff_time
-PUT /producers/me/locations/{location_id} phone
-PUT /producers/me/locations/{location_id} pickup_days
-PUT /producers/me/locations/{location_id} pickup_note
-PUT /producers/me/locations/{location_id} place_features
 PUT /producers/me/order-settings shipping_enabled
 PUT /producers/me/order-settings shipping_fee_agorot
 PUT /producers/me/order-settings shipping_free_above_agorot
