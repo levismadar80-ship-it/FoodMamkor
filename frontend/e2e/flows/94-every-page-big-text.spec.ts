@@ -261,11 +261,16 @@ test.describe("200% text on the edit form of every business that delivers", () =
     await open(page, { route: await firstForm(page) });
     const tabs = await page.getByTestId("admin-content").getByRole("tab").evaluateAll((all) => all.map((el) => (el as HTMLElement).dataset.tabValue));
     expect(tabs).toEqual([...FORM_SECTIONS]);
+    await keepRefreshedSession(page, "admin");
   });
 
   for (const section of FORM_SECTIONS) {
     test(`section «${section}» of the form, one business`, async ({ page }) => {
       await expectFits(page, { route: `${await firstForm(page)}?tab=${section}` });
+      // An address the page does not know opens «details», which would fit too.
+      const opened = page.getByTestId("admin-content").getByRole("tab", { selected: true });
+      await expect(opened, `the section «${section}» is the one measured`).toHaveAttribute("data-tab-value", section);
+      await keepRefreshedSession(page, "admin");
     });
   }
 });
