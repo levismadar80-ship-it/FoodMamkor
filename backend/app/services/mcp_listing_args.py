@@ -205,13 +205,9 @@ def pickup_in_hours(start: datetime, end: datetime, key: str) -> bool:
     opens, closes = israel_hhmm(start), israel_hhmm(end)
     # A window that crosses midnight is its two parts.
     parts = (
-        [(opens, closes)]
-        if closes > opens
-        else [(opens, "24:00"), ("00:00", closes)]
+        [(opens, closes)] if closes > opens else [(opens, "24:00"), ("00:00", closes)]
     )
-    return any(
-        a < (until or "24:00") and b > (since or "00:00") for a, b in parts
-    )
+    return any(a < (until or "24:00") and b > (since or "00:00") for a, b in parts)
 
 
 def _searchable(text: str) -> str:
