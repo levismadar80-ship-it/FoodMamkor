@@ -85,8 +85,8 @@ package = false
 # ─────────────────────────────────────────────────────────────
 # Mutation testing (mutmut). MEH-558 pilot → MEH-3295 standing set.
 # Run: bash scripts/mutation/run.sh (from the repo root; own test database).
-# NOT in CI (≈1 h). Run by: a PR that touches source_paths (mutation-guard.sh)
-# and the weekly repo-health scan. Docs: docs/research/mutation-testing.md.
+# NOT in a PR's CI. A PR that touches only_mutate runs it with --changed
+# (mutation-guard.sh); recurring-checks.yml runs the whole set monthly (≈2 h). Docs: docs/research/mutation-testing.md.
 # ─────────────────────────────────────────────────────────────
 [tool.mutmut]
 # MEH-3295 — the money-and-permissions set. One list, read by three callers:

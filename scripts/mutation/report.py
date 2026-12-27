@@ -7,7 +7,7 @@ Does NOT: run mutmut (scripts/mutation/run.sh does) or pick files/tests
           ([tool.mutmut] in backend/pyproject.toml does).
 Related:  scripts/mutation/run.sh, backend/mutation-survivors.txt,
           tests/test_meh3295_mutation_report.py (self-test against a real run's shape).
-History:  MEH-3295 (creation).
+History:  MEH-3295 (creation); MEH-4448 (`--only`: what a PR changed).
 
 A mutant is identified by a FINGERPRINT, not by mutmut's name: mutmut numbers
 mutants per function (`x_require_admin__mutmut_7`) and the numbers shift when
@@ -92,13 +92,17 @@ def load_explained(path: Path) -> dict[str, str]:
     return out
 
 
-def collect(mutants_dir: Path) -> tuple[dict[str, Counter[str]], list[str]]:
+def collect(
+    mutants_dir: Path, only: set[str] | None = None
+) -> tuple[dict[str, Counter[str]], list[str]]:
     per_file: dict[str, Counter[str]] = {}
     survivors: list[tuple[str, str]] = []
     for meta in sorted(mutants_dir.rglob("*.py.meta")):
         rel = meta.relative_to(mutants_dir).as_posix()[: -len(".meta")]
         data = json.loads(meta.read_text(encoding="utf-8"))
         codes = data.get("exit_code_by_key", {})
+        if only is not None:
+            codes = {k: v for k, v in codes.items() if k in only}
         if not codes:
             continue  # copied for imports only (source_paths = app), not mutated
         src_path = meta.with_suffix("")
@@ -136,9 +140,19 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mutants", type=Path, required=True)
     ap.add_argument("--survivors", type=Path, required=True)
+    ap.add_argument(
+        "--only",
+        type=Path,
+        help="file of mutant keys to report (scripts/mutation/changed.py)",
+    )
     args = ap.parse_args(argv)
+    only = set(args.only.read_text(encoding="utf-8").split()) if args.only else None
+    if only is not None and not only:
+        # Not a void run: the change has no line that a mutant can break.
+        print("TOTAL | 0 | 0 | 0 survivors: nothing that changed has a mutant")
+        return 0
 
-    per_file, survivors = collect(args.mutants)
+    per_file, survivors = collect(args.mutants, only)
     total = sum(sum(c.values()) for c in per_file.values())
     killed = sum(c["killed"] for c in per_file.values())
     if total == 0 or killed == 0:
@@ -165,7 +179,12 @@ def main(argv: list[str] | None = None) -> int:
 
     explained = load_explained(args.survivors)
     new = [s for s in survivors if s.split("  [")[0] not in explained]
-    stale = sorted(set(explained) - {s.split("  [")[0] for s in survivors})
+    # A part of the set cannot tell that a line about the rest is out of date.
+    stale = (
+        sorted(set(explained) - {s.split("  [")[0] for s in survivors})
+        if only is None
+        else []
+    )
     for s in new:
         print(f"NEW SURVIVOR: {s}")
     for s in stale:
