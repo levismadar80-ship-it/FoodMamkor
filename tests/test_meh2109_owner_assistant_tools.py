@@ -61,8 +61,8 @@ def _text(text):
     return SimpleNamespace(type="text", text=text)
 
 
-def _ask(db, user, text):
-    body = OwnerChatRequest(messages=[{"role": "user", "content": text}])
+def _ask(db, user, text, locale="he"):
+    body = OwnerChatRequest(messages=[{"role": "user", "content": text}], locale=locale)
     return inspect.unwrap(chat_owner.owner_chat)(_request(), body, user, db)
 
 
@@ -379,6 +379,42 @@ def test_an_answer_that_already_links_the_guide_is_left_as_it_is(db, monkeypatch
     assert _ask(db, user, "איך לקוחות משלמים לי?").reply == answer
 
 
+def test_an_english_answer_gets_the_link_in_english(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("read_guide", {"guide": "getting_paid"})],
+            [_text("Customers pay you directly.")],
+        ],
+    )
+    reply = _ask(db, user, "How do customers pay me?", locale="en").reply
+    assert reply.endswith("The full guide: /about/for-businesses/guides/getting-paid")
+    assert "המדריך" not in reply
+
+
+def test_the_link_goes_once_after_the_last_text_block(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("read_guide", {"guide": "getting_paid"})],
+            [_text("חלק ראשון."), _text("חלק שני.")],
+        ],
+    )
+    reply = _ask(db, user, "איך לקוחות משלמים לי?").reply
+    assert reply.count("/about/for-businesses/guides/getting-paid") == 1
+    assert reply.endswith("/about/for-businesses/guides/getting-paid")
+
+
+def test_an_unknown_guide_adds_no_link(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(
+        monkeypatch, [[_use("read_guide", {"guide": "nope"})], [_text("אין מדריך כזה")]]
+    )
+    assert _ask(db, user, "שאלה").reply == "אין מדריך כזה"
+
+
 def test_an_answer_with_no_guide_gets_no_link(db, monkeypatch):
     user, _ = _owner(db)
     _scripted(monkeypatch, [[_text("שלום")]])
@@ -396,7 +432,9 @@ def test_an_unknown_guide_is_an_error_and_not_a_crash(db, monkeypatch):
 
 def test_the_surprise_bags_guide_is_offered_only_while_bags_are_on():
     def keys(on):
-        return owner_guides.guide_tool(on)["input_schema"]["properties"]["guide"]["enum"]
+        return owner_guides.guide_tool(on)["input_schema"]["properties"]["guide"][
+            "enum"
+        ]
 
     assert "rescue" in keys(True)
     assert "rescue" not in keys(False)
@@ -404,6 +442,8 @@ def test_the_surprise_bags_guide_is_offered_only_while_bags_are_on():
 
 
 def test_no_guide_is_cut_on_its_way_to_the_model():
-    for key in owner_guides.guide_tool(True)["input_schema"]["properties"]["guide"]["enum"]:
+    for key in owner_guides.guide_tool(True)["input_schema"]["properties"]["guide"][
+        "enum"
+    ]:
         text, is_error = owner_guides.read_guide({"guide": key})
         assert not is_error and len(text) < tools.RESULT_MAX

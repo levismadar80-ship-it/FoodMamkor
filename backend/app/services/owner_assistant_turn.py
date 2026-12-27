@@ -74,12 +74,13 @@ def _results(
     return out, change
 
 
-def run_turn(
+def run_turn(  # noqa: PLR0913 — the label is her language's, from the router
     client: Any,
     request: dict[str, Any],
     db: Session,
     user: User,
     messages: list[dict[str, Any]],
+    guide_label: str = "המדריך המלא:",
 ) -> tuple[Any, tools.PendingChange | None]:
     """The last model response and the change waiting for her button.
     `request` is every messages.create argument but `messages`."""
@@ -123,14 +124,14 @@ def run_turn(
             break
     if change is not None:
         logger.info("owner chat change previewed: tool=%s", change.tool)
-    _end_with_guide(response, guide_paths)
+    _end_with_guide(response, guide_paths, guide_label)
     return response, change
 
 
-def _end_with_guide(response: Any, paths: list[str]) -> None:
+def _end_with_guide(response: Any, paths: list[str], label: str) -> None:
     """An answer written from a guide ends with its link (owner_guides)."""
     texts = [b for b in getattr(response, "content", None) or [] if b.type == "text"]
     if paths and texts:
         last = texts[-1]
         if not any(p in b.text for b in texts for p in paths):
-            last.text = owner_guides.with_guide_link(last.text, paths)
+            last.text = owner_guides.with_guide_link(last.text, paths, label)
