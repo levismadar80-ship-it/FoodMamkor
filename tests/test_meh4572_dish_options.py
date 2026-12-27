@@ -131,6 +131,11 @@ def test_a_group_on_a_dish_now_a_draft_still_saves_and_keeps_that_link(client, d
         res = client.put(url, json={"product_ids": sent_ids}, headers=shop.headers)
         assert res.status_code == 200, res.text
         assert res.json()["product_ids"] == [str(shop.bread.id)]
+    # A tab opened before the dish became a draft saw it, and drops the other dish.
+    stale = client.put(url, json={"product_ids": [str(shop.cheese.id)], "seen": {"product_ids": both}},
+                       headers=shop.headers)
+    assert stale.status_code == 200, stale.text
+    assert stale.json()["product_ids"] == []
     db.expire_all()
     kept = db.query(ProductOptionLink).filter_by(group_id=uuid.UUID(group["id"]), product_id=shop.cheese.id).count()
     assert kept == 1, "the draft keeps its group for when it is back on the menu"
@@ -357,6 +362,34 @@ def test_two_sizes_that_swap_names_swap_their_add_on_prices(client, db):
     _sizes(client, shop, shop.bread, {"id": by_name["קטנה"], "name": "גדולה"},
            {"id": by_name["גדולה"], "name": "קטנה", "price_agorot": 5000})
     assert _cheese_size_prices(client, shop) == {"גדולה": 100, "קטנה": 900}
+
+
+def test_a_rename_onto_a_size_another_dish_has_keeps_that_dish_price(client, db):
+    """Review of MEH-4467: the prices are shared, so another dish's size wins."""
+    shop = Shop(db)
+    ids = _setup(client, shop)
+    assert _link(client, shop, shop.cheese, [ids["_extras"]]).status_code == 200
+    by_name = _sizes(client, shop, shop.bread, {"name": "בינונית", "price_agorot": 4000})
+    _sizes(client, shop, shop.cheese, {"name": "גדולה", "price_agorot": 6000})
+    client.put(f"{GROUPS_URL}/{ids['_extras']}", json={**EXTRAS, "options": [
+        {**EXTRAS["options"][0], "id": ids["גבינה"], "size_prices": {"בינונית": 800, "גדולה": 1200}},
+        *[{**o, "id": ids[o["name"]]} for o in EXTRAS["options"][1:]],
+    ]}, headers=shop.headers)
+    _sizes(client, shop, shop.bread, {"id": by_name["בינונית"], "name": "גדולה", "price_agorot": 4000})
+    assert _cheese_size_prices(client, shop) == {"גדולה": 1200}
+
+
+def test_a_size_with_no_add_on_price_renamed_onto_a_deleted_one_drops_its_price(client, db):
+    """Review of MEH-4467: delete «גדולה» and rename «קטנה» to it in one save."""
+    shop = Shop(db)
+    ids = _setup(client, shop)
+    by_name = _sizes(client, shop, shop.bread, {"name": "קטנה"}, {"name": "גדולה", "price_agorot": 5000})
+    client.put(f"{GROUPS_URL}/{ids['_extras']}", json={**EXTRAS, "options": [
+        {**EXTRAS["options"][0], "id": ids["גבינה"], "size_prices": {"גדולה": 900}},
+        *[{**o, "id": ids[o["name"]]} for o in EXTRAS["options"][1:]],
+    ]}, headers=shop.headers)
+    _sizes(client, shop, shop.bread, {"id": by_name["קטנה"], "name": "גדולה", "price_agorot": 3000})
+    assert _cheese_size_prices(client, shop) == {}
 
 
 def test_a_required_group_left_empty_is_refused(client, db, flag_on, sent):

@@ -2,7 +2,8 @@
 Module:   product_variants (router)
 Purpose:  The owner (or an admin) replaces one product's list of sizes or
           flavours, in the order the page shows them.
-Touches:  DB table product_variants (whole-list replace for one product).
+Touches:  DB table product_variants (whole-list replace for one product);
+          product_option_groups.options when a size is renamed (MEH-4467).
 Does NOT: price an order — services/product_variants.py and
           services/product_order_create.py do. Does NOT read the variants:
           they ride on every ProductOut (the editor and the business page).

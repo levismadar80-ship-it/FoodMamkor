@@ -207,6 +207,7 @@ def set_option_group_products(  # noqa: PLR0913 — FastAPI-injected parameters
     producer = _owner_business(user, db)
     try:
         group = product_options.owned_group(db, producer.id, group_id)  # type: ignore[arg-type]
+        body = product_options.without_linked_drafts(db, group, body)  # MEH-4467
         body = merge_with_newer(  # MEH-3625
             body,
             {"product_ids": product_options.owner_dict(db, group)["product_ids"]},

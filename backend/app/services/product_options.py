@@ -34,6 +34,8 @@ from app.models.catalog import (
 from app.schemas.product_order_buy import MAX_LINE_OPTIONS
 from app.schemas.product_options import (
     MAX_OPTION_GROUPS,
+    MAX_SIZE_PRICES,
+    OptionGroupProductsIn,
     TOO_MANY_GROUPS_DETAIL,
     ProductOptionGroupIn,
     ProductOptionIn,
@@ -305,18 +307,33 @@ def carry_size_renames(db: Session, product: Product, renames: dict[str, str]) -
 
     size_prices are keyed by the size's name, so a rename alone would drop the
     price back to the option's own. The new name gets the old name's price,
-    read from before the save, so two sizes that swap names swap prices. The
-    old key goes only when no
-    other dish in the group still has a size of that name.
+    read from before the save, so two sizes that swap names swap prices.
+
+    The prices are shared by every dish in the group, so a name another dish
+    still has is that dish's: its key is never dropped and never overwritten
+    (a rename onto it falls back to the other dish's price). A renamed size
+    that had no price of its own drops a stale key of its new name. The key
+    count stays within MAX_SIZE_PRICES; past it the new name is left out and
+    uses the option's own price.
     """
     if not renames:
         return
-    for link in product.option_links or []:
-        group = link.group
-        if group is None:
-            continue
-        others = [l.product_id for l in group.links if l.product_id != product.id]
-        still_named = {
+    group_ids = [link.group_id for link in product.option_links or []]
+    if not group_ids:
+        return
+    # Lock as every other writer of the options does (owned_group), and read
+    # the rows fresh: the selectin copy can be older than a stock toggle.
+    groups = (
+        db.query(ProductOptionGroup)
+        .filter(ProductOptionGroup.id.in_(group_ids))
+        .order_by(ProductOptionGroup.id)
+        .populate_existing()
+        .with_for_update()
+        .all()
+    )
+    for group in groups:
+        others = [link.product_id for link in group.links if link.product_id != product.id]
+        others_have = {
             _size_key(name)
             for (name,) in db.query(ProductVariant.name).filter(
                 ProductVariant.product_id.in_(others)
@@ -326,24 +343,31 @@ def carry_size_renames(db: Session, product: Product, renames: dict[str, str]) -
         changed = False
         for option in options:
             before = dict(option.get("size_prices") or {})
-            carried = {
-                new: price
-                for old, new in renames.items()
-                for key, price in before.items()
-                if _size_key(key) == _size_key(old)
-            }
-            if not carried:
-                continue
-            # Read from `before`, so two sizes that swap names swap prices.
-            gone = {_size_key(old) for old in renames} - still_named
-            prices = {k: p for k, p in before.items() if _size_key(k) not in gone}
-            for new, price in carried.items():
-                prices = {k: p for k, p in prices.items() if _size_key(k) != _size_key(new)}
-                prices[new] = price
-            option["size_prices"] = prices
-            changed = True
+            prices = _carried_prices(before, renames, others_have)
+            if prices != before:
+                option["size_prices"] = prices
+                changed = True
         if changed:
             group.options = options  # type: ignore[assignment]
+
+
+def _carried_prices(
+    before: dict[str, int], renames: dict[str, str], others_have: set[str]
+) -> dict[str, int]:
+    """One option's size_prices after the renames (see carry_size_renames)."""
+    def price_of(name: str) -> int | None:
+        return next((p for k, p in before.items() if _size_key(k) == _size_key(name)), None)
+
+    touched = {_size_key(n) for pair in renames.items() for n in pair} - others_have
+    prices = {k: p for k, p in before.items() if _size_key(k) not in touched}
+    for old, new in renames.items():
+        price = price_of(old)
+        if price is None or _size_key(new) in others_have:
+            continue
+        if len(prices) >= MAX_SIZE_PRICES:
+            continue
+        prices[new] = price
+    return prices
 
 
 def set_option_stock(
@@ -413,6 +437,27 @@ def _linked_drafts(db: Session, group: ProductOptionGroup) -> set[UUID]:
         .join(Product, Product.id == ProductOptionLink.product_id)
         .filter(ProductOptionLink.group_id == group.id, Product.is_draft.is_(True))
     }
+
+
+def without_linked_drafts(
+    db: Session, group: ProductOptionGroup, body: OptionGroupProductsIn
+) -> OptionGroupProductsIn:
+    """The body with this group's draft dishes taken out of what it sent and
+    of what it saw (MEH-4467). The owner's list no longer shows a dish that
+    became a draft, so an older tab that still has it would otherwise read as
+    a change someone else made, and its save would be refused as a conflict."""
+    drafts = _linked_drafts(db, group)
+    if not drafts:
+        return body
+    update: dict[str, Any] = {}
+    if "product_ids" in body.model_fields_set:
+        update["product_ids"] = [p for p in body.product_ids if p not in drafts]
+    seen = dict(body.seen or {})
+    if isinstance(seen.get("product_ids"), list):
+        names = {str(d) for d in drafts}
+        seen["product_ids"] = [p for p in seen["product_ids"] if str(p) not in names]
+        update["seen"] = seen
+    return body.model_copy(update=update) if update else body
 
 
 def _locked_dishes(db: Session, producer_id: UUID, ids: list[UUID]) -> set[UUID]:
