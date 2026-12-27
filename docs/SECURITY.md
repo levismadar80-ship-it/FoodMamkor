@@ -1357,7 +1357,7 @@ A production dump restored anywhere else (staging, a DR drill, a laptop) is one 
 - **Type by magic bytes**, never the declared Content-Type (`_media_type`, reusing `upload._sniff_image_type`); HEIC refused.
 - **Nothing is stored**: the bytes live for the request; the rows go back to the owner, who reviews every one.
 - **Text in the image is data**: the prompt says so, the output is a fixed JSON schema, `to_rows` re-shapes it, and publish re-validates every row through `ProductCreate`. The worst a crafted menu can do is produce wrong rows its own uploader sees.
-- **Cost**: 10/hour + 30/day per IP (decorator) and 30/day per business (`READS_PER_BUSINESS`, on the limiter's storage), so a new IP is not a new budget. Known gap: the PDF page count is a regex and misses pages inside compressed object streams; the per-business budget bounds the cost.
+- **Cost**: 10/hour + 30/day per IP (decorator) and 30/day per business (`READS_PER_BUSINESS`, on the limiter's storage), so a new IP is not a new budget. The PDF page count (`backend/app/services/pdf_pages.py`) also opens compressed object streams; a file whose streams cannot be opened is refused.
 - **Publish takes the menu fields only** (`MENU_FIELDS`): a photo URL or ingredients in the body are a 422, so neither the MEH-3247 image-ownership check nor the batch text check can be skipped.
 
 ## 17b-3. A product photo in the owner's assistant → an upload and a paid model call (MEH-4013)

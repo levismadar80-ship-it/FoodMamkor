@@ -22,7 +22,6 @@ History:  MEH-3430 (creation; review 18/11: read off the event loop, a daily
 
 import asyncio
 import logging
-import re
 from typing import Any, Literal
 
 from fastapi import (
@@ -56,6 +55,7 @@ from app.services import approved_edit_moderation as approved_edit
 from app.services.image_ownership import assert_own_new_images
 from app.services.menu_match import mark_existing, split_delivery
 from app.services.menu_reader import read_menu
+from app.services.pdf_pages import count_pages
 from app.services.owner_products import apply_product_update, own_product_or_404
 from app.services.product_import import _Groups, _group_name, _name_key  # MEH-3478
 from app.services.product_tags import sync_owner_tags
@@ -80,8 +80,6 @@ _MEDIA = {
     "webp": "image/webp",
     "gif": "image/gif",
 }
-# "/Type /Page" but not "/Type /Pages" — a rough count that needs no PDF library.
-_PDF_PAGE = re.compile(rb"/Type\s*/Page(?![s\w])")
 
 # Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md.
 _BAD_FILE = "אפשר להעלות תמונות JPG/PNG/WebP או קובץ PDF"
@@ -94,7 +92,11 @@ _DAILY = "הגעתם למספר הקריאות היומי של תפריטים. �
 def _media_type(data: bytes) -> str:
     """Magic bytes, never the browser's Content-Type (security.md)."""
     if data.startswith(b"%PDF-"):
-        if len(_PDF_PAGE.findall(data)) > MAX_PDF_PAGES:
+        pages = count_pages(data)
+        if pages is None:
+            logger.info("menu file: a PDF whose pages cannot be counted")
+            raise HTTPException(status_code=415, detail=_BAD_FILE)
+        if pages > MAX_PDF_PAGES:
             raise HTTPException(status_code=413, detail=_TOO_MANY_PAGES)
         return "application/pdf"
     kind = _sniff_image_type(data[:16])

@@ -29,7 +29,8 @@ a `console.warn`; the backend's rating line is fail-quiet by design (MEH-1490).
 
 `GET /api/health/places` (MEH-2482, `backend/app/routers/health.py`) now makes
 the real Places call with the real server key and answers **503** with Google's
-status word when it fails. This patch makes the existing uptime probe ask it
+status word when it fails (at most one call in 10 minutes for each server
+process; between them it repeats the last answer, MEH-4900). This patch makes the existing uptime probe ask it
 once an hour, so the next failure becomes a GitHub issue within the hour — the
 same issue mechanism MEH-2202 already runs, no new account, no new secret.
 

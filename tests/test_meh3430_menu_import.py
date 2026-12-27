@@ -6,6 +6,7 @@ produced. Bodies are schema-valid in every guard test (regression rule 6).
 """
 
 import uuid
+import zlib
 from decimal import Decimal
 
 import pytest
@@ -86,6 +87,36 @@ def test_read_refuses_a_long_pdf(client, db, fake_reader):
     pages = b"%PDF-1.7\n" + b"<< /Type /Page >>\n" * (route.MAX_PDF_PAGES + 1)
     r = client.post("/producers/me/menu-import/read", files=_files(pages), headers=auth_header(user))
     assert r.status_code == 413
+
+
+def _packed_pdf(pages, packed=None, number=10):
+    """As Word and Canva save it: the page objects inside a compressed stream."""
+    page = b"<< /Type /Page /Parent 1 0 R >>\n"
+    head = b" ".join(b"%d %d" % (number + n, n * len(page)) for n in range(pages)) + b"\n"
+    return (
+        b"%%PDF-1.5\n2 0 obj\n<< /Type /ObjStm /N %d /First %d /Filter /FlateDecode >>\nstream\r\n"
+        % (pages, len(head))
+        + (packed or zlib.compress(head + page * pages))
+        + b"\nendstream\nendobj\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("data", "status"),
+    [
+        (_packed_pdf(route.MAX_PDF_PAGES), 200),
+        (_packed_pdf(route.MAX_PDF_PAGES + 1), 413),
+        (_packed_pdf(6) + _packed_pdf(6, number=50), 413),
+        (_packed_pdf(6) + _packed_pdf(6), 200),
+        (_packed_pdf(1, packed=b"locked with a password"), 415),
+        (_packed_pdf(1, packed=zlib.compress(b" " * (9 * 1024 * 1024))), 415),
+    ],
+    ids=["ten", "eleven", "two-streams", "saved-twice", "cannot-open", "swells"],
+)
+def test_pages_inside_compressed_streams_are_counted(client, db, fake_reader, data, status):
+    user, _ = _owner(db)
+    r = client.post("/producers/me/menu-import/read", files=_files(data), headers=auth_header(user))
+    assert r.status_code == status
 
 
 def test_read_refuses_an_oversized_file(client, db, fake_reader, monkeypatch):

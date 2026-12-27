@@ -154,7 +154,7 @@ def run_fast_verdict(
         message = client.messages.create(
             **ai_fast_request_kwargs(json_schema=MODERATION_VERDICT_SCHEMA),
             # MEH-2335: reason + suggestion are free Hebrew text; 800 keeps
-            # well clear of truncation (a truncated JSON fails open).
+            # well clear of truncation (a truncated JSON fails open, unless it already said no).
             max_tokens=800,
             system=system,
             messages=[{"role": "user", "content": user_content}],
