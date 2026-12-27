@@ -90,7 +90,7 @@ def public_steps(
     product: Product, now: datetime | None = None
 ) -> list[dict[str, int]] | None:
     """The percent steps while they apply, lowest quantity first, else None."""
-    steps = product.qty_discounts
+    steps: Any = product.qty_discounts
     if (
         not steps
         or product_sale.sale_running(product, now)
