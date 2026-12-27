@@ -336,7 +336,7 @@ def update_category(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> CategoryOut | Category:
-    """Rename / re-emoji a category. Two guards, both on the rename path only.
+    """Rename a category. Two guards, both on the rename path only.
 
     MEH-1571: the licensing requirement used to be pinned to the category NAME
     (`LICENSE_REQUIRED_CATEGORIES`), so renaming a licensed row dropped it out

@@ -67,7 +67,7 @@ def test_renaming_a_system_row_is_rejected(db, client):
 
     resp = client.put(
         f"/admin/categories/{cat.id}",
-        json={"name": "שם חדש לגמרי", "emoji": cat.emoji},
+        json={"name": "שם חדש לגמרי"},
         headers=auth_header(admin),
     )
 
@@ -94,7 +94,7 @@ def test_system_guard_answers_before_the_licence_guard(db, client):
 
     resp = client.put(
         f"/admin/categories/{cat.id}",
-        json={"name": "שם חדש לגמרי", "emoji": cat.emoji},
+        json={"name": "שם חדש לגמרי"},
         headers=auth_header(admin),
     )
 
@@ -106,11 +106,12 @@ def test_system_guard_answers_before_the_licence_guard(db, client):
     )
 
 
-def test_emoji_only_edit_on_a_system_row_succeeds(db, client):
-    """The guard keys on a NAME change, not on the row being system. An emoji
-    is the one field an admin legitimately owns on a seeded row."""
+def test_saving_a_system_row_under_its_own_name_succeeds(db, client):
+    """The guard keys on a NAME change, not on the row being system. The
+    stored emoji is no longer an input (MEH-4856), so it survives the save."""
     admin = _admin(db)
     cat = _seeded(db, SYSTEM_UNLICENSED)
+    stored = cat.emoji
 
     resp = client.put(
         f"/admin/categories/{cat.id}",
@@ -121,7 +122,7 @@ def test_emoji_only_edit_on_a_system_row_succeeds(db, client):
     assert resp.status_code == 200, resp.text
     db.expire_all()
     row = db.get(Category, cat.id)
-    assert row.emoji == "🧪"
+    assert row.emoji == stored != "🧪"
     assert row.name == SYSTEM_UNLICENSED
 
 
@@ -172,7 +173,7 @@ def test_admin_created_row_still_renames_and_deletes(db, client):
 
     renamed = client.put(
         f"/admin/categories/{cat.id}",
-        json={"name": "שם חדש ותקין", "emoji": "🍇"},
+        json={"name": "שם חדש ותקין"},
         headers=auth_header(admin),
     )
     assert renamed.status_code == 200, renamed.text
@@ -198,7 +199,7 @@ def test_licensed_non_system_row_still_gets_the_licence_message(db, client):
 
     resp = client.put(
         f"/admin/categories/{cat.id}",
-        json={"name": "שם חדש לגמרי", "emoji": "🥩"},
+        json={"name": "שם חדש לגמרי"},
         headers=auth_header(admin),
     )
 

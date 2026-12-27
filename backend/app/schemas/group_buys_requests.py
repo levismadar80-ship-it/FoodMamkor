@@ -475,11 +475,6 @@ class CategoryRequestUpdate(BaseModel):
         return sanitize_text(v, max_length=1000)
 
 
-# The admin's internal note on a name-change decision; the reject window reads
-# it through lib/server-constants.json.
-NAME_CHANGE_NOTE_MAX = 1000
-
-
 # --- Producer name-change request (MEH-1872) ---
 # The owner-writable path for `name` that MEH-1851 removed. Shapes mirror
 # CategoryRequest* directly above — same status/admin_notes/reviewed_at triple.
@@ -527,17 +522,11 @@ class ProducerNameChangeRequestUpdate(BaseModel):
     # No "merged" here — unlike a category, a name request has no third
     # disposition. Narrower on purpose rather than copied wholesale.
     status: str = Field(..., pattern="^(approved|rejected)$")
-    admin_notes: str | None = None
     # MEH-4467: written for the business, which reads it in the email about a
-    # rejection. `admin_notes` is the team's own note and is never mailed.
+    # rejection. Stored as the row's `admin_notes` (MEH-4856: no other writer).
     reason_for_business: str | None = Field(None, max_length=300)
 
     @field_validator("reason_for_business")
     @classmethod
     def _sanitize_reason_for_business(cls, v: str | None) -> str | None:
         return sanitize_text(v, max_length=300)
-
-    @field_validator("admin_notes")
-    @classmethod
-    def _sanitize_admin_notes(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=NAME_CHANGE_NOTE_MAX)

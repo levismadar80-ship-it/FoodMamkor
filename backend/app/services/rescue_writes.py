@@ -672,7 +672,6 @@ def add_review(
         order_id=order.id,
         rating=body.rating,
         contents_tags=body.contents_tags,
-        highlight_tags=body.highlight_tags,
         photo_url=None if public.photo else body.photo_url,
         comment=None if public.comment else body.comment,
     )

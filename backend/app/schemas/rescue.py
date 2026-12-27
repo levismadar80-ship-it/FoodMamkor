@@ -231,7 +231,6 @@ class RescueReviewCreate(BaseModel):
 
     rating: int = Field(ge=1, le=5)
     contents_tags: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
-    highlight_tags: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
     photo_url: str | None = Field(default=None, max_length=500)
     # MEH-4242: the same 500 as the review form, so the business review never
     # cuts it; a shorter-than-10 comment stays with the bag (reviews.py).
@@ -246,7 +245,6 @@ class RescueReviewOut(BaseModel):
     order_id: UUID
     rating: int
     contents_tags: list[str] | None = None
-    highlight_tags: list[str] | None = None
     photo_url: str | None = None
     comment: str | None = None
     created_at: UtcDatetimeOut

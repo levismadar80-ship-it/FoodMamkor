@@ -356,7 +356,7 @@ section above when it has transitions worth drawing.
 | `catalog_connections.status` | 6 |
 | `social_posts.status` | 6 |
 | `ai_visibility_runs.status` | running → done (every question asked, or each model stopped at its limit) / failed (an error outside a single call, `error`); one way, a new test is a new row. Written only by `services/ai_visibility_runner.py` `run_one`; a `running` row older than 3 hours no longer blocks a new batch (`running_run`) |
-| `producers.video_status` | liveness of the approved video only: `unchecked` (set on every approve, admin set or remove) → `ok` / `broken` by a liveness check that is phase 2 of MEH-339 and NOT built yet (today nothing writes `ok` or `broken`); `broken` hides the video (`Producer.video`, models.py). The review loop is not a status column: `video_pending_*` set by the owner (`PUT /producers/me/video`) → copied to `video_provider`/`video_id` on approve, or cleared with `video_rejection_reason` on reject (`routers/producer_video.py`, MEH-339). The live video stays until a new one is approved |
+| `producers.video_status` | liveness of the approved video only: `unchecked` (set on every approve or remove) → `ok` / `broken` by a liveness check that is phase 2 of MEH-339 and NOT built yet (today nothing writes `ok` or `broken`); `broken` hides the video (`Producer.video`, models.py). The review loop is not a status column: `video_pending_*` set by the owner (`PUT /producers/me/video`) → copied to `video_provider`/`video_id` on approve, or cleared with `video_rejection_reason` on reject (`routers/producer_video.py`, MEH-339). The live video stays until a new one is approved |
 
 ## Combinations that are still open
 

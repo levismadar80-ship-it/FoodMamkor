@@ -567,7 +567,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /rescue/orders/{order_id}/review": (
         d(
             "private",
-            "comment contents_tags highlight_tags",
+            "comment contents_tags",
             "pilot metrics only: no page prints a bag review (rescue_writes.py)",
         ),
         d("gap", "photo_url", IMAGES_GAP),
