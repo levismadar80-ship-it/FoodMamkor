@@ -49,9 +49,10 @@ export function addressNavLinks(...parts) {
 }
 
 // A door code: its word, up to two words between («קוד לבניין 123»), the code.
-const CODE_WORD = "[והב]?(?:קודן|קוד|אינטרקום|entry code|code|gate|intercom)";
+const CODE_WORD = "[והב]?(?:קודן|קוד|אינטרקום|לובי|entry code|code|gate|intercom|lobby)";
 const CODE = new RegExp(`(^|[^\\p{L}])${CODE_WORD}(?:\\s+\\p{L}+){0,2}?(?:[\\s:.#*-]*[a-z]*\\d[a-z\\d#*]*)+`, "giu");
-const CODE_ONLY = new RegExp(`(^|[^\\p{L}])${CODE_WORD}(?!\\p{L})`, "iu");
+// A longer sentence about a code («קוד לדלת של הבניין 123») goes to its end.
+const CODE_REST = new RegExp(`(^|[^\\p{L}])${CODE_WORD}(?!\\p{L}).*`, "iu");
 const INSIDE = /(^|[^\p{L}])(?:ו?דירה|ו?קומה|ו?כניסה|ו?בניין|apartment|apt|flat|floor|entrance|building)[\s:.]+\S+/giu;
 // «הרצל 5א», «29 בנובמבר 5», "5 Herzl St". Never a number of four digits or one
 // with # or *: that is a code written with no word before it.
@@ -69,8 +70,8 @@ const STREET_EN = /^\d{1,3}[a-z]?\s+[a-z][a-z\s.'-]*/i;
 export function deliveryNavLinks(address, city) {
   const parts = (address || "")
     .split(/[,\n;()|]/)
-    .map((part) => part.replace(CODE, "$1").replace(INSIDE, "$1").trim());
+    .map((part) => part.replace(CODE, "$1").replace(CODE_REST, "$1").replace(INSIDE, "$1").trim());
   const street = parts.map((part) => (part.match(STREET) || part.match(STREET_EN))?.[0]).find(Boolean);
-  const words = parts.filter((part) => part && !/\d/.test(part) && !CODE_ONLY.test(part));
+  const words = parts.filter((part) => part && !/\d/.test(part));
   return addressNavLinks(street || words.join(", "), city);
 }
