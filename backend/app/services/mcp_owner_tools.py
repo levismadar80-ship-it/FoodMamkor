@@ -41,6 +41,10 @@ from app.services.mcp_owner_order_status import (
 from app.services.mcp_owner_orders import ORDER_HANDLERS, ORDER_TOOLS
 from app.services.mcp_owner_punch_card import PUNCH_CARD_HANDLERS, PUNCH_CARD_TOOLS
 from app.services.mcp_owner_page import PAGE_HANDLERS, PAGE_TOOLS, _require
+from app.services.mcp_owner_page_content import (
+    PAGE_CONTENT_HANDLERS,
+    PAGE_CONTENT_TOOLS,
+)
 from app.services.mcp_owner_page_writes import PAGE_WRITE_HANDLERS, PAGE_WRITE_TOOLS
 from app.services.mcp_owner_events import EVENT_HANDLERS, EVENT_TOOLS
 from app.services.mcp_owner_hours import HOURS_HANDLERS, HOURS_TOOLS
@@ -135,6 +139,7 @@ TOOLS = [
     *PAGE_WRITE_TOOLS,
     *PROFILE_TOOLS,
     *PRODUCT_SETUP_TOOLS,
+    *PAGE_CONTENT_TOOLS,
     *HOURS_TOOLS,
     *EVENT_TOOLS,
     *WORKSHOP_TOOLS,
@@ -157,6 +162,7 @@ OWNER_SERVER = McpServer(
         **PAGE_WRITE_HANDLERS,
         **PROFILE_HANDLERS,
         **PRODUCT_SETUP_HANDLERS,
+        **PAGE_CONTENT_HANDLERS,
         **HOURS_HANDLERS,
         **EVENT_HANDLERS,
         **WORKSHOP_HANDLERS,

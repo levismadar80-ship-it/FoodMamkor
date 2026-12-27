@@ -3,14 +3,10 @@
 DELETE /group-buys/{group_buy_id}/commit
 DELETE /group-buys/{group_buy_id}/waitlist
 DELETE /producers/me/catalog-connections/{connection_id}
-DELETE /producers/me/faqs/{faq_id}
 DELETE /producers/me/locations/{location_id}
-DELETE /producers/me/posts/{post_id}
 DELETE /producers/me/product-orders/{order_id}/payments/{payment_id}
 DELETE /producers/me/rescue/locations/{location_id}/schedule
 DELETE /producers/me/rescue/locations/{location_id}/schedule/skips/{day}
-DELETE /producers/me/testimonials/{testimonial_id}
-DELETE /producers/me/video
 DELETE /producers/{producer_id}/slot-alert
 DELETE /products/{product_id}/restock-request
 DELETE /users/me/favorites/{producer_id}
@@ -29,7 +25,6 @@ GET /producers/me/name-change-requests
 GET /producers/me/order-menu/preview
 GET /producers/me/order-windows
 GET /producers/me/orders/prep
-GET /producers/me/posts
 GET /producers/me/product-groups
 GET /producers/me/product-orders/customers
 GET /producers/me/product-orders/export
@@ -40,8 +35,6 @@ GET /producers/me/rescue/pilot-locations
 GET /producers/me/rescue/schedules
 GET /producers/me/rescue/typical-items
 GET /producers/me/review-link
-GET /producers/me/testimonials
-GET /producers/me/video
 GET /producers/{producer_id}/restock-requests/mine
 GET /producers/{producer_id}/slot-alerts/mine
 GET /rescue/orders/history
@@ -67,13 +60,10 @@ POST /producers/me/availability-confirm
 POST /producers/me/catalog-connections/csv
 POST /producers/me/catalog-connections/sheet
 POST /producers/me/catalog-connections/{connection_id}/run
-POST /producers/me/faqs
-POST /producers/me/faqs/{faq_id}/confirm
 POST /producers/me/holiday-hours
 POST /producers/me/holiday-hours choice
 POST /producers/me/locations
 POST /producers/me/name-change-requests
-POST /producers/me/posts
 POST /producers/me/product-orders/bulk
 POST /producers/me/product-orders/bulk order_ids
 POST /producers/me/product-orders/manual
@@ -83,7 +73,6 @@ POST /producers/me/product-orders/{order_id}/decline sold_out_product_ids
 POST /producers/me/product-orders/{order_id}/payments
 POST /producers/me/request-review
 POST /producers/me/submit-for-review
-POST /producers/me/testimonials
 POST /producers/{producer_id}/delivery-waitlist
 POST /product-orders repeat_weekly
 POST /product-orders/custom
@@ -104,7 +93,6 @@ PUT /experiences/{experience_id} course_meetings
 PUT /experiences/{experience_id} is_recurring
 PUT /experiences/{experience_id} location_type
 PUT /producers/me
-PUT /producers/me/faqs/{faq_id}
 PUT /producers/me/google-profile
 PUT /producers/me/kashrut-none
 PUT /producers/me/locations/{location_id}
@@ -138,6 +126,5 @@ PUT /producers/me/rescue/locations/{location_id}/schedule/skips/{day}
 PUT /producers/me/rescue/offers/{offer_id}/donated
 PUT /producers/me/rescue/schedules/skip-range
 PUT /producers/me/rescue/typical-items
-PUT /producers/me/video
 PUT /producers/{producer_id}/slot-alert
 PUT /products/{product_id}/restock-request

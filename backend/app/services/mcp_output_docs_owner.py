@@ -884,3 +884,99 @@ OUTPUT_DOCS.update(
         },
     }
 )
+
+# 27/12/2026: questions and answers, updates and the page video
+# (services/mcp_owner_page_content.py).
+_FAQ_TEXT: Docs = {
+    "question": "The question (Hebrew).",
+    "answer": "Her answer (Hebrew).",
+}
+_FAQ: Docs = {
+    "faq_id": "The pair, for save_faq and delete_faq.",
+    **_FAQ_TEXT,
+    "check_again": "True: written long ago. Ask her if it is still right.",
+}
+_UPDATE: Docs = {
+    "update_id": "The update, for delete_update.",
+    "text": "The update (Hebrew).",
+    "has_photo": "True when it has a photo.",
+    "posted_at": "When it went up.",
+    "comes_down_at": "When it comes down by itself.",
+}
+_VIDEO: Docs = {
+    "on_page": "The video on the page now; null = none.",
+    "waiting_for_check": "One that waits for Mehamakor's check; null = none.",
+    "returned_because": "Why the last one was returned (Hebrew); null = it was not.",
+    "stopped_working": "True: the video on the page no longer plays.",
+}
+_CONTENT_STATES: Docs = _SETUP_STATES | {"dashboard_url": "Where she edits the page."}
+_GOES: Docs = {"after.deleted": "True: it will be gone."}
+OUTPUT_DOCS.update(
+    {
+        "list_my_faqs": {
+            "faqs": "Her questions and answers, oldest first.",
+            **_under("faqs[].", _FAQ),
+            "asked_without_answer": "What customers asked the chat and her page does not answer, most asked first.",
+            "asked_without_answer[].topic": "The topic, for save_faq.",
+            "asked_without_answer[].asked": "How many times it was asked.",
+            "dashboard_url": "Where she edits the page.",
+        },
+        "save_faq": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_CONTENT_STATES,
+            "will_apply.faq_id": "The pair it changes.",
+            **_under("will_apply.", _FAQ_TEXT),
+            "will_apply.topic": "The topic it answers.",
+            "before.faqs": "How many pairs she has (a new one).",
+            **_both("", _FAQ_TEXT),
+            "after.topic": "The topic it answers.",
+            "faq": "The pair as saved.",
+            **_under("faq.", _FAQ),
+        },
+        "delete_faq": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_CONTENT_STATES,
+            "will_apply.faq_id": "The pair it will delete.",
+            **_under("before.", _FAQ_TEXT),
+            **_GOES,
+        },
+        "list_my_updates": {
+            "updates": "The updates on her page now, newest first.",
+            **_under("updates[].", _UPDATE),
+            "video": "The page video.",
+            **_under("video.", _VIDEO),
+            "dashboard_url": "Where she edits the page.",
+        },
+        "publish_update": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_CONTENT_STATES,
+            **_SETUP_EFFECT,
+            "will_apply.text": "The update (Hebrew).",
+            "will_apply.days": "How many days it stays.",
+            "before.updates": "How many updates are on the page now.",
+            "after.text": "The update (Hebrew).",
+            "after.days": "How many days it stays.",
+            "update": "The update as posted.",
+            **_under("update.", _UPDATE),
+        },
+        "delete_update": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_CONTENT_STATES,
+            "will_apply.update_id": "The update it will delete.",
+            **_under("before.", _UPDATE),
+            **_GOES,
+        },
+        "set_page_video": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_CONTENT_STATES,
+            **_SETUP_EFFECT,
+            "will_apply.url": "The video it will send.",
+            "will_apply.remove": "True: takes the video off.",
+            **_under("before.", _VIDEO),
+            "after.url": "The video that will wait for a check.",
+            "after.remove": "True: no video.",
+            "video": "The page video as saved.",
+            **_under("video.", _VIDEO),
+        },
+    }
+)

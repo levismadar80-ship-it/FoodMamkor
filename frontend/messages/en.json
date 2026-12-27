@@ -14007,6 +14007,15 @@
         "save_addon_group": "Add or update an add-on group",
         "set_addon_stock": "Mark an add-on sold out or back in stock",
         "delete_addon_group": "Delete an add-on group",
+        "save_faq": "Add or change a question and answer",
+        "save_faq_new": "Add a question and answer to the shop page",
+        "save_faq_edit": "Change a question or answer already on the shop page",
+        "save_faq_still_right": "Mark an answer as still right, without changing it",
+        "delete_faq": "Delete a question and answer",
+        "publish_update": "Post a new update on the shop page",
+        "delete_update": "Delete an update from the shop page",
+        "set_page_video": "Send a video for Mehamakor to check before it is on the shop page",
+        "set_page_video_remove": "Remove the video from the shop page",
         "other": "A change to your shop details"
       }
     },

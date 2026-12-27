@@ -24,6 +24,19 @@ import ActionRow from "@/components/ui/ActionRow";
 import { OwnerChatConfirmChatOwnerConfirmPostResponse as ConfirmOut } from "@/lib/generated/api.zod";
 
 /**
+ * Which of the tool's marks this change is, from what the server will save.
+ * @param {{ tool: string, arguments: Record<string, any> }} change
+ */
+function markOf({ tool, arguments: args }) {
+  if (tool === "save_faq") {
+    if (!args?.faq_id) return "new";
+    return "question" in args || "answer" in args ? "edit" : "still_right";
+  }
+  if (tool === "set_page_video" && args?.remove === true) return "remove";
+  return args?.action;
+}
+
+/**
  * @param {{ change: { tool: string, arguments: Record<string, any>, confirm_token: string },
  *   onDone: (result: { ok: boolean, line: string }) => void }} props
  */
@@ -59,9 +72,9 @@ export default function OwnerAssistantChangeCard({ change, onDone }) {
   // What kind of change this is comes from the tool the server prepared, not
   // from the assistant's words: text read from an order or a review can steer
   // the model's description, but not this line (security review, MEH-2109).
-  // A tool with several marks (update_order_status) names the exact one, so
-  // «cancel» never sits under a general line.
-  const names = [`${change.tool}_${change.arguments?.action}`, change.tool, "other"];
+  // A tool that does several things (update_order_status, save_faq) names the
+  // exact one, so «cancel» never sits under a general line.
+  const names = [`${change.tool}_${markOf(change)}`, change.tool, "other"];
   const kind = t(`tools.${names.find((name) => /^[a-z_]+$/.test(name) && t.has(`tools.${name}`))}`);
 
   return (

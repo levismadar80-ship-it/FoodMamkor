@@ -460,6 +460,13 @@ asks. The public server above is untouched and stays anonymous.
 | `save_addon_group` | `business:write` | add or change a group through `services/product_options.py`, and choose which products use it. Its AI check runs before the lock. The preview runs the save inside a savepoint and undoes it, so it shows exactly what will be left |
 | `set_addon_stock` | `business:write` | one add-on ran out, or is back, on every product that uses its group |
 | `delete_addon_group` | `business:write` | delete a group for good; orders already sent keep their copy |
+| `list_my_faqs` | `business:read` | her questions and answers, which are old enough to go over, and the topics customers asked the chat that her page does not answer |
+| `save_faq` | `business:write` | add a pair, change one, or (faq_id alone) say an old answer is still right. The dashboard's own AI check and cap; the check runs before the lock |
+| `delete_faq` | `business:write` | delete a pair for good |
+| `list_my_updates` | `business:read` | the updates on her page now, and the page video with its check |
+| `publish_update` | `business:write` | post an update for 7, 30 or 90 days, through the dashboard's save: AI check, cap, and the alert to people who saved the business (the preview says so). No photo |
+| `delete_update` | `business:write` | take an update down for good |
+| `set_page_video` | `business:write` | send a video link, which waits for the admin's check, or take the video off |
 | `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand), each with its regular opening hours |
 | `update_opening_hours` | `business:write` | change or clear one place's regular opening hours (the dashboard's location save, AI check of a live page included). Address, kind and the main place stay in the dashboard |
 | `list_my_events` | `business:read` | her events, cancelled ones included, with sign-up counts and each `event_id` |

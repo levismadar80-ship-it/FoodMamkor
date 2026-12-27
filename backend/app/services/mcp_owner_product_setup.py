@@ -182,30 +182,41 @@ def _own_product(ctx: Any, arguments: dict[str, Any]) -> Product:
         raise ToolInputError("No product with that id on this page.") from None
 
 
-def _ai_check_new_names(
-    ctx: Any, tool: str, before: list[str], after: list[str], kind: str
+def _ai_checked(
+    ctx: Any, tool: str, limit: str, check: Callable[[BackgroundTasks], None]
 ) -> BackgroundTasks:
-    """New names are public text: the dashboard's own AI check (MEH-4242),
-    before any row lock, so a slow AI holds up no order. Returns the admin
-    line it queued, for the save to carry. Every try counts, a refused one
-    too: each may cost an AI call."""
+    """Run the dashboard's own AI check of public text (MEH-4242) before any
+    row lock, so a slow AI holds up no order. Returns the admin line it
+    queued, for the save to carry. Every try counts, a refused one too: each
+    may cost an AI call."""
     if not _budget_ok(ctx.session.producer.id):
         ctx.db.rollback()
         raise ToolInputError(
             "Too many changes from AI apps in the last hour. Try again later, "
             "or make it in the dashboard."
         )
-    if not _attempt_ok((tool, _TRIES), ctx.session.producer.id):
+    if not _attempt_ok((tool, limit), ctx.session.producer.id):
         ctx.db.rollback()
         raise ToolInputError(f"Too many tries of {tool} in a short time. Try later.")
-    producer = ctx.session.producer
-    test_cause = bool(producer.is_test or getattr(ctx.session.user, "is_test", False))
     tasks = BackgroundTasks()
     with _refusals():
-        approved_edit_moderation.check_list(
-            tasks, producer, before, after, kind, test_cause
-        )
+        check(tasks)
     return tasks
+
+
+def _ai_check_new_names(
+    ctx: Any, tool: str, before: list[str], after: list[str], kind: str
+) -> BackgroundTasks:
+    producer = ctx.session.producer
+    test_cause = bool(producer.is_test or getattr(ctx.session.user, "is_test", False))
+    return _ai_checked(
+        ctx,
+        tool,
+        _TRIES,
+        lambda tasks: approved_edit_moderation.check_list(
+            tasks, producer, before, after, kind, test_cause
+        ),
+    )
 
 
 # ------------------------------------------------------ views
