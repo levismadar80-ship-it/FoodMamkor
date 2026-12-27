@@ -166,9 +166,9 @@ export async function freshContext(browser: Browser, options?: BrowserContextOpt
 
 /** A window that does not fit at 200% text only warns until this day, then it fails the test (MEH-4467). */
 const WINDOW_BIG_TEXT_FAILS_FROM = "2027-01-04";
-/** The size is held from 375px up, as on the pages (spec 94); a narrower screen only warns. */
 /** How long the end-of-test check waits for the page to answer (MEH-4854). */
 const STATE_CHECK_ANSWER_MS = 5000;
+/** The size is held from 375px up, as on the pages (spec 94); a narrower screen only warns. */
 const windowDoesNotFit = (problem: string) => Number(/^window-big-text (\d+)px/.exec(problem)?.[1] ?? 0) >= 375;
 
 // `page` is deliberately NOT declared in the extend generic: an empty generic is
