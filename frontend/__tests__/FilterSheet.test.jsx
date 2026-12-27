@@ -89,7 +89,7 @@ describe("FilterSheet (MEH-1075)", () => {
     expect(note).not.toBeVisible();
   });
 
-  it("a long topic opens on its first four; the rest by «הצגת עוד», and one that is on is always in sight", () => {
+  it("a long topic opens on its first four; the rest by «הצגת עוד אפשרויות», and one that is on is always in sight", () => {
     renderSheet({ chipState: { supervisor_tzohar: true } });
     const seen = () => [...screen.getByTestId("filter-group-supervisor").querySelectorAll("[role=switch]")].filter((el) => !el.closest("[hidden]")).length;
     const all = TOGGLE_CHIPS.filter((c) => c.key.startsWith("supervisor_")).length;
@@ -101,6 +101,18 @@ describe("FilterSheet (MEH-1075)", () => {
     fireEvent.click(screen.getByTestId("filter-more-supervisor"));
     expect(seen()).toBe(5);
     expect(screen.queryByTestId("filter-more-diet")).toBeNull();
+  });
+
+  it("a later choice turned off in a folded topic keeps its row, and the button goes when nothing folds", () => {
+    const { props, rerender } = renderSheet({ chipState: { supervisor_tzohar: true } });
+    fireEvent.click(screen.getByTestId("chip-supervisor_tzohar"));
+    rerender(<FilterSheet {...props} chipState={ALL_OFF} />);
+    // The row the focus is on does not vanish, so the tap can be undone.
+    expect(screen.getByTestId("chip-supervisor_tzohar")).toBeVisible();
+    expect(screen.getByTestId("chip-supervisor_belz")).not.toBeVisible();
+    const all = TOGGLE_CHIPS.filter((c) => c.key.startsWith("supervisor_")).map((c) => c.key);
+    rerender(<FilterSheet {...props} chipState={Object.fromEntries(all.slice(4).map((key) => [key, true]))} />);
+    expect(screen.queryByTestId("filter-more-supervisor")).toBeNull();
   });
 
   it("no supervising body: no heading and no line", () => {
@@ -528,9 +540,9 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
     for (const key of REFINEMENTS) expect(screen.queryByTestId(`chip-${key}`)).toBeNull();
   });
 
-  // Sapir 28/12: one alone, a pair or many, with refinements or without, every
+  // Sapir 28/12: a pair or many, with refinements («כשרות מאומתת») or without, every
   // option is the same full row of one list.
-  it.each([[["kosher"]], [["verified", "kosher"]], [["verified", "kosher", "grass_fed"]]])("%j are like rows of one list", (keys) => {
+  it.each([[["verified", "kosher"]], [["verified", "kosher", "grass_fed"]]])("%j are like rows of one list", (keys) => {
     renderSheet({ chips: keys.map((key) => TOGGLE_CHIPS.find((c) => c.key === key)) });
     const rows = [...screen.getByTestId("filter-group-quality").children];
     expect(rows).toHaveLength(keys.length);

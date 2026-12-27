@@ -353,7 +353,7 @@ export function producer(
     // 3, the server cap), so P1–P3 already cover every style; censused in
     // home-01's beforeAll.
     cuisine_styles: (CUISINE_STYLE_CODES as string[]).filter((_, i) => i % 3 === n % 3),
-    // MEH-4467: each «מי משגיח» axis shows once one loaded business has that
+    // MEH-4467: each «השגחה של בד״ץ או רב» axis shows once one loaded business has that
     // body, so every row names them all; censused in home-01's beforeAll.
     kashrut_supervision: { bodies: (SUPERVISOR_CODES as string[]).map((code) => ({ code, name: code })), kosher_shown: true },
     // MEH-2131: `open_for_orders_now` is the OTHER runtime-gated axis — the sheet

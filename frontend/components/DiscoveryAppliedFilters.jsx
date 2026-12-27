@@ -26,7 +26,7 @@ export default function DiscoveryAppliedFilters({ chips, onRemove, pillTestId, c
   ));
 }
 
-/** MEH-4467: «מי משגיח» also finds businesses with no rabbinate certificate.
+/** MEH-4467: «השגחה של בד״ץ או רב» also finds businesses with no rabbinate certificate.
  * Said on its own line: AppliedFiltersRow puts it under the row (/map's row
  * still puts it last, where basis-full breaks the line).
  * @param {{ applied: { key: string }[] }} props */

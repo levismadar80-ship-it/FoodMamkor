@@ -186,7 +186,7 @@ const PANEL_MIN_HEIGHT = 240;
 const PANEL_BAR_HEIGHT = 62;
 
 // A long topic (ten supervising bodies, the cuisines) opens on its first
-// choices, so the panel stays short; «הצגת עוד» stands under them.
+// choices, so the panel stays short; «הצגת עוד אפשרויות» stands under them.
 const LONG_TOPIC = 5;
 const FIRST_CHOICES = 4;
 
@@ -263,7 +263,8 @@ export default function FilterSheet({
     return desktop ? all.filter((el) => !el.hasAttribute("data-phone-only")) : all;
   };
 
-  // The long topics the visitor opened with «הצגת עוד».
+  // The long topics the visitor opened, and the later choices they turned off:
+  // such a row stays, so the focus is not lost and a mistaken tap can be undone.
   const [opened, setOpened] = useState(() => new Set());
   const choices = useHoldChoices(Boolean(open), optionCountsSettled);
   const holdChoices = choices === "hold";
@@ -410,7 +411,10 @@ export default function FilterSheet({
   // after its words when it carries an explaining line.
   const renderOption = (chip, { note = null, describedBy = undefined, inset = false, hidden = false } = {}) => (
     <FilterOption key={chip.key} label={chip.label} {...countProps(chip.key)} inset={inset} hidden={hidden} active={!!chipState[chip.key]}
-      onToggle={() => onToggleChip(chip.key)} testId={`chip-${chip.key}`}
+      onToggle={() => {
+        if (chipState[chip.key]) setOpened((before) => new Set(before).add(`chip:${chip.key}`));
+        onToggleChip(chip.key);
+      }} testId={`chip-${chip.key}`}
       note={note} noteId={`chip-subtext-${chip.key}`} noteLabel={t("filters.sheet.info_aria", { label: chip.label })}
       describedBy={describedBy} />
   );
@@ -509,7 +513,10 @@ export default function FilterSheet({
           const dietAnyProduct =
             group === "diet" ? groupChips.filter((chip) => chip.scope === "any-product") : [];
           const rest = groupChips.filter((chip) => !dietAnyProduct.includes(chip));
-          const isLong = rest.length > LONG_TOPIC;
+          // The choices that fold: past the first ones, off, and not just turned off.
+          const later = rest.length > LONG_TOPIC
+            ? rest.slice(FIRST_CHOICES).filter((chip) => !chipState[chip.key] && !opened.has(`chip:${chip.key}`))
+            : [];
           return (
           <FilterSheetSection
             key={group}
@@ -534,13 +541,13 @@ export default function FilterSheet({
               </div>
             )}
             {rest.length > 0 && <FilterOptionList data-testid={`filter-group-${group}`}>
-              {rest.map((chip, at) => {
+              {rest.map((chip) => {
                 // MEH-4379: the refinements of a picked option («מהדרין ומעלה»
                 // under «כשרות מאומתת»), only while it is on.
                 const children = chipState[chip.key] ? refinementsOf(chip).map(withChipCopy) : [];
                 return (
                   <Fragment key={chip.key}>
-                    {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy), describedBy: group === "supervisor" ? "filter-supervisor-note" : undefined, hidden: isLong && !opened.has(group) && at >= FIRST_CHOICES && !chipState[chip.key] })}
+                    {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy), describedBy: group === "supervisor" ? "filter-supervisor-note" : undefined, hidden: !opened.has(group) && later.includes(chip) })}
                     {children.length > 0 && (
                       <div role="group" aria-label={chip.label} data-testid={`chip-children-${chip.key}`} className="divide-y divide-border">
                         {children.map((c) => renderOption(c, { inset: true }))}
@@ -550,7 +557,7 @@ export default function FilterSheet({
                 );
               })}
             </FilterOptionList>}
-            {isLong && (
+            {later.length > 0 && (
               <ShowMore size="inline" expanded={opened.has(group)} data-testid={`filter-more-${group}`}
                 label={t(opened.has(group) ? "filters.sheet.show_less" : "filters.sheet.show_more")}
                 onClick={() => setOpened((before) => toggleInSet(before, group))} />

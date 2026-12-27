@@ -136,11 +136,11 @@ const CUISINE_AXES = Object.fromEntries(
 );
 
 /**
- * MEH-4467 — «מי משגיח»: the bodies of backend/app/kashrut_supervisors.py, in
+ * MEH-4467 — «השגחה של בד״ץ או רב»: the bodies of backend/app/kashrut_supervisors.py, in
  * its order. Labels: messages `kashrut.supervisors.<code>`. A business is in
  * the answer with or without a rabbinate certificate, so this group never
  * stands under a kosher heading, and FilterSheet and DiscoveryAppliedFilters
- * say so beside it (Kashrut (Prohibition of Deceit) Law 1983, section 3).
+ * say so with it (Kashrut (Prohibition of Deceit) Law 1983, section 3).
  */
 export const SUPERVISOR_CODES = /** @type {string[]} */ (SHARED.kashrut_supervisors);
 /** The filter axis key of one supervising body. */

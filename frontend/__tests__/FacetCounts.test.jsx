@@ -35,7 +35,7 @@ describe("the numbers in the filter panel", () => {
   it.each([[1], [2], [30]])("%i left: the number is on the choice, and read after its name", (n) => {
     sheet({ vegan: n });
     // At the end of the row, outside the button.
-    expect(option("vegan").parentElement).toHaveTextContent(String(n));
+    expect(option("vegan").parentElement.querySelector(".numeric")).toHaveTextContent(new RegExp(`^${n}$`));
     expect(option("vegan")).toHaveAccessibleName("מתאים לטבעונים");
     expect(option("vegan")).toHaveAccessibleDescription(expect.stringContaining(`option_count#${n}`));
   });
