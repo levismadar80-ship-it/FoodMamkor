@@ -1153,7 +1153,7 @@ OUTPUT_DOCS["get_month_summary"] = {
     "received_by_method[].payments": "How many payments.",
     "received_by_method[].total": "Their sum.",
     "cost": "Her cost, only of orders where she entered it. null: she entered none.",
-    "left": "What is left after that cost, only of those orders. null: no cost entered.",
+    "left": "What she earned after that cost, only of those orders. In Hebrew: «כמה הרווחתם אחרי עלות המוצרים», not «נשאר». null: no cost entered.",
     "orders_without_cost": "Orders missing from cost and left because a product has no cost. Say so when it is not 0.",
     "top_products": "Up to five products that brought the most money.",
     "top_products[].name": "The product.",

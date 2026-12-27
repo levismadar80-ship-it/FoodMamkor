@@ -169,8 +169,8 @@ REPORT_TOOLS: list[dict[str, Any]] = [
         "title": "A month in numbers",
         "description": (
             "One month of her orders: how many, their total, what she recorded "
-            "as received, the products that sold most, and what is left after "
-            "the costs she entered. An order counts in the month it is due to be "
+            "as received, the products that sold most, and what she earned "
+            "after the product costs she entered. An order counts in the month it is due to be "
             "handed over; a payment in the month it was paid, so the two may differ. "
             "Group buys and rescue bags are not in it. Not a tax document."
         ),
