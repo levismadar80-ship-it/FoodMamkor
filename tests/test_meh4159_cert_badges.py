@@ -14,7 +14,7 @@ from app.config import settings
 from app.services import cert_badges
 from app.services.image_ownership import owner_key
 from app.utils.clock import israel_today, utc_now
-from tests.conftest import auth_header, make_category, make_producer, make_user
+from tests.conftest import own_cert_url, auth_header, make_category, make_producer, make_user
 
 CERT_URL = "https://res.cloudinary.com/demo/image/upload/v1/organic.jpg"
 
@@ -212,7 +212,7 @@ def test_owner_may_request_a_certificate_but_not_an_unknown_code(client, db):
     owner.producer_id = producer.id
     owner.is_producer = True
     db.commit()
-    url = _own_photo(owner)
+    url = own_cert_url(owner)
     ok = client.post(
         "/producers/me/kashrut-request",
         json={"badge_code": "organic-certified", "cert_url": url},
@@ -239,15 +239,6 @@ def test_the_list_carries_the_certificate_too(client, db):
 # --- chunk B: the owner sends a certificate from her dashboard ---
 
 
-def _own_photo(user):
-    """A photo in the owner's own upload folder, as the upload endpoint returns."""
-    cloud = settings.cloudinary_cloud_name or "demo"
-    return (
-        f"https://res.cloudinary.com/{cloud}/image/upload/v1/"
-        f"mehamakor/kashrut/u/{owner_key(user.id)}/cert.jpg"
-    )
-
-
 def _owner(db, email):
     producer = make_producer(db, name="משק אורגני")
     owner = make_user(db, role="producer", email=email)
@@ -258,7 +249,7 @@ def _owner(db, email):
 
 
 def _request(client, owner, code, url="own"):
-    url = _own_photo(owner) if url == "own" else url
+    url = own_cert_url(owner) if url == "own" else url
     return client.post(
         "/producers/me/kashrut-request",
         json={"badge_code": code, "cert_url": url},

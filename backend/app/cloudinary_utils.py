@@ -104,6 +104,11 @@ _TRANSFORMATION_PARAM_RE = re.compile(r"^[a-z]+_")
 # long-lived and shared across producer versions. Never destroy.
 RESERVED_PUBLIC_ID_PREFIXES = ("mehamakor/producers/",)
 
+# MEH-4899: every photo a person uploads lands under this folder. Our cloud
+# also holds the site's own pictures, which only the frontend code names, so
+# no row references them: destroy_image never touches an id outside it.
+UPLOADS_NAMESPACE = "mehamakor/"
+
 
 def _is_transformation_segment(segment: str) -> bool:
     if not segment:
@@ -245,8 +250,8 @@ def destroy_image(
 ) -> bool:
     """Best-effort destroy of the Cloudinary asset behind `url`. Never raises.
 
-    Returns True when there is nothing to do (non-Cloudinary URL, reserved
-    namespace under default behavior, Cloudinary not configured) or when
+    Returns True when there is nothing to do (non-Cloudinary URL, an id outside
+    UPLOADS_NAMESPACE, reserved namespace under default behavior, Cloudinary not configured) or when
     Cloudinary acknowledges the destroy as `ok` or `not found` (idempotent
     — the asset is already gone). Returns False only on a real Cloudinary
     error, which is logged at error level via the `app.upload` logger so
@@ -267,7 +272,7 @@ def destroy_image(
     site in backend/app that leaves it out.
     """
     public_id = extract_public_id(url, bypass_reserved=bypass_reserved)
-    if public_id is None:
+    if public_id is None or not public_id.startswith(UPLOADS_NAMESPACE):
         return True
     if db is not None:
         verdict = _reference_verdict(db, public_id, context)

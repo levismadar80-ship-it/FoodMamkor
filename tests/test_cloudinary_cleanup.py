@@ -220,6 +220,16 @@ class TestDestroyImage:
         assert destroy_image(url) is True
         assert calls == []
 
+    @pytest.mark.parametrize("bypass", [False, True])
+    def test_a_picture_outside_the_uploads_is_never_destroyed(
+        self, monkeypatch, cloudinary_configured, bypass
+    ):
+        """MEH-4899: the site's own pictures are named only in frontend code."""
+        calls = _install_destroy_recorder(monkeypatch)
+        url = "https://res.cloudinary.com/mehamakor/image/upload/v1/home/picture.jpg"
+        assert destroy_image(url, bypass_reserved=bypass) is True
+        assert calls == []
+
     def test_destroy_returns_ok_yields_true_with_correct_kwargs(
         self, monkeypatch, cloudinary_configured
     ):
