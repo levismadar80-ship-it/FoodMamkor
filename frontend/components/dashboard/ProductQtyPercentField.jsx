@@ -20,7 +20,7 @@ import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import { useDiscountRequest } from "@/lib/use-discount-request";
 
 // The server's bounds (schemas/product_sale.py QtyDiscountStep / QtyDiscountIn).
 const MAX_STEPS = 3;
@@ -56,27 +56,12 @@ function readRows(rows) {
   return { steps };
 }
 
-/** @param {string} productId */
-const route = (productId) => `/producers/me/products/${productId}/quantity-discounts`;
-
 /** @param {{ productId: string, steps: Step[], paused: "paused" | "percent_stale" | null, onSaved: (product: any) => void }} props */
 export function SetPercent({ productId, steps, paused, onSaved }) {
   const t = useTranslations("settings.products.multi_buy");
   const tPrice = useTranslations("product_variants");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const remove = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      const { data } = await api.delete(route(productId));
-      onSaved(data);
-    } catch {
-      setError(t("remove_failed"));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { busy, error, send } = useDiscountRequest(onSaved);
+  const remove = () => send(() => api.delete(`/producers/me/products/${productId}/quantity-discounts`), t("remove_failed"));
   return (
     <div className="space-y-1" data-testid="product-percent-set">
       {steps.map((step) => (
@@ -94,8 +79,7 @@ export function PercentForm({ productId, onSaved, onClose }) {
   const t = useTranslations("settings.products.multi_buy");
   const tCommon = useTranslations("common");
   const [rows, setRows] = useState(/** @type {Row[]} */ ([{ id: 0, qty: "5", percent: "10" }]));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { busy, error, setError, send } = useDiscountRequest(onSaved);
   const [badRow, setBadRow] = useState(/** @type {number | null} */ (null));
   /** @param {number} id @param {Partial<Row>} change */
   const edit = (id, change) => setRows((all) => all.map((row) => (row.id === id ? { ...row, ...change } : row)));
@@ -104,16 +88,7 @@ export function PercentForm({ productId, onSaved, onClose }) {
     const read = readRows(rows);
     setBadRow("problem" in read ? read.row : null);
     if ("problem" in read) return setError(t(read.problem));
-    setBusy(true);
-    setError("");
-    try {
-      const { data } = await api.put(route(productId), { steps: read.steps });
-      onSaved(data);
-    } catch (err) {
-      const res = /** @type {any} */ (err)?.response;
-      setError((res?.status === 409 && detailToMessage(res.data?.detail)) || t("save_failed"));
-      setBusy(false);
-    }
+    await send(() => api.put(`/producers/me/products/${productId}/quantity-discounts`, { steps: read.steps }), t("save_failed"));
   };
   // Enter saves the discount, not the product form around it.
   const onEnter = (/** @type {import("react").KeyboardEvent} */ e) => {

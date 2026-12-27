@@ -23,10 +23,10 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
 import { formatAgorot } from "@/lib/money";
 import { isWeighedUnit } from "@/lib/order-basics";
 import { agorotFromInput } from "@/lib/product-orders";
+import { useDiscountRequest } from "@/lib/use-discount-request";
 import { hasOneFixedPrice } from "@/components/dashboard/ProductSaleField";
 import { PercentForm, SetPercent } from "@/components/dashboard/ProductQtyPercentField";
 
@@ -102,20 +102,8 @@ export default function ProductMultiBuyField({ product, onSaved }) {
 function SetDeal({ productId, qty, price, paused, onSaved }) {
   const t = useTranslations("settings.products.multi_buy");
   const tPrice = useTranslations("product_variants");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const remove = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      const { data } = await api.delete(`/producers/me/products/${productId}/multi-buy`);
-      onSaved(data);
-    } catch {
-      setError(t("remove_failed"));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { busy, error, send } = useDiscountRequest(onSaved);
+  const remove = () => send(() => api.delete(`/producers/me/products/${productId}/multi-buy`), t("remove_failed"));
   return (
     <div className="space-y-1" data-testid="product-multi-buy-set">
       <div className="flex flex-wrap items-center gap-2">
@@ -136,25 +124,14 @@ function useDealForm(productId, onSaved) {
   const t = useTranslations("settings.products.multi_buy");
   const [qty, setQty] = useState(DEFAULT_QTY);
   const [price, setPrice] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { busy, error, setError, send } = useDiscountRequest(onSaved);
   const save = async () => {
     const count = Number(qty.trim());
     const agorot = agorotFromInput(price, MAX_SHEKELS);
     const countOk = Number.isInteger(count) && count >= MIN_QTY && count <= MAX_QTY;
     if (!countOk) return setError(t("qty_invalid"));
     if (agorot === null || !(agorot >= 1)) return setError(t("invalid"));
-    setBusy(true);
-    setError("");
-    try {
-      const { data } = await api.put(`/producers/me/products/${productId}/multi-buy`, { qty: count, price_agorot: agorot });
-      onSaved(data);
-    } catch (err) {
-      const res = /** @type {any} */ (err)?.response;
-      setError((res?.status === 409 && detailToMessage(res.data?.detail)) || t("save_failed"));
-    } finally {
-      setBusy(false);
-    }
+    await send(() => api.put(`/producers/me/products/${productId}/multi-buy`, { qty: count, price_agorot: agorot }), t("save_failed"));
   };
   return { qty, setQty, price, setPrice, busy, error, save };
 }
