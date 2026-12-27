@@ -223,6 +223,21 @@ def test_without_whatsapp_there_is_no_code_and_so_no_order(client, db, flag_on):
     assert db.query(ProductOrderPhoneCode).count() == 0
 
 
+def test_the_ninth_code_to_one_phone_in_a_day_is_refused(client, db, flag_on, sent):
+    """MEH-4900: three an hour alone is 72 a day to one person."""
+    shop = Shop(db)
+    for _ in range(phone_codes.CODES_PER_PHONE_PER_DAY):
+        phone_codes.issue_code(db, PHONE_STORED)
+        db.query(ProductOrderPhoneCode).filter_by(phone=PHONE_STORED).update(
+            {"created_at": utc_now() - timedelta(hours=2)}
+        )
+        db.commit()
+    ask = {"producer_id": shop.id, "phone": PHONE}
+    assert client.post("/product-orders/phone-code", json=ask).status_code == 429
+    ask["phone"] = OTHER_PHONE
+    assert client.post("/product-orders/phone-code", json=ask).status_code == 200
+
+
 def test_the_fourth_code_to_one_phone_within_an_hour_is_refused(
     client, db, flag_on, sent
 ):

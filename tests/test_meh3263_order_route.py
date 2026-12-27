@@ -84,6 +84,7 @@ from _test_meh3263_order_route__p01 import (  # noqa: F401
     test_a_number_that_is_not_an_israeli_mobile_is_refused,
     test_without_whatsapp_there_is_no_code_and_so_no_order,
     test_the_fourth_code_to_one_phone_within_an_hour_is_refused,
+    test_the_ninth_code_to_one_phone_in_a_day_is_refused,
     test_the_site_wide_ceiling_closes_the_feature_instead_of_sending,
     test_a_guest_sends_an_order_priced_by_the_server,
     test_the_request_cannot_carry_a_price,

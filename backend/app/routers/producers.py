@@ -19,6 +19,7 @@ from fastapi import (
     Response,
 )
 from fastapi.responses import JSONResponse
+from limits import parse as parse_limit
 from pydantic import TypeAdapter
 from sqlalchemy.orm import Session
 
@@ -141,6 +142,8 @@ router = APIRouter(tags=["producers"])
 # ~100-producer payload up to 60x more often for a lower-stakes staleness. Do
 # not read the 90s as site-wide.
 _PUBLIC_CATALOG_CACHE = "public, s-maxage=30, stale-while-revalidate=30"
+# The filter panel asks once for a run of quick taps.
+FACETS_LIMIT = "40/minute"
 
 
 _LISTING_JSON = TypeAdapter(list[ProducerListOut])
@@ -161,14 +164,21 @@ def _listing_page(
     )
 
 
-def _listing_headers(
-    request: Request, response: Response, *, total: int, end: int, as_of: datetime
+def _listing_headers(  # noqa: PLR0913 — one call, keyword-only
+    request: Request,
+    response: Response,
+    *,
+    total: int,
+    end: int,
+    as_of: datetime,
+    shared: bool = True,
 ) -> None:
     """Total, shared-cache policy and the next page's cursor. `end` is the
-    position after the last row sent; `as_of` the moment the rows were read."""
+    position after the last row sent; `as_of` the moment the rows were read.
+    `shared` is False for an answer that lacks something only for this caller."""
     response.headers["X-Total-Count"] = str(total)
     # MEH-1833: public catalog listing — safe to cache at the edge.
-    response.headers["Cache-Control"] = _PUBLIC_CATALOG_CACHE
+    response.headers["Cache-Control"] = _PUBLIC_CATALOG_CACHE if shared else "no-store"
     if end >= total:
         return
     next_cursor = list_cursor.encode(end, as_of)
@@ -186,6 +196,20 @@ def _facet_header(response: Response, counts: dict[str, int] | None) -> None:
     """MEH-4239: the number per filter option; no header when none was counted."""
     if counts is not None:
         response.headers["X-Facet-Counts"] = json.dumps(counts, separators=(",", ":"))
+
+
+def _may_count_facets(request: Request) -> bool:
+    """MEH-4900: the counts are some 40 queries, so they have a smaller limit
+    than the list. Past it the list still comes, without the numbers."""
+    try:
+        return bool(
+            limiter._limiter.hit(
+                parse_limit(FACETS_LIMIT), "facet-counts", public_read_key(request)
+            )
+        )
+    except Exception as e:  # noqa: BLE001 — best-effort, logged
+        logger.warning("facet_count_limit_unavailable", error=str(e))
+        return True
 
 
 @router.get("/producers", response_model=list[ProducerListOut])
@@ -386,6 +410,9 @@ def list_producers(
         offset, as_of = list_cursor.decode(cursor)
     else:
         as_of = datetime.now(timezone.utc)
+    facets = facets and cursor is None
+    counted = not facets or _may_count_facets(request)
+    facets = facets and counted
     # MEH-4366: every business search goes through search_service.
     filters = SearchFilters(
         lat=lat,
@@ -455,7 +482,12 @@ def list_producers(
         )
         cached = Response(content=page.body, media_type="application/json")
         _listing_headers(
-            request, cached, total=page.total, end=offset + page.count, as_of=page.as_of
+            request,
+            cached,
+            total=page.total,
+            end=offset + page.count,
+            as_of=page.as_of,
+            shared=counted,
         )
         _facet_header(cached, page.facets)
         return cached
@@ -479,7 +511,12 @@ def list_producers(
         # Guarded because `response` is an optional injected param here
         # (defaults to None in direct-call tests).
         _listing_headers(
-            request, response, total=total_count, end=offset + len(results), as_of=as_of
+            request,
+            response,
+            total=total_count,
+            end=offset + len(results),
+            as_of=as_of,
+            shared=counted,
         )
     return results
 

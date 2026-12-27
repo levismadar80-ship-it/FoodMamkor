@@ -252,6 +252,19 @@ def test_adding_a_passkey_needs_the_password(client, db, passkeys_on):
     assert r.status_code == 403
 
 
+def test_wrong_passwords_are_counted_per_account(client, db, passkeys_on):
+    admin = make_user(db, role="admin")
+    h = _session(client, admin)
+
+    def ask(password):
+        return client.post(
+            "/auth/passkey/register/options", json={"password": password}, headers=h
+        ).status_code
+
+    assert [ask(f"wrong-password-{n}") for n in range(6)] == [403] * 5 + [429]
+    assert ask(PASSWORD) == 429
+
+
 def test_a_login_ticket_is_spent_once(client, db, passkeys_on):
     admin = make_user(db, role="admin")
     device, _h0, _codes = _enroll(client, admin)

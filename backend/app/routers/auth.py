@@ -1069,7 +1069,7 @@ def delete_account(
     deletion commits so they don't keep counting reviews that no longer exist.
     """
     assert_deletable(user, door="self")
-    verify_deletion_credentials(user, body)
+    verify_deletion_credentials(db, user, body)
     user_email = user.email
     user_name = user.name
     # MEH-2952: captured BEFORE the row is deleted — a test account's
