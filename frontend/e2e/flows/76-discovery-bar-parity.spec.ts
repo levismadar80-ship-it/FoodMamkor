@@ -228,6 +228,9 @@ async function readChoices(browser: Browser, route: string, side: Side, width = 
       // every choice, then dropped the ones that leave nothing). The first
       // choices it shows are its final ones.
       await expect(page.locator(`${SHEET} [data-testid="filter-sheet-choices-pending"]`)).toHaveCount(0);
+      // The panel fades in from opacity 0, and choicesIn skips what is fully
+      // transparent: a read on the very first frame found no choices at all.
+      await expect(page.locator(SHEET)).not.toHaveCSS("opacity", "0");
       const first = await choicesIn(page, SHEET);
       sheet = await stableChoices(page, SHEET);
       if (COUNTED.includes(route)) {
