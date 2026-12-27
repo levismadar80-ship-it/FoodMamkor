@@ -36,7 +36,7 @@ export default function EntityCover({ imageUrl, alt, actions, testIdPrefix }) {
   if (!cover) {
     if (!actions) return null;
     return (
-      <div className="relative z-10 mx-auto h-0 max-w-[1100px] px-4" data-testid={`${testIdPrefix}-no-cover`}>
+      <div className="relative z-10 mx-auto h-0 max-w-7xl px-4" data-testid={`${testIdPrefix}-no-cover`}>
         <div className="float-end relative mt-3 ms-3 lg:float-none lg:absolute lg:top-5 lg:end-[424px] lg:m-0" data-testid={`${testIdPrefix}-cover-actions`}>
           {actions}
         </div>
@@ -44,7 +44,7 @@ export default function EntityCover({ imageUrl, alt, actions, testIdPrefix }) {
     );
   }
   return (
-    <div className="relative max-w-[1100px] mx-auto lg:px-4 lg:pt-6">
+    <div className="relative max-w-7xl mx-auto lg:px-4 lg:pt-6">
       {/* MEH-2559: the save heart on the cover's corner — the corner the recipe
           and business pages use. Not in the share/calendar row: a third
           button there wraps «הוספה ליומן» onto two lines below 375px. */}

@@ -69,7 +69,7 @@ export default async function CategoriesPage({ params }) {
 
   return (
     // A div: the layout already renders <main id="main-content"> (MEH-4605).
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12" data-testid="categories-page">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 md:py-12" data-testid="categories-page">
       <Breadcrumb className="mb-4" items={[{ href: "/producers", label: tCell("breadcrumb_producers") }, { label: title }]} />
       <PageTitle kind="page">{title}</PageTitle>
       {tiles.length === 0 ? (
