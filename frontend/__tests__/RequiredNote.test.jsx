@@ -30,6 +30,8 @@ const WITHOUT = {
     "components/EventPlaceField.jsx",
     "components/FieldHelpLabel.jsx",
     "components/MenuReviewRow.jsx",
+    // OrderDestinationForm draws the line; its «מתי לשלוח» select is part of it (Sapir, 27/12/2026: «לאשר את שניהם»).
+    "components/dashboard/orders/OrderSendWhenSelect.jsx",
     "components/RegistrationMethodField.jsx",
     "components/RegistrationSessionSelect.jsx",
     "components/group-buy/GroupBuyBulkPriceFields.jsx",
