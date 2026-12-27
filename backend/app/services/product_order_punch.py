@@ -57,7 +57,7 @@ RAISE_WHILE_OWED_DETAIL = api_error_detail(
 )
 INCOMPLETE_DETAIL = api_error_detail(
     "punch_card_incomplete",
-    "כדי להפעיל את הכרטיסייה צריך למלא כמה הזמנות ומה מקבלים.",
+    "כדי להפעיל את הכרטיסייה צריך למלא כמה הזמנות ומה ההטבה.",
 )
 NOT_FILLED_DETAIL = api_error_detail(
     "punch_card_not_filled", "ההזמנה הזאת לא מילאה כרטיסייה."
