@@ -13687,7 +13687,7 @@
         "update_product_settings": "Update how products are ordered",
         "set_product_sizes": "Update a product's sizes or flavours",
         "save_addon_group": "Add or update an add-on group",
-        "set_addon_stock": "Update an add-on's stock",
+        "set_addon_stock": "Mark an add-on sold out or back in stock",
         "delete_addon_group": "Delete an add-on group",
         "other": "A change to your shop details"
       }

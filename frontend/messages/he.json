@@ -13673,11 +13673,11 @@
         "update_order_status_undo_no_show": "ביטול הסימון «לא הגיע»",
         "update_order_status_cancel": "ביטול הזמנה של לקוח",
         "update_order_status_stop_repeat": "עצירת הזמנה קבועה של לקוח",
-        "sold_out_for_day": "סימון שמוצר נגמר והורדתו מהזמנות של יום אחד",
-        "update_product_settings": "עדכון תנאי ההזמנה של מוצרים",
+        "sold_out_for_day": "סימון מוצר כאזל והסרתו מההזמנות של יום אחד",
+        "update_product_settings": "עדכון כללי ההזמנה של מוצרים",
         "set_product_sizes": "עדכון הגדלים או הטעמים של מוצר",
         "save_addon_group": "הוספה או עדכון של קבוצת תוספות",
-        "set_addon_stock": "עדכון מלאי של תוספת",
+        "set_addon_stock": "סימון תוספת כאזלה או כחזרה למלאי",
         "delete_addon_group": "מחיקת קבוצת תוספות",
         "other": "שינוי בפרטי החנות שלכם"
       }
