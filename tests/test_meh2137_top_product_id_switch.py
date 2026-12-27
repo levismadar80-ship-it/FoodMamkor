@@ -19,6 +19,8 @@ import uuid
 import pytest
 
 from app.models import Product
+from app.models.catalog_sync import CatalogConnection
+from app.utils.clock import utc_now
 from tests.conftest import auth_header, make_producer, make_user
 
 
@@ -222,3 +224,76 @@ def test_serializer_derives_the_name_from_the_fk_after_a_rename(
     assert body["top_product_name"] == "לחם מחמצת כוסמין", (
         "the serializer served the stale column instead of deriving from the FK"
     )
+
+
+# --- the featured product leaves the page (MEH-4467, 26/12/2026) -------------
+
+
+def _vote(db, producer, product, by_name_only=False):
+    producer.top_product_id = None if by_name_only else product.id
+    producer.top_product_name = product.name
+    db.commit()
+
+
+def _votes(db, producer):
+    db.expire_all()
+    return producer.top_product_id, producer.top_product_name
+
+
+@pytest.mark.parametrize("by_name_only", [False, True], ids=["id", "old-name-vote"])
+@pytest.mark.parametrize("synced", [False, True], ids=["own", "synced"])
+def test_deleting_the_featured_product_clears_the_vote(
+    client, db, owner_with_products, synced, by_name_only
+):
+    user, producer, *_ = owner_with_products
+    gone = Product(producer_id=producer.id, name="חלה מתוקה", price_min=20)
+    db.add(gone)
+    if synced:
+        conn = CatalogConnection(
+            producer_id=producer.id, kind="sheet", status="active", is_primary=True,
+            source_url="https://docs.google.com/spreadsheets/d/x", source_key="x",
+            consent_at=utc_now(),
+        )
+        db.add(conn)
+        db.flush()
+        gone.connection_id, gone.external_id = conn.id, "s1"
+    db.commit()
+    _vote(db, producer, gone, by_name_only)
+
+    r = client.delete(f"/producers/me/products/{gone.id}", headers=auth_header(user))
+    assert r.status_code in (200, 204), r.text
+    assert _votes(db, producer) == (None, None)
+
+
+def test_deleting_another_product_keeps_the_vote(client, db, owner_with_products):
+    user, producer, first, second = owner_with_products
+    first_id, first_name = first.id, first.name
+    _vote(db, producer, first)
+    client.delete(f"/producers/me/products/{second.id}", headers=auth_header(user))
+    assert _votes(db, producer) == (first_id, first_name)
+
+
+def test_an_old_name_vote_stays_while_a_twin_carries_the_name(
+    client, db, owner_with_products
+):
+    user, producer, *_ = owner_with_products
+    twins = [Product(producer_id=producer.id, name="לחם כפרי", price_min=n) for n in (1, 2)]
+    db.add_all(twins)
+    db.commit()
+    _vote(db, producer, twins[0], by_name_only=True)
+    client.delete(f"/producers/me/products/{twins[0].id}", headers=auth_header(user))
+    assert _votes(db, producer) == (None, "לחם כפרי")
+
+
+def test_the_admins_delete_on_an_unowned_page_clears_the_vote(client, db):
+    producer = make_producer(db, status="draft")
+    admin = make_user(db, role="admin", email=f"a{uuid.uuid4().hex[:8]}@example.com")
+    gone = Product(producer_id=producer.id, name="חלה מתוקה", price_min=20)
+    db.add(gone)
+    db.commit()
+    _vote(db, producer, gone)
+    r = client.delete(
+        f"/admin/producers/{producer.id}/products/{gone.id}", headers=auth_header(admin)
+    )
+    assert r.status_code == 204, r.text
+    assert _votes(db, producer) == (None, None)

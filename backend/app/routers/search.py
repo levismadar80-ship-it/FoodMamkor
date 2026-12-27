@@ -23,7 +23,7 @@ from typing import Any
 import structlog
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import ColumnElement, and_, func, or_
+from sqlalchemy import ColumnElement, and_, case, func, or_
 from sqlalchemy.orm import Session
 
 from app.data.cities import city_variants
@@ -51,6 +51,8 @@ from app.services.product_search import (  # 14/12/2026: product results
 )
 from app.services.search_service import dropdown_producers  # MEH-4366
 from app.utils.hebrew_search import regular_form, tokenize
+from app.utils.pasted_text import search_text
+from app.utils.sql import LIKE_ESCAPE, escape_like
 
 logger = structlog.get_logger(__name__)
 
@@ -117,7 +119,7 @@ def smart_search(  # noqa: PLR0913 — query parameters FastAPI reads
     offers: bool = Query(False),
     db: Session = Depends(get_db),
 ) -> SearchOut:
-    q_clean = (q or "").strip()
+    q_clean = search_text(q)
     if not q_clean:
         return _empty()
     result = _search_once(db, q_clean, limit, offers)
@@ -155,7 +157,7 @@ def search_products(
     finds nothing as typed is retried the way GET /search retries it (other
     keyboard layout, spelling, one word less), unless `as_typed`.
     """
-    q_clean = (q or "").strip()
+    q_clean = search_text(q)
     if not q_clean:
         return []
     cards = product_cards(db, parse_query(q_clean), q_clean, limit)
@@ -189,6 +191,21 @@ def _names_city(q_clean: str, tokens: list[str], column: Any) -> ColumnElement[b
     return or_(typed, func.lower(column).in_(spellings))
 
 
+_TYPED_TOWN = 0  # the town typed, in any spelling
+
+
+def _city_rank(q_clean: str, column: Any) -> ColumnElement[int]:
+    """0 the town typed, 1 a name that starts with the text (its English name
+    too), 2 the text somewhere inside."""
+    english = {v for name in places_starting(q_clean) for v in city_variants(name)}
+    return case(
+        (func.lower(column).in_(city_variants(q_clean)), _TYPED_TOWN),
+        (column.ilike(f"{escape_like(q_clean)}%", escape=LIKE_ESCAPE), 1),
+        (func.lower(column).in_(english), 1),
+        else_=2,
+    )
+
+
 def _producer_hits(rows: Sequence[Producer]) -> list[ProducerHit]:
     return [
         ProducerHit(
@@ -220,26 +237,24 @@ def _product_hits(rows: Sequence[Product]) -> list[ProductHit]:
 
 def _matching_cities(
     db: Session, q_clean: str, tokens: list[str], limit: int
-) -> set[str]:
-    """Towns of live businesses, and every delivery town in the table."""
-    city_rows = (
-        db.query(Producer.city)
-        .filter(is_business())  # MEH-2459
-        .filter(_names_city(q_clean, tokens, Producer.city))
-        .distinct()
-        .limit(limit)
-        .all()
-    )
-    delivery_city_rows = (
-        db.query(DeliveryArea.city)
-        .filter(_names_city(q_clean, tokens, DeliveryArea.city))
-        .distinct()
-        .limit(limit)
-        .all()
-    )
-    return {row[0] for row in city_rows if row[0]} | {
-        row[0] for row in delivery_city_rows if row[0]
-    }
+) -> dict[str, int]:
+    """Towns of live businesses, and every delivery town in the table, each
+    with its rank (_city_rank). Ranked before the limit: «רמלה» is also inside
+    five other towns' names once its ending is dropped, and used to be cut."""
+    found: dict[str, int] = {}
+    for column, live in ((Producer.city, [is_business()]), (DeliveryArea.city, [])):
+        rank = _city_rank(q_clean, column).label("rank")
+        rows = (
+            db.query(column, rank)
+            .filter(*live)  # MEH-2459
+            .filter(_names_city(q_clean, tokens, column))
+            .distinct()
+            .order_by(rank, column)
+            .limit(limit)
+            .all()
+        )
+        found.update({name: place for name, place in rows if name})
+    return found
 
 
 def _search_once(
@@ -271,14 +286,14 @@ def _search_once(
     products = _product_hits(product_rows)
 
     # -------- Cities (distinct over approved producers + delivery areas) --------
-    cities_set = _matching_cities(db, q_clean, tokens, limit)
+    towns = _matching_cities(db, q_clean, tokens, limit)
     # MEH-4095: a city named inside a longer query («שמן זית אשדוד»), offered
     # only next to real hits. DO NOT add it unconditionally: _is_empty counts
     # cities, so a lone city hit would stop the word-dropping fallback for
     # exactly the queries it exists for.
     if parsed.city and (producers or products):
-        cities_set.add(parsed.city)
-    cities = sorted(cities_set)[:limit]
+        towns[parsed.city] = _TYPED_TOWN
+    cities = sorted(towns, key=lambda name: (towns[name], name))[:limit]
 
     # -------- Categories --------
     category_rows = (

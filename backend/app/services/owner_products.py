@@ -23,7 +23,7 @@ from sqlalchemy.sql.elements import ColumnElement
 
 from app.api_errors import api_error_detail
 from app.allergens import DETAIL_COLUMNS, detail_if_declared, drop_contained
-from app.models import Product
+from app.models import Producer, Product
 from app.models.catalog_sync import CatalogConnection
 
 
@@ -86,6 +86,34 @@ def not_owner_removed() -> ColumnElement[bool]:
         Product.owner_edited_fields.is_(None),
         ~Product.owner_edited_fields.any(OWNER_REMOVED),
     )
+
+
+def product_count(db: Session, producer_id: Any) -> int:
+    """How many products the business has: the one count behind the products
+    cap and «no products yet». Drafts count; a product the owner deleted, kept
+    only so a sync does not bring it back, does not."""
+    return int(
+        db.query(Product)
+        .filter(Product.producer_id == producer_id, not_owner_removed())
+        .count()
+    )
+
+
+def clear_featured(producer: Producer | None, product: Product) -> None:
+    """The product leaves the page, so it stops being «המוצר המוביל»: the id
+    and the name go together (the page falls back to a name left behind,
+    producer_queries._attach_top_product_name). An old vote has a name and no
+    id (MEH-2137); it goes when this was the last product of that name."""
+    if producer is None:
+        return
+    if producer.top_product_id is None:
+        left = {p.name for p in producer.products if p.id != product.id}
+        if producer.top_product_name != product.name or product.name in left:
+            return
+    elif producer.top_product_id != product.id:
+        return
+    producer.top_product_id = None  # type: ignore[assignment]
+    producer.top_product_name = None  # type: ignore[assignment]
 
 
 def own_product_or_404(db: Session, producer_id: UUID, product_id: UUID) -> Product:

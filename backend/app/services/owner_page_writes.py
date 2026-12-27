@@ -46,7 +46,8 @@ from app.services.edit_conflict import PRODUCT_LINKED, merge_row_edit  # MEH-362
 from app.services.image_ownership import assert_own_new_images, assert_own_upload
 from app.services.owner_products import (
     apply_product_update,
-    not_owner_removed,
+    clear_featured,
+    product_count,
     remove_synced_product,
     synced_from_live_source,
 )
@@ -63,9 +64,7 @@ def create_owner_product(
     """POST /producers/me/products, end to end (commits)."""
     # MEH-3022: per-business cap (app/limits.py).
     enforce_cap(
-        db.query(Product)
-        .filter(Product.producer_id == user.producer_id, not_owner_removed())
-        .count(),
+        product_count(db, user.producer_id),
         "products",
     )
     assert_own_new_images(user, data.image_url)  # MEH-3247
@@ -212,6 +211,7 @@ def delete_owner_product(db: Session, product: Product) -> bool:
     False when a connected source still sends it, so it is only hidden (a
     deleted row would come back as a new draft on the next sync, ADR-044 §7).
     The caller has already checked the product is hers (own_product_or_404)."""
+    clear_featured(product.producer, product)
     if synced_from_live_source(db, product):
         remove_synced_product(product)
         db.commit()

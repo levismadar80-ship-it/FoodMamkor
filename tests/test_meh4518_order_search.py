@@ -99,3 +99,17 @@ def test_staff_search_keeps_the_staff_window(client, db, flag_on):
     stored_order(db, shop, "handed", customer_name="רותם ישן",
                  handed_at=now - timedelta(days=200), closed_at=now - timedelta(days=200))
     assert _ids(client, shop, "רותם", headers=headers) == [str(recent.id)]
+
+
+def test_search_by_a_phone_pasted_with_hidden_marks(client, db, flag_on):
+    # Copied from a contact card: direction marks around it, other dashes in it.
+    shop = Shop(db)
+    order = stored_order(db, shop, customer_phone="972541234567", customer_name="נועה")
+    for pasted in (
+        "\u202a+972 54-123-4567\u202c",
+        "\u2066054\u2011123\u20114567\u2069",
+        "054\u2013123\u20134567\u200f",
+        "\ufeff0541234567",
+    ):
+        assert _ids(client, shop, pasted) == [str(order.id)], ascii(pasted)
+    assert _ids(client, shop, "\u200fנועה ") == [str(order.id)]

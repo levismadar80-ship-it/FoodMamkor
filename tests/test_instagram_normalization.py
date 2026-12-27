@@ -51,6 +51,13 @@ _NORMALIZER_CASES = [
     ("https://instagram.com/maafiat_hasade/#posts", "maafiat_hasade"),
     # URL + @ combined
     ("https://instagram.com/@maafiat_hasade", "maafiat_hasade"),
+    # MEH-4467: a tab of the profile is still the profile
+    ("https://www.instagram.com/maafiat_hasade/reels/", "maafiat_hasade"),
+    # MEH-4467: the mobile site, and what the app's «share profile» gives
+    ("https://m.instagram.com/maafiat_hasade/", "maafiat_hasade"),
+    ("https://www.instagram.com/maafiat_hasade/profilecard/?igsh=abc", "maafiat_hasade"),
+    # MEH-4467: direction marks copied along with the name from Hebrew text
+    ("\u200e@maafiat_hasade\u200f", "maafiat_hasade"),
     # surrounding whitespace
     ("  maafiat_hasade  ", "maafiat_hasade"),
     # empty-ish → None (MEH-1537 convention)
@@ -73,6 +80,28 @@ _NORMALIZER_CASES = [
 @pytest.mark.parametrize(("raw", "expected"), _NORMALIZER_CASES)
 def test_normalize_instagram(raw, expected):
     assert _normalize_instagram(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "אין לי אינסטגרם",
+        "maafiat hasade",
+        "https://www.instagram.com/p/DAbc123/",
+        "https://www.instagram.com/reels/",
+        "instagram.com/explore/tags/bread/",
+        "https://www.facebook.com/maafiat",
+        "owner@example.com",
+        "a" * 31,
+    ],
+)
+def test_what_is_not_an_instagram_name_is_refused(raw):
+    """MEH-4467: any text used to be stored and drawn as a dead button. The
+    sentence is Sapir's, approved word for word on 27/12/2026."""
+    with pytest.raises(
+        ValueError, match="שם המשתמש באינסטגרם לא תקין. לדוגמה: your_business"
+    ):
+        _normalize_instagram(raw)
 
 
 @pytest.mark.parametrize(

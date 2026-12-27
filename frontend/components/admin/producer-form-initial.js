@@ -133,6 +133,7 @@ export function seedFromInitial(initial) {
     // MEH-3338: the owner edits these in her dashboard too.
     owner_bio: initial.owner_bio ?? "",
     owner_photo_url: initial.owner_photo_url ?? "", logo_url: initial.logo_url ?? "", // MEH-3611
+    instagram: initial.instagram ?? "", // MEH-4467
     // MEH-3339: owner-editable in her contact card too.
     secondary_phone: initial.secondary_phone ?? "",
     secondary_phone_label: initial.secondary_phone_label ?? "",

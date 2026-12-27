@@ -56,6 +56,7 @@ from app.services.natural_search import search_condition
 from app.services.offer_supply import OFFER_KEYS
 from app.services.producer_listing import build_producers_query, is_business
 from app.services.spelling import correct_query  # MEH-1665, MEH-4562
+from app.utils.pasted_text import search_text
 
 logger = logging.getLogger(__name__)
 
@@ -132,6 +133,13 @@ class SearchFilters:
     # MEH-4369: internal — only these businesses. Set by the meaning-based
     # fallback, never read from a request.
     ids: list[UUID] | None = None
+
+    def __post_init__(self) -> None:
+        # MEH-4467: cleaned once here, so every step of the chain (spelling,
+        # meaning, the model) reads the same text as the keyword query.
+        # object.__setattr__: the documented way to set a field of a frozen dataclass.
+        if self.search_q is not None:
+            object.__setattr__(self, "search_q", search_text(self.search_q) or None)
 
     def as_kwargs(self) -> dict[str, Any]:
         return asdict(self)

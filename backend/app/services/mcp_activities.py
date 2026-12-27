@@ -56,6 +56,7 @@ from app.services.mcp_directory import (
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.services.producer_listing import is_business
 from app.utils.clock import israel_iso, israel_today
+from app.utils.pasted_text import drop_invisible
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 # MEH-2109: all four hints explicit — ChatGPT app review requires readOnly,
@@ -154,7 +155,6 @@ def _coord(value: Any) -> float | None:
     return round(float(value), 5) if value is not None else None
 
 
-_PHONE_DIRECTION_MARKS = re.compile(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 _PHONE_NON_DIGITS = re.compile(r"[^0-9]")
 _MARKET_NATIONAL = re.compile(r"[2-9][0-9]{7,8}")
 _WHATSAPP_NATIONAL = re.compile(r"[5-9][0-9]{8}")
@@ -166,7 +166,7 @@ def _is_public_whatsapp_phone(phone: str, digits: str) -> bool:
     A stored stray plus before a local number is still local; digits after
     an extension marker count toward the displayed action.
     """
-    text = _PHONE_DIRECTION_MARKS.sub("", phone).strip()
+    text = drop_invisible(phone).strip()
     code = MARKET.phone_country_code
     international = f"00{code}"
     if digits.startswith(international):
