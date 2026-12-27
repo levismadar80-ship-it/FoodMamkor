@@ -92,9 +92,7 @@ def test_an_order_at_a_point_names_the_point_not_the_city_alone(db, monkeypatch)
     )
     db.add(point)
     db.commit()
-    order = due_order(
-        db, shop, "ready", fulfilment="pickup", pickup_location_id=point.id
-    )
+    order = due_order(db, shop, "ready", fulfilment="pickup", pickup_location_id=point.id)
     row = owe_now(db, order, "ready", "whatsapp")
     outbox.dispatch_due(db)
     assert outcome_of(db, row) == ("sent", None, 0)
@@ -141,9 +139,7 @@ def test_the_business_preview_shows_her_address(db):
     rows = {m["kind"]: m["text"] for m in customer_messages(db, shop.producer)}
     assert "אופן קבלה: איסוף מהכתובת הרצל 12, רחובות" in rows["ready"]
     assert "אופן קבלה: איסוף מהכתובת הרצל 12, רחובות" in rows["confirmed"]
-    assert (
-        "אופן קבלה: איסוף מהכתובת הרצל 12, רחובות" in rows["day_before"]
-    )  # MEH-4343 v2
+    assert "אופן קבלה: איסוף מהכתובת הרצל 12, רחובות" in rows["day_before"]  # MEH-4343 v2
     assert "לבטל" not in rows["day_before"]
 
 
