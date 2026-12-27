@@ -21,6 +21,7 @@ from app.models.product_orders import ProductOrder
 from app.models.utc_datetime import as_utc
 from app.services import whatsapp_templates as wt
 from app.services.address_line import address_line
+from app.services import product_order_gift as gifts  # MEH-4876
 from app.services.product_order_copy import (
     ADDRESS_LINE,
     DAY_LINE,
@@ -237,6 +238,7 @@ def order_facts(order: ProductOrder, place: str | None = None) -> str:
         + hours
         + FULFILMENT_LINE.format(fulfilment=_FULFILMENT[str(order.fulfilment)])
         + address_line_for(order, place)
+        + gifts.buyer_line(order, _no_links)  # MEH-4876
         + _delivery_address_line(order)
         + items_block(order)
         + total

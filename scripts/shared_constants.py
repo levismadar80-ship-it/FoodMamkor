@@ -66,6 +66,7 @@ def build() -> dict[str, object]:
         partner_stores,
         payment_link,
         product_order_buy,
+        product_order_gift,
         product_order_owner_add,
         product_options,
         product_organize,
@@ -211,6 +212,9 @@ def build() -> dict[str, object]:
         "order_line_note_max": product_orders.LINE_NOTE_MAX,
         "order_owner_note_max": product_order_notes.OWNER_NOTE_MAX,
         "order_note_max": product_order_buy.ORDER_NOTE_MAX,
+        # MEH-4876: an order sent as a gift.
+        "order_gift_name_max": product_order_gift.GIFT_NAME_MAX,
+        "order_gift_message_max": product_order_gift.GIFT_MESSAGE_MAX,
         "order_max_cutoff_hours": product_orders.PRODUCT_ORDER_MAX_CUTOFF_HOURS,
         "order_max_lead_hours": product_orders.PRODUCT_ORDER_MAX_LEAD_HOURS,
         "order_payable_statuses": list(product_order_paid.PAYABLE_STATUSES),

@@ -668,14 +668,17 @@ def sold_out_day(  # noqa: PLR0913
                 "אי אפשר לסמן שמוצר נגמר ליום הזה. אפשר רק להיום או לימים הקרובים.",
             ),
         )
+    # MEH-4875: the switch was turned with the whole day, not again per order.
+    marks = access.is_owner and body.order_id is None
     result = sold_out_for_day(
         db,
         access.producer_id,
         body.product_id,
         body.day,
         _actor(access),
-        mark_product=access.is_owner,
+        mark_product=marks,
         scope=access.scope,
+        only=body.order_id,  # MEH-4875
     )
     db.commit()
     response.headers["Cache-Control"] = "no-store"
@@ -684,5 +687,6 @@ def sold_out_day(  # noqa: PLR0913
         "changed": [business_view(db, o, owner=owner) for o in result.changed],
         "closed": [business_view(db, o, owner=owner) for o in result.closed],
         "skipped": result.skipped,
-        "marked": owner,
+        "asked": [business_view(db, o, owner=owner) for o in result.asked],
+        "marked": marks,
     }

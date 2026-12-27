@@ -25,7 +25,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933 (her weekly
           orders shown as hers are released too); MEH-4390 (the photo of a
           custom request); MEH-3684 (the codes sent to her phones, so no device
           remembers them); MEH-4841 (erase_buyer_details, shared with the
-          nightly purge)
+          nightly purge); MEH-4876 (the recipient of a gift)
 """
 
 from typing import Any
@@ -56,6 +56,16 @@ from app.utils.phone import canonical_il_msisdn
 ACCOUNT_DELETED_NOTE = outbox_note
 
 
+def erase_gift_recipient(order: ProductOrder) -> None:
+    """MEH-4876: the person a gift was for, where it went, and the greeting.
+    The nightly purge calls it a month after the order closed; the buyer's own
+    details stay."""
+    order.gift_recipient_name = None  # type: ignore[assignment]
+    order.gift_recipient_phone = None  # type: ignore[assignment]
+    order.gift_message = None  # type: ignore[assignment]
+    order.delivery_address = None  # type: ignore[assignment]
+
+
 def erase_buyer_details(order: ProductOrder) -> None:
     """Strip the person from one order; what was ordered, the sums and the
     payments stay. The one list of an order's personal columns: the account
@@ -65,6 +75,7 @@ def erase_buyer_details(order: ProductOrder) -> None:
     order.customer_phone = ""  # type: ignore[assignment]
     order.delivery_address = None  # type: ignore[assignment]
     order.note = None  # type: ignore[assignment]
+    erase_gift_recipient(order)  # MEH-4876
     # MEH-4390: the photo she attached to a custom request is hers too.
     order.inspiration_image_url = None  # type: ignore[assignment]
     order.owner_note = None  # type: ignore[assignment]  # MEH-4038

@@ -29,6 +29,12 @@ from app.models.product_orders import (
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
 )
 from app.schemas.product_options import OrderLineOptionOut  # MEH-4572
+from app.schemas.product_order_gift import (  # MEH-4876
+    GIFT_NEEDS_DELIVERY_DETAIL,
+    GIFT_NO_REPEAT_DETAIL,
+    GiftIn,
+    GiftOut,
+)
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
 from app.models.utc_datetime import as_utc
@@ -160,6 +166,10 @@ class OrderCreateIn(BaseModel):
     # changed since is refused with `order_price_changed`, never ordered in
     # silence. Omitted by a form from before it: then nothing is compared.
     expected_total_agorot: int | None = Field(default=None, ge=0)
+    # MEH-4876: the order is a gift for someone else.
+    gift: GiftIn | None = None
+    # MEH-4875: what to do when a product runs out; «remove» is the default.
+    runs_out: Literal["remove", "replace", "ask"] | None = None
 
     @field_validator("channel", mode="before")
     @classmethod
@@ -209,6 +219,12 @@ class OrderCreateIn(BaseModel):
             raise ValueError(DELIVERY_NEEDS_ADDRESS_DETAIL)
         if self.fulfilment == "shipping" and self.repeat_weekly:
             raise ValueError(SHIPPING_NO_REPEAT_DETAIL)
+        if self.gift is not None:
+            if self.fulfilment == "pickup":
+                raise ValueError(GIFT_NEEDS_DELIVERY_DETAIL)
+            # A repeat keeps the buyer's own details, not a recipient's.
+            if self.repeat_weekly:
+                raise ValueError(GIFT_NO_REPEAT_DETAIL)
         return self
 
 
@@ -326,6 +342,8 @@ class _OrderOut(BaseModel):
     # MEH-4180: the pickup point or delivery zone, as it read at ordering.
     place_label: str | None = None
     customer_name: str
+    # MEH-4876: whom the gift is for; None = not a gift.
+    gift_recipient_name: str | None = None
     note: str | None
     proposal: ProposalOut | None
     created_at: datetime
@@ -406,6 +424,8 @@ class OrderMarginOut(BaseModel):
 class BusinessOrderOut(_OrderOut):
     customer_phone: str
     delivery_address: str | None
+    gift: GiftOut | None = None  # MEH-4876
+    runs_out: str | None = None  # MEH-4875; None = take it off
     age_declared: bool
     has_estimate: bool
     # MEH-4038: the business's private note. Business view only — never on

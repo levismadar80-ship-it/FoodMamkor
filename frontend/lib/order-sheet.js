@@ -22,6 +22,7 @@ import api from "@/lib/api";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { QuoteOrderRouteProductOrdersQuotePostResponse } from "@/lib/generated/api.zod";
 import { splitKey } from "@/lib/product-variants";
+import { giftBody } from "@/lib/order-gift"; // MEH-4876
 import { rememberAddedOrder } from "@/lib/added-order";  // MEH-4200
 import { freeItemsBody } from "@/lib/manual-free-lines"; // MEH-4518
 import { nationalFor } from "@/lib/phone";  // MEH-4465
@@ -234,6 +235,11 @@ export function pickupPlaces(slots, points, cityLabel) {
     }));
 }
 
+/** How many different products: two sizes of one are one. @param {Record<string, number>} picks */
+export function productCount(picks) {
+  return new Set(Object.keys(picks).map((key) => splitKey(key).productId)).size;
+}
+
 /**
  * The order request, without its idempotency key: lib/send-once.js adds one
  * that belongs to this content, so a retry after a lost answer is one order.
@@ -244,6 +250,7 @@ export function pickupPlaces(slots, points, cityLabel) {
  *   repeatWeekly?: boolean, lineNotes?: Record<string, string>,
  *   pickupLocationId?: string, free?: import("@/lib/manual-free-lines").FreeLine[], channel?: string | null,
  *   quote?: { total_agorot: number, takes_expected_total?: boolean | null } | null,
+ *   gift?: import("@/lib/order-gift").GiftForm | null, runsOut?: import("@/components/public/OrderSheetRunsOut").RunsOut,
  * }} f
  */
 export function orderBody(f) {
@@ -271,6 +278,9 @@ export function orderBody(f) {
     // MEH-3216: the sum she saw, so a price that changed since is refused. Only
     // to a server that said it takes it: an older one refuses unknown fields.
     ...(f.quote?.takes_expected_total ? { expected_total_agorot: f.quote.total_agorot } : {}),
+    ...giftBody(f.gift), // MEH-4876
+    // MEH-4875: sent only when it is not the default.
+    ...(f.runsOut && f.runsOut !== "remove" && productCount(f.picks) > 1 ? { runs_out: f.runsOut } : {}),
   };
 }
 

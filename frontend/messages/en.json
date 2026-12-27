@@ -766,6 +766,7 @@
       "order_ready_not_for_delivery": "A delivery has no “Ready for pickup” step. When it has been delivered, tap “Handed over”.",
       "order_no_show_too_early": "You can mark «The customer did not come» only after the order time has passed",
       "order_no_show_shipping": "You can't mark «The customer did not come» on an order sent as a parcel",
+      "order_delivery_erased": "The delivery details were already deleted, so this order cannot be reopened",
       "order_answer_closed": "This order can't be answered about right now",
       "order_thanks_closed": "A thank-you can't be sent for this order right now",
       "order_handover_needed": "This order is for a day only. Set a hand-over time before confirming it",
@@ -1721,6 +1722,20 @@
         "max_each": "Up to {count} of each item"
       },
       "order_sheet": {
+        "gift": {
+          "tick": "Send this order as a gift",
+          "heading": "Who is the gift for?",
+          "name": "Name",
+          "name_bad": "Enter the name of the person receiving the gift",
+          "phone": "Phone for the delivery",
+          "phone_bad": "Enter a valid Israeli phone number for the person receiving the gift",
+          "phone_help": "The business or the driver will use this number to arrange the delivery. The site sends no messages to it.",
+          "message": "Gift message (optional)",
+          "message_example": "For example: Congratulations from all of us",
+          "message_help": "The message goes to the business with the order. Remember to sign your name.",
+          "yours": "Your details",
+          "payment": "You pay for the gift. Arrange it with the business before the delivery."
+        },
         "lines_fold": "{count, plural, one {# product} other {# products}}: {names}",
         "free_line": {
           "open": "Add an item that is not on the menu",
@@ -1837,6 +1852,16 @@
         "handover_line": "The business may pass the order details to whoever hands it over, for example to a driver.",
         "privacy_line": "Your details go to the business so it can handle the order, and we keep them too.",
         "lines_fold_open": "{count, plural, one {# product} other {# products}} in your order",
+        "runs_out": {
+          "default": "If something runs out, it comes off the order and the total",
+          "change": "Change",
+          "change_label": "Change what happens if something runs out",
+          "heading": "If something in the order runs out",
+          "remove": "Take it off the order",
+          "replace": "Swap it for something similar",
+          "ask": "Talk to me first",
+          "help": "The business sees your choice together with the order."
+        },
         "quote_failed": "We couldn't work out the price.",
         "needs_quote": "Tap “Try again” next to the price to send the request."
       },
@@ -7076,7 +7101,7 @@
           },
           "orders": {
             "label": "Orders and surprise bags:",
-            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. The business can also send whoever hands the orders over a link to one day's list. A pickup host sees the first name, the pickup code, what was ordered and how much is left to pay. A driver sees the name, phone, address, what was ordered and how much is left to pay. The link stops working 24 hours after the last handover on the list. The business may also ask for each new order to be sent by WhatsApp or email to extra addresses it chose, such as a staff member or a branch, so they can handle the order. That message carries the order details, name, phone, address and notes. It is sent after the person receiving it has agreed, or after the business asked us for it in writing, and they can ask at any time to stop receiving them. We keep these addresses, a name if the business added one, and a record of the orders sent to them, so we know who received each order. Messages already sent stay with whoever received them, and Mehamakor cannot delete them there. The business may use these details only to handle the order, and not to send you advertising without your consent. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. The business and its staff also see how many of your orders with it in the last year were marked as a no-show. They do not see marks made by other businesses. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer. If you are signed in and asked for a reminder about an order you did not send, the cart you chose at a business is also saved with us until you send the order, empty the cart or turn the reminder off, and for at most 14 days after the cart's last change. We also keep when you asked for the reminder and when you turned it off.",
+            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. The business can also send whoever hands the orders over a link to one day's list. A pickup host sees the first name, the pickup code, what was ordered and how much is left to pay. A driver sees the name, phone, address, what was ordered and how much is left to pay. The link stops working 24 hours after the last handover on the list. The business may also ask for each new order to be sent by WhatsApp or email to extra addresses it chose, such as a staff member or a branch, so they can handle the order. That message carries the order details, name, phone, address and notes. It is sent after the person receiving it has agreed, or after the business asked us for it in writing, and they can ask at any time to stop receiving them. We keep these addresses, a name if the business added one, and a record of the orders sent to them, so we know who received each order. Messages already sent stay with whoever received them, and Mehamakor cannot delete them there. The business may use these details only to handle the order, and not to send you advertising without your consent. If you send an order as a gift, we also keep the recipient's name, phone and address, and the greeting you wrote. The business sees all of these, also in the messages about a new order. The driver sees the name, phone and address, without the greeting. They may use the details only to prepare the order and deliver it, and Mehamakor does not send the recipient any messages. The recipient's details and the greeting are deleted automatically 30 days after the order ended, or earlier, when you delete your account. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. The business and its staff also see how many of your orders with it in the last year were marked as a no-show. They do not see marks made by other businesses. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer. If you are signed in and asked for a reminder about an order you did not send, the cart you chose at a business is also saved with us until you send the order, empty the cart or turn the reminder off, and for at most 14 days after the cart's last change. We also keep when you asked for the reminder and when you turned it off.",
             "answer": "When you answer on the order page whether you received the order, we keep your answer and when you gave it, to check whether the order took place. The business sees it only if it marked that you did not come and you answered that you did. When you delete your account, the answer is deleted."
           },
           "ai_connect": {
@@ -9815,6 +9840,8 @@
           "line": "{qty} × {name}",
           "estimate": "Estimated price, set after weighing",
           "estimate_range": "Estimated price, set on confirming",
+          "runs_out_replace": "If something runs out: swap it for something similar",
+          "runs_out_ask": "If something runs out: talk to the customer first",
           "total": "To pay: {total} ₪",
           "total_paid": "Total: ₪{total}",
           "delivery_fee": "Includes delivery {fee} ₪",
@@ -9950,6 +9977,9 @@
           "changed": "{count, plural, one {Removed {name} from one order; its total went down.} other {Removed {name} from # orders; their totals went down.}}",
           "closed": "{count, plural, one {One order was cancelled because it had only {name}. The customer is sent a message about it.} other {# orders were cancelled because they had only {name}. The customers are sent a message about it.}}",
           "skipped": "{count, plural, one {One order was not changed because it needs your own attention: it waits for an answer to a change you proposed, its final price is set, or a payment is already logged. On the order's card you can propose a new total without {name}.} other {# orders were not changed because they need your own attention: they wait for an answer to a change you proposed, their final price is set, or a payment is already logged. On each order's card you can propose a new total without {name}.}}",
+          "asked": "{count, plural, one {One order was not changed, because the customer asked to talk first or to get something similar. Once you have spoken, you can remove {name} here:} other {# orders were not changed, because the customers asked to talk first or to get something similar. Once you have spoken, you can remove {name} here:}}",
+          "asked_yes": "Remove from the order",
+          "asked_yes_label": "Remove {name} from the order of {customer}",
           "marked": "{name} is now marked «sold out» on the site. When it is back in stock, mark it available again in the products list.",
           "not_marked": "{name} can still be ordered on the site. The business owner can mark it «sold out» in the products list.",
           "tell_title": "{count, plural, one {An order you already confirmed changed. Let the customer know on WhatsApp:} other {Orders you already confirmed changed. Let the customers know on WhatsApp:}}",
@@ -13343,6 +13373,15 @@
     "error_rate_limited": "Too many attempts. Please try again shortly."
   },
   "order_status": {
+    "gift": {
+      "for": "A gift for {name}",
+      "deliver_to": "Gift · Deliver to: {name}, {phone}",
+      "call": "Call the recipient",
+      "message": "Gift message: {message}",
+      "payer": "Ordered and paid by: {name}, {phone}",
+      "do_not_collect": "Do not collect payment on delivery",
+      "driver": "Gift · Do not collect payment on delivery"
+    },
     "instead_of": "Instead of {value}",
     "instead_of_total": "Instead of ₪{total}",
     "title": "Your order",

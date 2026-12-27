@@ -16,14 +16,17 @@ Does NOT: message the buyer of an order that only lost a line: there is no
           (its proposed total was priced with the line), a weighed line whose
           final price was already set (what that line cost is not known), and
           an order with a payment already marked or logged (what is owed back
-          is hers to settle). Does NOT recompute the delivery fee or check the
+          is hers to settle). An order whose buyer asked for a replacement or
+          to be spoken to first (MEH-4875) is listed apart, untouched; once
+          they spoke, the same call for that one order takes the line off.
+          Does NOT recompute the delivery fee or check the
           minimum order: a lower subtotal never raises the fee, and the
           minimum guards the buyer's cart, not the business's own change.
           Does NOT substitute a product or refund. Does NOT commit: the route
           does.
 Related:  app/services/product_options.py mark_order_sold_out (the per-order
           «אזל» on a decline), app/services/product_daily_stock.py (the days)
-History:  MEH-4296 (creation, 16/12/2026)
+History:  MEH-4296 (creation, 16/12/2026); MEH-4875 (the buyer's choice)
 """
 
 from __future__ import annotations
@@ -63,12 +66,19 @@ class SoldOutResult:
     changed: list[ProductOrder] = field(default_factory=list)
     closed: list[ProductOrder] = field(default_factory=list)
     skipped: int = 0
+    asked: list[ProductOrder] = field(default_factory=list)  # MEH-4875
 
 
-def _orders_with(
-    db: Session, producer_id: Any, product_id: Any, day: date, scope: OrderScope
+def _orders_with(  # noqa: PLR0913 — which orders, one part each
+    db: Session,
+    producer_id: Any,
+    product_id: Any,
+    day: date,
+    scope: OrderScope,
+    only: Any = None,
 ) -> list[Any]:
-    """Ids of this business's open orders on `day` that hold the product."""
+    """Ids of this business's open orders on `day` that hold the product; with
+    `only`, that one order if it is among them."""
     lo, hi = _utc_bounds(day, day)
     rows = scope.narrow(
         db.query(ProductOrder.id, ProductOrder.slot_start)
@@ -84,7 +94,9 @@ def _orders_with(
         # Locks are taken in id order, as every other locker of many orders.
         .order_by(ProductOrder.id)
     ).all()
-    return [oid for oid, start in rows if israel_day(start) == day]
+    return [
+        oid for oid, start in rows if israel_day(start) == day and only in (None, oid)
+    ]
 
 
 def _take_off(order: ProductOrder, lines: list[ProductOrderItem]) -> None:
@@ -107,26 +119,32 @@ def _paid_any(db: Session, order: ProductOrder) -> bool:
     return logged is not None
 
 
-def _sold_out_one(
-    db: Session, order_id: Any, product_id: Any, name: str, actor: Actor
+def _sold_out_one(  # noqa: PLR0913 — one argument per fact the move needs
+    db: Session, order_id: Any, product_id: Any, name: str, actor: Actor, spoken: bool
 ) -> str:
-    """'changed', 'closed', 'skipped' (hers to handle on the card) or 'gone'
-    (no longer open, or no longer holding it) for one order, under its lock."""
+    """'changed', 'closed', 'skipped' (hers to handle on the card), 'asked' (the
+    buyer wanted a word first; not once `spoken`) or 'gone' (no longer open, or
+    no longer holding it) for one order, under its lock."""
     order = actions.lock_order(db, order_id)
     lines = [ln for ln in order.items if ln.product_id == product_id]
     if str(order.status) not in PRODUCT_ORDER_OPEN_STATUSES or not lines:
         return "gone"  # it moved between the read and the lock
     if str(order.status) not in EDITABLE_STATUSES or _paid_any(db, order):
         return "skipped"
-    if len(lines) == len(order.items):
+    whole = len(lines) == len(order.items)
+    if (
+        not whole
+        and order.final_total_agorot is not None
+        and any(ln.price_is_estimate for ln in lines)
+    ):
+        return "skipped"
+    if order.runs_out is not None and not spoken:
+        return "asked"  # MEH-4875: the buyer asked not to just take it off
+    if whole:
         # Nothing is left to price, so a final price set before does not matter.
         to = "declined" if str(order.status) == "pending" else "cancelled"
         actions.business_simple_move(db, order.id, actor, to, closing_note(name))
         return "closed"
-    if order.final_total_agorot is not None and any(
-        ln.price_is_estimate for ln in lines
-    ):
-        return "skipped"
     _take_off(order, lines)
     return "changed"
 
@@ -139,9 +157,11 @@ def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs
     actor: Actor,
     mark_product: bool,
     scope: OrderScope = ALL_ORDERS,
+    only: Any = None,
 ) -> SoldOutResult:
     """Take the product off every open order of `day`. Each order runs in its
-    own savepoint, so a refusal leaves only that order as it was."""
+    own savepoint, so a refusal leaves only that order as it was. With `only`,
+    that one order: she has spoken to its buyer (MEH-4875)."""
     # The same order of locks as order creation: the business, then the
     # product, then the orders.
     actions.lock_business(db, producer_id)
@@ -159,10 +179,12 @@ def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs
         )
     name = str(product.name)
     out = SoldOutResult()
-    for order_id in _orders_with(db, producer_id, product_id, day, scope):
+    for order_id in _orders_with(db, producer_id, product_id, day, scope, only):
         try:
             with db.begin_nested():
-                verdict = _sold_out_one(db, order_id, product_id, name, actor)
+                verdict = _sold_out_one(
+                    db, order_id, product_id, name, actor, only is not None
+                )
         except HTTPException:
             verdict = "skipped"
         if verdict == "skipped":
@@ -172,7 +194,7 @@ def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs
         order = db.get(ProductOrder, order_id)
         if order is None:  # it was just locked in this session
             continue
-        (out.changed if verdict == "changed" else out.closed).append(order)
+        getattr(out, verdict).append(order)  # changed, closed or asked
     # The menu is the owner's: a staff member's «נגמר» clears the orders but
     # leaves the switch, the same as a staff decline (MEH-4572 chunk E).
     if mark_product:

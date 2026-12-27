@@ -18,6 +18,8 @@ from datetime import datetime
 
 from app.market import MARKET  # MEH-4443
 from app.models.product_orders import ProductOrder
+from app.services import product_order_gift as gifts  # MEH-4876
+from app.services import product_order_runs_out as runs_out  # MEH-4875
 from app.services import whatsapp_templates as wt
 from app.services.product_order_copy import (
     BUSINESS_ITEMS_HEADING,
@@ -93,6 +95,14 @@ def repeat_tag(orders: int) -> str:
     return f" (לקוח חוזר · {count})"
 
 
+def _who_lines(order: ProductOrder, customer: str) -> str:
+    """Who ordered; for a gift also whom to deliver it to (MEH-4876)."""
+    phone = _phone_text(order)
+    if gifts.is_gift(order):
+        return gifts.who_lines(order, customer, phone, _no_links)
+    return f"לקוח: {customer}\nטלפון: {phone}\n"
+
+
 def _custom_request(order: ProductOrder) -> Text:
     # MEH-4390: email in request words; WhatsApp on product_order_custom_v1
     # (approved by Meta 8/12/2026).
@@ -144,17 +154,18 @@ def new_order(order: ProductOrder, place: str | None, repeat: int) -> Text:
     note = _no_links(str(order.note or ""))  # security review: no button
     body = (
         f"{opening}\n"
-        f"לקוח: {customer}{repeat_tag(repeat)}\n"
+        + _who_lines(order, f"{customer}{repeat_tag(repeat)}")
         # 13/12 (Sapir left it to me): the buyer's phone, as the owner's
         # order screen shows it, so the business can call or WhatsApp
         # her; an answer to the email reaches us, not her.
-        f"טלפון: {_phone_text(order)}\n"
-        f"מועד: {_day(order.slot_start)}, {_hours_text(order)}\n"
+        + f"מועד: {_day(order.slot_start)}, {_hours_text(order)}\n"
         f"אופן קבלה: {_fulfilment_text(order, place)}\n"
         f"{_delivery_address_line(order)}"
         f"{items_block(order, BUSINESS_ITEMS_HEADING)}"
         f"לתשלום: {total} {MARKET.currency_symbol}\n"
+        + gifts.collect_line(order)
         + (f"הערת הלקוח: {note}\n" if note else "")
+        + runs_out.business_line(order)
         + f"\n{'לאישור או לדחייה' if pending else 'לפרטי ההזמנה'}: {link}"
     )
     # MEH-3296: confirmed on its own (the business's auto-confirm): nothing

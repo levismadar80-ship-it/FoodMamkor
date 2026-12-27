@@ -54,6 +54,8 @@ import { isOwed } from "@/lib/order-paid";  // MEH-3962
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
 import OrderArrivalLine from "./OrderArrivalLine";  // Sapir 15-16/12, Refs MEH-4467
+import GiftFacts from "@/components/dashboard/orders/GiftFacts"; // MEH-4876
+import RunsOutLine from "@/components/dashboard/orders/RunsOutLine"; // MEH-4875
 import useOrderSeen from "@/lib/use-order-seen";  // MEH-4858
 
 const HTTPS = /^https:\/\//;
@@ -183,6 +185,8 @@ function OrderFacts({ order }) {
       )}
       {/* MEH-3971: the city too — she may deliver to several. */}
       {order.delivery_address && <p data-testid="order-address">{t("address", { address: isolate(addressLine(order.delivery_address, order.delivery_city)) })}</p>}
+      <GiftFacts order={order} />
+      <RunsOutLine order={order} />
       {order.note && !order.is_custom && <p>{t("note", { note: isolate(order.note) })}</p>}
       {order.age_declared && <p>{t("age")}</p>}
     </div>

@@ -918,6 +918,10 @@ product_orders.handed_at	orders	an order from a business
 product_orders.id	orders	an order from a business
 product_orders.idempotency_key	orders	an order from a business
 product_orders.note	orders	an order from a business
+product_orders.gift_recipient_name	orders	who an order sent as a gift is for (MEH-4876)
+product_orders.gift_recipient_phone	orders	the phone the business arranges the delivery of a gift on (MEH-4876); nothing is sent to it
+product_orders.gift_message	orders	the greeting a buyer wrote for a gift (MEH-4876)
+product_orders.runs_out	orders	what the buyer asked for if a product runs out (MEH-4875)
 product_orders.payment_status	orders	an order from a business
 product_orders.pickup_code	orders	an order from a business
 product_orders.producer_id	orders	an order from a business
@@ -1181,6 +1185,7 @@ product_order_repeats.delivery_zone_name	orders	which delivery zone each week's 
 product_order_repeats.id	orders	the weekly repeat of a buyer's order
 product_order_repeats.items	orders	what the buyer orders every week
 product_order_repeats.last_slot_start	orders	the latest week the repeat made or skipped
+product_order_repeats.runs_out	orders	the same choice, copied to each week's order (MEH-4875)
 product_order_repeats.note	orders	the buyer's note, copied to each week's order
 product_order_repeats.producer_id	orders	the business the buyer orders from every week
 product_order_repeats.skipped_in_row	orders	weeks in a row the repeat could not make an order

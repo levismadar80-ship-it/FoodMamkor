@@ -636,6 +636,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d(
             "private",
             "customer_name delivery_address delivery_city delivery_zone_name "
+            "gift.message gift.recipient_name gift.recipient_phone "
             "items.note note",
             ORDER_NOTE,
         ),
@@ -664,7 +665,8 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d(
             "private",
             "customer_name delivery_address delivery_city delivery_zone_name "
-            "free_items.name items.note note",
+            "free_items.name gift.message gift.recipient_name "
+            "gift.recipient_phone items.note note",
             ORDER_NOTE,
         ),
         # MEH-4575: inherited from the buyer's body; an owner-added order

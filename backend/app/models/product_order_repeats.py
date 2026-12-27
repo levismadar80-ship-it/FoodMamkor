@@ -42,6 +42,10 @@ class ProductOrderRepeat(UpdatedAt, OrderBuyerColumns, Base):
     __tablename__ = "product_order_repeats"
     __table_args__ = (
         CheckConstraint(
+            "runs_out IS NULL OR runs_out IN ('replace', 'ask')",
+            name="product_order_repeats_runs_out_check",
+        ),
+        CheckConstraint(
             "state IN ('active', 'stopped')", name="product_order_repeats_state_check"
         ),
         CheckConstraint(
@@ -72,6 +76,7 @@ class ProductOrderRepeat(UpdatedAt, OrderBuyerColumns, Base):
     delivery_city = Column(String(100), nullable=True)
     delivery_address = Column(Text, nullable=True)
     note = Column(Text, nullable=True)
+    runs_out = Column(String(10), nullable=True)  # MEH-4875: as the order's
     # [{"product_id", "variant_id" | null, "qty", "note"? (MEH-4073)}], as the order route takes them.
     items = Column(JSONB, nullable=False)
     last_slot_start = Column(UtcDateTime, nullable=False)

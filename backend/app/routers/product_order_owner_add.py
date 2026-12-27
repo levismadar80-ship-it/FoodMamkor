@@ -64,9 +64,9 @@ def add_owner_order(
     db: Session = Depends(get_db),
 ) -> Any:
     """Write the order as the business: born confirmed, `source` "owner".
-    A weekly repeat is the buyer's own choice, so it is not started here."""
+    A weekly repeat and a gift are the buyer's own choices: neither here."""
     _own_business(access, body.producer_id)
-    body = body.model_copy(update={"repeat_weekly": False, "code": None})
+    body = body.model_copy(update={"repeat_weekly": False, "code": None, "gift": None})
     owner = Actor("business", access.user.id)  # type: ignore[arg-type]
     # MEH-4518: lines that are not on the menu ride beside the menu lines.
     created = create_order(

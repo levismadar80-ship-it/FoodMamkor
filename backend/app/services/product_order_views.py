@@ -46,6 +46,7 @@ from app.services.product_order_paid import (
     is_owed,
     with_logged_payment,
 )
+from app.services.product_order_gift import gift_view  # MEH-4876
 from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
 from app.services.address_line import address_line  # MEH-3959
@@ -141,6 +142,7 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         "delivery_city": order.delivery_city,
         "place_label": order.place_label,  # MEH-4180
         "customer_name": order.customer_name,
+        "gift_recipient_name": order.gift_recipient_name,  # MEH-4876
         "note": order.note,
         "proposal": proposal,
         "created_at": _aware(order.created_at),  # type: ignore[arg-type]
@@ -552,6 +554,8 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         ),
         "customer_phone": order.customer_phone,
         "delivery_address": order.delivery_address,
+        "gift": gift_view(order),  # MEH-4876
+        "runs_out": order.runs_out,  # MEH-4875
         "age_declared": order.age_declared,
         "has_estimate": any(line.price_is_estimate for line in order.items),
         # MEH-4038: here and nowhere in _common / buyer_view — the buyer never

@@ -55,6 +55,7 @@ import { NoDeliveryHelp, NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/c
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
 import OrderSheetFold from "@/components/public/OrderSheetFold"; // MEH-4467
+import OrderSheetGift, { GiftPayer } from "@/components/public/OrderSheetGift"; // MEH-4876
 import OrderSheetVacation from "@/components/public/OrderSheetVacation"; // MEH-4467
 import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
@@ -71,6 +72,8 @@ import { readUserCity } from "@/lib/use-user-city"; // MEH-4231
 import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
 import { answerLost, sendOnce } from "@/lib/send-once"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
+import { giftOpeningWay, giftRefused, NO_GIFT, placeAutoComplete, openAsGift, sentGift, switchGift } from "@/lib/order-gift"; // MEH-4876
+import OrderSheetRunsOut from "@/components/public/OrderSheetRunsOut"; // MEH-4875
 import SHARED from "@/lib/server-constants.json";
 import { deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days"; // MEH-4207
 import { dayLabel, hhmm, shekelsText } from "@/lib/product-orders";
@@ -89,13 +92,14 @@ import {
   sendOrder,
   slotsFor,
   withShippable,
+  productCount,
 } from "@/lib/order-sheet";
 import ShippingDay from "@/components/public/OrderSheetShipping"; // MEH-4293
 import { splitKey } from "@/lib/product-variants";
 import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
 import Checkbox from "@/components/ui/Checkbox";
-import { forgetRepeat, opensRepeating } from "@/lib/repeat-mark"; // MEH-4467
+import { forgetGift, forgetRepeat, keepGiftMark, opensAsGift, opensRepeating } from "@/lib/repeat-mark"; // MEH-4467
 import { forgetChosenWay, noteChosenWay, openingWay } from "@/lib/chosen-way";
 import { QuoteError, SendError } from "@/components/public/OrderErrors";
 import { loadOrderMenu, loadOwnerMenuPreview } from "@/lib/order-cart";
@@ -121,7 +125,7 @@ const SLOT_GONE_DETAIL = SHARED.order_slot_gone_detail;
 // slot and the age box are not kept: each belongs to one attempt.
 // MEH-4073: the dish notes are kept with the order note.
 // MEH-3080: `wayPicked` tells her own pick from the way the sheet opened on.
-const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "wayPicked", "place", "city", "address", "name", "phone", "note", "lineNotes"]);
+const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "wayPicked", "place", "city", "address", "name", "phone", "note", "lineNotes", "gift", "ownPlace", "runsOut"]);
 /** @type {Map<string, Record<string, any>>} */
 const drafts = new Map();
 
@@ -197,6 +201,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // Removing the last menu line closes the sheet only when no free line is left.
   const closeWhenEmpty = free.length > 0 ? keepOpen : onClose;
   const [form, setForm] = useState(() => {
+    // MEH-4876: a gift order she cancelled to change opens as a gift, on a way that delivers.
+    const giftWay = giftOpeningWay(ways, { manual, asGift: opensAsGift(producer.id) });
     const blank = {
       // MEH-3080: the way she already chose in this visit, when it is offered here.
       fulfilment: (manual ? ways[0] : openingWay(ways)) ?? "pickup",
@@ -214,13 +220,16 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       code: "",
       note: "",
       lineNotes: /** @type {Record<string, string>} */ ({}), // MEH-4073
+      gift: NO_GIFT, // MEH-4876
+      ownPlace: /** @type {{ city: string, address: string } | null} */ (null), // her own, set aside while the box is ticked
+      runsOut: /** @type {import("@/components/public/OrderSheetRunsOut").RunsOut} */ ("remove"), // MEH-4875
       age: false,
       repeat: !manual && opensRepeating(producer.id), // MEH-4467
     };
     const kept = drafts.get(producer.id);
     // A kept way that she did not pick, or that the menu no longer offers, gives way to the opening one.
     const keepsWay = kept?.wayPicked && (/** @type {string[]} */ (ways)).includes(kept.fulfilment);
-    return { ...blank, ...kept, fulfilment: keepsWay ? kept.fulfilment : blank.fulfilment };
+    return openAsGift({ ...blank, ...kept, fulfilment: keepsWay ? kept.fulfilment : blank.fulfilment }, giftWay);
   });
   useEffect(() => {
     drafts.set(producer.id, keptPart(form));
@@ -311,7 +320,11 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const body = JSON.stringify(quoteBody({ producerId: producer.id, picks, fulfilment, city: form.city, free }));
   const needsCity = delivery && !form.city.trim();
   const currentAddress = normalizeDeliveryAddress(form);
-  const addressChoice = addressAccount && currentAddress
+  // MEH-4876: a gift is a delivery to someone else; on a pickup, or on an order
+  // the owner adds, the ticked box counts for nothing.
+  const gift = sentGift(form.gift, { away: delivery || shipping, manual });
+  const fills = placeAutoComplete(gift);
+  const addressChoice = addressAccount && currentAddress && !gift
     ? JSON.stringify([addressAccount, currentAddress.city, currentAddress.address]) : "";
   const canRememberAddress = Boolean(addressChoice &&
     (currentAddress?.city !== savedAddress?.city || currentAddress?.address !== savedAddress?.address)); // guard-ok: did she change the text of her address
@@ -334,14 +347,14 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
 
   const submit = async (/** @type {any} */ e) => {
     e.preventDefault();
-    if (inert || !slot || !quote || submitting.current) return;
+    if (inert || !slot || !quote || submitting.current || giftRefused(gift, (key) => setError(t(key)))) return;
     submitting.current = true;
     setBusy(true);
     setError(null);
     try {
       const [kind, send] = manual ? SEND.owner : SEND.customer; // MEH-4200
       const href = await sendOnce(
-        { kind, body: orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, free, quote }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
+        { kind, body: orderBody({ producerId: producer.id, picks, ...form, gift, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping && !gift, free, quote }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
         send,
       );
       if ((delivery || shipping) && addressChoice && saveChoice === addressChoice) {
@@ -349,6 +362,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       }
       drafts.delete(producer.id);
       forgetRepeat();
+      forgetGift();
       clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
       if (manual) clearFreeLines(); // MEH-4518
       sentRef.current = true;
@@ -387,6 +401,12 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     if (!manual) noteChosenWay(way);
     set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), wayPicked: true, slot: "" });
   };
+  // MEH-4876: her own city and address are not where the gift goes, and the
+  // recipient's are not hers: ticking sets hers aside, clearing brings them back.
+  const changeGift = (/** @type {typeof form.gift} */ next) => {
+    keepGiftMark(next.on);
+    set(switchGift(form, next, readUserCity()));
+  };
   const toPickup = () => pickWay("pickup");
   const deadline = slot ? cancelDeadline(slot, menu.cancel_cutoff_hours) : null;
   // MEH-4010: none of the times suits her. The note opens with an opener; the
@@ -420,11 +440,13 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
         {(!noTimes || delivery || shipping) && <RequiredNote />}
+        {!manual && productCount(picks) > 1 && <OrderSheetRunsOut value={form.runsOut} onChange={(runsOut) => set({ runsOut })} />}
         <WayChoice ways={ways} value={fulfilment} onChange={pickWay} />
         {onlyPlace && <p className="text-sm text-text" data-testid="order-sheet-pickup-place">{t("pickup_place", { place: onlyPlace })}</p>}
         {(delivery || shipping) && (
           <>
-            {savedAddress && (
+            {!manual && <OrderSheetGift gift={form.gift} onChange={changeGift} />}
+            {savedAddress && !gift && (
               <div className="flex flex-wrap items-center gap-x-2">
                 <Button size="sm" variant="outlined" type="button" busy={busy}
                   onClick={() => { set({ ...savedAddress, slot: "" }); setSaveChoice(""); }}
@@ -437,11 +459,11 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
                   }}>{t("remove_saved_address")}</Button>
               </div>
             )}
-            {removeAddressError && savedAddress && <InlineMessage>{t("remove_saved_address_failed")}</InlineMessage>}
-            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete="address-level2" data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
+            {removeAddressError && savedAddress && !gift && <InlineMessage>{t("remove_saved_address_failed")}</InlineMessage>}
+            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete={fills.city} data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
             {/* MEH-4467: said under the field it asks for. */}
             {cityFirst && !limiting && !short && openSlots.length > 0 && <p id="order-delivery-city-first" className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>}
-            <Input label={t("address")} required value={form.address} onChange={(e) => { setSaveChoice(""); set({ address: e.target.value, slot: "" }); }} autoComplete="street-address" data-testid="order-sheet-address" aria-describedby={shipping ? undefined : "order-delivery-city-only"} />
+            <Input label={t("address")} required value={form.address} onChange={(e) => { setSaveChoice(""); set({ address: e.target.value, slot: "" }); }} autoComplete={fills.address} data-testid="order-sheet-address" aria-describedby={shipping ? undefined : "order-delivery-city-only"} />
             {/* MEH-4293: a parcel's fee is the same everywhere, so the per-city note is a delivery's only. */}
             {!shipping && <p id="order-delivery-city-only" className="text-sm text-fg-muted">{t("delivery_city_only")}</p>}
             {canRememberAddress && (
@@ -495,12 +517,13 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         {!noTimes && <>
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} />
         {!manual && menu.time_mode !== "day" && <CancelPassed deadline={deadline} />}
+        <GiftPayer gift={gift} />
         <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="order-sheet-name" />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
         {/* MEH-4293: a parcel is not repeated weekly (the server refuses it).
             Kept mounted, drawing nothing, so the offer is counted once per form. */}
-        <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me) && !shipping} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
+        <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me) && !shipping && !gift} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
         {!inert && !manual && <OrderSheetCartReminder producerId={producer.id} picks={picks} />}
         {hasAlcohol && (
           <Checkbox
