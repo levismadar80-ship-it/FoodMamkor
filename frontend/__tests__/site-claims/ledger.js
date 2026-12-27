@@ -29,6 +29,7 @@
 import { CONTACT_METHODS, contactHref } from "@/lib/contact-method";
 import { PAYMENT_METHODS, paymentAnswer } from "@/lib/payment-info";
 import { fulfilmentsOffered } from "@/lib/order-sheet";
+import { customerHelp } from "@/lib/help-topics";
 import { LOW_STOCK_AT } from "@/lib/daily-stock";
 import { ORDER_STYLES } from "@/lib/order-style";
 import { submissionMissingItems } from "@/lib/submission-gate";
@@ -40,7 +41,7 @@ import serverConstants from "@/lib/server-constants.json";
 import he from "@/messages/he.json";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { FRONTEND, REPO, hasFeature, SAMPLE, slot } from "./helpers";
+import { FRONTEND, REPO, hasFeature, SAMPLE, slot, sourceFilesWith } from "./helpers";
 import { COMPARE_CLAIMS } from "./ledger-compare";
 import { FEATURE_CLAIMS } from "./ledger-features";
 import { GUIDE_CLAIMS } from "./ledger-guides";
@@ -81,6 +82,17 @@ export const SITE_CLAIMS = {
       },
     ],
   },
+  "shopper_faq.items.payment_request.q": { sha: "eb9d2b1799a8", noClaim: "a question; its answer carries the claims" },
+  "shopper_faq.items.payment_request.a": {
+    sha: "648eb8f9ea3f",
+    claims: [
+      { says: "a buyer pays the business: an order is never marked paid on the site", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
+      { says: "no form on the site asks for a card number", check: () => sourceFilesWith(/autoComplete=["'{]+cc-/).length === 0 },
+      { says: "a business page has a way to contact it", check: () => CONTACT_METHODS.some((c) => Boolean(contactHref(c.key, SAMPLE))) },
+      { says: "«ספרו גם לנו» leads to the contact page", check: () => customerHelp()[0].topics.find((x) => x.id === "shoppers.payment_request").link.href === "/contact" && existsSync(path.join(FRONTEND, "app/[locale]/contact/page.js")) },
+    ],
+  },
+  "help.words.shoppers.payment_request": { sha: "2dfe74fa2c5c", noClaim: "extra search words, not shown on the page" },
   "shopper_faq.items.pickup.a": {
     sha: "47d0384739db",
     claims: [
