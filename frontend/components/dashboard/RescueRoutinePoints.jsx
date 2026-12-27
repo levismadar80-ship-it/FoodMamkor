@@ -38,7 +38,7 @@ export default function RescueRoutinePoints({ rows, origin, ticked, onTicked, pl
           const other = row.schedule && !origin.includes(point);
           return (
             <li key={point}>
-              <Checkbox className="flex items-center gap-3 text-sm text-text" checked={ticked.includes(point)} onChange={() => toggle(point)} data-testid="rescue-schedule-point-pick">
+              <Checkbox className="flex items-center gap-3" checked={ticked.includes(point)} onChange={() => toggle(point)} data-testid="rescue-schedule-point-pick">
                 <span>
                   {placeOf(row)}
                   {other && <span className="block text-fg-muted">{t("point_has", { days: daysText(row.schedule.weekdays) })}</span>}

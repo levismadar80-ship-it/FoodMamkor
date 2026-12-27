@@ -21,7 +21,7 @@ export default function InsightCardFrame({ testId, icon, title, tooltip, windowL
 
   return (
     <Card as="section" padding="lg" data-testid={testId}>
-      <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-1">
+      <Heading level={2} size={3} className="flex items-center gap-1.5 mb-1">
         {icon}
         {title}
         <Tooltip content={tooltip}>

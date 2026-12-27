@@ -29,7 +29,7 @@ import { useTranslations } from "next-intl";
 import { Sparkle } from "@phosphor-icons/react";
 import { usePathname } from "@/i18n/navigation";
 import Button from "@/components/ui/Button";
-import Pressable from "@/components/ui/Pressable";
+import IconButton from "@/components/ui/IconButton";
 import OwnerAssistantPanel from "@/components/owner-assistant/OwnerAssistantPanel";
 import { ownerSectionFor } from "@/lib/owner-pages";
 import { useAuth } from "@/lib/auth-context";
@@ -107,17 +107,16 @@ export default function OwnerAssistant({ className = "" }) {
   return (
     <>
       {slot ? createPortal(
-        <Pressable
-          type="button"
+        <IconButton
+          look="outline"
           onClick={() => (open ? close() : openPanel())}
           aria-expanded={open}
-          aria-label={t("button")}
+          label={t("button")}
           title={t("button")}
           data-testid={OPEN_ID}
-          className="grid size-touch shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring"
         >
           <Sparkle size={20} aria-hidden="true" />
-        </Pressable>,
+        </IconButton>,
         slot,
       ) : (
         <Button
@@ -127,7 +126,7 @@ export default function OwnerAssistant({ className = "" }) {
           aria-expanded={open}
           data-testid={OPEN_ID}
           // max-sm:hidden: a phone never paints it in the row before the header place is found.
-          className={`max-sm:hidden shrink-0 inline-flex items-center justify-center gap-1 md:gap-1.5 lg:gap-2 min-w-touch px-1 md:px-2.5 lg:px-4 py-3 !text-sm font-medium !text-fg-muted hover:!text-text ${className}`}
+          className={`max-sm:hidden shrink-0 inline-flex items-center justify-center gap-1 md:gap-1.5 lg:gap-2 min-w-touch px-1 md:px-2.5 lg:px-4 py-3 !text-fg-muted hover:!text-text ${className}`}
         >
           <Sparkle size={18} aria-hidden="true" />
           <span>{t("button")}</span>

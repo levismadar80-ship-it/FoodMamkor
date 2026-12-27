@@ -46,7 +46,7 @@ export default function ShippingSettings({ form, set, shared, page }) {
   const gap = shared ? null : shippingGap(form, page);
   return (
     <div className="space-y-3 border-t border-border pt-3" data-testid="delivery-parcel">
-      <Checkbox className="flex items-center gap-2 text-sm" checked={form.shipping_enabled}
+      <Checkbox className="flex items-center gap-2" checked={form.shipping_enabled}
         onChange={(e) => set({ shipping_enabled: e.target.checked })} data-testid="orders-shipping">
         {t(page.nationwide ? "shipping_also" : "shipping")}
       </Checkbox>

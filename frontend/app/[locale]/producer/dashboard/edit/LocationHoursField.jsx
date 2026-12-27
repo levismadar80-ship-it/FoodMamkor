@@ -167,7 +167,7 @@ export default function LocationHoursField({
           return (
             <div key={key} className="flex flex-wrap items-start gap-x-3 gap-y-1" data-testid={`location-hours-day-${i}`}>
               <Checkbox
-                className="flex w-24 shrink-0 items-center gap-2 text-sm text-text"
+                className="flex w-24 shrink-0 items-center gap-2"
                 checked={day.open}
                 onChange={(e) => patchDay(i, { open: e.target.checked })}
                 data-testid={`location-hours-open-${i}`}

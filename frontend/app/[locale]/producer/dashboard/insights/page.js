@@ -57,6 +57,7 @@ import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
+import { chipLook } from "@/components/ui/chip-look";
 import Button from "@/components/ui/Button";
 import { numberFormat } from "@/lib/intl-cache";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
@@ -140,12 +141,12 @@ export default function ProducerDashboardInsightsPage() {
           (Site Kit hasZeroData pattern). KPI cards still render below. */}
       {profile && !isApproved && (
         <Card
-          className="mb-6 text-sm"
+          className="mb-6"
           role="status"
           data-testid="insights-zero-state"
         >
-          <p className="font-semibold text-text mb-1">{t("insights_zero_state.title")}</p>
-          <p className="text-fg-muted mb-3">{t("insights_zero_state.body")}</p>
+          <p className="text-sm font-semibold text-text mb-1">{t("insights_zero_state.title")}</p>
+          <p className="text-sm text-fg-muted mb-3">{t("insights_zero_state.body")}</p>
           {/* LocaleLink (not bare next/link): keeps the /en prefix under
               as-needed locale routing (MEH-956 precedent). */}
           <LocaleLink
@@ -245,7 +246,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         role="group"
         aria-label={tp("label")}
         data-testid="insights-period"
-        className="inline-flex flex-wrap gap-1 rounded-full bg-background-alt p-1"
+        className="flex flex-wrap gap-2"
       >
         {PERIODS.map((p) => (
           <Pressable
@@ -254,9 +255,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
             aria-pressed={period === p}
             data-testid={`insights-period-${p}`}
             onClick={() => setPeriod(p)}
-            className={`min-h-touch px-4 rounded-full text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-              period === p ? "bg-primary text-white" : "text-text hover:bg-green-50"
-            }`}
+            className={chipLook(period === p)}
           >
             {tp(p)}
           </Pressable>

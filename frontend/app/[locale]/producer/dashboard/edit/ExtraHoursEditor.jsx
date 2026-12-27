@@ -74,7 +74,7 @@ function ExtraHoursForm({ initial, kinds, saving, onSubmit, onCancel }) {
       </Select>
       <p className="text-sm font-medium text-text">{tHours("heading")}</p>
       <Checkbox
-        className="flex items-center gap-2 text-sm"
+        className="flex items-center gap-2"
         checked={alwaysOpen}
         onChange={(e) => {
           setAlwaysOpen(e.target.checked);

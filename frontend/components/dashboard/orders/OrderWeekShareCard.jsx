@@ -66,7 +66,7 @@ export default function OrderWeekShareCard({ business, refresh = 0, now }) {
       aria-labelledby="orders-week-share-title"
       data-testid="orders-week-share"
     >
-      <Heading level={2} variant="sans" id="orders-week-share-title" className="!text-base">{t("title")}</Heading>
+      <Heading level={2} variant="sans" id="orders-week-share-title" size={4}>{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
       {failed && (
         <div className="space-y-2">

@@ -167,7 +167,7 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
           )}
           {(draft.rule === "any" || draft.rule === "custom") && (
             <div className="flex flex-wrap items-end gap-3">
-              <Checkbox className="flex items-center gap-1.5 text-sm text-text" checked={draft.repeat}
+              <Checkbox className="flex items-center gap-1.5" checked={draft.repeat}
                 onChange={(e) => patch({ repeat: e.target.checked })} data-testid="option-group-repeat">
                 {t("repeat_label")}
               </Checkbox>
@@ -205,7 +205,7 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
             <ul className="max-h-56 overflow-y-auto divide-y divide-border-subtle">
               {products.map((p) => (
                 <li key={p.id}>
-                  <Checkbox className="flex items-center gap-2 min-h-touch text-sm text-text" checked={draft.productIds.includes(p.id)}
+                  <Checkbox className="flex items-center gap-2 min-h-touch" checked={draft.productIds.includes(p.id)}
                     onChange={() => toggleDish(p.id)} data-testid="option-group-dish">
                     {p.name}
                   </Checkbox>
@@ -277,16 +277,16 @@ function OptionRowFields({ row, index, last, sizes, edit, move, remove }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
-        <Checkbox className="flex items-center gap-1.5 text-sm text-text" checked={row.in_stock} aria-label={t("stock_aria", { name: label })}
+        <Checkbox className="flex items-center gap-1.5" checked={row.in_stock} aria-label={t("stock_aria", { name: label })}
           onChange={(e) => edit(index, { in_stock: e.target.checked })}>
           {tv("in_stock")}
         </Checkbox>
-        <Checkbox className="flex items-center gap-1.5 text-sm text-text" checked={row.is_default}
+        <Checkbox className="flex items-center gap-1.5" checked={row.is_default}
           onChange={(e) => edit(index, { is_default: e.target.checked })} data-testid="option-default">
           {t("is_default")}
         </Checkbox>
         {sizes.length > 0 && (
-          <Checkbox className="flex items-center gap-1.5 text-sm text-text" checked={bySize} data-testid="option-by-size"
+          <Checkbox className="flex items-center gap-1.5" checked={bySize} data-testid="option-by-size"
             onChange={(e) => {
               setBySize(e.target.checked);
               if (!e.target.checked) edit(index, { sizes: {} });

@@ -196,10 +196,10 @@ export default function StaffCard() {
     // of «תוכן» above it. The heading lives here, not in the page, so it hides
     // with the card (organizer, ordering off) and never stands alone.
     <section id={STAFF_ANCHOR} data-testid="tools-group-staff" className="mt-8 scroll-mt-40">
-      <Heading level={2} className="text-lg mb-4">{tGroups("staff_heading")}</Heading>
+      <Heading level={2} size={3} className="mb-4">{tGroups("staff_heading")}</Heading>
       <Card padding="lg" data-testid="staff-card" className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <Heading level={3} className="text-lg">{t("heading")}</Heading>
+          <Heading level={3}>{t("heading")}</Heading>
           {!state.failed && <span data-testid="staff-count" className="text-sm text-fg-muted">{t("count", { count: counted, max: state.max })}</span>}
         </div>
         {state.failed ? (

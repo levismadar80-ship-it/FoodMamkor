@@ -41,7 +41,7 @@ export default function ManualOrderAdded({ orders }) {
   const link = `${window.location.origin}/${locale}/order/${order.id}#t=${encodeURIComponent(added.token)}`;
   const text = t("manual_link_text", { name: order.customer_name, link });
   return (
-    <InlineMessage as="div" tone="success" variant="box" className="space-y-3 rounded-md px-4 py-3" data-testid="manual-order-added">
+    <InlineMessage as="div" tone="success" variant="box" className="space-y-3 px-4 py-3" data-testid="manual-order-added">
       <p>{t("manual_added")}</p>
       <ShareMessageActions text={text} phone={order.customer_phone} testIdPrefix="manual-order" />
     </InlineMessage>

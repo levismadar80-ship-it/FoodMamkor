@@ -43,6 +43,7 @@ import { drawPost } from "./feed-post-draw";
 import CaptionPreview from "./CaptionPreview";
 import CopyLabel from "@/components/ui/CopyLabel";
 import Pressable from "@/components/ui/Pressable";
+import { chipLook } from "@/components/ui/chip-look";
 
 /** How far ahead a holiday offers its own moment (days). */
 const HOLIDAY_AHEAD_DAYS = 21;
@@ -216,9 +217,7 @@ function MomentChips({ moments, value, onChange, label }) {
           aria-pressed={value === m.id}
           data-testid={`feed-post-moment-${m.id}`}
           onClick={() => onChange(m.id)}
-          className={`min-h-touch px-4 rounded-full text-sm border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-            value === m.id ? "bg-primary border-primary text-white" : "border-border text-text hover:border-primary"
-          }`}
+          className={chipLook(value === m.id)}
         >
           {m.label}
         </Pressable>

@@ -150,7 +150,7 @@ export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
   return (
     <div className="space-y-5">
       <section className="space-y-4" data-testid="tags-section-diet">
-        <Heading level={3} size={5} className="text-primary">{tDiet("heading")}</Heading>
+        <Heading level={3} size={5} tone="primary">{tDiet("heading")}</Heading>
         <p className="text-xs text-fg-muted">{tDiet("helper")}</p>
         {/* MEH-1597: the payoff half — which surface the answers drive. */}
         <p className="text-xs text-fg-muted">{tDiet("scope_helper")}</p>
@@ -196,13 +196,13 @@ export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
           className="space-y-3 border-t border-border pt-4"
           data-testid="tags-section-grass-fed"
         >
-          <Heading level={3} size={5} className="text-primary">{tGrass("heading")}</Heading>
+          <Heading level={3} size={5} tone="primary">{tGrass("heading")}</Heading>
           {/* MEH-1539 dashboard-field standard: a "where it appears" line. */}
           <p className="text-xs text-fg-muted">{tGrass("scope_helper")}</p>
           {/* A single checkbox, not a yes/no pair: the column is a plain Boolean
               defaulting to false, so "no" and "not answered" are one value. */}
           <Checkbox
-            className="flex items-center gap-1.5 text-sm"
+            className="flex items-center gap-1.5"
             name="grass_fed"
             checked={grassFed}
             onChange={(e) => {
