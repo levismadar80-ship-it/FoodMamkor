@@ -10,6 +10,7 @@ import { hydrated } from "./_hydrated";
  * top» and section tabs the same way. Needs a real wheel and a real browser
  * scroll, which is why these are not component tests.
  */
+// eslint-disable-next-line playwright/no-skipped-test -- gated on the project, which the product cannot move: a phone has no mouse wheel
 test.skip(({ isMobile }) => isMobile, "a wheel exists only with a mouse");
 
 /** /terms, scrolled down by the wheel, with the glide still running. */

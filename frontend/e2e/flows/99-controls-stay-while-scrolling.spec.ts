@@ -39,6 +39,9 @@ const expected = (route: string): Job[] => {
   return ["city", "filter", "categories"];
 };
 const WIDTHS = [390, 768, 1024, 1280] as const;
+/** How far the row of controls may reach past the tabs above it, in px. On a
+ *  phone the chips run to the edge of the screen on purpose, so nothing is held. */
+const MAX_OVERHANG = { 390: Infinity, 768: 1, 1024: 1, 1280: 1 } as const;
 
 /** A job, and every control that does it. */
 const JOBS = {
@@ -81,6 +84,7 @@ const overhang = (page: Page) => page.evaluate(() => {
 });
 
 // The width is the variable here, so one project with a mouse sets all four.
+// eslint-disable-next-line playwright/no-skipped-test -- gated on the project, which the product cannot move: every width is set by the tests themselves, so the phone project would repeat them
 test.skip(({ isMobile }) => isMobile, "each test sets its own width");
 
 for (const route of ROUTES) {
@@ -99,9 +103,8 @@ for (const route of ROUTES) {
       }, { message: `${route} at ${width}: missing at the top of the page`, timeout: 20_000 }).toEqual([]);
       // From a tablet up the row lines up with the tabs above it: once it drew
       // no box of its own on a phone, its width was lost on a computer too, and
-      // the city button stood at the edge of the screen (26/12). On a phone the
-      // chips run to the edge on purpose.
-      if (width >= 768) expect(await overhang(page), `${route} at ${width}: the row of controls is wider than the tabs above it`).toBeLessThanOrEqual(1);
+      // the city button stood at the edge of the screen (26/12).
+      expect(await overhang(page), `${route} at ${width}: the row of controls is wider than the tabs above it`).toBeLessThanOrEqual(MAX_OVERHANG[width]);
 
       const distance = Math.round(await controlsEnd(page)) + 250;
       await scrollPage(page, distance);
