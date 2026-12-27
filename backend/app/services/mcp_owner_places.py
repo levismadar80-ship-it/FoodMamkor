@@ -23,6 +23,7 @@ from typing import Any, Callable
 from sqlalchemy.orm import Session
 
 from app.constants import PLACE_FEATURES
+from app.data.cities import town_key
 from app.limits import enforce_cap
 from fastapi import BackgroundTasks
 from app.models import ProducerLocation, RescueOffer
@@ -182,10 +183,8 @@ def _check_new(ctx: Any, body: ProducerLocationCreate) -> None:
 def _check_town_move(db: Session, loc: ProducerLocation) -> None:
     """A pin or a street stays where it was when only the town's name changes,
     so the town moves here only for a place that stands at its town's centre."""
-    pinned = loc.lat is not None and (loc.lat, loc.lng) != city_centroid(
-        db,
-        loc.city,  # type: ignore[arg-type]
-    )
+    centre: Any = city_centroid(db, loc.city)  # type: ignore[arg-type]
+    pinned = loc.lat is not None and (loc.lat, loc.lng) != centre
     if loc.address or pinned:
         raise ToolInputError(
             "This place has a street address or a pin of its own, so its town "
@@ -294,7 +293,7 @@ def _place_effect(
     main_now = after["is_primary"] and (
         not was.get("is_primary") or after["city"] != was.get("city")
     )
-    if main_now and after["city"] != ctx.session.producer.city:
+    if main_now and town_key(after["city"]) != town_key(ctx.session.producer.city):
         notes.append(f"The business's own town becomes «{after['city']}».")
     if (
         after["pickup_note"]

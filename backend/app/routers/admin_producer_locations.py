@@ -39,10 +39,10 @@ from app.routers.producer_me import (
 # REUSES: backend/app/routers/producer_me_locations.py — the owner CRUD's
 # invariant helpers, imported rather than copied (one owner of each rule).
 from app.routers.producer_me_locations import (
+    refuse_delete,
     _clear_other_primaries,
     _fill_centroid_when_unpinned,
     _reject_last_market_stand,  # MEH-4423
-    _reject_point_with_reserved_bags,  # MEH-4467
     _sync_producer_city_from_primary,
 )
 from app.schemas.schemas import (
@@ -214,19 +214,6 @@ def admin_delete_location(
     # REUSES: producer_me_locations.py delete_my_location — the primary can
     # only go when it is the last row; otherwise promote another first.
     loc = _get_location_of(db, producer_id, location_id)
-    _reject_last_market_stand(db, producer_id, loc)  # MEH-4423 (review F2)
-    _reject_point_with_reserved_bags(db, loc)  # MEH-4467
-    if loc.is_primary:
-        others_remain = (
-            db.query(ProducerLocation.id)
-            .filter(
-                ProducerLocation.producer_id == producer_id,
-                ProducerLocation.id != loc.id,
-            )
-            .first()
-            is not None
-        )
-        if others_remain:
-            raise HTTPException(status_code=422, detail=ONE_PRIMARY_REQUIRED_DETAIL)
+    refuse_delete(db, loc)
     db.delete(loc)
     db.commit()
