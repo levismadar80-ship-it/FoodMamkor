@@ -12148,6 +12148,8 @@
       "code_label": "Pickup code",
       "code_placeholder": "0000",
       "code_not_found": "No active reservation with that code.",
+      "not_paid": "Not marked as paid",
+      "not_paid_deposit": "Deposit not marked",
       "mark_paid": "Mark as paid",
       "paid": "✓ Paid",
       "mark_deposit_paid": "Mark deposit received",
@@ -13483,7 +13485,7 @@
     "customer_1_alt": "A surprise bag in the list, with pickup hours and price",
     "customer_2_alt": "The bag price, how many are left and the reserve button",
     "customer_3_alt": "The reservation with a 4-digit pickup code",
-    "owner_alt": "Today's reservations, a code for each and the handover buttons"
+    "owner_alt": "Today's reservations, a code for each and the handover button"
   },
   "group_buys_guide": {
     "h1": "How to open a group buy through Mehamakor",

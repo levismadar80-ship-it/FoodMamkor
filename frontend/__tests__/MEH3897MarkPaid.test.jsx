@@ -5,7 +5,7 @@
  * Keys resolve against the real messages/he.json.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 
 import he from "../messages/he.json";
 import { israelToday } from "@/lib/israel-date";
@@ -60,11 +60,17 @@ beforeEach(() => {
   post.mockResolvedValue({ data: {} });
 });
 
+// MEH-4821: the payment mark sits in the row's ⋮.
+const openMenu = (row) =>
+  fireEvent.click((row ? within(row) : screen).getByRole("button", { name: /^אפשרויות/ }));
+
 describe("the business's order row", () => {
   it("offers «סמנו כשולם» on a prepay reservation and posts paid:true", async () => {
     serve([order()]);
     render(<RescueTab />);
-    const btn = await screen.findByTestId("rescue-order-mark-paid");
+    expect((await screen.findByTestId("rescue-order-not-paid")).textContent).toBe("לא סומן כשולם");
+    openMenu();
+    const btn = screen.getByTestId("rescue-order-mark-paid");
     expect(btn.textContent).toBe("סמנו כשולם");
     fireEvent.click(btn);
     await waitFor(() => expect(post).toHaveBeenCalledWith("/rescue/orders/o1/paid", { paid: true }));
@@ -74,6 +80,7 @@ describe("the business's order row", () => {
     serve([order({ paid_at: new Date().toISOString() })]);
     render(<RescueTab />);
     expect((await screen.findByTestId("rescue-order-paid")).textContent).toBe("✓ שולם");
+    openMenu();
     expect(screen.queryByTestId("rescue-order-mark-paid")).toBeNull();
     fireEvent.click(screen.getByTestId("rescue-order-unpaid"));
     await waitFor(() => expect(post).toHaveBeenCalledWith("/rescue/orders/o1/paid", { paid: false }));
@@ -87,14 +94,17 @@ describe("the business's order row", () => {
     ]);
     render(<RescueTab />);
     const rows = await screen.findAllByTestId("rescue-order-row");
-    const withMark = rows.filter((r) => r.querySelector('[data-testid="rescue-order-mark-paid"]'));
+    const withMark = rows.filter((r) => within(r).queryByRole("button", { name: /^אפשרויות/ }));
     expect(withMark.map((r) => r.querySelector('[data-testid="rescue-order-code"]').textContent)).toEqual(["0001"]);
+    openMenu(withMark[0]);
+    expect(screen.getByTestId("rescue-order-mark-paid")).toBeTruthy();
   });
 
   it("a mark made before the link was removed still shows, and can be undone", async () => {
     serve([order({ prepay: false, paid_at: new Date().toISOString() })]);
     render(<RescueTab />);
     expect((await screen.findByTestId("rescue-order-paid")).textContent).toBe("✓ שולם");
+    openMenu();
     expect(screen.getByTestId("rescue-order-unpaid")).toBeTruthy();
   });
 
@@ -102,7 +112,8 @@ describe("the business's order row", () => {
     serve([order({ prepay: false })]);
     render(<RescueTab />);
     await screen.findAllByTestId("rescue-order-row");
-    expect(screen.queryByTestId("rescue-order-paid-cell")).toBeNull();
+    expect(screen.queryByTestId("rescue-order-not-paid")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^אפשרויות/ })).toBeNull();
   });
 });
 
@@ -111,7 +122,9 @@ describe("a deposit on the business's order row (MEH-4467)", () => {
   it("the mark is about the deposit, not the whole bag", async () => {
     serve([order({ prepay_timing: "deposit" })]);
     render(<RescueTab />);
-    expect((await screen.findByTestId("rescue-order-mark-paid")).textContent).toBe("סמנו שהמקדמה התקבלה");
+    expect((await screen.findByTestId("rescue-order-not-paid")).textContent).toBe("המקדמה לא סומנה");
+    openMenu();
+    expect(screen.getByTestId("rescue-order-mark-paid").textContent).toBe("סמנו שהמקדמה התקבלה");
   });
   it("a marked deposit says the balance is still to collect", async () => {
     serve([order(paid)]);

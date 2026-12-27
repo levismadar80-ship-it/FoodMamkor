@@ -1138,7 +1138,7 @@ export const SITE_CLAIMS = {
   "rescue_guide.customer_1_alt": { sha: "f494cf9ed6f5", noClaim: "names what a picture shows" },
   "rescue_guide.customer_2_alt": { sha: "10c8217dbea5", noClaim: "names what a picture shows" },
   "rescue_guide.customer_3_alt": { sha: "b96b80ed6901", noClaim: "names what a picture shows" },
-  "rescue_guide.owner_alt": { sha: "63f30a2a51a6", noClaim: "names what a picture shows" },
+  "rescue_guide.owner_alt": { sha: "e525c5ba0c87", noClaim: "names what a picture shows" },
   "join.features.media_alt.trust": { sha: "7e06970a8b0a", noClaim: "names what a picture shows" },
   "join.demo.product_name": { sha: "6563ba0b5350", noClaim: "the made-up product on the sample card, marked «לדוגמה»" },
   "join.demo.body": {

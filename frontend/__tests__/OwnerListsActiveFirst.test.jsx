@@ -165,7 +165,7 @@ describe("experiences page, a course under way", () => {
     api.get.mockResolvedValue({ data: [ex("a", "קורס באמצע", "2026-12-01", { course_meetings: [{ date: "2026-12-01", time: "18:00" }, { date: "2026-12-30", time: "18:00" }] })] });
     renderIntl(<ExperiencesPage />);
     fireEvent.click(await screen.findByRole("button", { name: /אפשרויות/ }));
-    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual([P.manage_experiences.action_delete]);
+    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual([P.manage_experiences.action_duplicate, P.manage_experiences.action_delete]);
     expect(screen.queryByTestId("ended-section")).not.toBeInTheDocument();
   });
 });
@@ -208,6 +208,7 @@ describe("group buys page", () => {
   it("cancelling the only open group moves it down and says nothing is running", async () => {
     api.patch.mockResolvedValue({ data: { detail: "ok", status: "cancelled" } });
     await show([ROWS[2]]);
+    fireEvent.click(screen.getByRole("button", { name: /אפשרויות/ }));
     fireEvent.click(screen.getByTestId("group-buy-action-cancel"));
     fireEvent.click(await screen.findByTestId("group-buy-action-confirm"));
     const section = await screen.findByTestId("ended-section");

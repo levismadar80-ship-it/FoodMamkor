@@ -48,7 +48,7 @@ import { useDismiss } from "@/lib/use-dismiss";
 
 /**
  * @param {object} props
- * @param {Array<{key: string, label: string, onSelect: () => void, tone?: "default"|"danger", disabled?: boolean}>} props.items
+ * @param {Array<{key: string, label: string, onSelect: () => void, tone?: "default"|"danger", disabled?: boolean, testId?: string}>} props.items
  *   Menu entries. Empty array → the whole menu (kebab included) renders nothing.
  *   `disabled` mirrors an in-flight busy state — the item renders but can't fire.
  * @param {string} props.ariaLabel — accessible name for the kebab trigger.
@@ -270,6 +270,7 @@ export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
           key={it.key}
           type="button"
           role="menuitem"
+          data-testid={it.testId}
           // MEH-1027 Ch.B: aria-disabled + click-guard instead of native
           // disabled (WAI-ARIA APG) — a busy item stays focusable so
           // keyboard/screen-reader users perceive it instead of silently

@@ -508,7 +508,7 @@ export const RECIPES = [
       "/me/rescue/orders": () => reserved({ id: OFFER_ID, date: "2026-12-24" }),
     } });
     const card = testId(page, "rescue-today-card").first();
-    await card.getByRole("button", { name: "לא הגיע" }).waitFor(); // the button of the evening, not the state of another customer
+    await card.getByRole("button", { name: /^אפשרויות עבור/ }).first().waitFor(); // «לא הגיע» is in the ⋮ (MEH-4821)
     return piece(page, card, { must: ["6080", "אשר מסירה"] });
   }),
 
