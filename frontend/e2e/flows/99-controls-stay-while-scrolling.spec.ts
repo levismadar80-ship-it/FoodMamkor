@@ -1,6 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import type { Page } from "@playwright/test";
 import { hydrated } from "./_hydrated";
+import { onAnEventDay } from "./_whats-on-row";
 import { buildHasFlagOn } from "./_owner-sweep";
 import { scrollPage } from "./_scroll-page";
 
@@ -80,19 +81,6 @@ const overhang = (page: Page) => page.evaluate(() => {
   return Math.round(Math.max(...slots.map((box) => Math.max(box.right - tabs.right, tabs.left - box.left))));
 });
 
-/** /events draws «סינון» only when a listed event is today, tomorrow or on the
- *  coming weekend. The nearest seeded one is always 6 days ahead, a weekend day
- *  only when today is Sunday, so on Monday 28/12 this spec went red with no
- *  change in the product. The browser's day is set to the nearest event's own. */
-async function onAnEventDay(page: Page, route: string) {
-  if (route !== "/events") return;
-  const res = await page.request.get("/api/events");
-  expect(res.ok(), "control: the list of events answers").toBe(true);
-  const days = ((await res.json()) as { event_date: string }[]).map((e) => e.event_date.slice(0, 10)).sort();
-  expect(days.length, "control: an event is listed").toBeGreaterThan(0);
-  await page.clock.setFixedTime(new Date(`${days[0]}T09:00:00Z`)); // late morning in Israel
-}
-
 // The width is the variable here, so one project with a mouse sets all four.
 // eslint-disable-next-line playwright/no-skipped-test -- gated on the device kind, which the product cannot move
 test.skip(({ isMobile }) => isMobile, "each test sets its own width");
@@ -101,7 +89,7 @@ for (const route of ROUTES) {
   for (const width of WIDTHS) {
     test(`${route} at ${width}: what filters the list stays on screen`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
-      await onAnEventDay(page, route);
+      if (route === "/events") await onAnEventDay(page);
       await page.goto(route);
       const city = page.locator(JOBS.city.map((id) => `button[data-testid="${id}"]:visible, [data-testid="${id}"]:visible button`).join(", ")).first();
       await hydrated(city, `${route} city button`);
@@ -136,7 +124,7 @@ for (const route of ROUTES) {
 for (const route of ["/", "/producers", "/events"] as const) {
   test(`${route}: the open filter panel keeps its title and buttons on a short computer screen`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 665 });
-    await onAnEventDay(page, route);
+    if (route === "/events") await onAnEventDay(page);
     await page.goto(route);
     const trigger = page.locator('[data-testid="home-filters-button"]:visible, [data-testid="header-filters-button"]:visible').first();
     await hydrated(trigger, `${route} «סינון»`);

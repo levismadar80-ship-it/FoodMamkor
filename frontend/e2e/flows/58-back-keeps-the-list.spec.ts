@@ -35,7 +35,7 @@
  *           the list is still to load near the card (a page that landed
  *           after Back grew the held page height by 1085px, WebKit).
  */
-import { answerWithOneRow } from "./_whats-on-row";
+import { answerWithOneRow, onAnEventDay } from "./_whats-on-row";
 import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
 import { installFrame, onDrawnPage, openDrawn } from "./_drawn-page";
 import { RUN_FIXTURE_NAME, stableCards, stableCatalog } from "./_stable-catalog";
@@ -434,7 +434,8 @@ test.describe("one stubbed row", () => {
       await new Promise((resolve) => setTimeout(resolve, 450));
       await route.continue();
     });
-    await answerWithOneRow(page, "/events", true); // a dated row, so «סינון» has a «מתי»
+    // «סינון» is there on the server's rows too, or the slot moves for a real reason.
+    await answerWithOneRow(page, "/events", true, await onAnEventDay(page)); // a dated row, so «סינון» has a «מתי»
     await page.goto("/events");
     await expect(page.getByTestId("header-discovery-filters")).toBeVisible();
     const samples = await page.evaluate(() => (window as Window & { __searchSlot?: number[][] }).__searchSlot ?? []);
