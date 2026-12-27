@@ -62,7 +62,7 @@ import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { SkeletonList } from "@/components/Skeleton";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
-import { canShareDiscount } from "@/lib/discount-share";
+import { sharePageFor } from "@/lib/discount-share";
 import { useSeen, withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError } from "@/lib/field-setter";
@@ -796,7 +796,7 @@ export default function ProductsSection({
               <PriceVatHint />
               {/* MEH-4007: unit, sizes, diet, allergens, storage, days — behind «פרטים נוספים». */}
               <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setFormOf(product.id)} tForm={tForm} tErr={tErr} variants={product.variants}
-                sharePage={canShareDiscount(product) ? sharePage : null}
+                sharePage={sharePageFor(product, sharePage)}
                 saleProduct={product} onSaleSaved={(saved) => setProducts((p) => p.map((x) => (x.id === saved.id ? saved : x)))}>
                 {/* MEH-3617: sizes or flavours, saved on their own button. */}
                 <ProductVariantsField productId={product.id} variants={product.variants} withCost productPrice={ownPrice(product)}

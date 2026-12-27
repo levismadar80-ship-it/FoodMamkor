@@ -6,7 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 vi.mock("@/lib/api", () => ({ default: { put: vi.fn(), delete: vi.fn() } }));
 import he from "@/messages/he.json";
 import ProductDiscountField from "@/components/dashboard/ProductDiscountField";
-import { canShareDiscount, discountSharePage } from "@/lib/discount-share";
+import { discountSharePage, sharePageFor } from "@/lib/discount-share";
 
 const PAGE = { name: "מאפיית הכפר", url: "https://mehamakor.co.il/kfar?src=wa" };
 const LINK = `בחנות של ${PAGE.name}: ${PAGE.url}`;
@@ -74,5 +74,5 @@ describe("a product customers can't buy now gets no message", () => {
     ["every size is out", sizes(false, false), false],
     ["out of stock", { ...base, in_stock: false }, false],
     ["hidden by the admin", { ...base, in_stock: true, hidden_by_admin_at: "2026-12-01T00:00:00Z" }, false],
-  ])("%s", (_, product, shown) => expect(canShareDiscount(product)).toBe(shown));
+  ])("%s", (_, product, shown) => expect(sharePageFor(product, "page")).toBe(shown ? "page" : null));
 });

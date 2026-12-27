@@ -65,13 +65,17 @@ function offer({ product, locale, t, tPrice, tUnit }) {
 }
 
 /**
- * Whether customers can buy the product now, so a message about its discount is
- * worth sending: not hidden by the admin, in stock, and with a size in stock
- * when it has sizes (the server's rule, services/product_variants.py `has_stock`).
+ * The page, when customers can buy the product now, so a message about its
+ * discount is worth sending: not hidden by the admin, in stock, and with a size
+ * in stock when it has sizes (the server's rule, services/product_variants.py
+ * `has_stock`). Otherwise null.
+ * @template P
  * @param {any} product
+ * @param {P} page  what `discountSharePage` returned
+ * @returns {P | null}
  */
-export function canShareDiscount(product) {
-  if (product.hidden_by_admin_at || product.in_stock === false) return false;
+export function sharePageFor(product, page) {
+  if (product.hidden_by_admin_at || product.in_stock === false) return null;
   const sizes = product.variants ?? [];
-  return sizes.length === 0 || sizes.some((/** @type {any} */ v) => v.in_stock);
+  return sizes.length === 0 || sizes.some((/** @type {any} */ v) => v.in_stock) ? page : null;
 }
