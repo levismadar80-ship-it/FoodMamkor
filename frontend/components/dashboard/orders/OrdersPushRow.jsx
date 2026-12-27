@@ -31,6 +31,7 @@ import { IosAddToHomeSteps, useIosBrowserTab } from "@/components/InstallPrompt"
 import api from "@/lib/api";
 import { setPushOffHere } from "@/lib/app-badge";
 import { useHydrated } from "@/lib/use-client-store";
+import { forgetOrderPushReturn, orderPushReturned } from "@/lib/order-push-sign-out";
 import { requestPushPermission, subscribeToPush } from "@/lib/push";
 
 /** Whether this browser can take a Web Push at all (iPhone: only from the
@@ -51,6 +52,8 @@ async function readState() {
   if (!pushSupported() || globalThis.Notification.permission !== "granted") return false;
   const sub = await currentSubscription();
   if (!sub) return false;
+  // Signed in again just now: the notification may be on its way back.
+  await orderPushReturned();
   // Access/proxy logs can include query parameters. Never put the push
   // capability URL in this read request, even if hashing is unavailable.
   const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(sub.endpoint));
@@ -73,6 +76,7 @@ async function turnOn() {
 }
 
 async function turnOff() {
+  forgetOrderPushReturn();
   const sub = await currentSubscription();
   if (sub) await api.delete("/producers/me/push-subscription", { data: { endpoint: sub.endpoint } });
   // No push will update the number on the app icon from here on.

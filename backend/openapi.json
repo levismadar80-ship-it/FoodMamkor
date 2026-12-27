@@ -60858,6 +60858,48 @@
         ]
       }
     },
+    "/producers/me/push-subscription/sign-out": {
+      "post": {
+        "description": "She signed out on this browser: it hears no business's orders any more.\n`subscribed` = whether it did until now, so the browser can offer it back\nto the same account.\n\nNo sign-in on purpose. The session is ending in the same moment, and its\naccess token has often expired by then. The endpoint is the proof: a\nsecret address that only this browser and the server hold, and all it can\ndo here is turn its own notification off.",
+        "operationId": "end_push_on_sign_out_producers_me_push_subscription_sign_out_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushEndpoint"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "End Push On Sign Out",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/recipes": {
       "get": {
         "operationId": "list_my_recipes_producers_me_recipes_get",

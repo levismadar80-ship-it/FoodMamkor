@@ -5,11 +5,12 @@ Purpose:  MEH-4650 — the switch on the owner's orders page: save, read and
 Touches:  DB table business_push_subscriptions. No outbound message.
 Does NOT: take a business id from the request: every route works on the
           caller's own business (the owner, or active order staff, as
-          services/order_access.require_order_access decides). Does NOT send
+          services/order_access.require_order_access decides), except
+          /sign-out, which knows only the browser. Does NOT send
           (services/business_push.py does, from the order outbox).
 Related:  app/services/order_access.py:83 (require_order_access),
           app/limits.py (MAX_PUSH_DEVICES), frontend/components/dashboard/orders/OrdersPushRow.jsx
-History:  MEH-4650 (creation, 17/12/2026)
+History:  MEH-4650 (creation, 17/12/2026; 27/12: /sign-out)
 """
 
 import hashlib
@@ -167,3 +168,29 @@ def remove_push_subscription(
     ).delete(synchronize_session=False)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/sign-out", response_model=PushStatusOut)
+@limiter.limit(_WRITE_LIMIT)
+def end_push_on_sign_out(
+    request: Request,
+    response: Response,
+    body: PushEndpoint,
+    db: Session = Depends(get_db),
+) -> Any:
+    """She signed out on this browser: it hears no business's orders any more.
+    `subscribed` = whether it did until now, so the browser can offer it back
+    to the same account.
+
+    No sign-in on purpose. The session is ending in the same moment, and its
+    access token has often expired by then. The endpoint is the proof: a
+    secret address that only this browser and the server hold, and all it can
+    do here is turn its own notification off."""
+    ended = (
+        db.query(BusinessPushSubscription)
+        .filter(BusinessPushSubscription.endpoint == body.endpoint)
+        .delete(synchronize_session=False)
+    )
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return {"subscribed": bool(ended)}

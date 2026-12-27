@@ -464,9 +464,6 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
-    // Before the token goes: this browser stops getting the business's orders.
-    // eslint-disable-next-line no-restricted-syntax -- the session token, read to send a request; it is never painted
-    const pushEnded = endOrderPushHere(localStorage.getItem("token"), user?.id);
     markSignedOut();
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -483,11 +480,8 @@ export function AuthProvider({ children }) {
     forgetPersonalStorage();
     clearGuestFavorites(); // MEH-4785: a save that never reached this account must not reach the next one
     forgetInThisTab();
-    const endSession = () => api.post("/auth/logout").then(() => {}, () => {});
-    // The server ends the session, so its last request goes first. A caller
-    // that leaves the page next awaits this; nothing to end = sent at once.
-    if (pushEnded) return pushEnded.then(endSession);
-    endSession();
+    endOrderPushHere(user?.id); // MEH-4650: this browser stops getting the business's orders
+    api.post("/auth/logout").catch(() => {});
   };
 
   // MEH-16 — profile update. Backend returns the full UserOut so we

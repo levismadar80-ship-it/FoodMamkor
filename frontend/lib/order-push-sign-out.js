@@ -6,22 +6,24 @@
  *           the device is not the business. When the same person signs in
  *           again here, it comes back by itself, so she does not stop hearing
  *           about orders without knowing.
- * Touches:  GET|POST|DELETE /producers/me/push-subscription · the browser's
- *           push subscription (read) · localStorage
+ * Touches:  POST /producers/me/push-subscription and its /sign-out · the
+ *           browser's push subscription (read) · localStorage
  *           "mehamakor.order_push_back" (the account it comes back for).
  * Does NOT: unsubscribe the browser itself: the favorite-business alerts share
  *           that one subscription (OrdersPushRow). Does NOT run when a session
  *           only expires: the same person is still there. Never throws, and
- *           never holds the sign-out for more than LIMIT_MS.
- * Related:  lib/auth-context.js (calls both), backend/app/routers/business_push.py
+ *           the sign-out does not wait for it.
+ * Related:  lib/auth-context.js (calls both), OrdersPushRow (waits for the
+ *           return, forgets it when she turns the switch off),
+ *           backend/app/routers/business_push.py
  * History:  Refs MEH-4650 (creation, 27/12/2026)
  */
 
 import api from "@/lib/api";
+import { setPushOffHere } from "@/lib/app-badge";
 
 const ROW = "/producers/me/push-subscription";
 const BACK_FOR = "mehamakor.order_push_back";
-const LIMIT_MS = 2000;
 
 function granted() {
   const win = /** @type {any} */ (globalThis);
@@ -33,70 +35,61 @@ async function currentSubscription() {
   return reg ? reg.pushManager.getSubscription() : null;
 }
 
-/** @param {string} text */
-async function sha256(text) {
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+/** @param {string | undefined} accountId unknown when the site never learned who she is */
+export async function endOrderPushHere(accountId) {
+  try {
+    const sub = granted() ? await currentSubscription() : null;
+    if (!sub) return;
+    // Not lib/api.js: the session is ending, and a refresh there could bring it
+    // back. The address in the body is what the server goes by. keepalive: it
+    // still goes out when she closes the tab.
+    const res = await fetch(`/api${ROW}/sign-out`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "omit",
+      keepalive: true,
+      body: JSON.stringify({ endpoint: sub.endpoint }),
+    });
+    const { subscribed } = await res.json();
+    if (res.ok && subscribed && accountId) localStorage.setItem(BACK_FOR, accountId);
+  } catch {
+    // Offline, or storage blocked: signing out goes on.
+  }
 }
 
-/**
- * @param {string} token the session being left
- * @param {string} accountId
- * @param {AbortSignal} signal
- */
-async function endHere(token, accountId, signal) {
-  const sub = await currentSubscription();
-  if (!sub || signal.aborted) return;
-  // Not lib/api.js: it reads the stored token, which is already gone, and a
-  // 401 there would announce «the session expired» in the middle of a sign-out.
-  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-  const state = await fetch(`/api${ROW}?endpoint=sha256:${await sha256(sub.endpoint)}`, { headers, signal });
-  // Not a business's account (403), or this browser never had it on: nothing to end.
-  if (!state.ok || !(await state.json())?.subscribed) return;
-  const removed = await fetch(`/api${ROW}`, {
-    method: "DELETE",
-    headers,
-    signal,
-    body: JSON.stringify({ endpoint: sub.endpoint }),
-  });
-  if (removed.ok) localStorage.setItem(BACK_FOR, accountId);
+/** She turned the switch off herself: nothing comes back on its own. */
+export function forgetOrderPushReturn() {
+  try {
+    localStorage.removeItem(BACK_FOR);
+  } catch {
+    // Storage blocked: nothing was kept in it.
+  }
 }
 
-/**
- * Null when there is nothing to do, which is almost everyone: the sign-out
- * then goes out at once, as before. Otherwise a promise that settles within
- * LIMIT_MS, whatever the network does.
- * @param {string | null} token @param {string | undefined} accountId
- * @returns {Promise<void> | null}
- */
-export function endOrderPushHere(token, accountId) {
-  if (!token || !accountId || !granted()) return null;
-  const stop = new AbortController();
-  /** @type {ReturnType<typeof setTimeout>} */
-  let timer;
-  const limit = /** @type {Promise<void>} */ (
-    new Promise((resolve) => {
-      timer = setTimeout(() => {
-        stop.abort();
-        resolve();
-      }, LIMIT_MS);
-    })
-  );
-  const work = endHere(token, accountId, stop.signal).catch(() => {});
-  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
-}
-
-/** She is back on the browser she signed out of: turn it on again.
- * @param {string} accountId */
-export async function bringOrderPushBack(accountId) {
+/** @param {string} accountId */
+async function bringBack(accountId) {
   try {
     // eslint-disable-next-line no-restricted-syntax -- picks a code path; it is never painted
     if (localStorage.getItem(BACK_FOR) !== accountId) return;
     const sub = granted() ? await currentSubscription() : null;
-    if (sub) await api.post(ROW, sub.toJSON());
-    localStorage.removeItem(BACK_FOR);
+    if (sub) {
+      await api.post(ROW, sub.toJSON());
+      setPushOffHere(false);
+    }
+    forgetOrderPushReturn();
   } catch {
     // Kept for the next time she opens the site; until then the orders page
     // shows the switch off, which is true.
   }
 }
+
+let returning = Promise.resolve();
+
+/** She is back on the browser she signed out of: turn it on again.
+ * @param {string} accountId */
+export function bringOrderPushBack(accountId) {
+  returning = bringBack(accountId);
+}
+
+/** Settles when a return that is under way has landed. */
+export const orderPushReturned = () => returning;
