@@ -8,7 +8,7 @@
  * Rendered with the real he.json.
  */
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, isInaccessible, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -121,12 +121,12 @@ describe("contact and the footer bar", () => {
     expect(screen.getByTestId("order-quick-replies-toggle").getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(screen.getByTestId("owner-note-add"));
     // The field is above the bar, away from the tap: the cursor follows.
-    expect(document.activeElement).toBe(screen.getByTestId("owner-note-input"));
+    expect(screen.getByTestId("owner-note-input")).toHaveFocus();
     fireEvent.click(screen.getByTestId("owner-note-add"));
     expect(screen.queryByTestId("owner-note-input")).toBeNull();
     fireEvent.click(screen.getByTestId("owner-note-add"));
     fireEvent.click(screen.getByTestId("owner-note-cancel"));
-    expect(document.activeElement).toBe(screen.getByTestId("order-more-toggle"));
+    expect(screen.getByTestId("order-more-toggle")).toHaveFocus();
     expect(screen.queryByTestId("owner-note-input")).toBeNull();
     expect(screen.getByTestId("owner-note-add").getAttribute("aria-expanded")).toBe("false");
   });
@@ -158,8 +158,8 @@ describe("contact and the footer bar", () => {
 describe("one next step in view", () => {
   const PAST = "2020-01-01T08:00:00Z";
   const LATER = "2099-01-01T08:00:00Z";
-  const inRow = () => [...screen.getByTestId("order-actions").querySelectorAll("[data-testid^=order-action-]")].map((b) => b.dataset.testid.replace("order-action-", ""));
-  const visible = (id) => !screen.getByTestId(id).closest("[hidden]");
+  const inRow = () => within(screen.getByTestId("order-actions")).queryAllByTestId(/^order-action-/).map((b) => b.dataset.testid.replace("order-action-", ""));
+  const visible = (id) => !isInaccessible(screen.getByTestId(id));
 
   it.each([
     ["pending", {}, ["confirm", "propose", "decline"]],
