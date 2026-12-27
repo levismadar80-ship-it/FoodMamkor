@@ -141,6 +141,29 @@ describe("business page — the small card", () => {
     expect(screen.getByTestId("group-buy-progress-line").textContent).toBe("המחיר הקבוצתי בתוקף");
   });
 
+  // MEH-4467: the card kept counting days for a group nobody can join.
+  it.each([
+    ["full of people", { max_participants: 3, commits_count: 3, status: "funded" }, "הקבוצה מלאה"],
+    ["no units left, below the minimum", { units_left: 0 }, "הקבוצה מלאה"],
+    ["stopped by the business", { joins_closed: true }, "ההצטרפות סגורה"],
+    ["stopped and full: stopped wins, as on its page", { joins_closed: true, units_left: 0 }, "ההצטרפות סגורה"],
+  ])("%s: says so instead of the days, and asks for nobody", async (_name, over, said) => {
+    answerList([{ ...GB, ...over }]);
+    render(<ProducerActivities producerId="p-1" />);
+    const text = (await screen.findByTestId("producer-group-buy-row")).textContent;
+    expect(text).toContain(said);
+    expect(text).not.toMatch(/נותר/);
+    expect(text).not.toContain("עד המחיר הקבוצתי");
+  });
+
+  it("open: the days, and neither line", async () => {
+    answerList([GB]);
+    render(<ProducerActivities producerId="p-1" />);
+    const text = (await screen.findByTestId("producer-group-buy-row")).textContent;
+    expect(text).toMatch(/נותרו [\d,]+ ימים/);
+    expect(text).not.toMatch(/מלאה|סגורה/);
+  });
+
   it("3 group buys → 2 cards and «הצגת כל 3 קבוצות הרכישה» → all 3; 2 → no button", async () => {
     answerList([GB, { ...GB, id: "gb-2" }, { ...GB, id: "gb-3" }]);
     const { unmount } = render(<ProducerActivities producerId="p-1" />);

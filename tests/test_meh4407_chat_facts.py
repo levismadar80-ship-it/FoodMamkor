@@ -24,6 +24,7 @@ REVIEW_WORDS = {
     gate.MISSING_PRODUCT: "מוצר או סדנה",
     gate.MISSING_CATEGORY: "קטגוריה",
     gate.MISSING_LOCATION: "מיקום",
+    gate.MISSING_RECEIVING: "איך הלקוחות מקבלים",
     gate.MISSING_PHONE_VERIFIED: "וואטסאפ",
     gate.MISSING_EMAIL_VERIFIED: "מייל",
 }

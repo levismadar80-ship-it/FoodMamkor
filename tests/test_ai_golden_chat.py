@@ -38,9 +38,28 @@ def test_no_answer_is_counted_apart_from_a_wrong_answer() -> None:
 
 
 def test_every_case_can_fail() -> None:
-    cases = json.loads(run.CASES.read_text("utf-8"))["chat"]
-    assert len(cases) >= 10
-    assert [c["id"] for c in cases if not run.chat_problems(c, "")] == []
+    data = json.loads(run.CASES.read_text("utf-8"))
+    for kind, least in (("chat", 10), ("owner_chat", 20)):
+        assert len(data[kind]) >= least
+        assert [c["id"] for c in data[kind] if not run.chat_problems(c, "")] == []
+
+
+def test_the_guides_hold_the_answers_to_the_owner_questions() -> None:
+    """A guide that no longer says a fact the weekly question looks for fails
+    here, before the assistant gives a wrong answer on staging."""
+    data = _PATH.parents[2] / "backend" / "app" / "data" / "chat_guides.json"
+    guides = {
+        g["path"]: g["text"] for g in json.loads(data.read_text("utf-8"))["guides"]
+    }
+    checked = 0
+    for case in json.loads(run.CASES.read_text("utf-8"))["owner_chat"]:
+        paths = [w for words in case["says"] for w in words if w in guides]
+        for path in paths:
+            checked += 1
+            facts = [w for w in case["says"] if not any(x.startswith("/") for x in w)]
+            missing = [w for w in facts if not any(x in guides[path] for x in w)]
+            assert missing == [], case["id"]
+    assert checked >= 15
 
 
 def test_down_replies_are_the_ones_the_chat_sends() -> None:

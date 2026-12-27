@@ -4,7 +4,7 @@
 import { useTranslations } from "next-intl";
 import { ChatCircleText } from "@phosphor-icons/react";
 import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
-import Pressable from "@/components/ui/Pressable";
+import AssistantQuestions from "@/components/AssistantQuestions";
 import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
@@ -42,16 +42,7 @@ export default function BusinessChatAfterAnswer({ business, messages, onAsk }) {
   if (followUps.length === 0 && !href) return null;
   return (
     <div className="flex flex-col gap-2 pt-1" data-testid="business-chat-after-answer">
-      {followUps.map(({ id, label }) => (
-        <Pressable
-          key={id}
-          type="button"
-          onClick={() => onAsk(label)}
-          className="min-h-11 text-start text-xs text-primary bg-green-50 hover:bg-green-50/70 border border-border rounded-sm px-3 py-2 transition focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          {label}
-        </Pressable>
-      ))}
+      <AssistantQuestions onPage aria-label={t("page_title", { name: business.name })} questions={followUps} onAsk={onAsk} />
       {href && (
         <ExternalLink
           href={href}

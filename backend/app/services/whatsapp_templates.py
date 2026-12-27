@@ -524,7 +524,7 @@ class ProductOrderNewParcelV1(WhatsAppTemplate):
     link: str
 
 
-class ProductOrderAutoParcelV1(WhatsAppTemplate):
+class ProductOrderAutoParcelV1(ProductOrderNewParcelV1):
     """ProductOrderNewParcelV1 for an order the site approved by itself.
 
     Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
@@ -532,11 +532,6 @@ class ProductOrderAutoParcelV1(WhatsAppTemplate):
 
     name: ClassVar[str] = "product_order_auto_parcel_v1"
     meta_category: ClassVar[str] = "UTILITY"  # asked for 26/12/2026
-    customer_name: str
-    count: str
-    total: str
-    day: str
-    link: str
 
 
 class ProductOrderConfirmedParcelV1(WhatsAppTemplate):

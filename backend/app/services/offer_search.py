@@ -44,7 +44,7 @@ from app.services.rescue_reads import (
 )
 from app.services.product_search import token_conditions
 from app.utils.clock import israel_today
-from app.utils.hebrew_search import strip_hebrew_prefix
+from app.utils.hebrew_search import strip_hebrew_prefix, tokenize
 
 # Rows of one kind: a mention in the list, not the list itself.
 PER_KIND = 3
@@ -63,18 +63,29 @@ KIND_WORDS = {
 def _ranked(query: Query[Any], kind: str, tokens: list[str], columns: list[Any]) -> Any:
     """Every word matches some column or names the kind; a match in the title
     (the first column) comes first."""
-    words = [
-        token
-        for token in tokens
-        if token not in KIND_WORDS[kind]
-        and strip_hebrew_prefix(token) not in KIND_WORDS[kind]
-    ]
+    words = _content_words(kind, tokens)
     if not words:
         return query
     in_title = or_(*token_conditions(words, columns[:1]))
     return query.filter(*token_conditions(words, columns)).order_by(
         in_title.desc().nulls_last()
     )
+
+
+def _content_words(kind: str, tokens: list[str]) -> list[str]:
+    """The words that have to be in a row: not the kind's own name."""
+    return [
+        token
+        for token in tokens
+        if token not in KIND_WORDS[kind]
+        and strip_hebrew_prefix(token) not in KIND_WORDS[kind]
+    ]
+
+
+def word_conditions(kind: str, text: str, columns: list[Any]) -> list[Any]:
+    """One condition per word of `text`, as the general search reads it: every
+    word in some column, in any of its Hebrew forms."""
+    return token_conditions(_content_words(kind, tokenize(text)), columns)
 
 
 def _events(db: Session, tokens: list[str]) -> list[OfferHit]:

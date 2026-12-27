@@ -47,7 +47,7 @@ function renderCard(profile) {
 
 const keys = () =>
   screen
-    .getAllByTestId(/^delivery-map-preview-(?!hint)/)
+    .queryAllByTestId(/^delivery-map-preview-(?!hint)/)
     .map((el) => el.dataset.testid.replace("delivery-map-preview-", ""));
 
 beforeEach(() => {
@@ -56,12 +56,11 @@ beforeEach(() => {
 });
 
 describe("DeliveryCard map-tag preview (MEH-2561)", () => {
-  it("nothing declared → «בתיאום מראש» + the hint", () => {
+  it("nothing declared → the hint alone, as her card says nothing (Sapir 26/12)", () => {
     renderCard({});
-    expect(keys()).toEqual(["arranged"]);
-    expect(screen.getByTestId("delivery-map-preview-arranged").textContent).toBe(F.arranged);
+    expect(keys()).toEqual([]);
     expect(screen.getByTestId("delivery-map-preview-hint").textContent).toBe(D.map_preview_arranged_hint);
-    expect(screen.getByTestId("delivery-map-preview").textContent).toContain(D.map_preview_label);
+    expect(screen.getByTestId("delivery-map-preview").textContent).not.toContain(D.map_preview_label);
   });
 
   it("store with hours on the primary location → «קנייה במקום», no hint", () => {
@@ -71,14 +70,21 @@ describe("DeliveryCard map-tag preview (MEH-2561)", () => {
     expect(screen.queryByTestId("delivery-map-preview-hint")).toBeNull();
   });
 
-  it("hours but the physical-store toggle off → still «בתיאום מראש»", () => {
+  it("hours but the physical-store toggle off → still no tag", () => {
     renderCard({
       has_physical_location: false,
       offers_delivery: true,
       locations: [{ kind: "primary", is_primary: true, opening_hours: "א-ה 8-14" }],
     });
     // offers_delivery with no area and not nationwide does not deliver either.
+    expect(keys()).toEqual([]);
+  });
+
+  it("she chose «בתיאום מראש» → that tag, no hint", () => {
+    renderCard({ has_physical_location: true, by_arrangement: true });
     expect(keys()).toEqual(["arranged"]);
+    expect(screen.getByTestId("delivery-map-preview-arranged").textContent).toBe(F.arranged);
+    expect(screen.queryByTestId("delivery-map-preview-hint")).toBeNull();
   });
 
   it("pickup point only → «איסוף עצמי»", () => {
@@ -106,9 +112,9 @@ describe("DeliveryCard map-tag preview (MEH-2561)", () => {
 
   it("follows the live form: ticking nationwide delivery flips the preview before saving", () => {
     renderCard({});
-    expect(keys()).toEqual(["arranged"]);
+    expect(keys()).toEqual([]);
     fireEvent.click(screen.getByLabelText(D.offers_delivery));
-    expect(keys()).toEqual(["arranged"]); // delivery on, no area yet
+    expect(keys()).toEqual([]); // delivery on, no area yet
     fireEvent.click(screen.getByLabelText(D.delivery_nationwide));
     expect(keys()).toEqual(["delivery_nationwide"]);
     expect(screen.queryByTestId("delivery-map-preview-hint")).toBeNull();

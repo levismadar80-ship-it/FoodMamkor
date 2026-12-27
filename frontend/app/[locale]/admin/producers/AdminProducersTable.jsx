@@ -672,7 +672,7 @@ function EmptyRow({ incompleteOnly }) {
 }
 
 export default function AdminProducersTable({
-  rows, incompleteOnly, storyCardOpenId, onSetStoryCardOpenId, loadError, onRetryLoad,
+  rows, incompleteOnly, storyCardOpenId, onSetStoryCardOpenId, loadError, reading = false, onRetryLoad,
   onQuickApprove, onRequestChanges, onReject, onToggleStatus, onDeleteProducer,
   onUploadStoryCard, onGooglePlaceLinked, isBusy, checklist,
   page, totalPages, perPage, onPageChange, onPerPageChange, visibleCount,
@@ -696,7 +696,7 @@ export default function AdminProducersTable({
               top, which the browser counts as a layout shift (CLS 0.13 on a
               phone, MEH-3809 guard). The same rows re-read (after an approve)
               keep their key and their open menus. */}
-          <tbody key={rows.map((p) => p.id).join(",")} className="max-md:block">
+          <tbody key={rows.map((p) => p.id).join(",")} aria-busy={reading} className={`max-md:block ${reading ? "opacity-60 transition-opacity" : ""}`}>
             {/* MEH-2096: a failed fetch must never reuse EmptyRow — "no
                 businesses awaiting approval" is the one message that must be
                 true, because manual approval has no automatic fallback. */}

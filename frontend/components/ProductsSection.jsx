@@ -63,6 +63,9 @@ import { SkeletonList } from "@/components/Skeleton";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { useSeen, withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import { clearFieldError } from "@/lib/field-setter";
+import OptionalMark from "@/components/ui/OptionalMark";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -107,10 +110,6 @@ function serverSentence(err) {
   const status = err?.response?.status;
   if (status !== 409 && status !== 422) return null;
   return detailToMessage(err.response.data?.detail);
-}
-
-function clearFieldError(setErrors, field) {
-  setErrors((errs) => (errs[field] ? { ...errs, [field]: undefined } : errs));
 }
 
 // MEH-1116: `embedded` drops the card chrome + heading (the edit-tab accordion
@@ -710,6 +709,7 @@ export default function ProductsSection({
               noValidate
               className="border border-border rounded-md p-4 space-y-5 bg-green-50"
             >
+              <RequiredNote />
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-text">{t("edit_heading")}</p>
                 <Pressable type="button" onClick={cancelEdit} aria-label={t("cancel_aria")}>
@@ -752,7 +752,7 @@ export default function ProductsSection({
                 <div>
                   <Input
                     id={`edit-product-${product.id}-description`}
-                    label={tForm("description_label")}
+                    label={<>{tForm("description_label")} <OptionalMark /></>}
                     value={editForm.description || ""}
                     onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
                   />
@@ -852,7 +852,7 @@ export default function ProductsSection({
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm text-text truncate">{product.name}</p>
+                <p className="font-medium text-sm text-text truncate own-direction">{product.name}</p>
                 {isTopProduct(product) && (
                   <p className="text-xs font-medium text-primary">{t("card.top_product_badge")}</p>
                 )}
@@ -936,6 +936,7 @@ export default function ProductsSection({
 
       {adding && (
         <form onSubmit={handleAdd} noValidate className="border border-border rounded-md p-4 space-y-5 bg-green-50">
+          <RequiredNote />
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-text">{t("add_heading")}</p>
             <Pressable type="button" onClick={() => { setAdding(false); setError(""); setFormErrors({}); }} aria-label={t("cancel_aria")}>
@@ -975,7 +976,7 @@ export default function ProductsSection({
             <div>
               <Input
                 id="new-product-description"
-                label={tForm("description_label")}
+                label={<>{tForm("description_label")} <OptionalMark /></>}
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 placeholder={tForm("description_placeholder")}

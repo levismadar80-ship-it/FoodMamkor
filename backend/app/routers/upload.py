@@ -19,7 +19,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
 
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404
 from app.api_errors import api_error_detail
 from app.auth import get_current_user, require_admin
 from app.cloudinary_utils import CLOUDINARY_TIMEOUT_S, configure_cloudinary  # MEH-4443
@@ -319,9 +319,7 @@ async def admin_upload_owner_photo(
 def _upload_target_or_404(db: Session, producer_id: Any) -> Producer:
     """MEH-4715: called through `run_db_worker_for_session`, so the read stays off
     the event loop of the async upload routes."""
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, producer_id)
     return producer
 
 

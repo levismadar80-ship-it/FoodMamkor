@@ -2,6 +2,7 @@ import { answerWithOneRow, isWhatsOn } from "./_whats-on-row";
 import { test, expect } from "./_cloudinary-stub";
 import type { Browser, Page } from "@playwright/test";
 import { hydrated } from "./_hydrated";
+import { scaleText, textScaleReader } from "./_text-scale";
 
 /**
  * MEH-3080 (Sapir 15/12, «כל הכפתורים כאן לא נראים מסודרים, לא עשינו בדיקות
@@ -51,7 +52,6 @@ const ROUTES = ["/", "/producers", "/map", "/events", "/experiences", "/group-bu
 const COUNTED: readonly string[] = ["/", "/producers", "/map"];
 const ROW_WIDTHS = [768, 1024, 1280] as const;
 const ROW_PX = 6;
-const SLACK_PX = 32;
 const LAYOUT_WIDTHS = [390, 768, 1024, 1280] as const;
 const AXIS_PX = 4;
 // The filter panel on a phone (390×844): six groups, about one and a quarter screens.
@@ -71,13 +71,16 @@ async function centreOffset(page: Page, sel: string): Promise<number> {
   const axis = await page.evaluate(() => document.documentElement.clientWidth / 2);
   return Math.round(box!.x + box!.width / 2 - axis);
 }
-/** Where no DiscoveryBar is painted, by design. /producers keeps its own rail
- *  (scripts/checks/discovery-bar-guard.sh ALLOWED); /map shows its phone
- *  layout below lg, where the map would leave no room for a side list. */
+/** Where a page may have no DiscoveryBar, by design: it holds the kinds only
+ *  (city and «סינון» are in the header's bar), so a list with one kind has none.
+ *  /producers keeps its own rail; /map shows its phone layout below lg, where
+ *  the map would leave no room for a side list. */
 const NO_BAR: Record<string, (width: number) => boolean> = {
   // Home's city and «סינון» are inside the hero's search bar (22/12).
   "/": () => true,
   "/producers": () => true,
+  "/events": () => true,
+  "/experiences": () => true,
   "/map": (width) => width < 1024,
 };
 
@@ -91,12 +94,6 @@ const KNOWN: readonly Known[] = [
     label: /^כל הקטגוריות$/,
     reason:
       "The reset chip of home's phone category row. Desktop shows the whole catalog until a category tile is picked, so it has nothing to reset (ADR-046 row 5).",
-  },
-  {
-    page: /^\/events$/,
-    side: "desktop",
-    label: /^הכו?ל$/,
-    reason: "The reset chip of the desktop category row; the phone sheet clears with «ניקוי».",
   },
   {
     page: /^\/(producers|map)$/,
@@ -124,11 +121,18 @@ const KNOWN: readonly Known[] = [
 type Side = "phone" | "desktop";
 /** The side a width is drawn for: the site's md breakpoint. */
 const sideOf = (width: number): Side => (width < 768 ? "phone" : "desktop");
-/** The home bar's three controls, in reading order. */
-const HOME_BAR_IDS: Record<Side, string[]> = {
-  phone: ["home-entry-location", "home-search-entry", "home-hero-filter-button"],
-  desktop: ["home-bar-location", "home-search-entry-desktop", "home-filters-button"],
+/** The bar's three controls, in reading order: under home's title, in the header elsewhere. */
+const BAR_IDS: Record<"home" | "header", Record<Side, string[]>> = {
+  home: {
+    phone: ["home-entry-location", "home-search-entry", "home-hero-filter-button"],
+    desktop: ["home-bar-location", "home-search-entry-desktop", "home-filters-button"],
+  },
+  header: {
+    phone: ["header-discovery-location", "header-search-mobile", "header-discovery-filters"],
+    desktop: ["header-bar-location", "header-search", "header-filters-button"],
+  },
 };
+const HEADER_BAR = "header [data-mobile-discovery-cluster]:visible";
 type Read = { row: string[]; sheet: string[]; city: string[]; tiles: string[]; hasCity: boolean };
 
 async function openContext(browser: Browser, side: Side, width = 1280) {
@@ -174,8 +178,7 @@ async function choicesIn(page: Page, root: string): Promise<string[]> {
 
 const SHEET = "#filter-sheet-panel";
 const DIALOG = '[role="dialog"][aria-modal="true"]';
-/** The city control: the header's area button on the phone, the bar's
- *  `*-bar-location` row on desktop (DiscoveryEntryRow testIds). */
+/** The city control: the search bar's city part, in the header or under home's title. */
 const CITY = {
   phone: '[data-testid="header-discovery-location"]:visible, [data-testid="home-entry-location"]:visible',
   desktop: '[data-testid$="-bar-location"]:visible',
@@ -215,23 +218,27 @@ async function readChoices(browser: Browser, route: string, side: Side, width = 
         ? page.locator('[data-testid="header-discovery-filters"]:visible, [data-testid="home-hero-filter-button"]:visible').first()
         : page
             .locator(
-              '[data-discovery-slot="filter"] button:visible, [data-testid="home-filters-button"]:visible, [data-testid="producers-filters-button"]:visible, [data-discovery-fallback="map"] button:visible',
+              '[data-testid="home-filters-button"]:visible, [data-testid="header-filters-button"]:visible',
             )
             .first();
     let sheet: string[] = [];
+    // These pages always offer «סינון». On a slow load it is drawn after the
+    // row has settled, and a count of 0 skipped the whole panel (26/12).
+    if (COUNTED.includes(route)) await expect(trigger, `${route}: «סינון» is offered (${side})`).toBeVisible({ timeout: 20_000 });
     if ((await trigger.count()) > 0) {
       await hydrated(trigger, `${route} «סינון» (${side})`);
       await expect(trigger, `${route}: «סינון» is on screen (${side})`).toBeInViewport();
-      // Until the counts answer, the panel shows every choice, then drops the
-      // ones that leave nothing. Three equal reads can all land before a slow
-      // answer (staging, 23/12: 546 ms), so wait for the answer itself.
-      const counts = COUNTED.includes(route)
-        ? page.waitForResponse((r) => r.url().includes("facets=true") && r.ok())
-        : null;
       await trigger.click();
       await expect(page.locator(SHEET), `${route}: «סינון» opens its sheet (${side})`).toBeVisible();
-      await counts;
+      // The panel holds its choices until their numbers answer (26/12: it drew
+      // every choice, then dropped the ones that leave nothing). The first
+      // choices it shows are its final ones.
+      await expect(page.locator(`${SHEET} [data-testid="filter-sheet-choices-pending"]`)).toHaveCount(0);
+      const first = await choicesIn(page, SHEET);
       sheet = await stableChoices(page, SHEET);
+      if (COUNTED.includes(route)) {
+        expect(sheet, `${route}: «סינון» opens once, with its final choices (${side})`).toEqual(first);
+      }
       await page.keyboard.press("Escape");
       await expect(page.locator(SHEET), `${route}: Escape closes «סינון» (${side})`).toBeHidden();
     }
@@ -254,6 +261,25 @@ async function readChoices(browser: Browser, route: string, side: Side, width = 
     await ctx.close();
   }
 }
+
+/** The words of `bar` that an ancestor cuts at the side: partly drawn, not left out whole. */
+const wordsCut = (bar: Element): string[] => {
+  const cut: string[] = [];
+  const walk = document.createTreeWalker(bar, NodeFilter.SHOW_TEXT);
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    if (!node.textContent?.trim() || !node.parentElement?.checkVisibility({ visibilityProperty: true })) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const text = range.getBoundingClientRect();
+    for (let box: Element | null = node.parentElement; box && box !== bar; box = box.parentElement) {
+      if (getComputedStyle(box).overflowX === "visible") continue;
+      const edge = box.getBoundingClientRect();
+      const inLine = text.top < edge.bottom - 1 && text.bottom > edge.top + 1;
+      if (inLine && (text.left < edge.left - 1 || text.right > edge.right + 1)) cut.push(node.textContent);
+    }
+  }
+  return cut;
+};
 
 const explained = (route: string, side: Side, label: string) =>
   KNOWN.some((k) => (k.side === side || k.side === "both") && k.page.test(route) && k.label.test(label));
@@ -284,25 +310,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
                   .filter((s) => s.checkVisibility() && s.getBoundingClientRect().height > 0)
                   .map((s) => {
                     const b = s.getBoundingClientRect();
-                    // What the slot paints: the span of its text and icons.
-                    const xs: number[] = [];
-                    const walk = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
-                    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-                      if (!n.textContent?.trim()) continue;
-                      const r = document.createRange();
-                      r.selectNodeContents(n);
-                      for (const q of r.getClientRects()) xs.push(q.left, q.right);
-                    }
-                    for (const svg of s.querySelectorAll("svg")) {
-                      const q = svg.getBoundingClientRect();
-                      if (q.width) xs.push(q.left, q.right);
-                    }
-                    const painted = xs.length ? Math.max(...xs) - Math.min(...xs) : b.width;
-                    // A boxed control (the city chip) pads its own text: measure
-                    // the slot against the control's box when there is one.
-                    const control = s.querySelector<HTMLElement>("button, a[href]");
-                    const inner = control?.checkVisibility() ? control.getBoundingClientRect().width : painted;
-                    return { name: s.dataset.discoverySlot!, mid: b.top + b.height / 2, slack: Math.round(b.width - Math.max(inner, painted)) };
+                    return { name: s.dataset.discoverySlot!, mid: b.top + b.height / 2 };
                   }),
               })),
           );
@@ -313,10 +321,6 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
             const mids = bar.slots.map((s) => s.mid);
             const spread = Math.max(...mids) - Math.min(...mids);
             expect(spread, `${route} @${width} ${bar.id}: slots ${JSON.stringify(bar.slots)} stand in one row`).toBeLessThanOrEqual(ROW_PX);
-            // An empty stretch inside the city slot reads as a hole in the row
-            // (15/12: «בחרו עיר» sat in a 256px box, «סינון» 170px away).
-            const city = bar.slots.find((s) => s.name === "city");
-            expect(city?.slack ?? 0, `${route} @${width} ${bar.id}: the city slot is as wide as what it shows`).toBeLessThanOrEqual(SLACK_PX);
           }
         } finally {
           await ctx.close();
@@ -373,7 +377,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
           await page.locator("main").first().waitFor();
           await stableChoices(page, "main");
           // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
-          const search = route === "/" ? HOME_SEARCH[width < 768 ? "phone" : "desktop"] : '[data-testid="header-search"]';
+          const search = route === "/" ? HOME_SEARCH[width < 768 ? "phone" : "desktop"] : HEADER_BAR;
           // eslint-disable-next-line playwright/no-conditional-in-test -- the width is this test's parameter: the phone header's search shares its row with the logo
           if (route === "/" || width >= 768) {
             const off = await centreOffset(page, search);
@@ -386,8 +390,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
               .map((bar) => ({
                 id: bar.dataset.testid || "(bar)",
                 controls: [
-                  ...["city", "filter"].map((n) => bar.querySelector<HTMLElement>(`[data-discovery-slot="${n}"] button`)),
-                  bar.querySelector<HTMLElement>('[data-discovery-slot="chipRow"] [aria-pressed]'),
+                  bar.querySelector<HTMLElement>(':is([data-discovery-slot="chipRow"], [data-testid="producers-category-row"]) [aria-pressed]'),
                   // The end slot too («רשימה / לוח שנה»): left out until 23/12, so it
                   // stood 46px high beside 38px chips and this test was green.
                   bar.querySelector<HTMLElement>('[data-discovery-slot="end"] :is([role=tablist], button)'),
@@ -399,13 +402,13 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
                   }),
               })),
           );
-          // The phone has no bar: its city and filter are in the header (spec above).
+          // The bar holds the row of kinds: city and filter are in the header.
           // /map keeps the phone layout below lg (no bar).
           // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
           const barFrom = route === "/map" ? 1024 : 768;
           expect(looks.length, `${route} @${width}: discovery bars on the page`).toBeGreaterThanOrEqual(route !== "/" && width >= barFrom ? 1 : 0);
           for (const bar of looks) {
-            expect(bar.controls.length, `${route} @${width} ${bar.id}: controls to compare (${JSON.stringify(bar.controls)})`).toBeGreaterThanOrEqual(width < 768 ? 0 : 2);
+            expect(bar.controls.length, `${route} @${width} ${bar.id}: controls to compare (${JSON.stringify(bar.controls)})`).toBeGreaterThanOrEqual(width < 768 ? 0 : 1);
             const first = bar.controls[0];
             for (const c of bar.controls) {
               expect({ h: c.h, radius: c.radius, border: c.border }, `${route} @${width} ${bar.id}: «${c.id}» looks like «${first.id}» (${JSON.stringify(bar.controls)})`).toEqual({ h: first.h, radius: first.radius, border: first.border });
@@ -455,7 +458,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       // eslint-disable-next-line playwright/no-conditional-in-test -- the width is this helper's parameter
       if (width < 1024) {
         const trigger = page
-          .locator('[data-testid="header-discovery-filters"]:visible, [data-testid="producers-filters-button"]:visible, [data-testid="map-filters-button"]:visible')
+          .locator('[data-testid="header-discovery-filters"]:visible, [data-testid="header-filters-button"]:visible')
           .first();
         await hydrated(trigger, `${route} «סינון»`);
         await expect(trigger).toBeInViewport();
@@ -488,30 +491,59 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
   }
 
   // Sapir 22/12, «למה בחרו עיר וסינון מופיע ככה בדף הבית»: on desktop the two
-  // stood in a row of their own under the photos, away from the search.
-  test("/: one bar holds city, search and «סינון», in that order, at every width", async ({ browser }) => {
-    test.setTimeout(90_000);
-    for (const width of LAYOUT_WIDTHS) {
-      const side = sideOf(width);
-      const ctx = await openContext(browser, side, width);
+  // stood in a row of their own, away from the search. 26/12: home got one bar
+  // and the lists did not, so it is asked of every page.
+  for (const route of ROUTES) {
+    test(`${route}: one bar holds city, search and «סינון», in that order, at every width`, async ({ browser }) => {
+      test.setTimeout(90_000);
+      const home = route === "/";
+      for (const width of LAYOUT_WIDTHS) {
+        const side = sideOf(width);
+        const ctx = await openContext(browser, side, width);
+        try {
+          const page = await ctx.newPage();
+          // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route
+          if (isWhatsOn(route)) await answerWithOneRow(page, route, true);
+          await page.goto(route);
+          // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route
+          const bar = page.locator(home ? HOME_SEARCH[side] : HEADER_BAR);
+          await expect(bar).toHaveCount(1);
+          // /group-buys has nothing to put in «סינון»: its one choice is on the row.
+          // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route
+          const ids = BAR_IDS[home ? "home" : "header"][side].slice(0, route === "/group-buys" ? 2 : 3);
+          const boxes = [];
+          for (const id of ids) await expect(bar.getByTestId(id), `@${width}: ${id} is in the bar`).toBeVisible();
+          // Measured together, once all are there: the last to arrive moves the others.
+          for (const id of ids) boxes.push((await bar.getByTestId(id).boundingBox())!);
+          const mid = (b: { y: number; height: number }) => b.y + b.height / 2;
+          for (const b of boxes) expect(Math.abs(mid(b) - mid(boxes[0])), `@${width}: one row`).toBeLessThanOrEqual(ROW_PX);
+          // Hebrew: the first control is the rightmost.
+          for (const [i, b] of boxes.slice(1).entries()) expect(boxes[i].x, `@${width}: ${ids[i]} comes before ${ids[i + 1]}`).toBeGreaterThan(b.x);
+          await expect(page.locator("main").getByRole("button", { name: /^(סינון|בחרו עיר|בחירת עיר)/ }).locator("visible=true"), `@${width}: no second copy of the same controls`).toHaveCount(home ? 2 : 0);
+          // Words with no room are left out whole, never cut.
+          const cut = await bar.evaluate(wordsCut);
+          expect(cut, `@${width}: words cut in the bar`).toEqual([]);
+        } finally {
+          await ctx.close();
+        }
+      }
+    });
+  }
+
+  // Between the logo and the account the bar was squeezed to 2px at 768 with
+  // 200% text, and its buttons lay over the cart. It takes a row of its own.
+  test("with 200% text the bar and its search keep their size beside the logo and the account", async ({ browser }) => {
+    for (const [width, size] of [[768, "150%"], [768, "200%"], [1024, "200%"], [1280, "200%"]] as const) {
+      const ctx = await openContext(browser, "desktop", width);
       try {
         const page = await ctx.newPage();
-        await page.goto("/");
-        const bar = page.locator(HOME_SEARCH[side]);
-        await expect(bar).toBeVisible();
-        const ids = HOME_BAR_IDS[side];
-        const boxes = [];
-        for (const id of ids) {
-          const part = bar.getByTestId(id);
-          await expect(part, `@${width}: ${id} is in the bar`).toBeVisible();
-          boxes.push((await part.boundingBox())!);
-        }
-        const mid = (b: { y: number; height: number }) => b.y + b.height / 2;
-        for (const b of boxes) expect(Math.abs(mid(b) - mid(boxes[0])), `@${width}: one row`).toBeLessThanOrEqual(ROW_PX);
-        // Hebrew: the first control is the rightmost.
-        expect(boxes[0].x, `@${width}: the city comes before the search`).toBeGreaterThan(boxes[1].x);
-        expect(boxes[1].x, `@${width}: «סינון» comes after the search`).toBeGreaterThan(boxes[2].x);
-        await expect(page.getByTestId("home-filter-row"), `@${width}: no second row of the same controls`).toHaveCount(0);
+        await page.goto("/producers");
+        const bar = page.locator(HEADER_BAR);
+        await expect(bar.getByTestId("header-filters-button")).toBeVisible();
+        await scaleText(page, size);
+        const reading = await page.evaluate(textScaleReader, await page.locator("header").elementHandle());
+        expect(reading.overlapping, `${size} @${width}: controls on top of each other`).toEqual([]);
+        expect((await bar.getByTestId("header-search").boundingBox())!.width, `${size} @${width}: the search has room`).toBeGreaterThan(200);
       } finally {
         await ctx.close();
       }
@@ -523,8 +555,9 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
   // the live businesses: 740 to 880px (/map is the longest). A new filter joins a group that
   // is there; a panel that needs more than the budget needs a new layout.
   // /events and /experiences offer «סינון» only when there is something to
-  // choose between, so a quiet week has no panel to measure.
-  for (const route of ["/", "/producers", "/map", "/group-buys"] as const) {
+  // choose between, so a quiet week has no panel to measure. /group-buys has
+  // none: its one choice is on the row at every width.
+  for (const route of ["/", "/producers", "/map"] as const) {
     test(`${route}: on a phone the open «סינון» stays short, and its button says how many results`, async ({ browser }) => {
       test.setTimeout(60_000);
       const ctx = await openContext(browser, "phone");
@@ -533,12 +566,15 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         await page.goto(route);
         const trigger = page.locator('[data-testid="header-discovery-filters"]:visible, [data-testid="home-hero-filter-button"]:visible').first();
         await hydrated(trigger, `${route} «סינון»`);
+        await expect(trigger).toBeInViewport();
         await trigger.click();
         const panel = page.locator(SHEET);
         await expect(panel).toBeVisible();
         await stableChoices(page, SHEET);
         const size = await panel.evaluate((el) => ({
-          height: el.scrollHeight,
+          // The whole panel as if nothing in it were scrolled away: only its body scrolls.
+          height: (el as HTMLElement).offsetHeight + [...el.querySelectorAll('[data-testid="filter-sheet-body"]')]
+            .reduce((hidden, body) => hidden + body.scrollHeight - body.clientHeight, 0),
           groups: [...el.querySelectorAll("h3")].filter((h) => h.checkVisibility()).length,
         }));
         expect(size.groups, `${route}: the panel names its groups in h3`).toBeGreaterThan(0);
@@ -560,18 +596,28 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
     try {
       const page = await ctx.newPage();
       await page.goto("/producers");
-      const trigger = page.locator('[data-testid="producers-filters-button"]:visible');
+      const trigger = page.locator('[data-testid="header-filters-button"]:visible');
       await hydrated(trigger, "«סינון»");
       await expect(trigger).toBeInViewport();
       await trigger.click();
       const panel = page.locator(SHEET);
       await expect(panel).toBeVisible();
-      const box = (await panel.boundingBox())!;
+      // The choices scroll; the panel's title and buttons stay (26/12).
+      const body = panel.getByTestId("filter-sheet-body");
+      // On a window this low the open panel first moves the page to make room.
+      let start = -1;
+      await expect.poll(async () => {
+        const now = await page.evaluate(() => Math.round(scrollY));
+        const rested = now === start;
+        start = now;
+        return rested;
+      }, { message: "the page rests after the panel opens", intervals: [200] }).toBe(true);
+      const box = (await body.boundingBox())!;
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       // eslint-disable-next-line e2e-sticky/no-bare-wheel -- the wheel over a desktop panel is the subject
       await page.mouse.wheel(0, 200);
-      await expect.poll(() => panel.evaluate((el) => el.scrollTop), { message: "the panel scrolled" }).toBeGreaterThan(50);
-      expect(await page.evaluate(() => Math.round(scrollY)), "the page stayed").toBe(0);
+      await expect.poll(() => body.evaluate((el) => el.scrollTop), { message: "the panel's choices scrolled" }).toBeGreaterThan(50);
+      expect(await page.evaluate(() => Math.round(scrollY)), "the page stayed").toBe(start);
     } finally {
       await ctx.close();
     }

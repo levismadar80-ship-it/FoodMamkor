@@ -219,7 +219,7 @@
 | `VERCEL_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +1 |
 | `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs`, `scripts/static-routes-guard.mjs` |
 | `WEBKIT_CORE_WORKFLOW` | `__tests__/WebkitCoreImage.test.js` |
-| `WRITE_CHAT_KNOWLEDGE` | `__tests__/ChatKnowledgeSync.test.js` |
+| `WRITE_CHAT_KNOWLEDGE` | `__tests__/ChatFaqSync.test.js`, `__tests__/ChatKnowledgeSync.test.js` |
 
 ### סקריפטים שרצים מול סביבה אמיתית (`scripts/`, `backend/scripts/`, בלי `scripts/checks/`)
 
@@ -229,6 +229,7 @@
 | `ANTHROPIC_API_KEY` | `scripts/oneoff/eval_meh2335_moderation.py` |
 | `BROWSERSTACK_ACCESS_KEY` | `scripts/ios-sim/browserstack_swipe.py` |
 | `BROWSERSTACK_USERNAME` | `scripts/ios-sim/browserstack_swipe.py` |
+| `CLAUDE_CODE_REMOTE` | `scripts/code_map.py` |
 | `CLOUDINARY_API_KEY` | `scripts/ops/cloudinary-export.py` |
 | `CLOUDINARY_API_SECRET` | `scripts/ops/cloudinary-export.py` |
 | `CLOUDINARY_CLOUD_NAME` | `scripts/ops/cloudinary-export.py` |
@@ -253,7 +254,7 @@
 | `LANDED_BASE` | `scripts/pr/landed-check.py` |
 | `LANDED_REPO` | `scripts/pr/landed-check.py` |
 | `MEH_EVAL_ANTHROPIC_API_KEY` | `scripts/oneoff/eval_meh2335_moderation.py` |
-| `PATH` | `scripts/ios-sim/swipe_check.py` |
+| `PATH` | `scripts/code_map.py`, `scripts/ios-sim/swipe_check.py` |
 | `PENDING_PRODUCER_UUID` | `scripts/smoke_test.py` |
 | `PLACEHOLDER_CHECK_BASE` | `scripts/check_placeholder_search.py` |
 | `R2_ACCESS_KEY_ID` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
@@ -284,7 +285,7 @@
 | `secrets.CLAUDE_CODE_OAUTH_TOKEN` | `claude-review.yml`, `pr-screenshots.yml`, `sync-generated-conflicts.yml` |
 | `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` |
 | `secrets.DEMO_CONSUMER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` |
-| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` +1 |
+| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `post-deploy-checks.yml` +2 |
 | `secrets.K6_CLOUD_PROJECT_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_STACK_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_TOKEN` | `load-test.yml` |

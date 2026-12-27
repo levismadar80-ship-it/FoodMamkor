@@ -2,7 +2,7 @@
 # Module:   guardrail-shrink-guard.sh
 # Purpose:  FAIL a pull request that removes or weakens one of our protections
 #           (a deny entry, a hook, a guard, a merge condition, a gate job, a
-#           lint rule, a blocking date, a test file) unless its body says so in
+#           lint rule, a blocking date, a test file, a written rule) unless its body says so in
 #           a `Guardrail change:` line.
 #
 #           Rule 32 («CC adds constraints, never removes one») had nothing
@@ -24,7 +24,7 @@
 #           stricter: a changed pattern is always asked about.
 #
 # Accepted (case-insensitive, optional bullet or bold):
-#   Guardrail change: <what and why> — Sapir <date or link>     (level owner)
+#   Guardrail change: <what and why> — Sapir <date> cmsg_<message id>   (level owner)
 #   Guardrail change: <what and why>                            (level reason)
 # A merge train is judged like any PR: its body carries its members' lines.
 #
@@ -34,9 +34,9 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 LIB="$REPO_ROOT/scripts/checks/lib/guardrail_shrink.py"
-# «Sapir» right before a date or a link: «Sapir has not approved, see MEH-1»
-# must not count as an approval.
-SAPIR_RE='(sapir|ספיר)[ ,:(]*([0-9]{1,2}[/.][0-9]{1,2}|https?://)'
+# «Sapir» right before the id of a message, or a link that holds one. A date alone
+# also fits «will ask Sapir 26/12», and any link fits any page.
+SAPIR_RE='(sapir|ספיר)([][ ,:()./0-9`–—-]|at|message|card|IL|בשעה|הודעה|כרטיס)*(https://claude\.ai/code/[^ ]*)?cmsg_[A-Za-z0-9]{20,}'
 # shellcheck source=lib/merge-queue-batch.sh
 . "$REPO_ROOT/scripts/checks/lib/merge-queue-batch.sh"
 
@@ -108,11 +108,11 @@ check() {
   fi
   lines="$(declared "$body")"
   if [ -z "$lines" ]; then
-    echo "::error::guardrail-shrink-guard: add a line to the PR body: 'Guardrail change: <what got smaller and why>'. For the rows marked [needs Sapir], ask Sapir first and end the line with '— Sapir <date or message link>' (workflow rule 32). If it was not meant, put it back."
+    echo "::error::guardrail-shrink-guard: add a line to the PR body: 'Guardrail change: <what got smaller and why>'. For the rows marked [needs Sapir], ask Sapir first and end the line with '— Sapir <date> cmsg_<message id>' (workflow rule 32). If it was not meant, put it back."
     return 1
   fi
   if grep -q '^owner' <<<"$found" && ! grep -qiE "$SAPIR_RE" <<<"$lines"; then
-    echo "::error::guardrail-shrink-guard: a row marked [needs Sapir] is only ever Sapir's decision (workflow rule 32). The 'Guardrail change:' line must say when: '— Sapir <date or message link>'."
+    echo "::error::guardrail-shrink-guard: a row marked [needs Sapir] is only ever Sapir's decision (workflow rule 32). The 'Guardrail change:' line must say when: '— Sapir <date> cmsg_<message id>'."
     return 1
   fi
   echo "guardrail-shrink-guard: OK — the PR body declares it: $(head -c 300 <<<"$lines")"
@@ -153,6 +153,12 @@ YML
     printf '/.claude/ @me\n' >.github/CODEOWNERS
     printf 'export default [{ rules: { "no-undef": "error", "max-lines": ["warn", 5] } }]\n' >frontend/eslint.config.mjs
     printf '[tool.ruff.lint]\nextend-select = ["PLR0911", "PLR0913", "C90"]\n[tool.ruff.lint.mccabe]\nmax-complexity = 10\n[tool.ruff.lint.per-file-ignores]\n"old.py" = ["C90"]\n' >backend/pyproject.toml
+    mkdir -p .claude/rules docs/rules-history
+    printf '# Rules\n\n- Never push to main without a word.\n- Ask first, then delete.\n' >.claude/rules/w.md
+    printf '# Other\n\n- Keep the names of businesses out.\n' >.claude/rules/o.md
+    printf '# list\nlaunch\tphrase one\nbinding\tphrase two\n' >scripts/checks/outreach-banned-phrases.txt
+    printf '# why\nH Old heading\n' >docs/rules-history/RETIRED.txt
+    printf '#!/bin/bash\nLIMIT=200\n' >scripts/checks/always-loaded-rules-cap-guard.sh
     seq 1 40 >frontend/__tests__/A.test.jsx; seq 50 90 >tests/test_b.py
     git add -A && git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm base && git tag base
   ) || { echo "self-test FAIL: could not build the sample repo"; return 1; }
@@ -172,7 +178,7 @@ YML
       bad=$((bad + 1)); echo "  self-test FAIL: $1 — expected $2 with «${5:-}», got $got: $out"
     fi
   }
-  local ok='Guardrail change: dead entry, the file is gone — Sapir 24/12'
+  local ok='Guardrail change: dead entry, the file is gone — Sapir 24/12 cmsg_012An1cYf6zVpChkmTfa5HWa'
   local cut="sed -i 's/\"Bash(one)\",//' .claude/settings.json"
   scenario "nothing changed" PASS "" ":" "no protection got smaller"
   scenario "protections added" PASS "" "sed -i 's/\"Edit(two)\"/\"Edit(two)\",\"Bash(x)\"/' .claude/settings.json; echo '#' >scripts/checks/new.sh; sed -i 's/2026-12-01/2026-11-01/' scripts/checks/g.sh" "no protection got smaller"
@@ -202,7 +208,7 @@ YML
   scenario "test renamed" PASS "" "git mv tests/test_b.py tests/test_c.py" "no protection got smaller"
   # What the review of PR 7628 found: weakenings that passed in silence.
   scenario "Sapir named, but not approving" FAIL "Guardrail change: Sapir has not approved this, see MEH-4467" "$cut" "only ever Sapir"
-  scenario "approval on the wrapped line" PASS $'Guardrail change: dead entry, the file is gone\n— Sapir 24/12' "$cut" "declares it"
+  scenario "approval on the wrapped line" PASS $'Guardrail change: dead entry, the file is gone\n— Sapir 24/12 cmsg_012An1cYf6zVpChkmTfa5HWa' "$cut" "declares it"
   scenario "all hooks switched off" FAIL "" "sed -i 's/^{/{\"disableAllHooks\":true,/' .claude/settings.json" "disableAllHooks"
   scenario "permission prompts bypassed" FAIL "" "sed -i 's/\"deny\"/\"defaultMode\":\"bypassPermissions\",\"deny\"/' .claude/settings.json" "defaultMode"
   scenario "condition moved to an earlier stage" FAIL "" "sed -i '/E2E gate/d; s/^      - base=staging/&\n      - check-success=E2E gate/' .mergify.yml" "merge_conditions: check-success=E2E gate"
@@ -236,6 +242,28 @@ YML
   scenario "guards job switched off" FAIL "" "sed -i 's/^  repo-guards:/&\n    if: false/' .github/workflows/pr-checks.yml" "repo-guards is switched on"
   scenario "gate step may fail, as an expression" FAIL "" "sed -i 's/^      - run: x/&\n        continue-on-error: \${{ true }}/' .github/workflows/e2e.yml" "continue-on-error"
   scenario "ruff rules widened to the family" PASS "" "sed -i 's/\"PLR0911\", \"PLR0913\"/\"PLR\"/' backend/pyproject.toml" "no protection got smaller"
+  # What Fable found on 24/12: a rule could be deleted, and a promise passed as a yes.
+  local rule="sed -i '/Ask first/d' .claude/rules/w.md"
+  scenario "a promise to ask is not a yes" FAIL "Guardrail change: a dead entry, will ask Sapir 26/12" "$cut" "only ever Sapir"
+  scenario "a link to any page is not a yes" FAIL "Guardrail change: a dead entry — Sapir https://example.com/a" "$cut" "only ever Sapir"
+  scenario "a link that holds the message" PASS "Guardrail change: a dead entry — Sapir 24/12 20:46, https://claude.ai/code/project/x?thread=cmsg_012An1cYf6zVpChkmTfa5HWa" "$cut" "declares it"
+  scenario "a rule deleted" FAIL "" "$rule" "4 words of rules fewer, such as: Ask first then delete"
+  scenario "a rule deleted, a reason and no yes" FAIL "Guardrail change: nobody follows this rule" "$rule" "only ever Sapir"
+  scenario "a rules file deleted" FAIL "" "git rm -q .claude/rules/w.md" ".claude/rules/w.md"
+  scenario "a rule moved to another document" PASS "" "$rule; echo '- Ask first, then delete.' >docs/more.md" "no protection got smaller"
+  scenario "a rule moved to the archive" FAIL "" "$rule; echo '- Ask first, then delete.' >docs/rules-history/old.md" "4 words of rules fewer"
+  scenario "a rule deleted behind one that moved in" FAIL "" "sed -i '/Never push/d; /Ask first/d' .claude/rules/w.md; sed -i 's/^- Keep the.*/- Never push to main without a word./' .claude/rules/o.md" ".claude/rules/o.md"
+  scenario "a rule moved, one word changed" PASS "" "$rule; echo '- Ask her first, then delete.' >>.claude/rules/o.md" "no protection got smaller"
+  scenario "a rules file renamed, one word changed" PASS "" "git mv .claude/rules/w.md .claude/rules/v.md; sed -i 's/without a word/without her word/' .claude/rules/v.md" "no protection got smaller"
+  scenario "a yes in Hebrew, with the hour" PASS "Guardrail change: a dead entry — ספיר, 24/12 בשעה 20:46, cmsg_012An1cYf6zVpChkmTfa5HWa" "$cut" "declares it"
+  scenario "a made-up id is not a yes" FAIL "Guardrail change: a dead entry — Sapir cmsg_xxxxxxxx" "$cut" "only ever Sapir"
+  scenario "a rules file renamed" PASS "" "git mv .claude/rules/w.md .claude/rules/v.md" "no protection got smaller"
+  scenario "a rule added and one reworded" PASS "" "sed -i 's/Ask first, then delete/Ask first, wait for the yes, then delete/' .claude/rules/w.md" "no protection got smaller"
+  scenario "a name fixed in a rule" PASS "" "sed -i 's/push to main without/push main without/' .claude/rules/w.md" "no protection got smaller"
+  scenario "a rule retired from the inventory" FAIL "" "echo 'H Another heading' >>docs/rules-history/RETIRED.txt" "rule retired: H Another heading"
+  scenario "a banned phrase dropped" FAIL "" "sed -i '/binding/d' scripts/checks/outreach-banned-phrases.txt" "no longer banned"
+  scenario "a banned phrase added" PASS "" "printf 'new\tphrase\n' >>scripts/checks/outreach-banned-phrases.txt" "no protection got smaller"
+  scenario "the line cap of the rules raised" FAIL "" "sed -i 's/=200/=900/' scripts/checks/always-loaded-rules-cap-guard.sh" "200 -> 900"
   # The real files must still be readable, or every case above is about a sample.
   ran=$((ran + 1))
   python3 "$LIB" --count-real || { bad=$((bad + 1)); echo "  self-test FAIL: a real file holds nothing the reader understands"; }

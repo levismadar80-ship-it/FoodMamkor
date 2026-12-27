@@ -7,14 +7,15 @@ closed as failed, while the quota comes back only the next day.
 from datetime import timedelta
 
 import pytest
-from resend.exceptions import ApplicationError, RateLimitError
+from resend.exceptions import ApplicationError, RateLimitError, ValidationError
 
 from app.models.email_outbox import EmailOutbox
 from app.models.product_orders import ProductOrderNotification
 from app.models.email_events import EmailLog
 from app.services import business_push, email, email_day_warning, email_outbox
 from app.services import product_order_outbox as orders
-from app.services.email_quota_wait import hold_order_email
+from app.services.email_log import EMAIL_KINDS
+from app.services.email_quota_wait import TRUE_FOR_MINUTES, hold_order_email
 from app.utils.clock import utc_now
 from tests.test_meh3263_order_route import Shop
 from tests.test_meh3296_order_notifications import due_order, owe_now
@@ -115,9 +116,49 @@ def test_a_direct_email_waits_only_when_it_is_still_true_later(db, resend):
         "pending",
     )
 
-    resend["answers"] = [ApplicationError("down", "application_error", 500)]
+
+DOWN = ApplicationError("down", "application_error", 500)
+TOO_MANY = RateLimitError("slow down", "rate_limit_exceeded", 429)
+REFUSED = ValidationError("bad address", "validation_error", 422)
+
+
+@pytest.mark.parametrize("error", [DOWN, TOO_MANY, ConnectionError("network")])
+def test_a_direct_email_that_failed_is_tried_again(db, resend, error):
+    """Until MEH-4467 one failed try lost it: the customer never heard that
+    her workshop, group buy or bag was cancelled."""
+    resend["answers"] = [error]
+    email.send_email("her@gmail.com", "נושא", "גוף", kind="rescue_cancelled")
+    row = db.query(EmailOutbox).one()
+    assert (row.kind, row.outcome, resend["sent"]) == ("rescue_cancelled", "pending", 0)
+
+    email_outbox.dispatch_due(db, now=utc_now() + timedelta(minutes=1))
+    db.refresh(row)
+    assert (row.outcome, resend["sent"]) == ("sent", 1)
+
+
+def test_what_a_second_try_cannot_help_is_not_queued(db, resend):
+    resend["answers"] = [REFUSED, DOWN, DOWN, QUOTA]
     email.send_email("her@gmail.com", "נושא", "גוף", kind="welcome")
-    assert db.query(EmailOutbox).count() == 1
+    email.send_email("her@gmail.com", "נושא", "גוף", kind="password_reset")
+    email.send_email("her@gmail.com", "נושא", "גוף", kind="weekly_summary")
+    # A place offered for 24 hours does not wait a day for the quota.
+    email.send_email("her@gmail.com", "נושא", "גוף", kind="waitlist_offer")
+    assert db.query(EmailOutbox).count() == 0
+
+
+def test_an_offer_in_the_queue_is_over_within_the_hour(db, resend):
+    resend["answers"] = [DOWN] + [QUOTA] * 5
+    email.send_email("her@gmail.com", "נושא", "גוף", kind="waitlist_offer")
+    now = utc_now()
+    for minutes in (1, 4, 9, 18, 35):
+        email_outbox.dispatch_due(db, now=now + timedelta(minutes=minutes))
+    row = db.query(EmailOutbox).one()
+    assert (row.outcome, resend["sent"]) == ("failed", 0)
+
+
+def test_every_short_lived_kind_exists():
+    assert TRUE_FOR_MINUTES <= set(EMAIL_KINDS)
+    assert not any(EMAIL_KINDS[kind] for kind in TRUE_FOR_MINUTES)
 
 
 def test_one_warning_a_day_before_the_limit(db, resend, monkeypatch, caplog):

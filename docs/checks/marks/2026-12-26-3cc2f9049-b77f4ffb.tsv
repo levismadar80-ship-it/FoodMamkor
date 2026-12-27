@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	גודל כפתורים: כל דף כמו שהוא נפתח	look	2	passed	2026-12-26	3cc2f9049a	project-files:audits/staging-check-2026-12-26/README.md		אתר הבדיקות. לא נלחצו במחשב 14 דפים, הרשימה שם

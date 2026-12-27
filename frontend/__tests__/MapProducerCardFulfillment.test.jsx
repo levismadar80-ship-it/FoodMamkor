@@ -74,13 +74,13 @@ describe("MapProducerCard — fulfillment tags, all four cells (MEH-2046)", () =
     expect(screen.queryByTestId("map-fulfillment-delivery")).toBeNull();
   });
 
-  it("neither → the neutral arranged tag, still rendered", () => {
+  it("neither declared → an empty row of the same height (Sapir 26/12)", () => {
     // The cell most likely to be dropped, and the one the uniform-height
     // guarantee depends on: an absent block here would make these cards shorter
     // than every other card in the list.
     renderCard({ delivers: false, offers_pickup: false });
 
-    expect(screen.getByTestId("map-fulfillment-arranged")).toBeInTheDocument();
+    expect(screen.getByTestId("map-fulfillment")).toBeEmptyDOMElement();
   });
 
   it("the block itself is present in ALL four cells", () => {
@@ -94,19 +94,19 @@ describe("MapProducerCard — fulfillment tags, all four cells (MEH-2046)", () =
       { delivers: false, offers_pickup: false },
     ]) {
       const { unmount } = renderCard(cell);
-      expect(screen.getByTestId("map-fulfillment")).toBeInTheDocument();
+      expect(screen.getByTestId("map-fulfillment")).toHaveClass("min-h-5");
       unmount();
     }
   });
 
-  it("exactly one tag except in the both-cell, which has exactly two", () => {
+  it("one tag per declared service: two, one, one, none", () => {
     // Counts, not presence — a block that rendered every tag unconditionally
     // would pass all the getByTestId assertions above.
     const counts = [
       [{ delivers: true, offers_pickup: true }, 2],
       [{ delivers: true, offers_pickup: false }, 1],
       [{ delivers: false, offers_pickup: true }, 1],
-      [{ delivers: false, offers_pickup: false }, 1],
+      [{ delivers: false, offers_pickup: false }, 0],
     ];
     for (const [cell, expected] of counts) {
       const { unmount } = renderCard(cell);
@@ -131,7 +131,7 @@ describe("MapProducerCard — «קנייה במקום» reads the server's sells
     expect(screen.getByTestId("map-fulfillment").children).toHaveLength(1);
   });
 
-  it("client-side hours WITHOUT the server flag stay arranged (no second derivation)", () => {
+  it("client-side hours WITHOUT the server flag say nothing (no second derivation)", () => {
     // Discriminates the switch: the pre-2598 card derived the tag from these
     // exact fields and showed on_site here.
     renderCard({
@@ -142,7 +142,7 @@ describe("MapProducerCard — «קנייה במקום» reads the server's sells
       opening_hours: "Fri 08:00-13:00",
     });
 
-    expect(screen.getByTestId("map-fulfillment-arranged")).toBeInTheDocument();
+    expect(screen.getByTestId("map-fulfillment")).toBeEmptyDOMElement();
     expect(screen.queryByTestId("map-fulfillment-on_site")).toBeNull();
   });
 
@@ -178,18 +178,18 @@ describe("MapProducerCard — the tags read the server predicates ONLY (MEH-2046
       delivery_count: 7,
     });
 
-    expect(screen.getByTestId("map-fulfillment-arranged")).toBeInTheDocument();
+    expect(screen.getByTestId("map-fulfillment")).toBeEmptyDOMElement();
     expect(screen.queryByTestId("map-fulfillment-delivery")).toBeNull();
     expect(screen.queryByTestId("map-fulfillment-delivery_only")).toBeNull();
   });
 
   it("a missing flag is treated as false, not as unknown", () => {
     // A payload that predates the field (or a surface that skips
-    // attach_badge_fields) must degrade to the honest arranged tag rather than
+    // attach_badge_fields) must degrade to saying nothing rather than
     // crashing or claiming a service.
     renderCard({});
 
-    expect(screen.getByTestId("map-fulfillment-arranged")).toBeInTheDocument();
+    expect(screen.getByTestId("map-fulfillment")).toBeEmptyDOMElement();
   });
 
   it("the MEH-1243 lock still holds — no CTA and no verified seal", () => {

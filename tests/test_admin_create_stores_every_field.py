@@ -39,7 +39,9 @@ def _typed() -> dict:
 def _create(client, db, body):
     admin = auth_header(make_user(db, role="admin"))
     return client.post(
-        URL, json={"name": "בדיקת שמירה", "city": "חיפה", **body}, headers=admin
+        URL,
+        json={"name": "בדיקת שמירה", "city": "חיפה", "by_arrangement": True, **body},
+        headers=admin,
     )
 
 

@@ -9,13 +9,14 @@
  * question is counted by screen only; the home nudge opens it on a question.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { contractRow } from "./helpers/contract-row";
 import { expectBackCloses, expectBackLeavesPage, screenWidth, standOnPage } from "./helpers/phone-back";
 import { GetMyProducerProducersMeGetResponse } from "@/lib/generated/api.zod";
+import { openOwnerAssistant } from "@/lib/owner-page-updated";
 import { ownerSectionFor, splitOwnerLinks } from "@/lib/owner-pages";
 
 let pathname = "/producer/dashboard/edit";
@@ -124,6 +125,15 @@ describe("splitOwnerLinks", () => {
 
   it("an anchor that is not a real card is not a link", () => {
     expect(splitOwnerLinks("/producer/dashboard/edit#secret").some((p) => p.type === "link")).toBe(false);
+  });
+
+  it("links the guide an answer came from, by the guide's own name", () => {
+    const parts = splitOwnerLinks("עוד במדריך: /about/for-businesses/guides/getting-paid ו- /join/orders");
+    expect(parts.filter((p) => p.type === "link")).toEqual([
+      { type: "link", href: "/about/for-businesses/guides/getting-paid", ns: "guide", key: "getting_paid" },
+      { type: "link", href: "/join/orders", ns: "guide", key: "orders" },
+    ]);
+    expect(splitOwnerLinks("/about/for-businesses/guides/made-up").some((p) => p.type === "link")).toBe(false);
   });
 });
 
@@ -333,7 +343,7 @@ describe("OwnerAssistantNudge", () => {
   it("only the phone and the email to confirm: none, the assistant cannot do that", () => {
     const ready = {
       images: [{ id: 1, url: "https://res.cloudinary.com/x/image/upload/a.jpg" }], products: [{ id: 1, name: "חלה" }],
-      categories: [{ id: 3, name: "לחמים" }], has_physical_location: true,
+      categories: [{ id: 3, name: "לחמים" }], has_physical_location: true, by_arrangement: true,
       locations: [{ id: 1, kind: "branch", is_primary: true, lat: 32.8, lng: 35 }],
       phone: "0501234567", phone_verified: false, owner_email_verified: false,
     };
@@ -346,6 +356,20 @@ describe("OwnerAssistantNudge", () => {
   it("none for a business that is not a draft", () => {
     renderIt(<OwnerAssistantNudge producer={{ ...draft(), status: "approved" }} />);
     expect(screen.queryByTestId("owner-assistant-nudge")).toBeNull();
+  });
+
+  it("link: one quiet line with a text button, no filled button, same next step", async () => {
+    api.post.mockResolvedValue({ data: { reply: "קודם תמונה" } });
+    renderIt(<OwnerAssistantNudge producer={draft()} variant="link" />);
+    const nudge = screen.getByTestId("owner-assistant-nudge");
+    expect(nudge.dataset.variant).toBe("link");
+    expect(nudge.tagName).toBe("P");
+    const button = within(nudge).getByRole("button", { name: A.nudge.cta });
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    await screen.findByText("קודם תמונה");
+    expect(api.post.mock.calls.at(-1)[1].messages).toEqual([{ role: "user", content: A.prompts.next_step }]);
   });
 
   it("a draft with items left: says so and opens the assistant on the next step", async () => {
@@ -375,5 +399,27 @@ describe("the phone's Back (MEH-4467)", () => {
     renderIt();
     openPanel();
     await expectBackLeavesPage();
+  });
+});
+
+describe("words from the dashboard search (MEH-4467)", () => {
+  const field = () => screen.getByTestId("owner-assistant-input");
+  const fromSearch = (words) => act(() => openOwnerAssistant(undefined, words));
+
+  it("closed panel: opens with the words in the field, nothing sent", () => {
+    renderIt();
+    fromSearch("חניה לאופנוע");
+    expect(field()).toHaveValue("חניה לאופנוע");
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("open panel: the words arrive and the field has focus; typed words stay", () => {
+    renderIt();
+    openPanel();
+    fromSearch("חניה לאופנוע");
+    expect(field()).toHaveValue("חניה לאופנוע");
+    expect(field()).toHaveFocus();
+    fromSearch("משהו אחר");
+    expect(field()).toHaveValue("חניה לאופנוע");
   });
 });

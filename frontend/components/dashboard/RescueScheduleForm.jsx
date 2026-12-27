@@ -16,7 +16,7 @@
  * History:  MEH-3703 (creation; a full form per point) · several branches
  *           (04/12) «copy to the others» · MEH-4480 (one form for all of them).
  */
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight } from "@phosphor-icons/react";
 import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
@@ -110,8 +110,10 @@ function Schedules({ rows, today, onRows, onSkips, onReread }) {
     if (!busy) close();
   };
   useBackCloses(editing !== null, leave);
-  // Closed: the focus goes to what the save said, or back to the button.
-  useEffect(() => {
+  // Closed: the focus goes to what the save said, or back to the button. In the
+  // commit that removes the form (a layout effect): the pressed button is gone,
+  // and a passive effect left the focus on <body> until it ran.
+  useLayoutEffect(() => {
     if (editing || !from.current) return;
     const at = note ? "[data-testid=rescue-schedule-note]" : `[data-points~="${from.current}"]`;
     /** @type {HTMLElement | null | undefined} */ (list.current?.querySelector(at))?.focus();

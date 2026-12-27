@@ -31,6 +31,7 @@ from app import pricing
 from app.api_errors import api_error_detail
 from app.config import settings
 from app.schemas.payment_link import prepay_link, shown_timing
+from app.services.order_scope import ALL_ORDERS, OrderScope
 from app.services.prepay_refunds import bag_may_have_paid
 from app.data.cities import canonical_city
 from app.models.utc_datetime import as_utc
@@ -615,7 +616,7 @@ UNMARKED_BAG_DAYS = 45
 
 
 def business_orders_today(
-    db: Session, *, producer_id: Any, today: date
+    db: Session, *, producer_id: Any, today: date, scope: OrderScope = ALL_ORDERS
 ) -> list[dict[str, Any]]:
     """Today's and tomorrow's reservations across this business's pickup points.
 
@@ -681,6 +682,7 @@ def business_orders_today(
             "prepay_timing": order_timing(order, producer),
         }
         for order, offer in rows
+        if scope.covers_pickup_at(offer.producer_location_id)
     ]
 
 

@@ -1,9 +1,10 @@
 // @ts-check
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import Link from "@/components/ui/Link";
 import Pressable from "@/components/ui/Pressable";
+import { useDismiss } from "@/lib/use-dismiss";
 
 /**
  * Module:   FeatureTip
@@ -33,25 +34,9 @@ export default function FeatureTip({ label, text, describedBy, source }) {
   const rootRef = useRef(null);
   const tipId = useId();
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const closeIfOutside = (event) => {
-      if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
-    };
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    // pointerdown = a tap outside; focusin = keyboard focus moved elsewhere
-    // (e.g. Tab to the next «?»), so two tips are never open at once.
-    document.addEventListener("pointerdown", closeIfOutside);
-    document.addEventListener("focusin", closeIfOutside);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", closeIfOutside);
-      document.removeEventListener("focusin", closeIfOutside);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
+  // pointerdown = a tap outside; focusLeaves = keyboard focus moved elsewhere
+  // (e.g. Tab to the next «?»), so two tips are never open at once.
+  useDismiss(open, [rootRef], () => setOpen(false), { press: "pointerdown", focusLeaves: true });
 
   return (
     <span ref={rootRef} className="inline-block align-middle">
