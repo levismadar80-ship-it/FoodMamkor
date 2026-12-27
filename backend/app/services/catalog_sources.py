@@ -345,6 +345,25 @@ def _keep(out: ParsedSource, row: list[str], columns: dict[str, int]) -> None:
     out.unread_ids.update(ids)
 
 
+def _take_row(
+    out: ParsedSource, n: int, row: list[str], columns: dict[str, int], seen: set[str]
+) -> None:
+    """Read row `n` into `out`: an item, or a reported reason."""
+    got = _row_item(row, columns)
+    if isinstance(got, SourceItem) and got.external_id in seen:
+        got = "duplicate"
+    if isinstance(got, str):
+        out.report(n, got)
+        if got != "duplicate":  # a duplicate's first row was read
+            _keep(out, row, columns)
+        return
+    seen.add(got.external_id)
+    out.items.append(got)
+    # The row is kept (its stock still counts); only the price is not.
+    if got.price and _parse_price(got.price) is None:
+        out.report(n, "unknown_price")
+
+
 def parse_csv(raw: bytes) -> ParsedSource:
     """CSV with a header row → SourceItem per row. A bad row is reported and
     skipped; a file with no name column is refused whole.
@@ -372,19 +391,7 @@ def parse_csv(raw: bytes) -> ParsedSource:
                     too_many = True
                 _keep(out, row, columns)
                 continue
-            got = _row_item(row, columns)
-            if isinstance(got, SourceItem) and got.external_id in seen:
-                got = "duplicate"
-            if isinstance(got, str):
-                out.report(n, got)
-                if got != "duplicate":  # a duplicate's first row was read
-                    _keep(out, row, columns)
-                continue
-            seen.add(got.external_id)
-            out.items.append(got)
-            # The row is kept (its stock still counts); only the price is not.
-            if got.price and _parse_price(got.price) is None:
-                out.report(n, "unknown_price")
+            _take_row(out, n, row, columns, seen)
     except csv.Error:
         raise SourceError("bad_file", "unreadable CSV")
     return out

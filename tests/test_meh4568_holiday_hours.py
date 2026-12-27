@@ -66,7 +66,12 @@ def _link(body: str, choice: str) -> tuple[str, str]:
     payload = query["token"][0].split(".")[1]
     claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
     assert claims["scope"] == "holiday_hours"
-    return hh.create_holiday_token(UUID(claims["producer_id"])), query["choice"][0]
+    # MEH-3256: the email names the account it went to; the fresh token keeps it.
+    owner_id = UUID(claims["owner_id"])
+    return (
+        hh.create_holiday_token(UUID(claims["producer_id"]), owner_id=owner_id),
+        query["choice"][0],
+    )
 
 
 class TestCalendar:
@@ -289,6 +294,27 @@ class TestLinks:
         shavuot = datetime(2027, 6, 1, 8, 0, tzinfo=timezone.utc)
         counts = hh.send_holiday_hours_emails(db, now=shavuot)
         assert counts["sent"] == 0 and counts["scanned"] == 0
+
+    @pytest.mark.parametrize("next_owner", [False, True])
+    def test_a_link_dies_when_the_business_leaves_her(
+        self, client, db, sent, on_opening_day, next_owner
+    ):
+        # MEH-3256: detached by the admin, or handed to the next owner.
+        p = _business(db)
+        hh.send_holiday_hours_emails(db, now=NOW)
+        token, choice = _link(sent[0]["body"], "closed")
+        her = db.query(User).filter(User.producer_id == p.id).one()
+        her.producer_id = None
+        if next_owner:
+            make_user(db, role="producer", email_verified=True).producer_id = p.id
+        db.commit()
+        res = client.post(
+            "/holiday-hours/confirm", json={"token": token, "choice": choice}
+        )
+        assert res.status_code == 404
+        assert res.json()["detail"]["code"] == "holiday_hours_dead_link"
+        db.refresh(p)
+        assert p.special_hours is None
 
     def test_dead_links_share_one_body(self, client, db):
         p = _business(db)

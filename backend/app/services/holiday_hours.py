@@ -34,14 +34,14 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import HolidayHoursReminder, Producer, User
+from app.models import HolidayHoursReminder, Producer
 from app.schemas.schemas import _special_hours_validator
-from app.services.business_owner import verified_owner
+from app.services.business_owner import link_still_hers, verified_owner
 from app.services import owner_email_prefs as prefs
 from app.services.email import send_email
 
 # REUSES: services/page_freshness.py _owner — the earliest verified owner.
-from app.services.producer_link_token import make_producer_token, read_producer_token
+from app.services.producer_link_token import make_producer_token, read_producer_link
 from app.services.hebrew_calendar import (
     NISAN,
     SIVAN,
@@ -326,20 +326,16 @@ def create_holiday_token(
 
 def business_for_token(db: Session, token: str) -> Any:
     """The live business a mailed link may answer for, locked, or None. A link
-    mailed to an owner who no longer has the business is dead. Links mailed
-    before the owner was in them carry none and work until they expire
-    (LINK_TTL)."""
-    claims = read_producer_token(token, LINK_SCOPE)
-    if claims is None:
+    mailed to an owner who no longer has the business is dead
+    (business_owner.link_still_hers). Links mailed before the owner was in
+    them carry none and work until they expire (LINK_TTL)."""
+    link = read_producer_link(token, LINK_SCOPE)
+    if link is None:
         return None
-    producer_id, owner_id = claims
-    producer = live_business(db, producer_id)
-    if producer is None or owner_id is None:
-        return producer
-    owns = db.query(User.id).filter(
-        User.id == owner_id, User.producer_id == producer_id
-    )
-    return producer if owns.first() is not None else None
+    producer = live_business(db, link[0])
+    if producer is None or not link_still_hers(db, link[0], link[1]):
+        return None
+    return producer
 
 
 def _live_clause() -> Any:
