@@ -539,6 +539,7 @@ class ExperienceDetailOut(ExperienceListOut):
     lat: float | None = None
     lng: float | None = None
     is_active: bool = True  # MEH-1419: reversible cancel — mirrors EventOut.is_active
+    updated_at: datetime | None = None  # MEH-4900: sent back with an approval
     moderation_status: str | None = None
     moderation_reason: str | None = None
     moderation_suggestion: str | None = None

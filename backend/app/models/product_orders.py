@@ -735,6 +735,9 @@ class ProductOrder(OrderBuyerColumns, Base):
     # her order page read it (services/product_order_copy_en.py); the business
     # is always written to in Hebrew. NULL on an order the business added.
     buyer_locale = Column(String(2), nullable=True)
+    # MEH-4900: the business's cancel_cutoff_hours when the order was sent.
+    # NULL on older orders (services/product_order_actions.py::cutoff_for).
+    cancel_cutoff_hours = Column(Integer, nullable=True)
     # MEH-4390: a custom request («בקשה להזמנה אישית»): no lines, the buyer's
     # text in `note`, priced only by a proposal the buyer accepts
     # (services/product_order_actions.py). The photo is the buyer's own upload.

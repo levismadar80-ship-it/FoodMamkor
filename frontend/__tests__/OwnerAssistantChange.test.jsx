@@ -101,6 +101,55 @@ describe("a change the assistant prepared", () => {
     expect(screen.getByTestId("owner-assistant-change-kind").textContent).toBe(C.tools.update_order_status);
   });
 
+  const rowsOf = () => [...screen.getByTestId("owner-assistant-change-values").querySelectorAll("li")].map((li) => li.textContent);
+
+  it("shows the values the button will save, whatever the answer above says", async () => {
+    const args = {
+      phone: "0501234567", instagram: "sapir_bakery", free_delivery_above_ils: 200, final_total_agorot: 12050,
+      clear: ["website", "payment"], product_id: "7d6a2c1e-0f3b-4a55-9a77-0d6a2c1e0f3b", note: "עד גמר המלאי",
+    };
+    await ask({ reply: "רק תיאור", change: { ...CHANGE, arguments: args } });
+    const gone = (/** @type {string} */ field) => C.cleared.replace("{field}", field);
+    expect(rowsOf()).toEqual([
+      `${C.fields.phone}: 0501234567`,
+      `${C.fields.instagram}: sapir_bakery`,
+      `${C.fields.free_delivery_above_ils}: 200`,
+      `${C.fields.final_total_agorot}: 120.5`,
+      gone(C.fields.website),
+      gone(C.fields.payment),
+      "עד גמר המלאי",
+    ]);
+    expect(screen.queryByTestId("owner-assistant-change-more")).toBeNull();
+  });
+
+  it.each([{ price_on_request: true }, { order_days_ahead: 3 }, { primary_contact_method: "phone" }, { clear: ["storage_info"] }])(
+    "says there is more when %j has no row of its own",
+    async (args) => {
+      await ask({ reply: "שינוי", change: { ...CHANGE, arguments: args } });
+      expect(screen.getByTestId("owner-assistant-change-more").textContent).toBe(C.more);
+      expect(screen.queryByTestId("owner-assistant-change-values")).toBeNull();
+    },
+  );
+
+  it.each([{ special_hours: [] }, { order_window: {} }, { payment: { methods: ["bit"] } }])(
+    "an emptied list or a code (%j) says there is more",
+    async (args) => {
+      await ask({ reply: "שינוי", change: { ...CHANGE, arguments: args } });
+      expect(screen.getByTestId("owner-assistant-change-more").textContent).toBe(C.more);
+    },
+  );
+
+  it("hours with no day beside them say there is more", async () => {
+    await ask({ reply: "שעות", change: { ...CHANGE, arguments: { order_window: { sunday: [{ open: "09:00", close: "13:00" }] } } } });
+    expect(rowsOf()).toEqual(["09:00", "13:00"]);
+    expect(screen.getByTestId("owner-assistant-change-more")).toBeTruthy();
+  });
+
+  it("a change with nothing but an id shows no empty list", async () => {
+    await ask({ reply: "אמחק", change: { ...CHANGE, tool: "delete_recipe", arguments: { recipe_id: "7d6a2c1e-0f3b-4a55-9a77-0d6a2c1e0f3b" } } });
+    expect(screen.queryByTestId("owner-assistant-change-values")).toBeNull();
+  });
+
   it("a network error keeps the card, so she can press again", async () => {
     await ask({ reply: "התיאור ישתנה", change: CHANGE });
     api.post.mockRejectedValueOnce(new Error("network"));

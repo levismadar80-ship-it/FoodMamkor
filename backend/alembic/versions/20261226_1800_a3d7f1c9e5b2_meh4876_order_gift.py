@@ -1,7 +1,7 @@
 """product_orders can be a gift: recipient, phone, greeting (MEH-4876)
 
 Revision ID: a3d7f1c9e5b2
-Revises: f2d6b9e4a1c7
+Revises: a3e8c5d7f1b2
 Create Date: 2026-12-26 18:00:00.000000+00:00
 
 Three nullable columns on product_orders: the name of the person a gift is
@@ -23,7 +23,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "a3d7f1c9e5b2"
-down_revision: Union[str, None] = "f2d6b9e4a1c7"
+down_revision: Union[str, None] = "a3e8c5d7f1b2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

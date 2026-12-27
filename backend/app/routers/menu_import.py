@@ -345,6 +345,14 @@ def publish_my_menu(
     # product_groups, which _section_groups extends.
     db.refresh(producer, with_for_update=True)
     kept, skipped = _new_items(db, producer.id, additions)
+    # MEH-4900: one that was a duplicate before the AI read the menu, and is not
+    # any more, was not read. Let the lock go, read it, and look again.
+    while late := [p for p in kept if not any(p is c for c in candidates)]:
+        db.rollback()
+        _moderate_menu(background_tasks, producer, user, late)
+        candidates += late
+        db.refresh(producer, with_for_update=True)
+        kept, skipped = _new_items(db, producer.id, additions)
     if not kept and not updates:
         db.rollback()
         return MenuPublishOut(created=0, skipped_duplicates=skipped)

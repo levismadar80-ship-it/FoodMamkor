@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
+from app.models.email_outbox import EmailOutbox
 from app.routers import marketing
 from app.schemas.product_order_buy import OrderCreateIn
 from app.schemas.product_order_custom import CustomRequestIn
@@ -96,13 +97,13 @@ def test_repeat_emails_clean_the_customer_name():
     assert product_order_repeat._customer_line(row) == "לקוח"
 
 
-def test_digest_row_is_one_line(monkeypatch):
+def test_digest_row_is_one_line(db, monkeypatch):
     monkeypatch.setattr(admin_digest.settings, "admin_email", "admin@example.com")
-    rows = []
-    admin_digest.defer_in(
-        SimpleNamespace(add=rows.append), admin_digest.APPROVE, " one\ntwo\r\n three "
-    )
-    assert rows[0].body == "one two three"
+    for line in (" one\ntwo\r\n three ", "one two  three"):
+        admin_digest.defer_in(db, admin_digest.APPROVE, line)
+        db.flush()
+    bodies = [row.body for row in db.query(EmailOutbox)]
+    assert bodies == ["one two three"]  # the same news twice is one line
 
 
 def test_new_business_email_keeps_one_line_per_value(monkeypatch):

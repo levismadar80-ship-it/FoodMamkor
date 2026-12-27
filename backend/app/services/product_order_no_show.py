@@ -66,13 +66,19 @@ def _marked_by_the_owner() -> Any:
     return exists().where(User.id == who, User.producer_id == ProductOrder.producer_id)
 
 
+def _order_end() -> Any:
+    return func.coalesce(ProductOrder.handover_end, ProductOrder.slot_end)
+
+
 def _counts_now(now: datetime) -> tuple[Any, ...]:
     return (
         # MEH-4200 review: an order a business added carries a phone
         # nobody proved, so it never counts against that phone.
         ProductOrder.source == "site",
         ProductOrder.status == "no_show",
-        ProductOrder.closed_at >= now - NO_SHOW_WINDOW,
+        # By the day of the order, not of the mark: a mark undone and made
+        # again does not start the 90 days over (MEH-4900).
+        _order_end() >= now - NO_SHOW_WINDOW,
         _marked_by_the_owner(),
         uncontested(),  # MEH-3180: she says she came
     )
@@ -98,14 +104,14 @@ def phone_no_shows(db: Session, phone: str, now: datetime) -> int:
 
 def keep_no_shows(db: Session, order_ids: list[UUID], now: datetime) -> int:
     """Before these orders lose their phone, keep each no-show that counts now
-    as (phone hash, the day it was closed) and nothing else. Only the day: the
-    order's own row stays, and its exact closing time would point from the hash
+    as (phone hash, the day of the order) and nothing else. Only the day: the
+    order's own row stays, and its exact hour would point from the hash
     back to it. Call it once per order: after the phone is blanked it finds
     nothing. Returns how many were added."""
     if not order_ids:
         return 0
     rows = (
-        db.query(ProductOrder.customer_phone, ProductOrder.closed_at)
+        db.query(ProductOrder.customer_phone, _order_end())
         .filter(
             ProductOrder.id.in_(order_ids),
             ProductOrder.customer_phone != "",
@@ -113,8 +119,8 @@ def keep_no_shows(db: Session, order_ids: list[UUID], now: datetime) -> int:
         )
         .all()
     )
-    for phone, closed_at in rows:
-        day = israel_day_start(closed_at.astimezone(ISRAEL_TZ).date())
+    for phone, order_end in rows:
+        day = israel_day_start(order_end.astimezone(ISRAEL_TZ).date())
         db.add(
             ProductOrderNoShowTombstone(
                 phone_hash=phone_hash(phone),

@@ -268,7 +268,9 @@ def _read_body(response: httpx.Response, max_bytes: int, deadline: _Deadline) ->
         raise FetchRefused("unreachable")
     unpack = None if encoding in ("", "identity") else zlib.decompressobj(47)
     body = bytearray()
+    came = False  # an empty answer (a 404 with no page) is not a cut one
     for chunk in response.iter_raw():
+        came = came or bool(chunk)
         if unpack is not None:
             try:
                 chunk = unpack.decompress(chunk, max_bytes + 1 - len(body))
@@ -283,6 +285,8 @@ def _read_body(response: httpx.Response, max_bytes: int, deadline: _Deadline) ->
     # A connection the cutoff ended can look like the end of the page: half a
     # page, or half a robots.txt, is not an answer.
     deadline.check()
+    if unpack is not None and came and not unpack.eof:
+        raise FetchRefused("unreachable")  # the compressed page was cut short
     return bytes(body)
 
 

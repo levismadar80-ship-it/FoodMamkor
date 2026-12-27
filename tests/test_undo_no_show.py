@@ -15,6 +15,7 @@ from app.models.product_orders import (
 )
 from app.services import product_order_actions as actions
 from app.services import product_order_create as create_module
+from app.services import product_order_no_show as no_show
 from app.services.product_order_privacy import release_buyer_orders
 from app.services.product_order_state import Actor, InvalidTransition, reopen_no_show
 from app.utils.clock import utc_now
@@ -225,3 +226,16 @@ def test_a_gift_whose_address_was_erased_does_not_come_back(client, db, flag_on)
     assert res.json()["detail"]["code"] == "order_delivery_erased"
     db.refresh(order)
     assert order.status == "no_show"
+
+
+def test_marking_an_old_order_again_does_not_start_the_ninety_days_over(
+    client, db, flag_on
+):
+    """MEH-4900: the ninety days run from the day of the order."""
+    shop = Shop(db)
+    long_ago = utc_now() - no_show.NO_SHOW_WINDOW - timedelta(days=2)
+    for _ in range(create_module.NO_SHOW_LIMIT):
+        order = _marked(client, db, shop)
+        order.slot_start, order.slot_end = long_ago, long_ago + timedelta(hours=1)
+    db.commit()
+    create_module._check_phone_standing(db, PHONE_STORED, utc_now())

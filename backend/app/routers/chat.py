@@ -401,7 +401,7 @@ def _live_data_context(
     )
     # MEH-3498: the intent call is a second Haiku call, so it spends its own
     # unit; above the ceiling chat answers without live data.
-    if not ai_budget.allow("fast"):
+    if not _chat_budget_allowed():
         return None
     categories = chat_db_tools.list_category_slugs()
     decision = chat_intent_router.classify(client, latest, categories)
@@ -525,6 +525,16 @@ def _global_chat_allowed() -> bool:
         return True
 
 
+# MEH-4900: the chat's own part of the day's "fast" calls (3,000). Anyone may
+# open the chat, so what it cannot reach stays for the owners' tools.
+CHAT_CALLS_PER_DAY = 2400
+
+
+def _chat_budget_allowed() -> bool:
+    """One model call of the chat: its own share first, then the site's."""
+    return ai_budget.allow_share("chat", CHAT_CALLS_PER_DAY) and ai_budget.allow("fast")
+
+
 OFFLINE_REPLY = "העוזרת לא זמינה כרגע. נסו שוב בעוד כמה רגעים, או פנו אלינו דרך טופס יצירת הקשר בעמוד /contact."
 
 
@@ -553,7 +563,7 @@ def chat(
     # the unit for the reply call; the intent call spends a second one in
     # _live_data_context, so a message costs up to two. Same reply, no
     # model call.
-    if not _global_chat_allowed() or not ai_budget.allow("fast"):
+    if not _global_chat_allowed() or not _chat_budget_allowed():
         logger.warning("chat daily cap reached (chat %s)", GLOBAL_DAILY_LIMIT)
         return ChatResponse(reply=OFFLINE_REPLY)
 

@@ -29,6 +29,7 @@ from app.schemas.packaging_stamp import (
     AdminPackagingStampApproveIn,
     AdminPackagingStampRow,
 )
+from app.services.image_ownership import fixed_upload_pid
 
 router = APIRouter(prefix="/admin", tags=["admin-kashrut"])
 
@@ -100,13 +101,24 @@ def approve_product_stamp(
     db: Session = Depends(get_db),
 ) -> AdminPackagingStampRow:
     product = _pending_or_404(db, product_id)
+    if fixed_upload_pid(product.packaging_stamp_url) is None:  # MEH-4899
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "badge_approval_needs_photo",
+                "אין צילום של התעודה, אז אי אפשר לאשר את הבקשה. אפשר לדחות אותה ולבקש צילום.",
+            ),
+        )
     # MEH-4254: approve the photo admin looked at, never one swapped in after.
-    if product.packaging_stamp_url != body.stamp_url:
+    if (
+        product.packaging_stamp_url != body.stamp_url
+        or product.name != body.product_name
+    ):
         raise HTTPException(
             status_code=409,
             detail=api_error_detail(
                 "product_stamp_changed",
-                "בית העסק החליף את הצילום בינתיים. טענו את הדף מחדש ובדקו שוב.",
+                "בית העסק שינה את פרטי המוצר בינתיים. טענו את הדף מחדש ובדקו שוב.",
             ),
         )
     product.packaging_supervisor = body.supervisor  # type: ignore[assignment]

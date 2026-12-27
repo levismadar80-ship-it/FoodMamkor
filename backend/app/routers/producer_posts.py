@@ -125,7 +125,8 @@ def check_post_text(
     fields, surface, label = moderation.ITEM_CHECKS["post"]
     texts = moderation.changed_texts(None, {"body": data.body}, fields)
     verdict = moderation.check_or_reject(texts, surface)
-    if verdict == "FLAGGED" and producer.status == "approved":
+    # MEH-4900: also before the page is up, when nothing else shows her this.
+    if verdict == "FLAGGED":
         moderation.fire_content_edit(
             background_tasks, producer, [label], True, _test_cause(producer, user)
         )

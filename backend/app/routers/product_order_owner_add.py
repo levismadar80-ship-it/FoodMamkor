@@ -76,6 +76,7 @@ def add_owner_order(
         owner=owner,
         free_items=body.free_items,
         handover=body.handover_from,
+        scope=access.scope,
     )
     response.headers["Cache-Control"] = "no-store"
     return {

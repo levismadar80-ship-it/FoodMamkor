@@ -22,6 +22,7 @@ import io
 import uuid
 from unittest.mock import MagicMock
 
+import pytest
 from PIL import Image
 
 from app.models.models import OutreachLead
@@ -253,3 +254,40 @@ def test_a_full_day_says_the_request_can_go_without_the_photo(client, monkeypatc
     assert [a.status_code for a in answers] == [200, 429]
     assert answers[1].json()["detail"]["code"] == "request_photo_full"
     assert len(stored) == 1
+
+
+@pytest.mark.parametrize("status", ["contacted", "declined"])
+def test_a_request_never_sets_the_phone_or_the_answer_of_a_lead(
+    client, db, monkeypatch, status
+):
+    """MEH-4900: anyone can send the name and town of a lead we have."""
+    _stub_notify(monkeypatch)
+    db.add(OutreachLead(name="המאפייה של רותי", city="חיפה", status=status))
+    db.commit()
+    assert client.post(ENDPOINT, json=_own()).status_code == 201
+    lead = db.query(OutreachLead).one()
+    assert (lead.phone, lead.status, lead.source) == (None, status, "self_request")
+    assert "0521234567" in lead.notes
+
+
+def test_repeat_suggestions_leave_room_for_the_business(client, db, monkeypatch):
+    from app.routers.business_suggestions import NOTES_MAX_LEN
+
+    _stub_notify(monkeypatch)
+    lead = OutreachLead(
+        name="המאפייה של רותי",
+        city="חיפה",
+        source="community",
+        status="new",
+        notes="א" * (NOTES_MAX_LEN // 2),
+    )
+    db.add(lead)
+    db.commit()
+    before = lead.notes
+    body = {**_own(), "own_business": False, "reason": "טעים שם מאוד"}
+    assert client.post(ENDPOINT, json=body).status_code == 201
+    db.refresh(lead)
+    assert lead.notes == before
+    assert client.post(ENDPOINT, json=_own()).status_code == 201
+    db.refresh(lead)
+    assert "0521234567" in lead.notes

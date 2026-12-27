@@ -122,6 +122,7 @@ from _test_meh3263_order_route__p01 import (  # noqa: F401
     test_mask_phone_keeps_two_digits,
     test_a_buyer_cancels_freely_before_confirmation_and_until_the_cutoff_after,
     test_a_pending_order_is_cancelled_even_an_hour_before_the_slot,
+    test_a_later_change_of_the_cutoff_never_takes_time_from_a_sent_order,
     test_the_business_sees_its_own_orders_and_only_those,
     test_another_businesss_order_is_404_for_every_action,
     test_confirming_sets_the_final_total_and_a_pickup_code,

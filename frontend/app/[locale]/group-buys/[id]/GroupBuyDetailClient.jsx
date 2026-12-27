@@ -17,7 +17,8 @@ import { useTranslations, useLocale } from "next-intl";
 import { groupBuyPrepay, prepayLink } from "@/lib/payment-info";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage, settleFailedLoad } from "@/lib/errors";
+import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
+import { detailToMessage, isUnverifiedEmailError, settleFailedLoad } from "@/lib/errors";
 import { FailedOrGone } from "@/components/LoadFailedPage";
 import { showToast } from "@/lib/toast";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
@@ -211,6 +212,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const joinSent = useRef(false);
   const commitRef = useRef(/** @type {null | (() => Promise<void>)} */ (null));
   const [error, setError] = useState("");
+  const [verifyFirst, setVerifyFirst] = useState(false); // MEH-4900: joining needs a verified email
   // MEH-2453: the business's public row, for the map's pin. Null until fetched
   // and valid; on any failure the map simply stays away. (The
   // «מאת {name}» link to its page is MEH-2472's and needs no fetch.)
@@ -345,6 +347,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
       // MEH-975: route through detailToMessage so a 422 `detail` ARRAY never
       // renders as a React child (React #31). Falls back to generic Hebrew copy.
       setError(detailToMessage(err.response?.data?.detail) || tError("generic"));
+      setVerifyFirst(isUnverifiedEmailError(err));
       // MEH-3679: a join sent right after sign-in ran on the guest's copy of
       // the group (e.g. she had already joined); show the real state.
       load();
@@ -571,7 +574,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               dir="ltr"
             />
             <GroupBuyLineTotal gb={gb} quantity={quantity} />
-            {error && <InlineMessage>{error}</InlineMessage>}
+            {error && (verifyFirst ? <UnverifiedEmailNotice text={error} /> : <InlineMessage>{error}</InlineMessage>)}
             <GroupBuyJoinAction
               label={submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
               barLabel={t("submit_join")}

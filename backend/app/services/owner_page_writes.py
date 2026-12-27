@@ -170,6 +170,7 @@ def _queue_stamp_review(
         product.id,  # type: ignore[arg-type]
         str(after[1]),
         str(after[0]),
+        str(after[2]),
     )
 
 

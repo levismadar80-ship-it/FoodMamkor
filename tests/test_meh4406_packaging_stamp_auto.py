@@ -8,6 +8,7 @@ from app.services import packaging_stamp_auto as auto
 from conftest import auth_header, make_producer, make_user
 
 BODY = "בד״ץ קהילת חב״ד ליובאוויטש בת חפר"
+NAME = "חסה ערבית בשקית"
 STAMP = "https://res.cloudinary.com/demo/image/upload/v1/stamp.jpg"
 
 
@@ -72,7 +73,7 @@ def test_full_match_needs_a_package_stamp():
 def _pending(db, supervisor=BODY, url=STAMP):
     p = Product(
         producer_id=make_producer(db).id,
-        name="חסה ערבית בשקית",
+        name=NAME,
         packaging_supervisor=supervisor,
         packaging_stamp_url=url,
         packaging_stamp_status="pending",
@@ -96,18 +97,8 @@ def _status(db, p):
 def test_a_full_match_is_approved(db, monkeypatch):
     p = _pending(db)
     _reads(monkeypatch, _stamp_reading("בהשגחת " + BODY))
-    assert auto.auto_review_stamp(p.id, STAMP, BODY) is True
+    assert auto.auto_review_stamp(p.id, STAMP, BODY, NAME) is True
     assert _status(db, p) == "approved"
-
-
-def test_when_the_reads_of_the_day_are_used_the_admin_looks(db, monkeypatch):
-    p = _pending(db)
-    _reads(monkeypatch, _stamp_reading(BODY))
-    monkeypatch.setattr(auto, "READS_PER_DAY", 1)
-    assert auto.auto_review_stamp(p.id, STAMP, BODY) is True
-    p = _pending(db)
-    assert auto.auto_review_stamp(p.id, STAMP, BODY) is False
-    assert _status(db, p) == "pending"
 
 
 def test_after_an_admin_said_no_a_person_looks(client, db, monkeypatch):
@@ -118,7 +109,7 @@ def test_after_an_admin_said_no_a_person_looks(client, db, monkeypatch):
     # The owner sends a stamp again, for this product and for another one.
     second = Product(
         producer_id=p.producer_id,
-        name="עגבניות",
+        name=NAME,
         packaging_supervisor=BODY,
         packaging_stamp_url=STAMP,
         packaging_stamp_status="pending",
@@ -129,10 +120,10 @@ def test_after_an_admin_said_no_a_person_looks(client, db, monkeypatch):
     db.commit()
     other_business = _pending(db)
     _reads(monkeypatch, _stamp_reading(BODY))
-    assert auto.auto_review_stamp(p.id, STAMP, BODY) is False
-    assert auto.auto_review_stamp(second.id, STAMP, BODY) is False
+    assert auto.auto_review_stamp(p.id, STAMP, BODY, NAME) is False
+    assert auto.auto_review_stamp(second.id, STAMP, BODY, NAME) is False
     assert _status(db, p) == _status(db, second) == "pending"
-    assert auto.auto_review_stamp(other_business.id, STAMP, BODY) is True
+    assert auto.auto_review_stamp(other_business.id, STAMP, BODY, NAME) is True
 
 
 def test_deleting_the_rejected_product_does_not_erase_the_no(client, db, monkeypatch):
@@ -145,7 +136,7 @@ def test_deleting_the_rejected_product_does_not_erase_the_no(client, db, monkeyp
     db.delete(p)
     again = Product(
         producer_id=business,
-        name="חסה ערבית בשקית",
+        name=NAME,
         packaging_supervisor=BODY,
         packaging_stamp_url=STAMP,
         packaging_stamp_status="pending",
@@ -153,28 +144,55 @@ def test_deleting_the_rejected_product_does_not_erase_the_no(client, db, monkeyp
     db.add(again)
     db.commit()
     _reads(monkeypatch, _stamp_reading(BODY))
-    assert auto.auto_review_stamp(again.id, STAMP, BODY) is False
+    assert auto.auto_review_stamp(again.id, STAMP, BODY, NAME) is False
     assert _status(db, again) == "pending"
+
+
+def test_when_the_reads_of_the_day_are_used_the_admin_looks(db, monkeypatch):
+    p = _pending(db)
+    _reads(monkeypatch, _stamp_reading(BODY))
+    monkeypatch.setattr(auto, "READS_PER_DAY", 1)
+    assert auto.auto_review_stamp(p.id, STAMP, BODY, NAME) is True
+    p = _pending(db)
+    assert auto.auto_review_stamp(p.id, STAMP, BODY, NAME) is False
+    assert _status(db, p) == "pending"
+
+
+def test_a_product_renamed_while_its_stamp_was_read_waits_for_the_admin(
+    db, monkeypatch
+):
+    p = _pending(db)
+    _reads(monkeypatch, None)
+
+    def read_then_rename(image, name):
+        """The owner saves a new name after the read began, before it ends."""
+        p.name = "עגבניות שרי"
+        db.commit()
+        return _stamp_reading(BODY)
+
+    monkeypatch.setattr(auto, "read_certificate", read_then_rename)
+    assert auto.auto_review_stamp(p.id, STAMP, BODY, NAME) is False
+    assert _status(db, p) == "pending"
 
 
 def test_another_body_on_the_photo_stays_for_the_admin(db, monkeypatch):
     p = _pending(db)
     _reads(monkeypatch, _stamp_reading("רבנות מטה יהודה"))
-    assert auto.auto_review_stamp(p.id, STAMP, BODY) is False
+    assert auto.auto_review_stamp(p.id, STAMP, BODY, NAME) is False
     assert _status(db, p) == "pending"
 
 
 def test_an_unreadable_photo_stays_for_the_admin(db, monkeypatch):
     p = _pending(db)
     _reads(monkeypatch, None)
-    assert auto.auto_review_stamp(p.id, STAMP, BODY) is False
+    assert auto.auto_review_stamp(p.id, STAMP, BODY, NAME) is False
     assert _status(db, p) == "pending"
 
 
 def test_a_photo_swapped_after_the_read_is_not_approved(db, monkeypatch):
     p = _pending(db, url="https://res.cloudinary.com/demo/image/upload/v1/new.jpg")
     _reads(monkeypatch, _stamp_reading(BODY))
-    assert auto.auto_review_stamp(p.id, STAMP, BODY) is False
+    assert auto.auto_review_stamp(p.id, STAMP, BODY, NAME) is False
     assert _status(db, p) == "pending"
 
 
@@ -186,5 +204,5 @@ def test_without_an_ai_key_nothing_is_fetched(db, monkeypatch):
         raise AssertionError("fetched without a key")
 
     monkeypatch.setattr(auto, "fetch_cert_image", boom)
-    assert auto.auto_review_stamp(p.id, STAMP, BODY) is False
+    assert auto.auto_review_stamp(p.id, STAMP, BODY, NAME) is False
     assert _status(db, p) == "pending"

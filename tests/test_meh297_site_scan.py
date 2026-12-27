@@ -8,6 +8,7 @@ goes through httpx.MockTransport.
 from __future__ import annotations
 
 import gzip
+import zlib
 import json
 import socket
 import threading
@@ -446,6 +447,28 @@ def test_a_compressed_body_is_unpacked_up_to_the_cap(monkeypatch: pytest.MonkeyP
     with pytest.raises(FetchRefused) as exc:
         fetch_page("https://example.co.il/", _resolver({}), site.client)
     assert exc.value.reason == "too_large"
+
+
+_PAGE = b"<title>x</title>" + bytes(range(256)) * 8
+_ZIPPED = [("gzip", gzip.compress(_PAGE)), ("deflate", zlib.compress(_PAGE))]
+
+
+@pytest.mark.parametrize(("encoding", "zipped"), _ZIPPED, ids=["gzip", "deflate"])
+def test_a_compressed_page_that_was_cut_short_is_refused(encoding: str, zipped: bytes) -> None:
+    headers = {**HTML, "content-encoding": encoding}
+
+    def read(body: bytes) -> bytes:
+        site = _Site({"example.co.il/": (200, headers, body)})
+        return fetch_page("https://example.co.il/", _resolver({}), site.client).body
+
+    assert read(zipped) == _PAGE  # control: the whole page is read
+    assert read(b"") == b""
+    # Half of it, all but the closing checksum, all but its last byte, and only
+    # the first byte.
+    for cut in (len(zipped) // 2, len(zipped) - 8, len(zipped) - 1, 1):
+        with pytest.raises(FetchRefused) as exc:
+            read(zipped[:cut])
+        assert exc.value.reason == "unreachable", cut
 
 
 @pytest.mark.parametrize("encoding", ["br", "zstd", "gzip, gzip"])

@@ -182,13 +182,21 @@ def clear_proposal(order: ProductOrder) -> None:
     order.proposal_note = None  # type: ignore[assignment]
 
 
+def cutoff_for(order: ProductOrder, today: int) -> int:
+    """MEH-4900: the hours the buyer saw when she sent. A business that changes
+    them later can give her more time to cancel, never less. An order from
+    before the column follows the setting of today."""
+    sent_with = order.cancel_cutoff_hours
+    return today if sent_with is None else min(int(sent_with), today)
+
+
 def cutoff_hours(db: Session, order: ProductOrder) -> int:
     row = (
         db.query(ProducerOrderSettings.cancel_cutoff_hours)
         .filter(ProducerOrderSettings.producer_id == order.producer_id)
         .first()
     )
-    return int(row[0]) if row is not None else 0
+    return cutoff_for(order, int(row[0]) if row is not None else 0)
 
 
 def cancel_deadline(start: datetime, cutoff: int) -> datetime:

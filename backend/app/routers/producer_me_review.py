@@ -166,7 +166,7 @@ def send_phone_otp(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = get_producer_or_404(db, user.producer_id)
+    producer = get_producer_or_404(db, user.producer_id, lock=True)
     if not producer.phone:
         raise HTTPException(status_code=400, detail="לא נמצא מספר טלפון בפרופיל")
     if producer.phone_verified:

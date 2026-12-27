@@ -42,8 +42,8 @@ from app.schemas.product_order_punch import (
 from app.services import product_order_actions as actions
 from app.services import product_order_punch as punch
 from app.services.order_access import OrderAccess, require_order_access, visible_orders
+from app.services.producer_queries import get_producer_or_404
 from app.services.product_order_guards import (
-    NO_BUSINESS_DETAIL,
     order_settings,
     require_product_orders_enabled,
 )
@@ -61,12 +61,7 @@ orders_router = APIRouter(
 
 
 def _card_owner(db: Session, user: User) -> Producer:
-    producer = db.get(Producer, user.producer_id) if user.producer_id else None
-    if producer is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
-        )
-    return producer
+    return get_producer_or_404(db, user.producer_id)
 
 
 @me_router.get("", response_model=PunchCardOut)

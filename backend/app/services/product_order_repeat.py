@@ -471,7 +471,10 @@ def _buyer_email(db: Session, repeat: ProductOrderRepeat) -> str | None:
     if repeat.user_id is None:
         return None
     buyer = db.get(User, repeat.user_id)
-    return str(buyer.email) if buyer is not None and buyer.email else None
+    # MEH-4900: only an address its owner proved, like every other buyer mail.
+    if buyer is None or not buyer.email or not buyer.email_verified:
+        return None
+    return str(buyer.email)
 
 
 def _locale(db: Session, repeat: ProductOrderRepeat) -> str | None:

@@ -706,8 +706,10 @@ def record_item_click_beacon(
     if is_bot_user_agent(request.headers.get("user-agent")):
         return
     producer = get_producer_or_404(db, producer_id)
-    if not is_business_row(producer) or is_internal_viewer(current_user, producer_id):
+    if is_internal_viewer(current_user, producer_id):
         return
+    if not is_business_row(producer):  # MEH-4900: as the page itself, a 404
+        raise business_not_found()
     images: list[str] | None = producer.images  # type: ignore[assignment]
     record_item_click(db, producer_id, images, data.kind, data.item)
 
@@ -739,7 +741,12 @@ def record_whatsapp_click(
     per IP to bound abuse. Unknown producer IDs return 404.
     """
     # existence check — full row acceptable at 10/min rate limit
-    get_producer_or_404(db, producer_id)
+    producer = get_producer_or_404(db, producer_id)
+    # MEH-4900: the same gate as record_producer_view above.
+    if not is_business_row(producer) and not is_internal_viewer(
+        current_user, producer_id
+    ):
+        raise business_not_found()
     # MEH-2156: the owner's own clicks (and any admin's) are not audience, so
     # they are not logged. The check gates the WRITE and not the return, so
     # there is exactly one exit and the two paths cannot drift apart — an
@@ -817,7 +824,12 @@ def record_contact_click(
     if data.method not in _VALID_CONTACT_METHODS:
         raise HTTPException(status_code=422, detail="סוג הפנייה לא תקין")
     # existence check — full row acceptable at 10/min rate limit
-    get_producer_or_404(db, producer_id)
+    producer = get_producer_or_404(db, producer_id)
+    # MEH-4900: the same gate as record_producer_view above.
+    if not is_business_row(producer) and not is_internal_viewer(
+        current_user, producer_id
+    ):
+        raise business_not_found()
     # MEH-2156: owner/admin clicks are not audience, so they are not logged.
     # Same shape as record_whatsapp_click deliberately — gate the WRITE, not
     # the return. Placed after the 422 and the 404 so validation is identical
@@ -843,6 +855,9 @@ def record_contact_click(
     response_model=DeliveryWaitlistOut,
     status_code=201,
 )
+# One visitor, all businesses together: the line below counts per business. First
+# in the list, so counted last (MEH-4900).
+@limiter.shared_limit("30/hour", scope="delivery-waitlist")
 @limiter.limit("10/minute")  # anonymous write — same cap as whatsapp-click
 def join_delivery_waitlist(
     request: Request,

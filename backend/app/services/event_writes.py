@@ -158,7 +158,10 @@ def _repeat_dates(data: EventCreate) -> list[date]:
 
 def _enforce_upcoming_cap(db: Session, producer_id: UUID, adding: int) -> None:
     """MEH-3022: cap on UPCOMING events — past ones are history and never
-    count. MEH-4082: a weekly repeat adds `adding` at once, all or none."""
+    count. MEH-4082: a weekly repeat adds `adding` at once, all or none.
+    The business's row is held first, so two saves at once are counted one
+    after the other (MEH-4900)."""
+    db.query(Producer.id).filter(Producer.id == producer_id).with_for_update().first()
     upcoming = (
         db.query(Event)
         .filter(

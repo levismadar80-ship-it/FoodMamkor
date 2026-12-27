@@ -398,7 +398,7 @@ async def validate_and_upload_image(file: UploadFile) -> str:
 שמות אזורי משלוח, חנויות שמוכרות, שאלות בטופס ההזמנה, כותרת המבצע, הערות
 התשלום ושעות מיוחדות, ושלוש תוויות קצרות בדף. כולם עוברים היום את
 `services/approved_edit_moderation.py`, באותו חוזה: REJECTED → 422 לפני כתיבה,
-FLAGGED → שורה לאדמין, עסק ממתין מדולג. **תמונות: אין בדיקת AI** (פער ידוע,
+FLAGGED → שורה לאדמין, עסק ממתין מדולג, ועמוד מושהה נבדק כמו עמוד חי (MEH-4900). **תמונות: אין בדיקת AI** (פער ידוע,
 נדחה על ידי ספיר 03/12).
 
 ### 7. CORS — אל תאפשרי לכולם
@@ -1370,7 +1370,7 @@ A production dump restored anywhere else (staging, a DR drill, a laptop) is one 
 - **Type by magic bytes**, never the declared Content-Type (`_media_type`, reusing `upload._sniff_image_type`); HEIC refused.
 - **Nothing is stored**: the bytes live for the request; the rows go back to the owner, who reviews every one.
 - **Text in the image is data**: the prompt says so, the output is a fixed JSON schema, `to_rows` re-shapes it, and publish re-validates every row through `ProductCreate`. The worst a crafted menu can do is produce wrong rows its own uploader sees.
-- **Cost**: 10/hour + 30/day per IP (decorator) and 30/day per business (`READS_PER_BUSINESS`, on the limiter's storage), so a new IP is not a new budget. The PDF page count (`backend/app/services/pdf_pages.py`) also opens compressed object streams; a file whose streams cannot be opened is refused.
+- **Cost**: 10/hour + 30/day per IP (decorator) and 30/day per business (`READS_PER_BUSINESS`, on the limiter's storage), so a new IP is not a new budget. The PDF page count (`backend/app/services/pdf_pages.py`) also opens compressed object streams; a file whose count is not certain (a stream that does not open to its end, no page found, fewer pages than its own page tree declares) is refused before the read. It is not a PDF library: the per-business budget still bounds the cost of a file built to mislead it.
 - **Publish takes the menu fields only** (`MENU_FIELDS`): a photo URL or ingredients in the body are a 422, so neither the MEH-3247 image-ownership check nor the batch text check can be skipped.
 
 ## 17b-3. A product photo in the owner's assistant → an upload and a paid model call (MEH-4013)
@@ -1855,7 +1855,7 @@ The «אשמח לארח נקודת מסירה» box on the city waitlist is a **
 - **Mail volume (anti-flood):** at most one confirmation mail per **entry** per 24 h and `HOST_CONFIRM_ADDRESS_CAP = 3` per **address** per 24 h across every business and city, serialised per address with `pg_advisory_xact_lock(hashtext(email))` (index `ix_delivery_waitlist_email_host_sent`). The form is told the truth (`sent | already_sent | limit_reached | confirmed`), never «check your inbox» for a mail that did not go.
 - **Expired link resends itself:** an unauthenticated `POST` holding an **expired but validly signed** token gets `410 {detail, resent}` and, under the same cooldown/cap, a fresh link to the address on file. It confirms nothing. Bounded by the signature (only the link holder), the per-entry/per-address caps and the route's `10/min` per-IP limit. An expired link on an already-confirmed entry is the idempotent `200`.
 - **Accepted disclosure:** a repeat signup with the box ticked tells an anonymous caller `confirmed` / `already_sent` / `limit_reached` for that (business, city, email) — the same class as `exists` since MEH-2618. Relabeling `confirmed` would lie to the address's real owner; the honest tightening, if ever wanted, is `null`, not `already_sent`. Cost of probing: the attacker needs email + business + city and learns a fact that business already sees.
-- **Accepted limits of the cap:** a third party who knows an address can burn its 3/day with other business/city combos (the real request waits a day — delay, not exposure), and Gmail `+tag`/dot aliases count as separate addresses; the route's `10/min` per-IP limit is the backstop for both. The `resent` flag on 410 reveals whether a mail went in the last 24 h to the link holder — an oracle only to someone already holding a signed link for that entry.
+- **Accepted limits of the cap:** a third party who knows an address can burn its 3/day with other business/city combos (the real request waits a day — delay, not exposure), and the route's `10/min` per-IP limit, with 30 an hour for one visitor over all businesses, is the backstop. Every spelling of one inbox (`+tag`, Gmail dots) also shares one daily budget (`rate_limit.within_mailbox_budget`, MEH-4900). The `resent` flag on 410 reveals whether a mail went in the last 24 h to the link holder — an oracle only to someone already holding a signed link for that entry.
 - **Reach:** the owner reads confirmed hosts only for their own business (`GET /producers/me/analytics → pickup_hosts`, scoped to `require_producer`'s `pid`, capped at 50, newest confirmation first).
 
 ## 20. Least privilege in the database — the app cannot change the schema (MEH-3307) — code shipped, switch-over per environment

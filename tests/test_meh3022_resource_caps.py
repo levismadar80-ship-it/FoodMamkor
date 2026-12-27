@@ -221,7 +221,10 @@ def _field_alone(model: type[BaseModel], field: str) -> TypeAdapter:
     wrap = {"before": BeforeValidator, "after": AfterValidator, "wrap": WrapValidator}
     for deco in model.__pydantic_decorators__.field_validators.values():
         if field in deco.info.fields or "*" in deco.info.fields:
-            func = deco.func.__get__(None, model)
+            # Python 3.12 unbinds a method that is bound already; 3.13 does not.
+            func = deco.func
+            if not inspect.ismethod(func):
+                func = func.__get__(None, model)
             parts.append(wrap[deco.info.mode](func))
     return TypeAdapter(Annotated[tuple(parts)])
 

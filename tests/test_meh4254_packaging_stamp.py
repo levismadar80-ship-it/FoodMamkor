@@ -11,7 +11,9 @@ Cells:    new product → all three NULL · the three statuses store · any
 import pytest
 from sqlalchemy.exc import IntegrityError
 
+from app.config import settings
 from app.models.models import Product
+from app.services import packaging_stamp_auto as auto
 from conftest import make_producer
 
 BODY = "בד״ץ קהילת חב״ד ליובאוויטש בת חפר"
@@ -229,7 +231,11 @@ def _pending(client, db):
 
 def _seen(user, supervisor=BODY):
     """The approve body: what admin looked at (schema-valid, rule 6)."""
-    return {"supervisor": supervisor, "stamp_url": _own_stamp(user)}
+    return {
+        "supervisor": supervisor,
+        "stamp_url": _own_stamp(user),
+        "product_name": "לחם מחמצת כוסמין",  # what _create saves
+    }
 
 
 def test_admin_lists_only_pending_stamps(client, db):
@@ -379,6 +385,31 @@ def test_approve_refuses_a_photo_swapped_after_admin_looked(client, db):
     assert _public_product(client, producer.id, pid)["packaging_stamp"] is None
 
 
+def test_approve_refuses_a_product_renamed_after_admin_looked(client, db):
+    """MEH-4900: the list was loaded, the owner saved a new name, then the
+    admin pressed approve. An old open page, which sends no name, reloads too."""
+    user, producer, pid = _pending(client, db)
+    seen = _seen(user)
+    assert _put(client, user, pid, name="נקניקיות").status_code == 200
+    admin = make_user(db, role="admin")
+
+    def approve(body):
+        return client.post(
+            f"/admin/product-stamps/{pid}/approve",
+            json=body,
+            headers=auth_header(admin),
+        )
+
+    no_name = {k: v for k, v in seen.items() if k != "product_name"}
+    for body in (seen, no_name):
+        r = approve(body)
+        assert r.status_code == 409, r.text
+        assert r.json()["detail"]["code"] == "product_stamp_changed"
+    assert _public_product(client, producer.id, pid)["packaging_stamp"] is None
+    # control: after a reload she approves what is there now
+    assert approve({**seen, "product_name": "נקניקיות"}).status_code == 200
+
+
 @pytest.mark.parametrize(
     "name", ["כשר למהדרין", "בד״ץ כשר", "Kosher Supervision", "כשרה"]
 )
@@ -409,3 +440,32 @@ def test_admin_cannot_approve_a_correction_that_says_kosher(client, db):
     )
     assert r.status_code == 422, r.text
     assert db.get(Product, pid).packaging_stamp_status == "pending"
+
+
+def test_a_waiting_stamp_whose_photo_can_be_replaced_is_not_approved(
+    client, db, monkeypatch
+):
+    """MEH-4899: saved before the owner's avatar stopped counting as evidence."""
+    user, producer, pid = _pending(client, db)
+    avatar = _own_stamp(user).split("/u/")[0] + f"/avatars/user_{user.id}.jpg"
+    db.get(Product, pid).packaging_stamp_url = avatar
+    db.commit()
+    admin = make_user(db, role="admin")
+    r = client.post(
+        f"/admin/product-stamps/{pid}/approve",
+        json={**_seen(user), "stamp_url": avatar},
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 400, r.text
+    assert r.json()["detail"]["code"] == "badge_approval_needs_photo"
+    # The automatic review, which runs when the body's name changes, does not
+    # read it either; her own upload is read (control).
+    read = []
+    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(auto, "fetch_cert_image", read.append)
+    assert _put(client, user, pid, packaging_supervisor="OU").status_code == 200
+    assert read == []
+    own = _own_stamp(user)
+    assert _put(client, user, pid, packaging_stamp_url=own).status_code == 200
+    assert read == [own]
+    assert _public_product(client, producer.id, pid)["packaging_stamp"] is None

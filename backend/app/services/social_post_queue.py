@@ -35,7 +35,8 @@ from app.market import MARKET
 from app.services.business_owner import owner_account
 from app.services.business_identity import instagram_key
 from app.services.hebrew_calendar import is_rest_day
-from app.services.image_ownership import REPLACED_IN_PLACE, strict_upload_pid
+from app.services.image_ownership import fixed_upload_pid
+from app.services.kashrut_claim_words import strip_kashrut_claims  # MEH-2572
 from app.utils.clock import ISRAEL_TZ, israel_today
 from app.models.utc_datetime import as_utc
 
@@ -94,7 +95,9 @@ def build_caption(producer: Producer) -> str:
         else f"בית עסק חדש במהמקור: {name}"
     )
     lines = [head]
-    short = (producer.short_description or "").strip()
+    # MEH-2572: a post stays up after a certificate ends, so it never says it.
+    typed: str | None = producer.short_description  # type: ignore[assignment]
+    short = (strip_kashrut_claims(typed) or "").strip()
     if short:
         lines.append(short)
     lines.append("העמוד המלא, עם כל הפרטים ודרכי הקשר:")
@@ -114,8 +117,7 @@ def post_image_url(producer: Producer) -> str | None:
     # Only an upload to our own Cloudinary can be turned into the 4:5 JPEG Meta
     # takes, and stays the photo Sapir approved (MEH-4899); anything else
     # (another host or cloud, a fetch URL) counts as no photo.
-    pid = strict_upload_pid(url)
-    if pid is None or pid.startswith(REPLACED_IN_PLACE):
+    if fixed_upload_pid(url) is None:
         return None
     head, tail = url.split(_CLOUDINARY_MARK, 1)
     url = head + _CLOUDINARY_MARK + _POST_TRANSFORM + tail

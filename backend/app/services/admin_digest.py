@@ -23,7 +23,7 @@ History:  MEH-4148 (creation, 02/12/2026 — Sapir chose «דחוף מיד + מ�
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -79,13 +79,23 @@ def defer_in(db: Session, section: str, line: str) -> None:
     if not settings.admin_email:
         logger.warning("[ADMIN-DIGEST] ADMIN_EMAIL not set — line dropped")
         return
+    text = " ".join(line.split())  # one row is one line of the email
+    # MEH-4900: the same news twice in a day is one line.
+    waiting = db.query(EmailOutbox.id).filter(
+        EmailOutbox.kind == DIGEST_KIND,
+        EmailOutbox.outcome == "pending",
+        EmailOutbox.subject == section,
+        EmailOutbox.body == text,
+        EmailOutbox.created_at > utc_now() - timedelta(days=1),
+    )
+    if waiting.first() is not None:
+        return
     db.add(
         EmailOutbox(
             kind=DIGEST_KIND,
             to_email=settings.admin_email,
             subject=section,
-            # One row is one line of the email (MEH-4900).
-            body=" ".join(line.split()),
+            body=text,
             send_after=HOLD_UNTIL,
         )
     )

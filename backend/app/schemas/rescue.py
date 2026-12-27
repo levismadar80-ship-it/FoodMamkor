@@ -166,7 +166,7 @@ class RescueOrderCreate(BaseModel):
 
 
 class RescueHandedOut(BaseModel):
-    """MEH-4461: one reservation, as the counter gets it back after «נמסר».
+    """MEH-4461: one reservation, as the business gets it back after a mark.
 
     The same fields as `RescueOrderOut` minus `user_id`: order staff mark bags
     handed too, and the business sees codes, never who (MEH-1651).

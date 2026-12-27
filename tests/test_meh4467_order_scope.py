@@ -32,7 +32,9 @@ from _meh4467_alembic_ops import TestOps, load_revision
 from tests._test_meh3263_order_route__common import (  # noqa: F401
     Shop,
     flag_on,
+    slot_of,
     stored_order,
+    valid_order_payload,
 )
 from tests.conftest import auth_header, make_user
 
@@ -125,6 +127,39 @@ def test_the_rule_reads_the_same_in_python_and_in_sql(
     )
     assert branches.names(o.id for o in scope.narrow(mine)) == seen
     assert branches.names(o.id for o in mine if scope.covers_order(o)) == seen
+
+
+@pytest.mark.parametrize(
+    ("scope", "status"), [("all", 201), ("deliveries", 403), ("point", 403)]
+)
+def test_staff_add_only_orders_they_would_see(client, db, branches, scope, status):
+    """MEH-4900: a collected order at the main address."""
+    point = branches.north.id if scope == "point" else None
+    person, _ = branches.staff(db, scope, point)
+    body = valid_order_payload(branches.shop, slot_of(client, branches.shop), None)
+    body.pop("code")
+    got = client.post(f"{ORDERS}/manual", json=body, headers=auth_header(person))
+    assert got.status_code == status, got.text
+
+
+def test_the_only_pickup_point_needs_no_id_from_the_form(
+    client, db, branches, monkeypatch
+):
+    """The form sends a point only when there are two: the slot's own counts."""
+    from app.services import product_order_create as create  # noqa: PLC0415
+
+    real = create.order_places.order_place
+    monkeypatch.setattr(
+        create.order_places,
+        "order_place",
+        lambda *a, **k: {**real(*a, **k), "pickup_location_id": branches.north.id},
+    )
+    person, _ = branches.staff(db, "point", branches.north.id)
+    body = valid_order_payload(branches.shop, slot_of(client, branches.shop), None)
+    body.pop("code")
+    assert "pickup_location_id" not in body
+    got = client.post(f"{ORDERS}/manual", json=body, headers=auth_header(person))
+    assert got.status_code == 201, got.text
 
 
 @pytest.mark.parametrize("kind, with_point, seen", SEEN)

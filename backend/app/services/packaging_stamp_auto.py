@@ -31,6 +31,7 @@ from sqlalchemy import String, cast, select
 
 from app.services import admin_audit, admin_digest, ai_budget
 from app.services.kashrut_cert_reader import fetch_cert_image, read_certificate
+from app.services.image_ownership import fixed_upload_pid
 
 log = logging.getLogger(__name__)
 
@@ -106,15 +107,19 @@ def _admin_rejected_before(db: Any, product_id: UUID) -> bool:
     )
 
 
-def auto_review_stamp(product_id: UUID, stamp_url: str, supervisor: str) -> bool:
+def auto_review_stamp(
+    product_id: UUID, stamp_url: str, supervisor: str, product_name: str
+) -> bool:
     """Background task queued after an owner save that left the stamp
     'pending'. Returns True when it approved. Never raises."""
     from app.config import settings
     from app.database import SessionLocal
     from app.models import Product
 
-    if not settings.anthropic_api_key:
-        return False  # nothing can read it: the admin reviews, as before
+    # Not a photo stored with us (MEH-4899), or nothing can read it: the admin
+    # reviews, as before.
+    if fixed_upload_pid(stamp_url) is None or not settings.anthropic_api_key:
+        return False
     if not ai_budget.allow_share("stamp-auto", READS_PER_DAY):
         return False
     try:
@@ -126,8 +131,8 @@ def auto_review_stamp(product_id: UUID, stamp_url: str, supervisor: str) -> bool
         try:
             if _admin_rejected_before(db, product_id):
                 return False
-            # Only the exact photo and name that were read, still waiting:
-            # an owner edit in the meantime sent a new one to review.
+            # Only the exact photo, body and product that were sent to review,
+            # still waiting: an owner edit in the meantime needs a new look.
             updated = (
                 db.query(Product)
                 .filter(
@@ -135,6 +140,7 @@ def auto_review_stamp(product_id: UUID, stamp_url: str, supervisor: str) -> bool
                     Product.packaging_stamp_status == "pending",
                     Product.packaging_stamp_url == stamp_url,
                     Product.packaging_supervisor == supervisor,
+                    Product.name == product_name,
                 )
                 .update(
                     {"packaging_stamp_status": "approved"}, synchronize_session=False

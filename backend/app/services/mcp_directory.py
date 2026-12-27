@@ -42,7 +42,7 @@ from app.services.mcp_business_out import (
 )
 from app.services.mcp_search_args import ARG_SCHEMAS, BASE_ARG_AXES
 from app.services.mcp_search_args import parse as parse_search_args
-from app.services.search_service import SearchFilters, search  # MEH-4366
+from app.services.search_service import SearchFilters, search_result  # MEH-4366
 from app.services.kashrut_status import kashrut_current  # MEH-4476
 
 SEARCH_DEFAULT_LIMIT = 10
@@ -240,7 +240,10 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     filters.setdefault("sort", SORT_DAILY)
     # MEH-4548: page 1 pins the walk to now; later pages keep the cursor's moment.
     as_of = filters.get("created_before") or datetime.now(timezone.utc)
-    rows, total = search(db, SearchFilters(**filters))
+    # No AI steps, as in the site's chat: the assistant that asks here words the
+    # next search itself, and the daily AI share stays for the site (MEH-4900).
+    found = search_result(db, SearchFilters(**filters), ai_fallbacks=False)
+    rows, total = found.rows, found.total
     results = [_summary(ProducerListOut.model_validate(p)) for p in rows]
     # MEH-4610: each business on this page was shown to an assistant.
     agent_usage.record_producers(agent_usage.SHOWN, (cast(UUID, p.id) for p in rows))

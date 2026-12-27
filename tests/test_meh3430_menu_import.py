@@ -16,12 +16,13 @@ from app.models import Product
 from app.routers import menu_import as route
 from app.schemas.menu_import import MenuRow
 from app.services import ai_client, menu_reader
+from app.services.pdf_pages import MAX_OPENED_BYTES
 from tests.conftest import auth_header, make_producer, make_user
 
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
 HEIC = b"\x00\x00\x00\x18ftypheic" + b"\x00" * 64
-PDF_2 = b"%PDF-1.7\n1 0 obj << /Type /Pages /Count 2 >>\n<< /Type /Page >>\n<< /Type /Page >>"
+PDF_2 = b"%PDF-1.7\n1 0 obj << /Type /Pages /Count 2 >>\n2 0 obj << /Type /Page >>\n3 0 obj << /Type /Page >>"
 
 
 def _owner(db):
@@ -82,41 +83,68 @@ def test_read_refuses_more_than_five_files(client, db, fake_reader):
     assert r.status_code == 413
 
 
-def test_read_refuses_a_long_pdf(client, db, fake_reader):
-    user, _ = _owner(db)
-    pages = b"%PDF-1.7\n" + b"<< /Type /Page >>\n" * (route.MAX_PDF_PAGES + 1)
-    r = client.post("/producers/me/menu-import/read", files=_files(pages), headers=auth_header(user))
-    assert r.status_code == 413
-
-
-def _packed_pdf(pages, packed=None, number=10):
+def _packed_pdf(pages, packed=None, number=10, kind=b"/Page", cut=None):
     """As Word and Canva save it: the page objects inside a compressed stream."""
-    page = b"<< /Type /Page /Parent 1 0 R >>\n"
+    page = b"<< /Type %s /Parent 1 0 R >>\n" % kind
     head = b" ".join(b"%d %d" % (number + n, n * len(page)) for n in range(pages)) + b"\n"
     return (
-        b"%%PDF-1.5\n2 0 obj\n<< /Type /ObjStm /N %d /First %d /Filter /FlateDecode >>\nstream\r\n"
-        % (pages, len(head))
-        + (packed or zlib.compress(head + page * pages))
+        b"%%PDF-1.5\n%d 0 obj\n<< /Type /ObjStm /N %d /First %d /Filter /FlateDecode >>\nstream\r\n"
+        % (number + 900, pages, len(head))
+        + (packed or zlib.compress(head + page * pages))[:cut]
         + b"\nendstream\nendobj\n"
     )
 
 
-@pytest.mark.parametrize(
-    ("data", "status"),
-    [
-        (_packed_pdf(route.MAX_PDF_PAGES), 200),
-        (_packed_pdf(route.MAX_PDF_PAGES + 1), 413),
-        (_packed_pdf(6) + _packed_pdf(6, number=50), 413),
-        (_packed_pdf(6) + _packed_pdf(6), 200),
-        (_packed_pdf(1, packed=b"locked with a password"), 415),
-        (_packed_pdf(1, packed=zlib.compress(b" " * (9 * 1024 * 1024))), 415),
-    ],
-    ids=["ten", "eleven", "two-streams", "saved-twice", "cannot-open", "swells"],
-)
-def test_pages_inside_compressed_streams_are_counted(client, db, fake_reader, data, status):
+def _plain_pdf(pages, declared, kind=b"/Page"):
+    """Page objects as they are, under a page tree that says `declared`."""
+    tree = b"%%PDF-1.4\n1 0 obj\n<< /Type /Pages /Count %s >>\nendobj\n" % declared
+    return tree + b"".join(
+        b"%d 0 obj\n<< /Type %s /Parent 1 0 R >>\nendobj\n" % (n + 2, kind) for n in range(pages)
+    )
+
+
+_TEN = route.MAX_PDF_PAGES
+# The same ten pages saved again: new copies under the same numbers.
+_SAVED_AGAIN = _plain_pdf(_TEN, b"10") * 2
+_CASES = {
+    "ten": (_packed_pdf(_TEN), 200),
+    "eleven": (_packed_pdf(_TEN + 1), 413),
+    "two-streams": (_packed_pdf(6) + _packed_pdf(6, number=50), 413),
+    "saved-twice": (_packed_pdf(6) + _packed_pdf(6), 200),
+    "cannot-open": (_packed_pdf(1, packed=b"locked with a password"), 415),
+    "swells": (_packed_pdf(1, packed=zlib.compress(b" " * (9 * 1024 * 1024))), 415),
+    # The first one uses up all the room there is, to the byte.
+    "swells-after-a-full-one": (
+        _packed_pdf(1, packed=zlib.compress(b" " * MAX_OPENED_BYTES))
+        + _packed_pdf(1, packed=zlib.compress(b" " * (9 * 1024 * 1024)))
+        + _plain_pdf(1, b"1"),
+        415,
+    ),
+    "objects-out-of-order": (
+        _packed_pdf(2, packed=zlib.compress(b"10 90 11 0 " + b"<< /Type /Page >>" * 9)),
+        415,
+    ),
+    # Cut before its closing checksum: every page in it was already read.
+    "cut-stream": (_packed_pdf(3, cut=-2), 415),
+    "plain-ten": (_plain_pdf(_TEN, b"10"), 200),
+    "plain-eleven": (_plain_pdf(_TEN + 1, b"11"), 413),
+    "plain-saved-again": (_SAVED_AGAIN, 200),
+    "page-added-in-a-later-save": (_plain_pdf(_TEN, b"10") + _plain_pdf(_TEN + 1, b"11"), 413),
+    "escaped-names": (_plain_pdf(_TEN + 1, b"11", kind=b"/P#61ge"), 413),
+    "escaped-names-packed": (_packed_pdf(_TEN + 1, kind=b"/#50age"), 413),
+    "no-page-found": (_plain_pdf(0, b"0"), 415),
+    "tree-says-more": (_plain_pdf(1, b"40"), 415),
+    "tree-says-more-than-the-packed": (_plain_pdf(0, b"40") + _packed_pdf(1), 415),
+    "tree-count-elsewhere": (_plain_pdf(1, b"7 0 R"), 415),
+}
+
+
+@pytest.mark.parametrize(("data", "status"), _CASES.values(), ids=_CASES.keys())
+def test_pdf_pages_are_counted_or_the_file_is_refused(client, db, fake_reader, data, status):
     user, _ = _owner(db)
     r = client.post("/producers/me/menu-import/read", files=_files(data), headers=auth_header(user))
     assert r.status_code == status
+    assert ("files" in fake_reader) is (status == 200)  # refused before any AI read
 
 
 def test_read_refuses_an_oversized_file(client, db, fake_reader, monkeypatch):

@@ -117,6 +117,13 @@ def _iso(value: datetime | None) -> str | None:
     return value.astimezone(timezone.utc).isoformat()
 
 
+def _cell(value: str | None) -> str | None:
+    """Text a person typed, as Google Sheets shows it and never runs it: a
+    value that starts like a formula gets the apostrophe Sheets uses for
+    plain text."""
+    return f"'{value}" if value and value[0] in "=+-\t\r" else value
+
+
 def _sheet_row(p: Any, claim: ClaimLink) -> LeadsSyncBusiness:
     urls = producer_urls(p) if p.status == "approved" else []
     phones = [
@@ -124,7 +131,7 @@ def _sheet_row(p: Any, claim: ClaimLink) -> LeadsSyncBusiness:
     ]
     return LeadsSyncBusiness(
         id=str(p.id),
-        name=p.name,
+        name=_cell(p.name) or "",
         slug=p.slug,
         kind=p.kind,
         status=p.status,
@@ -176,15 +183,15 @@ def leads_list(db: Session) -> list[LeadsSyncLead]:
     return [
         LeadsSyncLead(
             id=str(r.id),
-            name=r.name,
-            city=r.city,
+            name=_cell(r.name) or "",
+            city=_cell(r.city),
             phones=[d for d in [_local_digits(r.phone)] if d],
-            instagram=r.instagram,
-            website=r.website,
+            instagram=_cell(r.instagram),
+            website=_cell(r.website),
             source=r.source or "manual",
             status=r.status or "new",
-            reason=r.suggestion_reason,
-            notes=r.notes,
+            reason=_cell(r.suggestion_reason),
+            notes=_cell(r.notes),
             created_at=_iso(r.created_at),
             updated_at=_iso(r.updated_at),
         )
