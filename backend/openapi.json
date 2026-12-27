@@ -5133,6 +5133,52 @@
         "title": "BusinessOrdersOut",
         "type": "object"
       },
+      "BusinessReportCreate": {
+        "description": "A report on a business, from anyone. `category` is optional only for a\npage opened before the dialog asked for it.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "food_safety",
+                  "misleading",
+                  "order",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "reporter_email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "maxLength": 254,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reporter Email"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "BusinessReportCreate",
+        "type": "object"
+      },
       "BusinessSuggestionAck": {
         "description": "The ENTIRE public response to POST /business-suggestions: `{\"ok\": true}`.\n\nThis model exists so the no-leak guarantee is structural rather than a\npromise about what the router happens to return. A duplicate suggestion and\na brand-new one produce byte-identical bodies, so the endpoint cannot be\nused to probe whether a business is already in the outreach queue; and\nthere is no field here that could ever carry a lead id or the suggester's\nemail.\n\n# DO NOT add fields to this model — every addition is a disclosure on an\n#        unauthenticated endpoint (MEH-2633).",
         "properties": {
@@ -13272,6 +13318,28 @@
         "title": "HolidayHoursResultOut",
         "type": "object"
       },
+      "HolidayOrderByOut": {
+        "description": "MEH-4870 — one card of a holiday page: when ordering for the holiday\ncloses (aware UTC), or null when it already has.",
+        "properties": {
+          "open_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Until"
+          }
+        },
+        "required": [
+          "open_until"
+        ],
+        "title": "HolidayOrderByOut",
+        "type": "object"
+      },
       "IdentityCheckIn": {
         "description": "What the form has typed so far. A signed-in user's own account email\nand phone are added by the server; nothing else is read from the body.",
         "properties": {
@@ -19693,6 +19761,18 @@
                 "type": "null"
               }
             ]
+          },
+          "handover_from": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover From"
           },
           "idempotency_key": {
             "format": "uuid",
@@ -33495,11 +33575,18 @@
       },
       "ProductOrderingIn": {
         "additionalProperties": false,
-        "description": "The ordering fields of one product. is_orderable, in_stock and\ncontains_alcohol are required: the screen saves the whole row.\n\nMEH-2936: price_unit is optional and omitted means \"keep\". The owner's\nproduct form writes it now too, so an orders tab loaded before that edit\nmust not send the old unit back over it. An explicit null is refused.",
+        "description": "The ordering fields of one product. Every field: omitted = keep.\n\nMEH-4467: is_orderable, in_stock and contains_alcohol were required, so\nthe screen sent the whole row as it read it, and a card read before a\n«נגמר» elsewhere put the product back on sale. Now it sends only what\nchanged; an explicit null is refused.\n\nMEH-2936: price_unit is optional and omitted means \"keep\". The owner's\nproduct form writes it now too, so an orders tab loaded before that edit\nmust not send the old unit back over it. An explicit null is refused.",
         "properties": {
           "contains_alcohol": {
-            "title": "Contains Alcohol",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contains Alcohol"
           },
           "daily_limit": {
             "anyOf": [
@@ -33515,12 +33602,26 @@
             "title": "Daily Limit"
           },
           "in_stock": {
-            "title": "In Stock",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Stock"
           },
           "is_orderable": {
-            "title": "Is Orderable",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Orderable"
           },
           "lead_days": {
             "anyOf": [
@@ -33629,11 +33730,6 @@
             "title": "Variant Limits"
           }
         },
-        "required": [
-          "is_orderable",
-          "in_stock",
-          "contains_alcohol"
-        ],
         "title": "ProductOrderingIn",
         "type": "object"
       },
@@ -54510,7 +54606,7 @@
     },
     "/health/places": {
       "get": {
-        "description": "MEH-2482 — is the Google Places key answering right now?\n\nUnauthenticated so a cron (docs/ci/places-health-probe.patch.md) or an\nuptime monitor can hit it; rate-limited so it cannot be used to spend the\nkey's quota. 503 is the alerting signal.",
+        "description": "MEH-2482 — is the Google Places key answering right now?\n\nUnauthenticated so a cron (docs/ci/places-health-probe.patch.md) or an\nuptime monitor can hit it; rate-limited so it cannot be used to spend the\nkey's quota, and asked of Google once in 10 minutes however many ask us\n(MEH-4900). 503 is the alerting signal.",
         "operationId": "places_health_health_places_get",
         "responses": {
           "200": {
@@ -57278,6 +57374,68 @@
           }
         },
         "summary": "Producers Count",
+        "tags": [
+          "producers"
+        ]
+      }
+    },
+    "/producers/holiday-order-by": {
+      "get": {
+        "description": "When each business on a holiday page stops taking orders for it.",
+        "operationId": "get_holiday_order_by_producers_holiday_order_by_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "holiday",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Holiday",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 60,
+              "title": "Id",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/HolidayOrderByOut"
+                  },
+                  "title": "Response Get Holiday Order By Producers Holiday Order By Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Holiday Order By",
         "tags": [
           "producers"
         ]
@@ -65133,6 +65291,7 @@
     },
     "/producers/{producer_id}/report": {
       "post": {
+        "description": "Anyone may report a business. What an account used to give (one report per\nperson) is replaced for a guest by the robot check, the per-address limit\nand dropping a resend of the same words; her report never moves the 3+ flag\nor the public count, and nothing here hides a page.",
         "operationId": "report_producer_producers__producer_id__report_post",
         "parameters": [
           {
@@ -65150,7 +65309,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReportCreate"
+                "$ref": "#/components/schemas/BusinessReportCreate"
               }
             }
           },

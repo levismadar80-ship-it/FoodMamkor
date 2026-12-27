@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-605 routes. admin: 177 · verified business owner: 21 · business owner: 127 · signed in: 120 · anyone (sign-in optional): 27 · anyone: 133
+606 routes. admin: 177 · verified business owner: 21 · business owner: 127 · signed in: 119 · anyone (sign-in optional): 28 · anyone: 134
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -352,6 +352,7 @@
 | GET | `/producers` | anyone | 120 per 1 minute |
 | GET | `/producers/by-slug/{slug}` | anyone | 120 per 1 minute |
 | GET | `/producers/count` | anyone | 60 per 1 minute |
+| GET | `/producers/holiday-order-by` | anyone | 120 per 1 minute |
 | GET | `/producers/me` | business owner | — |
 | PUT | `/producers/me` | business owner | 30 per 1 hour |
 | POST | `/producers/me/ai-fill-image` | business owner | 20 per 1 day; 10 per 1 hour |
@@ -531,7 +532,7 @@
 | POST | `/producers/{producer_id}/item-click` | anyone (sign-in optional) | 20 per 1 minute |
 | GET | `/producers/{producer_id}/kashrut-cert/{badge_code}` | anyone | 30 per 1 minute |
 | GET | `/producers/{producer_id}/order-menu` | anyone (sign-in optional) | 60 per 1 minute |
-| POST | `/producers/{producer_id}/report` | signed in | 5 per 1 hour |
+| POST | `/producers/{producer_id}/report` | anyone (sign-in optional) | 5 per 1 hour; 10 per 1 day |
 | GET | `/producers/{producer_id}/restock-requests/mine` | signed in | 120 per 1 minute |
 | GET | `/producers/{producer_id}/reviews` | anyone (sign-in optional) | 60 per 1 minute |
 | POST | `/producers/{producer_id}/reviews` | signed in | 20 per 1 day |
