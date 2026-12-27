@@ -195,6 +195,22 @@ def test_approved_after_the_preview_needs_a_new_yes_for_the_alert(s):
     assert _count(s, ProducerPost) == 0 and s.alerts == []
 
 
+def test_approved_while_the_text_is_checked_needs_a_new_yes(s, monkeypatch):
+    mine = s.db.query(Producer).filter_by(id=s.shop.producer.id)
+    mine.update({"status": "pending"})
+    s.db.commit()
+    sent = _yes(s, "publish_update", {"text": "לחם"})
+
+    def moderate(texts, surface):
+        mine.update({"status": "approved"}, synchronize_session=False)
+        s.db.commit()
+        return "APPROVED"
+
+    monkeypatch.setattr(approved_edit_moderation, "moderate", moderate)
+    assert "current preview" in _error(s.call("publish_update", sent))
+    assert _count(s, ProducerPost) == 0 and s.alerts == []
+
+
 @pytest.mark.parametrize(
     ("tool", "args", "model"),
     [("save_faq", FAQ, ProducerFaq), ("publish_update", {"text": "לחם"}, ProducerPost)],

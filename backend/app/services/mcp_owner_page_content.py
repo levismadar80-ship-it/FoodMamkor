@@ -313,10 +313,11 @@ def tool_publish_update(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     action = f"Post an update on her page for {new.days} days"
 
     # On the page or not decides whether an alert goes out, so the yes binds it.
-    alerts = producer.status == "approved"
-
     def held() -> dict[str, Any]:
-        return {"updates": live_post_count(db, producer.id), "alerts": alerts}
+        return {
+            "updates": live_post_count(db, producer.id),
+            "alerts": producer.status == "approved",
+        }
 
     if not _confirm_flag(arguments):
         with _refusals():
@@ -324,7 +325,7 @@ def tool_publish_update(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         now = held()
         shown = {"updates": now["updates"]}
         preview = _page_preview(ctx, tool, action, args, shown, args, bound=now)
-        preview["effect"] = _ALERT if alerts else None
+        preview["effect"] = _ALERT if now["alerts"] else None
         return preview
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, held(), token):
@@ -340,6 +341,7 @@ def tool_publish_update(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         ),
     )
     _lock_producer_updates(db, producer.id)
+    db.refresh(producer, with_for_update=True)  # approved while the AI read it?
     if not _page_token_ok(ctx, tool, args, held(), token):
         db.rollback()
         raise _stale()
