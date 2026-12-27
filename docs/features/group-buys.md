@@ -79,4 +79,4 @@
 
 **מזהי רישום שזה מכסה.** `group_buys`.
 
-- תצוגת הרשימה: שורה כמו בשאר לשוניות «מה קורה» (`frontend/components/group-buy/GroupBuyRow.jsx` על `frontend/components/ui/OfferRow.jsx`): יום הסגירה בצד, הפרטים, תמונת בית העסק, והלב ששומר את בית העסק. בלי תמונה מופיע אייקון.
+- תצוגת הרשימה: שורה כמו בשאר לשוניות «מה קורה» (`frontend/components/group-buy/GroupBuyListRow.jsx` על `frontend/components/ui/OfferRow.jsx`): יום הסגירה בצד, הפרטים, תמונת בית העסק, והלב ששומר את בית העסק. בלי תמונה מופיע אייקון.

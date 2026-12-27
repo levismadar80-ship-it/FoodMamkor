@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 /**
- * Module:   GroupBuyRow
+ * Module:   GroupBuyListRow
  * Purpose:  One group buy as a row of the hub lists: the closing day in the
  *           rail, then what is bought and from whom, the group price against
  *           the regular one, how many more are needed, and how it is received.
@@ -16,6 +16,7 @@
 import { CalendarBlank, Clock, MapPin, Truck, UsersThree } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 
+import CardHeart from "@/components/CardHeart";
 import GroupBuyTimeLeft from "@/components/group-buy/GroupBuyTimeLeft";
 import Heading from "@/components/ui/Heading";
 import OfferRow, { OFFER_ROW_TITLE, useOfferPhoto } from "@/components/ui/OfferRow";
@@ -42,7 +43,7 @@ function stripGroupBuyPrefix(title) {
 }
 
 /** @param {{ gb: any, lead?: boolean }} props */
-export default function GroupBuyRow({ gb, lead = false }) {
+export default function GroupBuyListRow({ gb, lead = false }) {
   // The page already identifies the offer type; drop only a known prefix
   // with an explicit separator. Keep the seller’s stored title untouched.
   const title = stripGroupBuyPrefix(gb.title) || gb.title;
@@ -60,7 +61,7 @@ export default function GroupBuyRow({ gb, lead = false }) {
       partPrefix="group-buy-card"
       photo={photo}
       lead={lead}
-      business={{ id: gb.producer_id, name: gb.producer_name }}
+      heart={gb.producer_id && <CardHeart producer={{ id: gb.producer_id, name: gb.producer_name }} variant="row" />}
       tile={<UsersThree size={24} weight="regular" data-testid="group-buy-image-missing" />}
       rail={
         <>
@@ -86,7 +87,7 @@ export default function GroupBuyRow({ gb, lead = false }) {
           {gb.product_name}
         </p>
       )}
-      {/* No forced direction: ₪ sits on the same side as in the struck price
+      {/* No forced direction: the shekel sign sits on the same side as in the struck price
           beside it and in the sentences around it (finding 17, 24/12). */}
       <div className="flex flex-wrap items-baseline gap-x-2 mt-2">
         <span className="font-headline-display text-xl md:text-2xl font-bold text-text numeric">{formatPrice(gb.price_per_unit_group)}</span>

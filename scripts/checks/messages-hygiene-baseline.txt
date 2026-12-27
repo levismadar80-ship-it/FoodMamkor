@@ -483,6 +483,7 @@ duplicate	3	פרופיל
 duplicate	3	קוד אימות
 duplicate	3	קליקים בוואטסאפ
 duplicate	3	קרוב אליי
+duplicate	3	שאלות נפוצות
 duplicate	3	שומרת…
 duplicate	3	שיתוף
 duplicate	3	שמרו אתכם במועדפים
@@ -538,7 +539,6 @@ duplicate	4	סגרו
 duplicate	4	סינון
 duplicate	4	צמחוני
 duplicate	4	רכיבים
-duplicate	4	שאלות נפוצות
 duplicate	4	שאלות נפוצות לבתי עסק
 duplicate	4	שולחים…
 duplicate	4	שעות פתיחה

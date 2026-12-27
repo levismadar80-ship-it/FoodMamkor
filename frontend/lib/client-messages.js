@@ -36,6 +36,8 @@ export const SERVER_ONLY_NAMESPACES = [
   "orders_guide",
   // MEH-4316: /join/rescue and /join/group-buys, server pages.
   "rescue_guide",
+  // MEH-4467: the questions under /events and /experiences (HubFaq, a server component).
+  "listing_questions",
   "group_buys_guide",
   // MEH-4088: page metadata, the accessibility statement and the region pages
   // are all read through getTranslations() in server files (~4 KB gzipped off

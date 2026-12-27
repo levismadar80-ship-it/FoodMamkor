@@ -7,6 +7,7 @@ import { ShoppingBagOpen } from "@phosphor-icons/react";
 
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import useImageLoads from "@/lib/use-image-loads";
+import CardHeart from "@/components/CardHeart";
 import Avatar from "@/components/ui/Avatar";
 import OfferRow, { OFFER_ROW_TITLE, useOfferPhoto } from "@/components/ui/OfferRow";
 import { israelTime, walkingMinutes } from "@/lib/rescue";
@@ -95,7 +96,7 @@ export default function BagRow({ offer, headingTag = "h3", lead = false }) {
       railTestId="rescue-row-pickup"
       photo={image}
       lead={lead}
-      business={producer}
+      heart={producer?.id && <CardHeart producer={producer} variant="row" />}
       // MEH-4340: with a photo, the logo sits on its start-bottom corner (the
       // corner facing the text); with no photo, the logo fills the tile in
       // place of the basket, as ProducerCard shows a logo instead of the seed.

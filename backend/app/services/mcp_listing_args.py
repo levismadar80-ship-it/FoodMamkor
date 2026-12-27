@@ -31,7 +31,8 @@ from app.listing_filters import (
 from app.models import Producer
 from app.services.mcp_directory import ToolInputError, _optional_text
 from app.services.offer_search import KIND_WORDS
-from app.utils.clock import ISRAEL_TZ, israel_today
+from app.services.rescue_emails import israel_hhmm
+from app.utils.clock import israel_today
 from app.utils.hebrew_search import (
     strip_hebrew_prefix,
     token_variants,
@@ -196,16 +197,12 @@ def _bag_type(row: dict[str, Any]) -> str | None:
     return RESCUE_BAG_TYPE_BY_CATEGORY.get(row["producer"].get("category_slug"))
 
 
-def _hhmm(at: datetime) -> str:
-    return at.astimezone(ISRAEL_TZ).strftime("%H:%M")
-
-
 def pickup_in_hours(start: datetime, end: datetime, key: str) -> bool:
     """The bag can be collected at some moment inside the range: the two
     overlap. The page's rule: pickupInHours (lib/rescue-filters.js); the cases
     both are held to: tests/fixtures/rescue_pickup_hours_cases.json."""
     since, until = RESCUE_PICKUP_HOURS[key]
-    opens, closes = _hhmm(start), _hhmm(end)
+    opens, closes = israel_hhmm(start), israel_hhmm(end)
     # A window that crosses midnight is its two parts.
     parts = (
         [(opens, closes)]

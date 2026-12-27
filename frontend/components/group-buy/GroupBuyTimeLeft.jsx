@@ -8,7 +8,7 @@
  *           business. The hub row and the business page's card both draw it.
  * Does NOT: decide who can join (lib/group-buy-join.js) or draw an icon: the
  *           card does.
- * Related:  components/group-buy/GroupBuyRow.jsx ·
+ * Related:  components/group-buy/GroupBuyListRow.jsx ·
  *           app/[locale]/producer/[id]/components/ProducerActivities.jsx
  * History:  MEH-4467 (a closed group's card kept saying «נותרו 4 ימים»).
  */

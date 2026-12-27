@@ -11767,7 +11767,6 @@
   },
   "rescue": {
     "page": {
-      "title": "Surprise bags",
       "lead": "Today's surplus from local businesses, at a reduced price",
       "description": "Mehamakor surprise bags: today's surplus from local businesses at a reduced price."
     },
@@ -13797,51 +13796,55 @@
     "business_line": "Repeats every {day} at {time}. Next week's order is made after this week's time.",
     "failed": "We couldn't stop it. Please try again."
   },
-  "events_faq": {
-    "items": {
-      "signup": {
-        "q": "How do I sign up for an event?",
-        "a": "On the event's page, with the sign-up button. For some events you fill in a form here, and for others you sign up on WhatsApp, by phone or on another site. If no sign-up is needed, the page says so."
+  "listing_questions": {
+    "faq": {
+      "events": {
+        "items": {
+          "signup": {
+            "q": "How do I sign up for an event?",
+            "a": "On the event's page, with the sign-up button. For some events you fill in a form here, and for others you sign up on WhatsApp, by phone or on another site. If no sign-up is needed, the page says so."
+          },
+          "pay": {
+            "q": "How do I pay for an event?",
+            "a": "You arrange payment directly with the event's organizer."
+          },
+          "cancel": {
+            "q": "How do I cancel an event sign-up?",
+            "a": "Signed up with the form here? The cancel link is in the confirmation email. Signed up another way? Contact the event's organizer."
+          },
+          "full": {
+            "q": "What if an event is full?",
+            "a": "When sign-up is with the form here, you can join the waiting list. If a place opens, we email you a link to sign up. For other events, contact the organizer."
+          },
+          "called_off": {
+            "q": "What if the event is cancelled?",
+            "a": "Signed up with the form here? We email you. Signed up another way? Check with the event's organizer."
+          }
+        }
       },
-      "pay": {
-        "q": "How do I pay?",
-        "a": "You arrange payment directly with the event's organizer."
-      },
-      "cancel": {
-        "q": "How do I cancel my sign-up?",
-        "a": "Signed up with the form here? The cancel link is in the confirmation email. Signed up another way? Contact the event's organizer."
-      },
-      "full": {
-        "q": "What if it's full?",
-        "a": "When sign-up is with the form here, you can join the waiting list. If a place opens, we email you a link to sign up. For other events, contact the organizer."
-      },
-      "called_off": {
-        "q": "What if the event is cancelled?",
-        "a": "Signed up with the form here? We email you. Signed up another way? Check with the event's organizer."
-      }
-    }
-  },
-  "experiences_faq": {
-    "items": {
-      "signup": {
-        "q": "How do I sign up for an experience?",
-        "a": "On the experience's page, with the sign-up button. Sometimes you fill in a form here, and sometimes you sign up on WhatsApp, by phone or on another site."
-      },
-      "arranged": {
-        "q": "What does «Date by arrangement» mean?",
-        "a": "No date is set yet. Get in touch with the button on the experience's page, and the business arranges a date with you."
-      },
-      "pay": {
-        "q": "How do I pay?",
-        "a": "You arrange payment directly with the business."
-      },
-      "cancel": {
-        "q": "How do I cancel my sign-up?",
-        "a": "Signed up with the form here? The cancel link is in the confirmation email. Signed up another way? Contact the business."
-      },
-      "full": {
-        "q": "What if it's full?",
-        "a": "When sign-up is with the form here, you can join the waiting list. If a place opens, we email you a link to sign up. For other experiences, contact the business."
+      "experiences": {
+        "items": {
+          "signup": {
+            "q": "How do I sign up for an experience?",
+            "a": "On the experience's page, with the sign-up button. Sometimes you fill in a form here, and sometimes you sign up on WhatsApp, by phone or on another site."
+          },
+          "arranged": {
+            "q": "What does «Date by arrangement» mean?",
+            "a": "No date is set yet. Get in touch with the button on the experience's page, and the business arranges a date with you."
+          },
+          "pay": {
+            "q": "How do I pay for an experience?",
+            "a": "You arrange payment directly with the business."
+          },
+          "cancel": {
+            "q": "How do I cancel an experience sign-up?",
+            "a": "Signed up with the form here? The cancel link is in the confirmation email. Signed up another way? Contact the business."
+          },
+          "full": {
+            "q": "What if an experience is full?",
+            "a": "When sign-up is with the form here, you can join the waiting list. If a place opens, we email you a link to sign up. For other experiences, contact the business."
+          }
+        }
       }
     }
   },

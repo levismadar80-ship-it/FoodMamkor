@@ -25,7 +25,7 @@ import { CountGroupBuysByStatusGroupBuysCountsGetResponse as StatusCountsOut } f
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
-import GroupBuyRow from "@/components/group-buy/GroupBuyRow";
+import GroupBuyListRow from "@/components/group-buy/GroupBuyListRow";
 import HubAlertHint from "@/components/HubAlertHint";
 import HostAddCta from "@/components/HostAddCta";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
@@ -215,7 +215,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           <>
           <ul className="mt-4 border-t border-border" data-testid="group-buys-grid">
             {searchResults.map((gb, index) => (
-              <li key={gb.id}><GroupBuyRow gb={gb} lead={index === 0} /></li>
+              <li key={gb.id}><GroupBuyListRow gb={gb} lead={index === 0} /></li>
             ))}
           </ul>
             {/* Review 15/12: fewer than 3 results get the way to hear about the

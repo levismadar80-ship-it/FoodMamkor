@@ -9,7 +9,7 @@
  *           «מה קורה» tabs read as one list (Sapir 27/12/2026).
  *           `lead`: the first row opens with its photo large, above the row on
  *           a phone and beside it from md. Only with a photo.
- * Does NOT: know what an offer is. BagRow and GroupBuyRow fill the slots.
+ * Does NOT: know what an offer is. BagRow and GroupBuyListRow fill the slots.
  *           Events and workshops keep EventEntryRow, which also has the home
  *           page's compact card and saves the event itself, not the business.
  * Related:  components/EventEntryRow.jsx · ui/OfferListMedia.jsx (the photo's
@@ -17,7 +17,6 @@
  * History:  MEH-4467 (taken out of BagRow when the group buys joined it).
  */
 import { Link } from "@/i18n/navigation";
-import CardHeart from "@/components/CardHeart";
 import OfferListMedia from "@/components/ui/OfferListMedia";
 import { cssUrl } from "@/lib/css-url";
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -52,7 +51,7 @@ export function useOfferPhoto(url, lead) {
  *   lead?: boolean,
  *   rail: import("react").ReactNode,
  *   below?: import("react").ReactNode,
- *   business?: { id?: string | number | null, name?: string | null } | null,
+ *   heart?: import("react").ReactNode,
  *   children: import("react").ReactNode,
  * }} props
  *   partPrefix: test ids of the photo parts («<prefix>-image», «<prefix>-lead-photo»).
@@ -61,7 +60,7 @@ export function useOfferPhoto(url, lead) {
  */
 export default function OfferRow({
   href, testId, partPrefix, railTestId = `${partPrefix}-rail`, photo, tile, tileClassName = "bg-green-50 text-primary", badge = null,
-  lead = false, rail, below = null, business = null, children,
+  lead = false, rail, below = null, heart = null, children,
 }) {
   const big = lead && Boolean(photo);
   const background = photo ? { backgroundImage: cssUrl(photo) } : undefined;
@@ -98,9 +97,9 @@ export default function OfferRow({
       </Link>
       {/* A sibling of the link: a button inside an <a> is invalid. On the large
           photo the heart sits inside it, not on its corner (as on events). */}
-      {business?.id && (
+      {heart && (
         <div className={`absolute top-2 end-2 z-10${big ? " md:top-7 md:end-6" : ""}`}>
-          <CardHeart producer={business} variant="row" />
+          {heart}
         </div>
       )}
     </div>
