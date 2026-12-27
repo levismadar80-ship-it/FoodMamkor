@@ -5,7 +5,8 @@
  *           («איך זה עובד») or «איך זה נראה ללקוחות» (MEH-4821). A plain text
  *           link, not a second button (MEH-4467). On a tool's screen it sits
  *           in the row under the heading; in a card, under the text it explains.
- * Does NOT: hold the label — the caller passes `join.guide_link`.
+ * Does NOT: hold the label — the caller passes the text, with an icon if
+ *           the links in its row have one.
  * History:  MEH-4316 (creation, 2026-12-04).
  */
 import Link from "@/components/ui/Link";
