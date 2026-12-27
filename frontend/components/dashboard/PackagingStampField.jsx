@@ -16,7 +16,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
-import { SealCheck } from "@phosphor-icons/react";
+import { CheckCircle, Clock, WarningCircle } from "@phosphor-icons/react";
 import useImageUpload from "@/lib/image-upload";
 import Button from "@/components/ui/Button";
 import AiNotice from "@/components/AiNotice";
@@ -24,6 +24,11 @@ import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+
+// MEH-4467: a check mark stood beside «not approved» too, and an approved stamp
+// said nothing, so its owner could not tell it was on the product's page.
+/** @type {Record<string, typeof Clock>} */
+const STATUS_ICON = { pending: Clock, approved: CheckCircle, rejected: WarningCircle };
 
 const SUPERVISOR_MAX = SHARED.field_max.ProductCreate.packaging_supervisor;
 
@@ -54,6 +59,7 @@ export default function PackagingStampField({ idPrefix, form, set, tForm, tErr }
   const helpId = `${idPrefix}-stamp-help`;
   // The stored status says nothing about an edit not yet saved.
   const status = form.packaging_stamp_status;
+  const StatusIcon = STATUS_ICON[status];
 
   const { uploading, pick } = useImageUpload({
     words: { failed: tErr("upload_failed_fallback"), type: tErr("upload_type"), size: tErr("upload_size") },
@@ -95,9 +101,9 @@ export default function PackagingStampField({ idPrefix, form, set, tForm, tErr }
           </Button>
         )}
       </div>
-      {(status === "pending" || status === "rejected") && (
-        <p className="mt-1 inline-flex items-center gap-1 text-xs text-fg-muted" data-testid={`product-stamp-status-${status}`}>
-          <SealCheck size={14} aria-hidden="true" />
+      {StatusIcon && (
+        <p className="mt-1 flex items-start gap-1 text-xs text-fg-muted" data-testid={`product-stamp-status-${status}`}>
+          <StatusIcon size={14} aria-hidden="true" className="mt-px shrink-0" />
           {tForm(`stamp_status_${status}`)}
         </p>
       )}

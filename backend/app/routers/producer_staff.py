@@ -57,6 +57,8 @@ from app.services.account_guards import is_super_admin
 from app.services.business_identity import mask_email
 from app.services.order_access import _business_has_owner, active_staff_row
 from app.services.staff_emails import send_staff_invite_email
+from app.schemas.order_destinations import OrdersScopeChange
+from app.services.order_scope import set_scope
 
 logger = structlog.get_logger(__name__)
 
@@ -105,6 +107,8 @@ def _member_out(row: ProducerStaff, now: datetime) -> StaffMemberOut:
         email=row.invited_email,
         status=row.status,
         expired=_expired(row, now),
+        orders_scope=row.orders_scope,
+        pickup_location_id=row.pickup_location_id,
         created_at=row.created_at,
         accepted_at=row.accepted_at,
     )
@@ -193,6 +197,8 @@ def invite_staff(  # noqa: PLR0913 — FastAPI-injected parameters
     elif _expired(row, now):
         # Sending a lapsed invite again makes it count again.
         enforce_cap(_counted(rows, now), "staff")
+    if body.model_fields_set & {"orders_scope", "pickup_location_id"}:
+        set_scope(db, producer_id, row, body)
     token = _mint_staff_token(row, now)
     business, test_cause = producer.name, bool(producer.is_test)
     db.commit()
@@ -209,16 +215,8 @@ def invite_staff(  # noqa: PLR0913 — FastAPI-injected parameters
     return _member_out(row, now)
 
 
-@owner_router.delete("/{staff_id}", status_code=204, response_model=None)
-@limiter.limit("30/hour")
-def remove_staff(
-    request: Request,
-    staff_id: UUID,
-    user: User = Depends(require_producer),
-    db: Session = Depends(get_db),
-) -> Response:
-    """Withdraw an invite or remove a member. Their next request is refused."""
-    producer_id = _owner_producer_id(user)
+def _live_member(db: Session, producer_id: Any, staff_id: UUID) -> ProducerStaff:
+    """The business's own live row; anything else is the same 404 (IDOR)."""
     row = (
         db.query(ProducerStaff)
         .filter(
@@ -230,6 +228,40 @@ def remove_staff(
     )
     if row is None:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
+    return row
+
+
+@owner_router.patch("/{staff_id}", response_model=StaffMemberOut)
+@limiter.limit("60/hour")
+def change_staff_orders(  # noqa: PLR0913 — FastAPI-injected parameters
+    request: Request,
+    response: Response,
+    staff_id: UUID,
+    body: OrdersScopeChange,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> StaffMemberOut:
+    """MEH-4467: which orders this person handles, from their next request on."""
+    producer_id = _owner_producer_id(user)
+    row = _live_member(db, producer_id, staff_id)
+    set_scope(db, producer_id, row, body)
+    db.commit()
+    db.refresh(row)
+    response.headers["Cache-Control"] = "no-store"
+    return _member_out(row, _staff_now())
+
+
+@owner_router.delete("/{staff_id}", status_code=204, response_model=None)
+@limiter.limit("30/hour")
+def remove_staff(
+    request: Request,
+    staff_id: UUID,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Withdraw an invite or remove a member. Their next request is refused."""
+    producer_id = _owner_producer_id(user)
+    row = _live_member(db, producer_id, staff_id)
     if row.status == "pending":
         # A withdrawn invite leaves nothing behind: kept as `revoked`, an
         # invite-then-withdraw loop would add rows without bound (MEH-3022).

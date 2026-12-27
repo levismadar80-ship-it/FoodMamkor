@@ -17,9 +17,6 @@
 const OWN_SEARCH = new Set([
   "/",
   "/help",
-  // The owner's home has «מה תרצו לעשות?» (DashboardSearch). Order staff and
-  // organizers have no such field there; «/» still opens the site search.
-  "/producer/dashboard",
   "/admin/help",
   "/admin/copy",
 ]);

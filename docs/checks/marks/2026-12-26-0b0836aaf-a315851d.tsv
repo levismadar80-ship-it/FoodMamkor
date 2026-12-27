@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+state	חלון «סינון» במחשב נמוך: הכותרת והכפתורים על המסך, בלי גלילה כשיש מקום	look	1	passed	2026-12-26	0b0836aaf	project-files:next-train/phone-desktop-same-scroll/evidence		1280×665 ו-1280×720, כולל המפה עם פס העוגיות

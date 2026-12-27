@@ -45,7 +45,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
-from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
+from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, check_in
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -91,6 +91,8 @@ PRODUCT_ORDER_STATUSES = (
     "expired",
     "no_show",
 )
+# MEH-4467: nothing was sold: refused, cancelled, lapsed or not collected.
+NOT_A_SALE = ("declined", "cancelled", "expired", "no_show")
 # MEH-4293 stage 0: a weekly window hands over by pickup or local delivery;
 # an order may also be «משלוח לכל הארץ» (shipping), which has no window of its
 # own (services/product_order_shipping.py makes its dispatch days). Weekly
@@ -171,14 +173,6 @@ PRODUCT_ORDER_NOTICE_CHANNELS = ("whatsapp", "email")
 PRODUCT_ORDER_NOTICE_STATUSES = ("pending", "sent", "failed", "skipped")
 
 
-def _check_in(column: str, values: tuple[str, ...]) -> str:
-    """`col IN ('a', 'b')` from one tuple. REUSES: app/models/models.py
-    `_check_in` — repeated here (three lines) instead of imported, so this
-    module does not import models.py and models.py can import it at its end
-    without a cycle."""
-    return "{} IN ({})".format(column, ", ".join(f"'{v}'" for v in values))
-
-
 # MEH-4390: a custom request («בקשה להזמנה אישית») — how many guests it is
 # for, and how many days ahead the business needs (the revision repeats them).
 CUSTOM_REQUEST_MAX_GUESTS = 500
@@ -231,7 +225,7 @@ class ProducerOrderSettings(Base):
             name="producer_order_settings_lead_time_check",
         ),
         CheckConstraint(
-            _check_in("time_mode", PRODUCT_ORDER_TIME_MODES),
+            check_in("time_mode", PRODUCT_ORDER_TIME_MODES),
             name="producer_order_settings_time_mode_check",
         ),
         CheckConstraint(
@@ -374,7 +368,7 @@ class ProducerOrderWindow(UpdatedAt, Base):
             "end_time > start_time", name="producer_order_windows_time_check"
         ),
         CheckConstraint(
-            _check_in("fulfilment", WINDOW_FULFILMENTS),
+            check_in("fulfilment", WINDOW_FULFILMENTS),
             name="producer_order_windows_fulfilment_check",
         ),
         # MEH-4157: a pickup window may name a point, a delivery window a
@@ -465,11 +459,11 @@ class ProductOrder(OrderBuyerColumns, Base):
     __tablename__ = "product_orders"
     __table_args__ = (
         CheckConstraint(
-            _check_in("status", PRODUCT_ORDER_STATUSES),
+            check_in("status", PRODUCT_ORDER_STATUSES),
             name="product_orders_status_check",
         ),
         CheckConstraint(
-            _check_in("fulfilment", PRODUCT_ORDER_FULFILMENTS),
+            check_in("fulfilment", PRODUCT_ORDER_FULFILMENTS),
             name="product_orders_fulfilment_check",
         ),
         CheckConstraint(
@@ -485,7 +479,7 @@ class ProductOrder(OrderBuyerColumns, Base):
         ),
         Index("ix_product_orders_pickup_location_id", "pickup_location_id"),
         CheckConstraint(
-            _check_in("payment_status", PRODUCT_ORDER_PAYMENT_STATUSES),
+            check_in("payment_status", PRODUCT_ORDER_PAYMENT_STATUSES),
             name="product_orders_payment_status_check",
         ),
         CheckConstraint(
@@ -501,11 +495,11 @@ class ProductOrder(OrderBuyerColumns, Base):
             name="product_orders_handover_check",
         ),
         CheckConstraint(
-            _check_in("source", PRODUCT_ORDER_SOURCES),
+            check_in("source", PRODUCT_ORDER_SOURCES),
             name="product_orders_source_check",
         ),
         CheckConstraint(
-            _check_in("channel", PRODUCT_ORDER_CHANNELS),
+            check_in("channel", PRODUCT_ORDER_CHANNELS),
             name="product_orders_channel_check",
         ),
         CheckConstraint(
@@ -519,7 +513,7 @@ class ProductOrder(OrderBuyerColumns, Base):
             name="product_orders_custom_guests_check",
         ),
         CheckConstraint(
-            _check_in("buyer_answer", PRODUCT_ORDER_BUYER_ANSWERS),
+            check_in("buyer_answer", PRODUCT_ORDER_BUYER_ANSWERS),
             name="product_orders_buyer_answer_check",
         ),
         CheckConstraint(
@@ -727,7 +721,7 @@ class ProductOrderItem(CreatedAt, UpdatedAt, Base):
             "unit_price_agorot >= 0", name="product_order_items_price_check"
         ),
         CheckConstraint(
-            _check_in("price_unit", PRODUCT_PRICE_UNITS),
+            check_in("price_unit", PRODUCT_PRICE_UNITS),
             name="product_order_items_price_unit_check",
         ),
         Index("ix_product_order_items_order_id", "order_id"),
@@ -805,11 +799,11 @@ class ProductOrderEvent(UpdatedAt, Base):
     __tablename__ = "product_order_events"
     __table_args__ = (
         CheckConstraint(
-            _check_in("to_status", PRODUCT_ORDER_STATUSES),
+            check_in("to_status", PRODUCT_ORDER_STATUSES),
             name="product_order_events_to_status_check",
         ),
         CheckConstraint(
-            _check_in("actor", PRODUCT_ORDER_ACTORS),
+            check_in("actor", PRODUCT_ORDER_ACTORS),
             name="product_order_events_actor_check",
         ),
         # MEH-4443: the largest length the API accepts (revision 87f92b7a76b5).
@@ -900,15 +894,15 @@ class ProductOrderNotification(UpdatedAt, OutboxRowColumns, Base):
     __tablename__ = "product_order_notifications"
     __table_args__ = (
         CheckConstraint(
-            _check_in("kind", PRODUCT_ORDER_NOTICE_KINDS),
+            check_in("kind", PRODUCT_ORDER_NOTICE_KINDS),
             name="product_order_notifications_kind_check",
         ),
         CheckConstraint(
-            _check_in("channel", PRODUCT_ORDER_NOTICE_CHANNELS),
+            check_in("channel", PRODUCT_ORDER_NOTICE_CHANNELS),
             name="product_order_notifications_channel_check",
         ),
         CheckConstraint(
-            _check_in("outcome", PRODUCT_ORDER_NOTICE_STATUSES),
+            check_in("outcome", PRODUCT_ORDER_NOTICE_STATUSES),
             name="product_order_notifications_outcome_check",
         ),
         Index(

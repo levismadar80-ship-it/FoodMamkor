@@ -72,8 +72,8 @@ describe("OrderCard: a custom request (MEH-4389)", () => {
   });
 
   it.each([
-    ["delivery", "המחיר בשקלים, כולל המשלוח"],
-    ["pickup", "המחיר בשקלים"],
+    ["delivery", "המחיר, כולל המשלוח"],
+    ["pickup", "המחיר"],
   ])("MEH-4467: the price of a %s is all the buyer pays, and the field says so", (fulfilment, label) => {
     render(wrap(<ProposeDialog order={order({ fulfilment })} slots={[]} onClose={() => {}} onDone={() => {}} />));
     expect(screen.getByTestId("order-propose-total")).toHaveAccessibleName(expect.stringMatching(new RegExp(`^${label}( \\*)?$`)));

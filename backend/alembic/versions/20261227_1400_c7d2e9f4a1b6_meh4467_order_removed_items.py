@@ -1,7 +1,7 @@
 """what ran out and came off an order: product_orders.removed_items
 
 Revision ID: c7d2e9f4a1b6
-Revises: b581d5ac8774
+Revises: f2d6b9e4a1c7
 Create Date: 2026-12-27 14:00:00.000000+00:00
 
 MEH-4467. «נגמר» takes a line off an order that was already confirmed; the
@@ -26,7 +26,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "c7d2e9f4a1b6"
-down_revision: Union[str, None] = "b581d5ac8774"
+down_revision: Union[str, None] = "f2d6b9e4a1c7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

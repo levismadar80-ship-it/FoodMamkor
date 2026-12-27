@@ -37,7 +37,10 @@ export default function PageHeader({ back = null, title, description, action, li
     <header className={`mb-6 ${className}`} data-testid={testId}>
       {back && <BackLink href={back.href} label={back.label} />}
       <div className="flex flex-wrap items-center justify-between gap-3 mt-1 min-h-touch">
-        <PageTitle kind="tool" className="flex-1 min-w-24">{title}</PageTitle>
+        {/* At least as wide as its longest word: when that does not fit beside
+            the action, the action goes under it. A fixed minimum cut words in
+            half («worksh / ops», MEH-4467). */}
+        <PageTitle kind="tool" className="flex-1 min-w-min max-w-full ![overflow-wrap:break-word]">{title}</PageTitle>
         {action ? <div className="shrink-0">{action}</div> : null}
       </div>
       {description ? <p className="mt-1 text-sm text-fg-muted">{description}</p> : null}

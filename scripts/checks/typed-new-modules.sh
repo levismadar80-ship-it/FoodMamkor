@@ -58,6 +58,14 @@ while IFS= read -r f; do
   fail=1
 done < <(js_files)
 
+# A baseline line for a file that is gone or type-checked by now is stale (MEH-4467).
+while IFS= read -r f; do
+  case "$f" in "" | \#*) continue ;; esac
+  if [ -f "$f" ] && ! grep -qxF "$f" <<<"$typed" && ! sed -n '1,5p' "$f" | grep -qx '[[:space:]]*// @ts-check[[:space:]]*'; then continue; fi
+  echo "$BASELINE:1: $f is gone or type-checked by now, delete its line"
+  fail=1
+done < "$BASELINE"
+
 if [ "$npy" -lt 100 ] || [ "$njs" -lt 100 ]; then
   echo "typed-new-modules: listed $npy .py and $njs .js/.jsx files — the listing is broken, every pass is void"; exit 1
 fi

@@ -130,6 +130,7 @@ for (const { bar, hidden } of [
   { bar: "top:0;display:none", hidden: 0 },
 ]) {
   test(`self-test: a bar at ${bar} hides ${hidden ? "a control and it is found" : "nothing"}`, async ({ page }) => {
+    // eslint-disable-next-line playwright/no-conditional-in-test -- `bar` is this self-test's parameter, not page state
     const ends = bar.startsWith("top") ? "margin-top:0" : "margin-top:calc(100vh - 40px)";
     await page.route("https://walk.test/", (r) => r.fulfill({ contentType: "text/html", body: `<body style="margin:0"><div style="position:fixed;${bar};inset-inline:0;height:60px;background:#fff"></div><main style="${ends};height:40px"><button style="height:20px">pay</button></main></body>` }));
     await page.goto("https://walk.test/");

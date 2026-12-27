@@ -234,7 +234,8 @@ a hash for a skill containing symlinks.
    Don't add to `.claude/skills/` directly — create a symlink:
    `ln -s ../../.agents/skills/<new-name> .claude/skills/<new-name>`.
 2. **Lock it** in `skills-lock.json` with `source` (`<owner>/<repo>`),
-   `sourceType: "github"`, and a SHA256 of the SKILL.md.
+   `sourceType: "github"`, and the hash written by
+   `.claude/scripts/backfill-skill-hashes.sh`.
 3. **Allowlist it** in `.claude/skills-allowlist.json`:
    - Default `audit_verdict: "review_needed"` for first commit.
    - Manual audit before promoting to `approved`.

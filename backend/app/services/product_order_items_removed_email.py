@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Producer, User
 from app.models.product_orders import ProductOrder, ProductOrderNotification
+from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_order_copy import (
@@ -70,10 +71,10 @@ def write_items_removed(
     db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
 ) -> outbox._Message | str:
     """What ran out, the new total, and that the rest stands."""
-    address, link = outbox._buyer_address(buyer), outbox.buyer_link(order)
+    address, link = outbox._buyer_address(buyer), facts.buyer_link(order)
     if address is None or link is None:
         return "no_address"
-    name = outbox.wa_param(str(producer.name))
+    name = facts.wa_param(str(producer.name))
     removed = [
         order_item_text(SimpleNamespace(options=None, **item))
         for item in order.removed_items or []
@@ -82,12 +83,12 @@ def write_items_removed(
         line.price_is_estimate for line in order.items
     )
     total = ITEMS_REMOVED_TOTAL.format(
-        approx="עד " if guessed else "", total=shekels_text(outbox._to_pay(order))
+        approx="עד " if guessed else "", total=shekels_text(facts._to_pay(order))
     )
     body = ITEMS_REMOVED_BODY.format(
         business_name=name,
         removed="\n".join(removed),
-        day=outbox._day(order.slot_start),
+        day=facts._day(order.slot_start),
         total=total,
         cancel=outbox._cancel_line(db, order),
         link=link,

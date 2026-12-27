@@ -108,6 +108,7 @@ export const STAYS_ON_THE_DEVICE = [
   "mehamakor.owner_welcome.dismissed",
   "mehamakor.passkey_offer_closed",
   "mehamakor.whats_new.seen",
+  "mehamakor.guides_read", // which guides were opened, so the search offers others
   // The counts the «רגע ראשון» cards start from. Without them a moment reached
   // while she was signed out would never show; they are about no person.
   "mehamakor.first_moments.*",

@@ -320,7 +320,7 @@ def test_the_quote_prices_the_options_like_the_order(client, db, flag_on):
 
 
 def test_the_business_message_names_the_picks_with_their_counts(client, db, flag_on, sent):
-    from app.services.product_order_outbox import items_block
+    from app.services.product_order_facts import items_block
 
     shop = Shop(db)
     ids = _setup(client, shop)

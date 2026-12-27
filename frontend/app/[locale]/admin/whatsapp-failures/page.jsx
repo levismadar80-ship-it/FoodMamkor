@@ -26,6 +26,7 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { whatsappKindName } from "@/lib/whatsapp-kind";
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
+import AdminEmpty from "@/components/admin/AdminEmpty";
 
 // The codes whose meaning is documented (WhatsApp Cloud API error codes); any
 // other shows Meta's own words alone.
@@ -100,9 +101,9 @@ export default function AdminWhatsappFailuresPage() {
           }}
         />
       ) : rows.length === 0 ? (
-        <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
+        <AdminEmpty>
           {t("whatsapp_failures.empty")}
-        </div>
+        </AdminEmpty>
       ) : (
         // MEH-2426: -hidden clipped the status / error columns at 375 with no
         // way to reach them. Below md: one card per row (.table-stack).

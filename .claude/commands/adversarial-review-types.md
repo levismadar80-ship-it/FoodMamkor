@@ -3,7 +3,7 @@ Run adversarial review specialized for Pydantic↔DB↔Zod schema drift.
 Use this variant when the diff touches `backend/app/models/`, `backend/app/schemas/`,
 `frontend/lib/schemas.js`, or any Alembic revision under `backend/alembic/versions/`.
 
-The base `/adversarial-review` FINDER is open-ended; this variant narrows it to
+The base `/adversarial-review` is open-ended; this variant narrows it to
 the schema-parity surface that produced MEH-283 (`/auth/me` 500 — `rejection_reason`
 on DB but missing from ORM) and MEH-321 (`/producers/me` 422 — Pydantic↔DB
 nullability/default mismatch). Truth table: `docs/SCHEMA_PARITY_AUDIT.md`.

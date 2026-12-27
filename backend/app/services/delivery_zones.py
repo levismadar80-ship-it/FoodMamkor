@@ -216,9 +216,10 @@ def _hour_days(db: Session, producer_id: Any) -> dict[str, list[str]]:
     return days
 
 
-def _zones_take_hours(db: Session, producer: Producer) -> dict[str, dict[str, Any]]:
+def _zones_take_hours(
+    producer: Producer, days: dict[str, list[str]]
+) -> dict[str, dict[str, Any]]:
     """Write those days on the stored zones; returns the zones by name."""
-    days = _hour_days(db, producer.id)
     stored: Any = producer.delivery_zones or []
     zones = [
         {**z, "delivery_days": days[z["name"]]} if z.get("name") in days else z
@@ -236,11 +237,11 @@ def follow_order_hours(db: Session, producer: Producer) -> None:
     db.flush()
     if not _takes_orders(db, producer):
         return
-    zones = _zones_take_hours(db, producer)
-    named = set(_hour_days(db, producer.id))
+    days = _hour_days(db, producer.id)
+    zones = _zones_take_hours(producer, days)
     for area in _areas(db, producer):
         name = str(area.zone_name or "")
-        if name in named and name in zones:
+        if name in days and name in zones:
             _copy(area, name, zones[name])
 
 
@@ -286,7 +287,7 @@ def sync(
     stored: list[dict[str, Any]] = producer.delivery_zones or []  # type: ignore[assignment]
     by_name = {str(z.get("name")): z for z in stored}
     if stored and _takes_orders(db, producer):
-        by_name = _zones_take_hours(db, producer)
+        by_name = _zones_take_hours(producer, _hour_days(db, producer.id))
     _refuse_excluded_zone_city(producer, member)
     for area in areas:
         name = member.get(city_key(area.city))

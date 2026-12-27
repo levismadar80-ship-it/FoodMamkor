@@ -130,3 +130,25 @@ def test_real_baselines_still_have_the_shape_the_report_reads():
     now = mod.metrics(snap, set(mod.by_rule(snap, "eslint-ratchet-baseline.tsv")))
     missing = {k for k, v in now.items() if v is None} - {"frontend_complex", "test_ratio"}  # lands with the complexity ratchet; needs source, this reads baselines only
     assert not missing
+
+
+def test_files_that_change_together_with_no_import_are_listed(tmp_path, monkeypatch, capsys):
+    subprocess.run(["git", "init", "-q", "-b", "main", str(tmp_path)], check=True)
+    _commit(tmp_path, "2026-11-01T12:00:00Z", SKELETON)
+    known = {"backend/app/user.py": "from app.helper import f\n", "backend/app/helper.py": ""}
+    for i in range(6):
+        when = f"2026-12-{10 + i}T12:00:00Z"
+        _commit(tmp_path, when, {
+            "backend/app/rule.py": f"x = {i}\n",
+            "frontend/lib/rule.js": f"// {i}\n",
+            **{p: f"{text}y = {i}\n" for p, text in known.items()},
+        })
+    _commit(tmp_path, "2026-12-20T12:00:00Z", {f"backend/app/many{i}.py": "x = 1\n" for i in range(21)})
+
+    code, report = _run(tmp_path, monkeypatch, capsys)
+
+    assert code == 0
+    together = [ln for ln in report.splitlines() if ln.startswith("| 100% | 6 |")]
+    assert "| 100% | 6 | `backend/app/rule.py` | `frontend/lib/rule.js` |" in together
+    assert not any("helper" in ln and "user" in ln for ln in together)  # one imports the other
+    assert "many" not in "".join(together)  # one huge commit is not a habit

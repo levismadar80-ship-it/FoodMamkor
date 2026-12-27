@@ -54,7 +54,9 @@ CHANGE = "לצפייה בשינוי"
 
 def test_no_order_email_is_missing_from_the_lists():
     known = {"review_request", *BUYER, *BUSINESS}
-    assert set(outbox._BUYER_EMAIL_KINDS) | set(outbox._BUSINESS_KINDS) <= known
+    assert {
+        k for k, row in outbox.KINDS.items() if row.to_business or row.buyer_email
+    } == known
 
 
 def _send(db, monkeypatch, kind, **over):

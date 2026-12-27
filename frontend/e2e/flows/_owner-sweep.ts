@@ -60,6 +60,18 @@ export const barePath = (page: Page): string => new URL(page.url()).pathname.rep
 export const OWNER_FRAME = 'a[href$="/producer/dashboard/edit"]';
 
 /**
+ * A pending order on screen tells the server it was seen (MEH-4858,
+ * lib/use-order-seen.js), 800 ms after it shows: a write. A sweep only reads,
+ * so it answers that write here and the shared demo orders stay unseen
+ * (_real-session.ts fails any write no stub answered, MEH-4707).
+ */
+export async function answerOrderSeen(page: Page): Promise<void> {
+  await page.route("**/api/producers/me/product-orders/seen", (route) =>
+    route.request().method() === "POST" ? route.fulfill({ json: { seen: 0 } }) : route.fallback(),
+  );
+}
+
+/**
  * The page's own API reads that failed while it loaded: same origin as the
  * site, path under /api/. A third-party host whose path has /api/ in it is not
  * ours. 429 is the shared CI IP hitting a rate limit (testing-specs.md), not

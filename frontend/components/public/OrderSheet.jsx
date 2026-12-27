@@ -108,6 +108,7 @@ import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
 import { useNow } from "@/lib/use-israel-today";
 import { useKnownPhone } from "@/lib/use-known-phone"; // MEH-3684
 import { useCityLabel } from "@/lib/place-names-context";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 const QUOTE_DELAY_MS = 400;
 // The server's own words for a slot taken since the menu was read
@@ -431,6 +432,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       </OrderSheetFold>
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
+        {(!noTimes || delivery || shipping) && <RequiredNote />}
         <WayChoice ways={ways} value={fulfilment} onChange={pickWay} />
         {onlyPlace && <p className="text-sm text-text" data-testid="order-sheet-pickup-place">{t("pickup_place", { place: onlyPlace })}</p>}
         {(delivery || shipping) && (

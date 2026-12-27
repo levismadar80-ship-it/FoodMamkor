@@ -107,9 +107,10 @@ const Z_INDEX = {
   "filter-sheet": "1200", // FilterSheet scrim + sheet
   "popover-sheet-scrim": "1200", // ui/Popover mobile sheet scrim
   "popover-sheet": "1210", // ui/Popover mobile bottom sheet
-  toast: "2000", // Toaster stack, below both modal tiers
+  toast: "2000", // Toaster stack while no window is open
   modal: "9000", // ordinary modals
   "modal-interrupt": "9500", // interrupt modals, above an ordinary modal
+  "toast-over-window": "9600", // the same stack while a window is open: its answer must not be hidden by it
   tooltip: "9999", // tooltips
   chat: "9999", // ChatWidget panel (inline style)
   "sign-in-again": "10000", // SignInAgain: covers the whole page, the chat included, once a session ended

@@ -21,7 +21,7 @@ from sqlalchemy.orm import joinedload, Query, Session
 from app.database import get_db
 from app.models import Event, Producer
 from app.rate_limit import limiter, public_read_key
-from app.routers.events import _serialize as serialize_event
+from app.services.event_views import _serialize as serialize_event
 from app.services.producer_listing import not_test_producer  # MEH-2952
 from app.services.registrations import registered_counts
 from app.schemas.schemas import OrganizerPublicOut, OrganizerSlugOut

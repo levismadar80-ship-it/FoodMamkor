@@ -13,6 +13,7 @@ import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
 import ShareButton from "@/components/ShareButton";
 import ReviewExcerpt from "@/app/[locale]/producer/[id]/components/ReviewExcerpt";
 import RatingCompact from "@/components/ui/RatingCompact";
+import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { bagDay, fetchOffer, pickupEnds } from "@/lib/rescue";
@@ -27,6 +28,7 @@ import RescueOfferDetails from "./RescueOfferDetails";
 import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 /**
  * Module:   RescueOfferPage
@@ -47,6 +49,7 @@ import { hebrewLang } from "@/lib/hebrew-lang";
 export default function RescueOfferPage({ offerId }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
+  const tRoot = useTranslations();
   const cityLabel = useCityLabel();
   const tHome = useTranslations("rescue.home");
   const [offer, setOffer] = useState(/** @type {any} */ (undefined));
@@ -178,8 +181,14 @@ export default function RescueOfferPage({ offerId }) {
             )}
             <span className="flex items-center gap-2 text-sm text-fg-muted">
               {town && <span>{cityLabel(town)}</span>}
-              {producer.reviews_count > 0 && typeof producer.avg_rating === "number" && (
+              {/* From 3 reviews, as on every card; one or two → how many, no average. */}
+              {hasCardRating(producer) && (
                 <RatingCompact avg={producer.avg_rating} count={producer.reviews_count} size="xs" data-testid="rescue-offer-rating" />
+              )}
+              {cardReviewCountOnly(producer) > 0 && (
+                <span className="whitespace-nowrap" data-testid="rescue-offer-review-count">
+                  {tRoot("producer.detail.header.review_count", { count: cardReviewCountOnly(producer) })}
+                </span>
               )}
             </span>
           </OwnerRow>
@@ -193,7 +202,7 @@ export default function RescueOfferPage({ offerId }) {
           />
         </div>
 
-        <aside className="mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24">
+        <aside className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY}`}>
           <RescueOfferAction offer={offer} reservation={reservation} />
         </aside>
 

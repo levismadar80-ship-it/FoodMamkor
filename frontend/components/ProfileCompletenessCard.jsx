@@ -20,8 +20,10 @@ import {
   MISSING_LOCATION,
   MISSING_PHONE_VERIFIED,
   MISSING_PRODUCT,
+  MISSING_RECEIVING,
   hasWorkshops,
   isDeliveryOnly as gateDeliveryOnly,
+  receivingAnchor,
   submissionMissingItems,
 } from "@/lib/submission-gate";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
@@ -260,6 +262,11 @@ function buildDraftRows(producer) {
       gateLabel: !categoryMissing && locationMissing ? MISSING_LOCATION : undefined,
       href: categoryMissing ? `${EDIT_HUB}#profile-categories` : locationHref,
     },
+    // MEH-4467: only while it is missing, like the email row. Most sign-ups
+    // answer it with one tick, so a permanent row would be one more line.
+    ...(missing.has(MISSING_RECEIVING)
+      ? [{ key: MISSING_RECEIVING, gateLabel: MISSING_RECEIVING, done: false, href: `${EDIT_HUB}#${receivingAnchor(producer)}` }]
+      : []),
     { key: "image", done: !missing.has(MISSING_IMAGE), href: `${EDIT_HUB}#profile-images` },
     { key: "product", gateLabel: MISSING_PRODUCT, done: !missing.has(MISSING_PRODUCT), href: `${EDIT_HUB}#profile-products` },
     // The OTP card opens inside this row — no navigation.
@@ -359,6 +366,10 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
         // again from the dashboard», and VerifyBanner leaves the job to this row.
         const alwaysOpen = Boolean(openContent) && SHARED_GATE_LABELS.has(r.key) && !r.done;
         if (r.key === openKey || alwaysOpen) {
+          // One filled button per card (visual review on #8046, 27/12): the
+          // first open row holds it; a verify row kept open behind it stays
+          // reachable at secondary emphasis.
+          const first = r.key === openKey;
           return (
             <li
               key={r.key}
@@ -366,7 +377,8 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
               // #phone-verify belongs to the dashboard's reverify wrapper.
               id={openContent && r.key === "phone_verified" ? "phone-verify" : undefined}
               data-testid={`completeness-open-${r.key}`}
-              className="bg-primary/5 border border-primary/20 rounded-md p-4 my-2"
+              data-first={first}
+              className={`${first ? "bg-primary/5 border-primary/20" : "border-border"} border rounded-md p-4 my-2`}
             >
               <div className="flex items-start gap-2">
                 <p className="flex flex-1 items-center gap-2 text-sm font-semibold text-text">
@@ -377,7 +389,7 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
                 <DismissRow row={r} onDismiss={onDismiss} text={text} />
               </div>
               <div className="mt-3">
-                {openContent?.(r) ?? (
+                {openContent?.(r, first) ?? (
                   <Link href={r.href} className={quiet ? buttonLook("outlined") : PRIMARY_BTN} data-testid={`completeness-open-cta-${r.key}`}>
                     {t("open_cta")}
                     <ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
@@ -446,8 +458,8 @@ function CardHead({ title, done, total, t, embedded = false }) {
 // only once every row is done, under «הכול מוכן».
 // MEH-4467: `embedded` — the welcome card hosts the checklist (Sapir 9/12,
 // «כרטיס אחד»), so it drops its own card shell and its heading becomes an h3.
-/** @param {{ producer: any, footer?: import("react").ReactNode, onPhoneVerified?: () => void, embedded?: boolean, quiet?: boolean }} props quiet: a status card above holds the one filled button */
-export default function ProfileCompletenessCard({ producer, footer = null, onPhoneVerified, embedded = false, quiet = false }) {
+/** @param {{ producer: any, footer?: import("react").ReactNode, onPhoneVerified?: () => void, embedded?: boolean, quiet?: boolean, assistant?: import("react").ReactNode }} props quiet: a status card above holds the one filled button; assistant: a quiet line under the draft's head (OwnerAssistantNudge «link») */
+export default function ProfileCompletenessCard({ producer, footer = null, onPhoneVerified, embedded = false, quiet = false, assistant = null }) {
   const shell = (/** @type {string} */ own) => (embedded ? "mt-4 border-t border-border pt-4" : own);
   const t = useTranslations("dashboard.producer.completeness");
   // Rows that are also gate codes read the banner's label, so one string has
@@ -477,6 +489,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
           t={t}
           embedded={embedded}
         />
+        {!ready && assistant}
         <Checklist
           rows={rows}
           label={t("checklist_aria")}
@@ -486,10 +499,10 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
                 : t(`draft_steps.${row.key}`)}
           t={t}
           checkGaps={checkGaps}
-          openContent={(r) =>
+          openContent={(r, first) =>
             r.key === "phone_verified" ? (
               <div data-testid="draft-phone-verify">
-                <PhoneVerifyCard variant="inline" phone={producer.phone} onVerified={() => onPhoneVerified?.()} />
+                <PhoneVerifyCard variant="inline" secondary={!first} phone={producer.phone} onVerified={() => onPhoneVerified?.()} />
               </div>
             ) : r.key === "email_verified" ? (
               <EmailResend t={t} />

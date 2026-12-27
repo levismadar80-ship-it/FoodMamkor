@@ -17,7 +17,6 @@ import { ADMIN_NEXT_STATUSES } from "@/lib/group-buy-transitions";
 import BackLink from "@/components/ui/BackLink";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
-import InlineMessage from "@/components/ui/InlineMessage";
 import StruckPrice from "@/components/ui/StruckPrice";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
@@ -46,7 +45,6 @@ export default function AdminGroupBuysPage() {
   const locale = useLocale();
   const [statusFilter, setStatusFilter] = useState("");
   const [updating, setUpdating] = useState(null);
-  const [error, setError] = useState("");
   // MEH-4467: the list is a cached read (useAdminList), not a load() that an
   // effect calls. keepPreviousData: a filter change keeps the rows on screen
   // until the new answer arrives, as the effect version did.
@@ -65,7 +63,6 @@ export default function AdminGroupBuysPage() {
 
   const updateStatus = async (gb, newStatus) => {
     setUpdating(gb.id);
-    setError("");
     try {
       // expected_status: the state this screen showed. If the group moved in
       // the meantime (a join funded it, the business cancelled it), the
@@ -76,7 +73,8 @@ export default function AdminGroupBuysPage() {
       showToast.success(t("producers.toast_status_updated"));
       await load();
     } catch (err) {
-      setError(detailToMessage(err.response?.data?.detail) || t("group_buys.update_error"));
+      // A toast: the box at the top of the page was off screen for a far row.
+      showToast.error(detailToMessage(err.response?.data?.detail) || t("group_buys.update_error"));
       // The row on screen is stale: show what the server has now.
       if (err.response?.status === 409) await load();
     } finally {
@@ -106,12 +104,6 @@ export default function AdminGroupBuysPage() {
           </PageTitle>
         </div>
       </div>
-
-      {error && (
-        <InlineMessage as="div" variant="box" className="rounded-md px-4 py-3 mb-4">
-          {error}
-        </InlineMessage>
-      )}
 
       {/* Status filter */}
       <div className="flex gap-2 mb-6 flex-wrap">
@@ -148,12 +140,13 @@ export default function AdminGroupBuysPage() {
       ) : (
         <AdminPagedList rows={items} resetKey={statusFilter}>
           {(shown) => (
-            <div className="space-y-4">
+            // Dimmed while a filter is read, as the users table is.
+            <div aria-busy={list.validating} className={`space-y-4 ${list.validating ? "opacity-60 transition-opacity" : ""}`}>
               {shown.map((gb) => {
                 return (
                   <Card padding="lg" key={gb.id}>
                     <div className="flex items-start justify-between gap-3 mb-2">
-                      <div>
+                      <div className="min-w-0">
                         <Heading level={2} size={4}>{gb.title}</Heading>
                         <p className="text-xs text-fg-muted">{[gb.producer_name, gb.city].filter(Boolean).join(" · ")}</p>
                       </div>
