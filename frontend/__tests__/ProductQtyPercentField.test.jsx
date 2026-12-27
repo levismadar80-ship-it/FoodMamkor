@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import he from "@/messages/he.json";
 import ProductDiscountField from "@/components/dashboard/ProductDiscountField";
 import ProductPrice from "@/components/ProductPrice";
+import { pickDiscount } from "./helpers/discount-choice";
 
 const t = he.settings.products.multi_buy;
 const STEPS = [{ min_qty: 5, percent: 10 }, { min_qty: 10, percent: 15 }];
@@ -18,18 +19,12 @@ const wrap = (node) => render(<NextIntlClientProvider locale="he" messages={he} 
 const field = (over, onSaved = () => {}) => wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product(over)} onSaved={onSaved} />);
 const type = (id, values) => screen.getAllByTestId(id).forEach((input, i) => fireEvent.change(input, { target: { value: values[i] } }));
 
-/** «להוסיף הנחה», then one of the choices. */
-const pick = (kind) => {
-  fireEvent.click(screen.getByTestId("product-discount-open"));
-  fireEvent.click(document.getElementById(`discount-p1-${kind}`));
-};
-
 beforeEach(() => vi.clearAllMocks());
 
 describe("percent off from a quantity", () => {
   it("«ביטול» closes the form", () => {
     field();
-    pick("percent");
+    pickDiscount("percent");
     expect(screen.getAllByTestId("product-percent-row")).toHaveLength(1);
     expect(screen.queryByTestId("product-percent-drop")).toBeNull();
     fireEvent.click(screen.getByTestId("product-percent-cancel"));
@@ -72,7 +67,7 @@ describe("percent off from a quantity", () => {
     const onSaved = vi.fn();
     api.put.mockResolvedValue({ data: { id: "p1" } });
     field({}, onSaved);
-    pick("percent");
+    pickDiscount("percent");
     fireEvent.click(screen.getByTestId("product-percent-add"));
     type("product-percent-qty", ["5", "10"]);
     type("product-percent-value", ["10", "15"]);
@@ -83,7 +78,7 @@ describe("percent off from a quantity", () => {
 
   it("three steps at most, and a step can be taken off", () => {
     field();
-    pick("percent");
+    pickDiscount("percent");
     fireEvent.click(screen.getByTestId("product-percent-add"));
     fireEvent.click(screen.getByTestId("product-percent-add"));
     expect(screen.queryByTestId("product-percent-add")).toBeNull();
@@ -102,7 +97,7 @@ describe("percent off from a quantity", () => {
     [["5", "10"], ["10", "10"], "percent_rising"],
   ])("%j then %j: nothing is sent", (first, second, key) => {
     field();
-    pick("percent");
+    pickDiscount("percent");
     fireEvent.click(screen.getByTestId("product-percent-add"));
     type("product-percent-qty", [first[0], second[0]]);
     type("product-percent-value", [first[1], second[1]]);
@@ -119,7 +114,7 @@ describe("percent off from a quantity", () => {
   ])("a refusal keeps the form and says why", async (err, message) => {
     api.put.mockRejectedValue(err);
     field();
-    pick("percent");
+    pickDiscount("percent");
     fireEvent.click(screen.getByTestId("product-percent-save"));
     expect(await screen.findByText(message)).toBeTruthy();
     expect(screen.getByTestId("product-percent-form")).toBeTruthy();
