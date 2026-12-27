@@ -98,8 +98,9 @@ describe("a number the browser cannot read", () => {
     render(
       <form onSubmit={onSubmit} noValidate>
         <Input type="number" aria-label="price" />
-        <button>save</button>
+        <Button type="submit">save</Button>
       </form>,
+      intl,
     );
     const field = screen.getByLabelText("price");
     Object.defineProperty(field, "validity", { value: { badInput } });
