@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_producer
 from app.database import get_db
-from app.models import Product, User
+from app.models import Producer, Product, User
 from app.rate_limit import limiter
 from app.routers.product_describe import (  # REUSES: per-business daily key
     _business_key,
