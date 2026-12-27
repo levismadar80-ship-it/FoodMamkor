@@ -57,8 +57,13 @@ def test_the_chat_leaves_a_part_of_the_day_to_the_owners_tools(monkeypatch):
     answers did not keep it from using the whole shared ceiling."""
     assert chat.CHAT_CALLS_PER_DAY < chat.ai_budget.DAILY_LIMITS["fast"]
     monkeypatch.setattr(chat, "CHAT_CALLS_PER_DAY", 2)
-    assert [chat._chat_budget_allowed() for _ in range(3)] == [True, True, False]
-    assert chat.ai_budget.allow("fast") is True
+    assert [chat._chat_share_allowed() for _ in range(3)] == [True, True, False]
+    # Past its share the chat answers without a call, and spends nothing shared.
+    spent = []
+    monkeypatch.setattr(chat.ai_budget, "allow", lambda tier: spent.append(tier) or True)
+    body = ChatRequest(messages=[{"role": "user", "content": "היי"}])
+    reply = inspect.unwrap(chat.chat)(_request("198.51.100.9"), body).reply
+    assert (reply, spent) == (chat.OFFLINE_REPLY, [])
 
 
 def test_global_cap_fails_open_when_the_counter_breaks(monkeypatch):
