@@ -228,7 +228,8 @@ def _ingest(
             items,
             now,
             allow_shrink=confirm_shrink,
-            unread=parsed.unread_ids,
+            # MEH-4467: None = too many unread rows to list; none is «gone».
+            unread=None if parsed.unread_overflow else parsed.unread_ids,
         )
     except IngestRefused:
         db.rollback()

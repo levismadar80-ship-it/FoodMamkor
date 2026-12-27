@@ -383,6 +383,24 @@ def _owned_conn(db):
     return user, c
 
 
+def _s0_described(in_stock=None):
+    """The same sheet with s0's description changed, so s0's row is a
+    changed row and the sync reaches its stock (an unchanged row is skipped
+    by its hash before any field is looked at)."""
+    return [
+        SourceItem(
+            external_id=i.external_id,
+            name=i.name,
+            price=i.price,
+            description="אפוי היום",
+            in_stock=in_stock,
+        )
+        if i.external_id == "s0"
+        else i
+        for i in _items()
+    ]
+
+
 def _put_sold_out(client, user, product):
     return client.put(
         f"/producers/me/products/{product.id}/ordering",
@@ -406,7 +424,7 @@ def test_sold_out_on_the_site_stays_sold_out_at_the_next_sync(
     user, c = _owned_conn(db)
     p = _products(db, c)["s0"]
     assert switch(client, user, p).status_code == 200
-    ingest_snapshot(db, c, _items(), NOW + timedelta(hours=1))
+    ingest_snapshot(db, c, _s0_described(), NOW + timedelta(hours=1))
     db.refresh(p)
     assert p.in_stock is False
 
@@ -424,7 +442,7 @@ def test_sold_out_for_the_day_stays_sold_out_at_the_next_sync(db):
         db, c.producer_id, p.id, israel_today(), Actor(kind="business"), True
     )
     db.commit()
-    ingest_snapshot(db, c, _items(), NOW + timedelta(hours=1))
+    ingest_snapshot(db, c, _s0_described(), NOW + timedelta(hours=1))
     db.refresh(p)
     assert p.in_stock is False
 
@@ -449,3 +467,74 @@ def test_stock_follows_the_sheet_again_once_the_sheet_agrees(db):
     ingest_snapshot(db, c, _items(), NOW + timedelta(hours=2))  # back in the sheet
     db.refresh(p)
     assert p.in_stock is True
+
+
+def test_back_in_stock_on_the_site_lets_the_sheet_lead_again_even_unchanged(db):
+    # Review of MEH-4467: the sheet's row did not change, so the sync used to
+    # stop at the hash and never saw that the site and the sheet agree again.
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(), NOW)
+    _publish(db, c)
+    p = _products(db, c)["s0"]
+    mark_owner_edits(p, {"in_stock": False})
+    p.in_stock = False
+    db.commit()
+    mark_owner_edits(p, {"in_stock": True})
+    p.in_stock = True
+    db.commit()
+    ingest_snapshot(db, c, _items(), NOW + timedelta(hours=1))  # nothing changed
+    db.refresh(p)
+    assert "in_stock" not in (p.owner_edited_fields or [])
+    ingest_snapshot(db, c, _s0_described(False), NOW + timedelta(hours=2))
+    db.refresh(p)
+    assert p.in_stock is False
+
+
+def test_a_decline_for_sold_out_stays_sold_out_at_the_next_sync(db):
+    from types import SimpleNamespace
+
+    from app.services.product_options import mark_order_sold_out
+
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(), NOW)
+    _publish(db, c)
+    p = _products(db, c)["s0"]
+    order = SimpleNamespace(
+        producer_id=c.producer_id,
+        items=[SimpleNamespace(product_id=p.id, options=[])],
+    )
+    mark_order_sold_out(db, order, [p.id], [])
+    db.commit()
+    ingest_snapshot(db, c, _s0_described(), NOW + timedelta(hours=1))
+    db.refresh(p)
+    assert p.in_stock is False
+
+
+def test_an_unread_row_keeps_its_product_from_moving_to_a_twin_id(db):
+    # Two rows of one name with two SKUs; the synced one cannot be read. Its
+    # product must not be re-keyed onto the other row's SKU and its data.
+    c = _conn(db)
+    ingest_snapshot(db, c, [SourceItem(external_id="A", name="לחם", price="30")], NOW)
+    _publish(db, c)
+    ingest_snapshot(
+        db,
+        c,
+        [SourceItem(external_id="B", name="לחם", price="31")],
+        NOW + timedelta(hours=1),
+        allow_shrink=True,
+        unread={"A"},
+    )
+    (p,) = _products(db, c).values()
+    assert (p.external_id, p.in_stock) == ("A", True)
+
+
+def test_too_many_unread_rows_mark_nothing_as_gone(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(), NOW)
+    _publish(db, c)
+    ingest_snapshot(
+        db, c, _items(1), NOW + timedelta(hours=1), allow_shrink=True, unread=None
+    )
+    assert {k: p.in_stock for k, p in _products(db, c).items()} == {
+        "s0": True, "s1": True, "s2": True
+    }

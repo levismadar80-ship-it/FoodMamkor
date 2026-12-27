@@ -190,9 +190,13 @@ def _stock(product: Product, c: _Checked) -> bool:
     """Stock follows the source on its own, whatever happens to the price.
     An item that says nothing about stock but is present is in stock (it
     may be back after it went missing)."""
-    wanted = True if c.item.in_stock is None else c.item.in_stock
+    wanted = _wanted_stock(c)
     _follow_again_when_agreed(product, wanted)
     return _set(product, "in_stock", wanted)
+
+
+def _wanted_stock(c: _Checked) -> bool:
+    return True if c.item.in_stock is None else c.item.in_stock
 
 
 def _follow_again_when_agreed(product: Product, wanted: bool) -> None:
@@ -258,6 +262,9 @@ def _apply_to_live(product: Product, c: _Checked) -> tuple[bool, bool]:
 
 def _update(product: Product, c: _Checked, now: datetime, counts: _Counts) -> None:
     product.source_seen_at = now  # type: ignore[assignment]
+    # MEH-4467: before the hash, so an unchanged row still frees a stock
+    # switch the site and the sheet agree on again.
+    _follow_again_when_agreed(product, _wanted_stock(c))
     digest = _item_hash(c)
     if product.source_hash == digest:
         return
@@ -328,13 +335,13 @@ def _mark_gone(synced: dict[str, Product], present: set[str], counts: _Counts) -
             counts.updated += 1
 
 
-def _apply_snapshot(
+def _apply_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more input of the run
     db: Session,
     conn: CatalogConnection,
     items: list[SourceItem],
     now: datetime,
     counts: _Counts,
-    unread: Collection[str] = (),
+    unread: Collection[str] | None = (),
 ) -> None:
     synced = {
         str(p.external_id): p
@@ -356,7 +363,8 @@ def _apply_snapshot(
     # name (the owner added a SKU column, ids went from the name to the SKU)
     # is the same product: re-key it instead of a «gone» plus a twin.
     by_name = {_name_key(str(p.name)): p for p in synced.values()}
-    sent = {i.external_id for i in items}
+    # An unread row's id is still sent: its product is not free to move.
+    sent = {i.external_id for i in items} | set(unread or ())
     present: set[str] = set()
     for item in items:
         if item.external_id in present:
@@ -385,8 +393,10 @@ def _apply_snapshot(
         taken.add(key)
         room -= 1
         counts.created += 1
-    # MEH-4467: a row the reader could not read is still in the sheet.
-    _mark_gone(synced, present | set(unread), counts)
+    # MEH-4467: a row the reader could not read is still in the sheet; with
+    # too many of them to list, nothing is marked gone this run.
+    if unread is not None:
+        _mark_gone(synced, present | set(unread), counts)
 
 
 def _close_run(
@@ -407,14 +417,14 @@ def _close_run(
     return run
 
 
-def ingest_snapshot(
+def ingest_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more input of the run
     db: Session,
     conn: CatalogConnection,
     items: list[SourceItem],
     now: datetime,
     *,
     allow_shrink: bool = False,
-    unread: Collection[str] = (),
+    unread: Collection[str] | None = (),
 ) -> CatalogSyncRun:
     """Apply one snapshot of `conn`'s source. Commits once, at the end.
 
@@ -422,6 +432,8 @@ def ingest_snapshot(
     the 70% guard is skipped for this run (an empty snapshot still aborts).
     `unread`: source ids of rows the reader saw but could not read
     (ParsedSource.unread_ids); their products are not marked out of stock.
+    None: too many unread rows to list (ParsedSource.unread_overflow), so no
+    product is marked out of stock for being missing this run.
 
     Raises IngestRefused before writing anything when the connection is not
     active or another run of it is open. The shrink guard (an empty snapshot,

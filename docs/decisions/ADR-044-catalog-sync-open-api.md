@@ -46,6 +46,7 @@ The OpenAPI spec is written and kept current now. It is exposed to outside integ
 - **Missing from the snapshot:** marked out of stock, never hidden or deleted.
 - **Shrink guard:** a snapshot that is empty, or smaller than 70% of the last good one, aborts the run without changing anything. The first failure pauses the connection.
 - **Owner edits win:** a field the owner edited on Mehamakor is not overwritten; the owner sees the source's different value.
+  - **Amendment 27/12/2026 (MEH-4467):** stock is the one field that follows the source again. A person's stock switch on Mehamakor (the product screens, «נגמר» for the day, a decline for «אזל», the AI connector) holds while the source says otherwise; once the source says the same as the site, the lock is released and stock follows the source from then on. Without it, one «נגמר» on the site would cut the product off the sheet for good.
 - **One primary source per business.** Others only propose; a normalized-name match shows «already exists» instead of creating a twin.
 - **Never imported automatically:** kashrut, allergens, organic and other claims (admin-approved facts, `backend/app/models/catalog.py`). A connector may set «contains alcohol» to true, never to false.
 - **Caps hold:** a source with more items than `MAX_PRODUCTS` imports the first 100 in source order and the run records that it was truncated. Variants beyond the per-product cap collapse to a price range.

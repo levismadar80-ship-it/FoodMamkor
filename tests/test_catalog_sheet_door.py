@@ -743,3 +743,21 @@ def test_semicolons_are_still_found_in_a_long_quoted_file():
         ("לחם", "30"),
         ("חלה", "20"),
     ]
+
+
+def test_an_unread_row_keeps_both_its_sku_and_its_name():
+    # A SKU column added in the same sync: the product is still stored under
+    # its name, so the unread row must keep that id too.
+    raw = "שם,מקט,במלאי\nלחם,A1,אולי\n,B2,כן\nחלה,C3,כן\n".encode()
+    got = parse_csv(raw)
+    assert [i.external_id for i in got.items] == ["C3"]
+    assert got.unread_ids == {"A1", "name:לחם", "B2"}
+
+
+def test_unread_rows_past_their_own_limit_stop_the_gone_marking(monkeypatch):
+    monkeypatch.setattr(catalog_sources, "MAX_ROWS", 1)
+    monkeypatch.setattr(catalog_sources, "MAX_UNREAD_IDS", 2)
+    raw = "שם,מחיר\nלחם,30\nחלה,20\nפיתה,5\nבאגט,12\n".encode()
+    got = parse_csv(raw)
+    assert got.unread_overflow is True
+    assert got.unread_ids == set()
