@@ -20,7 +20,8 @@ History:  MEH-3535 (creation)
 
 Delivery is at least once: a row is locked (SKIP LOCKED), sent, marked and
 committed one at a time, so a crash between the send and the commit sends
-that one email again on the next tick. Two dispatchers (the web scheduler and
+that one email again on the next tick, with the same Idempotency-Key: within
+24 hours Resend answers with the first email instead of sending a second. Two dispatchers (the web scheduler and
 the worker during a switch-over) never take the same row.
 
 MEH-3535 review (Fable, 21/11): an unexpected error on a row is a retry like a
@@ -150,14 +151,16 @@ def _handle(row: EmailOutbox, now: datetime) -> str:
     if row.created_at < now - STALE_AFTER:
         _finish(row, "stale", now)
         return "stale"
-    outcome = email_service.send_email_result(
-        str(row.to_email),
-        str(row.subject or ""),
-        str(row.body or ""),
-        html=str(row.html) if row.html else None,
-        reply_to=str(row.reply_to) if row.reply_to else None,
-        kind=str(row.kind),
-    )
+    # A retry of a send that timed out but left is not a second email.
+    with email_service.idempotent_send(f"email-outbox/{row.id}"):
+        outcome = email_service.send_email_result(
+            str(row.to_email),
+            str(row.subject or ""),
+            str(row.body or ""),
+            html=str(row.html) if row.html else None,
+            reply_to=str(row.reply_to) if row.reply_to else None,
+            kind=str(row.kind),
+        )
     if outcome == _RETRY and email_quota_wait.hold(row, now):
         return outcome
     if outcome != _WAIT:

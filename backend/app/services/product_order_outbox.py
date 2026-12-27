@@ -581,7 +581,12 @@ def _review_request(
     name = wa_param(str(producer.name))
     words = buyer_words(order)
     subject = words.REVIEW_REQUEST_SUBJECT.format(business_name=name)
-    link = review_invite_url(producer, buyer_locale(order))
+    invited_at = order.handed_at or order.created_at
+    link = review_invite_url(
+        producer,
+        buyer_locale(order),
+        invited_at,  # type: ignore[arg-type]
+    )
     body = words.REVIEW_REQUEST_BODY.format(business_name=name, link=link)
     return _buyer_mail(order, str(buyer.email), (subject, body), test, "review_request")
 
@@ -1088,7 +1093,10 @@ def _handle(db: Session, row: ProductOrderNotification, now: datetime) -> None:
         return
     _push_new_order_once(db, row, order, producer)
     message = _compose(db, row, order, producer, now)
-    outcome = message if isinstance(message, str) else message.send()
+    # A retry of an email that timed out but left is not a second email
+    # (email.idempotent_send). WhatsApp has no such key.
+    with email_service.idempotent_send(f"order-outbox/{row.id}"):
+        outcome = message if isinstance(message, str) else message.send()
     if hold_order_email(row, outcome, now, row.channel):
         return
     _finish(row, outcome, now)

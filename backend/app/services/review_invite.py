@@ -12,18 +12,24 @@ History:  MEH-4467 (locale); MEH-3620 (moved out of routers/producer_me_review.p
           page builds the same URL)
 """
 
+from datetime import datetime
+
 from app.auth import create_review_invite_token
 from app.config import settings
 from app.data.site_languages import DEFAULT_LANGUAGE
 from app.models import Producer
 
 
-def review_invite_url(producer: Producer, locale: str = DEFAULT_LANGUAGE) -> str:
+def review_invite_url(
+    producer: Producer,
+    locale: str = DEFAULT_LANGUAGE,
+    issued_at: datetime | None = None,
+) -> str:
     """`{frontend_url}/p/{slug}?rt=<token>`, or `/producer/{id}` without a slug.
     `locale`: the same page on the site of another language."""
     base = settings.frontend_url.rstrip("/") + (
         "" if locale == DEFAULT_LANGUAGE else f"/{locale}"
     )
     path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
-    token = create_review_invite_token(producer.id)  # type: ignore[arg-type]
+    token = create_review_invite_token(producer.id, issued_at)  # type: ignore[arg-type]
     return f"{base}{path}?rt={token}"

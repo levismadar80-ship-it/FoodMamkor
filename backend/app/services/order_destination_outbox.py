@@ -60,7 +60,7 @@ from app.services import product_order_business_text as business_text
 from app.services import product_order_facts as facts
 from app.services import product_order_outbox as owner_lane
 from app.services.email_quota_wait import hold_order_email
-from app.services import email_link_token, whatsapp
+from app.services import email as email_service, email_link_token, whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.order_scope import scope_of
 from app.services.outbound_guard import scheduled_send_blocked
@@ -427,7 +427,9 @@ def _handle_copy(
     if owner_lane.held_for_rest(db, row, producer, now):
         return
     message = _compose_copy(db, row, destination, order, now)
-    outcome = message if isinstance(message, str) else message.send()
+    # A retry of an email that timed out but left is not a second email.
+    with email_service.idempotent_send(f"destination-outbox/{row.id}"):
+        outcome = message if isinstance(message, str) else message.send()
     if hold_order_email(row, outcome, now, destination.channel):
         return
     owner_lane._finish(row, outcome, now)  # type: ignore[arg-type]
