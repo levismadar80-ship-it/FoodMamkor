@@ -15,12 +15,9 @@ import { nationalFor } from "@/lib/phone";
 import { localPhone } from "@/lib/product-orders";
 
 /** @typedef {{ on: boolean, name: string, phone: string, message: string }} GiftForm */
-/** @typedef {{ city: string, address: string, details: string }} Place `details`: flat, floor, entry code */
+/** `details`: flat, floor, entry code; part of whose place it is. @typedef {{ city: string, address: string, details: string }} Place */
 
 export const NO_GIFT = /** @type {GiftForm} */ ({ on: false, name: "", phone: "", message: "" });
-
-/** @type {Place} */
-const NO_PLACE = { city: "", address: "", details: "" };
 
 const MIN_LETTERS = 2;
 const LANDLINE_DIGITS = 8;
@@ -62,30 +59,34 @@ export function giftOpeningWay(ways, { manual, asGift }) {
   return asGift && !manual ? ways.find((way) => way !== "pickup") : undefined;
 }
 
+/** @param {Place} form @returns {Place} */
+const placeOf = ({ city, address, details }) => ({ city, address, details });
+
 /**
  * The form opened as a gift on `way`, or as it was when there is none. A draft
- * kept from before, which was not a gift, does not stand in for it.
+ * kept from before, which was not a gift, does not stand in for it: its place is
+ * hers, set aside until she clears the box.
  * @template {{ gift: GiftForm, city: string, address: string, details: string, ownPlace: Place | null }} F
  * @template W
  * @param {F} form @param {W | undefined} way
  */
 export function openAsGift(form, way) {
   if (!way) return form;
-  const fresh = form.gift.on ? {} : { city: "", address: "", details: "", gift: { ...NO_GIFT, on: true }, ownPlace: null };
+  const fresh = form.gift.on ? {} : { city: "", address: "", details: "", gift: { ...NO_GIFT, on: true }, ownPlace: placeOf(form) };
   return { ...form, ...fresh, fulfilment: way };
 }
 
 /**
  * What changes when she ticks or clears the box, or types in its fields: her
- * own place, entry code included, is set aside on ticking and comes back on
- * clearing: it must never go out with the recipient's address.
+ * own place is set aside on ticking and comes back on clearing. Her entry code
+ * must never go out with the recipient's address.
  * @param {{ gift: GiftForm, city: string, address: string, details: string, ownPlace: Place | null }} form
  * @param {GiftForm} next @param {string | null} homeCity the city she saved, for a form with nothing set aside
  */
 export function switchGift(form, next, homeCity) {
   if (next.on === form.gift.on) return { gift: next };
-  if (next.on) return { gift: next, slot: "", ...NO_PLACE, ownPlace: { city: form.city, address: form.address, details: form.details } };
-  return { gift: next, slot: "", ...NO_PLACE, ...(form.ownPlace ?? { city: homeCity ?? "" }), ownPlace: null };
+  if (next.on) return { gift: next, slot: "", city: "", address: "", details: "", ownPlace: placeOf(form) };
+  return { gift: next, slot: "", ...(form.ownPlace ?? { city: homeCity ?? "", address: "", details: "" }), ownPlace: null };
 }
 
 /** The request's part. @param {GiftForm | null | undefined} gift */

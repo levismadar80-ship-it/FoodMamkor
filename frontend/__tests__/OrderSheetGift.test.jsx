@@ -95,29 +95,45 @@ describe("the gift in the order sheet", () => {
     expect(screen.getByTestId("order-sheet-address")).toHaveValue("הבית שלי 5");
   });
 
-  it("her entry code never goes with the recipient's address, and comes back with her own", async () => {
+  it("her own entry code is never sent with the recipient's address, and comes back when the box is cleared", async () => {
     sheet();
     go("delivery");
-    type("address", "הרצל 5");
+    type("city", "חיפה");
+    type("address", "הבית שלי 5");
     type("address-details", "דירה 4, קוד 1234");
     fireEvent.click(screen.getByTestId("order-sheet-gift"));
     expect(screen.getByTestId("order-sheet-address-details")).toHaveValue("");
-    type("address-details", "קומה 2");
     fireEvent.click(screen.getByTestId("order-sheet-gift"));
-    expect(screen.getByTestId("order-sheet-address")).toHaveValue("הרצל 5");
     expect(screen.getByTestId("order-sheet-address-details")).toHaveValue("דירה 4, קוד 1234");
+    fireEvent.click(screen.getByTestId("order-sheet-gift"));
+    type("gift-name", "נועה כהן");
+    type("gift-phone", "04-812-3456");
+    type("city", "עכו");
+    type("address", "הרצל 1");
+    type("address-details", "קומה 2");
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
+    fireEvent.submit(screen.getByTestId("order-sheet"));
+    await waitFor(() => expect(sentOrder()).toBeTruthy());
+    expect(sentOrder().delivery_address).toBe("הרצל 1, קומה 2");
+    expect(JSON.stringify(sentOrder())).not.toContain("קוד 1234");
   });
 
   it("reopened as a gift, a draft kept from before does not stand in for it", () => {
     const { unmount } = sheet();
     go("delivery");
     type("address", "הבית שלי 5");
+    type("address-details", "דירה 4");
     unmount();
     stashOrderAgain(PRODUCER, [], "change", false, true);
     takeOrderAgain(PRODUCER);
     const again = sheet();
     expect(screen.getByTestId("order-sheet-gift")).toBeChecked();
-    for (const field of ["city", "address"]) expect(screen.getByTestId(`order-sheet-${field}`)).toHaveValue("");
+    for (const field of ["city", "address", "address-details"]) expect(screen.getByTestId(`order-sheet-${field}`)).toHaveValue("");
+    // Clearing the box brings her own unsent address back; ticking sets it aside again.
+    fireEvent.click(screen.getByTestId("order-sheet-gift"));
+    expect(screen.getByTestId("order-sheet-address")).toHaveValue("הבית שלי 5");
+    expect(screen.getByTestId("order-sheet-address-details")).toHaveValue("דירה 4");
+    fireEvent.click(screen.getByTestId("order-sheet-gift"));
     // What she types into the gift is kept as any draft is.
     type("gift-name", "נועה כהן");
     again.unmount();
