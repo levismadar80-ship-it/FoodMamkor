@@ -52,7 +52,8 @@ export default function HolidayOffers({ rows, name, locale, t, tType }) {
   return (
     <section className="mt-10" data-testid="holiday-offers" aria-labelledby="holiday-offers-heading">
       <Heading level={2} id="holiday-offers-heading">{t("offers_heading", { name })}</Heading>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      {/* One offer takes the row: half a row beside nothing reads as a missing card. */}
+      <div className={`mt-4 grid gap-3 ${rows.length > 1 ? "sm:grid-cols-2" : ""}`}>
         {rows.map((row) => (
           <OfferCard
             key={`${row.kind}-${row.id}`}

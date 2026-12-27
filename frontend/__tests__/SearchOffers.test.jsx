@@ -58,3 +58,16 @@ it("the dropdown offers them, the keyboard reaches them, and a lone event is not
   fireEvent.keyDown(input, { key: "Enter" });
   await waitFor(() => expect(push).toHaveBeenCalledWith("/events/e1"));
 });
+
+it("columns follow the count: one takes the row, two share it, more use the usual grid", () => {
+  const listClass = (n) => {
+    const { unmount } = renderHe(<SearchOfferRow offers={OFFERS.slice(0, n)} />);
+    const cls = screen.getByRole("list").className;
+    unmount();
+    return cls;
+  };
+  expect(listClass(1)).not.toContain("grid-cols");
+  expect(listClass(2)).toContain("sm:grid-cols-2");
+  expect(listClass(2)).not.toContain("lg:grid-cols-3");
+  expect(listClass(3)).toContain("lg:grid-cols-3");
+});
