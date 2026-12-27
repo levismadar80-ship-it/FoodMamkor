@@ -198,7 +198,7 @@ export const SITE_CLAIMS = {
   "join.benefits.direct_pain": { sha: "f0f6ec6abe77", noClaim: "a question to the reader about her own business; nothing the site does" },
   "join.benefits.one_place_pain": { sha: "4290bd12e16a", noClaim: "a question to the reader about her own business; nothing the site does" },
   "join.benefits.one_place_text": {
-    sha: "6c508c2dc422",
+    sha: "9bee6bcaf607",
     claims: [
       { says: "an order the business took by phone or WhatsApp can be typed into the same list", check: "vitest:__tests__/ManualOrder.test.jsx::opens the list that holds the order just added" },
       { says: "orders that come through Mehamakor are one list of cards, with their sum and delivery", check: "vitest:__tests__/ProductOrdersDashboard.test.jsx::the card reads the business's facts: total with delivery, alcohol note, phone link" },
@@ -1074,9 +1074,10 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.benefits.found_text": {
-    sha: "bb16792f51f7",
+    sha: "8310a29a23de",
     claims: [
       { says: "an approved business is public, so the map and the search can list it", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+      { says: "a business with only a pickup point is on the map too", check: "pytest:tests/test_producer_locations_geo.py::test_delivery_only_with_pickup_reappears_on_map" },
       { says: "search by city finds it", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_producer_city" },
       { says: "search by a product finds it without knowing the business's name", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_product_name" },
     ],

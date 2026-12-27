@@ -66,7 +66,7 @@ export const FEATURE_CLAIMS = {
     claims: [{ says: "«תשלום מראש או מקדמה, שעובר ישירות אליכם» is a live tool of the page", check: () => hasFeature("prepay_deposit") }],
   },
   "business_features.items.restock_alerts.label": {
-    sha: "32e0c6a40551",
+    sha: "816132cc9843",
     claims: [
       { says: "on a sold-out product a customer asks to be told", check: "vitest:__tests__/RestockControl.test.jsx::signed in: the tap asks once, then shows the waiting line" },
       { says: "when it is back, each one who asked gets one email", check: "pytest:tests/test_meh4000_restock_requests.py::test_back_in_stock_sends_one_email_each_and_only_once" },
@@ -384,7 +384,7 @@ export const FEATURE_CLAIMS = {
     ],
   },
   "business_features.items.wa_prefill.label": {
-    sha: "cb557793430a",
+    sha: "22e8b2d03c74",
     claims: [
       { says: "the WhatsApp button's prefilled message says she came through Mehamakor", check: "vitest:__tests__/PrimaryContactButton.test.jsx::whatsapp variant — green button with WhatsApp icon" },
     ],

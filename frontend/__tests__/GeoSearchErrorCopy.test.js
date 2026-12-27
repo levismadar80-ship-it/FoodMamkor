@@ -23,7 +23,7 @@ describe("GeoSearchSchema error copy comes from messages, gender-neutral", () =>
   });
 
   it("the Hebrew copy is the plural imperative, not the old feminine strings", () => {
-    expect(he.map.errors.radius_too_small).toBe("האזור קטן מדי. התרחקו מעט במפה וחפשו שוב.");
+    expect(he.map.errors.radius_too_small).toBe("המפה מוגדלת מדי. התרחקו מעט וחפשו שוב.");
     expect(he.map.errors.radius_too_large).toBe("האזור גדול מדי. הקטינו את מרחק החיפוש");
   });
 

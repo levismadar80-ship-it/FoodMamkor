@@ -2555,7 +2555,7 @@
     "errors": {
       "load_failed": "Couldn't load the businesses",
       "invalid_search": "Invalid search",
-      "radius_too_small": "The area is too small. Zoom out a little and search again.",
+      "radius_too_small": "The map is zoomed in too far. Zoom out a little and search again.",
       "radius_too_large": "Area too large. Zoom in to search"
     },
     "popup": {
@@ -6601,11 +6601,11 @@
       "direct_pain": "Customers do not know how to reach you?",
       "one_place_pain": "Orders arrive as messages and get lost?",
       "found_title": "Easy to find",
-      "found_text": "People looking for food in your area see you on Mehamakor's map and in its search, even if they don't know your name.",
+      "found_text": "People looking for food in your area find you in Mehamakor's search, even if they don't know your name. With a place to visit or a pickup point you are on the map too.",
       "direct_title": "Customers contact you directly",
       "direct_text": "A button in your shop opens a chat with you, on WhatsApp, by phone or the channel you choose. Your customers stay yours.",
       "one_place_title": "Everything in one place",
-      "one_place_text": "Orders that come through Mehamakor are in one list: what was ordered, for which day and for how much. Orders you got by phone or WhatsApp you can add to the list yourself. Delivery areas and reviews are there too. Everything is free during the launch."
+      "one_place_text": "Product orders that come through Mehamakor are in one list: what was ordered, for which day and for how much. Orders you got by phone or WhatsApp you can add to the list yourself. Delivery areas and reviews are in the same dashboard. Everything is free during the launch."
     },
     "recent": {
       "heading": "Businesses that joined recently"
@@ -7970,7 +7970,7 @@
         "b8": "5. One question to ChatGPT",
         "b9": "Ask ChatGPT or Claude: \"Where can I buy [what you sell] in [city]?\". If your business doesn't appear, it doesn't mean something is wrong. Their answers are based on what is written about you online. A complete Mehamakor shop and the same details everywhere help them find you.",
         "b10": "6. Links to you",
-        "b11": "Google also takes into account how well known you are online. Every place that links to your Mehamakor shop helps: another site you have, your Instagram bio, an article, or the site of a market you sell at.",
+        "b11": "Google also takes into account how many places online mention you and link to you. Every place that links to your Mehamakor shop helps: another site you have, your Instagram bio, an article, or the site of a market you sell at.",
         "b12": "7. Once a month",
         "b13": "Repeat the check once a month, and especially after a change in your hours, phone or address.",
         "b15": "For the curious: what we do so you get found",
@@ -9721,7 +9721,7 @@
           "approval_all_hint": "The customer is approved at once. A weekly order whose price changed waits for you.",
           "approval_weight": "An order with a product sold by weight always waits for your approval.",
           "approval_day": "You approve every order. Customers choose a day, and you agree on the hour with them when you approve.",
-          "state_shabbat_on": "On: no orders, pickup or delivery on Shabbat and holidays. Messages about orders, to you and to customers, are sent only after Shabbat or the holiday ends",
+          "state_shabbat_on": "On: no orders, pickup or delivery on Shabbat and holidays. Messages about the orders themselves, to you and to customers, are sent after Shabbat or the holiday ends",
           "state_shabbat_off": "Off: customers can order on Shabbat and holidays too",
           "group_ordering": "What and when customers can order",
           "state_custom_on": "On: while site orders are open, customers can send a custom request",
@@ -10873,7 +10873,7 @@
         "storage_label": "Storage and shelf life",
         "storage_placeholder": "e.g.: refrigerated, up to 10 days from purchase",
         "cost_heading": "What one unit costs you",
-        "cost_help": "Like the price, these are for one unit. Only you see them, not your customers. With them you see what you earned from each order and in the month summary, after the cost of the products. Other expenses, such as rent and taxes, are not included.",
+        "cost_help": "Like the price, these are for one unit. Only you see them, not your customers. On an order where every product's cost is known you see what you earned after the cost of the products, and in the month summary too. Other expenses, such as rent and taxes, are not included.",
         "cost_materials_label": "Ingredients and packaging, or what you paid for it",
         "cost_materials_placeholder": "e.g. 18",
         "cost_labour_label": "Your work",
@@ -12748,7 +12748,7 @@
         "tile_line": "WhatsApp, phone or website, as you choose"
       },
       "wa_prefill": {
-        "label": "On WhatsApp you know right away that the customer came through Mehamakor",
+        "label": "On WhatsApp, the ready-made message says the customer came through Mehamakor",
         "tile_title": "Ready-made message",
         "tile_line": "On WhatsApp: \"I came through Mehamakor\""
       },
