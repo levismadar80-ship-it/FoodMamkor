@@ -128,9 +128,9 @@ describe("OrderSheet lines (MEH-4002)", () => {
 
     it.each([
       [2, []], // less than half way
-      [3, ["עוד שתי יחידות ותקבלו 10% הנחה על כולן"]],
-      [4, ["עוד יחידה אחת ותקבלו 10% הנחה על כולן"]],
-      [5, ["עוד 5 יחידות ותקבלו 15% הנחה על כולן"]], // on to the next step
+      [3, ["עוד שתי יחידות ותקבלו 10% הנחה על המוצר הזה"]],
+      [4, ["עוד יחידה אחת ותקבלו 10% הנחה על המוצר הזה"]],
+      [5, ["עוד 5 יחידות ותקבלו 15% הנחה על המוצר הזה"]], // on to the next step
       [10, []], // the last one is reached
     ])("%i units, 10%% from 5 and 15%% from 10", (qty, expected) => {
       renderSheet({ [BREAD]: qty }, { menu: menuWith(BREAD, { qty_discounts: steps }) });

@@ -13489,7 +13489,7 @@
     "price_invalid": "The price must be a number from 1 to 10,000, for example 45",
     "multi_buy": "{qty} for {price}",
     "qty_discount": "{percent}% off {qty, plural, one {# unit} other {# units}} or more",
-    "nudge_percent": "Add {count, plural, one {# more unit} other {# more units}} for {percent}% off all of them",
+    "nudge_percent": "Add {count, plural, one {# more unit} other {# more units}} for {percent}% off this product",
     "nudge_set": "Add {count, plural, one {# more unit} other {# more units}} to get {qty} for {price}"
   },
   "product_weekdays": {
