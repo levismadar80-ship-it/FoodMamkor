@@ -28,6 +28,7 @@ from app.services.mcp_sdk import serve
 from app.services.mcp_transport import (
     bearer_token,
     connection_key,
+    count_wrong_token,
     transport_refusal,
     unauthorized,
 )
@@ -59,6 +60,7 @@ async def mcp_admin_post(request: Request, db: Session = Depends(get_db)) -> Res
         return _admin_unauthorized(invalid=False)
     session = await run_in_threadpool(oauth_server.admin_session_for_token, db, token)
     if session is None:
+        count_wrong_token(request)  # MEH-4900
         return _admin_unauthorized(invalid=True)
     return await serve(request, ADMIN_SERVER, AdminContext(db=db, session=session))
 

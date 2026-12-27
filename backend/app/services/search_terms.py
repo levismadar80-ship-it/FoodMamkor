@@ -32,7 +32,7 @@ from datetime import date, timedelta
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import update
+from sqlalchemy import func, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -44,6 +44,9 @@ TERM_MAX = 60
 # without its funnel: an exact small count can point at one person.
 RARE_BELOW = 5
 TOP_TERMS = 10
+# MEH-4900: the beacon is open, so a business keeps at most this many different
+# terms a month. The owner sees the top ten; a term already kept goes on counting.
+MAX_TERMS_PER_MONTH = 300
 _UNSAFE = re.compile(r"[0-9@/\\]")
 _SPACES = re.compile(r"\s+")
 
@@ -63,6 +66,22 @@ def _month_start(today: date | None = None) -> date:
     return (today or israel_today()).replace(day=1)
 
 
+def _keeping_term(db: Session, ids: list[UUID], month: date, term: str) -> list[UUID]:
+    """The businesses that keep this term already, or have room for one more."""
+    row = ProducerSearchTermMonthly
+    full = {
+        pid
+        for (pid,) in db.query(row.producer_id)
+        .filter(row.producer_id.in_(ids), row.month == month)
+        .group_by(row.producer_id)
+        .having(
+            func.count() >= MAX_TERMS_PER_MONTH,
+            func.count().filter(row.term == term) == 0,
+        )
+    }
+    return [pid for pid in ids if pid not in full]
+
+
 def record_shown(db: Session, producer_ids: Iterable[UUID], raw_term: Any) -> None:
     """Add one `shown` for each business on a page of search results. Commits;
     never raises (a failure is rolled back and the list is served anyway)."""
@@ -72,6 +91,9 @@ def record_shown(db: Session, producer_ids: Iterable[UUID], raw_term: Any) -> No
         return
     month = _month_start()
     try:
+        ids = _keeping_term(db, ids, month, term)
+        if not ids:
+            return
         stmt = insert(ProducerSearchTermMonthly).values(
             [
                 {"producer_id": pid, "month": month, "term": term, "shown": 1}

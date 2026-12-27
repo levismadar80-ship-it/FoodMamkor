@@ -709,3 +709,13 @@ def test_purge_deletes_only_connections_that_can_never_act(client, db):
     result = run_purge(db, now=now)
     assert result.oauth_grants_deleted == 2
     assert [g.user_id for g in db.query(OAuthGrant).all()] == [live_user.id]
+
+
+def test_made_up_tokens_from_one_address_are_counted_together(client, monkeypatch):
+    """MEH-4900: a new token is a new connection to the per-connection limit."""
+    monkeypatch.setattr("app.services.mcp_transport.WRONG_TOKEN_LIMIT", "3/minute")
+    codes = [
+        _call(client, "mhk_at_" + str(n) * 43).status_code
+        for n in range(4)
+    ]
+    assert codes == [401, 401, 401, 429]

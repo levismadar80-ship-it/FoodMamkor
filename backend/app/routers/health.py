@@ -341,6 +341,7 @@ def liveness() -> dict[str, Any]:
 
 @router.get("/health/readiness", response_model=None)
 @router.head("/health/readiness", response_model=None)
+@limiter.limit("120/minute")  # MEH-4900: it asks the database, like the others here
 def readiness(request: Request) -> dict[str, Any] | JSONResponse:
     db_state = getattr(request.app.state, "db_init_status", "not_scheduled")
 

@@ -191,21 +191,25 @@ async function dietPageExists(slug) {
   const entry = getDietPage(slug);
   if (!isDietPageBacked(entry)) return false;
   const url = `${API_URL}/producers?${entry.filterParam}=true&limit=1&offset=0`;
-  try {
-    const res = await existenceFetch(url);
-    if (!res.ok) {
-      report(`backend answered ${res.status} for ${url} — failing open`);
-      return true;
+  // MEH-4900: kept for a minute like the other lookups, so a page asked again
+  // and again costs one backend read.
+  return cachedLookup(url, async () => {
+    try {
+      const res = await existenceFetch(url);
+      if (!res.ok) {
+        report(`backend answered ${res.status} for ${url} — failing open`);
+        return { value: true, keep: false };
+      }
+      const raw = res.headers?.get?.("x-total-count") ?? null;
+      const total = Number(raw);
+      // Number("") is 0, so a blank header must be caught before it reads as zero.
+      if (raw === null || raw.trim() === "" || !Number.isFinite(total)) return { value: true, keep: false };
+      return { value: total >= DIET_PAGE_MIN, keep: true };
+    } catch (err) {
+      report(`fetch threw for ${url} — failing open`, err);
+      return { value: true, keep: false };
     }
-    const raw = res.headers?.get?.("x-total-count") ?? null;
-    const total = Number(raw);
-    // Number("") is 0, so a blank header must be caught before it reads as zero.
-    if (raw === null || raw.trim() === "" || !Number.isFinite(total)) return true;
-    return total >= DIET_PAGE_MIN;
-  } catch (err) {
-    report(`fetch threw for ${url} — failing open`, err);
-    return true;
-  }
+  });
 }
 
 // MEH-3336: { moved: "<slug>" } for a renamed business, else false. Only a

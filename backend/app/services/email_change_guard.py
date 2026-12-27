@@ -1,8 +1,9 @@
 """
 Module:   email_change_guard
-Purpose:  The password gate on an account-email change (PATCH /users/me):
-          a per-ACCOUNT cap on wrong passwords, and the messages for an
-          account that has no password at all (MEH-3425).
+Purpose:  The password gate on a signed-in step that asks for the password
+          again: email change, password change, account deletion, a passkey.
+          A per-ACCOUNT cap on wrong passwords, and the messages for an
+          account that has no password at all (MEH-3425, MEH-4900).
 Touches:  the slowapi storage (in-memory / Redis) through limiter._limiter.
 Does NOT: change the email, send mail or sign devices out
           (routers/users_me.py `_change_email` / `update_profile` do);
@@ -15,13 +16,16 @@ History:  MEH-3425 (creation, 18/11/2026; follow-up to MEH-3104).
 from __future__ import annotations
 
 import logging
+from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException
 from limits import parse as parse_limit
+from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.auth import verify_password
+from app.models import User
 from app.rate_limit import limiter
 
 logger = logging.getLogger(__name__)
@@ -66,6 +70,13 @@ def _spend(user_id: UUID) -> None:
         logger.warning("email-change wrong-password cap unavailable: %s", e)
 
 
+def lock_account(db: Session, user_id: Any) -> None:
+    """Hold this user's row until the transaction ends. Test-then-spend on the
+    counter is two steps around a ~100 ms bcrypt; without the lock a burst of
+    parallel wrong guesses all pass the check before any is counted."""
+    db.query(User.id).filter(User.id == user_id).with_for_update().one()
+
+
 def check_current_password(
     user_id: UUID, password_hash: str | None, current_password: str | None
 ) -> None:
@@ -73,7 +84,7 @@ def check_current_password(
 
     Order: no password on the account (its own 403, nothing to guess) →
     locked (429, even for the right password) → wrong (403, spends one).
-    The caller holds a row lock on the user (users_me `_change_email`), so
+    The caller holds the user's row (`lock_account`), so
     parallel guesses for one account are checked one at a time and cannot
     all pass `_is_locked` before any of them is spent.
     """

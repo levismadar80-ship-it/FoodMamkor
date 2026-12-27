@@ -314,6 +314,7 @@ def test_run_watchdog_empty_table_returns_zero_counters(db):
         "sent_after_hours": 0,
         "sent_vacation": 0,
         "send_failed": 0,
+        "skipped_answered": 0,
     }
 
 
@@ -325,3 +326,18 @@ def test_watchdog_disabled_in_test_env():
     from app.config import settings as cfg
 
     assert cfg.watchdog_enabled is False
+
+
+def test_run_watchdog_answers_a_person_once_in_twelve_hours(db):
+    """MEH-4900: several messages in a row are one conversation."""
+    now = _frozen_now_after_hours()
+    for minutes in (3, 2, 1):
+        _make_inbound(db, minutes_ago=minutes)
+    with patch(
+        "app.services.auto_reply_watchdog.send_template", return_value=True
+    ) as send:
+        first = run_watchdog(db, now=now)
+        _make_inbound(db, anchor=now + timedelta(hours=1), minutes_ago=1)
+        run_watchdog(db, now=now + timedelta(hours=1))
+    assert send.call_count == 1
+    assert (first["sent_after_hours"], first["skipped_answered"]) == (1, 2)
