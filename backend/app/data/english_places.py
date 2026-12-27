@@ -118,12 +118,15 @@ def _shown() -> dict[str, str]:
     return places
 
 
-def shown_in_english(city: str) -> str:
-    """The town's English name as the English site shows it; the stored name
-    when it is not on the list. REUSES: frontend/lib/city-label.js:26 — the
-    keys are folded there the same way (foldPlace)."""
+def shown_in_english(place: str) -> str:
+    """A town, or an address that ends with «, <town>» (address_line writes it
+    so), with the town's English name as the English site shows it; unchanged
+    when the town is not on the list. The street stays as it was written.
+    REUSES: frontend/lib/city-label.js:26 — the keys are folded there the same
+    way (foldPlace)."""
+    street, comma, city = place.rpartition(", ")
     key = re.sub(r"[\s(\-־–—]+", " ", _PLACE_QUOTES.sub("", city)).strip()
-    return _shown().get(_KIRYAT.sub(r"\1\2", key), city)
+    return street + comma + _shown().get(_KIRYAT.sub(r"\1\2", key), city)
 
 
 def is_english(value: str | None) -> bool:
