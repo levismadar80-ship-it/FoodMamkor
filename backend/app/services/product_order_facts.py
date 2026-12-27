@@ -25,7 +25,6 @@ from app.services.address_line import address_line
 from app.services import product_order_copy as hebrew
 from app.services.buyer_language import buyer_locale
 from app.services.product_order_copy import (
-    FULFILMENT as _FULFILMENT,
     SHIPPING_DAY,
     _no_links,  # noqa: PLC2701
     order_item_text,
@@ -36,6 +35,7 @@ from app.utils.money import shekels_text
 from app.utils.phone import local_digits
 
 _WA_PARAM_MAX_LEN = 200
+_FULFILMENT = hebrew.FULFILMENT
 # MEH-4337: a pickup names where (Sapir 05/12: «למה אין כתובת?»). The
 # approved WhatsApp templates carry it in their «אופן קבלה» parameter; the
 # emails in a line of their own. As public as the business made it: the city

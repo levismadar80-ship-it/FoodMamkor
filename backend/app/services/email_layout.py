@@ -69,8 +69,8 @@ _STOP_LINE = re.compile(
 )
 
 # Copy for an address that had no words of its own in the text body.
-BARE_URL_LABEL = "לפתיחה"
-INLINE_URL_LABEL = "לקישור"
+BARE_URL_LABEL = LANGUAGES[DEFAULT_LANGUAGE].open_label
+INLINE_URL_LABEL = LANGUAGES[DEFAULT_LANGUAGE].link_label
 # Longer than this, the words that lead into a link are a paragraph.
 MAX_LINK_WORDS = 70
 # The frame's footer already signs «צוות מהמקור»; a text body that ends with
@@ -384,29 +384,29 @@ def _split_url(token: str) -> tuple[str, str]:
 _ADDRESS = re.compile(r"[A-Za-z0-9-]\.[A-Za-z]{2}")
 
 
-def _link_words(before: str) -> tuple[str, str]:
+def _link_words(before: str, link_label: str) -> tuple[str, str]:
     """The words that say what a link opens: the sentence that leads into it
     («…נעצרה. אפשר להזמין שוב בעמוד של בית העסק: URL», «לא רוצים עדכונים?
-    URL»). Returns (text before them, the words); no such sentence → «לקישור»,
+    URL»). Returns (text before them, the words); no such sentence → `link_label`,
     which says nothing about where it goes (WCAG 2.4.4)."""
     lead = before.rstrip()
     if not lead.endswith((":", "：", "?")):
-        return before, INLINE_URL_LABEL
+        return before, link_label
     start = max((m.end() for m in _SENTENCE_BREAK.finditer(lead)), default=0)
     words = lead[start:].rstrip(":：").strip()
     # Words that hold an address of their own could name one site and open another.
     if not 2 <= len(words) <= MAX_LINK_WORDS or _ADDRESS.search(words):
-        return before, INLINE_URL_LABEL
+        return before, link_label
     return lead[:start], words
 
 
-def _inline(line: str) -> str:
+def _inline(line: str, link_label: str = INLINE_URL_LABEL) -> str:
     """Escape a line; any URL inside a sentence becomes a link on the words
     that lead into it."""
     out, last = [], 0
     for m in _URL.finditer(line):
         url, tail = _split_url(m.group(0))
-        before, words = _link_words(line[last : m.start()])
+        before, words = _link_words(line[last : m.start()], link_label)
         out.append(html_escape(before))
         out.append(
             f'<a href="{html_escape(url)}" style="color:{BRAND};font-weight:bold;">'
@@ -489,10 +489,10 @@ def _actions(lines: list[str]) -> list[tuple[str, str | None, str]]:
             label = _short_label(line)
             if label is None:
                 out.append(("text", None, line))
-            out.append(("button", label or BARE_URL_LABEL, _split_url(nxt)[0]))
+            out.append(("button", label, _split_url(nxt)[0]))
             i += 1
         elif _URL.fullmatch(_split_url(line)[0] or "-"):
-            out.append(("button", BARE_URL_LABEL, _split_url(line)[0]))
+            out.append(("button", None, _split_url(line)[0]))
         else:
             out.append(_fact_or_text(line, nxt))
         i += 1
@@ -571,7 +571,9 @@ def _stop_link_html(label: str, url: str) -> str:
 class _BodyRows:
     """Collects the HTML rows of a plain-text body, one action at a time."""
 
-    def __init__(self, item_images: Sequence[str | None]) -> None:
+    def __init__(self, item_images: Sequence[str | None], lang: str) -> None:
+        self.open_label = LANGUAGES[lang].open_label
+        self.link_label = LANGUAGES[lang].link_label
         self.rows: list[str] = []
         self.text: list[str] = []
         self.buttons: list[tuple[str, str, bool]] = []
@@ -612,10 +614,12 @@ class _BodyRows:
         if kind == "heading" or self.card or self.text or self.buttons:
             self.flush()
         if kind == "bullet":
-            self.bullets.append(f'<li style="margin:0 0 6px;">{_inline(value)}</li>')
+            self.bullets.append(
+                f'<li style="margin:0 0 6px;">{_inline(value, self.link_label)}</li>'
+            )
         else:
             self.rows.append(
-                f'<p style="margin:0 0 6px;font-weight:bold;">{_inline(value)}</p>'
+                f'<p style="margin:0 0 6px;font-weight:bold;">{_inline(value, self.link_label)}</p>'
             )
 
     def add(self, kind: str, label: str | None, value: str) -> None:
@@ -634,9 +638,9 @@ class _BodyRows:
                 self.flush()
             if not self.first_text:
                 self.first_text.append(value)
-            self.text.append(_inline(value))
+            self.text.append(_inline(value, self.link_label))
             return
-        label = label or BARE_URL_LABEL
+        label = label or self.open_label
         primary = not self.primary_used and not _OPT_OUT.match(label)
         self.primary_used = self.primary_used or primary
         if self.text and not self.buttons:
@@ -664,7 +668,7 @@ def text_to_html(
     so a button sits next to the sentence that introduced it. Item photos
     follow the order of item rows, with None for each item without a photo.
     """
-    out = _BodyRows(item_images)
+    out = _BodyRows(item_images, lang)
     letter, stops = _split_stop_links(_paragraphs(body))
     for para in _drop_signoff(letter):
         if para == ["---"]:
