@@ -2,6 +2,7 @@
 the test DB, with an invented page in place of the live site's answer."""
 
 import copy
+import http.client
 import json
 import re
 import typing
@@ -286,30 +287,39 @@ def test_a_copy_is_on_the_site_and_marked_as_a_copy(site, client):
     assert len(scan(site)["hits"]["producers_admin_notes_demo"]) == 1
 
 
+PHONE, LINK = "050-0000000", "example.com"
+
+
 @pytest.mark.parametrize(
-    "text",
+    ("text", "instead"),
     [
-        "052-111-2233",
-        "0521112233",
-        "052 111 2233",
-        "(052) 1112233",
-        "+972-52-1112233",
-        "00972521112233",
-        "04-8112233",
-        "1-800-123456",
-        "*2345",
-        "a.b+c@mail.example.org",
-        "www.some-shop.co.il/menu",
-        "some-shop.co.il",
-        "https://bit.ly/abc",
-        "@some_shop",
+        ("052-111-2233", PHONE),
+        ("0521112233", PHONE),
+        ("052 - 111 - 2233", PHONE),
+        ("052\u2013111\u20132233", PHONE),
+        ("052\u05be1112233", PHONE),
+        ("052/1112233", PHONE),
+        ("052-\u200e1112233", PHONE),
+        ("(052) 1112233", PHONE),
+        ("+972-52-1112233", PHONE),
+        ("00972521112233", PHONE),
+        ("04-8112233", PHONE),
+        ("04-8112233 8:00-14:00", f"{PHONE} 8:00-14:00"),
+        ("1-800-123456", PHONE),
+        ("*2345", PHONE),
+        ("a.b+c@mail.example.org", "demo@example.invalid"),
+        ("www.some-shop.co.il/menu", LINK),
+        ("some-shop.co.il", LINK),
+        ("some-shop.info", LINK),
+        ("חנות.co.il", LINK),
+        ("https://bit.ly/abc", LINK),
+        ("bit.ly/abc", LINK),
+        ("maps.app.goo.gl/AbC", LINK),
+        ("@some_shop", ""),
     ],
 )
-def test_the_scrub_takes_out(text):
-    cleaned = script.scrub(f"לפרטים {text} תודה")
-    assert text not in cleaned
-    assert cleaned.startswith("לפרטים")
-    assert cleaned.endswith("תודה")
+def test_the_scrub_takes_out(text, instead):
+    assert script.scrub(f"לפרטים {text} תודה") == f"לפרטים {instead} תודה"
 
 
 @pytest.mark.parametrize(
@@ -320,14 +330,43 @@ def test_the_scrub_takes_out(text):
         "מאז 1998, 100% כוסמין, 2026-12-27",
         "250/500/1000 מ״ל",
         "7290012345678",
+        "0012345678",
+        "החל מ-01.10.2026 08:00",
+        "02.10.2026 8:00, 05.10.2026-06.10",
+        "₪1500*",
+        "ק״ג/יח׳, S/M/L",
     ],
 )
 def test_the_scrub_leaves_hours_prices_and_sizes(text):
     assert script.scrub(text) == text
 
 
+def test_the_page_name_inside_a_social_link_is_taken_out(site):
+    page = _page(
+        facebook="https://www.facebook.com/hidden.bakes",
+        website="https://www.goldencrust.co.il/",
+        description="בפייסבוק hidden.bakes, או GoldenCrust. שלנו: 1112233",
+    )
+    script.write_copies(site, [page])
+    assert _written(site).description == "בפייסבוק , או . שלנו: 050-0000000"
+
+
+def test_a_facebook_group_link_leaves_the_word_groups_alone(site):
+    page = _page(facebook="https://facebook.com/groups/123", description="for groups")
+    assert script.write_copies(site, [page]) == (1, 0)
+    assert _written(site).description == "for groups"
+
+
+def test_a_handle_that_is_the_public_name_stays_in_the_texts(site):
+    page = _page(
+        name="Shemesh", instagram="shemesh", description="ברוכים הבאים ל-Shemesh"
+    )
+    assert script.write_copies(site, [page]) == (1, 0)
+    assert _written(site).description == "ברוכים הבאים ל-Shemesh"
+
+
 def test_a_contact_the_scrub_missed_drops_the_business(site):
-    hidden = _page(description="אפשר להתקשר: 0/5/2/1/1/1/2/2/3/3")
+    hidden = _page(description="אפשר להתקשר: 052, אחר כך 111, ובסוף 2233")
     good = _page(slug="another-one")
     assert script.write_copies(site, [hidden, good]) == (1, 1)
     assert [p.slug for p in site.query(Producer)] == ["another-one-copy"]
@@ -391,7 +430,7 @@ def test_one_page_that_does_not_answer_is_left_out(monkeypatch):
         if path == "/producers":
             return [{"slug": "a"}, {"slug": "b"}]
         if path.endswith("/a"):
-            raise urllib.error.URLError("down")
+            raise http.client.IncompleteRead(b"")
         return {"slug": "b"}
 
     assert [p["slug"] for p in script.fetch_live(get)] == ["b"]
@@ -405,6 +444,23 @@ def test_a_live_site_that_is_down_does_not_fail_the_reset(site, monkeypatch, cap
     script.main(["--local"])
     assert "NONE" in capsys.readouterr().out
     assert site.query(Producer).count() == 0
+
+
+def test_a_database_that_refuses_does_not_fail_the_reset(monkeypatch, capsys):
+    def refuse(*args):
+        raise RuntimeError("down")
+
+    monkeypatch.setattr(script, "fetch_live", list)
+    monkeypatch.setattr(script, "write_copies", refuse)
+    script.main(["--local"])
+    assert "NONE" in capsys.readouterr().out
+
+
+def test_env_production_is_refused_on_a_local_database(monkeypatch):
+    monkeypatch.setattr(script.settings, "env", "production")
+    monkeypatch.setattr(script, "fetch_live", lambda: pytest.fail("read the live site"))
+    with pytest.raises(SystemExit, match="REFUSING"):
+        script.main(["--local"])
 
 
 def test_a_local_run_without_the_flag_reads_nothing(monkeypatch, capsys):

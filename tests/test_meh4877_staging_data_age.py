@@ -107,7 +107,7 @@ def test_missing_copies_of_the_published_businesses_fail(
     assert f"{copies} copies of 34" in out
 
 
-@pytest.mark.parametrize("live", [{}, [], {"count": None}])
+@pytest.mark.parametrize("live", [{}, [], {"count": None}, {"count": 0}])
 def test_a_live_count_that_is_not_ours_is_not_measured(
     monkeypatch, capsys, live
 ) -> None:

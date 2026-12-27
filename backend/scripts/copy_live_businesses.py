@@ -45,6 +45,7 @@ from sqlalchemy import Date, DateTime  # noqa: E402  # after the sys.path shim
 from sqlalchemy.orm import Session  # noqa: E402
 from sqlalchemy.types import TypeDecorator  # noqa: E402
 
+from app.config import settings  # noqa: E402
 from app.database import SessionLocal, engine  # noqa: E402
 from app.models import Category, Producer, ProducerCategory, Product  # noqa: E402
 from app.models.catalog import (  # noqa: E402
@@ -60,6 +61,7 @@ from scripts._live_copy_fields import (  # noqa: E402
     HANDLE_FIELDS,
     PHONE_FIELDS,
 )
+from scripts.reset_staging import reset_refusal  # noqa: E402
 from scripts.seed_demo_producers import _assert_not_production  # noqa: E402
 
 LIVE_API = "https://mehamakor.co.il/api"
@@ -97,19 +99,32 @@ _GALLERY = (photos.VEG, photos.JARS, photos.HONEY, photos.CHEESE, *_BREADS)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _LINK = re.compile(
     r"(?:https?://|www\.)\S+"
-    r"|[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*"
-    r"\.(?:co\.il|org\.il|com|net|org|me|ee|link|shop|site|store|online|app)"
-    r"(?![A-Za-z])(?:/\S*)?",
+    # A short link: any domain with a path (bit.ly/abc).
+    r"|(?<![\w.-])[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}/[A-Za-z0-9]\S*"
+    r"|[\w-]+(?:\.[\w-]+)*"
+    r"\.(?:co\.il|org\.il|com|net|org|info|biz|me|ee|link|shop|site|store"
+    r"|online|app|bio|page|io|ly|gl)"
+    r"(?![A-Za-z0-9]|\.[A-Za-z])(?:/\S*)?",
     re.IGNORECASE,
 )
+# What people put between the digits of a phone: spaces, dashes (the Hebrew one
+# too), dots, slashes, brackets and the invisible direction marks.
+_GAP = r"[\s\-\u2010-\u2015\u05be./()\u200e\u200f\u202a-\u202e\u2066-\u2069]{0,3}"
 _PHONE = re.compile(
-    r"(?<!\d)(?:(?:\+|00)?972[-.\s]?\(?0?\)?|\(?0)(?:\d[-.\s)]{0,2}){7,8}\d(?!\d)"
+    rf"(?<!\d)(?:(?:\+|00)?972{_GAP}(?:\(?0\)?{_GAP})?|\(?0{_GAP})"
+    rf"(?:[57](?:{_GAP}\d){{8}}|[23489](?:{_GAP}\d){{7}})(?!\d|:\d)"
     r"|(?<!\d)1[-\s]?[5789]00(?:[-\s]?\d){6}(?!\d)"
-    r"|(?<!\d)\*\d{4}(?!\d)|(?<!\d)\d{4}\*"
+    r"|(?<!\d)\*\d{4}(?!\d)|(?<![\d₪.,])\d{4}\*(?!\d)"
 )
+_DATE = re.compile(r"\d{1,2}[./]\d{1,2}[./]\d{2,4}")
 _HANDLE = re.compile(r"(?<![\w.])@[\w.]{2,}")
 # A shorter or a Hebrew handle is an ordinary word of the text.
 _HANDLE_MIN = 6
+# The digits every spelling of a number shares, without its area code.
+_TAIL = 7
+_SOCIAL = ("instagram", "facebook", "tiktok")
+# facebook.com/groups/… names no page.
+_SOCIAL_PATHS = {"groups", "people", "profile.php", "stories"}
 
 
 class LeftoverContact(Exception):
@@ -154,7 +169,7 @@ def fetch_live(get: Callable[..., Any] = _get) -> list[dict[str, Any]]:
         time.sleep(PAUSE_S)
         try:
             pages.append(get(f"/producers/by-slug/{urllib.parse.quote(slug)}"))
-        except (OSError, ValueError) as exc:
+        except Exception as exc:  # noqa: BLE001 - one page is one business
             print(f"live copies: a page was not read ({type(exc).__name__}).")
     return pages
 
@@ -162,21 +177,53 @@ def fetch_live(get: Callable[..., Any] = _get) -> list[dict[str, Any]]:
 # -------------------------------------------------------------- scrubbing
 
 
+def _handles(page: dict[str, Any]) -> set[str]:
+    """Each contact as written, a social page's own name inside its link, and
+    the website's name. Not one that is just the business's public name."""
+    found = set()
+    for key in HANDLE_FIELDS:
+        value = str(page.get(key) or "").strip()
+        found.add(value.lstrip("@"))
+        link = urllib.parse.urlsplit(value if "//" in value else f"//{value}")
+        if key in _SOCIAL and "/" in value:
+            found.add(link.path.strip("/").split("/")[0].lstrip("@"))
+        if key == "website":
+            found.add((link.hostname or "").removeprefix("www.").split(".")[0])
+    public = {_squeeze(page["name"]), _squeeze(page.get("slug") or "")}
+    return {
+        h.casefold()
+        for h in found - _SOCIAL_PATHS
+        if h.isascii()
+        and len(h) >= _HANDLE_MIN
+        and not any(_squeeze(h) in name for name in public)
+    }
+
+
+def _squeeze(text: str) -> str:
+    return re.sub(r"[\W_]", "", text).casefold()
+
+
 def _contacts(page: dict[str, Any]) -> tuple[set[str], dict[str, str]]:
     """(phone tails, {live value: what the copy says instead}) of the page."""
     phones = [page.get(key) for key in PHONE_FIELDS]
     phones += [loc.get("phone") for loc in page.get("locations") or []]
-    tails = {re.sub(r"\D", "", phone)[-8:] for phone in phones if phone}
-    handles = {
-        str(page[key]).strip().lstrip("@") for key in HANDLE_FIELDS if page.get(key)
-    }
-    known = {h.casefold(): "" for h in handles if h.isascii() and len(h) >= _HANDLE_MIN}
+    tails = {re.sub(r"\D", "", phone)[-_TAIL:] for phone in phones if phone}
+    known = dict.fromkeys(_handles(page), "")
     # The owner's full name in the business's texts. One that is part of the
-    # business's own name stays: the name is what the public knows it by.
+    # business's own name stays: the name is what the public knows it by. A
+    # first name alone stays too: many are plain words (תמר, אור, דבש).
     owner = (page.get("contact_name") or "").strip()
     if " " in owner and owner not in page["name"] and page["name"] not in owner:
         known[owner.casefold()] = FAKE_OWNER
-    return {tail for tail in tails if len(tail) >= 7}, known
+    tails = {tail for tail in tails if len(tail) == _TAIL}
+    # The page's own numbers go in every spelling, without the area code too.
+    known |= {tail: "050-0000000" for tail in tails}
+    return tails, known
+
+
+def _phone_out(match: re.Match[str]) -> str:
+    # «05.10.2026-06.10» has a phone's number of digits.
+    return match[0] if _DATE.search(match[0]) else "050-0000000"
 
 
 def scrub(value: Any, known: dict[str, str] | None = None) -> Any:
@@ -187,18 +234,20 @@ def scrub(value: Any, known: dict[str, str] | None = None) -> Any:
         return {scrub(k, known): scrub(v, known) for k, v in value.items()}
     if not isinstance(value, str):
         return value
-    text = _EMAIL.sub("demo@example.com", value)
-    text = _LINK.sub(lambda m: m[0] if m[0] == "example.com" else "example.com", text)
-    text = _PHONE.sub("050-0000000", text)
+    text = _EMAIL.sub("demo@example.invalid", value)
+    text = _LINK.sub("example.com", text)
+    text = _PHONE.sub(_phone_out, text)
     text = _HANDLE.sub(lambda m: m[0] if m[0].startswith("@example") else "", text)
     for live, instead in (known or {}).items():
-        text = re.sub(re.escape(live), instead, text, flags=re.IGNORECASE)
+        body = _GAP.join(live) if live.isdigit() else re.escape(live)
+        whole = rf"(?<![A-Za-z0-9]){body}(?![A-Za-z0-9])"
+        text = re.sub(whole, instead, text, flags=re.IGNORECASE)
     return text
 
 
 def _texts(value: Any) -> list[str]:
     if isinstance(value, dict):
-        return [t for pair in value.items() for item in pair for t in _texts(item)]
+        return [t for item in value.values() for t in _texts(item)]
     if isinstance(value, list | tuple):
         return [t for item in value for t in _texts(item)]
     return [value] if isinstance(value, str) else []
@@ -460,6 +509,14 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
     _assert_not_production()
+    refusal = reset_refusal(
+        engine.url.render_as_string(hide_password=False),
+        settings.env,
+        os.getenv("RAILWAY_ENVIRONMENT", ""),
+        settings.database_url_production,
+    )
+    if refusal:
+        sys.exit(f"REFUSING to copy: {refusal}.")
     if (engine.url.host or "").lower() in ("localhost", "127.0.0.1") and not args.local:
         # A PR's E2E run must not change with the live site.
         print("live copies: skipped on a local database (--local runs it).")
@@ -475,6 +532,9 @@ def main(argv: list[str] | None = None) -> None:
     try:
         written, failed = write_copies(db, pages)
         print(f"live copies: wrote {written} of {len(pages)}, {failed} skipped.")
+    except Exception as exc:  # noqa: BLE001 - as above; the weekly check tells
+        db.rollback()
+        print(f"live copies: NONE, the database refused ({type(exc).__name__}).")
     finally:
         db.close()
 

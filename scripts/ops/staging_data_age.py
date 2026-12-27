@@ -140,6 +140,8 @@ def fetch_copies(secret: str) -> tuple[int, int]:
         live = int(_json(opener, f"{LIVE}/api/producers/count", {})["count"])
     except (TypeError, KeyError, ValueError):
         raise NoMeasure("could not count the copies: an unknown answer") from None
+    if live <= 0:
+        raise NoMeasure("could not count the copies: the live site counts none")
     return sum(slug.endswith(COPY_SUFFIX) for slug in slugs), live
 
 
