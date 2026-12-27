@@ -12,14 +12,16 @@ Does NOT: decide what "in stock" means (services/product_variants.has_stock)
 Related:  app/models/product_restock.py, app/routers/product_restock.py,
           app/routers/product_order_offer.put_product_ordering and
           app/routers/product_variants.put_product_variants and
-          app/routers/product_orders.put_my_order_settings (the writes that
-          can bring a product back), app/startup.py (the order tick runs
+          app/routers/product_orders.put_my_order_settings and
+          app/services/catalog_ingest.ingest_snapshot (the writes that can
+          bring a product back), app/startup.py (the order tick runs
           take_due_all)
 History:  MEH-4000 follow-up (creation, 29/11/2026; copy under Sapir's
           «מאשרת כל מה שתחליט», 29/11 19:10); rule-5a review 30/11 (decide
           by state, outbox, verified recipients only, neutral subject)
 """
 
+import logging
 from html import escape as html_escape
 from typing import Any
 
@@ -41,8 +43,11 @@ from app.services.product_order_menu import (
     on_break_with_no_dates,
     takes_orders,
 )
+from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_variants import has_stock
 from app.utils.clock import utc_now
+
+log = logging.getLogger(__name__)
 
 # Open requests one account may hold (MEH-3022: nothing grows without bound).
 MAX_OPEN_RESTOCK_REQUESTS = 50
@@ -153,7 +158,9 @@ def take_due(db: Session, product: Product) -> int:
 
 def take_due_for_producer(db: Session, producer_id: Any) -> int:
     """The order settings were saved: ordering may have just reopened, so every
-    product of this business that buyers wait for gets take_due."""
+    product of this business that buyers wait for gets take_due. One that
+    fails is logged and keeps its requests for the next save or sync; the
+    others still go out."""
     waited = (
         db.query(Product)
         .join(ProductRestockRequest, ProductRestockRequest.product_id == Product.id)
@@ -161,17 +168,30 @@ def take_due_for_producer(db: Session, producer_id: Any) -> int:
         .distinct()
         .all()
     )
-    return sum(take_due(db, product) for product in waited)
+    return _take_each(db, waited)
+
+
+def _take_each(db: Session, waited: list[Product]) -> int:
+    owed = 0
+    for product in waited:
+        try:
+            owed += take_due(db, product)
+        except Exception:  # noqa: BLE001 — one product never stops the rest
+            db.rollback()
+            log.exception("[RESTOCK] one product raised")
+    return owed
 
 
 def take_due_all(db: Session) -> int:
     """The order tick: take_due for every product somebody waits for. A
     vacation can end with no owner save (its date passes), or by a save that
     touches no product."""
+    if scheduled_send_blocked():  # nothing would be queued: keep the requests
+        return 0
     waited = db.query(Product).filter(
         Product.id.in_(db.query(ProductRestockRequest.product_id))
     )
-    return sum(take_due(db, product) for product in waited.all())
+    return _take_each(db, waited.all())
 
 
 # --- The email (copy approved by Sapir 29/11, «מאשרת כל מה שתחליט») ---------
