@@ -123,11 +123,12 @@ test.describe("manual › /map multi-location epic (MEH-1388)", () => {
     mobileOnly(info, "the floating card is the mobile shell's selection");
     await fitFixtureSpread(page, info);
     const [home, stand] = P_HAIFA.locations;
-    const weekly = { ...P_HAIFA, locations: [home, { ...stand, pickup_days: ["חמישי"] }] };
+    const weekly = { ...P_HAIFA, locations: [home, { ...stand, label: "נקודת איסוף באבן יהודה · יום חמישי", city: "אבן יהודה", pickup_days: ["חמישי"] }] };
     const { shell } = await gotoWithCatalog(page, info, "/map", [weekly]);
     await tapMarker(page, shell, weekly);
     await secondaryMarkers(shell).click();
     await expect(shell.getByTestId("map-selected-card").getByTestId("next-delivery")).toContainText("יום חמישי");
+    await expect(shell.getByTestId("map-selected-card-location")).toHaveText("נקודת איסוף באבן יהודה");
     expect((await repeatedFactChecks(page)).out.map((f: { detail: string }) => f.detail)).toEqual([]);
   });
 
