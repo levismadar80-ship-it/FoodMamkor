@@ -4628,7 +4628,7 @@
         "reports": {
           "q": "How do I handle a user report?",
           "steps": [
-            "Each card is one business with the reports about it. A business reported by 3 signed-in people is marked in red. A report without an account does not count towards the mark.",
+            "Each card is one business with the reports about it. A business reported by 3 people with an account is marked in red. Reports without an account do not count.",
             "Read the reports.",
             "A real problem: “Suspend business”. Unfounded: “Ignore”, which closes all its reports."
           ]
