@@ -13,7 +13,8 @@ import Page from "@/app/[locale]/admin/whatsapp-failures/page";
 
 const apiMock = vi.hoisted(() => ({ rows: [], get: vi.fn() }));
 vi.mock("@/lib/api", () => ({
-  default: { get: (...a) => (apiMock.get(...a), Promise.resolve({ data: apiMock.rows })) },
+  // The page also mounts the blocked-numbers list; only the failures read gets the rows.
+  default: { get: (...a) => (apiMock.get(...a), Promise.resolve({ data: a[0].startsWith("/admin/whatsapp/failed") ? apiMock.rows : [] })) },
 }));
 vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn(), success: vi.fn() } }));
 
@@ -76,7 +77,6 @@ describe("admin WhatsApp failures — stuck `accepted` rows (MEH-2122 Chunk E)",
 
   it("the day and the hour are two pieces, with no comma between them", async () => {
     await renderWith([row({ id: 12, status: "failed", updated_at: null })]);
-    // Its own row: the blocked list on the same page reads the same mock and may draw a row of its own.
     await screen.findByText(he.admin.whatsapp_failures.status.failed);
     const own = screen.getAllByRole("row").find((r) => within(r).queryByText(he.admin.whatsapp_failures.status.failed));
     const stamps = within(own).getAllByRole("time");
