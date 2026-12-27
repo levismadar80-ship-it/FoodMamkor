@@ -39,6 +39,12 @@ function markOf({ tool, arguments: args }) {
     if (args?.section_id) return "section";
     return args?.to_top === true ? "top" : "none";
   }
+  if (tool === "set_group_buy_status") return args?.status;
+  if (tool === "set_availability") return args?.state;
+  // is_active=false cancels it and tells everyone who signed up.
+  if (tool === "update_event" || tool === "update_workshop") {
+    return args?.is_active === false ? "cancel" : undefined;
+  }
   return args?.action ?? args?.choice;
 }
 
@@ -66,10 +72,11 @@ export default function OwnerAssistantChangeCard({ change, onDone }) {
       if (!parsed.success) throw new Error("shape");
       onDone({ ok: parsed.data.ok, line: parsed.data.reply });
     } catch (e) {
-      // Nothing was saved and the preview is still good: keep the card so she
-      // can press again (a refused change comes back as an answer, above).
+      // No answer, so she keeps the card and can press again (a refused change
+      // comes back as an answer, above). Not «the message was not sent»: under
+      // a cancelled order that reads as the customer's message.
       const status = /** @type {any} */ (e)?.response?.status;
-      setError(status === 429 ? tAssistant("error_rate_limit") : tAssistant("error_generic"));
+      setError(status === 429 ? tAssistant("error_rate_limit") : t("failed"));
     } finally {
       setBusy(false);
     }

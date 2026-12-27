@@ -84,6 +84,13 @@ describe("a change the assistant prepared", () => {
     ["arrange_products", { product_ids: ["a"], to_top: true }, "arrange_products_top"],
     ["answer_holiday_hours", { choice: "as_usual" }, "answer_holiday_hours_as_usual"],
     ["answer_holiday_hours", { choice: "closed" }, "answer_holiday_hours_closed"],
+    ["set_group_buy_status", { status: "cancelled" }, "set_group_buy_status_cancelled"],
+    ["set_group_buy_status", { status: "fulfilled" }, "set_group_buy_status_fulfilled"],
+    ["set_availability", { state: "on_vacation" }, "set_availability_on_vacation"],
+    ["set_availability", { state: "accepting_orders" }, "set_availability_accepting_orders"],
+    ["update_event", { event_id: "a", is_active: false }, "update_event_cancel"],
+    ["update_event", { event_id: "a", title: "קטיף" }, "update_event"],
+    ["update_workshop", { workshop_id: "a", is_active: false }, "update_workshop_cancel"],
   ])("%s with %o says exactly what it does", async (tool, args, key) => {
     await ask({ reply: "הכנתי", change: { ...CHANGE, tool, arguments: args } });
     expect(screen.getByTestId("owner-assistant-change-kind").textContent).toBe(C.tools[key]);
@@ -98,7 +105,7 @@ describe("a change the assistant prepared", () => {
     await ask({ reply: "התיאור ישתנה", change: CHANGE });
     api.post.mockRejectedValueOnce(new Error("network"));
     fireEvent.click(screen.getByRole("button", { name: C.apply }));
-    expect(await screen.findByTestId("owner-assistant-change-error")).toBeTruthy();
+    expect((await screen.findByTestId("owner-assistant-change-error")).textContent).toBe(C.failed);
     expect(screen.getByTestId("owner-assistant-change")).toBeTruthy();
     api.post.mockResolvedValueOnce({ data: { ok: true, reply: "השינוי נשמר." } });
     fireEvent.click(screen.getByRole("button", { name: C.apply }));

@@ -103,7 +103,7 @@ LINES: dict[str, dict[str, str]] = {
         ),
         "offline": site_chat.OFFLINE_REPLY,
         # MEH-2109: a change to her page, waiting for her button.
-        "change_saved": "השינוי נשמר בחנות שלכם.",
+        "change_saved": "השינוי נשמר.",
         "change_failed": "השינוי לא נשמר בגלל תקלה. אפשר ללחוץ שוב בעוד רגע.",
         "change_stale": (
             "השינוי לא נשמר, כי עברה יותר מרבע שעה או שהחנות שלכם עודכנה בינתיים. "
@@ -143,7 +143,7 @@ LINES: dict[str, dict[str, str]] = {
             "tomorrow, or fill in the details at /producer/dashboard/edit."
         ),
         "offline": "The assistant isn't available right now. Please try again later.",
-        "change_saved": "The change is saved on your page.",
+        "change_saved": "The change is saved.",
         "change_failed": "The change was not saved because of an error. You can press again in a moment.",
         "change_stale": (
             "The change was not saved: more than 15 minutes have passed or the "
