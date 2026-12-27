@@ -25,7 +25,6 @@ from app.routers import alerts
 from app.routers import experiences as experience_routes
 from app.routers import rescue as rescue_routes
 from app.services import approved_edit_moderation
-from app.services.mcp_confirm_token import dry_run
 from app.services.mcp_directory import ToolInputError
 from app.utils.clock import utc_now
 
@@ -248,6 +247,8 @@ def test_no_other_preview_asks_the_ai_or_tells_anyone(
 
 
 def test_a_save_the_database_refuses_leaves_the_session_usable(db):
+    from app.services.mcp_confirm_token import dry_run
+
     producer = make_producer(db)
 
     def save(_tasks):
