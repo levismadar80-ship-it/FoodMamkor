@@ -67,6 +67,22 @@ def _is_public(ex: Experience) -> bool:
     )
 
 
+def _refuse_past_cap(db: Session, host: User) -> None:
+    """MEH-3022: cap on upcoming (or recurring) experiences this host holds;
+    rejected ones never reach the page and do not count."""
+    enforce_cap(
+        db.query(Experience)
+        .filter(
+            Experience.host_user_id == host.id,
+            Experience.status != "rejected",
+            (Experience.event_date >= israel_today())
+            | Experience.is_recurring.is_(True),
+        )
+        .count(),
+        "experiences",
+    )
+
+
 def submit_experience_for(
     db: Session,
     host: User,
@@ -121,21 +137,8 @@ def submit_experience_for(
         on_request=data.price_on_request,  # MEH-4423
     )
 
-    # MEH-3022: cap on upcoming (or recurring) experiences this host holds;
-    # rejected ones never reach the page and do not count. The host's row is
-    # held first, so two sends at once are counted in turn (MEH-4900).
-    db.query(User.id).filter(User.id == host.id).with_for_update().first()
-    enforce_cap(
-        db.query(Experience)
-        .filter(
-            Experience.host_user_id == host.id,
-            Experience.status != "rejected",
-            (Experience.event_date >= israel_today())
-            | Experience.is_recurring.is_(True),
-        )
-        .count(),
-        "experiences",
-    )
+    # Before the model reads the text, so a host at her cap spends no reading.
+    _refuse_past_cap(db, host)
     verdict = validate_experience(data.model_dump(mode="json"))
     if verdict["status"] == "REJECTED":
         raise HTTPException(
@@ -145,6 +148,11 @@ def submit_experience_for(
                 "reason": verdict.get("reason") or "התוכן לא מתאים לפלטפורמה",
             },
         )
+
+    # Two sends at once are counted in turn: the host's row is held for the
+    # count and the insert, never while the model reads (MEH-4900).
+    db.query(User.id).filter(User.id == host.id).with_for_update(key_share=True).first()
+    _refuse_past_cap(db, host)
 
     # MEH-3898: a course signs up once, against its first meeting.
     meetings = course_svc.normalise_meetings(

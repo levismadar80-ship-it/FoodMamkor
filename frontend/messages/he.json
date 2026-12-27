@@ -632,8 +632,8 @@
       "rescue_already_handed": "הסל כבר נמסר",
       "rescue_max_two_bags": "אפשר לשריין עד שני סלים.",
       "rescue_too_many_reservations": "שריינתם הרבה סלים בזמן קצר. אפשר לנסות שוב מחר.",
-      "order_not_in_your_scope": "אפשר להוסיף רק הזמנות מהסוג או מהמקום שמופיעים אצלכם ברשימה.",
-      "waitlist_too_many_cities": "הכתובת כבר רשומה לכמה ערים, ואי אפשר להוסיף עוד.",
+      "order_not_in_your_scope": "אפשר להוסיף רק הזמנות מהסוגים ומהמקומות שהוגדרו לכם.",
+      "waitlist_too_many_cities": "כתובת המייל הזאת כבר רשומה לכמה ערים, ואי אפשר להוסיף עוד.",
       "rescue_no_show_bag_cancelled": "הסל בוטל ולא נמכר",
       "rescue_no_show_exceeds_leftover": "{leftover_bags, plural, one {אפשר לסמן רק סל אחד שלא נאסף} two {אפשר לסמן עד שני סלים שלא נאספו} other {אפשר לסמן עד # סלים שלא נאספו}}",
       "rescue_not_enough_bags": "לא נשארו מספיק סלים",
@@ -13720,7 +13720,7 @@
     },
     "change": {
       "apply": "אישור השינוי",
-      "cleared": "יימחק: {field}",
+      "cleared": "למחיקה: {field}",
       "more": "יש עוד שינויים שלא מופיעים כאן. אם אתם לא בטוחים, אפשר לבטל ולשנות בלוח הבקרה.",
       "fields": {
         "free_delivery_above_ils": "משלוח חינם מעל, בשקלים",
@@ -13728,7 +13728,7 @@
         "price_per_unit_regular": "מחיר רגיל בשקלים",
         "value_min_ils": "שווי הסל בשקלים",
         "value_max_ils": "שווי הסל בשקלים, עד",
-        "final_total_agorot": "סכום ההזמנה בשקלים",
+        "final_total_agorot": "סכום סופי בשקלים",
         "total_agorot": "סכום ההזמנה בשקלים",
         "payment": "פרטי תשלום",
         "phone": "טלפון",

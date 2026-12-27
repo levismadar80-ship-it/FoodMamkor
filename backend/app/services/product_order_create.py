@@ -40,6 +40,7 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.config import settings
 from app.data.cities import canonical_city
 from app.models.models import Producer, Product, User
@@ -65,6 +66,7 @@ from app.services.product_order_guards import order_settings
 from app.services import product_options  # MEH-4572
 from app.services import order_delivery_days  # MEH-4207
 from app.services import order_places  # MEH-4180
+from app.services.order_scope import ALL_ORDERS, OrderScope
 from app.services import own_business  # MEH-3691
 from app.services import product_order_delivery as delivery
 from app.services import product_order_device  # MEH-3684
@@ -778,6 +780,21 @@ def _answer_by(
     )
 
 
+def _refuse_out_of_scope(
+    scope: OrderScope, body: OrderCreateIn, place: dict[str, Any]
+) -> None:
+    """MEH-4900: a helper adds only what she would then see on her own list.
+    Read from the slot's own place: with one pickup point the form names none."""
+    if not scope.covers(body.fulfilment, place["pickup_location_id"]):
+        raise HTTPException(
+            status_code=403,
+            detail=api_error_detail(
+                "order_not_in_your_scope",
+                "אפשר להוסיף רק הזמנות מהסוגים ומהמקומות שהוגדרו לכם.",
+            ),
+        )
+
+
 def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     db: Session,
     body: OrderCreateIn,
@@ -788,6 +805,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     free_items: Sequence[FreeLineIn] = (),
     check_only: bool = False,
     device: str | None = None,
+    scope: OrderScope = ALL_ORDERS,
 ) -> Created:
     """Write the order and return it with the buyer's status token.
 
@@ -813,7 +831,9 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
 
     MEH-4518: `free_items` are the owner's lines that are not on the menu.
     They join after the checks that belong to a product (day, lead time,
-    daily stock) and count in the total and its cap."""
+    daily stock) and count in the total and its cap.
+
+    MEH-4900: `scope` is what the helper adding it may see."""
     if owner is None:
         # Checked first, so a refused owner spends no phone code.
         _refuse_own_business(body, user)
@@ -851,6 +871,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     place = order_places.order_place(
         db, producer.id, slot, place_known, _city_zone(db, producer.id, body)
     )
+    _refuse_out_of_scope(scope, body, place)
     # MEH-4012: day orders agree an hour later. Parcels can be answered all day.
     coordinated = bool(row.time_mode == "day") and body.fulfilment != "shipping"
     if check_only:

@@ -136,6 +136,26 @@ def test_staff_add_only_orders_they_would_see(client, db, branches, scope, statu
     assert got.status_code == status, got.text
 
 
+def test_the_only_pickup_point_needs_no_id_from_the_form(
+    client, db, branches, monkeypatch
+):
+    """The form sends a point only when there are two: the slot's own counts."""
+    from app.services import product_order_create as create  # noqa: PLC0415
+
+    real = create.order_places.order_place
+    monkeypatch.setattr(
+        create.order_places,
+        "order_place",
+        lambda *a, **k: {**real(*a, **k), "pickup_location_id": branches.north.id},
+    )
+    person, _ = branches.staff(db, "point", branches.north.id)
+    body = valid_order_payload(branches.shop, slot_of(client, branches.shop), None)
+    body.pop("code")
+    assert "pickup_location_id" not in body
+    got = client.post(f"{ORDERS}/manual", json=body, headers=auth_header(person))
+    assert got.status_code == 201, got.text
+
+
 @pytest.mark.parametrize("kind, with_point, seen", SEEN)
 def test_staff_see_only_their_orders(client, db, branches, kind, with_point, seen):
     person, _ = branches.staff(db, kind, branches.north.id if with_point else None)

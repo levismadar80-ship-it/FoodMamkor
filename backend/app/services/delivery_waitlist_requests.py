@@ -157,7 +157,7 @@ def _refuse_too_many_cities(db: Session, email: str, producer_id: Any) -> None:
             status_code=409,
             detail=api_error_detail(
                 "waitlist_too_many_cities",
-                "הכתובת כבר רשומה לכמה ערים, ואי אפשר להוסיף עוד.",
+                "כתובת המייל הזאת כבר רשומה לכמה ערים, ואי אפשר להוסיף עוד.",
             ),
         )
 

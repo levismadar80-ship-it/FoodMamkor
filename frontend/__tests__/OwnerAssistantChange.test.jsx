@@ -90,6 +90,20 @@ describe("a change the assistant prepared", () => {
     },
   );
 
+  it.each([{ special_hours: [] }, { order_window: {} }, { payment: { methods: ["bit"] } }])(
+    "an emptied list or a code (%j) says there is more",
+    async (args) => {
+      await ask({ reply: "שינוי", change: { ...CHANGE, arguments: args } });
+      expect(screen.getByTestId("owner-assistant-change-more").textContent).toBe(C.more);
+    },
+  );
+
+  it("hours with no day beside them say there is more", async () => {
+    await ask({ reply: "שעות", change: { ...CHANGE, arguments: { order_window: { sunday: [{ open: "09:00", close: "13:00" }] } } } });
+    expect(rowsOf()).toEqual(["09:00", "13:00"]);
+    expect(screen.getByTestId("owner-assistant-change-more")).toBeTruthy();
+  });
+
   it("a change with nothing but an id shows no empty list", async () => {
     await ask({ reply: "אמחק", change: { ...CHANGE, tool: "delete_recipe", arguments: { recipe_id: "7d6a2c1e-0f3b-4a55-9a77-0d6a2c1e0f3b" } } });
     expect(screen.queryByTestId("owner-assistant-change-values")).toBeNull();
