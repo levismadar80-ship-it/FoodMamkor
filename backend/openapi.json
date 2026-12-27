@@ -18895,6 +18895,18 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "handover_from": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover From"
+          },
           "idempotency_key": {
             "format": "uuid",
             "title": "Idempotency Key",

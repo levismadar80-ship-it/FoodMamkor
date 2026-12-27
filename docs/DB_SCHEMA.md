@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1434 columns.
+113 tables, 1439 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -104,6 +104,7 @@
 | `product_order_destination_deliveries` | 11 | producer_order_destinations, product_orders |
 | `product_order_events` | 9 | product_orders, users |
 | `product_order_items` | 17 | product_orders, product_variants, products |
+| `product_order_no_show_tombstones` | 5 | — |
 | `product_order_notifications` | 11 | product_orders |
 | `product_order_payments` | 8 | product_orders, users |
 | `product_order_phone_codes` | 8 | — |
@@ -2327,6 +2328,21 @@
 - `ix_product_order_items_order_id` (order_id)
 - `ix_product_order_items_product_id` (product_id)
 - `ix_product_order_items_variant_id` (variant_id)
+
+### `product_order_no_show_tombstones`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
+| `phone_hash` | `CHAR(64)` | NOT NULL |  |  | orders |
+| `closed_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | orders |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | orders |
+
+**Indexes**
+
+- `ix_product_order_no_show_tombstones_closed_at` (closed_at)
+- `ix_product_order_no_show_tombstones_phone_hash` (phone_hash)
 
 ### `product_order_notifications`
 
