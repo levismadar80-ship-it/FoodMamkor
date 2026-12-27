@@ -117,6 +117,7 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
   const [order] = useState(live);
   const t = useTranslations("dashboard.producer.orders.edit");
   const tActions = useTranslations("dashboard.producer.orders.actions");
+  const tCommon = useTranslations("common");
   // Closing keeps what was changed, unless the order itself changed meanwhile.
   const [form, setForm, forget] = useKeptDraft(`order-edit:${order.id}`, { draft: startDraft(order), price: "" });
   const { draft, price } = form;
@@ -173,7 +174,7 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
           <Button type="submit" loading={busy} disabled={emptied || !isChanged(order, draft)} data-testid="order-edit-save">{t("save")}</Button>
-          <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{tActions("back")}</Button>
+          <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{tCommon("back")}</Button>
         </ActionRow>
       </div>
     </Dialog>

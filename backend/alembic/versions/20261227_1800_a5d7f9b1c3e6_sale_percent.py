@@ -1,7 +1,7 @@
 """A sale as a percent off every size of a product
 
 Revision ID: a5d7f9b1c3e6
-Revises: c3a7e1f9d5b2
+Revises: e4c6a8d0b2f5
 Create Date: 2026-12-27 18:00:00.000000+00:00
 
 Sapir 27/12/2026 approved a discount for products priced by size. A sale on
@@ -24,7 +24,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "a5d7f9b1c3e6"
-down_revision: Union[str, None] = "c3a7e1f9d5b2"
+down_revision: Union[str, None] = "e4c6a8d0b2f5"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

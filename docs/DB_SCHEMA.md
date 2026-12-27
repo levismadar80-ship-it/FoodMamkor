@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1469 columns.
+113 tables, 1471 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -114,7 +114,7 @@
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 10 | products |
-| `products` | 58 | catalog_connections, producers |
+| `products` | 60 | catalog_connections, producers |
 | `registrations` | 18 | events, experiences |
 | `reports` | 16 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 5 | — |
@@ -2689,11 +2689,13 @@
 | `packaging_stamp_url` | `TEXT` | yes |  |  | business |
 | `packaging_stamp_status` | `VARCHAR(10)` | yes |  |  | business |
 | `sale_price_agorot` | `INTEGER` | yes |  |  | business |
+| `sale_percent` | `SMALLINT` | yes |  |  | — missing — |
 | `sale_started_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `sale_ends_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `price_changed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `multi_buy_qty` | `SMALLINT` | yes |  |  | business |
 | `multi_buy_price_agorot` | `INTEGER` | yes |  |  | business |
+| `qty_discounts` | `JSONB` | yes |  |  | business |
 | `price_unit` | `VARCHAR(10)` | NOT NULL | server: `'unit'`<br>app: `'unit'` |  | business |
 | `is_orderable` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `in_stock` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
@@ -2736,6 +2738,8 @@
 - `products_packaging_stamp_status_check`: `packaging_stamp_status IN ('pending', 'approved', 'rejected')`
 - `products_pairs_with_check`: `cardinality(pairs_with) <= 3`
 - `products_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack', 'jar', 'liter', 'tray', 'pan', 'loaf', 'person')`
+- `products_qty_discounts_check`: `qty_discounts IS NULL OR (jsonb_typeof(qty_discounts) = 'array' AND multi_buy_qty IS NULL)`
+- `products_sale_percent_check`: `sale_percent IS NULL OR (sale_percent >= 1 AND sale_percent <= 90 AND sale_price_agorot IS NULL)`
 - `products_sale_price_agorot_check`: `sale_price_agorot >= 0 AND sale_price_agorot <= 1000000`
 - `products_season_dates_check`: `available_until >= available_from`
 

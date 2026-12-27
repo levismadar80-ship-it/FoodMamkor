@@ -6,7 +6,8 @@
  *           string at a time, so several short lines in one window passed it
  *           (the order sheet, 27/12/2026).
  * Touches:  reads document.body after each test; changes nothing.
- * Does NOT: count buttons, labels, headings, fields, an error (role=alert), or
+ * Does NOT: count buttons, labels, headings, fields, an error (role=alert), a
+ *           conversation (role=log: the answers are what she came to read), or
  *           what sits behind a line she opens herself («פרטי המוכר»), open or
  *           closed: that is where the rest of the text belongs.
  *           Does NOT see a window in a test file whose own afterEach calls
@@ -22,7 +23,7 @@ import { afterEach } from "vitest";
 
 const NOT_EXPLAINING =
   "a,button,label,h1,h2,h3,h4,nav,option,select,textarea,input,table,script,style," +
-  "[role=tooltip],[role=switch],[role=tab],[role=radio],[role=alert],[aria-hidden=true],[hidden]";
+  "[role=tooltip],[role=switch],[role=tab],[role=radio],[role=alert],[role=log],[aria-hidden=true],[hidden]";
 const MIN_WORDS = 4;
 
 /** The lines of text a window shows to explain something, longest first.

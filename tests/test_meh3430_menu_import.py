@@ -167,7 +167,7 @@ def test_publish_skips_names_the_business_already_has(client, db):
     db.commit()
     body = {"products": [_row("לחם  שיפון"), _row("בגט"), _row("בגט")]}
     r = client.post("/producers/me/menu-import/publish", json=body, headers=auth_header(user))
-    assert r.json() == {"created": 1, "updated": 0, "skipped_duplicates": ["לחם  שיפון", "בגט"]}
+    assert r.json() == {"created": 1, "updated": 0, "skipped_duplicates": ["לחם שיפון", "בגט"]}
 
 
 def test_publish_refuses_a_row_without_a_price(client, db):

@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-606 routes. admin: 177 · verified business owner: 21 · business owner: 127 · signed in: 119 · anyone (sign-in optional): 28 · anyone: 134
+608 routes. admin: 177 · verified business owner: 21 · business owner: 129 · signed in: 119 · anyone (sign-in optional): 28 · anyone: 134
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -298,7 +298,7 @@
 | GET | `/health/email` | anyone | 10 per 1 minute |
 | GET | `/health/liveness` | anyone | — |
 | GET | `/health/places` | anyone | 10 per 1 minute |
-| GET | `/health/readiness` | anyone | — |
+| GET | `/health/readiness` | anyone | 120 per 1 minute |
 | GET | `/health/whatsapp` | anyone | 10 per 1 minute |
 | POST | `/holiday-hours/confirm` | anyone | 20 per 1 hour |
 | GET | `/holiday-mode` | anyone | 60 per 1 minute |
@@ -477,6 +477,8 @@
 | DELETE | `/producers/me/products/{product_id}/multi-buy` | business owner | 60 per 1 hour |
 | PUT | `/producers/me/products/{product_id}/multi-buy` | business owner | 60 per 1 hour |
 | PUT | `/producers/me/products/{product_id}/ordering` | business owner | 120 per 1 hour |
+| DELETE | `/producers/me/products/{product_id}/quantity-discounts` | business owner | 60 per 1 hour |
+| PUT | `/producers/me/products/{product_id}/quantity-discounts` | business owner | 60 per 1 hour |
 | DELETE | `/producers/me/products/{product_id}/sale` | business owner | 60 per 1 hour |
 | PUT | `/producers/me/products/{product_id}/sale` | business owner | 60 per 1 hour |
 | GET | `/producers/me/punch-card` | business owner | 120 per 1 minute |

@@ -38,6 +38,7 @@ function LateDialog({ order: live, onClose, onDone }) {
   const [choices] = useState(() => lateChoices(live));
   const t = useTranslations("dashboard.producer.orders.late");
   const tActions = useTranslations("dashboard.producer.orders.actions");
+  const tCommon = useTranslations("common");
   const titleId = useId();
   const [picked, setPicked] = useState(choices.length ? "" : OTHER);
   const [typed, setTyped] = useState(choices.at(-1)?.starts ?? hhmm(handoverOf(order).start));
@@ -78,7 +79,7 @@ function LateDialog({ order: live, onClose, onDone }) {
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
           <Button type="submit" loading={busy} disabled={!starts} data-testid="order-late-save">{t("save")}</Button>
-          <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{tActions("back")}</Button>
+          <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{tCommon("back")}</Button>
         </ActionRow>
       </div>
     </Dialog>

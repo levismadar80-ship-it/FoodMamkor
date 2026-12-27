@@ -111,10 +111,10 @@ export default function OwnerAssistantChangeCard({ change, onDone }) {
     <div className="rounded-md border border-border bg-surface p-3" data-testid="owner-assistant-change">
       <p className="mb-2 text-sm font-semibold text-fg" data-testid="owner-assistant-change-kind">{kind}</p>
       <ActionRow>
-        <Button size="sm" onClick={apply} loading={busy} data-testid="owner-assistant-change-apply">
+        <Button size="sm" onClick={apply} busy={busy} data-testid="owner-assistant-change-apply">
           {t("apply")}
         </Button>
-        <Button size="sm" variant="outlined" disabled={busy}
+        <Button size="sm" variant="outlined" busy={busy}
           onClick={() => onDone({ ok: false, line: t("dropped") })} data-testid="owner-assistant-change-drop">
           {tLater("invite_later")}
         </Button>

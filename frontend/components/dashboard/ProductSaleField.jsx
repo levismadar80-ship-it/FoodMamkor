@@ -99,7 +99,7 @@ export function SaleForm({ productId, margin, onSaved, onClose, onBusy }) {
         : <DiscountLeft margin={margin} after={agorotFromInput(price, MAX_SHEKELS)} />}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-sale-save">{t("save")}</Button>
-        <Button type="button" variant="text" size="sm" disabled={busy} onClick={onClose} data-testid="product-sale-cancel">{tCommon("undo")}</Button>
+        <Button type="button" variant="text" size="sm" busy={busy} onClick={onClose} data-testid="product-sale-cancel">{tCommon("undo")}</Button>
       </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>

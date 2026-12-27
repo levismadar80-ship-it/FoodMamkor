@@ -124,7 +124,7 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
           {error && (data
             ? <InlineMessage>{error}</InlineMessage>
             : <ListLoadError inline message={error} onRetry={() => load(false)} testId="group-buy-pickups-load-error" />)}
-          {!error && !data && <SkeletonBlock as="div" className="h-5 w-40 rounded" aria-busy="true" data-testid="group-buy-pickups-loading" />}
+          {!error && !data && <SkeletonBlock as="div" watch className="h-5 w-40 rounded" aria-busy="true" data-testid="group-buy-pickups-loading" />}
           {data && HINT_BY_STATE[data.mark_state] && (
             <p className="text-xs text-fg-muted" data-testid="group-buy-pickups-wait">{t(HINT_BY_STATE[data.mark_state])}</p>
           )}

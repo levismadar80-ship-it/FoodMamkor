@@ -41,6 +41,7 @@ COPIED: dict[str, frozenset[str]] = {
         is_gluten_free is_vegan is_vegetarian is_lactose_free
         is_no_added_sugar is_low_carb ingredients allergens may_contain
         storage_info gluten_detail nuts_detail no_allergens available_weekdays
+        available_from available_until min_order_qty order_qty_step
         lead_days position
         """.split()
     ),
@@ -118,7 +119,11 @@ LEFT_OUT: dict[str, frozenset[str]] = {
         created_at plan
         """.split()
     ),
-    "ProductOut": frozenset({"source_producer", "packaging_stamp"}),
+    # A sale and a price for a quantity are the owner's offers: they end, and the
+    # answer shows them worked out, not as she typed them.
+    "ProductOut": frozenset(
+        {"source_producer", "packaging_stamp", "sale", "multi_buy", "qty_discounts"}
+    ),
     "DeliveryAreaOut": frozenset({"id", "upcoming"}),
     "ProducerLocationOut": frozenset({"pickup_group_url", "upcoming"}),
     "CategoryOut": frozenset(

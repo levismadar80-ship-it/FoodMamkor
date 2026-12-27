@@ -504,6 +504,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -515,6 +517,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -625,6 +629,7 @@
           "category": {
             "anyOf": [
               {
+                "maxLength": 30,
                 "type": "string"
               },
               {
@@ -717,6 +722,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -728,6 +735,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -974,6 +983,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -985,6 +996,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -1051,6 +1064,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -1272,6 +1286,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -1283,6 +1299,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -1375,6 +1393,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -2066,6 +2085,20 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
           "sale": {
             "anyOf": [
               {
@@ -2637,6 +2670,7 @@
       "AppleAuthRequest": {
         "properties": {
           "id_token": {
+            "maxLength": 16384,
             "title": "Id Token",
             "type": "string"
           },
@@ -2983,6 +3017,7 @@
         "properties": {
           "state": {
             "description": "accepting_orders | on_vacation",
+            "maxLength": 50,
             "title": "State",
             "type": "string"
           },
@@ -6771,12 +6806,14 @@
       "ContactClickIn": {
         "properties": {
           "method": {
+            "maxLength": 50,
             "title": "Method",
             "type": "string"
           },
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -7342,6 +7379,7 @@
         "description": "MEH-2673: the signed token from the «אשמח לארח» confirmation link.\nIts own model so a change to the unsubscribe input never changes this\nendpoint.",
         "properties": {
           "token": {
+            "maxLength": 2000,
             "minLength": 1,
             "title": "Token",
             "type": "string"
@@ -7420,6 +7458,7 @@
         "description": "MEH-2618: the signed token from the «לא רוצה עדכונים» link.",
         "properties": {
           "token": {
+            "maxLength": 2000,
             "minLength": 1,
             "title": "Token",
             "type": "string"
@@ -8063,6 +8102,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -8074,6 +8115,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -8666,6 +8709,7 @@
           "category": {
             "anyOf": [
               {
+                "maxLength": 30,
                 "type": "string"
               },
               {
@@ -8758,6 +8802,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -8769,6 +8815,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -9017,6 +9065,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -9028,6 +9078,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -9089,6 +9141,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -10057,6 +10110,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -10068,6 +10123,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -10155,6 +10212,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -10798,6 +10856,7 @@
       "GoogleAuthRequest": {
         "properties": {
           "id_token": {
+            "maxLength": 16384,
             "title": "Id Token",
             "type": "string"
           },
@@ -11256,6 +11315,7 @@
           "description": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -13729,6 +13789,7 @@
       "KashrutRequestCreate": {
         "properties": {
           "badge_code": {
+            "maxLength": 50,
             "title": "Badge Code",
             "type": "string"
           },
@@ -14311,6 +14372,7 @@
             "type": "string"
           },
           "password": {
+            "maxLength": 1024,
             "title": "Password",
             "type": "string"
           }
@@ -15605,6 +15667,7 @@
       "NewsletterUnsubscribeIn": {
         "properties": {
           "token": {
+            "maxLength": 2000,
             "minLength": 1,
             "title": "Token",
             "type": "string"
@@ -17455,6 +17518,20 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
           "sale": {
             "anyOf": [
               {
@@ -17662,6 +17739,17 @@
           "price_is_estimate": {
             "title": "Price Is Estimate",
             "type": "boolean"
+          },
+          "regular_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regular Agorot"
           }
         },
         "required": [
@@ -18483,6 +18571,7 @@
       "OtpConfirmIn": {
         "properties": {
           "code": {
+            "maxLength": 20,
             "title": "Code",
             "type": "string"
           }
@@ -18608,6 +18697,7 @@
           "notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -18889,6 +18979,7 @@
           "notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -18912,6 +19003,7 @@
           "status": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -20862,6 +20954,20 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
           "sale": {
             "anyOf": [
               {
@@ -20896,6 +21002,17 @@
             ],
             "title": "Sale Opens At"
           },
+          "sale_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Percent"
+          },
           "sale_price_agorot": {
             "anyOf": [
               {
@@ -20906,6 +21023,20 @@
               }
             ],
             "title": "Sale Price Agorot"
+          },
+          "set_qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Qty Discounts"
           },
           "source_producer": {
             "anyOf": [
@@ -21384,6 +21515,7 @@
       "PasswordChange": {
         "properties": {
           "current_password": {
+            "maxLength": 1024,
             "minLength": 1,
             "title": "Current Password",
             "type": "string"
@@ -22360,6 +22492,7 @@
           },
           "delivery_excluded_cities": {
             "items": {
+              "maxLength": 100,
               "type": "string"
             },
             "maxItems": 300,
@@ -22516,6 +22649,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -22539,6 +22674,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -22592,6 +22729,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -22747,6 +22885,7 @@
           "slug": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -24403,6 +24542,7 @@
           "admin_notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -24608,6 +24748,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -24891,6 +25032,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -24914,6 +25057,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -24971,6 +25116,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -25215,6 +25361,7 @@
           "slug": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -25238,6 +25385,7 @@
           "status": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -27738,6 +27886,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -28290,6 +28439,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -28593,6 +28743,7 @@
       "ProducerOAuthSignupRequest": {
         "properties": {
           "id_token": {
+            "maxLength": 16384,
             "title": "Id Token",
             "type": "string"
           },
@@ -31042,6 +31193,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -31058,6 +31211,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -31245,6 +31400,7 @@
           "preset_key": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -31371,6 +31527,7 @@
           "admin_notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -31576,6 +31733,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -31847,6 +32005,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -31870,6 +32030,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -31927,6 +32089,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -32171,6 +32334,7 @@
           "slug": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -32194,6 +32358,7 @@
           "status": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -32300,11 +32465,12 @@
         "type": "object"
       },
       "ProducerViewIn": {
-        "description": "MEH-2159: body of POST /producers/{id}/view.\n\n`referrer` is the `?from=` value off the PAGE url (ProducerCard.jsx:205\nbuilds `/{slug}?from={referrer}`). It reaches the API for the first time\nhere: before this endpoint the page-url query string was never forwarded\nby either fetch, so `producer_page_views.referrer` was NULL for every row\never written.\n\nDeliberately unvalidated at the schema layer — `record_analytics_event`\nnormalizes against the `_ALLOWED_REFERRERS` allowlist and writes NULL for\nanything else (services/analytics.py:213, applied at :305). A 422 here\nwould turn a fire-and-forget beacon into a client error for a value the\nwriter would have discarded anyway.",
+        "description": "MEH-2159: body of POST /producers/{id}/view.\n\n`referrer` is the `?from=` value off the PAGE url (ProducerCard.jsx:205\nbuilds `/{slug}?from={referrer}`). It reaches the API for the first time\nhere: before this endpoint the page-url query string was never forwarded\nby either fetch, so `producer_page_views.referrer` was NULL for every row\never written.\n\nOnly its size is checked at the schema layer — `record_analytics_event`\nnormalizes against the `_ALLOWED_REFERRERS` allowlist and writes NULL for\nanything else (services/analytics.py:213, applied at :305). A 422 here\nwould turn a fire-and-forget beacon into a client error for a value the\nwriter would have discarded anyway.",
         "properties": {
           "referrer": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -32316,6 +32482,7 @@
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -32451,6 +32618,20 @@
               }
             ],
             "title": "Producer Slug"
+          },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
           },
           "sale": {
             "anyOf": [
@@ -33289,6 +33470,7 @@
           "price": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -33575,7 +33757,7 @@
       },
       "ProductOrderingIn": {
         "additionalProperties": false,
-        "description": "The ordering fields of one product. Every field: omitted = keep.\n\nMEH-4467: is_orderable, in_stock and contains_alcohol were required, so\nthe screen sent the whole row as it read it, and a card read before a\n«נגמר» elsewhere put the product back on sale. Now it sends only what\nchanged; an explicit null is refused.\n\nMEH-2936: price_unit is optional and omitted means \"keep\". The owner's\nproduct form writes it now too, so an orders tab loaded before that edit\nmust not send the old unit back over it. An explicit null is refused.",
+        "description": "The ordering fields of one product. Every field: omitted = keep.\n\nMEH-4467: is_orderable, in_stock and contains_alcohol were required, so\nthe screen sent the whole row as it read it, and a card read before a\n«נגמר» elsewhere put the product back on sale. Now it sends only what\nchanged; an explicit null is refused. contains_alcohol stays here though\nno screen sends it any more: a tab opened before the change still does.\n\nMEH-2936: price_unit is optional and omitted means \"keep\". The owner's\nproduct form writes it now too, so an orders tab loaded before that edit\nmust not send the old unit back over it. An explicit null is refused.",
         "properties": {
           "contains_alcohol": {
             "anyOf": [
@@ -34137,6 +34319,20 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
           "sale": {
             "anyOf": [
               {
@@ -34187,34 +34383,64 @@
       },
       "ProductSaleIn": {
         "additionalProperties": false,
-        "description": "Open a sale, or change the running one. No prior price: the server\ntakes the product's own regular price, and a body that sends one is\nrefused (422).",
+        "description": "Open a sale, or change the running one. No prior price: the server\ntakes the product's own regular price, and a body that sends one is\nrefused (422). A price for a product with one price; a percent for one\nwhose sizes have their own.",
         "properties": {
           "ends_at": {
             "format": "date-time",
             "title": "Ends At",
             "type": "string"
           },
+          "percent": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
           "price_agorot": {
-            "maximum": 1000000.0,
-            "minimum": 1.0,
-            "title": "Price Agorot",
-            "type": "integer"
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Agorot"
           }
         },
         "required": [
-          "price_agorot",
           "ends_at"
         ],
         "title": "ProductSaleIn",
         "type": "object"
       },
       "ProductSaleOut": {
-        "description": "A running sale: the price now, the regular price it replaces, the end.",
+        "description": "A running sale: the price now, the regular price it replaces, the end.\n\nA percent off a product whose sizes have their own prices also carries the\npercent and every size; the two prices are then the cheapest size's.",
         "properties": {
           "ends_at": {
             "format": "date-time",
             "title": "Ends At",
             "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
           },
           "price_agorot": {
             "title": "Price Agorot",
@@ -34223,6 +34449,20 @@
           "regular_agorot": {
             "title": "Regular Agorot",
             "type": "integer"
+          },
+          "sizes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SaleSizeOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sizes"
           }
         },
         "required": [
@@ -34795,8 +35035,55 @@
         "title": "ProductVariantsIn",
         "type": "object"
       },
-      "ProductVariantsOut": {
+      "ProductVariantsSavedOut": {
+        "description": "The stored list, and the discounts as they stand after it: a changed\nprice of a size ends a running sale and restarts the 30 days.",
         "properties": {
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sale_opens_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Opens At"
+          },
           "variants": {
             "items": {
               "$ref": "#/components/schemas/ProductVariantOut"
@@ -34808,7 +35095,7 @@
         "required": [
           "variants"
         ],
-        "title": "ProductVariantsOut",
+        "title": "ProductVariantsSavedOut",
         "type": "object"
       },
       "ProductsOrderingBulkIn": {
@@ -35382,6 +35669,50 @@
           "keys"
         ],
         "title": "PushSubscriptionIn",
+        "type": "object"
+      },
+      "QtyDiscountIn": {
+        "additionalProperties": false,
+        "description": "Set or replace the percent steps, lowest quantity first. More units\nmust give a bigger discount, or the later step is a mistake.",
+        "properties": {
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/QtyDiscountStep"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "steps"
+        ],
+        "title": "QtyDiscountIn",
+        "type": "object"
+      },
+      "QtyDiscountStep": {
+        "additionalProperties": false,
+        "description": "`percent` off every unit of the product from `min_qty` units up.",
+        "properties": {
+          "min_qty": {
+            "maximum": 99.0,
+            "minimum": 2.0,
+            "title": "Min Qty",
+            "type": "integer"
+          },
+          "percent": {
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Percent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "min_qty",
+          "percent"
+        ],
+        "title": "QtyDiscountStep",
         "type": "object"
       },
       "RecoveryCodes": {
@@ -37851,6 +38182,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 50,
@@ -38343,6 +38675,7 @@
           },
           "items": {
             "items": {
+              "maxLength": 300,
               "type": "string"
             },
             "maxItems": 12,
@@ -38417,6 +38750,7 @@
             "type": "string"
           },
           "token": {
+            "maxLength": 200,
             "title": "Token",
             "type": "string"
           }
@@ -38754,6 +39088,31 @@
           "slugs"
         ],
         "title": "RunRequest",
+        "type": "object"
+      },
+      "SaleSizeOut": {
+        "description": "One size during a percent sale: its price now and its regular price.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "price_agorot": {
+            "title": "Price Agorot",
+            "type": "integer"
+          },
+          "regular_agorot": {
+            "title": "Regular Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "price_agorot",
+          "regular_agorot"
+        ],
+        "title": "SaleSizeOut",
         "type": "object"
       },
       "SavedCartIn": {
@@ -39447,6 +39806,7 @@
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -41550,6 +41910,7 @@
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -63031,6 +63392,112 @@
         ]
       }
     },
+    "/producers/me/products/{product_id}/quantity-discounts": {
+      "delete": {
+        "description": "Remove the percent steps. Nothing to remove is not an error.",
+        "operationId": "delete_product_quantity_discounts_producers_me_products__product_id__quantity_discounts_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Product Quantity Discounts",
+        "tags": [
+          "producer-management"
+        ]
+      },
+      "put": {
+        "description": "Set or replace the percent steps, instead of a «3 ב-100»; 409 in\nHebrew when services/product_multi_buy.py refuses them.",
+        "operationId": "put_product_quantity_discounts_producers_me_products__product_id__quantity_discounts_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QtyDiscountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Product Quantity Discounts",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
     "/producers/me/products/{product_id}/sale": {
       "delete": {
         "description": "End the running sale now. Nothing to end is not an error.",
@@ -66700,7 +67167,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProductVariantsOut"
+                  "$ref": "#/components/schemas/ProductVariantsSavedOut"
                 }
               }
             },

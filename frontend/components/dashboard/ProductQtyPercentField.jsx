@@ -136,7 +136,7 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
         : <DiscountLeft margin={margin} after={deepest ? afterPercent(margin.regular, deepest) : null} percent={deepest} />}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-percent-save">{t("percent_save")}</Button>
-        <Button type="button" variant="text" size="sm" disabled={busy} onClick={onClose} data-testid="product-percent-cancel">{tCommon("undo")}</Button>
+        <Button type="button" variant="text" size="sm" busy={busy} onClick={onClose} data-testid="product-percent-cancel">{tCommon("undo")}</Button>
       </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>

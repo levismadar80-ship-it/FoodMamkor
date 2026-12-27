@@ -1,7 +1,7 @@
 """A percent off from a quantity, in up to three steps, on a product
 
 Revision ID: e4c6a8d0b2f5
-Revises: d8b2f4a6c0e3
+Revises: c3a7e1f9d5b2
 Create Date: 2026-12-27 14:00:00.000000+00:00
 
 Sapir 27/12/2026 asked for a quantity discount in percent and in steps
@@ -14,7 +14,7 @@ existing discount_agorot.
 
 Expand-only per ADR-007: one nullable column, no backfill. The CHECK is added
 NOT VALID and then validated in the same transaction, as squawk asks
-(precedent: d8b2f4a6c0e3).
+(precedent: c3a7e1f9d5b2).
 
 downgrade() drops exactly what upgrade() adds; the discounts are lost (an
 order's stored savings stay).
@@ -27,7 +27,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "e4c6a8d0b2f5"
-down_revision: Union[str, None] = "d8b2f4a6c0e3"
+down_revision: Union[str, None] = "c3a7e1f9d5b2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -112,7 +112,7 @@ export function DealForm({ productId, margin, onSaved, onClose, onBusy }) {
       <DiscountLeft margin={margin} after={unitInSet(qty, price)} />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-multi-buy-save">{t("save")}</Button>
-        <Button type="button" variant="text" size="sm" disabled={busy} onClick={onClose} data-testid="product-multi-buy-cancel">{tCommon("undo")}</Button>
+        <Button type="button" variant="text" size="sm" busy={busy} onClick={onClose} data-testid="product-multi-buy-cancel">{tCommon("undo")}</Button>
       </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>
