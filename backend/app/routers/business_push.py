@@ -201,6 +201,8 @@ def send_test_push(
             status_code=status.HTTP_502_BAD_GATEWAY, detail=TEST_FAILED_DETAIL
         )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.post("/sign-out", response_model=PushStatusOut)
 @limiter.limit(_WRITE_LIMIT)
 def end_push_on_sign_out(

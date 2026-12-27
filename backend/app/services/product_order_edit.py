@@ -38,6 +38,7 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.market import MARKET
+from app.models.catalog import Product
 from app.models.product_orders import (
     PRODUCT_ORDER_MAX_LINES,
     ProductOrder,
@@ -46,6 +47,7 @@ from app.models.product_orders import (
 )
 from app.schemas.product_order_edit import OrderEditIn
 from app.services import product_daily_stock
+from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 from app.services import product_order_actions as actions
 from app.services import product_order_payments as payments
 from app.services import product_order_shipping as shipping
@@ -118,12 +120,7 @@ class _Plan:
     kept: dict[Any, int]  # line id → new qty
     removed: list[ProductOrderItem]
     added: list[ProductOrderItem]
-    delta: int  # agorot: what the subtotal moves by
     touches_estimate: bool  # a changed, removed or added line is an estimate
-
-
-def _line_sum(line: ProductOrderItem, qty: int | None = None) -> int:
-    return int(line.unit_price_agorot) * int(line.qty if qty is None else qty)
 
 
 def _line_identity(line: ProductOrderItem) -> tuple[Any, Any, tuple[str, ...]]:
@@ -175,20 +172,11 @@ def _plan(db: Session, order: ProductOrder, body: OrderEditIn) -> _Plan:
     ):
         raise _edit_refused(TWIN_DETAIL)
     requantified = [by_id[lid] for lid, qty in kept.items() if qty != by_id[lid].qty]
-    delta = (
-        sum(_line_sum(line) for line in added)
-        - sum(_line_sum(line) for line in removed)
-        + sum(
-            _line_sum(line, kept[str(line.id)]) - _line_sum(line)
-            for line in requantified
-        )
-    )
     touched = [*removed, *added, *requantified]
     return _Plan(
         kept=kept,
         removed=removed,
         added=added,
-        delta=delta,
         touches_estimate=any(bool(line.price_is_estimate) for line in touched),
     )
 
@@ -259,17 +247,42 @@ def _changes_nothing(plan: _Plan, order: ProductOrder) -> bool:
     )
 
 
-def _apply_plan(order: ProductOrder, plan: _Plan) -> None:
+def _apply_plan(db: Session, order: ProductOrder, plan: _Plan) -> None:
+    changed = {line.product_id for line in [*plan.removed, *plan.added]}
+    changed |= {
+        line.product_id
+        for line in order.items
+        if plan.kept.get(str(line.id), line.qty) != line.qty
+    }
     for line in plan.removed:
         order.items.remove(line)  # delete-orphan: the row goes with it
     for line in order.items:
         line.qty = plan.kept[str(line.id)]
     for line in plan.added:
         order.items.append(line)
+    _reprice_deals(db, order, changed)
 
 
-def _new_totals(order: ProductOrder, plan: _Plan, body: OrderEditIn) -> None:
-    estimated: Any = max(0, int(order.estimated_total_agorot) + plan.delta)
+def _reprice_deals(db: Session, order: ProductOrder, changed: set[Any]) -> None:
+    """«3 ב-100» counts a product's units over the whole order, so a product
+    whose quantity moved gets the deal it has today; one the edit did not touch
+    keeps what it saved when it was ordered."""
+    products = {
+        product.id: product
+        for product in db.query(Product).filter(
+            Product.id.in_([pid for pid in changed if pid is not None])
+        )
+    }
+    product_multi_buy.apply(
+        [line for line in order.items if line.product_id in changed], products
+    )
+
+
+def _new_totals(
+    order: ProductOrder, plan: _Plan, body: OrderEditIn, delta: int
+) -> None:
+    """`delta`: what the products' sum moved by, in agorot."""
+    estimated: Any = max(0, int(order.estimated_total_agorot) + delta)
     order.estimated_total_agorot = estimated
     if order.final_total_agorot is None:
         return  # the business sets it when it confirms, as before
@@ -278,7 +291,7 @@ def _new_totals(order: ProductOrder, plan: _Plan, body: OrderEditIn) -> None:
     elif plan.touches_estimate:
         raise _edit_refused(NEEDS_FINAL_DETAIL)
     else:
-        final = max(0, int(order.final_total_agorot) + plan.delta)
+        final = max(0, int(order.final_total_agorot) + delta)
     order.final_total_agorot = final
 
 
@@ -320,12 +333,13 @@ def edit_order(
     note = _edit_note(plan, order) or _price_note(body)
     owed_before = payments.to_pay_agorot(order)
     units_before = _units(order)
-    _apply_plan(order, plan)
-    subtotal = sum(_line_sum(line) for line in order.items)
+    subtotal_before = product_multi_buy.lines_total_agorot(order.items)
+    _apply_plan(db, order, plan)
+    subtotal = product_multi_buy.lines_total_agorot(order.items)
     if subtotal > MAX_ORDER_TOTAL_AGOROT:
         raise _edit_refused(TOO_LARGE_DETAIL)
     _refuse_over_the_day(db, order, units_before)
-    _new_totals(order, plan, body)
+    _new_totals(order, plan, body, subtotal - subtotal_before)
     payments.settle_after_edit(db, order, owed_before)
     # A swap at the same price changes no column of the order itself, and an
     # app's confirm token is bound to this time (services/mcp_owner_orders.py).

@@ -1,7 +1,7 @@
 """product_season_dates
 
 Revision ID: a9d3f7b1e5c2
-Revises: b581d5ac8774
+Revises: d8b2f4a6c0e3
 Create Date: 2026-12-26 22:00:00.000000+00:00
 
 A business can sell a product for one season: a first and a last pickup day
@@ -24,7 +24,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "a9d3f7b1e5c2"
-down_revision: Union[str, None] = "b581d5ac8774"
+down_revision: Union[str, None] = "d8b2f4a6c0e3"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

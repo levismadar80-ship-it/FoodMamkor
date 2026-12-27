@@ -77,20 +77,11 @@ function Lines({ order, draft, setDraft }) {
   );
 }
 
-/** Add from the menu, or a line that is not on it. @param {{ order: any, draft: Draft, setDraft: (next: Draft) => void }} props */
-function AddProduct({ order, draft, setDraft }) {
+/** Add from the menu, or a line that is not on it. @param {{ order: any, products: any[], draft: Draft, setDraft: (next: Draft) => void }} props */
+function AddProduct({ order, products, draft, setDraft }) {
   const t = useTranslations("dashboard.producer.orders.edit");
   const tFree = useTranslations("producer.detail.order_sheet.free_line");
-  const [products, setProducts] = useState(/** @type {any[]} */ ([]));
   const [writing, setWriting] = useState(false);
-  useEffect(() => {
-    let live = true;
-    // A menu that did not load leaves the hand-written line, which needs none.
-    loadAddable(order.producer_id).then((list) => live && setProducts(list)).catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [order.producer_id]);
   const choices = addableLines(products, order, draft.added);
   const pick = (/** @type {string} */ key) => {
     const line = choices.find((c) => c.key === key);
@@ -131,6 +122,15 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
   const setDraft = (/** @type {Draft} */ next) => setForm((old) => ({ ...old, draft: next }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
+  const [products, setProducts] = useState(/** @type {any[]} */ ([]));
+  useEffect(() => {
+    let mounted = true;
+    // A menu that did not load leaves the hand-written line, which needs none.
+    loadAddable(order.producer_id).then((list) => mounted && setProducts(list)).catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [order.producer_id]);
   const asksPrice = needsFinalPrice(order, draft);
   const emptied = isEmptied(draft);
 
@@ -159,13 +159,13 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
       <div className="space-y-4">
         <Heading level={2} size={3} id="order-edit-title">{t("title")}</Heading>
         <Lines order={order} draft={draft} setDraft={setDraft} />
-        <AddProduct order={order} draft={draft} setDraft={setDraft} />
+        <AddProduct order={order} products={products} draft={draft} setDraft={setDraft} />
         {asksPrice ? (
           <Input label={t("final_price")} helperText={t("final_price_help")} inputMode="decimal" dir="ltr" value={price}
             onChange={(/** @type {any} */ e) => setForm((old) => ({ ...old, price: e.target.value }))} data-testid="order-edit-price" />
         ) : (
           <p className="font-bold text-text" aria-live="polite" data-testid="order-edit-total">
-            {t("total_after", { total: shekelsText(toPayAgorot(order) + changeAgorot(order, draft)) })}
+            {t("total_after", { total: shekelsText(toPayAgorot(order) + changeAgorot(order, draft, products)) })}
           </p>
         )}
         <p className="text-sm text-fg-muted">{emptied ? t("emptied") : t("no_message")}</p>

@@ -199,6 +199,17 @@ describe("the rules", () => {
     expect(needsFinalPrice(priced, { ...startDraft(priced), added: [jar] })).toBe(false);
   });
 
+  it("counts «3 ב-100» again for a product whose quantity moved, and leaves the rest", () => {
+    const bread = product("bread", "לחם", { price_min_agorot: 2800, price_max_agorot: 2800, multi_buy: { qty: 3, price_agorot: 7000 } });
+    const sold = line("a", "לחם", { product_id: "p-bread", qty: 3, unit_price_agorot: 2800, discount_agorot: 1400 });
+    const three = order({ items: [sold] });
+    const to = (qty) => changeAgorot(three, { ...startDraft(three), qtys: { a: qty } }, [bread]);
+    expect([2, 3, 4, 6].map(to)).toEqual([5600 - 7000, 0, 2800, 7000]);
+    // The deal ended since: the bread she did not touch keeps what it saved.
+    const other = { key: "c", productId: "c", variantId: null, name: "עוגה", priceAgorot: 9000, estimate: false, qty: 1 };
+    expect(changeAgorot(three, { ...startDraft(three), added: [other] }, [{ ...bread, multi_buy: null }])).toBe(9000);
+  });
+
   it("asks for a final price only when one was set and an estimate changed", () => {
     const weighed = order({ items: [line("a", "גבינה", { price_is_estimate: true })], final_total_agorot: 1800 });
     const more = { ...startDraft(weighed), qtys: { a: 2 } };

@@ -13,6 +13,7 @@
  */
 
 import api from "@/lib/api";
+import { dealSavingAgorot } from "@/lib/order-cart";
 import { loadMenuForOwner } from "@/lib/product-orders";
 import { lineKey, variantsOf } from "@/lib/product-variants";
 
@@ -84,11 +85,31 @@ export function isEmptied(draft) {
   return draft.added.length + draft.free.length === 0 && Object.values(draft.qtys).every((qty) => qty === 0);
 }
 
-/** By how much the products' sum moves, in agorot. @param {any} order @param {Draft} draft */
-export function changeAgorot(order, draft) {
+/**
+ * What «3 ב-100» takes off a product whose quantity the draft changes, now and
+ * after it. The server's rule: product_order_edit.py _reprice_deals.
+ * @param {any} order @param {Draft} draft @param {any[]} products the menu; without it a changed product shows no deal
+ */
+function savingChange(order, draft, products) {
+  const own = (/** @type {string} */ id) => order.items.filter((/** @type {any} */ l) => l.product_id === id);
+  const changed = new Set([
+    ...draft.added.map((l) => l.productId),
+    ...order.items.filter((/** @type {any} */ l) => l.product_id && draft.qtys[l.id] !== l.qty).map((/** @type {any} */ l) => l.product_id),
+  ]);
+  return [...changed].reduce((sum, id) => {
+    const before = own(id).reduce((/** @type {number} */ s, /** @type {any} */ l) => s + (l.discount_agorot ?? 0), 0);
+    const count = own(id).reduce((/** @type {number} */ s, /** @type {any} */ l) => s + draft.qtys[l.id], 0)
+      + draft.added.filter((l) => l.productId === id).reduce((s, l) => s + l.qty, 0);
+    const product = products.find((p) => p.id === id);
+    return sum + (product ? dealSavingAgorot(product, count) : 0) - before;
+  }, 0);
+}
+
+/** By how much the products' sum moves, in agorot. @param {any} order @param {Draft} draft @param {any[]} [products] the business's menu */
+export function changeAgorot(order, draft, products = []) {
   const kept = order.items.reduce((/** @type {number} */ sum, /** @type {any} */ l) => sum + (draft.qtys[l.id] - l.qty) * l.unit_price_agorot, 0);
   const added = draft.added.reduce((sum, l) => sum + l.qty * l.priceAgorot, 0);
-  return kept + added + draft.free.reduce((sum, l) => sum + l.qty * l.priceAgorot, 0);
+  return kept + added + draft.free.reduce((sum, l) => sum + l.qty * l.priceAgorot, 0) - savingChange(order, draft, products);
 }
 
 /**

@@ -126,11 +126,14 @@ export function multiBuySavingAgorot(picks, products) {
     if (line) counts.set(line.product, (counts.get(line.product) ?? 0) + qty);
   }
   let saving = 0;
-  for (const [product, count] of counts) {
-    const deal = product.multi_buy;
-    if (deal) saving += Math.floor(count / deal.qty) * Math.max(0, deal.qty * unitPriceAgorot(product) - deal.price_agorot);
-  }
+  for (const [product, count] of counts) saving += dealSavingAgorot(product, count);
   return saving;
+}
+
+/** What the product's deal takes off `count` units of it; 0 with no deal. @param {MenuProduct} product @param {number} count */
+export function dealSavingAgorot(product, count) {
+  const deal = product.multi_buy;
+  return deal ? Math.floor(count / deal.qty) * Math.max(0, deal.qty * unitPriceAgorot(product) - deal.price_agorot) : 0;
 }
 
 /**

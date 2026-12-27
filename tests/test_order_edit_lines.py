@@ -304,3 +304,36 @@ def test_a_price_alone_says_so_in_the_history(client, db, flag_on):
     body = {"keep": _keep(order), "final_total_agorot": 3000}
     assert _send(client, order, body, shop.headers).status_code == 200
     assert "30" in _edits(db, order)[0].note
+
+
+def _deal_order(db, shop, qty, saving):
+    """An order whose bread was bought at «3 ב-70»."""
+    shop.bread.multi_buy_qty, shop.bread.multi_buy_price_agorot = 3, 7000
+    line = _line(shop.bread, BREAD, qty=qty, discount_agorot=saving)
+    order = _order(db, shop, "confirmed", [line], pickup_code="1234")
+    order.estimated_total_agorot = qty * BREAD - saving
+    db.commit()
+    return order
+
+
+@pytest.mark.parametrize(("qty", "total"), [(2, 2 * BREAD), (4, 7000 + BREAD), (6, 14000)])
+def test_a_quantity_deal_is_counted_again_for_the_new_quantity(client, db, flag_on, qty, total):
+    shop = Shop(db)
+    order = _deal_order(db, shop, 3, 3 * BREAD - 7000)
+    res = _send(client, order, {"keep": _keep(order, **{"חלה": qty})}, shop.headers)
+    assert res.status_code == 200, res.text
+    assert _fresh(db, order).estimated_total_agorot == total
+
+
+def test_a_deal_the_edit_did_not_touch_keeps_its_saving(client, db, flag_on):
+    """The deal ended since; adding a cake leaves the bread as it was sold."""
+    shop = Shop(db)
+    cake = _cake(db, shop)
+    order = _deal_order(db, shop, 3, 3 * BREAD - 7000)
+    shop.bread.multi_buy_qty = shop.bread.multi_buy_price_agorot = None
+    db.commit()
+    body = {"keep": _keep(order), "items": [{"product_id": str(cake.id), "qty": 1}]}
+    res = _send(client, order, body, shop.headers)
+    assert res.status_code == 200, res.text
+    assert _fresh(db, order).estimated_total_agorot == 7000 + CAKE
+    assert _fresh(db, order).items[0].discount_agorot == 3 * BREAD - 7000
