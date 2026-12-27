@@ -56,13 +56,18 @@ const CODE_REST = new RegExp(`(^|[^\\p{L}])${CODE_WORD}(?!\\p{L}).*`, "iu");
 const INSIDE = /(^|[^\p{L}])(?:ו?דירה|ו?קומה|ו?כניסה|ו?בניין|apartment|apt|flat|floor|entrance|building)[\s:.]+\S+/giu;
 // «הרצל 5א», «29 בנובמבר 5», "5 Herzl St". Never a number of four digits or one
 // with # or *: that is a code written with no word before it.
-const STREET = /^(?:\d{1,3}\s+)?\p{L}[\p{L}\s"'׳״.-]*?\s*\d{1,3}[א-ת]?(?![\p{L}\d#*])/u;
+const LEADING_NUMBER = /^\d{1,3}\s+/;
+const STREET = /^\p{L}[\p{L}\s"'׳״.-]*?\d{1,3}[א-ת]?(?![\p{L}\d#*])/u;
 const STREET_EN = /^\d{1,3}[a-z]?\s+[a-z][a-z\s.'-]*/i;
 
 const NEIGHBOURHOOD = /^(?:שכונת|שכונה|שכ['׳])(?!\p{L})/u;
 
 /** @param {string | undefined} part */
-const streetOf = (part) => (part?.match(STREET) || part?.match(STREET_EN))?.[0];
+function streetOf(part = "") {
+  const lead = part.match(LEADING_NUMBER)?.[0] ?? "";
+  const street = part.slice(lead.length).match(STREET)?.[0];
+  return street ? lead + street : part.match(STREET_EN)?.[0];
+}
 
 /**
  * Links to a buyer's delivery address. The form asks her for the apartment,
