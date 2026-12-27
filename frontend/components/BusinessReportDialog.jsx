@@ -20,6 +20,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import CollectionNotice from "@/components/CollectionNotice";
 import Dialog from "@/components/ui/Dialog";
+import ExternalLink from "@/components/ui/ExternalLink";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Button from "@/components/ui/Button";
@@ -43,7 +44,7 @@ const FIRST_ID = categoryId(REPORT_CATEGORIES[0]);
 const LIMITS = SHARED.field_max.BusinessReportCreate;
 
 const phone = (/** @type {import("react").ReactNode} */ chunks) => (
-  <a href="tel:*5400" dir="ltr" className="underline whitespace-nowrap">{chunks}</a>
+  <ExternalLink href="tel:*5400" dir="ltr" className="underline whitespace-nowrap">{chunks}</ExternalLink>
 );
 
 /** @param {{ producerId: string, onClose: () => void }} props */
