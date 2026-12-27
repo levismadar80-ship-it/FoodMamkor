@@ -88,3 +88,43 @@ def test_a_business_wide_minimum_names_its_amount_too(client, db, flag_on):
     assert res.json()["detail"] == (
         "המינימום להזמנה במשלוח הוא 150 ₪. חסרים עוד 122 ₪."
     )
+
+
+# MEH-4857: the quote names the total from which delivery is free, so the
+# sheet can say how much is left. Only when there is a fee to waive.
+@pytest.mark.parametrize(
+    ("over", "expected"),
+    [
+        ({"fee": 20, "free_above": 250}, 25000),
+        ({"fee": 20, "free_above": 250, "area_fee": 30}, 25000),
+        ({"fee": 20, "free_above": None}, None),
+        ({"fee": 0, "free_above": 250}, None),
+        ({"fee": 20, "free_above": 250, "area_fee": 0}, None),
+    ],
+)
+def test_the_free_delivery_threshold_is_named_only_when_a_fee_is_waived(over, expected):
+    assert delivery.free_above_agorot(_facts(**over)) == expected
+
+
+def test_the_quote_route_carries_the_free_delivery_threshold(client, db, flag_on):
+    shop = Shop(db)
+    shop.producer.offers_delivery = True
+    shop.producer.delivery_fee = 15
+    shop.producer.free_delivery_above = 200
+    db.add(DeliveryArea(producer_id=shop.producer.id, city="חדרה", free_delivery_above=300))
+    db.commit()
+    body = {
+        "producer_id": str(shop.producer.id),
+        "items": [{"product_id": str(shop.bread.id), "qty": 1}],
+        "fulfilment": "delivery",
+        "delivery_city": "חדרה",
+    }
+    res = client.post("/product-orders/quote", json=body)
+    assert res.status_code == 200, res.text
+    # The city's own threshold wins over the business's.
+    assert res.json()["free_above_agorot"] == 30000
+    body["fulfilment"] = "pickup"
+    body.pop("delivery_city")
+    picked = client.post("/product-orders/quote", json=body)
+    assert picked.status_code == 200, picked.text
+    assert picked.json()["free_above_agorot"] is None
