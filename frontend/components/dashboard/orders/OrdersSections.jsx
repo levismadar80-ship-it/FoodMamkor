@@ -107,7 +107,10 @@ export function OrdersSectionTabs({ current, onChange }) {
   const t = useTranslations("dashboard.producer.orders");
   const tMenu = useTranslations("account.menu");
   const labels = /** @type {Record<string, string>} */ ({
-    orders: t("title"),
+    // Not t("title"): the dashboard nav already says «הזמנות», and two
+    // controls with one name made it unclear which one is open (visual
+    // review on #8046, 27/12).
+    orders: t("sections.orders"),
     products: t("products.title"),
     settings: tMenu("settings"),
     messages: t("sections.messages"),
