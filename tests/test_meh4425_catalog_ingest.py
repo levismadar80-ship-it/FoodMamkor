@@ -19,6 +19,7 @@ from app.services.catalog_ingest import (
     ingest_snapshot,
     record_failure,
 )
+from app.services.catalog_sources import parse_csv
 from app.services.owner_products import apply_product_update, mark_owner_edits
 from app.services.product_order_sold_out import sold_out_for_day
 from conftest import auth_header, make_producer, make_user
@@ -469,9 +470,51 @@ def test_a_product_put_on_sale_after_it_left_the_sheet_stays(db):
     assert _products(db, c)["s1"].in_stock is True
 
 
-def test_an_unknown_stock_word_keeps_the_product_as_it_was(db):
+def test_hand_restocked_after_the_row_left_stays_on_sale(db):
+    # Review of the first commit: sold out, then the row is deleted, then a
+    # sync, then «חזר למלאי». Her click is newer than the row going away.
     c = _conn(db)
-    ingest_snapshot(db, c, _says(True, "30"), NOW)
+    ingest_snapshot(db, c, _sheet(), NOW)
     _publish(db, c)
-    ingest_snapshot(db, c, _says(None, "30"), NOW + timedelta(hours=1))
-    assert all(p.in_stock for p in _products(db, c).values())
+    _products(db, c)["s1"].in_stock = False
+    db.commit()
+    rest = _sheet(without="s1")
+    ingest_snapshot(db, c, rest, NOW + timedelta(hours=1))
+    _hand_restock(db, c, "s1")
+    ingest_snapshot(db, c, rest, NOW + timedelta(hours=2))
+    assert _products(db, c)["s1"].in_stock is True
+
+
+def _csv(rows):
+    return parse_csv(("מקט,שם,במלאי\n" + "".join(rows)).encode()).items
+
+
+def test_an_unknown_stock_word_keeps_a_sold_out_product_sold_out(db):
+    c = _conn(db)
+    sheet = [f"s{i},לחם {i},כן\n" for i in range(10)]
+    ingest_snapshot(db, c, _csv(sheet), NOW)
+    _publish(db, c)
+    _products(db, c)["s1"].in_stock = False
+    db.commit()
+    sheet[1] = "s1,לחם 1,אולי\n"
+    ingest_snapshot(db, c, _csv(sheet), NOW + timedelta(hours=1))
+    got = _products(db, c)
+    assert got["s1"].in_stock is False and got["s0"].in_stock is True
+
+
+def test_an_unknown_stock_word_does_not_bring_a_gone_product_back(db):
+    c = _conn(db)
+    sheet = [f"s{i},לחם {i},כן\n" for i in range(10)]
+    ingest_snapshot(db, c, _csv(sheet), NOW)
+    _publish(db, c)
+    ingest_snapshot(db, c, _csv(sheet[:1] + sheet[2:]), NOW + timedelta(hours=1))
+    assert _products(db, c)["s1"].in_stock is False
+    sheet[1] = "s1,לחם 1,אולי\n"
+    ingest_snapshot(db, c, _csv(sheet), NOW + timedelta(hours=2))
+    assert _products(db, c)["s1"].in_stock is False
+
+
+def test_a_new_row_with_an_unknown_stock_word_is_not_on_sale(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _csv(["s0,לחם,אולי\n"]), NOW)
+    assert _products(db, c)["s0"].in_stock is False

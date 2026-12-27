@@ -283,13 +283,15 @@ def _row_item(
         unit=cell("unit") or None,
         in_stock=in_stock,
         description=cell("description") or None,
+        stock_unread=unread is not None,
     )
     return (item, unread) if unread else item
 
 
 def parse_csv(raw: bytes) -> ParsedSource:
     """CSV with a header row → SourceItem per row. A bad row is reported and
-    skipped; a file with no name column is refused whole.
+    skipped, a row whose stock word is not known is reported and kept; a file
+    with no name column is refused whole.
 
     The item's source id is the SKU column when the row has one, otherwise
     the product name: most small businesses keep no SKU, and the name is what
