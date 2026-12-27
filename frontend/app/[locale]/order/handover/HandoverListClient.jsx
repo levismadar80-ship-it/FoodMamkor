@@ -155,6 +155,9 @@ function HandoverList({ list, busy, onRefresh }) {
   );
 }
 
+// 422: a token that no list could have.
+const LINK_GONE = new Set([404, 410, 422]);
+
 export default function HandoverListClient() {
   const t = useTranslations("order_handover");
   const token = useRef(/** @type {string | null} */ (null));
@@ -175,7 +178,9 @@ export default function HandoverListClient() {
         const code = err?.response?.status;
         // 404: stopped, expired, replaced or never a link. A list already on
         // screen goes too: its link no longer opens it.
-        const dead = Boolean(code && code < 500 && code !== 429);
+        // Any other refusal passes, and the list is read again by itself: it
+        // must not take the addresses from a driver on the way.
+        const dead = LINK_GONE.has(code);
         settle((was) => ({ list: dead ? null : was.list, dead, failed: !dead, busy: false }));
       });
   }, []);

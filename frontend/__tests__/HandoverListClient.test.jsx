@@ -89,6 +89,15 @@ describe("HandoverListClient", () => {
     expect(await screen.findByTestId("handover-row")).toBeInTheDocument();
   });
 
+  it("a refusal that passes keeps the driver's list", async () => {
+    vi.mocked(api.post).mockResolvedValueOnce(list()).mockRejectedValueOnce({ response: { status: 403 } });
+    show();
+    fireEvent.click(await screen.findByTestId("handover-refresh"));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId("handover-list")).toBeInTheDocument();
+    expect(screen.queryByTestId("handover-dead")).toBeNull();
+  });
+
   it("a dead link says to ask for a new one", async () => {
     vi.mocked(api.post).mockRejectedValue({ response: { status: 404 } });
     show();
