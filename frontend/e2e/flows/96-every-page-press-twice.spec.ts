@@ -138,7 +138,7 @@ test.describe("a double press sends once, as a guest", () => {
     const myTurn = pageTurn();
     const mustSend = entry.route === "/contact" ? "POST /api/contact" : "";
 
-    test(entry.route, { tag: entry.tag }, async ({ page }) => {
+    test(entry.route, entry.details ?? {}, async ({ page }) => {
       // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
       test.skip(!myTurn(), NOT_TONIGHT);
       const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route) });
@@ -160,7 +160,7 @@ for (const role of SIGNED_IN_ROLES) {
     for (const entry of pagesOf(role)) {
       const myTurn = pageTurn();
 
-      test(entry.route, { tag: entry.tag }, async ({ page }) => {
+      test(entry.route, entry.details ?? {}, async ({ page }) => {
         // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
         test.skip(!myTurn(), NOT_TONIGHT);
         const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route) });

@@ -196,7 +196,7 @@ test("control: a 200 that shows another page is refused", async ({ page }) => {
 
 test.describe("200% text on every public page", () => {
   for (const entry of GUEST_PAGES) {
-    test(entry.route, { tag: entry.tag }, async ({ page }) => {
+    test(entry.route, entry.details ?? {}, async ({ page }) => {
       await expectFits(page, entry);
     });
   }
@@ -210,7 +210,7 @@ for (const role of SIGNED_IN_ROLES) {
     test.use({ storageState: async ({}, use) => use(sessionOf(role)) });
 
     for (const entry of pagesOf(role)) {
-      test(entry.route, { tag: entry.tag }, async ({ page }) => {
+      test(entry.route, entry.details ?? {}, async ({ page }) => {
         await expectFits(page, entry);
         // A lost session lands on /login, whose controls would all fit.
         expect(new URL(page.url()).pathname, "still signed in").not.toMatch(/\/login$/);

@@ -238,13 +238,13 @@ export const EXAMPLE_PAGES: Record<Role, ScanEntry[]> = {
   admin: [],
 };
 
-/** Playwright tag of a page that needs its example: the nightly job runs `--grep @example`. */
-export const EXAMPLE_TAG = "@example";
+/** Playwright's test details of a page that needs its example: the nightly job runs `--grep @example`. */
+export const EXAMPLE = { tag: "@example" };
 
 /** The pages a role can open in this run. */
-export const pagesOf = (role: Role): Array<ScanEntry & { tag?: string }> => [
+export const pagesOf = (role: Role): Array<ScanEntry & { details?: typeof EXAMPLE }> => [
   ...SCANNED[role],
-  ...(Object.keys(EXAMPLE_LINKS).length > 0 ? EXAMPLE_PAGES[role].map((entry) => ({ ...entry, tag: EXAMPLE_TAG })) : []),
+  ...(Object.keys(EXAMPLE_LINKS).length > 0 ? EXAMPLE_PAGES[role].map((entry) => ({ ...entry, details: EXAMPLE })) : []),
 ];
 
 /** Pages that draw nothing and only send the visitor on. Spec 12 checks where each one lands. */
