@@ -183,6 +183,7 @@ export default function ProductsSection({
   const tForm = useTranslations("settings.products.form");
   const tErr = useTranslations("settings.products.errors");
   const tCommon = useTranslations("a11y");
+  const tNav = useTranslations("dashboard.producer.nav"); // «עריכה»
   const tQ = useTranslations("dashboard.producer.questions"); // «אפשרויות עבור: …»
   const tPrice = useTranslations("product_price"); // MEH-2924
   // MEH-4467: every row the server has; a deleted one is only hidden until its
@@ -938,7 +939,7 @@ export default function ProductsSection({
                 touch
                 ariaLabel={tQ("menu_aria", { item: product.name })}
                 items={[
-                  { key: "edit", label: t("card.menu_edit"), onSelect: () => startEdit(product) },
+                  { key: "edit", label: tNav("edit"), onSelect: () => startEdit(product) },
                   { key: "delete", label: t("delete_confirm.confirm"), tone: "danger", onSelect: () => { setError(""); setConfirmDelete({ id: product.id, name: product.name }); } },
                 ]}
               />

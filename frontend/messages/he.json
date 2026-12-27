@@ -10836,7 +10836,6 @@
       "add_submit_cta": "הוספת מוצר",
       "add_submitting": "בהוספה…",
       "card": {
-        "menu_edit": "עריכה",
         "edit_aria_template": "ערכו {name}",
         "delete_aria_template": "מחקו {name}",
         "top_product_badge": "מוצר מוביל",

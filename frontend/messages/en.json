@@ -10842,7 +10842,6 @@
       "add_submit_cta": "Add product",
       "add_submitting": "Adding…",
       "card": {
-        "menu_edit": "Edit",
         "edit_aria_template": "Edit {name}",
         "delete_aria_template": "Delete {name}",
         "top_product_badge": "Top product",

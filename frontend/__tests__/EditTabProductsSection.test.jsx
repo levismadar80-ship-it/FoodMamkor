@@ -72,7 +72,7 @@ describe("Edit-tab ProductsSection (MEH-999 mount)", () => {
     ).toBeInTheDocument();
     // MEH-4821: «עריכה» and «מחיקה» sit in the row's ⋮.
     fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.questions.menu_aria.replace("{item}", "לחם מחמצת") }));
-    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual([P.card.menu_edit, P.delete_confirm.confirm]);
+    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual([he.dashboard.producer.nav.edit, P.delete_confirm.confirm]);
     // Empty-state copy must NOT show when a product exists.
     expect(screen.queryByText(P.empty.title)).not.toBeInTheDocument();
   });
