@@ -290,24 +290,23 @@ These are the cross-cutting rules:
   approves, then schedule; 1–2 posts a day, no delete/repost. When
   Metricool's monthly quota is spent (it renews on the 1st), the same
   approved post goes out through the Meta Graph API instead, still only
-  after her «כן» (Sapir 09/12, MEH-3324). The brand post about a new
-  business is the exception (Sapir 16/12, MEH-3327): she approves it on
+  after her «כן». The brand post about a new
+  business is the exception: she approves it on
   /admin/social-posts and the site publishes it at 12:00 through the Meta
   Graph API, with no Claude in between. No
   Chrome-driven Instagram actions beyond approved DMs. Media goes in Drive folder
   «מהמקור · תמונות לפרסום» (`1-FicIttLCpAoYIWX0HD8NOejivgRg2Vc`), one
   subfolder per post. Reels need a cover frame.
-- **Never open another ad account (24/11).**
-- **Real footage only:** every Mehamakor screen in social content is filmed from
-  the running site, never drawn: rule 4 of `mehamakor-voice-reel`. No check.
+- **Never open another ad account.**
+- **Real site footage only** in social, never drawn: `mehamakor-voice-reel` rule 4.
 - **Logo:** the five-petal mark from `frontend/public/` only; the old
   grocery-bag "MEHA MEKOR" logo is obsolete.
 - **Copy:** generic plural «שלכם» on business surfaces (BRAND §9, ADR-037);
   no badge copy that repeats what the badge says («נבדק ידנית»). What a
   business gets is «חנות», never «אתר», «עמוד» or «מיני אתר»: BRAND §11.
-- **Baskets are not the main focus** (25/11): group buys matter equally; no
+- **Baskets are not the main focus**: group buys matter equally; no
   extra map prominence for baskets. No emoji in UI that doesn't match the
-  design. Solid top bar, no `backdrop-filter` in sticky elements (03/12).
+  design. Solid top bar, no `backdrop-filter` in sticky elements.
 
 ## Switching between accounts (Sapir, 09/12/2026)
 
