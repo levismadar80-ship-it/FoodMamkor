@@ -131,7 +131,7 @@ export default function BagRow({ offer, headingTag = "h3", lead = false }) {
       </div>
 
       <div className="py-3 ps-2 pe-3 sm:py-4 sm:ps-3 sm:pe-4 min-w-0">
-        <Heading level={headingTag === "h2" ? 2 : 3} size={3} className="line-clamp-2 [overflow-wrap:anywhere]" data-testid="rescue-row-name">
+        <Heading level={Number(headingTag[1])} size={3} className="line-clamp-2 [overflow-wrap:anywhere]" data-testid="rescue-row-name">
           {itemName || producer.name}
         </Heading>
         {/* MEH-3823: two lines, not one — a single truncated line cut the

@@ -28,8 +28,8 @@ describe("SectionHeading roles (MEH-3020)", () => {
     expect(document.getElementById("k").className).toContain("text-text");
   });
   it("takes its ink from tone", () => {
-    render(<SectionHeading id="p" tone="primary">x</SectionHeading>);
-    expect(document.getElementById("p")).toHaveClass("text-primary");
-    expect(document.getElementById("p")).not.toHaveClass("text-text");
+    render(<SectionHeading tone="primary">x</SectionHeading>);
+    expect(screen.getByText("x")).toHaveClass("text-primary");
+    expect(screen.getByText("x")).not.toHaveClass("text-text");
   });
 });

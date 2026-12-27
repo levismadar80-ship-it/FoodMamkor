@@ -11,6 +11,8 @@ import { useOptionalAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { JoinDeliveryWaitlistProducersProducerIdDeliveryWaitlistPostResponse as WaitlistOut } from "@/lib/generated/api.zod";
 import Button from "@/components/ui/Button";
+import Pressable from "@/components/ui/Pressable";
+import { buttonLook } from "@/components/ui/button-look";
 import InlineMessage from "@/components/ui/InlineMessage";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import Checkbox from "@/components/ui/Checkbox";
@@ -155,14 +157,12 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
   if (phase === "idle") {
     return (
       <p data-testid="delivery-waitlist" data-phase="idle">
-        <Button
+        <Pressable
           ref={ctaRef}
-          variant="outlined"
-          size="sm"
           onClick={() => setPhase("open")}
           data-testid="delivery-waitlist-cta"
           aria-describedby={describedBy}
-          className="w-full sm:w-auto"
+          className={`${buttonLook("outlined", "sm")} w-full sm:w-auto`}
         >
           <BellRinging
             size={16}
@@ -171,7 +171,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
             aria-hidden="true"
           />
           {t("cta")}
-        </Button>
+        </Pressable>
       </p>
     );
   }

@@ -37,7 +37,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Business card photo + action layer (heart over the photo) | `ui/BusinessCardMedia.jsx` | `BusinessActionIcons` |
 | The business heart outline / filled glyph on cards | `ui/BusinessHeartGlyph.jsx` | `FavoritesBellLabel`, `TapTargets44` |
 | Photo slot of a list row for offers (cover or thumbnail size) | `ui/OfferListMedia.jsx` | — |
-| Discovery bar chip, its pinned row | `ui/discovery-chip.js` | — |
+| Discovery bar chip, its pinned row; any pill that is a choice: `chipLook(on)` filters, `chipLook(on, "answer")` fills a form | `ui/discovery-chip.js`, `ui/chip-look.js` | — |
 | Sticky side column | `ui/side-card.js` | — |
 | The box of a discovery card (business, group buy, offer): white on cream, 20px radius, no border; not the /map card | `ui/cardSurface.js` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
@@ -58,7 +58,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Transient toast (`showToast.*`) | `lib/toast.js`, `Toaster.jsx` | — |
 | A section's h2 | `ui/SectionHeading.jsx` | `HomeSectionHeadingGuard` (home page only) |
 | On/off toggle | `ui/Switch.jsx` | `SwitchGuard` |
-| Icon-only button (close «×», kebab ⋮, +/−): `label` required, 44px hit area via `.tap-area`, the look stays the caller's `className` | `ui/IconButton.jsx` | ESLint `design-system/no-html-button` (ratchet) |
+| Icon-only button (close «×», kebab ⋮, +/−): `label` required; a drawn circle takes `look` (a link: `iconLook()`) | `ui/IconButton.jsx`, `ui/icon-look.js` | ESLint `design-system/no-html-button` (ratchet) |
 | «Can customers come to you?» box + «מתי אפשר להגיע?» (fixed hours / by arrangement) only when ticked — /join, the owner's delivery card, the admin create form | `PlaceWhenField.jsx` | — |
 | Tabs inside one page as a pill row (the selected one filled), APG keyboard via `hooks/useTabsKeyboard.js`; the page owns the state and the panels — /settings, the owner orders page | `ui/PillTabs.jsx` | — |
 | One choice among a few as pill buttons (ARIA radio: one tab stop, arrow keys), optional group headings — order sheet pickup/delivery and slots; `layout="strip"` = one row of compact two-line tiles (the order sheet's days) | `ui/PillChoice.jsx` | — |
@@ -66,8 +66,8 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Days of the week as chips, Sunday first, on the shared mask (a product's days, a bag routine's days) | `ui/WeekdayChips.jsx` | — |
 | One choice from a list of longer options (a saved place), folded to the picked one and opened by a tap; native radios inside, the fields an option needs stay with the host | `ui/ChoiceDisclosure.jsx` | `EventFormSavedLocations` |
 | A titled part of a long owner form (one page, a few parts, everything on screen) | `ui/FormSection.jsx` | `ExperienceFormSections` |
-| Several picks from a short closed list as toggle chips (aria-pressed) in one labelled group; the host field holds the value and any cap — the owner's «סגנון מטבח» | `ui/ToggleChips.jsx` | — |
-| A button whose look is all the caller's (a row, a card, a chip, a text link): `type` defaults to "button", `tapArea` adds the 44px hit area; a pill is `ui/Button`, an icon is `ui/IconButton` (codemod `scripts/codemods/button.mjs`) | `ui/Pressable.jsx` | ESLint `design-system/no-html-button` (ratchet) |
+| Several picks from a short closed list as toggle chips (aria-pressed); the host field holds the value and any cap | `ui/ToggleChips.jsx` | — |
+| A button whose look is all the caller's (a row, a card, a text link): `type` defaults to "button", `tapArea` adds the 44px hit area; a pill is `ui/Button`, an icon is `ui/IconButton` | `ui/Pressable.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | Checkbox with its label — the whole row is the 44px hit area (32px from md); `radio` for one pick in a group | `ui/Checkbox.jsx` | ESLint `design-system/no-html-checkbox` (ratchet) |
 | Person's photo or initial — the signed-in person, and an owner's / host's initial on public pages (`tone="soft"`); `decorative` inside a control already named for the person | `ui/Avatar.jsx` | `AvatarGuard` |
 | A page's h1, sized by kind (`tool` / `page` / `hero`), inked by `tone` (`default` / `primary` / `onDark`) — never `<Heading level={1}>` or a hand-sized h1 | `ui/PageTitle.jsx` | `PageTitleRatchet` |
