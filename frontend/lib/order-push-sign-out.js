@@ -21,6 +21,7 @@
 
 import api from "@/lib/api";
 import { setPushOffHere } from "@/lib/app-badge";
+import { currentSubscription } from "@/lib/push";
 
 const ROW = "/producers/me/push-subscription";
 const BACK_FOR = "mehamakor.order_push_back";
@@ -28,11 +29,6 @@ const BACK_FOR = "mehamakor.order_push_back";
 function granted() {
   const win = /** @type {any} */ (globalThis);
   return win.Notification?.permission === "granted" && "serviceWorker" in (win.navigator ?? {});
-}
-
-async function currentSubscription() {
-  const reg = await navigator.serviceWorker.getRegistration("/sw.js");
-  return reg ? reg.pushManager.getSubscription() : null;
 }
 
 /** @param {string | undefined} accountId unknown when the site never learned who she is */
@@ -43,7 +39,7 @@ async function endHere(accountId) {
     // Not lib/api.js: the session is ending, and a refresh there could bring it
     // back. The address in the body is what the server goes by. keepalive: it
     // still goes out when she closes the tab.
-    const res = await fetch(`/api${ROW}/sign-out`, {
+    const res = await fetch("/api/producers/me/push-subscription/sign-out", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "omit",

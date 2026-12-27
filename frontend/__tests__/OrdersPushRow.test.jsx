@@ -16,7 +16,7 @@ import he from "../messages/he.json";
 const apiMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), delete: vi.fn() }));
 const pushMock = vi.hoisted(() => ({ requestPushPermission: vi.fn(), subscribeToPush: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: apiMock }));
-vi.mock("@/lib/push", () => pushMock);
+vi.mock("@/lib/push", async (original) => ({ ...(await original()), ...pushMock }));
 
 import OrdersPushRow from "@/components/dashboard/orders/OrdersPushRow";
 import { showWaitingOnIcon } from "@/lib/app-badge";

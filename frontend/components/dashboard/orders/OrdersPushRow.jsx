@@ -32,19 +32,13 @@ import api from "@/lib/api";
 import { setPushOffHere } from "@/lib/app-badge";
 import { useHydrated } from "@/lib/use-client-store";
 import { forgetOrderPushReturn, orderPushReturned } from "@/lib/order-push-sign-out";
-import { requestPushPermission, subscribeToPush } from "@/lib/push";
+import { currentSubscription, requestPushPermission, subscribeToPush } from "@/lib/push";
 
 /** Whether this browser can take a Web Push at all (iPhone: only from the
  * home-screen app), and has not blocked notifications for the site. */
 function pushSupported() {
   const win = /** @type {any} */ (globalThis);
   return "serviceWorker" in navigator && "PushManager" in win && "Notification" in win && win.Notification.permission !== "denied";
-}
-
-/** The browser's current subscription, without registering anything. */
-async function currentSubscription() {
-  const reg = await navigator.serviceWorker.getRegistration("/sw.js");
-  return reg ? reg.pushManager.getSubscription() : null;
 }
 
 /** On when this browser is subscribed and the server has it for this business. */
