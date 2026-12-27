@@ -13304,7 +13304,7 @@
     "code": "Tell the business this code at pickup",
     "code_delivery": "Tell this code to whoever brings the order",
     "check_pickup": "When you pick up, check that everything you ordered is there. If something is missing, tell the business before you leave.",
-    "check_delivery": "When the order arrives, check that everything you ordered is there. If something is missing, write to the business.",
+    "check_delivery": "When the order arrives, check that everything you ordered is there. If something is missing, contact the business.",
     "products_sum": "Products: ₪{total}",
     "products_sum_estimate": "Products: up to ₪{total}",
     "delivery_sum": "Delivery: ₪{total}",

@@ -224,6 +224,7 @@ describe("what each status shows", () => {
   it.each([
     ["no note (or an approximate place, which the API sends none for)", { status: "confirmed", pickup_address: "רחובות", pickup_note: null }],
     ["a delivery", { status: "confirmed", fulfilment: "delivery", pickup_address: null, pickup_note: "נכנסים מהכניסה האחורית" }],
+    ["a pickup whose address line is empty", { status: "confirmed", pickup_address: null, pickup_note: "נכנסים מהכניסה האחורית" }],
     ["a pending order", { status: "pending", pickup_address: null, pickup_note: "נכנסים מהכניסה האחורית" }],
   ])("no pickup instructions for %s", (_name, over) => {
     show(order(over));
@@ -237,7 +238,9 @@ describe("what each status shows", () => {
     ["a parcel the business approved", { status: "confirmed", fulfilment: "shipping" }, he.order_status.check_delivery],
   ])("%s: the reminder to check the order, after the code", (_name, over, text) => {
     show(order({ pickup_code: "4821", ...over }));
-    expect(screen.getByTestId("order-check").textContent).toBe(text);
+    const line = screen.getByTestId("order-check");
+    expect(line.textContent).toBe(text);
+    if (over.fulfilment !== "shipping") expect(screen.getByTestId("order-code").nextElementSibling).toBe(line);
   });
 
   it.each([
