@@ -26,7 +26,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import StatePill from "@/components/ui/StatePill";
-import { Link } from "@/i18n/navigation";
+import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { destinationStatus, loadDestinations, removeDestination, resendDestination, sendSampleOrder } from "@/lib/order-destinations";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { isolate } from "@/lib/bidi";
@@ -168,9 +168,9 @@ export default function OrderDestinationsCard({ active }) {
     <Card as="section" className="space-y-3" aria-labelledby="destinations-title" data-testid="destinations">
       <Heading level={2} size={4} variant="sans" id="destinations-title">{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
-      <Link href={`${ORDERS_GUIDE_PATH}#more`} data-testid="destinations-guide" className="flex min-h-touch w-fit items-center md:min-h-8 text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring">
-        {t("guide_link")}
-      </Link>
+      <div>
+        <ToolGuideLink href={`${ORDERS_GUIDE_PATH}#more`} label={t("guide_link")} testId="destinations-guide" className="md:min-h-8" />
+      </div>
       {failed && (
         // A text button: «הוספת מישהו» under it is the card's one outlined action.
         <InlineMessage data-testid="destinations-load-error">

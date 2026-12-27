@@ -72,6 +72,7 @@ import { isRingOn, playOrderRing, setRingOn, unlockOrderRing } from "@/lib/order
 import Switch from "@/components/ui/Switch";
 import { useAuth } from "@/lib/auth-context";
 import { Link } from "@/i18n/navigation";
+import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { ORDERS_CHANGED_EVENT, isSetUp, loadOrders, loadSettings, loadWindows } from "@/lib/product-orders";
 import { ORDER_STYLES, defaultStyleId, styleOf } from "@/lib/order-style";
@@ -258,23 +259,19 @@ export default function OrdersPage() {
             pills that competed with the tab pills below. */}
         {!staffOf && <div className="flex flex-wrap items-center gap-x-4">
         {/* MEH-3746: the order form as a buyer sees it, before ordering is on. */}
-        <Link
+        <ToolGuideLink
           href="/producer/dashboard/orders/preview"
-          data-testid="orders-preview-link"
-          className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-action-primary hover:underline underline-offset-4 focus-ring rounded-sm"
-        >
-          <Eye size={16} aria-hidden="true" />
-          {t("preview_link")}
-        </Link>
+          label={<><Eye size={16} aria-hidden="true" />{t("preview_link")}</>}
+          testId="orders-preview-link"
+          className="gap-1.5"
+        />
         {/* MEH-3981: how ordering works, in plain words (/join/orders). */}
-        <Link
+        <ToolGuideLink
           href={ORDERS_GUIDE_PATH}
-          data-testid="orders-guide-link"
-          className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-action-primary hover:underline underline-offset-4 focus-ring rounded-sm"
-        >
-          <Question size={16} aria-hidden="true" />
-          {tGuide("guide_link")}
-        </Link>
+          label={<><Question size={16} aria-hidden="true" />{tGuide("guide_link")}</>}
+          testId="orders-guide-link"
+          className="gap-1.5"
+        />
         </div>}
       </div>
       {/* MEH-3816 (design sweep #27): the owner's two alert switches live in
