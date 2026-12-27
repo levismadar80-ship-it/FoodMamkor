@@ -51,7 +51,7 @@ export default function PreviewClient() {
   if (loading || !producerId || isApproved || isOrganizer) return null;
 
   return (
-    <div className="max-w-6xl mx-auto" data-testid="producer-page-preview">
+    <div className="max-w-7xl mx-auto" data-testid="producer-page-preview">
       <PreviewBanner data-testid="preview-banner" className="mb-4">
         {t("banner")}
       </PreviewBanner>

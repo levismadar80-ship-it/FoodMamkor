@@ -151,7 +151,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
     // never leaves its parent's box, which here would end above the list. The
     // toolbar always stands under the tabs, so a tab that lands after paint
     // moves nothing (MEH-4821).
-    <div className={toolbar ? "contents" : "max-w-5xl mx-auto px-4 pt-4"} data-testid="listing-hub-tabs">
+    <div className={toolbar ? "contents" : "max-w-7xl mx-auto px-4 pt-4"} data-testid="listing-hub-tabs">
       {/* MEH-916: the trailing link is NOT a tab — a tablist may only own
           role="tab" children (axe aria-required-children), so it stays a
           sibling of the tablist rather than a child.
@@ -177,7 +177,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
           // row that cannot wrap widened the whole page by 40px, pushing
           // every control on /group-buys off-screen. At 100% the row still
           // fits on one line in both locales, so nothing moves there.
-          className={`flex min-w-0 flex-wrap items-end gap-x-3 gap-y-1 md:gap-x-4 border-b border-border ${toolbar ? "mx-auto mt-4 w-[calc(100%-2rem)] max-w-[62rem]" : "w-full md:w-auto md:border-0"}`}
+          className={`flex min-w-0 flex-wrap items-end gap-x-3 gap-y-1 md:gap-x-4 border-b border-border ${toolbar ? "mx-auto mt-4 w-[calc(100%-2rem)] max-w-[78rem]" : "w-full md:w-auto md:border-0"}`}
           onKeyDown={onKeyDown}
         >
           {tabs.map((tab) => {

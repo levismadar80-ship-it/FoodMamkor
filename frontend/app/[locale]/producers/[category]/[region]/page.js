@@ -160,7 +160,7 @@ export default async function RegionLandingPage({ params }) {
   const siblings = await fetchServableSiblings(category, regionKey, categories);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 md:py-12">
       <Breadcrumb
         className="mb-4"
         items={[{ href: "/producers", label: t("breadcrumb_producers") }, { label: heading }]}

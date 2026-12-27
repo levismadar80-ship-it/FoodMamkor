@@ -140,7 +140,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
     formatDate(/** @type {string} */ (h.day), locale, String(h.day).slice(0, 4) === today.slice(0, 4) ? "long" : "longYear");
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12" data-testid="season-page">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 md:py-12" data-testid="season-page">
       {/* The footer link and this H1 are one string, nav.footer.season. */}
       <Breadcrumb className="mb-4" items={[{ href: "/producers", label: tP("breadcrumb_producers") }, { label: tNav("season") }]} />
       <PageTitle kind="page">{tNav("season")}</PageTitle>
