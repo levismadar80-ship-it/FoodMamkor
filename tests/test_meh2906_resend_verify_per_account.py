@@ -20,7 +20,7 @@ URL = "/auth/resend-verify"
 def sent(monkeypatch):
     calls: list[str] = []
 
-    def _record(email, name, token, test_cause=False):
+    def _record(email, name, token, test_cause=False, locale="he"):
         calls.append(email)
         return True
 

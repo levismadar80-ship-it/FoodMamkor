@@ -2,6 +2,8 @@
  * MEH-4467 — a request about her account that answers by email names the
  * page's language, so the email comes in it (backend/app/services/auth_emails.py).
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
@@ -38,6 +40,17 @@ afterEach(() => {
 const at = (path) => window.history.replaceState(null, "", path);
 
 describe("the language of an account email", () => {
+  it("the list is the server's: every route about the account that reads ?locale=", () => {
+    const { paths } = JSON.parse(readFileSync(resolve(__dirname, "../../backend/openapi.json"), "utf8"));
+    const reads = Object.entries(paths).flatMap(([path, methods]) =>
+      Object.entries(methods)
+        .filter(([, route]) => route.parameters?.some((p) => p.in === "query" && p.name === "locale"))
+        .map(([method]) => `${method} ${path}`),
+    );
+    const account = reads.filter((route) => / \/(auth|users)\//.test(route));
+    expect(account.toSorted()).toEqual(EMAILS.map((email) => email.join(" ")).toSorted());
+  });
+
   it.each(EMAILS)("%s %s from /en asks for English", async (method, url) => {
     at("/en/settings");
     await api[method](url, {});

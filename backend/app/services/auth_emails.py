@@ -11,8 +11,9 @@ about (`users.is_test`, or for a producer welcome its business's
 `producers.is_test`) is a seeded test row — and passes it to send_email,
 which then sends nothing.
 
-MEH-4467: `locale` is the language of the page the request came from. The
-texts are in auth_email_copy.py and its twin in each language. What only a
+MEH-4467: `locale` is the language of the page the request came from, for
+whoever uses it: a business owner who changes her password on /en reads English
+too. The texts are in auth_email_copy.py and its twin in each language. What only a
 business or an admin reads stands here, in Hebrew.
 """
 

@@ -41,7 +41,7 @@ def sent(monkeypatch):
     """Record every verify-email send instead of sending it."""
     calls: list[tuple[str, str, str]] = []
 
-    def _record(email, name, token, test_cause=False):
+    def _record(email, name, token, test_cause=False, locale="he"):
         calls.append((email, name, token))
         return True
 
