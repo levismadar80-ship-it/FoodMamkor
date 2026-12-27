@@ -247,6 +247,11 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # accepted an earlier version was never told: the written notice before
     # billing has to say it, or the business accepts the current terms first.
     "terms-bag-closing-not-accepted",
+    # What a real charge can meet (a declined card, no answer, the same webhook
+    # twice, a refund) has no test yet, and no run in the provider's sandbox.
+    # tests/test_money_scenarios.py lists each one and keeps this line here
+    # until all of them have a test.
+    "charge-scenarios-tested-and-run-in-sandbox",
 )
 
 # What the first written notice still lacks. It leaves notice_days BEFORE the
