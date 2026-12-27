@@ -8,13 +8,16 @@
  *           about orders without knowing.
  * Touches:  POST /producers/me/push-subscription and its /sign-out · the
  *           browser's push subscription (read) · localStorage
- *           "mehamakor.order_push_back" (the account it comes back for).
+ *           "mehamakor.order_push_back" (the account it comes back for) and
+ *           "mehamakor.order_push_end" (the account whose sign-out the server
+ *           has not confirmed yet; asked again until it answers).
  * Does NOT: unsubscribe the browser itself: the favorite-business alerts share
  *           that one subscription (OrdersPushRow). Does NOT run when a session
  *           only expires: the same person is still there. Never throws, and
  *           the sign-out does not wait for it.
  * Related:  lib/auth-context.js (calls both), OrdersPushRow (waits for the
- *           return, forgets it when she turns the switch off),
+ *           return, forgets it when she turns the switch off, and
+ *           drops the unfinished end when she turns it on),
  *           backend/app/routers/business_push.py
  * History:  Refs MEH-4650 (creation, 27/12/2026)
  */
@@ -25,6 +28,7 @@ import { currentSubscription } from "@/lib/push";
 
 const ROW = "/producers/me/push-subscription";
 const BACK_FOR = "mehamakor.order_push_back";
+const END_FOR = "mehamakor.order_push_end";
 
 function granted() {
   const win = /** @type {any} */ (globalThis);
@@ -35,7 +39,13 @@ function granted() {
 async function endHere(accountId) {
   try {
     const sub = granted() ? await currentSubscription() : null;
-    if (!sub) return;
+    if (!sub) {
+      orderPushEndSettled();
+      return;
+    }
+    // Written before the request: offline, a timeout or a closed page leaves it
+    // for the next try (settleOrderPushHere).
+    localStorage.setItem(END_FOR, accountId ?? "");
     // Not lib/api.js: the session is ending, and a refresh there could bring it
     // back. The address in the body is what the server goes by. keepalive: it
     // still goes out when she closes the tab.
@@ -48,10 +58,34 @@ async function endHere(accountId) {
       signal: AbortSignal.timeout(10_000),
       body: JSON.stringify({ endpoint: sub.endpoint, account_id: accountId }),
     });
-    const { subscribed } = await res.json();
-    if (res.ok && subscribed && accountId) localStorage.setItem(BACK_FOR, accountId);
+    // Busy or broken for now: ask again later. Any other refusal is final.
+    if (!res.ok && (res.status >= 500 || res.status === 408 || res.status === 429)) return;
+    const { subscribed } = res.ok ? await res.json() : { subscribed: false };
+    if (subscribed && accountId) localStorage.setItem(BACK_FOR, accountId);
+    orderPushEndSettled();
   } catch {
     // Offline, or storage blocked: signing out goes on.
+  }
+}
+
+/** Nothing is left to end: the server confirmed it, or this browser's
+ * notification was just turned on for whoever is signed in now. */
+export function orderPushEndSettled() {
+  try {
+    localStorage.removeItem(END_FOR);
+  } catch {
+    // Storage blocked: nothing was kept in it.
+  }
+}
+
+/** A sign-out the server never confirmed is asked for again. */
+async function finishEnd() {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- picks a code path; it is never painted
+    const waiting = localStorage.getItem(END_FOR);
+    if (waiting !== null) await endHere(waiting || undefined);
+  } catch {
+    // Storage blocked: nothing was kept in it.
   }
 }
 
@@ -90,10 +124,13 @@ export function endOrderPushHere(accountId) {
   last = last.then(() => endHere(accountId));
 }
 
-/** She is back on the browser she signed out of: turn it on again.
- * @param {string} accountId */
-export function bringOrderPushBack(accountId) {
-  last = last.then(() => bringBack(accountId));
+/** On every visit and when the connection returns: first finish a sign-out
+ * that did not reach the server, then, if she is back on the browser she
+ * signed out of, turn it on again.
+ * @param {string | undefined} accountId nobody signed in: only the first part */
+export function settleOrderPushHere(accountId) {
+  last = last.then(finishEnd);
+  if (accountId) last = last.then(() => bringBack(accountId));
 }
 
 /** Settles when a return that is under way has landed. */

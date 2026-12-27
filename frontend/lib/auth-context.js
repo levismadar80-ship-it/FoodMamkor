@@ -38,7 +38,7 @@ import {
 import { forgetPersonalStorage, forgetWhoLeft, lastSignOut, leftOpen, markLeftOpen, markSignedOut } from "./browser-storage"; // MEH-4467
 import { clearOrderAgainHint } from "./order-again-hint";
 import { runSignOutCleanups } from "./sign-out-cleanup";
-import { bringOrderPushBack, endOrderPushHere } from "./order-push-sign-out";
+import { endOrderPushHere, settleOrderPushHere } from "./order-push-sign-out";
 import { setViewer } from "./viewer"; // MEH-4467
 import { forgetPageUse, pageInUse, pausePage, watchPageUse } from "./page-in-use"; // MEH-4467
 
@@ -229,8 +229,15 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!signedInId) return;
     forgetWhoLeft(signedInId);
-    bringOrderPushBack(signedInId);
   }, [signedInId]);
+  // MEH-4650: a sign-out made offline still has to end the order notification.
+  useEffect(() => {
+    if (loading) return;
+    const settlePush = () => settleOrderPushHere(signedInId);
+    settlePush();
+    window.addEventListener("online", settlePush);
+    return () => window.removeEventListener("online", settlePush);
+  }, [signedInId, loading]);
   useEffect(() => watchPageUse(), []);
   useEffect(() => () => pausePage(false), []); // the cover goes with this provider, so the pause goes too
 
