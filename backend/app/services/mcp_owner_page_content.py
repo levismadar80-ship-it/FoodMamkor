@@ -55,7 +55,7 @@ _ALERT = (
 )
 
 
-def _row_id(arguments: dict[str, Any], key: str, source: str) -> UUID:
+def _content_id(arguments: dict[str, Any], key: str, source: str) -> UUID:
     try:
         return UUID(str(arguments.get(key)))
     except ValueError:
@@ -191,7 +191,7 @@ def _changed_faq(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     db: Session = ctx.db
     producer = ctx.session.producer
     tool = "save_faq"
-    faq_id = _row_id(arguments, "faq_id", "list_my_faqs")
+    faq_id = _content_id(arguments, "faq_id", "list_my_faqs")
     row = _her_faq(ctx, faq_id)
     # The check reads the pair, also when one of the two changed.
     pair = {k: arguments.get(k, getattr(row, k)) for k in ("question", "answer")}
@@ -243,7 +243,7 @@ def tool_delete_faq(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _require_write(ctx)
     db: Session = ctx.db
     tool = "delete_faq"
-    faq_id = _row_id(arguments, "faq_id", "list_my_faqs")
+    faq_id = _content_id(arguments, "faq_id", "list_my_faqs")
     confirmed = _confirm_flag(arguments)
     row = _her_faq(ctx, faq_id, lock=confirmed)
     args = {"faq_id": str(row.id)}
@@ -351,7 +351,7 @@ def tool_delete_update(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _require_write(ctx)
     db: Session = ctx.db
     tool = "delete_update"
-    update_id = _row_id(arguments, "update_id", "list_my_updates")
+    update_id = _content_id(arguments, "update_id", "list_my_updates")
     confirmed = _confirm_flag(arguments)
     with _refusals():
         post = post_routes.own_post(db, ctx.session.producer, update_id, lock=confirmed)
@@ -426,7 +426,7 @@ _NO_ARGS = {"type": "object", "properties": {}, "additionalProperties": False}
 _ID = {"type": "string", "maxLength": 40}
 
 
-def _shape(properties: dict[str, Any], required: list[str]) -> dict[str, Any]:
+def _write_schema(properties: dict[str, Any], required: list[str]) -> dict[str, Any]:
     return {
         "type": "object",
         "properties": {**properties, **_CONFIRM},
@@ -461,7 +461,7 @@ PAGE_CONTENT_TOOLS: list[dict[str, Any]] = [
             "owner said; never make up a fact about her business. Preview "
             "first, then confirm."
         ),
-        "inputSchema": _shape(
+        "inputSchema": _write_schema(
             {
                 "faq_id": _ID,
                 "question": {"type": "string", "maxLength": FAQ_QUESTION_MAX},
@@ -479,7 +479,7 @@ PAGE_CONTENT_TOOLS: list[dict[str, Any]] = [
             "Delete one question and its answer from her page for good. "
             "faq_id from list_my_faqs. Preview first, then confirm."
         ),
-        "inputSchema": _shape({"faq_id": _ID}, ["faq_id"]),
+        "inputSchema": _write_schema({"faq_id": _ID}, ["faq_id"]),
         "annotations": _GONE,
     },
     {
@@ -504,7 +504,7 @@ PAGE_CONTENT_TOOLS: list[dict[str, Any]] = [
             "update cannot be edited, only deleted. Preview first, then "
             "confirm."
         ),
-        "inputSchema": _shape(
+        "inputSchema": _write_schema(
             {
                 "text": {"type": "string", "maxLength": POST_MAX_CHARS},
                 "days": {
@@ -526,7 +526,7 @@ PAGE_CONTENT_TOOLS: list[dict[str, Any]] = [
             "Take one update off her page for good. update_id from "
             "list_my_updates. Preview first, then confirm."
         ),
-        "inputSchema": _shape({"update_id": _ID}, ["update_id"]),
+        "inputSchema": _write_schema({"update_id": _ID}, ["update_id"]),
         "annotations": _GONE,
     },
     {
@@ -537,7 +537,7 @@ PAGE_CONTENT_TOOLS: list[dict[str, Any]] = [
             "page (Mehamakor checks it first), or remove=true to take the "
             "video off. Preview first, then confirm."
         ),
-        "inputSchema": _shape(
+        "inputSchema": _write_schema(
             {
                 "url": {"type": "string", "maxLength": MAX_URL_LENGTH},
                 "remove": {"type": "boolean"},

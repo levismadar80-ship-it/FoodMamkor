@@ -67,6 +67,17 @@ describe("a change the assistant prepared", () => {
     expect(screen.getByTestId("owner-assistant-change-drop").textContent).toBe(he.reviews.invite_later);
   });
 
+  it.each([
+    ["save_faq", { question: "יש חניה?", answer: "כן" }, "save_faq_new"],
+    ["save_faq", { faq_id: "a", answer: "לא" }, "save_faq_edit"],
+    ["save_faq", { faq_id: "a" }, "save_faq_still_right"],
+    ["set_page_video", { url: "https://youtu.be/x" }, "set_page_video"],
+    ["set_page_video", { remove: true }, "set_page_video_remove"],
+  ])("%s with %o says exactly what it does", async (tool, args, key) => {
+    await ask({ reply: "הכנתי", change: { ...CHANGE, tool, arguments: args } });
+    expect(screen.getByTestId("owner-assistant-change-kind").textContent).toBe(C.tools[key]);
+  });
+
   it("an unknown mark falls back to the tool's own line", async () => {
     await ask({ reply: "עדכון", change: { ...CHANGE, tool: "update_order_status", arguments: { action: "x.y" } } });
     expect(screen.getByTestId("owner-assistant-change-kind").textContent).toBe(C.tools.update_order_status);
