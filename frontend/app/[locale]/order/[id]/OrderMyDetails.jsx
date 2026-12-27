@@ -26,7 +26,7 @@ import { isOpenOrder } from "@/lib/buyer-order";
 export default function OrderMyDetails({ order }) {
   const t = useTranslations("order_status");
   if (!isOpenOrder(order.status)) return null;
-  const digits = /\d+$/.exec(order.phone_masked ?? "")?.[0];
+  const digits = (order.phone_masked ?? "").replaceAll("•", "");
   const note = order.is_custom ? null : order.note;
   if (!digits && !note) return null;
   return (

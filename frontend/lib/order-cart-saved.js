@@ -12,8 +12,9 @@
  * Does NOT: decide what is still orderable. A saved cart is passed through
  *           lib/order-cart.js `keepOrderable` against the menu read now, so a
  *           product that sold out or left the menu drops out on restore.
- *           Never saves anything but product keys and quantities: no name,
- *           phone or address.
+ *           Never saves anything about her: no name, phone or address. Beside
+ *           the keys and quantities it holds what the menu said of each line
+ *           (`seen`: product name and price, lib/cart-changes.js, MEH-4467).
  *           Every write announces itself (notifyClientStore), so the header's
  *           cart link and /cart follow a change made on a business page.
  * Related:  lib/use-order-cart.js (reads and writes it),
@@ -22,7 +23,7 @@
  *           lib/use-saved-carts.js (every cart at once: the header and /cart)
  * History:  buyer order journey research 30/11/2026, gap 2; MEH-4069
  *           follow-up 14/12/2026 (listSavedCarts, addToSavedCart, notify: the
- *           cart page)
+ *           cart page); MEH-4467 27/12/2026 (`seen`)
  */
 
 import { MAX_LINES, MAX_QTY_PER_ITEM, setQty } from "@/lib/order-cart-picks";
@@ -85,6 +86,44 @@ export function readSavedCart(producerId, now = Date.now()) {
 }
 
 /**
+ * What the menu said of each saved line when she last saw it (MEH-4467);
+ * empty for a cart saved before, or when storage cannot be read.
+ * @param {string} producerId
+ * @returns {Record<string, import("@/lib/cart-changes").SeenLine>}
+ */
+export function readSeen(producerId) {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- read with the menu, for a toast only: nothing in the page is drawn from it
+    const seen = JSON.parse(localStorage.getItem(savedCartKey(producerId)) ?? "null")?.seen;
+    return seen && typeof seen === "object" ? seen : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Keep the snapshot on a cart that is already saved. The cart itself does not
+ * change, so its age stays and nothing is announced.
+ * @param {string} producerId
+ * @param {Record<string, import("@/lib/cart-changes").SeenLine>} seen
+ */
+export function saveSeen(producerId, seen) {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- written back at once, never drawn
+    const saved = JSON.parse(localStorage.getItem(savedCartKey(producerId)) ?? "null");
+    if (saved?.picks) localStorage.setItem(savedCartKey(producerId), JSON.stringify({ ...saved, seen }));
+  } catch {
+    // Not kept: the next visit has nothing to compare with.
+  }
+}
+
+/** The snapshot of the lines that stay, for a cart written again. */
+function seenFor(/** @type {string} */ producerId, /** @type {Record<string, number>} */ picks) {
+  const seen = Object.entries(readSeen(producerId)).filter(([key]) => key in picks);
+  return seen.length > 0 ? { seen: Object.fromEntries(seen) } : {};
+}
+
+/**
  * Save the picks for this business; an empty cart removes the entry.
  * Return whether the browser accepted the storage change.
  * @param {string} producerId
@@ -95,7 +134,7 @@ export function saveCart(producerId, picks, now = Date.now()) {
   mirrorCart(producerId, picks); // Refs MEH-4069: the reminder's server copy
   try {
     if (Object.keys(picks).length === 0) localStorage.removeItem(savedCartKey(producerId));
-    else localStorage.setItem(savedCartKey(producerId), JSON.stringify({ picks, at: now }));
+    else localStorage.setItem(savedCartKey(producerId), JSON.stringify({ picks, at: now, ...seenFor(producerId, picks) }));
   } catch {
     // Storage full or blocked (private mode): the cart still works for this
     // visit, as it did before it was saved.

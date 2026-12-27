@@ -22,6 +22,7 @@ vi.mock("@/lib/order-cart", async (actual) => ({
 vi.mock("@/lib/preview-mode", async (actual) => ({ ...(await actual()), useOwnerOrderMenu: () => preview.on }));
 
 import { clearSavedCart, readSavedCart, saveCart, SAVED_CART_MAX_AGE_MS } from "@/lib/order-cart-saved";
+import { showToast } from "@/lib/toast";
 import { stashOrderAgain } from "@/lib/order-again";
 import { useOrderCart } from "@/lib/use-order-cart";
 
@@ -278,5 +279,69 @@ describe("pending — the menu read has not ended yet", () => {
     clearSavedCart(SHOP); // what OrderSheet does once the server answered
     view.rerender(page("visible"));
     await waitFor(() => expect(cart.count).toBe(0));
+  });
+});
+
+// MEH-4467: matrix — nothing / one / many changed, gone or repriced, told once.
+describe("what changed in the saved cart since the last visit", () => {
+  const visit = async (products) => {
+    showToast.info.mockClear();
+    menuRead.mockResolvedValue({ producer_id: SHOP, products });
+    const page = open();
+    await waitFor(() => expect(page.result.current.menu).not.toBeNull());
+    return page;
+  };
+  const said = () => showToast.info.mock.calls.map(([text]) => text.replace(/[\u2066-\u2069]/g, ""));
+  const fill = async (picks, products) => {
+    const page = await visit(products);
+    for (const [key, qty] of Object.entries(picks)) act(() => page.result.current.change(key, qty));
+    page.unmount();
+  };
+
+  it("nothing changed: nothing is said", async () => {
+    await fill({ [BREAD]: 2 }, [bread]);
+    await visit([bread]);
+    expect(said()).toEqual([]);
+  });
+
+  it("a product that left the menu is named once, and not again on the next visit", async () => {
+    await fill({ [BREAD]: 1, [CHEESE]: 2 }, [bread, cheese]);
+    (await visit([bread])).unmount();
+    expect(said()).toEqual(["לא זמין כרגע, ולכן ירד מהעגלה: גבינה."]);
+    (await visit([bread])).unmount();
+    expect(said()).toEqual([]);
+    const { result } = await visit([bread, cheese]);
+    expect(said()).toEqual([]);
+    expect(result.current.picks).toEqual({ [BREAD]: 1, [CHEESE]: 2 });
+  });
+
+  it("a new price is said once, and many changes fit in one message", async () => {
+    await fill({ [BREAD]: 1, [CHEESE]: 2, [JAM]: 1 }, [bread, cheese, jam]);
+    const dearer = [product(BREAD, "חלה", { price_min_agorot: 3000, price_max_agorot: 3000 }), product(JAM, "ריבה", { price_min_agorot: 2550, price_max_agorot: 2550 })];
+    (await visit(dearer)).unmount();
+    expect(said()).toEqual(["לא זמין כרגע, ולכן ירד מהעגלה: גבינה. המחיר השתנה מאז הביקור הקודם: חלה (עכשיו 30 ₪), ריבה (עכשיו 25.50 ₪)."]);
+    await visit(dearer);
+    expect(said()).toEqual([]);
+  });
+
+  it("a cart saved before the snapshot: a sold-out product is named from the menu, one that left it is not guessed", async () => {
+    saveCart(SHOP, { [BREAD]: 1, [CHEESE]: 2, [JAM]: 1 });
+    await visit([bread, product(CHEESE, "גבינה", { in_stock: false })]);
+    expect(said()).toEqual(["לא זמין כרגע, ולכן ירד מהעגלה: גבינה."]);
+  });
+
+  it("«להזמין שוב» says its own message only", async () => {
+    await fill({ [CHEESE]: 2 }, [bread, cheese]);
+    stashOrderAgain(SHOP, [{ product_id: BREAD, variant_id: null, name: "חלה", variant_name: null, qty: 2 }]);
+    await visit([bread]);
+    expect(said()).toEqual([]);
+    expect(showToast.success).toHaveBeenCalled();
+  });
+
+  it("another writer (a search result) keeps what she saw of the other lines", async () => {
+    await fill({ [BREAD]: 1 }, [bread, cheese]);
+    saveCart(SHOP, { [BREAD]: 1, [CHEESE]: 1 });
+    await visit([product(BREAD, "חלה", { price_min_agorot: 3000, price_max_agorot: 3000 }), cheese]);
+    expect(said()).toEqual(["המחיר השתנה מאז הביקור הקודם: חלה (עכשיו 30 ₪)."]);
   });
 });

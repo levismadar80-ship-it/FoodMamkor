@@ -185,6 +185,51 @@ describe("OrderSheet", () => {
     expect(sent).not.toHaveProperty("total_agorot");
   });
 
+  // MEH-4467: the business changed a price while the form was open.
+  describe("the price is asked again before a send the sum of which is old", () => {
+    const later = async (/** @type {number} */ ms, /** @type {() => Promise<any>} */ again) => {
+      const onStale = vi.fn();
+      let asked = 0;
+      vi.mocked(api.post).mockImplementation(async (url) => {
+        if (url !== "/product-orders/quote") return { data: { id: ORDER, status_token: TOKEN } };
+        asked += 1;
+        return asked === 1 ? { data: QUOTE } : again();
+      });
+      renderSheet(undefined, undefined, onStale);
+      pick("order-sheet-slot", "2026-11-20T08:00:00Z");
+      await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
+      const now = Date.now();
+      const clock = vi.spyOn(Date, "now").mockImplementation(() => now + ms);
+      fireEvent.submit(screen.getByTestId("order-sheet"));
+      return { onStale, asks: () => asked, clock };
+    };
+    const sends = () => vi.mocked(api.post).mock.calls.filter(([url]) => url === "/product-orders");
+
+    it("a new sum: nothing is sent, she reads it, and a second tap sends", async () => {
+      const { onStale, clock } = await later(31_000, async () => ({ data: { ...QUOTE, subtotal_agorot: 6000, total_agorot: 6000 } }));
+      try {
+        expect((await screen.findByTestId("order-send-error")).textContent).toContain("הסכום המעודכן הוא 60 ₪");
+        expect(sends()).toHaveLength(0);
+        expect(onStale).toHaveBeenCalled();
+        expect(screen.getByTestId("order-sheet-send").textContent).toBe("שליחת הבקשה · 60\u00a0₪");
+        fireEvent.submit(screen.getByTestId("order-sheet"));
+        await waitFor(() => expect(sends()).toHaveLength(1));
+      } finally { clock.mockRestore(); }
+    });
+
+    it.each([
+      ["the same sum", 31_000, async () => ({ data: QUOTE }), 2],
+      ["a price that cannot be read", 31_000, async () => { throw new Error("offline"); }, 2],
+      ["a sum shown a moment ago", 5_000, async () => ({ data: QUOTE }), 1],
+    ])("%s: the order goes out on the first tap", async (_name, ms, again, asked) => {
+      const { asks, clock } = await later(ms, again);
+      try {
+        await waitFor(() => expect(sends()).toHaveLength(1));
+        expect(asks()).toBe(asked);
+      } finally { clock.mockRestore(); }
+    });
+  });
+
   it("never shows a pickup total for a delivery, and sends only after the matching total", async () => {
     vi.mocked(api.post).mockImplementation(async (url, body) =>
       body.fulfilment === "delivery"

@@ -1824,6 +1824,7 @@
         "handover_line": "The business may pass the order details to whoever hands it over, for example to a driver.",
         "privacy_line": "Your details go to the business so it can handle the order, and we keep them too.",
         "lines_fold_open": "{count, plural, one {# product} other {# products}} in your order",
+        "price_moved": "The price changed while you filled in the form. The updated total is ₪{total}. Tap again to send.",
         "quote_failed": "We couldn't work out the price.",
         "needs_quote": "Tap “Try again” next to the price to send the request."
       },
@@ -13404,7 +13405,10 @@
     "link_none_available": "The items from the link are not available right now",
     "change_added_all": "The order was cancelled and its items are in your cart. You can fix it and send it again",
     "change_added_some": "The order was cancelled. We added what can be ordered now. Not available right now: {names}",
-    "change_none_available": "The order was cancelled, and its items are not available right now"
+    "change_none_available": "The order was cancelled, and its items are not available right now",
+    "cart_gone": "Not available right now, so it left your cart: {names}.",
+    "cart_repriced": "The price changed since your last visit: {names}.",
+    "cart_repriced_line": "{name} (now ₪{price})"
   },
   "product_variants": {
     "from": "From ",

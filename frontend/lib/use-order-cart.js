@@ -13,6 +13,8 @@
  *           Only her own changes (and «להזמין שוב») write it, so a product
  *           sold out for today stays saved. A second tab on the same
  *           business follows this one (`storage` event, MEH-4467).
+ *           On the first load, one toast says what left the saved cart or
+ *           changed its price since (lib/cart-changes.js, MEH-4467).
  * Does NOT: hold anything but product keys and quantities. The other
  *           hand-offs in are «להזמין שוב» (lib/order-again.js): a stash left
  *           by the order page, and a cart link (lib/order-link.js, MEH-2109),
@@ -33,7 +35,10 @@ import { useTranslations } from "next-intl";
 import { applyOrderAgain, takeOrderAgain } from "@/lib/order-again";
 import { takeCartLink, takeOpenOrder } from "@/lib/order-link";
 import { rememberChannel } from "@/lib/order-channel";
-import { isSavedCartChange, readSavedCart, saveCart } from "@/lib/order-cart-saved";
+import { cartChanges, seenNow } from "@/lib/cart-changes"; // MEH-4467
+import { isSavedCartChange, readSavedCart, readSeen, saveCart, saveSeen } from "@/lib/order-cart-saved";
+import { isolate } from "@/lib/bidi";
+import { shekelsText } from "@/lib/product-orders";
 import { showToast } from "@/lib/toast";
 import { keepOrderable, loadOrderMenu, loadOwnerMenuPreview, pickedCount, pickedTotalAgorot, setQty } from "@/lib/order-cart";
 import { freeCount, freeTotalAgorot, useFreeLines } from "@/lib/manual-free-lines";
@@ -81,6 +86,34 @@ function cartLinkToast(t, { added, skipped }) {
   if (added === 0) showToast.info(t("link_none_available"));
   else if (skipped.length > 0) showToast.info(t("link_added_some"));
   else showToast.success(t("link_added_all"));
+}
+
+const CHANGES_TOAST_MS = 8000; // names and prices to read, so longer than a plain confirmation
+
+/**
+ * MEH-4467: say once what changed in her saved cart since she last saw it.
+ * @param {(key: string, values?: Record<string, string>) => string} t
+ * @param {ReturnType<typeof cartChanges>} changes
+ */
+function cartChangesToast(t, { gone, repriced }) {
+  const said = [];
+  if (gone.length > 0) said.push(t("cart_gone", { names: gone.map((name) => isolate(name)).join(", ") }));
+  if (repriced.length > 0) said.push(t("cart_repriced", { names: repriced.map((line) => t("cart_repriced_line", { name: isolate(line.name), price: shekelsText(line.price) })).join(", ") }));
+  if (said.length > 0) showToast.info(said.join(" "), { duration: CHANGES_TOAST_MS });
+}
+
+/**
+ * MEH-4467: compare the cart just read back with what she last saw of it, say
+ * what changed, and keep today's menu for the next visit.
+ * @param {(key: string, values?: Record<string, string>) => string} t
+ * @param {string} producerId
+ * @param {{ picks: Record<string, number> | null, products: MenuProduct[] }} read
+ */
+function tellCartChanges(t, producerId, { picks, products }) {
+  if (!picks) return;
+  const before = readSeen(producerId);
+  cartChangesToast(t, cartChanges(picks, products, before));
+  saveSeen(producerId, seenNow(picks, products, before));
 }
 
 /**
@@ -135,6 +168,9 @@ export function useOrderCart(producer) {
   const restoredFor = useRef(/** @type {string | null} */ (null));
   // The business whose cart the browser holds: from then on storage decides.
   const stored = useRef(/** @type {string | null} */ (null));
+  // MEH-4467: the menu her picks are made against, for the snapshot kept with
+  // them. A ref: `change` reads it and must not be rebuilt when it lands.
+  const products = useRef(/** @type {MenuProduct[]} */ ([]));
 
   // MEH-4575: how she reached this business (?src=, its QR, Instagram), kept
   // for the order she sends from here. Never in the owner's own preview.
@@ -156,6 +192,7 @@ export function useOrderCart(producer) {
       // never shows her menu.
       const loaded = read && read.producer_id === producerId ? read : null;
       setMenu(loaded);
+      products.current = loaded?.products ?? [];
       setReadFor(producerId);
       // Read with the menu, so the sheet opens in the same render that brings
       // the restored cart; a menu read that failed leaves it for a reload.
@@ -181,6 +218,8 @@ export function useOrderCart(producer) {
       // Restoring writes nothing back: a product sold out for today stays in
       // storage and returns when it is back (only her own changes save).
       const restore = (/** @type {Record<string, number>} */ current) => kept(first ? (saved ?? {}) : current);
+      // Not beside the toast of «להזמין שוב» or a link: that cart is a new one.
+      if (loaded && !stash) tellCartChanges(t, producerId, { picks: saved, products: loaded.products });
       if (!stash || !loaded) {
         setPicks(restore);
         return;
@@ -200,7 +239,10 @@ export function useOrderCart(producer) {
       // whatever it holds, to stay right if that ever changes.
       setPicks((current) => {
         const next = applyOrderAgain(kept(first ? {} : current), stash.lines, loaded.products).picks;
-        if (!preview) saveCart(producerId, next);
+        if (!preview) {
+          saveCart(producerId, next);
+          saveSeen(producerId, seenNow(next, loaded.products));
+        }
         return next;
       });
       stash.toast(t, again, stash.reason);
@@ -254,7 +296,10 @@ export function useOrderCart(producer) {
         if (producerId && !preview && restoredFor.current === producerId) {
           // Not saved (storage full): what is stored is older than her picks.
           if (!saveCart(producerId, next)) stored.current = null;
-          else if (readSavedCart(producerId)) stored.current = producerId;
+          else if (readSavedCart(producerId)) {
+            stored.current = producerId;
+            saveSeen(producerId, seenNow(next, products.current));
+          }
         }
         return next;
       });

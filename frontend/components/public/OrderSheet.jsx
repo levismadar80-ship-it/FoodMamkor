@@ -140,6 +140,24 @@ const SEND = /** @type {const} */ ({ customer: ["order", sendOrder], owner: ["ma
 function sendFailedText(res, t) {
   return detailToMessage(res?.data?.detail) || t(answerLost(res) ? "no_answer" : "failed");
 }
+const QUOTE_FRESH_MS = 30_000;
+/**
+ * MEH-4467: the form can stay open while the business changes a price, and the
+ * server prices the order as it is now. A sum shown a while ago is asked again
+ * before sending. A total that moved stops the send with the shape of a server
+ * refusal, so the sheet shows it and reads the menu again as for any other;
+ * when it cannot be read the send goes on, and answers for itself.
+ * @param {QuoteAnswer | null} answer
+ * @param {(answer: QuoteAnswer) => void} onMoved gets the new quote
+ * @param {(total: string) => string} say
+ */
+async function refuseMovedPrice(answer, onMoved, say) {
+  if (!answer || Date.now() - answer.at < QUOTE_FRESH_MS) return;
+  const quote = await quoteOrder(JSON.parse(answer.request.body), answer.request.manual).catch(() => null);
+  if (!quote || quote.total_agorot === answer.quote.total_agorot) return;
+  onMoved({ request: answer.request, quote, at: Date.now() });
+  throw Object.assign(new Error("price moved"), { response: { status: CONFLICT, data: { detail: say(shekelsText(quote.total_agorot)) } } });
+}
 /** @param {Record<string, any>} form */
 function keptPart(form) {
   return Object.fromEntries(KEPT_FIELDS.map((k) => [k, form[k]]));
@@ -244,7 +262,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // The quote together with the request it answers: a total is shown, and
   // «שליחת הבקשה» enabled, only when it answers what is on the form now — a
   // pickup total must never stand in for a delivery (fresh review of #4837).
-  const [answer, setAnswer] = useState(/** @type {{ request: QuoteRequest, quote: any } | null} */ (null));
+  const [answer, setAnswer] = useState(/** @type {QuoteAnswer | null} */ (null));
   const [error, setError] = useState(/** @type {string | null} */ (null));
   // Kept apart from `error`: a quote that arrives after a failed send must
   // not wipe the send's message. MEH-4231: `code` tells a city the business
@@ -338,6 +356,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     setBusy(true);
     setError(null);
     try {
+      await refuseMovedPrice(answer, setAnswer, (total) => t("price_moved", { total }));
       const [kind, send] = manual ? SEND.owner : SEND.customer; // MEH-4200
       const href = await sendOnce(
         { kind, body: orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, free }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
@@ -532,6 +551,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
 }
 
 /** @typedef {{ body: string, manual: boolean, attempt?: number }} QuoteRequest */
+/** @typedef {{ request: QuoteRequest, quote: any, at: number }} QuoteAnswer */
 
 /**
  * The quote for `body` (null: nothing to ask yet, e.g. a delivery with no
@@ -545,7 +565,7 @@ function useQuote(request, setAnswer, setError, onStale) {
     let live = true;
     const timer = setTimeout(() => {
       quoteOrder(JSON.parse(body), manual)
-        .then((quote) => { if (live) { setAnswer({ request, quote }); setError(null); } })
+        .then((quote) => { if (live) { setAnswer({ request, quote, at: Date.now() }); setError(null); } })
         .catch((err) => {
           if (!live) return;
           const detail = err?.response?.data?.detail;
