@@ -52,6 +52,19 @@ describe("AdminVerifiedPanel", () => {
     expect(screen.getByTestId("verified-state-off")).toBeInTheDocument();
   });
 
+  // On a phone the answer is drawn under two full-width buttons, below the screen (nightly spec 97, 27/12).
+  it("brings the answer onto the screen, a refusal too", async () => {
+    const reveal = vi.spyOn(Element.prototype, "scrollIntoView").mockClear();
+    api.post.mockResolvedValueOnce({ data: {} }).mockRejectedValueOnce({});
+    mount({});
+    fireEvent.click(screen.getByTestId("verified-grant"));
+    const done = await screen.findByTestId("verified-done");
+    fireEvent.click(screen.getByTestId("verified-grant"));
+    const refused = await screen.findByTestId("verified-error");
+    expect(reveal.mock.contexts).toEqual([done, refused]);
+    reveal.mockRestore();
+  });
+
   it("an organizer gets a note and no buttons", () => {
     mount({ kind: "organizer" });
     expect(screen.getByTestId("verified-organizer")).toHaveTextContent(copy.organizer);
