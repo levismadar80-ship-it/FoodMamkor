@@ -33644,6 +33644,36 @@
         "title": "PushKeys",
         "type": "object"
       },
+      "PushSignOut": {
+        "additionalProperties": false,
+        "description": "The body of /sign-out: which browser, and which account is leaving it\n(absent when the site never learned who she is).",
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "endpoint": {
+            "maxLength": 2048,
+            "minLength": 12,
+            "pattern": "^https://\\S+$",
+            "title": "Endpoint",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endpoint"
+        ],
+        "title": "PushSignOut",
+        "type": "object"
+      },
       "PushStatusOut": {
         "properties": {
           "subscribed": {
@@ -61313,6 +61343,48 @@
           }
         ],
         "summary": "Save Push Subscription",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/push-subscription/sign-out": {
+      "post": {
+        "description": "She signed out on this browser: it hears no business's orders any more.\n`subscribed` = whether the account that signs out had turned it on, so the\nbrowser offers it back to her alone, never to the next person at the device.\n\nNo sign-in on purpose. The session is ending in the same moment, and its\naccess token has often expired by then. The endpoint is the proof: a\nsecret address that only this browser and the server hold, and all it can\ndo here is turn its own notification off.",
+        "operationId": "end_push_on_sign_out_producers_me_push_subscription_sign_out_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSignOut"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "End Push On Sign Out",
         "tags": [
           "product-orders"
         ]
