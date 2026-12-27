@@ -50,6 +50,7 @@ from app.services.delivery_validation import (
     ensure_nationwide_requires_delivery,
 )
 from app.services.edit_conflict import merge_business_edit  # MEH-3625
+from app.services.order_places import pickup_spots, tell_pickups_moved
 from app.services.phone_reverify import reset_verification_if_phone_changed  # grill B8
 from app.services.producer_approval import (
     _ensure_unique_slug,
@@ -512,7 +513,10 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     # MEH-1939 takes the flushed Producer rather than five loose fields
     # (producer_queries.py:378-383) — the row is a mirror, and reading the
     # mirror's source off the instance is what makes them unable to drift.
+    spots = pickup_spots(db, producer.id)  # MEH-4467
     _mirror_place(db, producer, payload, town_before, point_before)
+    db.flush()  # the mirror may have added the row
+    tell_pickups_moved(db, producer, spots, background_tasks)
 
     commit_still_saying_how(db, producer, says_how)  # MEH-4467
     # MEH-3258: a category write can move competitor conflicts (no-op on None).

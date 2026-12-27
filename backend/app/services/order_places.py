@@ -7,7 +7,9 @@ Purpose:  The place of an order slot (MEH-4180): which pickup point or
           week for every point unless a point has hours of its own.
           MEH-4196: SlotLoad, the cap per slot counted per place.
           MEH-4186: a delivery at shared hours is labelled with its city's zone.
-Touches:  producer_locations (read), product_orders.place_label (via caller).
+          MEH-4467: tell_pickups_moved, the email when a point moves.
+Touches:  producer_locations, orders, reserved bags and group buys (read),
+          product_orders.place_label (via caller). Sends email.
 Related:  services/product_order_slots.py (Slot.location_id / zone_name),
           routers/product_order_offer.py _check_places (MEH-4172 writes).
 Does NOT: decide which slots are offered (product_order_menu.offered_slots).
@@ -18,18 +20,26 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import datetime
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import UUID
 
-from sqlalchemy import func
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
+from app.config import settings
+from app.models import Producer, RescueOffer, RescueOrder, User
 from app.models.catalog import ProducerLocation
+from app.models.models import GroupBuy, GroupBuyCommit
 from app.models.product_orders import ProducerOrderWindow, ProductOrder
 from app.schemas.schemas import DELIVERY_DAYS
+from app.services.address_line import address_line
 from app.services.delivery_zones import zone_names
 from app.services.group_buy_pickup_place import location_out
+from app.services.group_buy_pickup_text import is_delivery_only
+from app.services.product_order_facts import buyer_link
 from app.services.product_order_slots import Slot
+from app.services.registration_emails import send_pickup_updated
+from app.utils.clock import utc_now
 
 # product_orders.place_label is String(255).
 PLACE_LABEL_MAX = 255
@@ -315,3 +325,162 @@ def load_between(
         .all()
     )
     return SlotLoad(rows)
+
+
+# ---------- MEH-4467: a pickup point moved ----------
+
+
+class Spot(NamedTuple):
+    """Where a pickup is, without its name: a new name moves nobody."""
+
+    full: str
+    town: str
+    exact: bool  # False = the site shows the town only, and so does an email
+
+
+PickupSpots = dict[Any, Spot]
+
+
+def pickup_spots(db: Session, producer_id: Any) -> PickupSpots:
+    """Every point of the business by id, and its main one under None as well:
+    an order that names no point is collected there."""
+    spots: PickupSpots = {}
+    for loc in db.query(ProducerLocation).filter_by(producer_id=producer_id):
+        full = " ".join(address_line(loc.address, loc.city).split())  # type: ignore[arg-type]
+        exact = bool(loc.location_precision == "exact")
+        spot = Spot(full, str(loc.city or ""), exact)
+        spots[loc.id] = spot
+        if loc.is_primary:
+            spots[None] = spot
+    return spots
+
+
+def _spot_news(was: Spot, now: Spot) -> str:
+    """ "" when the place is the same. A street the site did not show stays out."""
+    if now.full == was.full:
+        return ""
+    new, old = (s.full if s.exact else s.town for s in (now, was))
+    if not new or new == old:
+        return "את הכתובת המעודכנת מקבלים מבית העסק."
+    # «במקום תל אביב» says nothing about a new street in Tel Aviv.
+    instead = f" (במקום {old})" if old and old != now.town else ""
+    return f"המקום החדש: {new}{instead}."
+
+
+def _waiting_buyers(db: Session, producer_id: Any) -> list[tuple[str, Any, str, str]]:
+    """(email, the point's id or None = the main one, what she waits for, its
+    page) for everyone who has a reserved bag, an open order or a place in a
+    live group buy that is collected at the business. An order without an
+    account has no email: its page and the message on the day before already
+    show the new place."""
+    now, home = utc_now(), settings.frontend_url
+    out: list[tuple[str, Any, str, str]] = []
+    bags = (
+        db.query(User.email, ProducerLocation.id)
+        .join(RescueOrder, RescueOrder.user_id == User.id)
+        .join(RescueOffer, RescueOrder.offer_id == RescueOffer.id)
+        .join(ProducerLocation, RescueOffer.producer_location_id == ProducerLocation.id)
+        .filter(
+            ProducerLocation.producer_id == producer_id,
+            RescueOffer.pickup_end > now,
+            RescueOrder.status == "reserved",
+        )
+    )
+    out += [(str(e), at, "הסל ששריינתם", f"{home}/my-orders") for e, at in bags if e]
+    groups = (
+        db.query(User.email, GroupBuy)
+        .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
+        .join(GroupBuy, GroupBuyCommit.group_buy_id == GroupBuy.id)
+        .filter(
+            GroupBuy.producer_id == producer_id,
+            GroupBuy.pickup_location_id.isnot(None),
+            GroupBuyCommit.handed_at.is_(None),
+            GroupBuyCommit.no_show_at.is_(None),
+            # A finished group with no pickup time may be long over.
+            or_(
+                and_(
+                    GroupBuy.status.in_(("open", "funded")),
+                    GroupBuy.pickup_ends_at.is_(None),
+                ),
+                and_(
+                    GroupBuy.status.in_(("open", "funded", "fulfilled")),
+                    GroupBuy.pickup_ends_at > now,
+                ),
+            ),
+        )
+    )
+    out += [
+        (
+            str(e),
+            gb.pickup_location_id,
+            f"קבוצת הרכישה «{gb.title}»",
+            f"{home}/group-buys/{gb.id}",
+        )
+        for e, gb in groups
+        if e
+        and not is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note)
+    ]
+    orders = (
+        db.query(ProductOrder, User.email)
+        .join(User, ProductOrder.user_id == User.id)
+        .filter(
+            ProductOrder.producer_id == producer_id,
+            ProductOrder.fulfilment == "pickup",
+            ProductOrder.status.in_(
+                ("pending", "change_proposed", "confirmed", "ready")
+            ),
+            ProductOrder.slot_end > now,
+            User.email_verified.is_(True),
+            # A point that was deleted leaves its name on the order.
+            or_(
+                ProductOrder.pickup_location_id.isnot(None),
+                ProductOrder.place_label.is_(None),
+            ),
+        )
+    )
+    out += [
+        (
+            str(e),
+            order.pickup_location_id,
+            "ההזמנה שלכם",
+            buyer_link(order) or f"{home}/my-orders",
+        )
+        for order, e in orders
+        if e
+    ]
+    return out
+
+
+def tell_pickups_moved(
+    db: Session, producer: Producer, before: PickupSpots, background_tasks: Any
+) -> int:
+    """An edit moved a pickup point, or made another one the main one (already
+    applied; ``before`` = ``pickup_spots`` read before it). One email a person
+    for each place that moved, with everything she collects there."""
+    now = pickup_spots(db, producer.id)
+    news = {
+        at: text
+        for at, was in before.items()
+        if at in now and (text := _spot_news(was, now[at]))
+    }
+    if not news:
+        return 0
+    people: dict[tuple[str, str], dict[str, set[str]]] = {}
+    for email, at, what, url in _waiting_buyers(db, producer.id):
+        if at in news:
+            hers = people.setdefault((email, news[at]), {})
+            hers.setdefault(what, set()).add(url)
+    for (email, text), things in people.items():
+        what = " ו".join(things)
+        urls = set().union(*things.values())
+        url = urls.pop() if len(urls) == 1 else f"{settings.frontend_url}/my-orders"
+        background_tasks.add_task(
+            send_pickup_updated,
+            email,
+            f"{what} ב{producer.name}",
+            f"מקום האיסוף של {what} ב{producer.name} השתנה. {text} "
+            "אם המקום לא מתאים לכם, דברו עם בית העסק.",
+            ("לפרטים", url),
+            test_cause=bool(producer.is_test),
+        )
+    return len(people)
