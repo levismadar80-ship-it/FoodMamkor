@@ -179,12 +179,6 @@ jobs:
             fi
           fi
           gh api "repos/${GITHUB_REPOSITORY}/pulls/${number}" --jq '.body // ""' > /tmp/pr-body.txt
-          : > /tmp/changed-files.txt
-          for page in 1 2 3; do
-            chunk=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${number}/files?per_page=100&page=${page}" --jq '.[].filename')
-            [ -z "$chunk" ] && break
-            printf '%s\n' "$chunk" >> /tmp/changed-files.txt
-          done
           review=false
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$QUEUED" = "true" ]; then review=true; fi
           { echo "mode=pr"; echo "number=$number"; echo "sha=$sha"; echo "review=$review"; } >> "$GITHUB_OUTPUT"
@@ -198,6 +192,22 @@ jobs:
           sparse-checkout: /scripts/ci/
           sparse-checkout-cone-mode: false
           persist-credentials: false
+
+      # MEH-4467: every changed file, or the run fails. The list decides «no UI
+      # file in the diff», so a partial list must never turn the statuses green
+      # (PR #8046: 1,157 files, UI files on page 7, the old loop read 3 pages).
+      - name: List the PR's changed files
+        if: steps.pr.outputs.mode == 'pr'
+        env:
+          NUMBER: ${{ steps.pr.outputs.number }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          set -euo pipefail
+          # Control first: 300 non-UI paths then a UI file, an incomplete list,
+          # GitHub's 3,000 limit and a moved head, against a fake API.
+          bash scripts/ci/pr-changed-files.sh --self-test
+          bash scripts/ci/pr-changed-files.sh "$NUMBER" "$SHA" > /tmp/changed-files.txt
+          echo "changed files: $(grep -c . /tmp/changed-files.txt)"
 
       - name: Check out the PR head to build
         if: steps.pr.outputs.mode != 'skip'
