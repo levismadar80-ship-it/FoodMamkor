@@ -164,7 +164,7 @@ def pickup_address(db: Session, order: ProductOrder) -> str | None:
     return facts.pickup_address(order)
 
 
-def pickup_note(db: Session, order: ProductOrder) -> str | None:
+def order_pickup_note(db: Session, order: ProductOrder) -> str | None:
     """MEH-3593: the «הוראות איסוף» of the place pickup_address names, as the
     dashboard promises («ובמייל אחרי ההזמנה»). None when that place is
     approximate (the note may name the street it hides, as on the business

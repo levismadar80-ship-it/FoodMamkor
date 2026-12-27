@@ -442,10 +442,10 @@ def address_line_for(order: ProductOrder, place: str | None) -> str:
 
 def pickup_facts(db: Session, order: ProductOrder) -> str:
     """MEH-3593: order_facts with the place and its «הוראות איסוף»."""
-    from app.services.product_order_views import pickup_note  # import cycle
+    from app.services.product_order_views import order_pickup_note  # import cycle
 
     place = pickup_place(db, order)
-    note = pickup_note(db, order) if place else None
+    note = order_pickup_note(db, order) if place else None
     return order_facts(order, place, _no_links(note) if note else None)
 
 
