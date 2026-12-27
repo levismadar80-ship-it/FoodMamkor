@@ -240,8 +240,8 @@ function channelsOf(producer, t, withPrimary) {
 const splitChannels = (channels, canExpand) =>
   canExpand ? [channels.slice(0, CHANNEL_ROW_MAX - 1), channels.slice(CHANNEL_ROW_MAX - 1)] : [channels, []];
 
-/** Read at click time, so no guess is made while rendering. */
-const isDesktop = () => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
+/** A desktop has no dialer: a tap shows the number. Read at click time, not while rendering. */
+const tapShowsNumber = () => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
 
 /** Something to show under the name: a clock line, a channel or a number. */
 const hasContact = (producer, t, next) =>
@@ -378,7 +378,7 @@ function ContactBody({ producer, isVacation, listPrimary = false, next = null })
     // — swallow the tel: navigation and show the pill.
     // MEH-2775: a SOLE phone already shows its number, so there is nothing to
     // reveal — the tap stays a plain tel: link (desktop softphone can act).
-    if (key === "phone" && !single && isDesktop()) {
+    if (key === "phone" && !single && tapShowsNumber()) {
       e.preventDefault();
       setPhoneRevealed(true);
     }
