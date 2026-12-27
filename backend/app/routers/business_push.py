@@ -21,6 +21,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response,
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.database import get_db
 from app.limits import enforce_cap
 from app.models.business_push import BusinessPushSubscription
@@ -46,7 +47,9 @@ router = APIRouter(
 _WRITE_LIMIT = "30/hour"
 # Each one shows a notification: enough to fix a setting and try again.
 _TEST_LIMIT = "5/hour"
-TEST_FAILED_DETAIL = "לא הצלחנו לשלוח התראת ניסיון. נסו שוב."
+TEST_FAILED_DETAIL = api_error_detail(
+    "push_test_failed", "לא הצלחנו לשלוח התראת ניסיון. נסו שוב."
+)
 
 
 def _find_by_endpoint(db: Session, endpoint: str) -> BusinessPushSubscription | None:
