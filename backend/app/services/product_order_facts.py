@@ -1,0 +1,238 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC, so this file cannot be added to [tool.mypy].files here; the code came unchanged from product_order_outbox.py (MEH-4467)
+"""
+Module:   product_order_facts
+Purpose:  How one order reads in a message: its day, hours, fulfilment, place,
+          items, sum and links, as text. One owner, so every message kind and
+          both order lanes word the same fact the same way.
+Touches:  Nothing is written. pickup_place reads the business's location.
+Does NOT: choose which message goes out or its sentences (product_order_outbox's
+          KINDS table, product_order_business_text, product_order_copy).
+Related:  app/services/product_order_outbox.py, order_destination_outbox.py,
+          product_order_business_text.py
+History:  MEH-4467 (moved out of product_order_outbox, unchanged)
+"""
+
+from datetime import datetime
+from types import ModuleType
+
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.models.product_orders import ProductOrder
+from app.models.utc_datetime import as_utc
+from app.services import whatsapp_templates as wt
+from app.services.address_line import address_line
+from app.services import product_order_copy as hebrew
+from app.services.buyer_language import buyer_locale
+from app.services.product_order_copy import (
+    SHIPPING_DAY,
+    _no_links,  # noqa: PLC2701
+    order_item_text,
+)
+from app.services.product_order_news import starts_at as _starts
+from app.utils.clock import ISRAEL_TZ
+from app.utils.money import shekels_text
+from app.utils.phone import local_digits
+
+_WA_PARAM_MAX_LEN = 200
+_FULFILMENT = hebrew.FULFILMENT
+# MEH-4012: a day order before its hour is agreed («יום שלם, השעה בתיאום»).
+COORDINATED_HOURS = hebrew.HOUR_OPEN
+
+
+def wa_param(text: str) -> str:
+    """One line, no tabs, bounded: what Meta accepts as a parameter.
+    MEH-4443: the owner is `whatsapp_templates.flatten_wa_param`."""
+    return wt.flatten_wa_param(text, _WA_PARAM_MAX_LEN)
+
+
+def pickup_place(db: Session, order: ProductOrder) -> str | None:
+    """MEH-4337: where a confirmed or ready pickup is collected, or None."""
+    from app.services.product_order_views import pickup_address  # import cycle
+
+    return one_line(pickup_address(db, order))
+
+
+def business_pickup_place(order: ProductOrder) -> str | None:
+    """MEH-4157: the pickup point or stall the buyer chose, for the business's
+    «new order» (order_places wrote its text into place_label when the order
+    was made). None for a pickup at the business's own address, which she
+    knows. Not gated on status like pickup_place: the place is her own, so the
+    buyer-side privacy rule does not apply."""
+    if order.fulfilment != "pickup" or not order.place_label:
+        return None
+    return one_line(str(order.place_label))
+
+
+def one_line(place: str | None) -> str | None:
+    """One line, not capped here: _fulfilment_text caps the whole parameter once."""
+    return " ".join(place.split()) if place else None
+
+
+def _fulfilment_text(
+    order: ProductOrder, place: str | None, words: ModuleType = hebrew
+) -> str:
+    """«איסוף מהכתובת …» for a pickup with a known place, else the bare word."""
+    if place and str(order.fulfilment) == "pickup":
+        return wa_param(words.PICKUP_AT.format(address=words.town(place)))
+    return str(words.FULFILMENT[str(order.fulfilment)])
+
+
+def address_line_for(
+    order: ProductOrder, place: str | None, words: ModuleType = hebrew
+) -> str:
+    """The email line naming the pickup place; "" when there is none."""
+    if place and str(order.fulfilment) == "pickup":
+        return str(words.ADDRESS_LINE.format(address=words.town(place)))
+    return ""
+
+
+def _fee_line(order: ProductOrder, words: ModuleType) -> str:
+    """The delivery fee under the items, so they add up to the sum
+    (real-screens check 23/12: 40 + 40 read as «לתשלום: 109»); "" when free."""
+    fee = int(order.delivery_fee_agorot or 0)
+    return words.FEE_LINE.format(fee=shekels_text(fee)) if fee else ""
+
+
+def _delivery_address_line(order: ProductOrder, words: ModuleType = hebrew) -> str:
+    """Where to deliver, for the business and for the buyer to check; "" for a
+    pickup. The buyer typed it, so a link in it never becomes a button (_no_links)."""
+    if str(order.fulfilment) == "pickup":
+        return ""
+    # A street that ends with its city is not given the city twice; one named
+    # after a city («דרך חיפה 10») still gets it.
+    city = " ".join(str(order.delivery_city or "").split())
+    address = _no_links(
+        words.town(address_line(str(order.delivery_address or ""), city))
+    )
+    return words.DELIVERY_ADDRESS_LINE.format(address=address) if address else ""
+
+
+def _phone_text(order: ProductOrder) -> str:
+    """The buyer's phone as the owner's board shows it («050-123-4567»,
+    localPhone in frontend/lib/product-orders.js), as stored when abroad."""
+    phone = str(order.customer_phone)
+    local = local_digits(phone)
+    if local is None:
+        return _no_links(phone)
+    return f"{local[:3]}-{local[3:6]}-{local[6:]}" if len(local) == 10 else local
+
+
+def _local(at: datetime) -> datetime:
+    return as_utc(at).astimezone(ISRAEL_TZ)
+
+
+def _day(at: object, words: ModuleType = hebrew) -> str:
+    assert isinstance(at, datetime)
+    local = _local(at)
+    name = words.DAYS[local.weekday()]
+    return str(words.DAY_TEXT.format(name=name, day=local.day, month=local.month))
+
+
+def _hhmm(at: object) -> str:
+    assert isinstance(at, datetime)
+    return _local(at).strftime("%H:%M")
+
+
+def _ends(order: ProductOrder) -> object:
+    return order.handover_end or order.slot_end
+
+
+def _coordinating(order: ProductOrder) -> bool:
+    return bool(order.time_coordinated) and order.handover_start is None
+
+
+def _shipping(order: ProductOrder) -> bool:
+    return str(order.fulfilment) == "shipping"
+
+
+def _hours_text(order: ProductOrder) -> str:
+    """«HH:MM–HH:MM» for an email, or «השעה בתיאום» while it is open."""
+    if _shipping(order):
+        return SHIPPING_DAY
+    if _coordinating(order):
+        return COORDINATED_HOURS
+    return f"{_hhmm(_starts(order))}–{_hhmm(_ends(order))}"
+
+
+def _when_day(order: ProductOrder, words: ModuleType = hebrew) -> str:
+    """The day for a WhatsApp template. Its hours are fixed fields, so while
+    the hour is open the day says so and the fields carry the day's span."""
+    day = _day(order.slot_start, words)
+    if _shipping(order):
+        return f"{day} {words.SHIPPING_DAY}"
+    return f"{day} ({words.HOUR_OPEN})" if _coordinating(order) else day
+
+
+def _to_pay(order: ProductOrder) -> int:
+    goods = order.final_total_agorot
+    if goods is None:
+        goods = order.estimated_total_agorot
+    return int(goods) + int(order.delivery_fee_agorot or 0)
+
+
+def buyer_link(order: ProductOrder) -> str | None:
+    """The buyer's page. The token rides after `#`, which a browser never
+    sends to a server, so it is in no access log. Derived again from the
+    idempotency key: an order whose key was cleared (account deleted) has no
+    link. On the site she ordered on, in every message (MEH-4467)."""
+    if not order.idempotency_key:
+        return None
+    from app.services.product_order_create import status_token_for
+
+    token = status_token_for(str(order.idempotency_key))
+    return f"{settings.frontend_url}/{buyer_locale(order)}/order/{order.id}#t={token}"
+
+
+def business_link() -> str:
+    return f"{settings.frontend_url}/he/producer/dashboard/orders"
+
+
+def items_block(
+    order: ProductOrder, heading: str | None = None, words: ModuleType = hebrew
+) -> str:
+    """MEH-4066: «מה הזמנתם:» and one line per item, as the order page shows
+    them («2 × חלה · קופסה של 12»), then the delivery fee; empty when the order
+    has neither."""
+    lines = []
+    for item in order.items:
+        line = order_item_text(item, words) + words.ITEM_PRICE.format(
+            approx=words.ITEM_APPROX if item.price_is_estimate else "",
+            price=shekels_text(int(item.unit_price_agorot) * int(item.qty)),
+        )
+        lines.append(line)
+    items = "\n".join([heading or words.ITEMS_HEADING, *lines]) + "\n" if lines else ""
+    return items + _fee_line(order, words)
+
+
+def order_facts(
+    order: ProductOrder, place: str | None = None, words: ModuleType = hebrew
+) -> str:
+    """The order as one fact per line: day, hour, pickup or delivery, the
+    pickup address when `place` is given, the items, the sum. A fact the order
+    does not have gets no line. A shipped order has no hour: its day line says
+    it is the day the parcel leaves."""
+    hours = ""
+    if not _shipping(order):
+        still_open = _coordinating(order)
+        value = words.HOURS_COORDINATED if still_open else _hours_text(order)
+        hours = words.HOURS_LINE.format(hours=value)
+    day = _when_day(order, words) if _shipping(order) else _day(order.slot_start, words)
+    # No sum once the business marked the order paid (MEH-3962 lets it from
+    # «אושרה» on): «לתשלום» would ask for money already taken.
+    total = (
+        words.TOTAL_LINE.format(total=shekels_text(_to_pay(order)))
+        if order.paid_at is None
+        else ""
+    )
+    return str(
+        words.DAY_LINE.format(day=day)
+        + hours
+        + words.FULFILMENT_LINE.format(
+            fulfilment=words.FULFILMENT[str(order.fulfilment)]
+        )
+        + address_line_for(order, place, words)
+        + _delivery_address_line(order, words)
+        + items_block(order, words=words)
+        + total
+    )

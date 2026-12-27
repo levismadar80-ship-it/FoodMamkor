@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.auth import require_admin
 from app.database import get_db
 from app.models import Experience, User
-from app.routers.experiences import _serialize_detail
+from app.services.experience_views import _serialize_detail
 from app.services.content_publish import (  # MEH-4150
     ping_experience_if_public,
     publish_experience,

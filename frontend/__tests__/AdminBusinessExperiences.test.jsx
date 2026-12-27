@@ -251,10 +251,13 @@ describe("AdminBusinessExperiencesPanel", () => {
       ROW,
       { ...ROW, id: "ex-2", title: "סדנה שבוטלה", is_active: false },
       { ...ROW, id: "ex-3", title: "סדנה שעברה", event_date: "2026-01-01" },
+      // MEH-4467: today is 26/11 here, so the course still has a meeting ahead.
+      { ...ROW, id: "ex-4", title: "קורס באמצע", event_date: "2026-11-20", course_meetings: [{ date: "2026-11-20", time: "10:00" }, { date: "2026-12-04", time: "10:00" }] },
     ];
     wrap(<AdminBusinessExperiencesPanel producerId="p1" hasOwner />);
     const items = screen.getByTestId("admin-business-experiences-list").querySelectorAll("li");
-    expect(items).toHaveLength(3);
+    expect(items).toHaveLength(4);
+    expect(items[3].textContent).not.toContain(M.badge_past);
     expect(items[1].textContent).toContain(M.badge_inactive);
     expect(items[2].textContent).toContain(M.badge_past);
     expect(items[0].textContent).not.toContain(M.badge_past);

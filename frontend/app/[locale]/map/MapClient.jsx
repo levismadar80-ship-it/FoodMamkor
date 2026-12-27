@@ -7,7 +7,6 @@ import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from 
 import { useTranslations } from "next-intl";
 import { MapPin, MapPinLine, Rows } from "@phosphor-icons/react";
 
-import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import OrderDateRow from "@/components/OrderDateRow";
@@ -774,24 +773,18 @@ export default function MapPage({ initialChipGate = null }) {
       originTag={originTag}
       committedScopePills={visibleScopePills || null}
       singleRow={singleRow}
-      locationLabel={singleRow ? cityLabel(filters.urlCity) || null : undefined}
-      onLocation={singleRow ? () => setLocationModalOpen(true) : undefined}
-      savedCity={singleRow ? savedCityOffered : undefined}
-      searchQuery={singleRow ? discovery.text : undefined}
-      onSearch={singleRow ? (text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) }) : undefined}
-      scopeLabel={singleRow && discovery.days.length ? discovery.days.join(" · ") : undefined}
+      locationLabel={cityLabel(filters.urlCity) || null}
+      onLocation={() => setLocationModalOpen(true)}
+      savedCity={savedCityOffered}
+      searchQuery={discovery.text}
+      onSearch={(text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) })}
+      scopeLabel={discovery.days.length ? discovery.days.join(" · ") : undefined}
       scopeDetails={scopeDetails}
       whenOn={Boolean(discovery.orderDate)}
       whenFilter={<OrderDateRow value={discovery.orderDate} showTitle={false}
         onChange={(date) => filters.updateDiscovery({ orderDate: date, days: [] })} />}
       sortControl={singleRow ? (closeSheet) => renderSort("map-sort-select-sheet", true, closeSheet) : null}
       matchingListLink={matchingListLink}
-      // MEH-3080: md..lg keeps the phone layout but not the header's city
-      // button, so the city line of the desktop shell sits above the row.
-      tabletCity={singleRow ? (
-        <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
-          onPick={() => setLocationModalOpen(true)} testId="map-tablet-bar-location" savedCity={savedCityOffered} chip />
-      ) : null}
       mobileCitySearch={singleRow ? (closeSheet) => (
         <DiscoveryLocationFilters showHeading city={filters.urlCity} savedCity={userCity}
           cityInputId="map-city-search-mobile" fieldTestId="map-location-filters"
@@ -802,10 +795,9 @@ export default function MapPage({ initialChipGate = null }) {
     />
   );
 
-  // MEH-1611: focus-on-select. Keyed on selectedProducer, NOT activeProducerId —
-  // the selected card's onClose (below) clears only selectedProducer, and
+  // MEH-1611: focus-on-select. Keyed on selectedProducer, NOT activeProducerId:
   // "close the card → every pin back to normal" is a hard acceptance criterion.
-  // selectedProducer is also the state both selection paths agree on
+  // selectedProducer is the state both selection paths agree on
   // (useMapSync handleCardClick + handleMarkerClick set it together).
   const focusedProducerId = filters.selectedProducer?.id ?? null;
 
@@ -1025,6 +1017,7 @@ export default function MapPage({ initialChipGate = null }) {
       onCardMouseEnter={sync.handleCardMouseEnter}
       onCardMouseLeave={sync.handleCardMouseLeave}
       onCardClick={sync.handleCardClick}
+      onClosePicked={sync.handleMapCanvasClick}
       onResetAll={resetEverything}
       // MEH-2639: in the city-zero state the list is NOT filtered down — it is
       // the full set, deliberately. Telling MapCardList otherwise would arm an
@@ -1057,13 +1050,6 @@ export default function MapPage({ initialChipGate = null }) {
             </div>
           </div>
           <div className="px-4 pb-3 shrink-0">
-            <div className="mb-3">
-              {/* MEH-3080 (Sapir 15/12): the phone's row and dialog, not a field of its own. */}
-              {/* MEH-3080: it names משלוח / איסוף too, as on /producers — they
-                  left the desktop row for this dialog. */}
-              <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
-                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" savedCity={savedCityOffered} chip />
-            </div>
             {renderFilterChipsBar(desktopOriginTag)}
           </div>
           {/* MEH-1230: pt-3.5 gives the sort <select>'s focus ring clearance at the
@@ -1204,7 +1190,7 @@ export default function MapPage({ initialChipGate = null }) {
           <MobileSheetSelectedCard
             selectedProducer={filters.selectedProducer}
             selectedLocation={sync.selectedLocation}
-            onClose={() => filters.setSelectedProducer(null)}
+            onClose={sync.handleMapCanvasClick}
             onHeight={setPickCardHeight}
           />
         )}
@@ -1228,8 +1214,9 @@ export default function MapPage({ initialChipGate = null }) {
           onRetry={feed.retry}
         >
           {/* MEH-3198: the peek row above already shows the error + «נסו שוב»;
-              the list inside the sheet must not repeat them. */}
-          {cloneElement(cardList, { onRetry: null })}
+              the list inside the sheet must not repeat them. Nor the
+              actions, which the picked card has (Sapir 26/12). */}
+          {cloneElement(cardList, { onRetry: null, pickedPanel: false })}
         </MapBottomSheet>
       </div>
 

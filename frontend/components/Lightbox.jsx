@@ -2,7 +2,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
-import { tabStops } from "@/lib/tab-stops";
+import { keepTabInside } from "@/lib/tab-stops";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { X, ImageBroken } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -102,19 +102,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
       const rtl = document.documentElement.dir !== "ltr";
       if (e.key === "ArrowLeft") { if (rtl) goNext(); else goPrev(); return; }
       if (e.key === "ArrowRight") { if (rtl) goPrev(); else goNext(); return; }
-      if (e.key === "Tab") {
-        const els = tabStops(dialogRef.current);
-        if (!els.length) return;
-        const first = els[0];
-        const last = els[els.length - 1];
-        // MEH-3271: focus that has left the dialog is pulled back in.
-        const outside = !dialogRef.current?.contains(document.activeElement);
-        if (e.shiftKey && (document.activeElement === first || outside)) {
-          e.preventDefault(); last.focus();
-        } else if (!e.shiftKey && (document.activeElement === last || outside)) {
-          e.preventDefault(); first.focus();
-        }
-      }
+      if (e.key === "Tab") keepTabInside(e, dialogRef.current);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

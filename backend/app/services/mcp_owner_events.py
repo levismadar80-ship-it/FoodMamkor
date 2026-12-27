@@ -26,12 +26,12 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.models import Event
-from app.routers.events import (
+from app.services.event_writes import (
     _check_owner_text,
-    _serialize_many,
     create_event_for,
     update_event_row,
 )
+from app.services.event_views import _serialize_many
 from app.schemas.events import EventCreate, EventUpdate
 from app.services.mcp_admin_draft_sections import _EVENT_PROPS
 from app.services.mcp_directory import ToolInputError, site_url

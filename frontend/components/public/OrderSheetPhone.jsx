@@ -65,6 +65,7 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
     try {
       await askPhoneCode({ producerId, phone, locale }, box.current);
       setSentTo(phone.trim());
+      onChange({ code: "" }); // the old code is dead, and a full box would not take the new one
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("code_failed"));
     } finally {

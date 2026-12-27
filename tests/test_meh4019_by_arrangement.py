@@ -75,7 +75,7 @@ def _interest_row(db, ex, email, **kw):
 
 @pytest.fixture(autouse=True)
 def _no_ai(monkeypatch):
-    import app.routers.experiences as exr
+    import app.services.experience_writes as exr
 
     monkeypatch.setattr(
         exr, "validate_experience", lambda payload: {"status": "APPROVED"}
@@ -305,7 +305,7 @@ class TestDateOpened:
         host, ex = _workshop(db)
         # MEH-4150: a real APPROVED re-publishes at once; FLAGGED keeps the
         # page in moderation, which is the case this test is about.
-        import app.routers.experiences as exr
+        import app.services.experience_writes as exr
 
         monkeypatch.setattr(
             exr, "validate_experience", lambda payload: {"status": "FLAGGED"}

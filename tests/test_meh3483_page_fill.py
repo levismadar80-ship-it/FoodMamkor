@@ -289,7 +289,7 @@ def test_admin_route_reads_for_an_existing_business_only(client, db, monkeypatch
         json={"text": SOURCE},
         headers=auth_header(admin),
     )
-    assert missing.status_code == 404 and detail_text(missing.json()["detail"]) == "בית העסק לא נמצא"
+    assert missing.status_code == 404 and detail_text(missing.json()["detail"]) == "בית עסק לא נמצא"
     owner, _ = _owner(db)
     denied = client.post(
         f"/admin/producers/{producer.id}/page-fill/read",

@@ -32,6 +32,8 @@ from app.models.business_push import BusinessPushSubscription
 from app.models.models import Producer, User
 from app.models.producer_staff import ProducerStaff
 from app.models.product_orders import ProductOrder
+from app.services.order_access import active_staff_row
+from app.services.order_scope import ALL_ORDERS, OrderScope, scope_of
 
 log = logging.getLogger(__name__)
 
@@ -93,16 +95,30 @@ def new_order_body(order: ProductOrder) -> str:
     return f"{first} · {items}" if first else items
 
 
-def waiting_orders(db: Session, producer_id: Any) -> int:
+def _device_scope(db: Session, user_id: Any, producer_id: Any) -> OrderScope | None:
+    """The orders this device's person gets: every one for the owner, staff by
+    their row, None for someone removed since the device was read."""
+    user = db.get(User, user_id, populate_existing=True)
+    if user is not None and user.role == "producer" and user.producer_id == producer_id:
+        return ALL_ORDERS
+    row = active_staff_row(db, user_id)
+    if row is None or row.producer_id != producer_id:
+        return None
+    return scope_of(row)
+
+
+def waiting_orders(
+    db: Session, producer_id: Any, scope: OrderScope = ALL_ORDERS
+) -> int:
     """How many of the business's orders wait for an answer: the same count as
     the «הזמנות» tab's (GET /producers/me/product-orders?status=pending)."""
-    return (
-        db.query(ProductOrder)
-        .filter(
-            ProductOrder.producer_id == producer_id,
-            ProductOrder.status == "pending",
-        )
-        .count()
+    return int(
+        scope.narrow(
+            db.query(ProductOrder).filter(
+                ProductOrder.producer_id == producer_id,
+                ProductOrder.status == "pending",
+            )
+        ).count()
     )
 
 
@@ -127,7 +143,6 @@ def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
     if not ids:
         return 0
     body = new_order_body(order)
-    waiting = waiting_orders(db, producer_id)
     started = time.monotonic()
     attempted = 0
     for device_id in ids:
@@ -139,6 +154,10 @@ def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
             .one_or_none()
         )
         if row is None:
+            continue
+        # MEH-4467: a branch's staff hear only of their own orders.
+        scope = _device_scope(db, row.user_id, producer_id)
+        if scope is None or not scope.covers_order(order):
             continue
         if time.monotonic() - started >= PUSH_BUDGET_SECONDS:
             log.warning(
@@ -158,7 +177,7 @@ def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
                 url=ORDERS_URL,
                 ttl=NEW_ORDER_TTL_SECONDS,
                 timeout=PUSH_TIMEOUT_SECONDS,
-                app_badge=waiting,
+                app_badge=waiting_orders(db, producer_id, scope),
             )
         except Exception:  # noqa: BLE001 — a push never costs the email
             log.warning("[push] new-order push raised (non-fatal)")

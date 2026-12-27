@@ -173,9 +173,13 @@ def main(argv: list[str]) -> int:
     if new:
         print(f"import-direction: WARNING {len(new)} new import(s) point the wrong way (does not fail the PR).")
     if gone:
-        print(f"import-direction: {len(gone)} line(s) in {BASELINE} are fixed; run with --write to drop them.")
+        print(f"import-direction: {len(gone)} line(s) in {BASELINE} are fixed or gone; run "
+              "python3 scripts/checks/lib/import_direction.py --write to drop them:")
+        for key in gone:
+            print(f"  STALE {key}")
     print(f"import-direction: {len(files)} files read, {len(old) - len(gone)} known, {len(new)} new.")
-    return 0
+    # A new import only warns; a line that allows an import nobody makes fails (MEH-4467).
+    return 1 if gone else 0
 
 
 if __name__ == "__main__":

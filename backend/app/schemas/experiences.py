@@ -160,6 +160,9 @@ class RegistrationCancelInfoOut(BaseModel):
     title: str
     event_date: date
     status: str
+    # MEH-4467: she is on the waitlist and was already sent «a spot opened»,
+    # which is sent once. The page must not promise that email again.
+    waitlist_offered: bool = False
 
 
 class ExperienceSessionIn(BaseModel):

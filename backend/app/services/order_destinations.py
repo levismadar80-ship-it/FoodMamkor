@@ -22,12 +22,13 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.limits import enforce_cap
-from app.models import Producer, ProducerLocation, User
+from app.models import Producer, User
 from app.models.order_destinations import (
     ProducerOrderDestination,
     ProductOrderDestinationDelivery,
 )
 from app.schemas.order_destinations import OrderDestinationCreate
+from app.services.order_scope import set_scope
 from app.services.signup_race import canonical_email
 from app.utils.phone import canonical_il_msisdn
 
@@ -48,11 +49,6 @@ OWNER_ROUTE_DETAIL = api_error_detail(
 )
 DUPLICATE_DETAIL = api_error_detail(
     "order_destination_duplicate", "הכתובת הזאת כבר נוספה"
-)
-# REUSES: the one «בית העסק לא נמצא» key in he.json (messages-hygiene).
-BUSINESS_NOT_FOUND_DETAIL = api_error_detail("merge_page_not_found", "בית העסק לא נמצא")
-POINT_NOT_FOUND_DETAIL = api_error_detail(
-    "pickup_point_not_found", "נקודת האיסוף לא נמצאה"
 )
 OPTED_OUT_DETAIL = api_error_detail(
     "order_destination_opted_out",
@@ -129,22 +125,6 @@ def _owner_addresses(db: Session, producer: Producer) -> set[str]:
     return found
 
 
-def _check_point(db: Session, producer_id: UUID, point_id: UUID | None) -> None:
-    if point_id is None:
-        return
-    # The pickup point must be this business's own (IDOR).
-    owned = (
-        db.query(ProducerLocation.id)
-        .filter(
-            ProducerLocation.id == point_id,
-            ProducerLocation.producer_id == producer_id,
-        )
-        .first()
-    )
-    if owned is None:
-        raise HTTPException(status_code=404, detail=POINT_NOT_FOUND_DETAIL)
-
-
 def create(
     db: Session,
     producer: Producer,
@@ -157,7 +137,6 @@ def create(
     address = canonical_address(data.channel, data.address)
     if address in _owner_addresses(db, producer):
         raise HTTPException(status_code=409, detail=OWNER_ROUTE_DETAIL)
-    _check_point(db, producer_id, data.pickup_location_id)
     same = db.query(ProducerOrderDestination).filter(
         ProducerOrderDestination.producer_id == producer_id,
         ProducerOrderDestination.channel == data.channel,
@@ -176,9 +155,9 @@ def create(
         address=address,
         label=(data.label or "").strip() or None,
         step=data.step,
-        pickup_location_id=data.pickup_location_id,
         verified_at=verified_at,
     )
+    set_scope(db, producer_id, dest, data)
     db.add(dest)
     try:
         db.commit()
@@ -193,16 +172,17 @@ def remove_destination(
     db: Session, dest: ProducerOrderDestination, now: datetime
 ) -> bool:
     """Remove; commits. Soft (True) when it already heard of an order, so the
-    record of who heard survives (ADR-045 §2); the partial unique index frees
-    the address for a re-add either way."""
-    received = (
+    record of who heard survives (ADR-045 §2), or asked to stop, so `create`
+    still refuses it; the partial unique index frees the address either way."""
+    keep = dest.pause_reason == "opted_out" or (
         db.query(ProductOrderDestinationDelivery.id)
         .filter(ProductOrderDestinationDelivery.destination_id == dest.id)
         .first()
+        is not None
     )
-    if received is None:
-        db.delete(dest)
-    else:
+    if keep:
         dest.removed_at = now  # type: ignore[assignment]
+    else:
+        db.delete(dest)
     db.commit()
-    return received is not None
+    return bool(keep)

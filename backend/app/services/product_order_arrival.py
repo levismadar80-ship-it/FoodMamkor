@@ -129,7 +129,8 @@ def _mark_cant(db: Session, order: ProductOrder) -> str:
 
 def _reply(db: Session, order: ProductOrder, outcome: str, to: str) -> None:
     # Imported here: product_order_outbox imports this module for payload_for.
-    from app.services.product_order_outbox import buyer_link, order_people
+    from app.services.product_order_facts import buyer_link
+    from app.services.product_order_outbox import order_people
 
     _, _, test = order_people(db, order.producer, order)
     words = buyer_words(order)

@@ -16,8 +16,7 @@ vi.mock("next-intl", () => ({
       title: "רוצה לשמור? 🌿",
       login_cta: "היכנסו",
       dismiss_cta: "אולי אחר כך",
-      saved_toast_first_time: "נשמר! כל המועדפים מחכים בעמוד המועדפים שבתפריט",
-      saved_toast: "נשמר למועדפים",
+      saved_toast: "נשמר במועדפים",
       removed_toast: "הוסר מהמועדפים",
       add_aria: "הוסיפו למועדפים",
       remove_aria: "הסר ממועדפים",
@@ -44,7 +43,7 @@ vi.mock("@/lib/toast", () => {
   showToast.success = vi.fn();
   showToast.error = vi.fn();
   showToast.info = vi.fn();
-  return { showToast };
+  return { showToast, dismissToast: vi.fn() };
 });
 
 vi.mock("@phosphor-icons/react", () => ({

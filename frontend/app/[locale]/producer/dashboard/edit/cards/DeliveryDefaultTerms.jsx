@@ -17,6 +17,7 @@ import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import DeliveryTimeFields from "./DeliveryTimeFields";
 import SHARED from "@/lib/server-constants.json";
+import { MARKET } from "@/lib/site-region";
 
 // Backend schemas.py MAX_DELIVERY_MONEY, via lib/server-constants.json.
 const MAX_DELIVERY_MONEY = SHARED.max_delivery_money;
@@ -35,6 +36,7 @@ export default function DeliveryDefaultTerms({ minOrder, dmin, dmax, onChange })
           inline
           size="sm"
           id="delivery-min-order"
+          startAdornment={MARKET.currencySymbol}
           type="number"
           inputMode="numeric"
           min="1"

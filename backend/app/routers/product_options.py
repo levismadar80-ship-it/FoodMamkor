@@ -27,7 +27,7 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404
 from app.auth import get_current_user, require_producer
 from app.database import get_db
 from app.models.catalog import Product, ProductOptionGroup
@@ -46,13 +46,6 @@ from app.services import approved_edit_moderation, product_options
 from app.services.edit_conflict import merge_with_newer  # MEH-3625
 
 router = APIRouter(tags=["product-options"])
-
-
-def _owner_business(user: User, db: Session) -> Producer:
-    producer = db.get(Producer, user.producer_id) if user.producer_id else None
-    if producer is None:
-        raise business_not_found()
-    return producer
 
 
 def _refused(refused: product_options.OptionRefused) -> HTTPException:
@@ -79,7 +72,7 @@ def list_option_groups(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
-    return product_options.list_groups(db, _owner_business(user, db).id)  # type: ignore[arg-type]
+    return product_options.list_groups(db, get_producer_or_404(db, user.producer_id).id)  # type: ignore[arg-type]
 
 
 @router.post(
@@ -93,7 +86,7 @@ def create_option_group(  # noqa: PLR0913 — FastAPI-injected parameters
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
-    producer = _owner_business(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     _check_names(
         background_tasks, producer, user, [], product_options.group_in_names(body)
     )
@@ -130,7 +123,7 @@ def update_option_group(  # noqa: PLR0913 — FastAPI-injected parameters
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
-    producer = _owner_business(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     _check_names(
         background_tasks,
         producer,
@@ -157,7 +150,7 @@ def delete_option_group(
 ) -> Response:
     """The group leaves every dish that used it. Orders already sent keep
     their own copy of what was picked."""
-    producer = _owner_business(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     try:
         group = product_options.owned_group(db, producer.id, group_id)  # type: ignore[arg-type]
     except product_options.OptionRefused as refused:
@@ -181,7 +174,7 @@ def put_option_stock(  # noqa: PLR0913 — FastAPI-injected parameters
     db: Session = Depends(get_db),
 ) -> Any:
     """«אזל» (or back) for one option, in every dish that uses the group."""
-    producer = _owner_business(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     try:
         group = product_options.owned_group(db, producer.id, group_id)  # type: ignore[arg-type]
         product_options.set_option_stock(group, option_id, body.in_stock)
@@ -204,7 +197,7 @@ def set_option_group_products(  # noqa: PLR0913 — FastAPI-injected parameters
     db: Session = Depends(get_db),
 ) -> Any:
     """Every dish that uses the group («להחיל על…»), from the group's side."""
-    producer = _owner_business(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     try:
         group = product_options.owned_group(db, producer.id, group_id)  # type: ignore[arg-type]
         body = merge_with_newer(  # MEH-3625

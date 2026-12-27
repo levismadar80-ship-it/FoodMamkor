@@ -2,7 +2,7 @@
 Module:   admin_audit
 Purpose:  One append-only row for every successful change an admin makes:
           who, what (method + route template), on what, when, from where.
-Touches:  admin_audit_log (INSERT only), through its own short session
+Touches:  admin_audit_log (INSERT, and page() reads it for the two lists), through its own short session
           (write), or the caller's session for a writer that must commit
           the row with its change (add_in_transaction, the admin MCP write tools).
 Does NOT: decide who is an admin, and does not log reads, refused requests or
@@ -34,9 +34,12 @@ from typing import Any
 
 import structlog
 from fastapi import BackgroundTasks, Request
+from sqlalchemy import tuple_
+from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
 from app.models.admin_ops import AdminAuditLog
+from app.models.models import User
 from app.rate_limit import resolve_client_ip
 
 logger = structlog.get_logger("mehamakor.admin_audit")
@@ -147,3 +150,28 @@ def _reduced(values: dict[str, Any]) -> dict[str, Any]:
         elif isinstance(value, str) and _CODE_VALUE.match(value):
             kept[str(key)[:40]] = value
     return kept
+
+
+def page(
+    db: Session, limit: int, *, before: Any = None, before_id: Any = None
+) -> tuple[list[Any], dict[Any, str | None]]:
+    """The newest rows, and the address of each actor whose account is still
+    there. ``before`` pages back by time; with ``before_id`` (the last row's
+    id) two rows of one instant are not skipped at the edge of a page."""
+    query = db.query(AdminAuditLog)
+    if before is not None and before_id is not None:
+        query = query.filter(
+            tuple_(AdminAuditLog.created_at, AdminAuditLog.id) < (before, before_id)
+        )
+    elif before is not None:
+        query = query.filter(AdminAuditLog.created_at < before)
+    rows: list[Any] = (
+        query.order_by(AdminAuditLog.created_at.desc(), AdminAuditLog.id.desc())
+        .limit(limit)
+        .all()
+    )
+    actor_ids = {r.actor_id for r in rows}
+    if not actor_ids:
+        return rows, {}
+    found = db.query(User.id, User.email).filter(User.id.in_(actor_ids)).all()
+    return rows, {row_id: email for row_id, email in found}

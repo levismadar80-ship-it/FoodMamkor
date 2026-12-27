@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Event, Experience, ProducerLocation, RescueOffer
 from app.models.models import GroupBuy
+from app.services import group_buy_capacity as capacity
 from app.services.capabilities import SITE_FORM, is_paid_site_signup
 from app.services import product_order_copy
 from app.services.product_order_menu import seller_id_number
@@ -75,9 +76,9 @@ def sells_a_place(item: Event | Experience) -> bool:
 
 
 def group_buy_on_sale(gb: GroupBuy) -> bool:
-    """People may still join: the same rule the join itself checks. Who joined
-    before has the seller in the confirmation email."""
-    return gb.status in ("open", "funded") and bool(gb.deadline > utc_now())
+    """People may still join. Who joined before has the seller in the
+    confirmation email."""
+    return capacity.takes_joins(gb)
 
 
 def needs_seller_number(db: Session, producer_id: Any, host_user_id: Any) -> bool:

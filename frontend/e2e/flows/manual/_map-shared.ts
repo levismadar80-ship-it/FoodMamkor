@@ -87,7 +87,7 @@ import { heAxisCopy } from "../_axis-label";
  *           `map-mobile-bar`; MapPane.jsx `map-search-this-area` ·
  *           `map-gps-button` · `map-legend` · `map-legend-panel` ·
  *           `map-legend-row` · `map-legend-toggle`; FilterChipsBar.jsx
- *           `map-filters-button` · `map-active-filter-tags` ·
+ *           `map-active-filter-tags` ·
  *           `map-active-filter-tag` · `map-clear-all`; NearMePill.jsx
  *           `map-near-me-pill`; MapBottomSheet.jsx `map-bottom-sheet` ·
  *           `map-sheet-content`; MobileSheetSelectedCard.jsx
@@ -459,29 +459,23 @@ export function currentTileZooms(shell: Locator): Promise<string> {
 export const legendRow = (shell: Locator, group: string) => shell.locator(`[data-testid="map-legend-row"][data-group="${group}"]`);
 export const sheetPanel = (page: Page) => page.locator("#filter-sheet-panel"); // portalled — unscoped
 export const filtersButton = (shell: Locator) =>
-  shell.getByTestId("map-filters-button").or(shell.page().getByTestId("header-discovery-filters")).filter({ visible: true });
+  shell.page().locator(':is([data-testid="header-filters-button"],[data-testid="header-discovery-filters"]):visible');
 /** Both widths pick the city in the location dialog (MEH-3080, Sapir 15/12):
- * the phone opens it from the header, desktop from the list panel's row. */
+ * the header's bar opens it. */
 export async function openCitySearch(page: Page, info: TestInfo) {
-  const location = page.getByTestId(isDesktop(info) ? "map-bar-location" : "header-discovery-location");
+  const location = page.getByTestId(isDesktop(info) ? "header-bar-location" : "header-discovery-location");
   await expect(location).toBeInViewport();
   await location.click();
 }
 export const serviceChip = (shell: Locator, key: "pickup_points" | "has_delivery") => shell.getByRole("button", { name: AXES[key].label, exact: true });
-/** A lit service filter, as each layout shows it. Desktop: there is no service
- * chip (picked in the city dialog, MEH-3080), so the row that opens the dialog
- * names it. Phone (preview discovery bar): a lit chip leaves the
- * scrolling rail, where it could sit off screen, and becomes an applied-filter
- * tag at the top of the bar, so it is in one place only (MEH-2425 still holds). */
+/** A lit service filter is an applied-filter tag at every width, so it is in one
+ * place only (MEH-2425). On a phone its chip leaves the scrolling rail; desktop
+ * has no service chip (picked in the city dialog, MEH-3080). */
 export const serviceTag = (shell: Locator, key: "pickup_points" | "has_delivery") =>
   shell.getByTestId("map-active-filter-tag").filter({ hasText: AXES[key].label });
 export async function expectServiceOn(shell: Locator, info: TestInfo, key: "pickup_points" | "has_delivery", on = true) {
   if (isDesktop(info)) {
-    await expect(shell.getByTestId("map-bar-location")).toBeVisible();
-    const how = shell.getByTestId("map-bar-location").getByTestId("home-entry-fulfillment-summary");
-    const words = { pickup_points: he.home.location.fulfillment_pickup, has_delivery: he.home.location.fulfillment_delivery };
-    if (on) await expect(how).toHaveText(words[key]);
-    else await expect(how).toHaveCount(0);
+    await expect(serviceTag(shell, key)).toHaveCount(on ? 1 : 0);
     await expect(serviceChip(shell, key)).toHaveCount(0);
     return;
   }
@@ -820,9 +814,7 @@ export const SHELL_ONLY: Record<string, { shell: "desktop" | "phone"; why: strin
   "map-legend-toggle": { shell: "desktop", why: "lives inside map-legend" },
   "map-list-count": { shell: "desktop", why: "desktop list count; the phone shows sheet-count in the bottom sheet" },
   "map-sort-select": { shell: "desktop", why: "the desktop list header; the phone's is map-sort-select-sheet, first in the «סינון» sheet, outside the shell (MEH-3080)" },
-  "map-filters-button": { shell: "desktop", why: "the phone opens the same sheet from the top bar's filter icon, header-discovery-filters, outside the shell (MEH-3080)" },
-  "map-bar-location": { shell: "desktop", why: "the city row; the phone opens the same dialog from the top bar, header-discovery-location, outside the shell (MEH-3080)" },
-  "map-desktop-row": { shell: "desktop", why: "the one-row bar's container («סינון» then the categories); the phone's is map-service-row" },
+  "map-desktop-row": { shell: "desktop", why: "the one-row bar's container (categories); the phone's is map-service-row" },
   // mobile
   "map-service-row": { shell: "phone", why: "the phone's chip row container; desktop's is map-desktop-row" },
   "map-service-chip-has_delivery": { shell: "phone", why: "desktop picks delivery in the city dialog (MEH-3080)" },

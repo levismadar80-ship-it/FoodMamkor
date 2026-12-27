@@ -18,10 +18,12 @@ History:  MEH-4104 (creation). MEH-4227 (MEH-3883 audit): commit_new_oauth_user,
 import logging
 from typing import Any
 
+from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.models import User
 
 logger = logging.getLogger(__name__)
@@ -77,6 +79,39 @@ def commit_new_oauth_user(
         logger.info("oauth first login lost a race; using the committed account")
         return winner
     return None
+
+
+def email_taken_error(user: User, tried: str) -> HTTPException:
+    """The 409 of a Google / Apple sign-in whose address belongs to an account
+    that identity does not open (MEH-4467). `tried` is "google" or "apple".
+
+    It names the way that does open the account: until 26/12 it always said
+    «sign in with a password», which an account made with Apple or Google does
+    not have. The provider has just proved the address is hers, so naming the
+    method tells no stranger anything. An account of another identity at the
+    same provider (a Google account closed and opened again) is reached by a
+    new password, which /auth/forgot-password sends to the address."""
+    if user.password_hash:
+        detail = api_error_detail(
+            "oauth_email_has_password",
+            "מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
+        )
+    elif tried != "google" and user.google_id:
+        detail = api_error_detail(
+            "oauth_email_has_google",
+            "המייל הזה כבר רשום דרך Google. התחברו עם Google.",
+        )
+    elif tried != "apple" and user.apple_id:
+        detail = api_error_detail(
+            "oauth_email_has_apple",
+            "המייל הזה כבר רשום דרך Apple. התחברו עם Apple.",
+        )
+    else:
+        detail = api_error_detail(
+            "oauth_email_other_identity",
+            "המייל הזה כבר רשום בדרך אחרת. קבעו סיסמה דרך «שכחתם סיסמה?» בעמוד ההתחברות.",
+        )
+    return HTTPException(status_code=409, detail=detail)
 
 
 def drop_orphan_avatar(url: str | None, db: Session) -> None:

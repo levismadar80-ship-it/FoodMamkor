@@ -589,7 +589,10 @@ test.describe("double-submit protection — reports and users", () => {
     await page.goto("/admin/reports");
     await expect(page.getByRole("heading", { name: "דיווחים ובעיות" }), "control: the reports page never rendered").toBeVisible({ timeout: 15_000 });
     await expect(page.getByText("עסק מדווח")).toBeVisible();
-    await expectSingleFire(page, page.getByRole("button", { name: "השהה עסק" }), () => posts(writes, "/toggle-status").length, 1, "the second click must not suspend twice");
+    // The shared Button (MEH-4467 «one shape for quiet buttons») is named
+    // «בטעינה…» while it works (ui/Button.jsx, MEH-3158), as the dismiss
+    // confirm below is named «מתעלמת…»: one locator follows both names.
+    await expectSingleFire(page, page.getByRole("button", { name: /^(השהה עסק|בטעינה…)$/ }), () => posts(writes, "/toggle-status").length, 1, "the second click must not suspend twice");
     expect(posts(writes, "/toggle-status")[0].url).toBe("/admin/producers/601/toggle-status");
   });
 

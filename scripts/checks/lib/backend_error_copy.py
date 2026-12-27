@@ -36,7 +36,7 @@ THE RULES
      call.
   E3 ratchet — per file, the count of raw Hebrew details may not rise above
      backend-error-copy-baseline.txt; a file not listed may carry none. When a
-     count falls, lower its line (printed as a NOTICE, not a failure).
+     count falls, its line is lowered in the same PR (a stale line fails, MEH-4467).
   E4 validator-leak — a Hebrew `ValueError("…")` (a Pydantic validator's
      sentence, which the site prints as is) follows E1 (b) and (c): no internal
      word, no list of enum keys. Use validation_messages.not_in_list /
@@ -481,10 +481,10 @@ def check(root: Path) -> tuple[list[str], list[str], dict[str, int]]:
                 f"goes through {HELPER} + he.json error.api.<code> (MEH-1943)"
             )
         elif count < allowed:
-            notes.append(f"{BASELINE}:1: NOTICE {rel} is down to {count} (baseline {allowed}) — lower the line")
+            fails.append(f"{BASELINE}:1: {rel} is down to {count} (baseline {allowed}) — run --write-baseline")
     for rel in sorted(set(baseline) - set(counts)):
         if baseline[rel]:
-            notes.append(f"{BASELINE}:1: NOTICE {rel} has no raw Hebrew details left — remove its line")
+            fails.append(f"{BASELINE}:1: {rel} has no raw Hebrew details left — run --write-baseline")
     return fails, notes, counts
 
 

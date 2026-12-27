@@ -195,8 +195,8 @@ export async function generateMetadata(props) {
     },
     alternates,
     ...(untranslatedRobots ? { robots: untranslatedRobots } : {}),
-    // MEH-2952 chunk 3: a seeded test business answers by-slug with
-    // `noindex: true` — its direct URL is for the golden-path run only.
+    // MEH-2952: `noindex` marks a hidden test business. It has no page at this
+    // address (by-slug is 404); this stays in case one is ever served.
     ...(producer.noindex ? { robots: { index: false, follow: false } } : {}),
   };
 }

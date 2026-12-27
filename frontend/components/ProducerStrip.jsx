@@ -54,6 +54,7 @@ const LOOKS = {
   },
   grid: {
     section: "",
+    // eslint-disable-next-line structural/card-rail-owner -- EmptyPageBusinesses passes at most `cols` businesses, so the grid is one line
     list: "relative flex gap-3 overflow-x-auto pb-2 scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0 md:grid md:gap-4 md:overflow-visible",
     card: `shrink-0 w-[152px] md:w-auto ${CARD_SURFACE}`,
     photo: "w-full aspect-[4/3] bg-green-50",

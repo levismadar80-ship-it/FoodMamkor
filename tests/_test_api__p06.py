@@ -485,6 +485,22 @@ class TestAppleTokenVerification:
         result = _verify_apple_token("dummy.token.value")
         assert result == {"sub": "u1", "email": "u@apple.com"}
 
+    # MEH-4467: Apple sends the claim as a string or a boolean.
+    @pytest.mark.parametrize(
+        ("claim", "accepted"),
+        [(True, True), ("true", True), (False, False), ("false", False), (None, False)],
+    )
+    def test_an_address_apple_did_not_verify_is_refused(
+        self, monkeypatch, claim, accepted
+    ):
+        from app.routers.auth import _verify_apple_token
+
+        self._setup_mocks(
+            monkeypatch,
+            decoded_payload={"sub": "u1", "email": "u@school.edu", "email_verified": claim},
+        )
+        assert bool(_verify_apple_token("dummy.token.value")) is accepted
+
     def test_returns_none_when_apple_client_id_unset(self, monkeypatch):
         from app import config
         from app.routers.auth import _verify_apple_token

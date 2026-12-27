@@ -132,14 +132,9 @@ const LIST_REPEATS = 3;
 const READS_PRODUCERS = new Set(["/producers", "/map"]);
 const overListLimit = (path: string) => READS_PRODUCERS.has(path) && test.info().repeatEachIndex >= LIST_REPEATS;
 
-/** The lists that share the city button, with the desktop's own row. */
-const LISTS = [
-  ["/producers", "producers-bar-location"],
-  ["/map", "map-bar-location"],
-  ["/events", "events-bar-location"],
-  ["/experiences", "events-bar-location"],
-  ["/group-buys", "group-buys-bar-location"],
-] as const;
+/** The lists that share the header bar's city button. */
+const LISTS = ["/producers", "/map", "/events", "/experiences", "/group-buys"] as const;
+const CITY_IDS = ["header-discovery-location", "header-bar-location"];
 
 test.describe("MEH-3857 the saved city is offered, never filled in", () => {
   // MEH-3080 (Sapir 23/12): home's search bar offers it, one tap applies it.
@@ -169,6 +164,7 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     // evening, the Friday shelf (FridayDeliveryStrip). The shelf is let through
     // by its exact request, so a list that sends the city on its own still fails.
     const isFridayShelf = (q: URLSearchParams) =>
+      // eslint-disable-next-line playwright/no-conditional-in-test -- a filter over the recorded requests, not a branch of the test
       q.get("delivery_day") === "שישי" && q.get("page_size") === "12" && q.get("delivery_city") === city;
     expect(read.filter((u) => (u.searchParams.has("city") || u.searchParams.has("delivery_city"))
       && !u.searchParams.has("pickup_points") && !isFridayShelf(u.searchParams)).map(String)).toEqual([]);
@@ -252,8 +248,8 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth), "pixels cut off the word").toBeLessThanOrEqual(1);
   });
 
-  for (const [path, row] of LISTS) {
-    const ids = ["header-discovery-location", "map-tablet-bar-location", row];
+  for (const path of LISTS) {
+    const ids = CITY_IDS;
 
     test(`${path}: the city button offers the saved city from the first frame, and one tap applies it`, async ({ page }) => {
       // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's repeat index, not on the page
@@ -312,20 +308,15 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     const mobile = (page.viewportSize()?.width ?? 1280) < 768;
     /* eslint-disable playwright/no-conditional-in-test -- the branch is the Playwright project's viewport (phone or desktop), which the product cannot move */
     // MEH-3080 (Sapir 15/12): one city control. Phone: the top bar's city
-    // button; desktop: the page's city row. Both open the location dialog,
-    // and «סינון» holds no city field.
-    const trigger = page.getByTestId("header-discovery-filters");
-    const cityControl = page.getByTestId(mobile ? "header-discovery-location" : "group-buys-bar-location").filter({ visible: true });
+    // button; desktop: the same bar's city part. Both open the location dialog.
+    // The status is on the page's row at every width, so there is no «סינון».
+    const cityControl = page.getByTestId(mobile ? "header-discovery-location" : "header-bar-location").filter({ visible: true });
     await expect(page.getByTestId("group-buys-applied-scope")).toHaveCount(0);
-    if (mobile) await trigger.click();
-    const statusRow = mobile
-      ? page.getByRole("dialog").getByRole("toolbar")
-      : page.getByTestId("group-buys-desktop-status");
+    await expect(page.getByTestId("header-discovery-filters").filter({ visible: true })).toHaveCount(0);
+    const statusRow = page.getByTestId("group-buys-desktop-status");
     const chips = statusRow.locator("[aria-pressed]");
     const chipsAtLoad = await chips.count();
     expect(chipsAtLoad, "the status choices must stay in the filter controls").toBeGreaterThan(0);
-    // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
-    if (mobile) await expect(page.getByRole("dialog").getByRole("combobox"), "«סינון» has no city field").toHaveCount(0);
 
     // Then a bounded wait for a late one, caught at once (MEH-2972).
     const late = await page.waitForRequest(isCityRead, { timeout: WAIT_MS }).catch((e: Error) => e);
@@ -333,11 +324,6 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     expect(requests.filter(isCityRead).map((r) => r.url()), "no read for the saved city may have left during the load").toEqual([]);
     expect(await page.evaluate(() => localStorage.getItem("user_city")), "the saved city must be in storage").toBe(city);
     await expect(chips).toHaveCount(chipsAtLoad);
-    if (mobile) {
-      await page.keyboard.press("Escape");
-      // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
-      await expect(trigger).toBeFocused();
-    }
     /* eslint-enable playwright/no-conditional-in-test */
 
     // The city button offers the saved city, and a tap on it is the first
