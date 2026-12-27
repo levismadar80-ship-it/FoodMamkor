@@ -10,9 +10,11 @@ from datetime import time
 import pytest
 from app.models import Producer, ProducerLocation, RescueOrder
 from app.models.events import GroupBuy
+from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import ProducerOrderWindow
 from app.services import approved_edit_moderation
 from app.services.city_centroid import city_centroid
+from app.utils.clock import utc_now
 from _test_meh3263_order_route__common import Shop, stored_order
 from conftest import make_user
 from test_meh2109_owner_mcp_product_setup import setup  # noqa: F401
@@ -258,6 +260,23 @@ def test_a_second_yes_during_the_ai_check_adds_nothing(s, monkeypatch):
     assert len(_places(s)) == 2
 
 
+def test_a_street_set_during_the_ai_check_keeps_its_town(s, monkeypatch):
+    place = _new(s)
+    args = {"location_id": place["location_id"], "city": "נתניה", "label": "הדוכן"}
+    sent = _yes(s, SAVE, args)
+
+    def slow(*_a, **_k):
+        s.db.query(ProducerLocation).filter_by(id=place["location_id"]).update(
+            {"address": "הרצל 5"}
+        )
+        s.db.commit()
+        return "APPROVED"
+
+    monkeypatch.setattr(approved_edit_moderation, "moderate", slow)
+    assert "does not match" in _error(s.call(SAVE, sent))
+    assert _places(s)[1].city == "חדרה"
+
+
 def test_an_exact_place_without_a_pin_says_it_loses_its_street(s):
     s.main.address, s.main.location_precision = "הרצל 5", "exact"
     s.main.city, s.main.lat, s.main.lng = "חדרה", None, None
@@ -340,10 +359,21 @@ def test_orders_and_group_buys_there_are_told(s):
     _group_buy(s.db, s.shop.producer.id, "open")
     group = s.db.query(GroupBuy).filter_by(producer_id=s.shop.producer.id).one()
     group.pickup_location_id = place["location_id"]
+    repeat = ProductOrderRepeat(
+        producer_id=s.shop.producer.id,
+        customer_name="דנה לוי",
+        customer_phone="972501234567",
+        fulfilment="pickup",
+        items=[{"product_id": str(s.shop.bread.id), "variant_id": None, "qty": 1}],
+        last_slot_start=utc_now(),
+        pickup_location_id=place["location_id"],
+    )
+    s.db.add(repeat)
     s.db.commit()
     effect = _ok(s.call(DELETE, {"location_id": place["location_id"]}))["effect"]
     assert "Open orders to collect there stay" in effect
     assert "Group buys collected there stay" in effect
+    assert "Weekly repeat orders collected there go on" in effect
 
 
 def test_the_only_place_is_said_to_be_the_only_one(s):

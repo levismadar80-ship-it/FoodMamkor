@@ -28,6 +28,7 @@ from fastapi import BackgroundTasks
 from app.models import ProducerLocation, RescueOffer
 from app.models.events import GroupBuy
 from app.models.order_destinations import ProducerOrderDestination
+from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import PRODUCT_ORDER_OPEN_STATUSES
 from app.models.product_orders import ProducerOrderWindow, ProductOrder
 from app.routers.producer_me_locations import (
@@ -114,6 +115,12 @@ def tool_list_my_locations(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
 
 
 # ------------------------------------------------------ save_location
+
+
+def _pinned_state(loc: Any) -> list[Any]:
+    """With the street and pin, so one set in the dashboard meanwhile asks
+    again: a town change is allowed only while there is none."""
+    return [_place_state(loc), loc.address, loc.lat, loc.lng, loc.location_precision]
 
 
 def _day_he(day: Any) -> str:
@@ -384,18 +391,18 @@ def _edit_location(
             args,
             {k: v for k, v in _place_view(loc).items() if k in changed},
             {k: after[k] for k in changed},
-            bound=before,
+            bound=_pinned_state(loc),
         )
         preview["effect"] = _place_effect(ctx, loc, before, after)
         return preview
     token = arguments.get("confirm_token")
-    if not _page_token_ok(ctx, tool, args, before, token):
+    if not _page_token_ok(ctx, tool, args, _pinned_state(loc), token):
         db.rollback()
         raise _stale()
     user, place_id = ctx.session.user, loc.id
     checked = _text_checked(ctx, loc, clean)
     _lock_producer_updates(db, ctx.session.producer.id)
-    now = _place_state(_own_place(ctx, place_id, lock=True))
+    now = _pinned_state(_own_place(ctx, place_id, lock=True))
     if not _page_token_ok(ctx, tool, args, now, token):
         db.rollback()
         raise _stale()
@@ -446,6 +453,9 @@ def _goes_with(db: Session, loc: Any) -> dict[str, int]:
             ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
         )
         .count(),
+        "repeats": db.query(ProductOrderRepeat)
+        .filter_by(pickup_location_id=loc.id, state="active")
+        .count(),
         "group_buys": db.query(GroupBuy)
         .filter(
             GroupBuy.pickup_location_id == loc.id,
@@ -465,6 +475,7 @@ _GOES_TEXT = {
 
 _STAYS_TEXT = {
     "open_orders": "Open orders to collect there stay, without the way to it ({}).",
+    "repeats": "Weekly repeat orders collected there go on, with no place set ({}).",
     "group_buys": "Group buys collected there stay, without the pickup place ({}).",
 }
 
