@@ -163,12 +163,12 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
     ["no cart", { withMenu: false }],
     ["a dish that can come every week", {}],
   ])("no text line between the heading and the first product: %s", (_name, props) => {
-    const { container } = render(<Page {...props} />);
+    render(<Page {...props} />);
     const first = screen.getAllByTestId("product-row")[0];
-    const before = [...container.querySelectorAll("#section-products p")].filter(
-      (p) => p.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(before.map((p) => p.textContent)).toEqual([]);
+    const before = screen
+      .queryAllByText(/\S/, { selector: "#section-products p" })
+      .filter((line) => line.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(before.map((line) => line.textContent)).toEqual([]);
     expect(screen.getByTestId("products-allergens-note")).toBeInTheDocument();
   });
 
