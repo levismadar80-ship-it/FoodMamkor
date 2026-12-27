@@ -33,8 +33,8 @@ const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
  */
 export default function PickupSchedule({ loc, producer = null, hours = null, hoursText = "" }) {
   const t = useTranslations("group_buys.delivery");
-  const locale = useLocale();
   const tWeekdays = useTranslations("opening_hours.weekdays");
+  const locale = useLocale();
   const days = (loc.pickup_days || []).filter(Boolean);
   const cutoff = cutoffOfRow(loc);
   // Hours that already name every pickup day («יום שלישי 17:00-19:00») make
