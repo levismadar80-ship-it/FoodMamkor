@@ -10,7 +10,7 @@ const CIRCLE_SIZES = {
   lg: { disc: "w-24 h-24", icon: 40 },
 };
 
-/** @param {{ icon?: import("react").ElementType, emoji?: string, title?: import("react").ReactNode, description?: import("react").ReactNode, ctaLabel?: import("react").ReactNode, ctaHref?: string, ctaOnClick?: (e: import("react").MouseEvent) => void, secondaryLabel?: import("react").ReactNode, secondaryHref?: string, example?: import("react").ReactNode, circle?: boolean, size?: "sm"|"md"|"lg", gated?: boolean, unblockLabel?: import("react").ReactNode, unblockHref?: string, headingLevel?: 2|3, quiet?: boolean, action?: import("react").ReactNode }} props */
+/** @param {{ icon?: import("react").ElementType, emoji?: string, title?: import("react").ReactNode, description?: import("react").ReactNode, ctaLabel?: import("react").ReactNode, ctaHref?: string, ctaOnClick?: (e: import("react").MouseEvent) => void, secondaryLabel?: import("react").ReactNode, secondaryHref?: string, example?: import("react").ReactNode, circle?: boolean, size?: "sm"|"md"|"lg", gated?: boolean, unblockLabel?: import("react").ReactNode, unblockHref?: string, headingLevel?: 2|3, quiet?: boolean, action?: import("react").ReactNode, compact?: boolean }} props */
 export default function EmptyState({
   // MEH-979b: `icon` is the Emoji-LOCK-safe visual — pass a Phosphor icon
   // component (e.g. ShoppingCart). `emoji` is the legacy prop still used by
@@ -61,6 +61,10 @@ export default function EmptyState({
   // MEH-4882: one control of the caller's own under the text (an outlined link
   // beside a page that already has its filled button), where the CTA would sit.
   action = null,
+  // 27/12/2026: inside a narrow container (a card at 200% text) the side
+  // padding steps down, so the words keep their room without the caller
+  // pulling the box past its card (spec 94 on #8046). Off by default.
+  compact = false,
 }) {
   const TitleTag = headingLevel === 2 ? "h2" : "h3";
   // Gating wins over any CTA the caller passed — see the `gated` note above.
@@ -83,7 +87,7 @@ export default function EmptyState({
   }
 
   return (
-    <div className="text-center py-12 px-6">
+    <div className={`text-center py-12 px-6${compact ? " [@container_(max-width:12rem)]:px-0" : ""}`}>
       {Icon && circle ? (
         <div
           className={`${disc.disc} rounded-full bg-green-50 mx-auto mb-4 flex items-center justify-center`}

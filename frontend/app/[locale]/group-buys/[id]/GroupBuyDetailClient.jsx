@@ -155,9 +155,9 @@ function groupBuyWhere(gb, producer, { t, locale, cityLabel }) {
  * MEH-4100: `initialGroupBuy` is the page's own server fetch (page.js), so the
  * heading and the prices are in the server HTML, as on the event page. It was
  * asked for without a user; the read below fills in the visitor's own part.
- * @param {{ id: string, initialGroupBuy?: any }} props
+ * @param {{ id: string, initialGroupBuy?: any, initialProducer?: any }} props
  */
-export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
+export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initialProducer = null }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations("group_buys.detail");
   const cityLabel = useCityLabel();
@@ -217,7 +217,14 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   // MEH-3023: stored with the id it was fetched for, and read only while that
   // id is still the group's — so the render that shows another group can never
   // carry the previous business's map, whenever the effect below runs.
-  const [producerEntry, setProducerEntry] = useState(null);
+  // Seeded from the server's read (page.js), so the pickup map is drawn in
+  // the first frame and nothing below it moves (CLS on #8046, 27/12).
+  const [producerEntry, setProducerEntry] = useState(() => {
+    const seedId = initialGroupBuy?.producer_id;
+    const parsed = seedId && initialProducer ? GroupBuyProducerDeliverySchema.safeParse(initialProducer) : null;
+    return parsed?.success ? { id: seedId, data: parsed.data } : null;
+  });
+  const seededProducerId = useRef(producerEntry?.id ?? null);
   // MEH-2544: a photo url that fails to load falls back to the cart tile.
   const [failedHero, setFailedHero] = useState(null);
 
@@ -274,6 +281,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
     // for this group's business: if this instance is reused for another
     // group, the previous link and map never sit beside the new group.
     if (!producerId) return undefined;
+    // The server already read this business: no second read.
+    if (seededProducerId.current === producerId) return undefined;
     let alive = true;
     api
       .get(`/producers/${producerId}`)
