@@ -2,8 +2,10 @@
 Module:   owner_products
 Purpose:  The owner's own product rows: the lookup that keeps a draft (the
           admin import's until approved) and another business's product out,
-          and the rules a product PUT applies to the row as it will be.
-Touches:  products.
+          and the rules a product PUT applies to the row as it will be; the
+          whole list of sizes and the ordering fields, which the dashboard and
+          the owner's AI tools save through one place (refs MEH-2109).
+Touches:  products, product_variants.
 Does NOT: route, authorize, run the AI check or commit — that stays in
           `routers/producer_me.py` (update_my_product / delete_my_product).
 Related:  backend/app/routers/producer_me.py::update_my_product ·
@@ -23,9 +25,12 @@ from sqlalchemy.sql.elements import ColumnElement
 
 from app.api_errors import api_error_detail
 from app.allergens import DETAIL_COLUMNS, detail_if_declared, drop_contained
+from app.limits import enforce_cap
 from app.models import Product
+from app.models.catalog import ProductVariant
 from app.models.catalog_sync import CatalogConnection
 from app.services.product_daily_stock import refuse_quantity_rule
+from app.schemas.product_variants import ProductVariantIn
 
 
 # MEH-4425: the columns a catalog source may write (services/catalog_ingest.py).
@@ -200,3 +205,47 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
     # is the stronger claim, whichever of the two this PUT sent.
     if product.allergens or product.may_contain:
         product.no_allergens = False  # type: ignore[assignment]
+
+
+def replace_variants(
+    db: Session, product: Product, items: list[ProductVariantIn]
+) -> list[ProductVariant]:
+    """Replace the product's whole list. An id of an existing variant keeps
+    that row (renamed, repriced, moved); any other row is deleted. Order lines
+    that named a deleted variant keep their copied name (SET NULL)."""
+    # Here, not at the top: product_options reaches product_import through the
+    # schemas, and that module imports this one.
+    from app.services.product_options import carry_size_renames  # MEH-4467
+
+    # MEH-3022: the per-product cap, a 409 in Hebrew. The schema's own
+    # max_length is the looser bound on the request body.
+    if items:
+        enforce_cap(len(items) - 1, "variants")
+    existing = {v.id: v for v in product.variants}
+    kept: list[ProductVariant] = []
+    renames: dict[str, str] = {}  # MEH-4467: old name → new, for add-on prices
+    for position, item in enumerate(items):
+        row = existing.pop(item.id, None) if item.id is not None else None
+        if row is None:
+            row = ProductVariant(product_id=product.id)
+            db.add(row)
+        elif row.name != item.name:
+            renames[row.name] = item.name
+        row.name = item.name
+        row.price_agorot = item.price_agorot
+        row.in_stock = item.in_stock
+        row.position = position
+        kept.append(row)
+    for gone in existing.values():
+        db.delete(gone)
+    db.flush()
+    carry_size_renames(db, product, renames)
+    return kept
+
+
+def apply_ordering(product: Product, fields: dict[str, Any]) -> None:
+    for field, value in fields.items():
+        setattr(product, field, value)
+    # MEH-4293: alcohol never ships (no age check at the door).
+    if product.contains_alcohol:
+        setattr(product, "ships", False)

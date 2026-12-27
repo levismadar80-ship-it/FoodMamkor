@@ -49,6 +49,10 @@ from app.services.mcp_owner_rescue import RESCUE_HANDLERS, RESCUE_TOOLS
 from app.services.mcp_owner_recipes import RECIPE_HANDLERS, RECIPE_TOOLS
 from app.services.mcp_owner_reviews import REVIEW_HANDLERS, REVIEW_TOOLS
 from app.services.mcp_owner_workshops import WORKSHOP_HANDLERS, WORKSHOP_TOOLS
+from app.services.mcp_owner_product_setup import (
+    PRODUCT_SETUP_HANDLERS,
+    PRODUCT_SETUP_TOOLS,
+)
 from app.services.mcp_owner_profile import PROFILE_HANDLERS, PROFILE_TOOLS
 from app.services.mcp_protocol import McpServer
 from app.services.oauth_server import OwnerSession
@@ -130,6 +134,7 @@ TOOLS = [
     *PAGE_TOOLS,
     *PAGE_WRITE_TOOLS,
     *PROFILE_TOOLS,
+    *PRODUCT_SETUP_TOOLS,
     *HOURS_TOOLS,
     *EVENT_TOOLS,
     *WORKSHOP_TOOLS,
@@ -151,6 +156,7 @@ OWNER_SERVER = McpServer(
         **PAGE_HANDLERS,
         **PAGE_WRITE_HANDLERS,
         **PROFILE_HANDLERS,
+        **PRODUCT_SETUP_HANDLERS,
         **HOURS_HANDLERS,
         **EVENT_HANDLERS,
         **WORKSHOP_HANDLERS,

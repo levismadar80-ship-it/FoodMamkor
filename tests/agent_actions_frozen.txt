@@ -5,7 +5,6 @@ DELETE /group-buys/{group_buy_id}/waitlist
 DELETE /producers/me/catalog-connections/{connection_id}
 DELETE /producers/me/faqs/{faq_id}
 DELETE /producers/me/locations/{location_id}
-DELETE /producers/me/option-groups/{group_id}
 DELETE /producers/me/posts/{post_id}
 DELETE /producers/me/product-orders/{order_id}/payments/{payment_id}
 DELETE /producers/me/rescue/locations/{location_id}/schedule
@@ -27,7 +26,6 @@ GET /producers/me/group-buys/{group_buy_id}/pickups
 GET /producers/me/holiday-hours
 GET /producers/me/kashrut-requests
 GET /producers/me/name-change-requests
-GET /producers/me/option-groups
 GET /producers/me/order-menu/preview
 GET /producers/me/order-windows
 GET /producers/me/orders/prep
@@ -37,7 +35,6 @@ GET /producers/me/product-orders/customers
 GET /producers/me/product-orders/export
 GET /producers/me/product-orders/month
 GET /producers/me/product-orders/{order_id}/history
-GET /producers/me/products/ordering
 GET /producers/me/rescue/history
 GET /producers/me/rescue/pilot-locations
 GET /producers/me/rescue/schedules
@@ -54,7 +51,6 @@ GET /users/me/group-buys
 GET /users/me/saved
 PATCH /group-buys/{group_buy_id}/commit
 PATCH /group-buys/{group_buy_id}/settings
-PATCH /producers/me/products/ordering
 PATCH /registrations/{registration_id}/attendance
 POST /events/{event_id}/registrations
 POST /experiences course_meetings
@@ -77,7 +73,6 @@ POST /producers/me/holiday-hours
 POST /producers/me/holiday-hours choice
 POST /producers/me/locations
 POST /producers/me/name-change-requests
-POST /producers/me/option-groups
 POST /producers/me/posts
 POST /producers/me/product-orders/bulk
 POST /producers/me/product-orders/bulk order_ids
@@ -86,7 +81,6 @@ POST /producers/me/product-orders/manual/quote
 POST /producers/me/product-orders/{order_id}/decline sold_out_option_ids
 POST /producers/me/product-orders/{order_id}/decline sold_out_product_ids
 POST /producers/me/product-orders/{order_id}/payments
-POST /producers/me/products
 POST /producers/me/request-review
 POST /producers/me/submit-for-review
 POST /producers/me/testimonials
@@ -128,9 +122,6 @@ PUT /producers/me/locations/{location_id} phone
 PUT /producers/me/locations/{location_id} pickup_days
 PUT /producers/me/locations/{location_id} pickup_note
 PUT /producers/me/locations/{location_id} place_features
-PUT /producers/me/option-groups/{group_id}
-PUT /producers/me/option-groups/{group_id}/options/{option_id}/stock
-PUT /producers/me/option-groups/{group_id}/products
 PUT /producers/me/order-settings shipping_enabled
 PUT /producers/me/order-settings shipping_fee_agorot
 PUT /producers/me/order-settings shipping_free_above_agorot
@@ -141,9 +132,7 @@ PUT /producers/me/product-groups/assign
 PUT /producers/me/product-order
 PUT /producers/me/product-orders/customers/note
 PUT /producers/me/product-orders/{order_id}/owner-note
-PUT /producers/me/products/{product_id}
 PUT /producers/me/products/{product_id}/group
-PUT /producers/me/products/{product_id}/ordering
 PUT /producers/me/rescue/locations/{location_id}/schedule
 PUT /producers/me/rescue/locations/{location_id}/schedule/skips/{day}
 PUT /producers/me/rescue/offers/{offer_id}/donated
@@ -151,6 +140,4 @@ PUT /producers/me/rescue/schedules/skip-range
 PUT /producers/me/rescue/typical-items
 PUT /producers/me/video
 PUT /producers/{producer_id}/slot-alert
-PUT /products/{product_id}/option-groups
 PUT /products/{product_id}/restock-request
-PUT /products/{product_id}/variants

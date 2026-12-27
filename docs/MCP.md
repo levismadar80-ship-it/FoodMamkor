@@ -453,6 +453,13 @@ asks. The public server above is untouched and stays anonymous.
 | `get_my_profile` | `business:read` | the page's texts (description, the short line under the name, about the owner) and contact details (phones, main contact button, email, Instagram, website, Facebook, TikTok) |
 | `update_business_profile` | `business:write` | change those texts and contact details (the dashboard's own save: sanitising, AI review of a live page, the admin ping on a phone change); `clear` removes any of them except the description, the phone and the main button. Name, address and photos stay in the dashboard (Sapir, 13/12) |
 | `delete_product` | `business:write` | remove one product (the dashboard's delete: a product a connected shop still sends is hidden, not deleted). Cannot be undone |
+| `get_product_settings` | `business:read` | one product's sizes with ids, ordering limits (days ahead, per day, sale days, shipping) and the add-on groups it uses |
+| `update_product_settings` | `business:write` | the same limits, for one or many products at once. A product with no price is not opened for ordering and alcohol is not shipped: both are refused at the preview |
+| `set_product_sizes` | `business:write` | a product's whole list of sizes, through `replace_variants` (the dashboard's own save) and the AI check of new names. A size sent without its id is matched by name; a field left out of a size she has stays |
+| `list_addon_groups` | `business:read` | her add-on groups with options, prices, ids and the products that use each |
+| `save_addon_group` | `business:write` | add or change a group through `services/product_options.py`, and choose which products use it. Its AI check runs before the lock. The preview runs the save inside a savepoint and undoes it, so it shows exactly what will be left |
+| `set_addon_stock` | `business:write` | one add-on ran out, or is back, on every product that uses its group |
+| `delete_addon_group` | `business:write` | delete a group for good; orders already sent keep their copy |
 | `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand), each with its regular opening hours |
 | `update_opening_hours` | `business:write` | change or clear one place's regular opening hours (the dashboard's location save, AI check of a live page included). Address, kind and the main place stay in the dashboard |
 | `list_my_events` | `business:read` | her events, cancelled ones included, with sign-up counts and each `event_id` |

@@ -122,6 +122,10 @@ PRODUCT_FIELDS = {
     "min_order_qty": "min_order_qty",
     "order_qty_step": "order_qty_step",
     "goes_with": "pairs_with",
+    "gluten_detail": "gluten_detail",
+    "nuts_detail": "nuts_detail",
+    "vegan": "is_vegan",
+    "vegetarian": "is_vegetarian",
 }
 # A new product has no partners yet: they are chosen once it is saved.
 _NOT_ON_CREATE = {"in_stock", "goes_with"}
@@ -140,7 +144,12 @@ _PRODUCT_CLEARABLE = (
     "min_order_qty",
     "order_qty_step",
     "goes_with",
+    "gluten_detail",
+    "nuts_detail",
 )
+# What a product marked vegan or vegetarian cannot say it contains.
+_NOT_VEGETARIAN = frozenset({"fish", "crustaceans", "molluscs"})
+_NOT_VEGAN = _NOT_VEGETARIAN | {"milk", "eggs"}
 
 
 # ---------------------------------------------------------------- helpers
@@ -659,6 +668,24 @@ def _product_id(arguments: dict[str, Any]) -> UUID:
         ) from None
 
 
+def _refuse_diet_conflict(view: dict[str, Any]) -> None:
+    """An assistant never leaves a product marked vegan with milk in it: the
+    mark is a claim to the customer, and one of the two is a mistake."""
+    contains = set(view.get("allergens") or [])
+    for mark, never in (("vegan", _NOT_VEGAN), ("vegetarian", _NOT_VEGETARIAN)):
+        clash = sorted(contains & never)
+        if view.get(mark) and clash:
+            raise ToolInputError(
+                f"The product would be marked {mark} and also contain "
+                f"{', '.join(clash)}. Ask the owner which is right, then send both."
+            )
+    if view.get("gluten_free") and "gluten" in contains:
+        raise ToolInputError(
+            "The product is marked gluten free, so it cannot also contain "
+            "gluten. If it does, she first removes the mark in the dashboard."
+        )
+
+
 def _product_after(
     product: Product, payload: dict[str, Any], stock: bool | None, keys: list[str]
 ) -> dict[str, Any]:
@@ -677,6 +704,8 @@ def _product_after(
     if stock is not None:
         copy.in_stock = stock  # type: ignore[assignment]
     view = _product_view(copy)
+    if {"vegan", "vegetarian", "allergens"} & set(keys):
+        _refuse_diet_conflict(view)
     return {key: view.get(key) for key in keys}
 
 
@@ -773,6 +802,7 @@ def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     args = _product_args({k: v for k, v in validated.model_dump().items() if k in sent})
     db: Session = ctx.db
     producer = ctx.session.producer
+    _refuse_diet_conflict(args)
     tool = "create_product"
     action = f"Add a new product «{validated.name}» to the page (no photo yet)"
 
@@ -865,6 +895,9 @@ _SEASON_DAY = {"type": "string", "format": "date", "maxLength": 10}
 _ORDER_QTY = {"type": "integer", "minimum": 2, "maximum": 99}
 
 
+_DETAIL = {"type": "string", "maxLength": 80}
+
+
 def _product_props() -> dict[str, Any]:
     return {
         "name": {"type": "string", "minLength": 1, "maxLength": 200},
@@ -918,6 +951,22 @@ def _product_props() -> dict[str, Any]:
             "maxItems": 3,
             "items": {"type": "string", "format": "uuid", "maxLength": 36},
             "description": "Ids of her other products, suggested beside it in the order. Replaces the list.",
+        },
+        "gluten_detail": {
+            **_DETAIL,
+            "description": "Which grain, only beside the gluten code.",
+        },
+        "nuts_detail": {
+            **_DETAIL,
+            "description": "Which nuts, only beside the tree_nuts code.",
+        },
+        "vegan": {
+            "type": "boolean",
+            "description": "She states it is vegan. Never infer it.",
+        },
+        "vegetarian": {
+            "type": "boolean",
+            "description": "She states it is vegetarian. Never infer it.",
         },
     }
 
@@ -1041,7 +1090,7 @@ PAGE_WRITE_TOOLS: list[dict[str, Any]] = [
         "description": (
             "Change one product (product_id from list_my_products): name, "
             "description, price, unit, stock, ingredients, allergens, "
-            "storage. Send only what changes; to remove a value, name it in "
+            "storage, vegan or vegetarian. Send only what changes; to remove a value, name it in "
             "clear. A single price moves both ends. in_stock works only when "
             "ordering is open. Allergen lists replace the whole list. Preview first, "
             "then confirm with the token."

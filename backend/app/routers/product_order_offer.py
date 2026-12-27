@@ -72,6 +72,7 @@ from app.services.product_weekdays import season_is_over
 from app.services.product_order_menu_view import (
     menu_body as _menu_body,
 )  # MEH-2109: shared with the MCP
+from app.services.owner_products import apply_ordering
 from app.services.product_order_menu import (
     takes_orders,
     windows,
@@ -324,11 +325,7 @@ def patch_products_ordering(
         if change.get("is_orderable") and product.price_min is None:
             change.pop("is_orderable")
             needs_price.append(product.id)
-        for field, value in change.items():
-            setattr(product, field, value)
-        # MEH-4293: alcohol never ships (no age check at the door).
-        if product.contains_alcohol:
-            setattr(product, "ships", False)
+        apply_ordering(product, change)
     db.commit()
     # MEH-4000 follow-up: back in stock on an open menu → the waiting buyers.
     # Only a change that can put a product back on the menu can owe them.
@@ -379,11 +376,7 @@ def put_product_ordering(
         fields["pairs_with"] = own_pairs(db, product, body.pairs_with)
     _set_variant_limits(product, body)
     fields.pop("variant_limits", None)
-    for field, value in fields.items():
-        setattr(product, field, value)
-    # MEH-4293: alcohol never ships (no age check at the door).
-    if product.contains_alcohol:
-        setattr(product, "ships", False)
+    apply_ordering(product, fields)
     db.commit()
     db.refresh(product)
     # MEH-4000 follow-up: in stock on an open menu → one email per waiting buyer.

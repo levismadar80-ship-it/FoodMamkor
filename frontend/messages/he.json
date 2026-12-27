@@ -13991,6 +13991,11 @@
         "update_order_status_cancel": "ביטול הזמנה של לקוח",
         "update_order_status_stop_repeat": "עצירת הזמנה קבועה של לקוח",
         "sold_out_for_day": "סימון מוצר כאזל, והסרתו מההזמנות ליום שנבחר",
+        "update_product_settings": "עדכון כללי ההזמנה של מוצרים",
+        "set_product_sizes": "עדכון הגדלים או הטעמים של מוצר",
+        "save_addon_group": "הוספה או עדכון של קבוצת תוספות",
+        "set_addon_stock": "סימון תוספת כאזלה או כחזרה למלאי",
+        "delete_addon_group": "מחיקת קבוצת תוספות",
         "edit_order_items": "שינוי המוצרים בהזמנה של לקוח",
         "other": "שינוי בפרטי החנות שלכם"
       }

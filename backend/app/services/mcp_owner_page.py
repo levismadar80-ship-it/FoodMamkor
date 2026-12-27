@@ -143,6 +143,11 @@ def _product_view(product: Product) -> dict[str, Any]:
         "goes_with": [
             str(i) for i in cast(list[UUID] | None, product.pairs_with) or []
         ],
+        "gluten_detail": product.gluten_detail,
+        "nuts_detail": product.nuts_detail,
+        "vegan": bool(product.is_vegan),
+        "vegetarian": bool(product.is_vegetarian),
+        "gluten_free": bool(product.is_gluten_free),
     }
 
 

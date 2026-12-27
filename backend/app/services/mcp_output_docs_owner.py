@@ -58,6 +58,11 @@ _PRODUCT_FIELDS: Docs = {
     "min_order_qty": "Fewest units one order may take, in price_unit; null = no minimum.",
     "order_qty_step": "Sold in this many units at a time; null = any number.",
     "goes_with": "Ids of her products suggested beside it in the order (up to 3).",
+    "gluten_detail": "Which grain, beside the gluten code.",
+    "nuts_detail": "Which nuts, beside the tree_nuts code.",
+    "vegan": "True when she stated it is vegan.",
+    "vegetarian": "True when she stated it is vegetarian.",
+    "gluten_free": "True when she ticked gluten free in the dashboard; only there.",
 }
 OWNER_PAGE_DOCS: dict[str, Docs] = {
     "get_my_page": {
@@ -736,6 +741,146 @@ OUTPUT_DOCS.update(
             "settings": "Her ordering settings as saved.",
             **_under("settings.", _ORDER_SETTINGS),
             **_ORDERABLE,
+        },
+    }
+)
+
+# 27/12/2026: how a product is sold (services/mcp_owner_product_setup.py).
+_PRODUCT_SETTINGS: Docs = {
+    "can_order": "False: shown on the page, not for ordering.",
+    "days_ahead": "How many days ahead it must be ordered; null = no limit of its own.",
+    "per_day": "The most units for one pickup day; null = no limit.",
+    "sale_days": "The days it can be ordered for.",
+    "ships": "True when it can be sent anywhere in the country.",
+}
+_SIZE: Docs = {
+    "size_id": "The size, for set_product_sizes; null = new.",
+    "name": "The size or flavour (Hebrew).",
+    "price_ils": "Its price in shekels; null = the product's own price.",
+    "in_stock": "False: this size ran out.",
+    "per_day": "The most of this size for one pickup day; null = no limit.",
+}
+_ADDON_GROUP: Docs = {
+    "group_id": "The group; null = it gets one when saved.",
+    "name": "The group's name (Hebrew).",
+    "min_select": "How many a customer must pick; 0 = none.",
+    "max_select": "The most picks in all.",
+    "max_per_option": "How many times one add-on can be picked.",
+    "options": "The add-ons, in order.",
+    "options[].option_id": "The add-on; null = it gets one when saved.",
+    "options[].name": "Its name (Hebrew).",
+    "options[].price_ils": "Added to one unit, in shekels; 0 = free.",
+    "options[].in_stock": "False: it ran out.",
+    "options[].is_default": "Picked in advance on the page.",
+    "options[].size_prices": "Its price on certain sizes.",
+    "options[].size_prices[].size": "The size, by its name.",
+    "options[].size_prices[].price_ils": "The price on that size, in shekels.",
+    "products": "Every product that offers the group.",
+    "products[].product_id": "The product.",
+    "products[].name": "Its name (Hebrew).",
+}
+_SETUP_STATES: Docs = {
+    "will_apply": "Exactly what confirm=true will save.",
+    "before": "As it is now.",
+    "after": "As it will be once saved.",
+    "dashboard_url": "Where she manages her products herself.",
+}
+_SETUP_EFFECT: Docs = {"effect": "What else happens, or null. Tell her."}
+
+
+def _both(prefix: str, fields: Docs) -> Docs:
+    return {
+        **_under(f"before.{prefix}", fields),
+        **_under(f"after.{prefix}", fields),
+    }
+
+
+_SETTINGS_ROW: Docs = {
+    "product_id": "The product.",
+    "name": "Its name (Hebrew).",
+    **_PRODUCT_SETTINGS,
+}
+OUTPUT_DOCS.update(
+    {
+        "get_product_settings": {
+            "product_id": "The product.",
+            "name": "Its name (Hebrew).",
+            **_PRODUCT_SETTINGS,
+            "sizes": "Its sizes or flavours, in order. Empty = one size.",
+            **_under("sizes[].", _SIZE),
+            "addon_groups": "The add-on groups it offers; list_addon_groups has the details.",
+            "addon_groups[].group_id": "The group.",
+            "addon_groups[].name": "Its name (Hebrew).",
+            "dashboard_url": "Where she manages her products herself.",
+        },
+        "update_product_settings": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_SETUP_STATES,
+            **_SETUP_EFFECT,
+            "will_apply.product_ids": "The products it changes.",
+            **_under("will_apply.", _PRODUCT_SETTINGS),
+            "will_apply.clear": "The limits it removes.",
+            "before.products": "The products as they are now.",
+            "after.products": "The products once saved.",
+            **_both("products[].", _SETTINGS_ROW),
+            "products": "The products as saved.",
+            **_under("products[].", _SETTINGS_ROW),
+        },
+        "set_product_sizes": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_SETUP_STATES,
+            **_SETUP_EFFECT,
+            "will_apply.product_id": "The product.",
+            "will_apply.sizes": "The whole list it will save.",
+            **_under("will_apply.sizes[].", _SIZE),
+            "before.sizes": "Its sizes now.",
+            "after.sizes": "Its sizes once saved.",
+            **_both("sizes[].", _SIZE),
+            "sizes": "Its sizes as saved.",
+            **_under("sizes[].", _SIZE),
+        },
+        "list_addon_groups": {
+            "addon_groups": "Her add-on groups, in order.",
+            **_under("addon_groups[].", _ADDON_GROUP),
+            "total": "How many in all.",
+            "next_offset": NEXT_OFFSET_DOC,
+            "dashboard_url": "Where she manages her products herself.",
+        },
+        "save_addon_group": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_SETUP_STATES,
+            **_SETUP_EFFECT,
+            "will_apply.group_id": "The group; null = a new one.",
+            "will_apply.changes": "The fields that were sent; after shows the result.",
+            "before.group": "The group now; null = a new one.",
+            "after.group": "The group once saved.",
+            **_both("group.", _ADDON_GROUP),
+            "group": "The group as saved.",
+            **_under("group.", _ADDON_GROUP),
+        },
+        "set_addon_stock": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_SETUP_STATES,
+            **_SETUP_EFFECT,
+            "will_apply.group_id": "The group.",
+            "will_apply.option_id": "The add-on.",
+            "will_apply.in_stock": "False: marks it out.",
+            **_both(
+                "", {"name": "The add-on (Hebrew).", "in_stock": "False: it ran out."}
+            ),
+            "option": "The add-on as saved.",
+            "option.name": "Its name (Hebrew).",
+            "option.in_stock": "False: it ran out.",
+        },
+        "delete_addon_group": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_SETUP_STATES,
+            **_SETUP_EFFECT,
+            "will_apply.group_id": "The group it will delete.",
+            "before.group": "The group now.",
+            **_under("before.group.", _ADDON_GROUP),
+            "after.group": "null: the group will be gone.",
+            "removed": "True: the group is gone.",
         },
     }
 )
