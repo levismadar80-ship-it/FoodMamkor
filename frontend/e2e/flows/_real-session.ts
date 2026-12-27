@@ -17,7 +17,7 @@
  * guard-ok: a helper, not a spec; the specs that call it import test from
  *           _cloudinary-stub (e2e-fake-token-fixture-guard.sh).
  * History:  MEH-4707 (creation, Sapir 17/12: «תתקן בכל המקומות לפי מה
- *           שplaywright ממליצים»).
+ *           שplaywright ממליצים»). MEH-4888: the page's own writes.
  *
  * ── WHY ─────────────────────────────────────────────────────────────────────
  * Playwright's authentication guide: authenticate once in setup, save
@@ -33,10 +33,14 @@
  * to write. So a POST/PUT/PATCH/DELETE to /api that no spec stub answered gets
  * a 599 and fails the test naming the path. /auth/refresh is let through: it
  * is how a real session renews. /auth/logout is NOT: a real logout would revoke
- * the shared demo session for every other worker. The one write a screen sends
- * by itself, with nobody pressing anything, is answered here and goes no
- * further (SEEN_PATH, MEH-4878): the orders board reports the pending orders it
- * showed (MEH-4858) 0.8 s later, so a spec that stayed long enough failed.
+ * the shared demo session for every other worker.
+ *
+ * ── WRITES THE PAGE SENDS BY ITSELF ─────────────────────────────────────────
+ * The orders board reports, 0.8 s after a waiting order is on screen, that the
+ * business saw it (lib/use-order-seen.js). No spec step causes it, so whether a
+ * spec failed depended on how long it stayed (MEH-4888). It is answered here
+ * and never reaches the backend. A path goes in PAGE_OWN_WRITES only when the
+ * page sends it with no press; a write that follows a press still fails.
  *
  * ── WHY THE FALLBACK ────────────────────────────────────────────────────────
  * A local run without the DEMO_*_PASSWORD variables has no fixture. Then the
@@ -51,7 +55,8 @@ export type SessionRole = "producer" | "consumer" | "admin";
 
 const API_PATH = /\/api\//;
 const REFRESH_PATH = /\/api\/auth\/refresh$/;
-const SEEN_PATH = /\/api\/producers\/me\/product-orders\/seen$/;
+/** Path → the body the real route would answer when nothing was new. */
+const PAGE_OWN_WRITES = new Map<string, unknown>([["/api/producers/me/product-orders/seen", { seen: 0 }]]);
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const UNSTUBBED_STATUS = 599;
 const FALLBACK_TOKEN = "e2e-token";
@@ -78,18 +83,22 @@ function writeMessage(method: string, url: string): string {
   );
 }
 
-/** Fails any /api write no spec stub answered. Registered on the context, so page stubs win. */
-async function blockUnstubbedWrites(context: BrowserContext): Promise<void> {
+/**
+ * Fails any /api write no spec stub answered, but the page's own. Registered on
+ * the context, so page stubs win. Exported for its self-test.
+ */
+export async function blockUnstubbedWrites(context: BrowserContext): Promise<void> {
   await context.route(
     (url) => API_PATH.test(url.pathname),
     async (route: Route) => {
       const req = route.request();
-      if (READ_METHODS.has(req.method()) || REFRESH_PATH.test(new URL(req.url()).pathname)) {
+      const { pathname } = new URL(req.url());
+      if (READ_METHODS.has(req.method()) || REFRESH_PATH.test(pathname)) {
         await route.fallback();
         return;
       }
-      if (SEEN_PATH.test(new URL(req.url()).pathname)) {
-        await route.fulfill({ json: { seen: 0 } });
+      if (req.method() === "POST" && PAGE_OWN_WRITES.has(pathname)) {
+        await route.fulfill({ json: PAGE_OWN_WRITES.get(pathname) });
         return;
       }
       const msg = writeMessage(req.method(), req.url());
