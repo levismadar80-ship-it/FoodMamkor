@@ -69,7 +69,7 @@ function minutes(time) {
  * @param {any} o
  * @param {{ from: string | null, until: string | null }} range
  */
-export function pickupInHours(o, { from, until }) {
+function pickupInHours(o, { from, until }) {
   const start = israelTime(o?.pickup_start);
   const end = israelTime(o?.pickup_end);
   if (!start || !end) return false;

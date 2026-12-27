@@ -8,9 +8,6 @@ import { HUB_FAQ_PATHS } from "@/lib/hub-faq-anchor";
 import { SHOPPER_FAQ } from "@/lib/shopper-faq";
 import { WHATS_ON_FAQ } from "@/lib/whats-on-faq";
 
-/** MEH-3949: the id of the FAQ section (MEH-4406: defined in hub-faq-anchor). */
-export { HUB_FAQ_ANCHOR } from "@/lib/hub-faq-anchor";
-
 export const HUB_FAQ = Object.freeze({
   groupBuys: { namespace: "group_buys.faq", keys: ["what", "pay", "miss", "cancel", "pickup", "no_show", "mine"], path: HUB_FAQ_PATHS.groupBuys },
   rescue: { namespace: "rescue.faq", keys: ["buy", "contents", "allergens", "pay", "cancel", "no_show", "mine"], path: HUB_FAQ_PATHS.rescue },
