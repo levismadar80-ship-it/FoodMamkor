@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import Header from "@/components/Header";
 
 // MEH-4467: iOS raises the keyboard only when a field takes focus inside the
@@ -15,7 +15,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, prefetch: _p, ...props }) => <a href={typeof href === "string" ? href : "#"} {...props}>{children}</a>,
+  // No link is followed here, so a plain element stands in for it.
+  Link: ({ children }) => <span>{children}</span>,
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => "/about",
 }));
@@ -43,8 +44,6 @@ describe("the first tap on the header search", () => {
 
     // No await from here on: whatever needs another turn is too late for iOS.
     fireEvent.click(screen.getByTestId("header-search-mobile"));
-    const sheet = screen.queryByTestId("header-search-sheet");
-    expect(sheet).not.toBeNull();
-    expect(document.activeElement).toBe(sheet.querySelector("[data-autofocus]"));
+    expect(within(screen.getByTestId("header-search-sheet")).getByRole("combobox")).toHaveFocus();
   });
 });
