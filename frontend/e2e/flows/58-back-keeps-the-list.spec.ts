@@ -871,7 +871,7 @@ test("group-buy navigation restores the listing header and usable help on Back",
   await page.goto("/group-buys", { waitUntil: "domcontentloaded" });
   const help = page.getByTestId("hub-faq-link-list").filter({ visible: true });
   const search = page.getByTestId("header-search-mobile");
-  await expect(help).toHaveText("שאלות נפוצות");
+  await expect(help).toHaveText("איך זה עובד?");
   await expect(search).toBeVisible();
   const width = (await search.boundingBox())!.width;
   await page.locator("[data-chrome-track] nav a").filter({ visible: true }).first().click();
