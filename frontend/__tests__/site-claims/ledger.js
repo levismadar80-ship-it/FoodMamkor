@@ -195,10 +195,10 @@ export const SITE_CLAIMS = {
   "join.benefits.direct_pain": { sha: "f0f6ec6abe77", noClaim: "a question to the reader about her own business; nothing the site does" },
   "join.benefits.one_place_pain": { sha: "4290bd12e16a", noClaim: "a question to the reader about her own business; nothing the site does" },
   "join.benefits.one_place_text": {
-    sha: "fe34d207c769",
+    sha: "6c508c2dc422",
     claims: [
       { says: "an order the business took by phone or WhatsApp can be typed into the same list", check: "vitest:__tests__/ManualOrder.test.jsx::opens the list that holds the order just added" },
-      { says: "site orders are one list of cards, with their sum and delivery", check: "vitest:__tests__/ProductOrdersDashboard.test.jsx::the card reads the business's facts: total with delivery, alcohol note, phone link" },
+      { says: "orders that come through Mehamakor are one list of cards, with their sum and delivery", check: "vitest:__tests__/ProductOrdersDashboard.test.jsx::the card reads the business's facts: total with delivery, alcohol note, phone link" },
       { says: "delivery areas and reviews are tools of the same dashboard", check: () => hasFeature("delivery_areas", "review_request") },
       { says: "the owner answers reviews from her account", check: "pytest:tests/test_reviews.py::test_owner_can_reply" },
       { says: "delivery areas are saved by the owner", check: "pytest:tests/test_meh1772_delivery_area_fee.py::test_owner_put_rows_persist_per_area_fee" },
