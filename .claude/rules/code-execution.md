@@ -121,7 +121,8 @@ Canonical exemplars, one per language style:
 New files mirror whichever style matches the language.
 
 **The header feeds the code index (MEH-3604).** Before writing a helper or
-component, search it: `python3 scripts/code_index.py <words>`. `tests/test_meh3604_code_index.py` fails on a new module
+component, search it: `python3 scripts/code_index.py <words>`. Who calls a function (cloud): `python3 scripts/code_map.py callers <name>`.
+`tests/test_meh3604_code_index.py` fails on a new module
 with no header at the top of the file (a tool pragma is not a header).
 
 ---
