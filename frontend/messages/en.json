@@ -602,6 +602,7 @@
       "group_buy_last_call_outside_refused": "In the last 24 hours before the deadline, the group can't be brought below its goal",
       "group_buy_max_below_joined": "{joined_people, plural, one {One person has already joined} other {# people have already joined}}, so the limit can't be lower than that",
       "group_buy_max_below_target": "The maximum can't be lower than the target ({min_participants} participants)",
+      "group_buy_max_units_below_target": "The maximum number of units can't be lower than the target ({min_participants} participants)",
       "group_buy_max_units_below_ordered": "{ordered_units, plural, one {One unit has already been ordered} other {# units have already been ordered}}, so the limit can't be lower than that",
       "group_buy_no_show_already_marked": "This order has already been marked",
       "group_buy_no_show_code_busy": "Try again in a moment",

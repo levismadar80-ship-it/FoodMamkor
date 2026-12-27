@@ -1943,6 +1943,11 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > and `GET /group-buys/{id}` return `pickup_note` and `delivery_note`
 > (`null` on older rows). This supersedes the "required" rule in the MEH-2453
 > note below.
+> MEH-4467 (27/12/2026): `max_participants` or `max_units` below
+> `min_participants` → **422** on create (`GroupBuyCreate._goal_within_the_caps`):
+> such a group could only fail at its deadline. `PATCH /group-buys/{id}/settings`
+> refuses the same for either cap (400, `group_buy_max_below_target` /
+> `group_buy_max_units_below_target`).
 >
 > **MEH-2453 (MEH-2435 chunk 5) — how a participant from another city gets the
 > product.** `POST /group-buys`: `fulfillment_note` is now **required** — a
@@ -2144,6 +2149,9 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > sign-up and mails each registrant once («עדכון על ההרשמה ל"{title}"», with the
 > cancel link). A PUT that also moves the date sends only the «moved» email. Both dashboards keep showing the list while `registered_count`
 > > 0. No schema change.
+> MEH-4467 (27/12/2026): on a workshop the owner's off-site number counts too,
+> per date when there are dates, while her list shows it (approved, active, a cap
+> already set); otherwise the new cap trims the number as before.
 >
 > **MEH-2502 — the admin edit cannot change status.** `PUT
 > /admin/producers/{id}` with `status` in the body → **422** «לא ניתן לשנות

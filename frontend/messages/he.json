@@ -602,6 +602,7 @@
       "group_buy_last_call_outside_refused": "ב-24 השעות שלפני המועד האחרון אי אפשר להוריד את הקבוצה מתחת ליעד",
       "group_buy_max_below_joined": "{joined_people, plural, one {כבר הצטרף משתתף אחד} two {כבר הצטרפו שני משתתפים} other {כבר הצטרפו # משתתפים}}, אז אי אפשר להגביל לפחות מזה",
       "group_buy_max_below_target": "המקסימום לא יכול להיות קטן מהיעד ({min_participants} משתתפים)",
+      "group_buy_max_units_below_target": "מקסימום היחידות לא יכול להיות קטן מהיעד ({min_participants} משתתפים)",
       "group_buy_max_units_below_ordered": "{ordered_units, plural, one {כבר הוזמנה יחידה אחת} two {כבר הוזמנו שתי יחידות} other {כבר הוזמנו # יחידות}}, אי אפשר להגביל לפחות מזה",
       "group_buy_no_show_already_marked": "ההזמנה הזאת כבר סומנה כ«לא הגיע»",
       "group_buy_no_show_code_busy": "נסו שוב בעוד רגע",
