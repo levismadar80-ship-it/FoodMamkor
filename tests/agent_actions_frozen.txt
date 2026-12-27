@@ -19,10 +19,8 @@ GET /producers/me/group-buys/{group_buy_id}/pickups
 GET /producers/me/kashrut-requests
 GET /producers/me/name-change-requests
 GET /producers/me/order-menu/preview
-GET /producers/me/orders/prep
 GET /producers/me/product-orders/customers
 GET /producers/me/product-orders/export
-GET /producers/me/product-orders/month
 GET /producers/me/product-orders/{order_id}/history
 GET /producers/me/rescue/history
 GET /producers/me/rescue/pilot-locations

@@ -455,6 +455,8 @@ asks. The public server above is untouched and stays anonymous.
 | `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand) with hours, phone, pickup days, order cutoff and pickup note; the street is never sent, and a pickup note of a place whose street is hidden is not sent either |
 | `get_customer_numbers` | `business:read` | how many customers she has, came back, are new or went quiet; numbers only, never who they are |
 | `list_my_customers` | `business:read` + the customer details switch | who ordered since 15/1/2027: name, how many orders, the day of the last one; no phone, sum or note. Not offered to the dashboard assistant |
+| `get_prep_list` | `business:read` | «מה להכין»: per day, today and six days on, how many of each product, size and add-on are ordered (confirmed / waiting), with group buys and rescue bags; counts only |
+| `get_month_summary` | `business:read` | «סיכום החודש»: orders, total, payments received by method, cost and what is left, top products; the dashboard's own report, without who paid |
 | `save_location` | `business:write` | add a place by its town, or change one; a street address and pin stay in the dashboard |
 | `delete_location` | `business:write` | delete a place, saying what goes with it (order times, alerts, surprise bags) |
 | `update_opening_hours` | `business:write` | change or clear one place's regular opening hours (the dashboard's location save, AI check of a live page included). Address, kind and the main place stay in the dashboard |

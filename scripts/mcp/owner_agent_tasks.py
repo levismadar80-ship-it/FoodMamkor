@@ -189,6 +189,39 @@ FIXTURE: dict[str, dict[str, Any]] = {
         "next_offset": None,
     },
     "get_my_profile": {"description": "מאפייה קטנה בכפר.", "instagram": None},
+    "get_prep_list": {
+        "today": "2027-02-04",
+        "days": [
+            {
+                "day": "2027-02-05",
+                "products": [
+                    {
+                        "name": "לחם מחמצת",
+                        "confirmed": 12,
+                        "waiting": 3,
+                        "price_unit": "unit",
+                        "add_ons": [],
+                    }
+                ],
+                "group_buys": [],
+                "rescue_bags": [],
+            }
+        ],
+    },
+    "get_month_summary": {
+        "month": "2027-01",
+        "orders": 31,
+        "total": "4,120 ₪",
+        "received": "3,650 ₪",
+        "received_by_method": [{"method": "bit", "payments": 22, "total": "3,650 ₪"}],
+        "cost": "1,480 ₪",
+        "left": "2,100 ₪",
+        "orders_without_cost": 4,
+        "top_products": [
+            {"name": "לחם מחמצת", "qty": 64, "total": "2,176 ₪"},
+        ],
+        "site_orders_by_source": [{"source": "wa", "orders": 18}],
+    },
     "get_customer_numbers": {
         "customers": 48,
         "ordered_more_than_once": 19,
