@@ -224,14 +224,9 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], inSeason 
       data-testid="home-season"
       aria-labelledby="home-season-heading"
     >
-      {/* The eyebrow + 32×1px gold rule of HomeCategoryGrid.jsx:65 — the
-          home's one eyebrow pattern. */}
-      {eyebrow && (
-        <span className="flex items-center gap-3 font-medium text-xs text-accent mb-1">
-          {eyebrow}
-          <span className="inline-block w-8 h-px bg-current text-accent" aria-hidden="true" />
-        </span>
-      )}
+      {/* Words only, no short gold rule beside them (Sapir 27/12: DESIGN.md
+          «Do's and Don'ts»). */}
+      {eyebrow && <span className="block font-medium text-xs text-accent mb-1">{eyebrow}</span>}
       <SectionHeading id="home-season-heading">{heading}</SectionHeading>
       {(shelfShown || shelfPending) && <p className="mt-1 text-body-md text-fg-muted">{tHoliday(`${holiday.key}.tagline`)}</p>}
       {shelfShown && <HolidayShelfRows holiday={holiday} rows={rows} result={result} intent={intent} />}
