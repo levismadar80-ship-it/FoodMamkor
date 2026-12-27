@@ -187,7 +187,9 @@ def test_only_the_owner_writes_the_deal(client, db):
 
 def test_every_total_reads_the_saving():
     line = SimpleNamespace(unit_price_agorot=2800, qty=4, discount_agorot=900)
-    free = SimpleNamespace(unit_price_agorot=1000, qty=1)  # a free line: no column value
+    free = SimpleNamespace(
+        unit_price_agorot=1000, qty=1
+    )  # a free line: no column value
     assert mb.line_total_agorot(line) == 10300
     assert mb.lines_total_agorot([line, free]) == 11300
 
@@ -412,7 +414,7 @@ def test_steps_on_sizes_cost_the_same_in_the_quote_and_the_order(
     assert order.json()["estimated_total_agorot"] == 3 * 2000 + 2 * 2800 - 1160
 
 
-def test_steps_need_an_exact_price_of_every_size(client, db):
+def test_steps_need_an_exact_price_of_every_size(client, db, flag_on):
     """A size that falls back to a price range has no exact price."""
     shop = Shop(db)
     shop.bread.price_max = 40
@@ -421,3 +423,27 @@ def test_steps_need_an_exact_price_of_every_size(client, db):
     big.price_agorot = 3500
     db.commit()
     assert _put_steps(client, shop, STEPS).status_code == 200
+    # The product's own range is of no matter once each size has its price.
+    items = [{"product_id": str(shop.bread.id), "variant_id": str(big.id), "qty": 5}]
+    quote = client.post(
+        "/product-orders/quote",
+        json={"producer_id": str(shop.id), "fulfilment": "pickup", "items": items},
+    ).json()
+    assert quote["deal_saving_agorot"] == 1750
+
+
+def test_steps_on_a_single_size_ordered_without_naming_it(client, db, flag_on):
+    shop = Shop(db)
+    db.add(ProductVariant(product_id=shop.bread.id, name="גדולה", price_agorot=3500))
+    db.commit()
+    db.refresh(shop.bread)
+    assert _put_steps(client, shop, STEPS).status_code == 200
+    quote = client.post(
+        "/product-orders/quote",
+        json={
+            "producer_id": str(shop.id),
+            "fulfilment": "pickup",
+            "items": [{"product_id": str(shop.bread.id), "qty": 5}],
+        },
+    ).json()
+    assert quote["deal_saving_agorot"] == 1750
