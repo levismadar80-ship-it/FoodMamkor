@@ -484,8 +484,8 @@ function CardFooter({ order, onChanged, payLink }) {
           note={order.owner_note ?? null}
           open={noteOpen}
           onOpenChange={toggleNote}
-          onSave={async (text) => {
-            const updated = await saveOrderNote(order.id, text);
+          onSave={async (text, opened) => {
+            const updated = await saveOrderNote(order.id, text, opened);
             onChanged(updated);
             return updated.owner_note ?? null;
           }}

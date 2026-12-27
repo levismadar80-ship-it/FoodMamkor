@@ -75,6 +75,26 @@ def test_rejected_edit_keeps_the_previous_reply(client, db, monkeypatch):
     assert review.reply_ai_moderation_status == "APPROVED"
 
 
+def test_a_reply_saved_meanwhile_is_not_overwritten(client, db, monkeypatch):
+    owner, _, review = _setup(db)
+    _calls(monkeypatch, "APPROVED")
+
+    def put(seen, text):
+        return client.put(
+            f"/reviews/{review.id}/reply",
+            json={"reply": text, "seen": {"reply": seen}},
+            headers=auth_header(owner),
+        )
+
+    assert put(None, REPLY).status_code == 200
+    late = put(None, "תודה, נשמח לראות אותך שוב")
+    assert late.status_code == 409
+    assert late.json()["detail"]["code"] == "edit_conflict"
+    # Opened on an older answer and saved as it was: the newer one stays.
+    assert put("תשובה ישנה", "תשובה ישנה").json()["reply"] == REPLY
+    assert put(REPLY, REPLY + " ועוד").json()["reply"] == REPLY + " ועוד"
+
+
 @pytest.mark.parametrize("verdict", ["APPROVED", "FLAGGED", None])
 def test_reply_publishes_and_records_verdict(client, db, monkeypatch, verdict):
     # FLAGGED informs the admin; None is the fail-open — both still publish.

@@ -148,7 +148,7 @@ describe("PageFillPanel", () => {
     // phone + categories start checked; the description (replaces) does not.
     fireEvent.click(screen.getByTestId("page-fill-save"));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(api.put).toHaveBeenCalledWith("/producers/me", { phone: "054-1234567", category_ids: [2] });
+    expect(api.put).toHaveBeenCalledWith("/producers/me", { phone: "054-1234567", category_ids: [2], seen: { category_ids: [] } });
     // A host that does not remount the panel (admin) sees the closed card, not a stuck save.
     expect(screen.queryByTestId("page-fill-preview")).toBeNull();
     expect(screen.getByTestId("page-fill-open")).toBeInTheDocument();
@@ -160,7 +160,7 @@ describe("PageFillPanel", () => {
     expect(screen.queryByTestId("page-fill-save")).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: P.fields.description }));
     fireEvent.click(screen.getByTestId("page-fill-save"));
-    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me", { description: "מאפייה בחיפה." }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me", { description: "מאפייה בחיפה.", seen: { description: "ישן" } }));
   });
 
   it("hours are saved on the primary location", async () => {
@@ -168,7 +168,7 @@ describe("PageFillPanel", () => {
     await readWith(draft({ opening_hours: "Sun-Thu 08:00-18:00" }));
     expect(screen.getByTestId("page-fill-row-hours")).toHaveTextContent("08:00–18:00");
     fireEvent.click(screen.getByTestId("page-fill-save"));
-    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me/locations/L1", { opening_hours: "Sun-Thu 08:00-18:00" }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me/locations/L1", { opening_hours: "Sun-Thu 08:00-18:00", seen: { opening_hours: null } }));
   });
 
   it("hours that replace show today's hours by day name, and the ranges read left to right", async () => {

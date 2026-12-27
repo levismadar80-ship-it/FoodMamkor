@@ -8714,6 +8714,18 @@
             "minLength": 1,
             "title": "Phone",
             "type": "string"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "required": [
@@ -22414,6 +22426,18 @@
               }
             ],
             "title": "Note"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "title": "OwnerNoteIn",
@@ -42321,6 +42345,18 @@
             "maxLength": 1000,
             "title": "Reply",
             "type": "string"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "required": [
