@@ -327,6 +327,9 @@ def order_lines(
     if len(products) != len(wanted):
         raise _conflict(PRODUCT_GONE_DETAIL)
     by_id: dict[Any, Product] = {p.id: p for p in products}
+    # One moment for the whole cart, so a sale that ends mid-way is on or off
+    # for every line and for the quantity deal alike.
+    priced_at = utc_now()
     lines = []
     seen: set[tuple[Any, Any, Any]] = set()
     for line in body.items:  # the buyer's own order of lines
@@ -346,7 +349,7 @@ def order_lines(
                 detail=DUPLICATE_PRODUCT_DETAIL,
             )
         seen.add(resolved)
-        low, high = product_sale.price_agorot_now(product)  # a running sale
+        low, high = product_sale.price_agorot_now(product, priced_at)  # a running sale
         price, is_range = product_variants.unit_price(low, high, variant)
         price += options.extra_agorot  # MEH-4572
         lines.append(
@@ -366,7 +369,9 @@ def order_lines(
                 **line_cost(product, variant),  # MEH-3962
             )
         )
-    product_multi_buy.apply(lines, by_id)  # «3 ב-100» over the product's lines
+    product_multi_buy.apply(
+        lines, by_id, priced_at
+    )  # «3 ב-100» over the product's lines
     return lines
 
 

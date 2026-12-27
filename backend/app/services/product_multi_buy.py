@@ -36,6 +36,7 @@ The rules:
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import datetime
 from typing import Any, Iterable
 
 from app.models.catalog import Product
@@ -66,10 +67,10 @@ def unit_agorot(product: Product) -> int | None:
     return product_sale.regular_agorot(product)
 
 
-def deal_of(product: Product) -> tuple[int, int] | None:
+def deal_of(product: Product, now: datetime | None = None) -> tuple[int, int] | None:
     """(how many, the price of the set) while the deal applies, else None."""
     qty, price = product.multi_buy_qty, product.multi_buy_price_agorot
-    if qty is None or price is None or product_sale.sale_running(product):
+    if qty is None or price is None or product_sale.sale_running(product, now):
         return None
     unit = unit_agorot(product)
     if unit is None or int(price) >= int(qty) * unit:
@@ -77,18 +78,24 @@ def deal_of(product: Product) -> tuple[int, int] | None:
     return int(qty), int(price)
 
 
-def public_deal(product: Product) -> dict[str, int] | None:
+def public_deal(product: Product, now: datetime | None = None) -> dict[str, int] | None:
     """What the page and the agents show: «{qty} ב-{price}»."""
-    deal = deal_of(product)
+    deal = deal_of(product, now)
     if deal is None:
         return None
     return {"qty": deal[0], "price_agorot": deal[1]}
 
 
-def public_steps(product: Product) -> list[dict[str, int]] | None:
+def public_steps(
+    product: Product, now: datetime | None = None
+) -> list[dict[str, int]] | None:
     """The percent steps while they apply, lowest quantity first, else None."""
     steps = product.qty_discounts
-    if not steps or product_sale.sale_running(product) or unit_agorot(product) is None:
+    if (
+        not steps
+        or product_sale.sale_running(product, now)
+        or unit_agorot(product) is None
+    ):
         return None
     return [
         {"min_qty": int(step["min_qty"]), "percent": int(step["percent"])}
@@ -131,24 +138,31 @@ def saving_agorot(deal: tuple[int, int], unit: int, total_qty: int) -> int:
     return (total_qty // qty) * (qty * unit - price)
 
 
-def product_saving_agorot(product: Product, total_qty: int) -> int:
+def product_saving_agorot(
+    product: Product, total_qty: int, now: datetime | None = None
+) -> int:
     """What the product's set or percent steps take off `total_qty` units."""
     unit = unit_agorot(product)
     if unit is None:
         return 0
-    deal = deal_of(product)
+    deal = deal_of(product, now)
     if deal is not None:
         return saving_agorot(deal, unit, total_qty)
     reached = [
         step["percent"]
-        for step in public_steps(product) or []
+        for step in public_steps(product, now) or []
         if total_qty >= step["min_qty"]
     ]
     return total_qty * unit * max(reached, default=0) // 100
 
 
-def apply(lines: Iterable[Any], products: dict[Any, Product]) -> None:
+def apply(
+    lines: Iterable[Any], products: dict[Any, Product], now: datetime | None = None
+) -> None:
     """Set discount_agorot on new order lines (rule 3).
+
+    `now` is the moment the lines were priced at: with a clock of its own, a
+    sale ending in between would give the sale price and the deal together.
 
     A product's saving is shared over its lines by their quantity, so no line
     reads as free while another pays in full. Each line takes the rounded-down
@@ -163,7 +177,7 @@ def apply(lines: Iterable[Any], products: dict[Any, Product]) -> None:
         if product is None:
             continue
         total_qty = sum(int(ln.qty) for ln in own)
-        saving = product_saving_agorot(product, total_qty)
+        saving = product_saving_agorot(product, total_qty, now)
         units = given = 0
         for line in own:
             units += int(line.qty)
