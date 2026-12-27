@@ -17,12 +17,6 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session, joinedload, object_session
 
-from app.limits import (
-    EVENT_REPEAT_CAP_DETAIL,
-    MAX_EVENT_REPEAT_WEEKS,
-    MAX_UPCOMING_EVENTS,
-    enforce_cap,
-)
 from app.auth import (
     get_current_user,
     get_current_user_optional,
@@ -31,29 +25,38 @@ from app.auth import (
 )
 from app.constants import EVENT_CATEGORY_KEYS
 from app.database import get_db
+from app.limits import (
+    EVENT_REPEAT_CAP_DETAIL,
+    MAX_EVENT_REPEAT_WEEKS,
+    MAX_UPCOMING_EVENTS,
+    enforce_cap,
+)
 from app.models import Event, Producer, User
 from app.rate_limit import limiter, public_read_key
-from app.services import billing_ledger  # MEH-3179
-from app.services import capabilities  # MEH-3180
-from app.services import price_on_request  # MEH-4423
 from app.schemas.schemas import (
     EventCreate,
-    EventFilters,
     EventCreatedOut,
+    EventFilters,
     EventOut,
     EventUpdate,
     event_end_time_problem,
 )
-from app.services import approved_edit_moderation  # MEH-4184
-from app.services import indexnow  # MEH-2852
+from app.services import (
+    approved_edit_moderation,  # MEH-4184
+    billing_ledger,  # MEH-3179
+    capabilities,  # MEH-3180
+    indexnow,  # MEH-2852
+    price_on_request,  # MEH-4423
+    registration_waitlist,  # MEH-4800
+)
 from app.services.booking_cancellations import (  # MEH-3227
     after_item_edit,
     cancel_item_signups,
     is_test_item,
     item_state,
 )
-from app.services.edit_conflict import EVENT_LINKED, merge_row_edit  # MEH-3625
 from app.services.date_rules import refuse_past_date  # MEH-3224
+from app.services.edit_conflict import EVENT_LINKED, merge_row_edit  # MEH-3625
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
 from app.services.listing_delivery_filters import _city_matches  # MEH-2602
 from app.services.offer_supply import public_event_feed_query
@@ -62,11 +65,10 @@ from app.services.producer_listing import (  # MEH-2952
     is_live_owner_row,
     not_test_producer,
 )
-from app.services import registration_waitlist  # MEH-4800
 from app.services.registrations import (
     lock_item,
-    refuse_too_few_places,  # MEH-2871
     method_problem,
+    refuse_too_few_places,  # MEH-2871
     registered_counts,
 )
 from app.utils.clock import israel_today, utc_now
@@ -453,7 +455,7 @@ def create_event_for(  # noqa: PLR0913 — the save, its actor, its tasks, its d
     holds for both. `actor` is who pressed save (image-ownership check);
     the caller has already decided that `actor` may write for `producer_id`.
     `dry_run`: every check and the event as it would be saved, flushed and not
-    committed; the caller rolls back (services/mcp_dry_run.py)."""
+    committed; the caller rolls back (services/mcp_confirm_token.py)."""
     if data.category not in EVENT_CATEGORY_KEYS:
         raise HTTPException(
             status_code=400,
@@ -494,6 +496,7 @@ def create_event_for(  # noqa: PLR0913 — the save, its actor, its tasks, its d
     db.add_all(rows)  # MEH-4082: one commit — every week, or none
     if dry_run:
         db.flush()
+        db.refresh(rows[0])  # as stored: a price is rounded there
         return EventCreatedOut(
             **_serialize(rows[0]).model_dump(), repeat_count=len(rows)
         )
@@ -687,6 +690,7 @@ def update_event_row(  # noqa: PLR0913 — as create_event_for
     _trim_outside_to_cap(db, event)
     if dry_run:
         db.flush()
+        db.refresh(event)
         return _serialize(event)
     # MEH-3227: cancelled → sign-ups cancelled; moved → registrants told.
     after_item_edit(db, event, before, background_tasks, is_test_item(event))

@@ -42,9 +42,9 @@ History:  MEH-2646 (creation, chunk 2/4 of the rescue-bags pilot MEH-2643);
           services; the handlers pass the clock and pilot check in)
 """
 
+import logging
 from datetime import date
 from typing import Any
-import logging
 from uuid import UUID
 
 from fastapi import (
@@ -76,22 +76,20 @@ from app.models.models import (
 )
 from app.rate_limit import limiter, public_read_key
 from app.routers.reviews import review_from_rescue_bag  # MEH-4242: one review writer
-from app.services import approved_edit_moderation  # MEH-4242
-from app.services import capabilities  # MEH-3179 · MEH-3180
 from app.schemas.rescue import (
+    RescueDonatedIn,
+    RescueHandedOut,  # MEH-4461
+    RescueHistoryOut,
+    RescueMetricsOut,
+    RescueMyOrderOut,
     RescueNoShowStateOut,
     RescueOfferCreate,
     RescueOfferDetailOut,
     RescueOfferOut,
     RescueOfferPublicOut,
     RescueOrderCreate,
-    RescueMetricsOut,
-    RescueHistoryOut,
-    RescueMyOrderOut,
     RescueOrderCreatedOut,
     RescueOrderOut,
-    RescueDonatedIn,
-    RescueHandedOut,  # MEH-4461
     RescueOwnerHistoryOut,  # MEH-4461
     RescueOwnerOfferOut,
     RescueOwnerOrderOut,
@@ -106,19 +104,52 @@ from app.schemas.rescue_schedule import (  # MEH-3703
     RescueScheduleRow,
     RescueSkipRangeIn,
 )
+from app.schemas.seller_details import SellerDetailsOut  # MEH-4467
 from app.sentry import capture_background_exception
+from app.services import (
+    approved_edit_moderation,  # MEH-4242
+    capabilities,  # MEH-3179 · MEH-3180
+)
+from app.services.edit_conflict import merge_whole  # MEH-3625
+from app.services.image_ownership import assert_own_new_images  # MEH-3247
+from app.services.order_access import OrderAccess, require_hand_over_access  # MEH-4461
+from app.services.producer_me_writes import _lock_producer_updates
 from app.services.rescue_business_emails import (
     queue_business_refund_email,
     queue_business_reservation_email,
 )
-from app.services.edit_conflict import merge_whole  # MEH-3625
-from app.services.producer_me_writes import _lock_producer_updates
+from app.services.rescue_no_show import (  # MEH-3226
+    NO_SHOW_BLOCK_AT,  # noqa: F401 — re-exported for tests/test_rescue.py
+    NO_SHOW_WINDOW_DAYS,  # noqa: F401 — re-exported for tests/test_rescue.py
+    block_ends_on,
+    queue_no_show_email,
+)
 from app.services.rescue_notify import (  # MEH-3537
     RescueClock,
     queue_business_cancel_emails,
     queue_cancel_email,
     queue_new_rescue_alert,
     queue_reservation_email,
+)
+from app.services.rescue_payment import (  # MEH-3897
+    paid_open_order_ids,
+    queue_paid_refunds,
+    set_paid,
+)
+from app.services.rescue_reads import (  # MEH-3541
+    RESERVE_CLOSES_BEFORE_END,  # noqa: F401 — re-exported for tests
+    business_offer_history,  # MEH-4461
+    business_offers_today,
+    business_orders_today,
+    city_in_pilot,
+    my_reservation_history,
+    my_reservations,
+    offer_detail,
+    pilot_numbers,
+    public_offers,
+    require_rescue_enabled,
+    rescue_cities,
+    typical_items,
 )
 from app.services.rescue_routine_writes import (  # MEH-3537
     RoutineCall,
@@ -131,24 +162,6 @@ from app.services.rescue_routine_writes import (  # MEH-3537
     schedule_rows,
     skip_range_everywhere,
     unskip_day,
-)
-from app.services.rescue_no_show import (  # MEH-3226
-    NO_SHOW_BLOCK_AT,  # noqa: F401 — re-exported for tests/test_rescue.py
-    NO_SHOW_WINDOW_DAYS,  # noqa: F401 — re-exported for tests/test_rescue.py
-    block_ends_on,
-    queue_no_show_email,
-)
-from app.schemas.seller_details import SellerDetailsOut  # MEH-4467
-from app.services.seller_details import (  # MEH-4467
-    SellerDetails,
-    seller_details,
-)
-from app.utils.clock import israel_today, utc_now
-from app.services.image_ownership import assert_own_new_images  # MEH-3247
-from app.services.rescue_payment import (  # MEH-3897
-    paid_open_order_ids,
-    queue_paid_refunds,
-    set_paid,
 )
 from app.services.rescue_writes import (  # MEH-3554
     active_no_shows,
@@ -165,22 +178,11 @@ from app.services.rescue_writes import (  # MEH-3554
     reviewable_order,
     save_typical_items,
 )
-from app.services.order_access import OrderAccess, require_hand_over_access  # MEH-4461
-from app.services.rescue_reads import (  # MEH-3541
-    RESERVE_CLOSES_BEFORE_END,  # noqa: F401 — re-exported for tests
-    business_offer_history,  # MEH-4461
-    business_offers_today,
-    business_orders_today,
-    city_in_pilot,
-    my_reservation_history,
-    my_reservations,
-    offer_detail,
-    pilot_numbers,
-    public_offers,
-    require_rescue_enabled,
-    rescue_cities,
-    typical_items,
+from app.services.seller_details import (  # MEH-4467
+    SellerDetails,
+    seller_details,
 )
+from app.utils.clock import israel_today, utc_now
 
 logger = logging.getLogger(__name__)
 
@@ -271,7 +273,7 @@ def create_offer_for(
     (services/mcp_owner_rescue.py): image ownership, the AI check of an item's
     text, the insert and the new-bag alert. The caller runs the flag and
     capability gates first. `dry_run`: every check but the AI one, no commit;
-    the caller rolls back (services/mcp_dry_run.py)."""
+    the caller rolls back (services/mcp_confirm_token.py)."""
     # MEH-4421: an item's photo must be the caller's own upload (MEH-3247),
     # as on every route that stores an image.
     assert_own_new_images(current_user, body.item_image_url)

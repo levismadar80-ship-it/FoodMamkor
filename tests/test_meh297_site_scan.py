@@ -8,12 +8,10 @@ goes through httpx.MockTransport.
 from __future__ import annotations
 
 import json
-
-import httpx
 import time
 
+import httpx
 import pytest
-
 from app.services import outside_fetch
 from app.services.outside_fetch import FetchRefused, Page, check_url, fetch_page
 from app.services.site_scan import normalize_url, read_html, scan_site
@@ -172,6 +170,7 @@ def test_a_day_that_opens_and_closes_at_once_is_closed(opens, closes, kept) -> N
         ("2026-01-01T08:00:00", "2026-01-01T20:00:00", "Friday 08:00-20:00"),
         ("08:00:00+02:00", "20:00:00+02:00", "Friday 08:00-20:00"),
         ("0:00", "00:00", None),
+        ("2026-01-01T06:00:00Z", "2026-01-01T18:00:00Z", None),
     ],
 )
 def test_an_open_day_is_not_read_as_closed(opens, closes, line) -> None:

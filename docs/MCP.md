@@ -501,7 +501,7 @@ The order tools answer only when ordering is switched on
   sent (no `"6000"`, no `true`), and `slot_start` must carry a UTC offset,
   because a bare time would be read as UTC and reach the customer two or three
   hours off. An event or a workshop runs its own save and undoes it
-  (`services/mcp_dry_run.py`), so `after` is what the page will hold and `note`
+  (`services/mcp_confirm_token.py`), so `after` is what the page will hold and `note`
   names a value the save drops; a new group buy or rescue bag does the same for
   what the save refuses. No preview asks the AI text check: a text it turns
   away is refused at the confirm. Guard: `tests/test_owner_mcp_truthful_preview.py`.
@@ -588,7 +588,7 @@ same validation and duplicate checks run.
 - **The preview is the save, undone (27/12/2026, refs MEH-4467).** A preview of
   a draft's details, order settings, product (add, edit) or event (add, edit)
   runs the save itself up to its commit, inside a savepoint that is rolled back
-  (`services/mcp_dry_run.py`, the saves' `dry_run`). So `after` is the row as
+  (`services/mcp_confirm_token.py`, the saves' `dry_run`). So `after` is the row as
   it will be stored, a value the save drops or changes is named in `warning`
   (a taken page address, a participant cap on an event with no sign-up), and
   what the save refuses is refused at the preview. `admin_update_lead` refuses

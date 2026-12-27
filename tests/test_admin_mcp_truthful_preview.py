@@ -5,7 +5,7 @@ Purpose:  A preview of the admin MCP shows what the confirm will really save:
           save refuses is refused at the preview, and pictures that take too
           long are never added twice.
 Touches:  the test database; Cloudinary is faked.
-Related:  backend/app/services/mcp_dry_run.py · mcp_admin_writes.py ·
+Related:  backend/app/services/mcp_confirm_token.py · mcp_admin_writes.py ·
           mcp_admin_draft_sections.py · tests/test_admin_mcp_draft_edits.py.
 History:  Refs MEH-4467 (27/12/2026).
 """
@@ -15,11 +15,11 @@ from __future__ import annotations
 import time
 
 import pytest
-
 from app.models import Event, Producer, Product
 from app.models.admin_ops import OutreachLead
 from app.models.retired_slug import RetiredSlug
 from app.services import mcp_admin_draft_sections as sections
+
 from tests import test_admin_mcp_draft_edits as edits
 from tests.conftest import make_producer
 from tests.test_admin_mcp import _call, admin_on  # noqa: F401

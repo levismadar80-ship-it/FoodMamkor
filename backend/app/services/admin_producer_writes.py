@@ -21,7 +21,7 @@ from uuid import UUID
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
 
-from app.services.producer_queries import business_not_found
+from app.api_errors import api_error_detail
 from app.models import Producer, ProducerCategory
 from app.schemas import delivery_time  # MEH-3511
 from app.schemas.producer import PageDetailsMixin
@@ -31,25 +31,27 @@ from app.schemas.schemas import (
     ProducerAdminOut,
     ProducerAdminUpdate,
 )
-from app.services import delivery_zones  # MEH-3484
-from app.services import indexnow  # MEH-2852
-from app.services import product_lead_days  # MEH-4145
-from app.services import product_order_shipping  # Refs MEH-4467
-from app.services import retired_slugs  # MEH-2528
-from app.services.city_centroid import follow_town
-from app.services.holiday_hours import refresh_as_usual  # MEH-4568
+from app.services import (
+    delivery_zones,  # MEH-3484
+    indexnow,  # MEH-2852
+    product_lead_days,  # MEH-4145
+    product_order_shipping,  # Refs MEH-4467
+    retired_slugs,  # MEH-2528
+)
 from app.services.admin_create_duplicates import refuse_duplicate_create  # MEH-3883
 from app.services.admin_producer_reads import attach_has_owner as _attach_has_owner
 from app.services.availability_validation import (  # MEH-2758
     AvailabilityValidationError,
     validate_transition,
 )
+from app.services.city_centroid import follow_town
 from app.services.delivery_validation import (
     ensure_exclusion_requires_nationwide,
     ensure_location_mode,
     ensure_nationwide_requires_delivery,
 )
 from app.services.edit_conflict import merge_business_edit  # MEH-3625
+from app.services.holiday_hours import refresh_as_usual  # MEH-4568
 from app.services.phone_reverify import reset_verification_if_phone_changed  # grill B8
 from app.services.producer_approval import _ensure_unique_slug, _guard_supplied_slug
 from app.services.producer_me_writes import (  # MEH-3475
@@ -59,6 +61,7 @@ from app.services.producer_me_writes import (  # MEH-3475
 )
 from app.services.producer_queries import (
     attach_badge_fields,
+    business_not_found,
     create_market_stand_locations,  # MEH-4423
     create_primary_branch_location,
     market_stand_centroids,  # MEH-4423
@@ -71,7 +74,6 @@ from app.services.review_conflicts import recompute_after_categories_changed  # 
 from app.slug_utils import latin_slug  # MEH-3336
 from app.slug_utils import slugify as _slugify
 from app.utils.clock import israel_now
-from app.api_errors import api_error_detail
 
 
 def _apply_categories(db: Session, producer: Producer, category_ids: list[int]) -> None:
@@ -220,7 +222,7 @@ def admin_create_producer_row(
     prepares an ownerless draft for the owner-claim link (MEH-2322).
 
     `dry_run`: every check and the row as it would be saved, flushed and not
-    committed; the caller rolls back (services/mcp_dry_run.py)."""
+    committed; the caller rolls back (services/mcp_confirm_token.py)."""
     # MEH-3336: the suggestion is Latin (Instagram handle, else the name
     # transliterated); a typed slug must be Latin too (_guard_supplied_slug).
     if data.slug:

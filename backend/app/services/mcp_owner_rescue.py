@@ -26,22 +26,34 @@ from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.models.models import RESCUE_MAX_QTY_PER_OFFER, ProducerLocation, RescueOffer
-from app.models.models import RescueOrder
+from app.models.models import (
+    RESCUE_MAX_QTY_PER_OFFER,
+    ProducerLocation,
+    RescueOffer,
+    RescueOrder,
+)
 from app.routers.rescue import _offer_for_update, cancel_offer_for, create_offer_for
 from app.schemas.rescue import RescueOfferCreate
 from app.schemas.rescue_schedule import MAX_AGOROT
 from app.services.capabilities import bags_open
+from app.services.mcp_confirm_token import dry_run, kept_note
 from app.services.mcp_directory import ToolInputError, site_url
-from app.services.mcp_dry_run import dry_run
 from app.services.mcp_owner_page import _READ, _require
 
 # One line per few names, so no import block repeats another owner module's.
-from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply
-from app.services.mcp_owner_page_writes import _confirm_flag, _http_message
-from app.services.mcp_owner_page_writes import _known_page_args, _page_preview
-from app.services.mcp_owner_page_writes import _page_token_ok, _page_validated
-from app.services.mcp_owner_page_writes import _require_write, _stale
+from app.services.mcp_owner_page_writes import (
+    _CONFIRM,
+    _WRITE,
+    _apply,
+    _confirm_flag,
+    _http_message,
+    _known_page_args,
+    _page_preview,
+    _page_token_ok,
+    _page_validated,
+    _require_write,
+    _stale,
+)
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.rescue_reads import business_offers_today, rescue_bags_enabled
 from app.utils.clock import israel_today
@@ -147,6 +159,17 @@ def _saved(action: str, offer: RescueOffer) -> dict[str, Any]:
     }
 
 
+def _kept(offer: RescueOffer) -> dict[str, Any]:
+    def shekels(agorot: Any) -> float | None:
+        return None if agorot is None else agorot / 100
+
+    return {
+        "item_name": offer.item_name,
+        "value_min_ils": shekels(offer.value_min_agorot),
+        "value_max_ils": shekels(offer.value_max_agorot),
+    }
+
+
 def tool_create_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known_page_args(arguments, set(_INPUT))
     _require_write(ctx)
@@ -156,28 +179,35 @@ def tool_create_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     )
     args = {key: arguments[key] for key in _INPUT if key in arguments}
     db: Session = ctx.db
-    what = validated.item_name or "surprise bag"
     tool = "create_rescue_bag"
-    action = (
-        f"Publish {validated.qty_total} × «{what}» for {validated.date.isoformat()} "
-        f"at {arguments.get('price_ils')} ILS each"
-    )
+
+    def action_of(name: str | None) -> str:
+        return (
+            f"Publish {validated.qty_total} × «{name or 'surprise bag'}» for "
+            f"{validated.date.isoformat()} at {arguments.get('price_ils')} ILS each"
+        )
 
     def listed() -> dict[str, Any]:
         return {"bags_listed": len(_todays_bags(ctx))}
 
     if not _confirm_flag(arguments):
-        # Only for its refusals: a pickup point with no address, a closed town.
-        dry_run(
+        kept = dry_run(
             db,
             lambda tasks: create_offer_for(
                 db, ctx.session.user, validated, tasks, dry_run=True
             ),
-            lambda _: {},
+            _kept,
             _http_message,
         )
-        preview = _page_preview(ctx, tool, action, args, listed(), args)
-        preview["note"] = (
+        # Her words, except where the save has its own (rescue_items.py).
+        after = {
+            **args,
+            **{k: v for k, v in kept.items() if v is not None or k in args},
+        }
+        action = action_of(kept["item_name"])
+        preview = _page_preview(ctx, tool, action, args, listed(), after)
+        note = kept_note(args, after)
+        preview["note"] = (f"{note} " if note else "") + (
             "People nearby who follow rescue bags may be told; once someone "
             "reserves, cancelling the bag emails them."
         )
@@ -193,7 +223,7 @@ def tool_create_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     offer: RescueOffer = _apply(
         ctx, token, lambda tasks: create_offer_for(db, user, validated, tasks)
     )
-    return _saved(action, offer)
+    return _saved(action_of(offer.item_name), offer)  # type: ignore[arg-type]
 
 
 def _own_offer(ctx: Any, raw: Any) -> RescueOffer:

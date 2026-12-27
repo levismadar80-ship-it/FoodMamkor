@@ -272,7 +272,9 @@ _CLOCK = re.compile(
 def _ld_clock(value: Any) -> str:
     text = str(value or "").strip()[:40]
     match = _CLOCK.search(text)
-    return match.group(1).zfill(5) if match else text[:12]
+    if not match:
+        return text[:12]
+    return match.group(1).zfill(5) + ("Z" if text.endswith("Z") else "")
 
 
 def _ld_hours(node: dict[str, Any]) -> list[str]:
@@ -286,7 +288,9 @@ def _ld_hours(node: dict[str, Any]) -> list[str]:
         if not isinstance(spec, dict) or not spec.get("opens"):
             continue
         opens, closes = _ld_clock(spec["opens"]), _ld_clock(spec.get("closes"))
-        if opens == closes:
+        # «06:00Z» is an hour in London: which one it is here depends on the
+        # day of the year, so it gives no line rather than a wrong one.
+        if opens == closes or "Z" in (opens + closes):
             continue
         days = spec.get("dayOfWeek")
         for day in days if isinstance(days, list) else [days]:

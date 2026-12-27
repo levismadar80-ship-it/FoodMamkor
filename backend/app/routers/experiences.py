@@ -19,22 +19,15 @@ from typing import Any, cast
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
-from sqlalchemy.orm import joinedload, object_session, Session
+from sqlalchemy.orm import Session, joinedload, object_session
 
-from app.limits import enforce_cap
 from app.auth import (
     get_current_user,
     get_current_user_optional,
     require_verified_producer,
 )
 from app.database import get_db
-from app.services.listing_delivery_filters import _city_matches  # MEH-2602
-from app.services.offer_supply import (
-    listed_experiences_query,
-    visible_experiences_query,
-)
-from app.services.producer_images import first_image  # MEH-3894
-from app.services.producer_listing import is_business_row  # MEH-2459
+from app.limits import enforce_cap
 from app.models import Experience, Producer, User
 from app.rate_limit import limiter, public_read_key
 from app.schemas.schemas import (
@@ -47,36 +40,45 @@ from app.schemas.schemas import (
     ExperienceValidateRequest,
     ExperienceValidateResult,
 )
-from app.services import billing_ledger  # MEH-3179
-from app.services import capabilities  # MEH-3180
-from app.services import price_on_request  # MEH-4423
-from app.services import ai_budget  # MEH-4457
-from app.services import indexnow  # MEH-2852
+from app.services import (
+    ai_budget,  # MEH-4457
+    billing_ledger,  # MEH-3179
+    capabilities,  # MEH-3180
+    indexnow,  # MEH-2852
+    price_on_request,  # MEH-4423
+)
 from app.services import course_meetings as course_svc  # MEH-3898
-from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services import experience_interest as interest_svc  # MEH-4019
+from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services.booking_cancellations import (  # MEH-3227
     after_item_edit,
-    notify_course_changed,
     cancel_item_signups,
     cancel_session_signups,
     is_test_item,
     item_state,
+    notify_course_changed,
 )
-from app.services.edit_conflict import EXPERIENCE_LINKED, merge_row_edit  # MEH-3625
-from app.services.date_rules import refuse_past_date  # MEH-3224
-from app.services.image_ownership import assert_own_new_images  # MEH-3247
-from app.services.experience_moderation import validate_experience
 from app.services.content_publish import publish_experience  # MEH-4150
-from app.services.moderation_common import auto_publishable  # MEH-4150
+from app.services.date_rules import refuse_past_date  # MEH-3224
+from app.services.edit_conflict import EXPERIENCE_LINKED, merge_row_edit  # MEH-3625
+from app.services.experience_moderation import validate_experience
 from app.services.experience_notifications import (
     host_test_cause,
     notify_admin_new_submission,
 )
+from app.services.image_ownership import assert_own_new_images  # MEH-3247
+from app.services.listing_delivery_filters import _city_matches  # MEH-2602
+from app.services.moderation_common import auto_publishable  # MEH-4150
+from app.services.offer_supply import (
+    listed_experiences_query,
+    visible_experiences_query,
+)
+from app.services.producer_images import first_image  # MEH-3894
+from app.services.producer_listing import is_business_row  # MEH-2459
 from app.services.registrations import (
     lock_item,
-    refuse_too_few_places,  # MEH-2871
     method_problem,
+    refuse_too_few_places,  # MEH-2871
     registered_counts,
 )
 from app.utils.clock import israel_today
@@ -465,7 +467,7 @@ def submit_experience_for(  # noqa: PLR0913 — the save, its actor, its tasks, 
       4. moderation_status is stored so admins see Claude's signal
 
     `dry_run`: every check but Claude's, no commit; the caller rolls back
-    (services/mcp_dry_run.py).
+    (services/mcp_confirm_token.py).
     """
     if _min_above_max(data.min_participants, data.max_participants):
         raise HTTPException(status_code=422, detail=_MIN_ABOVE_MAX_DETAIL)
@@ -573,6 +575,7 @@ def submit_experience_for(  # noqa: PLR0913 — the save, its actor, its tasks, 
     db.add(ex)
     if dry_run:
         db.flush()
+        db.refresh(ex)  # as stored: a price is rounded there
         return _serialize_detail(ex)
     db.commit()
     db.refresh(ex)
@@ -908,6 +911,7 @@ def update_experience_row(  # noqa: PLR0913 — as submit_experience_for
     if dry_run:  # before anyone is told of anything
         _clamp_tally(ex, payload)
         db.flush()
+        db.refresh(ex)
         return _serialize_detail(ex)
     # MEH-3441: a removed date's sign-ups are cancelled and mailed.
     cancel_session_signups(db, ex, gone, background_tasks, is_test_item(ex))

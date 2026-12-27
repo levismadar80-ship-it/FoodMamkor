@@ -5,9 +5,9 @@ from typing import Any, cast
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
-from sqlalchemy.orm import selectinload, Session
+from sqlalchemy.orm import Session, selectinload
 
-from app.limits import enforce_cap
+from app.api_errors import api_error_detail
 from app.auth import (
     get_current_user,
     get_current_user_optional,
@@ -16,11 +16,11 @@ from app.auth import (
     require_verified_producer,
 )
 from app.database import get_db
+from app.limits import enforce_cap
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
 from app.rate_limit import limiter, public_read_key
-from app.services import approved_edit_moderation  # MEH-4184
-from app.services import billing_ledger  # MEH-3179
-from app.services import capabilities  # MEH-3180
+from app.schemas.group_buy_counts import GroupBuyStatusCountsOut
+from app.schemas.payment_link import reservation_timing  # MEH-3897
 from app.schemas.schemas import (
     GroupBuyCommitRequest,
     GroupBuyCreate,
@@ -29,10 +29,37 @@ from app.schemas.schemas import (
     GroupBuyStatusOut,
     GroupBuyStatusUpdate,
 )
-from app.schemas.group_buy_counts import GroupBuyStatusCountsOut
-from app.schemas.payment_link import reservation_timing  # MEH-3897
-from app.services.business_owner import owner_email
+from app.schemas.seller_details import SellerDetailsOut  # MEH-4467
+from app.services import (
+    approved_edit_moderation,  # MEH-4184
+    billing_ledger,  # MEH-3179
+    capabilities,  # MEH-3180
+    indexnow,  # MEH-2852
+)
+from app.services import group_buy_capacity as capacity  # MEH-3592
+from app.services import group_buy_no_show as no_show  # MEH-3735
 from app.services import group_buy_pricing as pricing  # MEH-4416
+from app.services.business_owner import owner_email
+from app.services.group_buy_goal_flap import notify_back_at_goal, notify_below_goal
+from app.services.group_buy_notifications import (
+    notify_participant_joined,
+    send_cancelled_notifications,
+    send_funded_notifications,
+)
+from app.services.group_buy_pickup_place import (  # MEH-3610
+    location_out,
+    own_location,
+    pickup_text,
+)
+from app.services.group_buy_pickup_text import (
+    is_delivery_only,
+)  # MEH-3597
+from app.services.offer_supply import (
+    group_buy_tab_query,
+    is_group_buy_public,
+    public_group_buys_query,
+)
+from app.services.order_access import OrderAccess, require_hand_over_access  # MEH-4461
 from app.services.prepay_refunds import (  # MEH-3897
     Mail,
     group_buy_cancel_mails,
@@ -41,31 +68,7 @@ from app.services.prepay_refunds import (  # MEH-3897
     member_may_have_paid,
     queue_mails,
 )
-from app.services.group_buy_goal_flap import notify_back_at_goal, notify_below_goal
-from app.services.group_buy_notifications import (
-    notify_participant_joined,
-    send_cancelled_notifications,
-    send_funded_notifications,
-)
-from app.services import indexnow  # MEH-2852
-from app.services.order_access import OrderAccess, require_hand_over_access  # MEH-4461
-from app.services import group_buy_capacity as capacity  # MEH-3592
-from app.services import group_buy_no_show as no_show  # MEH-3735
-from app.services.offer_supply import (
-    group_buy_tab_query,
-    is_group_buy_public,
-    public_group_buys_query,
-)
-from app.services.group_buy_pickup_text import (
-    is_delivery_only,
-)  # MEH-3597
-from app.services.group_buy_pickup_place import (  # MEH-3610
-    location_out,
-    own_location,
-    pickup_text,
-)
 from app.services.producer_images import first_image  # MEH-3894
-from app.schemas.seller_details import SellerDetailsOut  # MEH-4467
 from app.services.seller_details import (  # MEH-4467
     SellerDetails,
     group_buy_on_sale,
@@ -74,7 +77,6 @@ from app.services.seller_details import (  # MEH-4467
 )
 from app.utils.clock import utc_now
 from app.utils.money import format_price
-from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/group-buys", tags=["group-buys"])
 admin_router = APIRouter(prefix="/admin/group-buys", tags=["admin-group-buys"])
@@ -627,7 +629,7 @@ def create_group_buy_for(  # noqa: PLR0913 — the save, its actor, its tasks, i
     owner's POST /group-buys and her MCP tool (services/mcp_owner_group_buys.py),
     so every rule below holds for both. `actor` is who pressed save; the caller
     has already decided she may write for `producer`. `dry_run`: every check
-    but the AI one, no commit; the caller rolls back (services/mcp_dry_run.py)."""
+    but the AI one, no commit; the caller rolls back (services/mcp_confirm_token.py)."""
     if producer.status != "approved":
         raise HTTPException(
             status_code=403,
@@ -723,6 +725,7 @@ def create_group_buy_for(  # noqa: PLR0913 — the save, its actor, its tasks, i
     db.add(gb)
     if dry_run:
         db.flush()
+        db.refresh(gb)
         return gb
     db.commit()
     db.refresh(gb)
