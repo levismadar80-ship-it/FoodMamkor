@@ -98,16 +98,12 @@ const isWorkArea = (pathname) => isAdminRoute(pathname) || isOwnerDashboardRoute
  *  screen is a shopper's (MEH-4821). */
 const cartLinkClass = (pathname) => (hasBottomNav(pathname) || isWorkArea(pathname) ? "max-md:hidden" : "");
 
-/** @type {typeof HeaderSearchSheet | null} The sheet itself, once fetched while idle. */
+/** @type {typeof HeaderSearchSheet | null} */
 let fetchedSearchSheet = null;
-
 /**
- * The search sheet, drawn in the same task as the tap (MEH-4467). A dynamic()
- * component suspends on its first render even when its chunk is already here,
- * so the field took focus after the tap ended and iPhones showed no keyboard.
- * Chosen once per opening, so a chunk that lands late never replaces a sheet
- * someone is typing in.
- *
+ * The search sheet, drawn inside the tap (MEH-4467): dynamic() suspends on its first render even with
+ * its chunk here, so focus came after the tap and iPhones showed no keyboard. Chosen once per opening,
+ * so a chunk that lands late never replaces a sheet someone is typing in.
  * @param {import("react").ComponentProps<typeof HeaderSearchSheet>} props
  */
 function SearchSheet(props) {
