@@ -39,7 +39,7 @@ describe("aboutFieldHints (MEH-3953)", () => {
   it("0: empty text, or every fact already in its field → no hint", () => {
     expect(aboutFieldHints({ description: "" })).toEqual([]);
     expect(aboutFieldHints({ ...TASTY, payment_info: { methods: ["bit"] }, offers_pickup: true,
-      delivery_fee: 25, delivery_days_min: 1, vegan_scope: "all", has_listed_experience: true })).toEqual([]);
+      delivery_fee: 25, delivery_zones: [{ delivery_days: [4] }], delivery_days_min: 1, vegan_scope: "all", has_listed_experience: true })).toEqual([]);
   });
 
   it("1: «לא כשר» never asks for a kashrut certificate; «כשר למהדרין» does", () => {
@@ -52,8 +52,8 @@ describe("aboutFieldHints (MEH-3953)", () => {
     expect(aboutFieldHints({ ...badge, has_current_kashrut: false })).toEqual(["kashrut"]);
   });
 
-  it("many: the live ליקה text names six text-only facts, in display order", () => {
-    expect(aboutFieldHints(TASTY)).toEqual(["payment", "pickup", "delivery_fee", "lead_time", "vegan", "experience"]);
+  it("many: the live ליקה text names seven text-only facts, in display order", () => {
+    expect(aboutFieldHints(TASTY)).toEqual(["payment", "pickup", "delivery_fee", "delivery_days", "lead_time", "vegan", "experience"]);
   });
 
   it("the live משתלת אוהד text: payment, 24/7 against fixed hours, year — and «אין משלוחים» agrees with no delivery", () => {

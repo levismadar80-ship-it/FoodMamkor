@@ -28284,6 +28284,11 @@
               }
             ]
           },
+          "kashrut_text_hidden": {
+            "default": false,
+            "title": "Kashrut Text Hidden",
+            "type": "boolean"
+          },
           "kashrut_verified_at": {
             "anyOf": [
               {

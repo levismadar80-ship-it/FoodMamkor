@@ -25,7 +25,7 @@ const CALLERS = {
   "services/owner_assistant_turn.py": { screens: ["components/owner-assistant/OwnerAssistantPanel.jsx"] },
   "services/product_photo_reader.py": { screens: ["components/owner-assistant/OwnerAssistantPanel.jsx"] },
   "services/form_filler.py": { screens: ["components/FormFillBox.jsx"] },
-  "services/page_filler.py": { screens: ["components/PageFillPanel.jsx"] },
+  "services/page_filler.py": { screens: ["components/PageFillPanel.jsx", `${CARDS}/DescriptionCard.jsx`] },
   "services/pricing_reader.py": { screens: ["components/pricing/PricingAiFill.jsx"] },
   "services/menu_reader.py": {
     screens: ["components/MenuImport.jsx", "app/[locale]/register/producer/steps/ImportOpener.jsx"],
@@ -85,7 +85,7 @@ describe("what a person sends to the model is said beside the box (MEH-4467)", (
     for (const lang of ["he", "en"]) {
       const m = JSON.parse(fs.readFileSync(path.join(FRONTEND, "messages", `${lang}.json`), "utf8"));
       const at = (key) => key.split(".").reduce((o, k) => o[k], m);
-      const kinds = ["chat", "owner_chat", "ai_fill_text", "ai_fill_both", "ai_fill_file", "ai_suggest", "pricing_fill", "review", "reply", "certificate", "stamp", "experience", "event"];
+      const kinds = ["chat", "owner_chat", "ai_fill_text", "ai_fill_both", "ai_fill_file", "ai_suggest", "ai_offer", "pricing_fill", "review", "reply", "certificate", "stamp", "experience", "event"];
       for (const key of [...CALLERS["services/ai_text.py"].hints, ...kinds.map((k) => `privacy.collection_notice.${k}`)]) {
         expect(at(key), `${lang} ${key}`).toContain("Anthropic");
       }

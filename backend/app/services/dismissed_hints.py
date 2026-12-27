@@ -9,7 +9,8 @@ Read by: services/customer_questions.py (card + monthly email), the
 recommended items only) and the suggestion rows of «מה ממתין לטיפול»
 (frontend/components/producer/OwnerAttentionCard.jsx, MEH-4467: the menu,
 allergens, photos and contradiction rows, never orders or reviews), the topics the chat could not
-answer (producer/dashboard/edit/cards/UnansweredTopics.jsx, MEH-3506), and the
+answer (producer/dashboard/edit/cards/UnansweredTopics.jsx, MEH-3506), the
+offers after saving the description (dashboard/TextOffers.jsx, MEH-2572) and the
 updates-group row (frontend/components/producer/CommunityRow.jsx).
 """
 
@@ -48,12 +49,35 @@ TOPIC_HINTS: tuple[str, ...] = tuple(f"chat_topic:{key}" for key in TOPICS)
 # WhatsApp never tells the site who joined, so the owner says it herself.
 COMMUNITY_HINT = "community:joined"
 
+# MEH-2572: an offer under «תיאור העסק» to move a fact of the text into its
+# field (frontend/lib/text-offers.js OFFER_TARGET). «about:kashrut» is not here
+# on purpose: the sentence stays hidden from customers, so the line that says so
+# stays too.
+ABOUT_HINTS: tuple[str, ...] = tuple(
+    f"about:{code}"
+    for code in (
+        "payment",
+        "pickup",
+        "delivery_days",
+        "delivery_fee",
+        "lead_time",
+        "cutoff",
+        "order_days",
+        "year",
+        "experience",
+        "price",
+        "promo",
+        "link",
+    )
+)
+
 ALLOWED_HINTS: frozenset[str] = frozenset(
     [
         *(hint_key(q) for q in QUESTION_IDS),
         *CHECKLIST_HINTS,
         *ATTENTION_HINTS,
         *TOPIC_HINTS,
+        *ABOUT_HINTS,
         COMMUNITY_HINT,
     ]
 )
