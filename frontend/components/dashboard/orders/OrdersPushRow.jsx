@@ -219,7 +219,7 @@ export default function OrdersPushRow() {
       )}
       {test.result && (on !== false || test.result === "failed") && (
         <InlineMessage tone={test.result === "sent" ? "success" : "error"} data-testid="orders-push-test-result">
-          {t(`push_test_${test.result}`)}
+          {test.result === "failed" ? tRoot("error.api.push_test_failed") : t(`push_test_${test.result}`)}
         </InlineMessage>
       )}
       {unavailable && (

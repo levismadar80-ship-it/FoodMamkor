@@ -10307,7 +10307,6 @@
         "push_save_error": "Could not save the setting. Try again.",
         "push_test": "Send a test notification to this device",
         "push_test_sent": "Sent. Not there within a minute? Check in the device settings that notifications from the browser are on.",
-        "push_test_failed": "Could not send a test notification. Try again.",
         "push_test_limited": "You sent several test notifications. You can try again in an hour.",
         "waiting": {
           "answer_by": "Answer by {when}",
