@@ -184,6 +184,17 @@ class TestCreateAdminVerified:
         assert user.role == "admin"
         assert user.email_verified is True
 
+    @pytest.mark.parametrize("password", ["Short-Pass1", "Mehamakor2026"])
+    def test_an_admin_password_follows_the_rules_of_the_site(
+        self, db, monkeypatch, password
+    ):
+        """MEH-4874: the script asked only for 8 characters."""
+        create_admin = _load_create_admin()
+        argv = ["create_admin.py", "weak-admin@example.com", password]
+        monkeypatch.setattr(sys, "argv", argv)
+        assert create_admin.main() == 1
+        assert db.query(User).filter(User.email == argv[1]).count() == 0
+
     def test_upgraded_existing_user_is_verified(self, db, monkeypatch):
         # Pre-existing, *unverified* consumer — the pre-fix upgrade branch
         # left email_verified untouched (False), so this pins the flip.
