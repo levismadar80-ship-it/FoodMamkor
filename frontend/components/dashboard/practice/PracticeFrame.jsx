@@ -62,7 +62,6 @@ export default function PracticeFrame({ business, buyer, ending = null, ended, a
       <PillTabs label={t("title")} tabs={tabs} value={side} onChange={setSide} idPrefix={PREFIX} equal />
       <div role="tabpanel" id={pillPanelId(PREFIX, side)} aria-labelledby={pillTabId(PREFIX, side)} data-testid={`practice-${side}`}>
         {side === "business" ? business : (
-          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- it only swallows the clicks (Enter and Space arrive as clicks too)
           <div onClickCapture={stop} onAuxClickCapture={stop} onSubmitCapture={stop}>{buyer}</div>
         )}
       </div>

@@ -18,7 +18,7 @@ import api from "@/lib/api";
 import { onSignOut } from "@/lib/sign-out-cleanup";
 import { act } from "@/lib/product-orders";
 
-export const PRACTICE_PATH = "/producer/dashboard/orders/practice";
+const PRACTICE_PATH = "/producer/dashboard/orders/practice";
 
 /** @typedef {{ action: string, [field: string]: any }} PracticeStep */
 /** @typedef {{ order: Record<string, any>, steps: PracticeStep[], business: any, buyer: any }} Practice */
