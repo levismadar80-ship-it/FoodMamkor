@@ -638,7 +638,11 @@ export async function gotoWithFeed(
   return seen;
 }
 
-export const cards = (page: Page) => scope(page).getByTestId("producer-card");
+// The mocked feed's cards. «עכשיו בעונה» draws the same card, but the SERVER
+// reads its rows, past mockApi, so it is left out: it appears with three
+// businesses in season, and the seed has them since MEH-4878.
+export const cards = (page: Page) =>
+  scope(page).locator('[data-testid="producer-card"]:not([data-testid="home-seasonal-now"] *)');
 
 /**
  * MEH-3080: the sticky category chips (the /producers row). On home they show

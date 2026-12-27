@@ -410,7 +410,8 @@ TYPE_BUSINESSES: list[dict[str, Any]] = [
             "offers_delivery": True,
             "delivery_nationwide": True,
             "delivery_fee": 35,
-            "free_delivery_above": 300,
+            # No free_delivery_above: with it the phone's /map filter has all
+            # seven topics at once, over the six its design allows (spec 76).
             "delivery_days_min": 3,
             "delivery_days_max": 5,
             "kosher": "כשר",
