@@ -106,6 +106,15 @@ ANSWER_WINDOW = timedelta(hours=24)
 # The bound that keeps one business's open orders finite (MEH-3022). Far
 # above a real small business's week; closed orders do not count.
 MAX_OPEN_ORDERS_PER_BUSINESS = 200
+# A velocity guard on top of the open-orders cap: how fast buyer-sent site
+# orders may arrive at one business, so nobody can rush its board to the cap
+# in a burst (each order already costs the sender a human check, an SMS code
+# and one of three open slots per phone; this bounds the rate as well). Far
+# above a real small business's peak — a normal rush is a handful in an hour,
+# not dozens in ten minutes. Only site orders count; an owner's own entries
+# and the weekly-repeat job are exempt (they are not a public flood path).
+BUSINESS_ORDER_BURST_WINDOW = timedelta(minutes=10)
+MAX_ORDERS_PER_BUSINESS_PER_BURST = 20
 # A retry with the same idempotency key gets the same order back only this
 # long — long enough for a lost answer, short enough that the key is not a
 # standing credential.
@@ -120,6 +129,7 @@ TOO_MANY_OPEN_DETAIL = (
     "יש כבר שלוש הזמנות פתוחות מהמספר הזה. אפשר להזמין שוב אחרי שאחת מהן תיסגר"
 )
 BUSINESS_FULL_DETAIL = "בית העסק לא מקבל כרגע הזמנות נוספות. נסו שוב מאוחר יותר"
+BUSINESS_BUSY_DETAIL = "בית העסק מקבל כרגע הרבה בקשות. נסו שוב בעוד כמה דקות"
 SLOT_GONE_DETAIL = "המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר"
 PRODUCT_GONE_DETAIL = "אחד המוצרים כבר לא זמין להזמנה. צריך לעדכן את ההזמנה"
 BELOW_MINIMUM_DETAIL = "סכום ההזמנה נמוך ממינימום ההזמנה של בית העסק"
@@ -285,6 +295,31 @@ def _check_business_room(db: Session, producer_id: Any) -> None:
     )
     if int(open_orders or 0) >= MAX_OPEN_ORDERS_PER_BUSINESS:
         raise _conflict(BUSINESS_FULL_DETAIL)
+
+
+def _too_many_requests(detail: str) -> HTTPException:
+    return HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=detail)
+
+
+def _check_business_burst(db: Session, producer_id: Any) -> None:
+    """Refuse when buyer-sent site orders are arriving at this business faster
+    than any real rush would — a velocity guard on top of the open-orders cap,
+    so the board cannot be rushed to its ceiling in a burst. Counts site
+    orders alone, open or closed, in the window: a flood of then-cancelled
+    orders still floods. Owner entries (`source` "owner") and repeat-job
+    orders never reach here (the caller skips them)."""
+    since = utc_now() - BUSINESS_ORDER_BURST_WINDOW
+    recent = (
+        db.query(func.count(ProductOrder.id))
+        .filter(
+            ProductOrder.producer_id == producer_id,
+            ProductOrder.source == "site",
+            ProductOrder.created_at >= since,
+        )
+        .scalar()
+    )
+    if int(recent or 0) >= MAX_ORDERS_PER_BUSINESS_PER_BURST:
+        raise _too_many_requests(BUSINESS_BUSY_DETAIL)
 
 
 def _chosen(product: Product, line: Any) -> tuple[Any, Any]:
@@ -859,6 +894,11 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     if row.shabbat_observant and rest_end_if_inside(now) is not None:
         raise _conflict(RESTING_DETAIL)
     _check_business_room(db, producer.id)
+    # A buyer sending her own order over the site is the only public flood
+    # path; the owner's own entries and the weekly-repeat job are not, so they
+    # skip the velocity guard.
+    if owner is None and repeat_id is None:
+        _check_business_burst(db, producer.id)
 
     slots = _offered_slot(db, producer, row, now, body)
     slot, place_known = _pick(db, producer.id, slots, body, owner)
