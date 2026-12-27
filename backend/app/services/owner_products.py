@@ -25,6 +25,7 @@ from app.api_errors import api_error_detail
 from app.allergens import DETAIL_COLUMNS, detail_if_declared, drop_contained
 from app.models import Product
 from app.models.catalog_sync import CatalogConnection
+from app.services.product_daily_stock import refuse_quantity_rule
 
 
 # MEH-4425: the columns a catalog source may write (services/catalog_ingest.py).
@@ -130,6 +131,17 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
                 "מחיר «עד» צריך להיות גדול או שווה למחיר «מ-»",
             ),
         )
+    # The season's two ends, checked as the row will be, like the price pair.
+    first = payload.get("available_from", product.available_from)
+    last = payload.get("available_until", product.available_until)
+    if first is not None and last is not None and last < first:
+        raise HTTPException(
+            status_code=422,
+            detail=api_error_detail(
+                "product_season_order", "תאריך הסיום לא יכול להיות לפני תאריך ההתחלה"
+            ),
+        )
+    refuse_quantity_rule(product, payload)
     # MEH-4425: a person's edit of a synced product wins over the source.
     mark_owner_edits(product, payload)
     for field, value in payload.items():

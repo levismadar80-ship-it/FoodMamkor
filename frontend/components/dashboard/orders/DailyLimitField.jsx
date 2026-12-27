@@ -25,17 +25,18 @@ import Input from "@/components/ui/Input";
 export const LIMIT_MAX = 999;
 
 /**
- * The field's text → the limit to save: null for empty, undefined when it is
- * not a whole number from 1 to 999 (nothing is saved).
+ * The field's text → the number to save: null for empty, undefined when it is
+ * not a whole number in the range, 1 to 999 (nothing is saved).
  * @param {string} text
+ * @param {{ min?: number, max?: number }} [range]
  * @returns {number | null | undefined}
  */
-export function parseLimit(text) {
+export function parseLimit(text, { min = 1, max = LIMIT_MAX } = {}) {
   const trimmed = text.trim();
   if (trimmed === "") return null;
   if (!/^\d+$/.test(trimmed)) return undefined;
   const n = Number(trimmed);
-  return n >= 1 && n <= LIMIT_MAX ? n : undefined;
+  return n >= min && n <= max ? n : undefined;
 }
 
 /**
@@ -46,10 +47,15 @@ export function parseLimit(text) {
  *   unit: string,
  *   busy: boolean,
  *   onSave: (limit: number | null) => void,
+ *   range?: { min: number, max: number },
+ *   none?: string,
+ *   invalidText?: string,
  * }} props
  *   label: the row's own words («כמה ביום» or a variant's name); unit: «יחידות» / «ק״ג».
+ *   range, none (the empty field's words) and invalidText: another whole number
+ *   of the same row, such as the least one order may take.
  */
-export default function DailyLimitField({ id, label, value, unit, busy, onSave }) {
+export default function DailyLimitField({ id, label, value, unit, busy, onSave, range, none, invalidText }) {
   const t = useTranslations("dashboard.producer.orders.products");
   const saved = value === null || value === undefined ? "" : String(value);
   const [text, setText] = useState(saved);
@@ -59,7 +65,7 @@ export default function DailyLimitField({ id, label, value, unit, busy, onSave }
     setSeen(saved);
     setText(saved);
   }
-  const parsed = parseLimit(text);
+  const parsed = parseLimit(text, range);
   const commit = () => {
     if (busy || parsed === undefined || text.trim() === saved) return;
     onSave(parsed);
@@ -75,9 +81,9 @@ export default function DailyLimitField({ id, label, value, unit, busy, onSave }
             inline
             size="xs"
             inputMode="numeric"
-            className="w-20 min-h-touch text-center"
+            className="w-28 min-h-touch text-center"
             value={text}
-            placeholder={t("limit_none")}
+            placeholder={none ?? t("limit_none")}
             invalid={invalid}
             aria-describedby={invalid ? `${id}-error` : undefined}
             aria-busy={busy}
@@ -95,7 +101,7 @@ export default function DailyLimitField({ id, label, value, unit, busy, onSave }
         </span>
       </div>
       {invalid && (
-        <InlineMessage size="xs" id={`${id}-error`} data-testid={`daily-limit-error-${id}`}>{t("limit_invalid")}</InlineMessage>
+        <InlineMessage size="xs" id={`${id}-error`} data-testid={`daily-limit-error-${id}`}>{invalidText ?? t("limit_invalid")}</InlineMessage>
       )}
     </div>
   );

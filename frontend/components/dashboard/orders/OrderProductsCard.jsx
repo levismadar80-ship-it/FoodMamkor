@@ -43,10 +43,15 @@ import useProductsSelection from "@/components/dashboard/orders/use-products-sel
 import { detailToMessage } from "@/lib/errors";
 import { loadProductsOrdering, saveProductOrdering } from "@/lib/orderable-products";
 import { draftProductIds } from "@/lib/order-setup-draft";
+import { MAX_QTY_PER_ITEM } from "@/lib/order-cart-picks";
 import { showToast } from "@/lib/toast";
 
 /** MEH-4344: from this many products a search box sits above the list. */
 const SEARCH_FROM = 9;
+/** The typed numbers of a row: they look the same before and after a save. */
+const TYPED = ["daily_limit", "variant_limits", "min_order_qty", "order_qty_step"];
+/** What one order may ask for of a product (backend: 2..99). */
+const AMOUNT_RANGE = { min: 2, max: MAX_QTY_PER_ITEM };
 
 /**
  * A switch's visible name; with `help`, the «?» that opens its explanation.
@@ -103,6 +108,8 @@ function ProductSummary({ product }) {
   const parts = [
     !product.in_stock && t("chip_sold_out"),
     typeof product.daily_limit === "number" && t("chip_limit", { n: product.daily_limit }),
+    typeof product.min_order_qty === "number" && t("chip_least", { n: product.min_order_qty }),
+    typeof product.order_qty_step === "number" && t("chip_step", { n: product.order_qty_step }),
     typeof product.lead_days === "number" && t("lead_option", { n: product.lead_days }),
     product.ships && t("chip_ships"), // MEH-4293
   ].filter(Boolean);
@@ -120,13 +127,13 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
   const t = useTranslations("dashboard.producer.orders");
   const tMenu = useTranslations("account.menu"); // «הגדרות», one key for the word (messages-hygiene)
   const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null }} */ ({}));
-  const save = async (/** @type {{ is_orderable?: boolean, in_stock?: boolean, daily_limit?: number | null, lead_days?: number | null, ships?: boolean, variant_limits?: { id: string, daily_limit: number | null }[] }} */ change) => {
+  const save = async (/** @type {{ is_orderable?: boolean, in_stock?: boolean, daily_limit?: number | null, lead_days?: number | null, min_order_qty?: number | null, order_qty_step?: number | null, ships?: boolean, variant_limits?: { id: string, daily_limit: number | null }[] }} */ change) => {
     setState({ busy: true });
     try {
       onSaved(await saveProductOrdering(product, change));
       setState({});
       // A switch shows its new side; a typed number looks the same before and after, so say it.
-      if ("daily_limit" in change || "variant_limits" in change) showToast.success(t("settings.saved"));
+      if (TYPED.some((field) => field in change)) showToast.success(t("settings.saved"));
     } catch (err) {
       setState({ error: detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("actions.failed") });
     }
@@ -181,6 +188,7 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
             onChange={(soldOut) => save({ in_stock: !soldOut })}
           />
           <DailyLimits product={product} busy={Boolean(state.busy)} save={save} />
+          <OrderAmounts product={product} busy={Boolean(state.busy)} save={save} />
           {/* MEH-3932: how many days ahead this product must be ordered. */}
           <LeadDaysField id={`lead-${key}`} value={product.lead_days} busy={Boolean(state.busy)} onSave={(days) => save({ lead_days: days })} />
           {/* MEH-4293: may go in a «משלוח לכל הארץ» parcel (never with alcohol). */}
@@ -204,6 +212,24 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
 function unitLabel(priceUnit, { t, tUnits }) {
   if (priceUnit === "100g") return t("limit_unit_100g");
   return tUnits(priceUnit === "kg" ? "kg" : "units");
+}
+
+/**
+ * How much one order takes: the least, and the step it is sold in («בכפולות
+ * של 6»). Both optional; the server refuses a pair nobody could order by.
+ * @param {{ product: any, busy: boolean, save: (change: any) => Promise<void> }} props
+ */
+function OrderAmounts({ product, busy, save }) {
+  const t = useTranslations("dashboard.producer.orders.products");
+  const tUnits = useTranslations("producer.offer.units");
+  const key = String(product.id);
+  const shared = { unit: unitLabel(product.price_unit, { t, tUnits }), busy, range: AMOUNT_RANGE, invalidText: t("amount_invalid", { max: MAX_QTY_PER_ITEM }) };
+  return (
+    <div data-testid="order-amounts">
+      <DailyLimitField id={`least-${key}`} label={t("least")} none={t("least_none")} value={product.min_order_qty} onSave={(n) => save({ min_order_qty: n })} {...shared} />
+      <DailyLimitField id={`step-${key}`} label={t("step")} none={t("step_none")} value={product.order_qty_step} onSave={(n) => save({ order_qty_step: n })} {...shared} />
+    </div>
+  );
 }
 
 /**

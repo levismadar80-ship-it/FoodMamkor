@@ -40,7 +40,7 @@ from app.listing_filters import (
     RESCUE_DIETS,
 )
 from app.services import mcp_apps
-from app.services.mcp_listing_args import (
+from app.services import mcp_apps, product_weekdays
     BUSINESS_SCHEMA,
     RESCUE_AGENT_SORTS,
     any_of,
@@ -646,7 +646,9 @@ def _recipe_row(recipe: Any) -> dict[str, Any]:
         "products": [
             p.name
             for p in recipe.products or []
-            if not p.is_draft and p.hidden_by_admin_at is None
+            if not p.is_draft
+            and p.hidden_by_admin_at is None
+            and not product_weekdays.season_is_over(p)
         ],
         "business": _owner_link(recipe.producer.name, slug),
     }

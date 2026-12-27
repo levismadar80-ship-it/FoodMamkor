@@ -323,6 +323,7 @@ def order_lines(
             Product.producer_id == body.producer_id,
             Product.is_draft.is_(False),  # MEH-2312: a draft cannot be ordered
             Product.hidden_by_admin_at.is_(None),  # MEH-3926
+            Product.season_not_over(),  # MEH-4881: off the menu too
             Product.is_orderable.is_(True),
             Product.in_stock.is_(True),
             Product.price_min.isnot(None),
@@ -730,6 +731,8 @@ def _check_products(  # noqa: PLR0913 — what the products are checked against
         shipping.refuse_unshippable(db, product_ids)
     # MEH-3618: a product made only on some days, on the slot's Israel day.
     product_weekdays.refuse_closed_day(db, product_ids, start)
+    # 26/12/2026: a product sold only between two dates, on the same day.
+    product_weekdays.refuse_out_of_season(db, product_ids, start)
     # MEH-3932: a product that must be ordered some days ahead.
     product_lead_days.refuse_too_soon(db, product_ids, start, now)
     # MEH-4572 chunk D: a dish of a group served only at some hours.
@@ -862,6 +865,10 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     slot, place_known = _pick(db, producer.id, slots, body, owner)
     lines = order_lines(db, body, bool(row.alcohol_licensed))
     _check_products(db, producer, row, body, lines, slot.start, now)
+    if owner is None and repeat_id is None:
+        # The business may write any quantity it agreed on, and a weekly
+        # repeat keeps the one it was started with.
+        product_daily_stock.refuse_wrong_quantity(db, lines)
     lines = [*lines, *free_lines(free_items)]  # MEH-4518
     has_alcohol = _check_alcohol(body, lines, slot)
     subtotal = _checked_subtotal(row, lines, owner)

@@ -28,6 +28,7 @@ replayed once the page moved on.
 from __future__ import annotations
 
 import logging
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Callable, get_args
 from uuid import UUID
@@ -112,6 +113,10 @@ PRODUCT_FIELDS = {
     "may_contain": "may_contain",
     "no_allergens": "no_allergens",
     "storage_info": "storage_info",
+    "sold_from": "available_from",
+    "sold_until": "available_until",
+    "min_order_qty": "min_order_qty",
+    "order_qty_step": "order_qty_step",
 }
 _PRICE_ARGS = ("price_min_ils", "price_max_ils")
 # Optional product fields an app may clear (send their name in `clear`).
@@ -123,6 +128,10 @@ _PRODUCT_CLEARABLE = (
     "allergens",
     "may_contain",
     "storage_info",
+    "sold_from",
+    "sold_until",
+    "min_order_qty",
+    "order_qty_step",
 )
 
 
@@ -600,6 +609,8 @@ def _product_args(product_like: dict[str, Any]) -> dict[str, Any]:
             value = product_like[field]
             if isinstance(value, Decimal):
                 value = format(value.normalize(), "f")
+            elif isinstance(value, date):
+                value = value.isoformat()
             out[arg] = value
     return out
 
@@ -831,6 +842,9 @@ _ALLERGENS = {
     "description": "Allergen codes, as list_my_products shows them.",
 }
 
+_SEASON_DAY = {"type": "string", "format": "date", "maxLength": 10}
+_ORDER_QTY = {"type": "integer", "minimum": 2, "maximum": 99}
+
 
 def _product_props() -> dict[str, Any]:
     return {
@@ -864,6 +878,22 @@ def _product_props() -> dict[str, Any]:
             "description": "She states none of the listed allergens.",
         },
         "storage_info": {"type": "string", "maxLength": 300},
+        "sold_from": {
+            **_SEASON_DAY,
+            "description": "First pickup day it is sold; the page shows it earlier, dated.",
+        },
+        "sold_until": {
+            **_SEASON_DAY,
+            "description": "Last pickup day; then it leaves the page, not her list.",
+        },
+        "min_order_qty": {
+            **_ORDER_QTY,
+            "description": "Fewest units one order may take, in price_unit.",
+        },
+        "order_qty_step": {
+            **_ORDER_QTY,
+            "description": "Sold in this many units at a time (6 = by sixes).",
+        },
     }
 
 

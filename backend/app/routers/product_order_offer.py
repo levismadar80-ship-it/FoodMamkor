@@ -261,6 +261,8 @@ def _my_products(db: Session, producer_id: Any) -> list[dict[str, Any]]:
             "contains_alcohol": p.contains_alcohol,
             "daily_limit": p.daily_limit,
             "lead_days": p.lead_days,
+            "min_order_qty": p.min_order_qty,
+            "order_qty_step": p.order_qty_step,
             "ships": bool(p.ships) and not p.contains_alcohol,  # MEH-4293
             "variants": p.variants,
         }
@@ -353,6 +355,9 @@ def put_product_ordering(
         )
     # MEH-2936: exclude_unset — an omitted price_unit keeps the stored one.
     fields = body.model_dump(exclude_unset=True)
+    product_daily_stock.refuse_quantity_rule(
+        product, fields, {v.id: v.daily_limit for v in body.variant_limits or []}
+    )
     _set_variant_limits(product, body)
     fields.pop("variant_limits", None)
     for field, value in fields.items():

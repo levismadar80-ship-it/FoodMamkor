@@ -27,7 +27,8 @@ import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572 (was ProductVariantsBlock, MEH-3617)
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import { ContactCircle, OpenOrderButton } from "@/components/public/OrderBar"; // MEH-4821
-import RowOrderControl, { addedInSheet } from "@/components/public/RowOrderControl"; // MEH-4692
+import RowOrderControl from "@/components/public/RowOrderControl"; // MEH-4692
+import { addedInSheet } from "@/lib/dish-choice"; // MEH-4692
 import { hasNumericPrice } from "@/lib/product-price";
 import { pickedOf } from "@/lib/product-variants";
 import { hasOptions } from "@/lib/dish-choice";

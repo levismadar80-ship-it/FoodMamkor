@@ -278,6 +278,28 @@ def test_out_of_stock_toggle_saves(client, db, flag_on):  # noqa: F811
     assert db.get(Product, shop.bread.id).in_stock is False
 
 
+def test_the_season_dates_are_read_set_and_cleared(client, db):
+    shop, token = _token(client, db)
+    pid = str(shop.bread.id)
+    dates = {"sold_from": "2027-01-10", "sold_until": "2027-01-20"}
+    saved = _ok(_confirm(client, token, "update_product", {"product_id": pid, **dates}))
+    assert {k: saved["product"][k] for k in dates} == dates
+    # One end alone is checked against the other one stored on the row.
+    _error(
+        _call(
+            client,
+            token,
+            "update_product",
+            {"product_id": pid, "sold_until": "2027-01-09"},
+        )
+    )
+    cleared = {"product_id": pid, "clear": ["sold_from", "sold_until"]}
+    _ok(_confirm(client, token, "update_product", cleared))
+    listed = _ok(_call(client, token, "list_my_products", {}))["products"]
+    row = next(p for p in listed if p["id"] == pid)
+    assert not row.get("sold_from") and not row.get("sold_until")
+
+
 def test_another_business_product_is_not_found(client, db):
     _, token = _token(client, db)
     other = Shop(db)

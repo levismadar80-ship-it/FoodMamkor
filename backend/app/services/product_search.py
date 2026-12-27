@@ -107,8 +107,8 @@ def matching_products(
         .options(joinedload(Product.producer))
         .join(Producer, Producer.id == Product.producer_id)
         .filter(is_business())  # MEH-2459
-        .filter(Product.is_draft.is_(False))  # MEH-2312: drafts are not public
-        .filter(Product.hidden_by_admin_at.is_(None))  # MEH-3926
+        # Not a draft (MEH-2312), not hidden (MEH-3926), season not over.
+        .filter(Product.on_public_page())
         .filter(
             *token_conditions(
                 list(parsed.text_words), [Product.name, Product.description]
@@ -203,6 +203,8 @@ def product_cards(
                 "price_max": product.price_max,
                 "price_unit": product.price_unit,
                 "variants": product.variants,
+                "min_order_qty": product.min_order_qty,
+                "order_qty_step": product.order_qty_step,
                 "producer_id": product.producer_id,
                 "producer_name": producer.name if producer else "",
                 "producer_slug": producer.slug if producer else None,

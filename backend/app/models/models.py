@@ -867,7 +867,7 @@ class Producer(ProducerNotificationColumns, Base):
         back_populates="producer",
         cascade="all, delete-orphan",
         foreign_keys="Product.producer_id",
-        primaryjoin="and_(Producer.id == Product.producer_id, Product.is_draft.is_(False), Product.hidden_by_admin_at.is_(None))",
+        primaryjoin=lambda: Product.public_of(Producer),
         order_by="[Product.position.is_(None), Product.position]",
     )
     delivery_areas = relationship(

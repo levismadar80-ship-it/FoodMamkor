@@ -99,6 +99,7 @@ import ShippingDay from "@/components/public/OrderSheetShipping"; // MEH-4293
 import { splitKey } from "@/lib/product-variants";
 import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
+import { quantityMiss } from "@/lib/order-quantity";
 import Checkbox from "@/components/ui/Checkbox";
 import { forgetGift, forgetRepeat, keepGiftMark, opensAsGift, opensRepeating } from "@/lib/repeat-mark"; // MEH-4467
 import { forgetChosenWay, noteChosenWay, openingWay } from "@/lib/chosen-way";
@@ -281,6 +282,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const { slots: madeSlots, limiting } = cartSlots(slotsFor(menu, fulfilment, hasAlcohol), picks, byId, now);
   // Daily stock: only days with room for every line; else the line to name.
   const { slots: openSlots, short } = stockSlots(madeSlots, menu, picks);
+  // Under a product's minimum or off its step: said on its line, not sent.
+  const wrongAmount = quantityMiss(picks, byId, manual) !== null;
   // MEH-4191: two pickup points or more: she picks the point first, then sees
   // only its days and times. A kept point no longer offered is dropped.
   const places = fulfilment === "pickup" ? pickupPlaces(openSlots, menu.pickup_points, cityLabel) : [];
@@ -438,7 +441,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       </div>
       {/* MEH-4467: the same words as the business page, so the later days explain themselves. */}
       {!manual && <OrderSheetVacation producer={producer} />}
-      <OrderSheetFold count={Object.keys(picks).length} names={[...new Set(Object.keys(picks).map((key) => splitKey(key).productId))].map((id) => byId.get(id)?.name ?? "")} fold={!manual}>
+      <OrderSheetFold count={Object.keys(picks).length} names={[...new Set(Object.keys(picks).map((key) => splitKey(key).productId))].map((id) => byId.get(id)?.name ?? "")} fold={!manual} show={wrongAmount}>
         <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       </OrderSheetFold>
       {manual && <FreeLines lines={free} />}
@@ -556,13 +559,13 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{afterSendText(confirmationKey, producer, t)}</p>)}
         {/* Wraps when the text is enlarged (MEH-4467). */}
         <div className="flex flex-wrap gap-3">
-          {!noTimes && <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-[999_1_10rem]">
+          {!noTimes && <Button type="submit" disabled={inert || busy || !slot || !quote || wrongAmount} data-testid="order-sheet-send" className="flex-[999_1_10rem]">
             {busy && <ButtonSpinner />}
             {inert ? t("preview_send") : practice ? t("practice_send") : <SendLabel text={sendLabel(quote, t, manual)} />}
           </Button>}
           <Button type="button" variant="outlined" onClick={onClose} className="flex-[1_0_auto]">{t("close")}</Button>
         </div>
-        <SendHint explained={inert || busy || Boolean(limiting || short || (quoteError && (quoteError.text || cityRefused))) || openSlots.length === 0 || (!cityFirst && reachSlots.length === 0)} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} quoteFailed={Boolean(quoteError)} />
+        <SendHint explained={inert || busy || Boolean(limiting || short || (quoteError && (quoteError.text || cityRefused))) || openSlots.length === 0 || (!cityFirst && reachSlots.length === 0)} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} wrongAmount={wrongAmount} quoteFailed={Boolean(quoteError)} />
       </DialogFooter>
     </Dialog>
   );

@@ -15,7 +15,7 @@
  *           components/ui/ProductThumb.jsx, lib/order-cart.js (pickedLine)
  * History:  MEH-4002 (creation: photo, unit price and stepper per line);
  *           MEH-4073 («+ הערה למוצר» under each line, LineNote);
- *           `cartLook` for /cart (22/12)
+ *           `cartLook` for /cart (22/12); a product's minimum and step (27/12)
  */
 
 import { useTranslations } from "next-intl";
@@ -23,11 +23,15 @@ import { useEffect, useRef, useState } from "react";
 
 import OrderStepper from "@/components/public/OrderStepper";
 import Button from "@/components/ui/Button";
+import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import ProductThumb from "@/components/ui/ProductThumb";
 import { pickedLine } from "@/lib/order-cart";
 import { productUnitLabel } from "@/lib/product-price";
 import { variantCap } from "@/lib/daily-stock";
+import { ANY_QUANTITY, quantityMiss, stepperRule } from "@/lib/order-quantity";
+import { useManualOrder } from "@/lib/preview-mode";
+import useQuantityText from "@/lib/use-quantity-text";
 import { shekelsText } from "@/lib/product-orders";
 import { optionsText, pickedOf, splitKey } from "@/lib/product-variants";
 import { useListFold } from "@/lib/use-list-fold";
@@ -53,17 +57,21 @@ export default function OrderSheetLines({ picks, byId, onChange, notes = {}, onN
   // MEH-4467: a list with no photo at all is text rows. One photo keeps a cell
   // on every line, so the names start at one edge.
   const withPhotos = Object.keys(picks).some((key) => byId.get(splitKey(key).productId)?.image_url);
+  // The business writing an order herself may ask for any amount.
+  const manual = useManualOrder();
+  const miss = manual ? null : quantityMiss(picks, byId);
+  const { missLine } = useQuantityText();
   return (
     <ul ref={list} className="divide-y divide-border-subtle text-sm" data-testid="order-sheet-lines">
       {Object.entries(picks).map(([key, qty]) => (
-        <Line key={key} withPhotos={withPhotos} pickKey={key} qty={qty} picks={picks} byId={byId} onChange={onChange} note={notes[key] ?? ""} onNote={onNote} cartLook={cartLook} />
+        <Line key={key} withPhotos={withPhotos} pickKey={key} qty={qty} picks={picks} byId={byId} onChange={onChange} note={notes[key] ?? ""} onNote={onNote} cartLook={cartLook} manual={manual} missText={miss?.lastKey === key ? missLine(miss) : null} />
       ))}
     </ul>
   );
 }
 
-/** @param {{ pickKey: string, qty: number, picks: Record<string, number>, byId: Map<string, any>, onChange: (key: string, qty: number) => void, note: string, onNote?: (key: string, note: string) => void, cartLook: boolean, withPhotos: boolean }} props */
-function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, withPhotos }) {
+/** @param {{ pickKey: string, qty: number, picks: Record<string, number>, byId: Map<string, any>, onChange: (key: string, qty: number) => void, note: string, onNote?: (key: string, note: string) => void, cartLook: boolean, withPhotos: boolean, manual: boolean, missText: string | null }} props `missText`: under the product's last line, why this amount cannot be sent. */
+function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, withPhotos, manual, missText }) {
   const t = useTranslations("producer.detail.order_sheet");
   const tUnit = useTranslations("price_unit");
   const line = pickedLine(byId, pickKey);
@@ -110,9 +118,11 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
           qty={qty}
           onChange={onChange}
           outlined={cartLook}
+          rule={manual ? ANY_QUANTITY : stepperRule(product)}
         />
         </div>
       </div>
+      {missText && <InlineMessage tone="info" className="mt-2" data-testid="order-quantity-miss">{missText}</InlineMessage>}
       {onNote && noteOpen && <LineNote name={fullName} value={note} focus={asked} onChange={(v) => onNote(pickKey, v)} />}
     </li>
   );

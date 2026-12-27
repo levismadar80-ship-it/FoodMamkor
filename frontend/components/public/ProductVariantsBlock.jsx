@@ -17,9 +17,11 @@
 import { useTranslations } from "next-intl";
 
 import OrderStepper from "@/components/public/OrderStepper";
-import { lineKey, needsChoice, variantsOf } from "@/lib/product-variants";
+import { lineKey, needsChoice, pickedOf, variantsOf } from "@/lib/product-variants";
 import { formatPrice } from "@/lib/utils";
 import { variantCap } from "@/lib/daily-stock";
+import { quantityRule, tooFewLeft } from "@/lib/order-quantity";
+import { useManualOrder } from "@/lib/preview-mode";
 import { agorotToShekels } from "@/lib/money";
 
 /**
@@ -33,8 +35,12 @@ import { agorotToShekels } from "@/lib/money";
 export default function ProductVariantsBlock({ product, orderable = null, picks = {}, onChange }) {
   const t = useTranslations("product_variants");
   const tCart = useTranslations("producer.detail.order_cart");
+  const manual = useManualOrder();
   if (!needsChoice(product)) return null;
   const menuVariants = new Map(variantsOf(orderable ?? {}).map((v) => [v.id, v]));
+  // Fewer left of all sizes than one order may take, none picked: sold out.
+  const rule = quantityRule(orderable);
+  const noneFits = !manual && rule.least > 1 && pickedOf(picks, product.id) === 0 && tooFewLeft(orderable, rule);
   // Daily stock: a variant's own room, and the product's room less the
   // other variants already in the cart.
   const capOf = (/** @type {string} */ id) => {
@@ -61,7 +67,7 @@ export default function ProductVariantsBlock({ product, orderable = null, picks 
               </span>
               {orderable && menu && onChange ? (
                 <OrderStepper
-                  product={{ id: lineKey(product.id, v.id), name: `${product.name} · ${v.name}`, in_stock: menu.in_stock && orderable.in_stock, left: capOf(v.id) }}
+                  product={{ id: lineKey(product.id, v.id), name: `${product.name} · ${v.name}`, in_stock: menu.in_stock && orderable.in_stock, left: noneFits ? 0 : capOf(v.id) }}
                   qty={picks[lineKey(product.id, v.id)] ?? 0}
                   onChange={onChange}
                 />

@@ -36,6 +36,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.config import settings
 from app.limits import enforce_cap
 from app.models.catalog import Product
@@ -95,6 +96,7 @@ LONG_LEAD_DETAIL = (
     "על הזמנה עם מוצר שמזמינים יותר משבוע מראש אי אפשר לחזור כל שבוע. "
     "אפשר לשלוח אותה בלי לחזור עליה."
 )
+SEASON_DETAIL = "מוצר שנמכר עד תאריך מסוים לא יכול לחזור כל שבוע. אפשר להזמין פעם אחת."
 ALCOHOL_DETAIL = (
     "על הזמנה עם אלכוהול אי אפשר לחזור כל שבוע. אפשר לשלוח אותה בלי לחזור עליה."
 )
@@ -144,6 +146,7 @@ def start_repeat(db: Session, order: ProductOrder, body: OrderCreateIn) -> None:
     if order.age_declared:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=ALCOHOL_DETAIL)
     _refuse_long_lead(db, body)
+    _refuse_dated(db, body)
     active = db.query(func.count(ProductOrderRepeat.id)).filter(
         ProductOrderRepeat.producer_id == order.producer_id,
         ProductOrderRepeat.state == "active",
@@ -200,6 +203,22 @@ def _refuse_long_lead(db: Session, body: OrderCreateIn) -> None:
     if longest is not None and int(longest) > REPEAT_LEAD_DAYS_MAX:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=LONG_LEAD_DETAIL
+        )
+
+
+def _refuse_dated(db: Session, body: OrderCreateIn) -> None:
+    """A product with a last day would be refused every week after it, and
+    three refusals stop the whole repeat: ordered once, not every week."""
+    ids = [line.product_id for line in body.items]
+    dated = (
+        db.query(Product.id)
+        .filter(Product.id.in_(ids), Product.available_until.isnot(None))
+        .first()
+    )
+    if dated is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("order_repeat_season", SEASON_DETAIL),
         )
 
 

@@ -279,14 +279,14 @@ const variantText = (v, product, t) =>
     v.in_stock === false && `(${t("producer.detail.order_cart.sold_out")})`,
   ], " ");
 
-/** @param {any} product @param {T} t */
-function productLine(product, t) {
+/** @param {any} product @param {T} t @param {"he" | "en"} locale */
+function productLine(product, t, locale) {
   const variants = variantsOf(product);
   return `- ${joined([
     `${oneLine(product.name)}: ${twinPriceText(product, t)}`,
     variants.length > 1 && variants.map((v) => variantText(v, product, t)).join(", "),
     oneLine(product.description),
-    availabilityLine(product, (key, values) => t(`product_weekdays.${key}`, values)),
+    availabilityLine(product, (key, values) => t(`product_weekdays.${key}`, values), locale),
     productDietKeys(product).map((key) => t(`${PRODUCTS}.diet.${key}`)).join(", "),
     ...allergenTerms(product, t),
   ])}`;
@@ -299,13 +299,13 @@ const glutenFacilityLine = (p, t) =>
     ? t(`producer.detail.header.gluten_facility.${p.gluten_free_facility}`)
     : null;
 
-/** @param {any} p @param {T} t */
-function productLines(p, t) {
+/** @param {any} p @param {T} t @param {"he" | "en"} locale */
+function productLines(p, t, locale) {
   const rows = (p.products || []).filter((/** @type {any} */ x) => oneLine(x?.name));
   // As on the page: the question to ask, only while a product has no allergen answer.
   const askAllergens = rows.some((/** @type {any} */ x) => !allergensDeclared(x));
   const notes = [askAllergens && t(`${PRODUCTS}.allergens_note`), glutenFacilityLine(p, t)].filter(Boolean);
-  const lines = rows.map((/** @type {any} */ x) => productLine(x, t));
+  const lines = rows.map((/** @type {any} */ x) => productLine(x, t, locale));
   return [...lines, ...(lines.length && notes.length ? [""] : []), ...notes.flatMap((n, i) => (i ? ["", n] : [n]))];
 }
 
@@ -322,7 +322,7 @@ export function businessSections(p, locale, now) {
     ...section(t(`${HOURS}.heading`), twinHoursLines(p, t, now)),
     ...section(t(`${DELIVERY}.heading`), deliveryLines(p, t)),
     ...section(t("whatsapp.question_chips.payment_q"), paymentLines(p, t)),
-    ...section(t(`${PRODUCTS}.heading`), productLines(p, t)),
+    ...section(t(`${PRODUCTS}.heading`), productLines(p, t, locale)),
   ];
 }
 

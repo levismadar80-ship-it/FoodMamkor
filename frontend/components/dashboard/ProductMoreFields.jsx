@@ -24,6 +24,7 @@ import { chipIcon } from "@/lib/chip-icons";
 import { ALLERGEN_CODES, toggleDeclared, toggleNoAllergens } from "@/lib/allergens";
 import ProductPriceUnitField from "@/components/ProductPriceUnitField";
 import ProductWeekdaysField, { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField";
+import ProductSeasonField, { seasonBackwards } from "@/components/dashboard/ProductSeasonField";
 import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
 import Textarea from "@/components/ui/Textarea";
@@ -46,6 +47,7 @@ export function hasMoreDetails(f, variants) {
     || (f.allergens || []).length || (f.may_contain || []).length || f.no_allergens
     || (f.price_unit && f.price_unit !== "unit")
     || (f.available_weekdays ?? null) !== null
+    || f.available_from || f.available_until
     || (variants || []).length
     || hasStamp(f) // MEH-4254
     || hasCost(f), // MEH-3962
@@ -67,7 +69,7 @@ export default function ProductMoreFields({ idPrefix, form, setForm, tForm, vari
   const [userOpen, setUserOpen] = useState(() => hasMoreDetails(form, variants));
   // A mask with no day blocks the save; never hide the field that says why.
   // MEH-3962: nor a cost that is not an amount, or the save would stop on a hidden field.
-  const forced = weekdaysMissing(form.available_weekdays) || hasCostError(form);
+  const forced = weekdaysMissing(form.available_weekdays) || seasonBackwards(form) || hasCostError(form);
   const open = userOpen || forced;
   const set = (/** @type {Record<string, any>} */ patch) => setForm((f) => ({ ...f, ...patch }));
   const panelId = `${idPrefix}-more-details`;
@@ -98,6 +100,7 @@ export default function ProductMoreFields({ idPrefix, form, setForm, tForm, vari
           <StorageField idPrefix={idPrefix} value={form.storage_info || ""} onChange={(v) => set({ storage_info: v })} tForm={tForm} />
           {tErr && <PackagingStampField idPrefix={idPrefix} form={form} set={set} tForm={tForm} tErr={tErr} />}
           <ProductWeekdaysField idPrefix={idPrefix} value={form.available_weekdays} onChange={(m) => set({ available_weekdays: m })} />
+          <ProductSeasonField idPrefix={idPrefix} form={form} set={set} />
           <ProductCostFields idPrefix={idPrefix} form={form} set={set} tForm={tForm} />
         </div>
       )}
