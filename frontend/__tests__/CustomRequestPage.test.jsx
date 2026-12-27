@@ -152,7 +152,7 @@ describe("the custom request form", () => {
     const signIn = screen.getByTestId("custom-request-photo-signin");
     expect(signIn.textContent).toContain("צירוף תמונה");
     expect(signIn.getAttribute("aria-describedby")).toBe("custom-request-photo-login");
-    expect(screen.getByTestId("custom-request-photo-login").textContent).toBe("כדי לצרף תמונה לדוגמה צריך להתחבר לאתר");
+    expect(screen.getByTestId("custom-request-photo-login").textContent).toBe("כדי לצרף תמונה צריך להתחבר");
     expect(screen.queryByTestId("custom-request-photo-input")).toBeNull();
   });
 

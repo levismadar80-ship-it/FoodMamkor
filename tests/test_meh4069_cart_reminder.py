@@ -23,6 +23,7 @@ from app.models.product_orders import (
 )
 from app.models.saved_carts import (
     CART_REMINDER_CONSENT_VERSIONS,
+    CART_REMINDER_STILL_HOLD,
     CartReminderConsent,
     CartReminderPastConsent,
     SavedCart,
@@ -333,6 +334,20 @@ class TestWhoIsDue:
         assert db.query(SavedCart).count() == 0
         _cart(db, user, producer, products)
         assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"sent": 1}
+
+    @pytest.mark.parametrize("wording", CART_REMINDER_STILL_HOLD)
+    def test_a_consent_to_the_longer_words_still_holds(self, db, sent, wording):
+        """27/12: the words were shortened and ask for the same thing."""
+        user = _buyer(db)
+        db.get(CartReminderConsent, user.id).consent_version = wording
+        db.commit()
+        producer, products = _business(db)
+        _cart(db, user, producer, products)
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"sent": 1}
+        svc.give_consent(db, user.id, "order_sheet")
+        db.expire_all()
+        # What she saw is what stays on record.
+        assert db.get(CartReminderConsent, user.id).consent_version == wording
 
     def test_the_consent_behind_a_sent_reminder_survives_a_new_one(self, db):
         user = _buyer(db)

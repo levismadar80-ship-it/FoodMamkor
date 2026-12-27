@@ -33,12 +33,17 @@ from app.utils.clock import utc_now
 # The wording of the opt-in she agreed to, by where she agreed (s. 30A:
 # consent is proven by what she saw). A changed wording gets a new value:
 # tests/test_cart_reminder_consent_wording.py fails when it does not.
-# Only these count as consent (services/cart_reminder.py): the ones before said
-# «מייל» and not «פרסומת», so an account that holds one is asked again.
+# Only these and CART_REMINDER_STILL_HOLD count as consent
+# (services/cart_reminder.py): the ones before said «מייל» and not «פרסומת»,
+# so an account that holds one is asked again.
 CART_REMINDER_CONSENT_VERSIONS = {
-    "order_sheet": "2026-12-order-sheet-v3",
-    "settings": "2026-12-settings-v2",
+    "order_sheet": "2026-12-order-sheet-v4",
+    "settings": "2026-12-settings-v3",
 }
+# The words before the 27/12/2026 shortening asked for the same thing: an
+# advertising email, one a week, for every business. Such a consent still
+# holds, so nobody is asked again.
+CART_REMINDER_STILL_HOLD = ("2026-12-order-sheet-v3", "2026-12-settings-v2")
 
 
 class SavedCart(Base):
@@ -77,7 +82,7 @@ class CartReminderConsent(Base):
     «הסרה» sets `withdrawn_at` and keeps the row. Agreeing again stamps the
     new time and wording; if a reminder went out under the old consent, that
     one is copied to CartReminderPastConsent first. No row, withdrawn, or a
-    wording that is not current = no email."""
+    wording that is neither current nor in CART_REMINDER_STILL_HOLD = no email."""
 
     __tablename__ = "cart_reminder_consents"
 

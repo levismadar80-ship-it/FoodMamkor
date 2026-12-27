@@ -283,7 +283,7 @@ function ChangeDialog({ order, onlyStop, onConfirm, onClose, busy, error }) {
     <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
       <div className="space-y-4">
         <Heading level={2} size={4} id={id}>{t(onlyStop ? "change_repeat_failed_title" : "change_confirm")}</Heading>
-        {!onlyStop && <p className="text-sm text-fg-muted">{t("change_body", { business_name: isolate(order.producer_name) })}</p>}
+        {!onlyStop && <p className="text-sm text-fg-muted">{t("change_body")}</p>}
         {!onlyStop && order.repeat === "active" && <OrderChangeScope scope={scope} disabled={busy} onPick={setScope} />}
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
