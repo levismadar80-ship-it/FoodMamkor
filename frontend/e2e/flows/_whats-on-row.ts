@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 // @ts-expect-error TS7016 — untyped JS module
 import { israelToday } from "../../lib/israel-date";
 // @ts-expect-error TS7016 — untyped JS module
@@ -25,21 +25,8 @@ export type WhatsOnRoute = (typeof WHATS_ON)[number];
 export const isWhatsOn = (route: string): route is WhatsOnRoute => (WHATS_ON as readonly string[]).includes(route);
 export const WHATS_ON_ROW_TITLE = "שורה לבדיקת הסינון";
 
-/** Sets the browser's day to the nearest listed event's own and returns it, for
- *  a check that needs «סינון» on the server's own rows. The nearest seeded event
- *  is always 6 days ahead, a weekend day only when today is Sunday: on Monday
- *  28/12 six checks went red with no change in the product. */
-export async function onAnEventDay(page: Page): Promise<string> {
-  const res = await page.request.get("/api/events");
-  expect(res.ok(), "control: the list of events answers").toBe(true);
-  const days = ((await res.json()) as { event_date: string }[]).map((e) => e.event_date.slice(0, 10)).sort();
-  expect(days.length, "control: an event is listed").toBeGreaterThan(0);
-  await page.clock.setFixedTime(new Date(`${days[0]}T09:00:00Z`)); // late morning in Israel
-  return days[0];
-}
-
-export async function answerWithOneRow(page: Page, route: WhatsOnRoute, dated: boolean, today: string = israelToday()) {
-  const [y, m, d] = today.split("-").map(Number);
+export async function answerWithOneRow(page: Page, route: WhatsOnRoute, dated: boolean) {
+  const [y, m, d] = israelToday().split("-").map(Number);
   const tomorrow = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
   const category = (route === "/events" ? EVENT_CATEGORIES : EXPERIENCE_CATEGORIES)[0].key;
   await page.route(new RegExp(`/api${route}/?(?:\\?|$)`), (r) => r.fulfill({ json: [{

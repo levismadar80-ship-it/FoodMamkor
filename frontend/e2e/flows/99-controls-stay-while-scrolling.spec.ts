@@ -1,7 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import type { Page } from "@playwright/test";
 import { hydrated } from "./_hydrated";
-import { onAnEventDay } from "./_whats-on-row";
 import { buildHasFlagOn } from "./_owner-sweep";
 import { scrollPage } from "./_scroll-page";
 
@@ -81,11 +80,6 @@ const overhang = (page: Page) => page.evaluate(() => {
   return Math.round(Math.max(...slots.map((box) => Math.max(box.right - tabs.right, tabs.left - box.left))));
 });
 
-/** /events offers «סינון» only on some days (onAnEventDay); no other page here does. */
-async function setDay(page: Page, route: string) {
-  if (route === "/events") await onAnEventDay(page);
-}
-
 // The width is the variable here, so one project with a mouse sets all four.
 // eslint-disable-next-line playwright/no-skipped-test -- gated on the device kind, which the product cannot move
 test.skip(({ isMobile }) => isMobile, "each test sets its own width");
@@ -94,7 +88,6 @@ for (const route of ROUTES) {
   for (const width of WIDTHS) {
     test(`${route} at ${width}: what filters the list stays on screen`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
-      await setDay(page, route);
       await page.goto(route);
       const city = page.locator(JOBS.city.map((id) => `button[data-testid="${id}"]:visible, [data-testid="${id}"]:visible button`).join(", ")).first();
       await hydrated(city, `${route} city button`);
@@ -129,7 +122,6 @@ for (const route of ROUTES) {
 for (const route of ["/", "/producers", "/events"] as const) {
   test(`${route}: the open filter panel keeps its title and buttons on a short computer screen`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 665 });
-    await setDay(page, route);
     await page.goto(route);
     const trigger = page.locator('[data-testid="home-filters-button"]:visible, [data-testid="header-filters-button"]:visible').first();
     await hydrated(trigger, `${route} «סינון»`);
