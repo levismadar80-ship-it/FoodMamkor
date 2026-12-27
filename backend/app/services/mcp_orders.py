@@ -211,6 +211,12 @@ def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
                 "price_ils": _ils(v["price_agorot"]),
                 "price_is_estimate": v["price_is_estimate"],
                 "in_stock": v["in_stock"],
+                # A percent off every size: each one's regular price.
+                **(
+                    {"instead_of_ils": _ils(v["regular_agorot"])}
+                    if v.get("regular_agorot") is not None
+                    else {}
+                ),
             }
             for v in product["variants"]
         ]

@@ -20,7 +20,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import DiscountLeft, { SizesAfter } from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
-import { afterPercent } from "@/lib/discount-margin";
+import { afterPercent, wholeIn } from "@/lib/discount-margin";
 import { useDiscountRequest } from "@/lib/use-discount-request";
 
 // The server's bounds (schemas/product_sale.py QtyDiscountStep / QtyDiscountIn).
@@ -30,12 +30,6 @@ const PERCENT = { min: 1, max: 90 };
 
 /** @typedef {{ min_qty: number, percent: number }} Step */
 /** @typedef {{ id: number, qty: string, percent: string }} Row */
-
-/** @param {string} text @param {{ min: number, max: number }} range @returns {number | null} */
-function wholeIn(text, range) {
-  const value = Number(text.trim());
-  return text.trim() && Number.isInteger(value) && value >= range.min && value <= range.max ? value : null;
-}
 
 /**
  * The rows as the server takes them, or the message key of what is wrong
@@ -125,7 +119,7 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
         <Button type="button" variant="text" size="sm" onClick={add} data-testid="product-percent-add">{t("percent_add")}</Button>
       )}
       {margin.sizes
-        ? <SizesAfter sizes={margin.sizes} cost={margin.cost} percent={deepest} />
+        ? <SizesAfter sizes={margin.sizes} cost={margin.cost} percent={deepest} priceAfter={afterPercent} />
         : <DiscountLeft margin={margin} after={deepest ? afterPercent(margin.regular, deepest) : null} percent={deepest} />}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-percent-save">{t("percent_save")}</Button>

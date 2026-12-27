@@ -24,7 +24,7 @@ import { useEffect, useRef, useState } from "react";
 import OrderStepper from "@/components/public/OrderStepper";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
-import StruckPrice from "@/components/ui/StruckPrice";
+import WasPrice from "@/components/WasPrice";
 import { formatAgorot } from "@/lib/money";
 import ProductThumb from "@/components/ui/ProductThumb";
 import { pickedLine } from "@/lib/order-cart";
@@ -127,19 +127,14 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
  * @param {{ line: NonNullable<ReturnType<typeof pickedLine>> }} props
  */
 function LineWas({ line }) {
-  const t = useTranslations("product_variants");
   const { sale } = /** @type {any} */ (line.product);
   if (!sale) return null;
-  const was = sale.regular_agorot + line.unitAgorot - sale.price_agorot;
+  // A percent off sizes with their own prices: this size's two prices.
+  const priced = sale.percent && line.variant ? /** @type {any} */ (line.variant) : sale;
   return (
     <>
       {" "}
-      <span className="text-fg-muted" data-testid="order-sheet-line-was">
-        {t.rich("instead", {
-          price: formatAgorot(was) ?? "",
-          was: (chunks) => <StruckPrice decorative={false} className="numeric">{chunks}</StruckPrice>,
-        })}
-      </span>
+      <WasPrice agorot={priced.regular_agorot + line.unitAgorot - priced.price_agorot} testId="order-sheet-line-was" />
     </>
   );
 }

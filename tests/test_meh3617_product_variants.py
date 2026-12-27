@@ -292,7 +292,7 @@ def test_owner_writes_reorders_and_empties_the_list(client, db):
     bread = next(p for p in mine if p["id"] == str(shop.bread.id))
     assert [v["name"] for v in bread["variants"]] == ["גדולה", "קטנה"]
     # Empty = no variants, the product as before.
-    assert _put(client, shop.bread.id, shop.headers, []).json() == {"variants": []}
+    assert _put(client, shop.bread.id, shop.headers, []).json()["variants"] == []
     assert db.query(ProductVariant).count() == 0
 
 

@@ -15,7 +15,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
-import { afterPercent, leftAfterDiscount } from "@/lib/discount-margin";
+import { leftAfterDiscount } from "@/lib/discount-margin";
 import { formatAgorot } from "@/lib/money";
 
 /** @typedef {{ id: string, name: string, price: number }} SizePrice */
@@ -57,9 +57,9 @@ export default function DiscountLeft({ margin, after, percent }) {
 /**
  * For a product whose options have prices of their own: each price after the
  * percent. The product has one cost, so what is left of an option isn't known.
- * @param {{ sizes: SizePrice[], cost: number | null, percent: number }} props
+ * @param {{ sizes: SizePrice[], cost: number | null, percent: number, priceAfter: (regular: number, percent: number) => number }} props
  */
-export function SizesAfter({ sizes, cost, percent }) {
+export function SizesAfter({ sizes, cost, percent, priceAfter }) {
   const t = useTranslations("settings.products.discount");
   const typed = useSettled(percent);
   return (
@@ -67,7 +67,7 @@ export function SizesAfter({ sizes, cost, percent }) {
       {typed > 0 && (
         <ul className="space-y-1 text-sm text-text" data-testid="discount-sizes">
           {sizes.map(({ id, name, price }) => (
-            <li key={id}>{t("size_after", { name, after: formatAgorot(afterPercent(price, typed)) ?? "", before: formatAgorot(price) ?? "" })}</li>
+            <li key={id}>{t("size_after", { name, after: formatAgorot(priceAfter(price, typed)) ?? "", before: formatAgorot(price) ?? "" })}</li>
           ))}
         </ul>
       )}

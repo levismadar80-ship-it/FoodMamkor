@@ -54,7 +54,9 @@ def put_product_sale(
     of services/product_sale.py refuse it."""
     product = _locked_own_product(db, user, product_id)
     try:
-        product_sale.set_sale(product, body.price_agorot, body.ends_at)
+        product_sale.set_sale(
+            product, body.price_agorot, body.ends_at, percent=body.percent
+        )
     except product_sale.SaleRefused as refused:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=refused.detail

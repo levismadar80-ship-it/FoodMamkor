@@ -21,6 +21,7 @@ import { useId, useRef, useState } from "react";
 import { Minus, Plus } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
+import WasPrice from "@/components/WasPrice";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
@@ -112,7 +113,7 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
           missing={tried && !size}
         >
           {sizes.map((s) => (
-            <ChoiceRow key={s.id} soldOut={!s.in_stock} price={s.price_agorot} priceIsTotal priceId={`${uid}-p-${s.id}`}>
+            <ChoiceRow key={s.id} soldOut={!s.in_stock} price={s.price_agorot} was={s.regular_agorot} priceIsTotal priceId={`${uid}-p-${s.id}`}>
               <Checkbox
                 radio
                 className="flex-1"
@@ -305,7 +306,7 @@ function Group({ id, legend, rule, required, missing, missingId, children }) {
  * להיום») at the end.
  * @param {{ soldOut: boolean, price: number, priceId: string, priceIsTotal?: boolean, children: React.ReactNode }} props
  */
-function ChoiceRow({ soldOut, price, priceId, priceIsTotal = false, children }) {
+function ChoiceRow({ soldOut, price, was = null, priceId, priceIsTotal = false, children }) {
   const tCart = useTranslations("producer.detail.order_cart");
   // The «+» stays on its number (isolated, left-to-right); the currency sign
   // follows the page's direction, as in every price (24/12).
@@ -322,6 +323,7 @@ function ChoiceRow({ soldOut, price, priceId, priceIsTotal = false, children }) 
       {children}
       <span id={priceId} className="ms-auto text-sm shrink-0">
         {soldOut ? tCart("sold_out") : priceText}
+        {!soldOut && was ? <>{" "}<WasPrice agorot={was} /></> : null}
       </span>
     </div>
   );

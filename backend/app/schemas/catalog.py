@@ -1267,6 +1267,7 @@ class OwnerProductOut(ProductOut):
     hidden_by_admin_at: datetime | None = None
     # Sale price: her last sale (running or ended) and when the next may open.
     sale_price_agorot: int | None = None
+    sale_percent: int | None = None
     sale_ends_at: datetime | None = None
     sale_opens_at: datetime | None = None
     # «3 ב-100» as she set it (kept during a sale, applied after it).

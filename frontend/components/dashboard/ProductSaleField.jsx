@@ -4,7 +4,8 @@
  * Module:   ProductSaleField
  * Purpose:  The owner's sale price on a saved product (26/12/2026): the running
  *           sale with «לסיים את המבצע» (RunningSale), and the short form that
- *           opens one (SaleForm: price, last day). Saved on its own buttons.
+ *           opens one (SaleForm: price and last day, or a percent off every
+ *           option when they have prices of their own). Saved on its own buttons.
  * Touches:  PUT / DELETE /producers/me/products/{product_id}/sale.
  * Does NOT: ask for the regular price (the server takes the product's own),
  *           hold the rules (backend services/product_sale.py refuses with a
@@ -20,14 +21,15 @@ import Button from "@/components/ui/Button";
 import DateField from "@/components/ui/DateField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
-import DiscountLeft from "@/components/dashboard/DiscountLeft";
+import DiscountLeft, { SizesAfter } from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
-import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import { formatAgorot } from "@/lib/money";
 import { addDays } from "@/lib/order-date";
+import { salePriceAfter, wholeIn } from "@/lib/discount-margin";
 import { agorotFromInput } from "@/lib/product-orders";
+import { useDiscountRequest } from "@/lib/use-discount-request";
 import useIsraelToday from "@/lib/use-israel-today";
 
 const MAX_SHEKELS = 10_000; // the cap of a product's price
@@ -35,40 +37,20 @@ const DEFAULT_DAYS = 7;
 // The server allows 30 days from the start; a sale ends at 23:59, so the last
 // day that always fits is 29 days ahead.
 const LAST_DAY_AHEAD = 29;
+const PERCENT = { min: 1, max: 90 };
 
-/**
- * The request to the sale route, its busy flag and the refusal to show.
- * @param {(product: any) => void} onSaved
- */
-function useSaleRequest(onSaved) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  /** @param {() => Promise<{ data: any }>} request @param {string} fallback */
-  const send = async (request, fallback) => {
-    setBusy(true);
-    setError("");
-    try {
-      const { data } = await request();
-      onSaved(data);
-    } catch (err) {
-      setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || fallback);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { busy, error, setError, send };
-}
+/** @typedef {{ price_agorot: number, regular_agorot: number, ends_at: string, percent?: number | null }} OwnSale */
 
-/** @param {{ productId: string, sale: { price_agorot: number, regular_agorot: number, ends_at: string }, onSaved: (product: any) => void }} props */
+/** @param {{ productId: string, sale: OwnSale, onSaved: (product: any) => void }} props */
 export function RunningSale({ productId, sale, onSaved }) {
   const t = useTranslations("settings.products.sale");
   const until = formatDate(parseNaiveUtc(sale.ends_at), useLocale(), "dayMonthShort");
-  const { busy, error, send } = useSaleRequest(onSaved);
+  const { busy, error, send } = useDiscountRequest(onSaved);
   const end = () => send(() => api.delete(`/producers/me/products/${productId}/sale`), t("end_failed"));
   return (
     <div className="space-y-2" data-testid="product-sale-running">
       <p className="text-sm text-text">
-        {t("running", { price: formatAgorot(sale.price_agorot) ?? "", regular: formatAgorot(sale.regular_agorot) ?? "", date: until })}
+        {sale.percent ? t("running_percent", { percent: sale.percent, date: until }) : t("running", { price: formatAgorot(sale.price_agorot) ?? "", regular: formatAgorot(sale.regular_agorot) ?? "", date: until })}
       </p>
       <Button type="button" variant="outlined" size="sm" busy={busy} onClick={end} data-testid="product-sale-end">{t("end")}</Button>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
@@ -83,18 +65,19 @@ export function SaleForm({ productId, margin, onSaved, onClose, onBusy }) {
   const today = useIsraelToday();
   const [price, setPrice] = useState("");
   const [picked, setPicked] = useState("");
-  const { busy, error, setError, send } = useSaleRequest(onSaved);
+  const { busy, error, setError, send } = useDiscountRequest(onSaved);
   useEffect(() => onBusy(busy), [busy, onBusy]);
   const lastDay = picked || addDays(today, DEFAULT_DAYS);
+  const percent = wholeIn(price, PERCENT);
   const save = () => {
     const agorot = agorotFromInput(price, MAX_SHEKELS);
-    if (agorot === null || !(agorot >= 1)) return setError(t("price_invalid"));
-    const body = { price_agorot: agorot, ends_at: israelWallClockToIso(`${lastDay}T23:59`) };
+    if (margin.sizes ? percent === null : agorot === null || !(agorot >= 1)) return setError(t(margin.sizes ? "percent_invalid" : "price_invalid"));
+    const body = { ...(margin.sizes ? { percent } : { price_agorot: agorot }), ends_at: israelWallClockToIso(`${lastDay}T23:59`) };
     return send(() => api.put(`/producers/me/products/${productId}/sale`, body), t("save_failed"));
   };
   return (
     <div className="space-y-2" data-testid="product-sale-form">
-      <Input size="sm" inputMode="decimal" label={t("price_label")} value={price} helperText={t("helper")}
+      <Input size="sm" inputMode={margin.sizes ? "numeric" : "decimal"} label={t(margin.sizes ? "percent_label" : "price_label")} value={price} helperText={t(margin.sizes ? "percent_helper" : "helper")}
         onChange={(e) => setPrice(e.target.value)} data-testid="product-sale-price-input"
         // Enter saves the sale, not the product form around it.
         onKeyDown={(e) => {
@@ -104,7 +87,9 @@ export function SaleForm({ productId, margin, onSaved, onClose, onBusy }) {
         }} />
       <DateField label={t("until_label")} value={lastDay} onChange={setPicked} required
         min={today} max={addDays(today, LAST_DAY_AHEAD)} testId="product-sale-until" />
-      <DiscountLeft margin={margin} after={agorotFromInput(price, MAX_SHEKELS)} />
+      {margin.sizes
+        ? <SizesAfter sizes={margin.sizes} cost={margin.cost} percent={percent ?? 0} priceAfter={salePriceAfter} />
+        : <DiscountLeft margin={margin} after={agorotFromInput(price, MAX_SHEKELS)} />}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-sale-save">{t("save")}</Button>
         <Button type="button" variant="text" size="sm" disabled={busy} onClick={onClose} data-testid="product-sale-cancel">{tCommon("undo")}</Button>

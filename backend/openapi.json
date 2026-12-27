@@ -16808,6 +16808,17 @@
           "price_is_estimate": {
             "title": "Price Is Estimate",
             "type": "boolean"
+          },
+          "regular_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regular Agorot"
           }
         },
         "required": [
@@ -19837,6 +19848,17 @@
               }
             ],
             "title": "Sale Opens At"
+          },
+          "sale_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Percent"
           },
           "sale_price_agorot": {
             "anyOf": [
@@ -32814,34 +32836,64 @@
       },
       "ProductSaleIn": {
         "additionalProperties": false,
-        "description": "Open a sale, or change the running one. No prior price: the server\ntakes the product's own regular price, and a body that sends one is\nrefused (422).",
+        "description": "Open a sale, or change the running one. No prior price: the server\ntakes the product's own regular price, and a body that sends one is\nrefused (422). A price for a product with one price; a percent for one\nwhose sizes have their own.",
         "properties": {
           "ends_at": {
             "format": "date-time",
             "title": "Ends At",
             "type": "string"
           },
+          "percent": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
           "price_agorot": {
-            "maximum": 1000000.0,
-            "minimum": 1.0,
-            "title": "Price Agorot",
-            "type": "integer"
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Agorot"
           }
         },
         "required": [
-          "price_agorot",
           "ends_at"
         ],
         "title": "ProductSaleIn",
         "type": "object"
       },
       "ProductSaleOut": {
-        "description": "A running sale: the price now, the regular price it replaces, the end.",
+        "description": "A running sale: the price now, the regular price it replaces, the end.\n\nA percent off a product whose sizes have their own prices also carries the\npercent and every size; the two prices are then the cheapest size's.",
         "properties": {
           "ends_at": {
             "format": "date-time",
             "title": "Ends At",
             "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
           },
           "price_agorot": {
             "title": "Price Agorot",
@@ -32850,6 +32902,20 @@
           "regular_agorot": {
             "title": "Regular Agorot",
             "type": "integer"
+          },
+          "sizes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SaleSizeOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sizes"
           }
         },
         "required": [
@@ -33356,8 +33422,55 @@
         "title": "ProductVariantsIn",
         "type": "object"
       },
-      "ProductVariantsOut": {
+      "ProductVariantsSavedOut": {
+        "description": "The stored list, and the discounts as they stand after it: a changed\nprice of a size ends a running sale and restarts the 30 days.",
         "properties": {
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sale_opens_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Opens At"
+          },
           "variants": {
             "items": {
               "$ref": "#/components/schemas/ProductVariantOut"
@@ -33369,7 +33482,7 @@
         "required": [
           "variants"
         ],
-        "title": "ProductVariantsOut",
+        "title": "ProductVariantsSavedOut",
         "type": "object"
       },
       "ProductsOrderingBulkIn": {
@@ -37184,6 +37297,31 @@
           "slugs"
         ],
         "title": "RunRequest",
+        "type": "object"
+      },
+      "SaleSizeOut": {
+        "description": "One size during a percent sale: its price now and its regular price.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "price_agorot": {
+            "title": "Price Agorot",
+            "type": "integer"
+          },
+          "regular_agorot": {
+            "title": "Regular Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "price_agorot",
+          "regular_agorot"
+        ],
+        "title": "SaleSizeOut",
         "type": "object"
       },
       "SavedCartIn": {
@@ -64696,7 +64834,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProductVariantsOut"
+                  "$ref": "#/components/schemas/ProductVariantsSavedOut"
                 }
               }
             },

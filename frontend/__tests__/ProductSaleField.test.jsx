@@ -10,6 +10,8 @@ vi.mock("@/lib/api", () => ({ default: { put: vi.fn(), delete: vi.fn() } }));
 import api from "@/lib/api";
 import ProductPrice from "@/components/ProductPrice";
 import ProductDiscountField from "@/components/dashboard/ProductDiscountField";
+import ProductVariantsBlock from "@/components/public/ProductVariantsBlock";
+import { salePriceAfter } from "@/lib/discount-margin";
 
 const ID = "0a000000-0000-4000-8000-00000000000a";
 const SALE = { price_agorot: 2200, regular_agorot: 2800, ends_at: new Date(Date.now() + 3 * 86_400_000).toISOString() };
@@ -114,5 +116,71 @@ describe("the owner's sale", () => {
     fireEvent.change(screen.getByTestId("product-sale-price-input"), { target: { value: "30" } });
     fireEvent.click(screen.getByTestId("product-sale-save"));
     expect(await screen.findByText("מחיר המבצע צריך להיות נמוך מהמחיר הרגיל")).toBeTruthy();
+  });
+});
+
+describe("a percent sale on options with prices of their own", () => {
+  const variants = [
+    { id: "s", name: "קטנה", price_agorot: 2000, in_stock: true },
+    { id: "b", name: "גדולה", price_agorot: 3500, in_stock: true },
+  ];
+  const sizes = [
+    { id: "s", price_agorot: 1800, regular_agorot: 2000 },
+    { id: "b", price_agorot: 3150, regular_agorot: 3500 },
+  ];
+  const sale = { ...SALE, price_agorot: 1800, regular_agorot: 2000, percent: 10, sizes };
+  const sized = (over = {}) => product({ price_min: 20, variants, ...over });
+  const field = (over, onSaved = () => {}) => wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={sized(over)} onSaved={onSaved} />);
+
+  // The same cases as the server's test_a_percent_rounds_down_to_ten_agorot.
+  it.each([[2000, 10, 1800], [3500, 15, 2970], [1990, 10, 1790], [100, 1, 90], [55, 90, 0]])("%i less %i%% is %i, as the server counts", (regular, percent, after) => {
+    expect(salePriceAfter(regular, percent)).toBe(after);
+  });
+
+  it("asks for a percent, shows each option's price after it, and sends the percent", async () => {
+    api.put.mockResolvedValue({ data: {} });
+    const onSaved = vi.fn();
+    field({}, onSaved);
+    pick("sale");
+    fireEvent.change(screen.getByTestId("product-sale-price-input"), { target: { value: "15" } });
+    const list = await screen.findByTestId("discount-sizes");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(text(list)).toContain("29.70 ₪");
+    fireEvent.click(screen.getByTestId("product-sale-save"));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.put).toHaveBeenCalledWith(`/producers/me/products/${ID}/sale`, { percent: 15, ends_at: "2027-01-02T21:59:00.000Z" });
+  });
+
+  it.each(["", "0", "91", "10.5"])("«%s» is not a percent: says so and sends nothing", (value) => {
+    field();
+    pick("sale");
+    fireEvent.change(screen.getByTestId("product-sale-price-input"), { target: { value } });
+    fireEvent.click(screen.getByTestId("product-sale-save"));
+    expect(screen.getByText(he.settings.products.sale.percent_invalid)).toBeTruthy();
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
+  it("while it runs the owner reads the percent", () => {
+    field({ sale });
+    expect(text(screen.getByTestId("product-sale-running"))).toContain("10% הנחה על כל האפשרויות");
+  });
+
+  it("the page: «מ-» the cheapest, and both prices on every option", () => {
+    const { container } = wrap(<ProductPrice product={sized({ sale })} />);
+    expect(screen.getByTestId("product-price-from")).toBeTruthy();
+    expect(text(container)).toContain("18 ₪ במקום 20 ₪");
+    wrap(<ProductVariantsBlock product={sized({ sale })} />);
+    expect(screen.getAllByTestId("product-variant-was").map(text)).toEqual(["במקום 20 ₪", "במקום 35 ₪"]);
+  });
+
+  it("a sale past its end leaves the regular price on every option", () => {
+    wrap(<ProductVariantsBlock product={sized({ sale: { ...sale, ends_at: new Date(Date.now() - 60_000).toISOString() } })} />);
+    expect(screen.queryByTestId("product-variant-was")).toBeNull();
+    expect(text(screen.getAllByTestId("product-variant-row")[1])).toContain("35 ₪");
+  });
+
+  it("only one option in stock: no «מ-»", () => {
+    wrap(<ProductPrice product={sized({ sale, variants: [variants[0], { ...variants[1], in_stock: false }] })} />);
+    expect(screen.queryByTestId("product-price-from")).toBeNull();
   });
 });

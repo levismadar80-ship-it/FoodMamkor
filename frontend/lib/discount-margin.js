@@ -22,5 +22,14 @@ export function leftAfterDiscount(regular, after, cost) {
   return { left: Math.floor(after - cost), before: regular - cost };
 }
 
+/** An option's price in a percent sale, down to 10 agorot, as the server counts it (services/product_sale.py after_percent). @param {number} regular @param {number} percent */
+export const salePriceAfter = (regular, percent) => Math.floor((regular * (100 - percent)) / 1000) * 10;
+
 /** The unit price after a percent off, the saving rounded down as the server does. @param {number} regular @param {number} percent */
 export const afterPercent = (regular, percent) => regular - Math.floor((regular * percent) / 100);
+
+/** The whole number typed, when it is in the range. @param {string} text @param {{ min: number, max: number }} range @returns {number | null} */
+export function wholeIn(text, range) {
+  const value = Number(text.trim());
+  return text.trim() && Number.isInteger(value) && value >= range.min && value <= range.max ? value : null;
+}

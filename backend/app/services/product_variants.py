@@ -41,6 +41,11 @@ def variants_of(product: Product) -> list[ProductVariant]:
     return list(product.variants or [])
 
 
+def priced_by_size(product: Product) -> bool:
+    """At least one size has a price of its own."""
+    return any(v.price_agorot is not None for v in variants_of(product))
+
+
 def has_stock(product: Product) -> bool:
     """A product is in stock when its own flag says so AND, if it has
     variants, at least one of them is. All variants out = the product is out."""

@@ -183,6 +183,7 @@ _PRODUCT: Docs = {
     "products[].variants[].name": "The size or flavour.",
     "products[].variants[].price_ils": "Its price in shekels; null when not set.",
     "products[].variants[].in_stock": "False: not available now.",
+    "products[].variants[].instead_of_ils": "Only during a percent sale: the size's regular price; price_ils is charged now.",
     "products[].made_by": (
         "Set when another business makes it and this one sells it: that "
         "business's name and slug."
@@ -190,8 +191,9 @@ _PRODUCT: Docs = {
     "products[].made_by.name": "The maker's name.",
     "products[].made_by.slug": "The maker's slug (get_business).",
     "products[].kosher_stamp": "The kashrut supervisor named on its packaging; null when none.",
-    "products[].sale": "A running sale; null when none. price_ils is charged now; instead_of_ils is its regular price.",
+    "products[].sale": "A running sale; null when none. price_ils is charged now; instead_of_ils is its regular price. With percent, both are of the cheapest size in stock and variants has each size.",
     "products[].sale.price_ils": "The sale price in ILS, the price an order is charged.",
+    "products[].sale.percent": "Percent off every size, when the sizes have prices of their own; null for a sale price.",
     "products[].sale.instead_of_ils": "Its regular price in ILS, the price it was sold at before the sale.",
     "products[].sale.ends_at": "When the sale ends (ISO 8601).",
     "products[].deal": "A quantity deal («3 ב-100»); null when none. Every qty of the product cost price_ils together; the rest the usual price.",
@@ -559,6 +561,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products[].variants[].price_ils": "Its price in shekels.",
         "products[].variants[].price_is_estimate": "True when it depends on weight.",
         "products[].variants[].in_stock": "False: cannot be ordered now.",
+        "products[].variants[].instead_of_ils": "Only during a percent sale: the size's regular price; price_ils is charged now.",
         "products[].option_groups": (
             "Add-on groups of a dish (bread, sauces, extras). Each needs at "
             "least min_select and at most max_select picks; send them as "

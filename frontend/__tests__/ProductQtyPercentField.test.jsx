@@ -40,12 +40,12 @@ describe("percent off from a quantity", () => {
     const variants = [{ id: "a", name: "קטנה", price_agorot: 2000 }, { id: "b", name: "גדולה", price_agorot: null }];
     const plain = (el) => el.textContent.replace(/[\u200e\u200f\u2066-\u2069]/g, "").replace(/\u00a0/g, " ");
 
-    it("only the percent is open, and it shows each option's price after it", async () => {
+    it("the set is closed, and the percent shows each option's price after it", async () => {
       field({ variants });
       pick("percent");
-      expect(document.getElementById("discount-p1-sale")).toBeDisabled();
+      expect(document.getElementById("discount-p1-sale")).toBeEnabled();
       expect(document.getElementById("discount-p1-set")).toBeDisabled();
-      expect(screen.getAllByText(he.settings.products.discount.one_price)).toHaveLength(2);
+      expect(screen.getAllByText(he.settings.products.discount.one_price)).toHaveLength(1);
       const lines = [...screen.getByTestId("discount-sizes").children].map(plain);
       expect(lines).toEqual(["קטנה: 18 ₪ במקום 20 ₪", "גדולה: 36 ₪ במקום 40 ₪"]);
       expect(screen.queryByTestId("discount-no-cost")).toBeNull();
@@ -61,10 +61,12 @@ describe("percent off from a quantity", () => {
       expect(screen.queryByTestId("discount-left")).toBeNull();
     });
 
-    it("sold by weight: no button, and both reasons", () => {
+    it("sold by weight: only the sale is open", () => {
       field({ price_unit: "kg", variants });
-      expect(screen.queryByTestId("product-discount-open")).toBeNull();
-      expect(screen.getByTestId("product-discount-note").children).toHaveLength(2);
+      fireEvent.click(screen.getByTestId("product-discount-open"));
+      expect(document.getElementById("discount-p1-sale")).toBeEnabled();
+      expect(document.getElementById("discount-p1-set")).toBeDisabled();
+      expect(document.getElementById("discount-p1-percent")).toBeDisabled();
     });
   });
 

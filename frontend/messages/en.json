@@ -10724,6 +10724,10 @@
     "products": {
       "sale": {
         "running": "Sale: {price} instead of {regular}, until {date}",
+        "running_percent": "Sale: {percent}% off every option, until {date}",
+        "percent_label": "Percent off",
+        "percent_helper": "Each option will also show its regular price, struck through",
+        "percent_invalid": "A discount from 1 to 90 percent, in whole numbers",
         "end": "End the sale",
         "price_label": "Sale price in ₪",
         "until_label": "End date",
@@ -11082,6 +11086,8 @@
         "goal_more": "Encourage buying more units",
         "sale_label": "Sale price",
         "sale_hint": "For example ₪22 instead of ₪28, until a date you choose",
+        "sale_percent_label": "Percent-off sale",
+        "sale_percent_hint": "For example 10% off every option, until a date you choose",
         "sale_wait": "Before a sale, the product has to be sold for 30 days at the regular price. A sale can open from {date}",
         "set_label": "Several units for one price",
         "set_hint": "For example 3 for ₪100, when one unit costs ₪40",

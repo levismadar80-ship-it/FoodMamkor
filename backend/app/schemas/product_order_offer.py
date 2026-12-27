@@ -279,6 +279,8 @@ class OrderMenuVariantOut(BaseModel):
     price_agorot: int
     price_is_estimate: bool
     in_stock: bool
+    # During a percent sale: price_agorot is the sale price, this the regular.
+    regular_agorot: int | None = None
 
 
 class OrderMenuProductOut(BaseModel):

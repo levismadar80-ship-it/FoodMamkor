@@ -35,7 +35,7 @@ import { useNow } from "@/lib/use-israel-today";
  *   price_max?: number | string | null,
  *   price_unit?: string | null,
  *   variants?: { id: string, name: string, price_agorot?: number | null }[] | null,
- *   sale?: { price_agorot: number, regular_agorot: number, ends_at: string } | null,
+ *   sale?: import("@/components/dashboard/ProductSaleField").OwnSale | null,
  *   sale_opens_at?: string | null,
  *   multi_buy_qty?: number | null,
  *   multi_buy_price_agorot?: number | null,
@@ -138,10 +138,9 @@ function useClosed(product) {
   const now = useNow();
   const opens = product.sale_opens_at ? parseNaiveUtc(product.sale_opens_at) : null;
   const weighed = isWeighedUnit(product.price_unit ?? null) ? t("weighed") : null;
-  if (optionPrices(product)) return { sale: t("one_price"), set: t("one_price"), percent: weighed };
   return {
     sale: opens && opens > now ? t("sale_wait", { date: formatDate(opens, locale, "dayMonthShort") }) : null,
-    set: weighed,
+    set: optionPrices(product) ? t("one_price") : weighed,
     percent: weighed,
   };
 }
@@ -192,10 +191,12 @@ function DiscountForm({ productId, margin, closed, onSaved, onClose }) {
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
   useEffect(() => /** @type {HTMLElement | null | undefined} */ (box.current?.querySelector("input:not(:disabled)"))?.focus(), []);
   const Form = kind && FORMS[kind];
+  // A sale on a product whose options have their own prices is a percent.
+  const text = (/** @type {Kind} */ id) => (id === "sale" && margin.sizes ? "sale_percent" : id);
   /** @param {Kind} id @param {string | null} why */
   const card = (id, why) => (
     <RadioCard key={id} id={`discount-${productId}-${id}`} name={`discount-${productId}`} value={id}
-      label={t(`${id}_label`)} hint={why ?? t(`${id}_hint`)} checked={kind === id} disabled={why !== null || busy} onPick={setKind} />
+      label={t(`${text(id)}_label`)} hint={why ?? t(`${text(id)}_hint`)} checked={kind === id} disabled={why !== null || busy} onPick={setKind} />
   );
   return (
     <div ref={box} className="space-y-3">

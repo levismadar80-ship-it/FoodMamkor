@@ -14,24 +14,23 @@
  *           price, several that differ «מ-20₪», the lowest in stock).
  */
 import { useTranslations } from "next-intl";
-import StruckPrice from "@/components/ui/StruckPrice";
+import WasPrice from "@/components/WasPrice";
 import { formatAgorot } from "@/lib/money";
 import { productNumericPrice, productUnitLabel } from "@/lib/product-price";
-import { variantPrice } from "@/lib/product-variants";
+import { runningSale, saleFrom, variantPrice } from "@/lib/product-variants";
 import { useNow } from "@/lib/use-israel-today";
 import { formatPriceRange } from "@/lib/utils";
 
 /**
- * @param {{ product: { price_min?: number | string | null, price_max?: number | string | null, price_unit?: string | null, sale?: { price_agorot: number, regular_agorot: number, ends_at?: string } | null, multi_buy?: { qty: number, price_agorot: number } | null, qty_discounts?: { min_qty: number, percent: number }[] | null } }} props
+ * @param {{ product: { price_min?: number | string | null, price_max?: number | string | null, price_unit?: string | null, sale?: import("@/lib/product-variants").Sale | null, multi_buy?: { qty: number, price_agorot: number } | null, qty_discounts?: { min_qty: number, percent: number }[] | null } }} props
  */
 export default function ProductPrice({ product }) {
   const tUnit = useTranslations("price_unit");
   const t = useTranslations("product_variants");
   const now = useNow();
-  // A page cached before the sale ended still carries it: past its end the
-  // order is charged the regular price, so the page shows that one too.
-  const sale = product.sale && Date.parse(String(product.sale.ends_at)) > now.getTime() ? product.sale : null;
-  // A sale exists only where no size has its own price, so it wins over «מ-».
+  const sale = runningSale(product, now);
+  // The sale carries the price to show: of the cheapest size when it is a
+  // percent off sizes with prices of their own.
   const variant = sale ? null : variantPrice(product);
   const own = variant ? formatPriceRange(variant.shekels, variant.shekels) : productNumericPrice(product);
   const price = sale ? formatAgorot(sale.price_agorot) : own;
@@ -40,22 +39,14 @@ export default function ProductPrice({ product }) {
   const deal = product.multi_buy;
   return (
     <>
-      {variant?.from && <span data-testid="product-price-from">{t("from")}</span>}
+      {(sale ? saleFrom(product, sale) : variant?.from) && <span data-testid="product-price-from">{t("from")}</span>}
       <span>{price}</span>
       {unit && <span data-testid="product-price-unit"> {unit}</span>}
       {sale && (
         <>
           {" "}
-          {/* Only the regular price is struck, smaller than the sale price
-              (relative, so it stays smaller in a text-xs row); «במקום» stays
-              plain, says what it is when read aloud, and never wraps away from
-              its number. */}
-          <span className="whitespace-nowrap text-[0.875em] text-fg-muted" data-testid="product-price-sale">
-            {t.rich("instead", {
-              price: formatAgorot(sale.regular_agorot) ?? "",
-              was: (chunks) => <StruckPrice decorative={false} className="numeric">{chunks}</StruckPrice>,
-            })}
-          </span>
+          {/* Relative, so it stays smaller than the sale price in a text-xs row. */}
+          <WasPrice agorot={sale.regular_agorot} className="text-[0.875em]" testId="product-price-sale" />
         </>
       )}
       {deal && (

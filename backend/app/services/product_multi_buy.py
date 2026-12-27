@@ -53,9 +53,7 @@ MAX_QTY = 20
 NOT_ELIGIBLE_DETAIL = (
     "אפשר לתת מחיר לכמות רק למוצר עם מחיר אחד קבוע ליחידה, בלי מחיר נפרד לכל גודל"
 )
-STEPS_NOT_ELIGIBLE_DETAIL = (
-    "אפשר לתת הנחה באחוזים רק למוצר שנמכר ביחידות ויש לו מחיר קבוע, או מחיר קבוע לכל אפשרות"
-)
+STEPS_NOT_ELIGIBLE_DETAIL = "אפשר לתת הנחה באחוזים רק למוצר שנמכר ביחידות ויש לו מחיר קבוע, או מחיר קבוע לכל אפשרות"
 NOT_LOWER_DETAIL = "המחיר לכמות צריך להיות נמוך מהמחיר הרגיל של אותה כמות"
 
 
@@ -80,17 +78,12 @@ def size_prices(product: Product) -> dict[Any, int] | None:
     no exact price."""
     if product.price_unit in WEIGHED_PRICE_UNITS:
         return None
+    if product_variants.priced_by_size(product):
+        return product_sale.size_prices(product)
     own = product_sale.own_agorot(product)
-    variants = product_variants.variants_of(product)
-    if not variants:
-        return None if own is None else {None: own}
-    prices: dict[Any, int] = {}
-    for variant in variants:
-        price = own if variant.price_agorot is None else int(variant.price_agorot)
-        if price is None:
-            return None
-        prices[variant.id] = price
-    return prices
+    if own is None:
+        return None
+    return {v.id: own for v in product_variants.variants_of(product)} or {None: own}
 
 
 def deal_of(product: Product, now: datetime | None = None) -> tuple[int, int] | None:
