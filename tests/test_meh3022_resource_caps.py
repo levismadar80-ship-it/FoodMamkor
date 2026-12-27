@@ -460,6 +460,8 @@ def test_a_past_workshop_moved_to_a_new_date_meets_the_cap(client, db):
         return ex
 
     past = workshop("סדנה שהייתה", today - timedelta(days=20))
+    rejected = workshop("סדנה שנדחתה", today + timedelta(days=9))
+    rejected.status = "rejected"
     cap = limits.CAPS["experiences"]
     rows = [workshop(f"סדנה {i}", today + timedelta(days=i + 2)) for i in range(cap)]
     db.commit()
@@ -467,6 +469,13 @@ def test_a_past_workshop_moved_to_a_new_date_meets_the_cap(client, db):
     for change in ({"event_date": day}, {"is_recurring": True}):
         r = client.put(f"/experiences/{past.id}", json=change, headers=auth_header(user))
         assert r.status_code == 409, r.text
+    # A rejected one holds no slot, and an edit sends it back to review.
+    r = client.put(
+        f"/experiences/{rejected.id}",
+        json={"title": "סדנה בשם חדש"},
+        headers=auth_header(user),
+    )
+    assert r.status_code == 409, r.text
     # One that already holds a slot moves freely, and a free slot is usable.
     ok = client.put(
         f"/experiences/{rows[0].id}", json={"event_date": day}, headers=auth_header(user)

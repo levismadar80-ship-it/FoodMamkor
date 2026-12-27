@@ -124,6 +124,16 @@ def item_fields(
     return fields
 
 
+def product_has_alcohol(db: Session, product_id: Any) -> bool:
+    """MEH-4467: an item's product as it is now, for one that went up before
+    the business marked it."""
+    if product_id is None:
+        return False
+    return bool(
+        db.query(Product.contains_alcohol).filter(Product.id == product_id).scalar()
+    )
+
+
 def _typed_regular_price(body: RescueOfferCreate) -> int | None:
     """«טוב שנשאר» (Sapir 13/12): the regular price a business typed for a
     free-typed item, e.g. what the cancelled cake was ordered at. A struck

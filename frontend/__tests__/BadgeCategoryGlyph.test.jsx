@@ -53,7 +53,9 @@ describe("badge that names a category uses the category glyph (MEH-4356)", () =>
   }
 
   it("certificate badges keep the certificate glyph, not the category one", () => {
-    for (const { key, slug } of named.filter((n) => n.cert)) {
+    const certs = named.filter((n) => n.cert);
+    expect(certs.length).toBeGreaterThan(0);
+    for (const { key, slug } of certs) {
       const Glyph = CATEGORY_GLYPHS[slug];
       expect(html(badgeIcon(key, 12)), key).not.toBe(html(<Glyph size={12} />));
     }

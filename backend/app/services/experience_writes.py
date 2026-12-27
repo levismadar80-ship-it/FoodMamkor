@@ -458,14 +458,16 @@ def _moderate_again(ex: Experience) -> bool:
 def _cap_returning_to_upcoming(
     db: Session, ex: Experience, payload: dict[str, Any]
 ) -> None:
-    """MEH-4467: an edit that brings a past workshop back into the upcoming set
-    takes a slot, so it meets the cap of a new one (REUSES: event_writes.py
+    """MEH-4467: an edit that brings a past or a rejected workshop back into the
+    upcoming set takes a slot, so it meets the cap of a new one (REUSES: event_writes.py
     _cap_event_returning_to_upcoming)."""
 
     def counted(day: Any, recurring: Any) -> bool:
         return bool(recurring) or (day is not None and day >= israel_today())
 
-    if counted(ex.event_date, ex.is_recurring) or not counted(
+    # A rejected one holds no slot (_enforce_upcoming_cap), whatever its date.
+    holds_slot = ex.status != "rejected" and counted(ex.event_date, ex.is_recurring)
+    if holds_slot or not counted(
         payload.get("event_date", ex.event_date),
         payload.get("is_recurring", ex.is_recurring),
     ):

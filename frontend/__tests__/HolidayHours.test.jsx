@@ -81,17 +81,30 @@ describe("dashboard row", () => {
 
 describe("«סגורים בחג» warns about orders already accepted on those days (MEH-4467)", () => {
   it.each([
-    ["closed", 2, [[{ dates: ["2099-04-05"] }]]],
+    ["closed", 2, [[{ dates: ["2099-04-05", "2099-04-11"] }]]],
     ["as_usual", 2, []],
     ["closed", 0, []], // the days were already set elsewhere: nothing changed
   ])("%s, %i days written", async (choice, written, calls) => {
     get.mockResolvedValue({
       data: { season: "pesach", days: [{ date: "2099-04-05", holiday: "pesach" }] },
     });
-    post.mockResolvedValue({ data: { written } });
+    // The days the server wrote, not the days the page loaded with.
+    const days = ["2099-04-05", "2099-04-11"].slice(0, written);
+    post.mockResolvedValue({ data: { written, days } });
     wrap(<HolidayHoursRow />);
     fireEvent.click(await screen.findByTestId(`holiday-hours-${choice.replace("_", "-")}`));
     await waitFor(() => expect(screen.queryByTestId("holiday-hours-row")).toBeNull());
+    expect(warnClosed.mock.calls.map((c) => [c[0]])).toEqual(calls);
+  });
+
+  it.each([
+    ["closed", [[{ dates: ["2099-04-05"] }]]],
+    ["as_usual", []],
+  ])("the email's link, %s", async (choice, calls) => {
+    post.mockResolvedValue({ data: { written: 1, days: ["2099-04-05"] } });
+    wrap(<ConfirmClient token="tok" choice={choice} />);
+    fireEvent.click(screen.getByTestId("holiday-hours-yes"));
+    expect(await screen.findByTestId("holiday-hours-done")).toBeTruthy();
     expect(warnClosed.mock.calls.map((c) => [c[0]])).toEqual(calls);
   });
 });

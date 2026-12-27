@@ -12947,7 +12947,7 @@
         "type": "object"
       },
       "HolidayHoursResultOut": {
-        "description": "`written` = how many dates were set (0 for «stop», or when the dates\nwere already set).",
+        "description": "`written` = how many dates were set (0 for «stop», or when the dates\nwere already set). `days` = those dates, so the screen names the orders\nof the days really closed (MEH-4467).",
         "properties": {
           "business_name": {
             "title": "Business Name",
@@ -12956,6 +12956,14 @@
           "choice": {
             "title": "Choice",
             "type": "string"
+          },
+          "days": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Days",
+            "type": "array"
           },
           "written": {
             "title": "Written",

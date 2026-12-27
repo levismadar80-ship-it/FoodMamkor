@@ -11,10 +11,12 @@
  */
 
 import { LinkBreak } from "@phosphor-icons/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import StatusPage from "@/components/StatusPage";
 import api from "@/lib/api";
 import useEmailLinkAction from "@/hooks/useEmailLinkAction";
+import { warnClosedDayOrders } from "@/lib/closed-day-orders";
+
 const EDIT_HREF = "/producer/dashboard/edit?group=location";
 
 /**
@@ -29,8 +31,19 @@ export default function HolidayHoursConfirmClient({ token, choice }) {
   const t = useTranslations("producer.holiday_hours");
   const tFresh = useTranslations("page_freshness");
   const tErr = useTranslations("error");
+  const tClosed = useTranslations("dashboard.producer.closed_day_orders");
+  const locale = useLocale();
   const { status, send, result } = useEmailLinkAction(
-    () => api.post("/holiday-hours/confirm", { token, choice }),
+    async () => {
+      const res = await api.post("/holiday-hours/confirm", { token, choice });
+      // MEH-4467: like the dashboard row, name the orders already accepted on
+      // the days just closed. Signed out, the orders are not hers to read here
+      // and the helper shows nothing.
+      if (choice === "closed" && res?.data?.days?.length) {
+        warnClosedDayOrders({ dates: res.data.days }, { t: tClosed, locale });
+      }
+      return res;
+    },
     Boolean(token),
   );
 

@@ -53,7 +53,7 @@ def test_the_app_code_is_not_owned_by_the_server_user():
         if keyword == "COPY":
             assert "--chown" not in rest, f"COPY {rest}"
         if keyword == "RUN":
-            assert not re.search(r"\bchown\b[^&;|]*\s/app/?(\s|$)", rest), f"RUN {rest}"
+            assert not re.search(r"\bchown\b", rest), f"RUN {rest}"
 
 
 def test_uv_is_pinned_to_a_version_and_digest():

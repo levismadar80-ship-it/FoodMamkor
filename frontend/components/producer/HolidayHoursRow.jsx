@@ -81,8 +81,8 @@ export default function HolidayHoursRow() {
         else showToast.success(`${t("done_title")}. ${choice === "closed" ? t("done_closed") : t("done_as_usual")}`);
         // MEH-4467: like a closed date saved in the editor, name the orders
         // already accepted on those days.
-        if (choice === "closed" && res?.data?.written !== 0) {
-          warnClosedDayOrders({ dates: (question?.days || []).map((d) => d.date) }, { t: tClosed, locale });
+        if (choice === "closed" && res?.data?.days?.length) {
+          warnClosedDayOrders({ dates: res.data.days }, { t: tClosed, locale });
         }
         setQuestion(null);
       })

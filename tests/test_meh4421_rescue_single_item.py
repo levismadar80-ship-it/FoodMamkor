@@ -11,7 +11,7 @@ from decimal import Decimal
 from unittest.mock import patch
 
 import pytest
-from conftest import auth_header, make_producer
+from conftest import auth_header, make_producer, make_user
 from test_meh3247_own_uploads_only import _own_url
 from test_rescue import _offer_payload, rescue_on, shop  # noqa: F401 (fixtures)
 
@@ -113,6 +113,20 @@ class TestItemFromTheProductList:
         assert r.status_code == 409, r.text
         assert r.json()["detail"]["code"] == "rescue_item_alcohol"
         assert _public(client) == []
+
+    def test_an_item_marked_as_alcohol_later_is_not_reservable(
+        self, client, db, shop, rescue_on
+    ):
+        cake = _product(db, shop["producer"], name="עוגת רום")
+        offer_id = _post(client, shop, product_id=str(cake.id), price_agorot=2000).json()["id"]
+        cake.contains_alcohol = True
+        db.commit()
+        buyer = make_user(db)
+        r = client.post(
+            "/rescue/orders", json={"offer_id": offer_id, "qty": 1}, headers=auth_header(buyer)
+        )
+        assert r.status_code == 409, r.text
+        assert r.json()["detail"]["code"] == "rescue_bag_not_active"
 
     def test_the_product_photo_and_allergens_stand_in(self, client, db, shop, rescue_on):
         loaf = _product(

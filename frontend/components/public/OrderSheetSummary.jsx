@@ -73,13 +73,13 @@ export function OrderTotals({ quote, delivery, manual = false }) {
 
 /**
  * «כדי לקבל ב…, שלחו את הבקשה עד …» when the picked slot closes within a day.
- * @param {{ slot: string, leadHours: number }} props
+ * @param {{ slot: string, leadHours: number, closesAt?: (string | null)[] }} props
  */
-export function OrderByLine({ slot, leadHours }) {
+export function OrderByLine({ slot, leadHours, closesAt }) {
   const t = useTranslations("producer.detail.order_sheet");
   const locale = useLocale();
   const now = useNow().getTime();
-  const by = slot ? orderByDeadline(slot, { leadHours, now }) : null;
+  const by = slot ? orderByDeadline(slot, { leadHours, now, closesAt }) : null;
   if (!by) return null;
   // On the slot's own day the time is enough; else the deadline's day too.
   const sameDay = israelDay(by) === israelDay(slot);

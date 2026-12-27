@@ -72,7 +72,7 @@ import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
 import { answerLost, sendOnce } from "@/lib/send-once"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
 import SHARED from "@/lib/server-constants.json";
-import { deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days"; // MEH-4207
+import { deliverySlotsForCity, deliveryVariesByCity, slotCutoffs } from "@/lib/order-delivery-days"; // MEH-4207
 import { dayLabel, hhmm, shekelsText } from "@/lib/product-orders";
 import {
   addOwnerOrder,
@@ -487,7 +487,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           </>
         )}
         {!noTimes && <>
-        <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} />
+        <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} closesAt={manual ? [] : slotCutoffs(slots.find((s) => s.start === slot), producer, form.city)} />
         {!manual && menu.time_mode !== "day" && <CancelPassed deadline={deadline} />}
         <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="order-sheet-name" />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />

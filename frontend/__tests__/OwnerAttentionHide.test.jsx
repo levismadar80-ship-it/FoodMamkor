@@ -7,7 +7,7 @@
  * the card has no row left.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -68,6 +68,20 @@ describe("OwnerAttentionCard «הסתרה» (MEH-4467)", () => {
     view.unmount();
     renderCard({ ...none, unreplied_reviews: 1, products: 6, products_no_allergens: 5 }, ["attention:allergens:3"]);
     expect(screen.getByTestId("owner-attention-allergens")).toBeTruthy();
+  });
+
+  it.each([
+    ["all fixed: the hide is forgotten", 0, { key: "attention:allergens:3", dismissed: false }],
+    ["some fixed: the hide keeps the new count", 1, { key: "attention:allergens:1", dismissed: true }],
+    ["nothing fixed", 3, null],
+    ["a count the server could not read", -1, null],
+  ])("a hidden row returns when products are added after a fix: %s", async (_name, count, sent) => {
+    put.mockReset();
+    put.mockResolvedValue(ok([]));
+    renderCard({ ...none, unreplied_reviews: 1, products: 4, products_no_allergens: count }, ["attention:allergens:3"]);
+    if (sent) await waitFor(() => expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", sent));
+    else expect(put).not.toHaveBeenCalled();
+    expect(put.mock.calls.length).toBe(sent ? 1 : 0);
   });
 
   it("a hidden menu row stays hidden; with nothing else waiting the card is not rendered", () => {

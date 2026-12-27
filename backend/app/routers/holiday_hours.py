@@ -63,7 +63,7 @@ def _owned_producer(db: Session, user: User) -> Any:
 
 def _apply_holiday_choice(
     db: Session, producer: Any, choice: str, closed_detail: Any
-) -> int:
+) -> list[str]:
     """apply_choice, with its two refusals as answers: no open season (the
     caller's detail) and a result the validator refuses (409)."""
     try:
@@ -96,9 +96,12 @@ def answer_holiday_hours(
     db: Session = Depends(get_db),
 ) -> HolidayHoursResultOut:
     producer = _owned_producer(db, user)
-    written = _apply_holiday_choice(db, producer, data.choice, _CANNOT_SAVE)
+    days = _apply_holiday_choice(db, producer, data.choice, _CANNOT_SAVE)
     return HolidayHoursResultOut(
-        business_name=producer.name or "", choice=data.choice, written=written
+        business_name=producer.name or "",
+        choice=data.choice,
+        written=len(days),
+        days=days,
     )
 
 
@@ -116,9 +119,12 @@ def confirm_holiday_hours(
         raise HTTPException(status_code=404, detail=_DEAD_LINK)
     if data.choice == "stop":
         hh.stop_holiday_reminders(db, producer.id)
-        written = 0
+        days: list[str] = []
     else:
-        written = _apply_holiday_choice(db, producer, data.choice, _DEAD_LINK)
+        days = _apply_holiday_choice(db, producer, data.choice, _DEAD_LINK)
     return HolidayHoursResultOut(
-        business_name=producer.name or "", choice=data.choice, written=written
+        business_name=producer.name or "",
+        choice=data.choice,
+        written=len(days),
+        days=days,
     )

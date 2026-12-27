@@ -19,6 +19,7 @@ import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
 import { OrderTotals } from "@/components/public/OrderSheetSummary"; // MEH-4857
 import { PreviewModeProvider } from "@/lib/preview-mode";
 import { orderByDeadline } from "@/lib/order-sheet";
+import { slotCutoffs } from "@/lib/order-delivery-days";
 
 const t = he.producer.detail.order_sheet;
 const onStale = () => {};
@@ -309,6 +310,23 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(orderByDeadline("2026-11-22T08:00:00Z", { leadHours: 12, now })).toBeNull(); // closes in 50 h
     expect(orderByDeadline(FRI_10.start, { leadHours: 30, now })).toBeNull(); // closed 4 h ago
     expect(orderByDeadline("not a date", { leadHours: 12, now })).toBeNull();
+  });
+
+  it("the order-by time is the place's own «מקבלים הזמנות עד» when it comes first (MEH-4467)", () => {
+    // Orders for Friday close on Thursday 21:00 in Israel, before the 12 hours' notice.
+    const cut = { order_cutoff_day: "חמישי", order_cutoff_time: "21:00" };
+    const shop = { locations: [{ id: "p1", ...cut }, { id: "p2" }], delivery_areas: [{ city: "חיפה", ...cut }] };
+    const at = (over, city) => slotCutoffs({ ...FRI_10, ...over }, shop, city);
+    expect(at({ location_id: "p1" })).toEqual(["2026-11-19T19:00:00.000Z"]);
+    expect(at({ fulfilment: "delivery" }, "חיפה")).toEqual(["2026-11-19T19:00:00.000Z"]);
+    expect(at({ location_id: "p2" })).toEqual([]);
+    expect(at({ fulfilment: "delivery" }, "עכו")).toEqual([]);
+    expect(at({ fulfilment: "shipping" }, "חיפה")).toEqual([]);
+    const now = Date.parse("2026-11-19T18:00:00Z");
+    const by = (leadHours) => orderByDeadline(FRI_10.start, { leadHours, now, closesAt: at({ location_id: "p1" }) });
+    expect(by(12)).toBe("2026-11-19T19:00:00.000Z"); // the cutoff, not 20:00
+    expect(by(0)).toBe("2026-11-19T19:00:00.000Z"); // no notice: the cutoff still holds
+    expect(by(13.5)).toBe("2026-11-19T18:30:00.000Z"); // the notice comes first
   });
 
   it("slots: the days as a row, then the times of the day in view; each button still carries the full day and time", () => {
