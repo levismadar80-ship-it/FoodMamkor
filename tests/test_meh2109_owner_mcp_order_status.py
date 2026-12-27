@@ -9,9 +9,13 @@ from datetime import timedelta
 
 import pytest
 
+from app.api_errors import detail_text
 from app.models.models import Product
 from app.models.product_order_payments import ProductOrderPayment
 from app.models.product_orders import ProductOrderNotification
+from app.models.product_order_repeats import ProductOrderRepeat
+from app.services import mcp_owner_order_status, owner_assistant_tools
+from app.services import product_order_actions as actions
 from app.services import product_order_sold_out
 from app.utils.clock import utc_now
 from _test_meh3263_order_route__common import PHONE_STORED, Shop, stored_order
@@ -90,7 +94,10 @@ def test_the_preview_says_who_is_told(client, db, flag_on):  # noqa: F811
         return _ok(_call(client, token, "update_order_status", args))["next_step"]
 
     assert "The customer is told" in step("cancel")
-    assert "The customer is not told" in step("handed")
+    assert "review by email" in step("handed")
+    order.source = "owner"
+    db.commit()
+    assert "does not write to the customer" in step("cancel")
 
 
 @pytest.mark.parametrize(
@@ -104,7 +111,7 @@ def test_the_preview_says_who_is_told(client, db, flag_on):  # noqa: F811
         ("declined", "paid", {}, "cannot be marked paid"),
         ("confirmed", "ready", {"fulfilment": "delivery"}, "במשלוח"),
         # Tomorrow's order: nobody could have missed it yet.
-        ("confirmed", "no_show", {}, ""),
+        ("confirmed", "no_show", {}, detail_text(actions.TOO_EARLY_NO_SHOW_DETAIL)),
     ],
 )
 def test_a_mark_it_cannot_take_is_refused_at_the_preview(  # noqa: PLR0913
@@ -197,6 +204,8 @@ def test_sold_out_previews_each_order_then_does_exactly_that(client, db, flag_on
     assert "comes off" in effects[str(mixed.id)]
     assert "closed" in effects[str(only.id)]
     assert "Left as it is" in effects[str(paid.id)]
+    assert preview["counts"] == {"closed": 1, "skipped": 1, "changed": 1}
+    assert "until" in preview["effect"]
     assert _fresh(db, only).status == "confirmed"
     assert db.get(Product, bread.id).in_stock is not False
     done = _ok(
@@ -207,9 +216,9 @@ def test_sold_out_previews_each_order_then_does_exactly_that(client, db, flag_on
             {**args, "confirm": True, "confirm_token": preview["confirm_token"]},
         )
     )
-    assert [o["id"] for o in done["changed"]] == [str(mixed.id)]
-    assert [o["id"] for o in done["closed"]] == [str(only.id)]
-    assert done["skipped"] == 1 and done["note"]
+    assert done["counts"] == {"closed": 1, "skipped": 1, "changed": 1}
+    assert [o["id"] for o in done["orders"]] == [str(only.id), str(mixed.id)]
+    assert "suggest that she writes" in done["note"]
     assert _fresh(db, only).status == "cancelled"
     assert len(_fresh(db, mixed).items) == 1
     assert db.get(Product, bread.id).in_stock is False
@@ -252,3 +261,73 @@ def test_sold_out_refuses_a_far_day_and_a_foreign_product(client, db, flag_on): 
             {"product_id": theirs, "day": _day(order)},
         )
     )
+
+
+def test_a_long_day_shows_a_part_and_counts_all(client, db, flag_on, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(mcp_owner_order_status, "_SHOWN_MAX", 1)
+    shop, token = _shop_and_token(client, db)
+    cake = _cake(db, shop)
+    mixed = _order(db, shop, "confirmed", [_line(shop.bread, BREAD), _line(cake, 9000)])
+    only = _order(db, shop, "confirmed", [_line(shop.bread, BREAD)])
+    args = {"product_id": str(shop.bread.id), "day": _day(mixed)}
+    preview = _ok(_call(client, token, "sold_out_for_day", args))
+    # The one that will be closed is the one shown.
+    assert [o["id"] for o in preview["orders"]] == [str(only.id)]
+    assert preview["not_shown"] == 1
+    assert preview["counts"]["changed"] == 1
+
+
+def test_a_sold_out_token_works_once(client, db, flag_on):  # noqa: F811
+    shop, token = _shop_and_token(client, db)
+    args = {"product_id": str(shop.bread.id), "day": utc_now().date().isoformat()}
+    signed = _ok(_call(client, token, "sold_out_for_day", args))["confirm_token"]
+    sent = {**args, "confirm": True, "confirm_token": signed}
+    _ok(_call(client, token, "sold_out_for_day", sent))
+    db.expire_all()
+    db.get(Product, shop.bread.id).in_stock = True
+    db.commit()
+    assert "does not match" in _error(_call(client, token, "sold_out_for_day", sent))
+    assert db.get(Product, shop.bread.id).in_stock is True
+
+
+def test_stop_repeat_stops_it(client, db, flag_on):  # noqa: F811
+    shop, token = _shop_and_token(client, db)
+    repeat = ProductOrderRepeat(
+        producer_id=shop.producer.id,
+        customer_name="דנה לוי",
+        customer_phone=PHONE_STORED,
+        fulfilment="pickup",
+        items=[{"product_id": str(shop.bread.id), "variant_id": None, "qty": 1}],
+        last_slot_start=utc_now() + timedelta(days=1),
+    )
+    db.add(repeat)
+    db.commit()
+    order = stored_order(db, shop, "confirmed", repeat_id=repeat.id)
+    _mark(client, token, order, "stop_repeat")
+    db.expire_all()
+    assert db.get(ProductOrderRepeat, repeat.id).state == "stopped"
+    assert _fresh(db, order).status == "confirmed"
+
+
+def test_the_dashboard_assistant_hears_the_effect_and_no_name(client, db, flag_on):  # noqa: F811
+    """It swaps next_step for its own, so what she must know has its own field."""
+    shop = Shop(db)
+    order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD)], **PAST)
+    ctx = owner_assistant_tools.dashboard_context(db, shop.owner, shop.producer)
+    for name, args, words in (
+        (
+            "update_order_status",
+            {"order_id": str(order.id), "action": "no_show"},
+            "within 90 days",
+        ),
+        (
+            "sold_out_for_day",
+            {"product_id": str(shop.bread.id), "day": utc_now().date().isoformat()},
+            "stays out of stock",
+        ),
+    ):
+        text, is_error, change = owner_assistant_tools.run_for_model(ctx, name, args)
+        assert not is_error, text
+        assert words in text
+        assert "דנה לוי" not in text
+        assert change is not None and change.tool == name

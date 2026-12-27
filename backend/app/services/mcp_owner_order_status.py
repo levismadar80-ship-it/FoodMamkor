@@ -26,6 +26,7 @@ from typing import Any, Callable
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app import pricing
 from app.api_errors import detail_text
 from app.models.models import Product
 from app.models.product_orders import ProductOrder
@@ -48,32 +49,56 @@ from app.services.product_order_state import (
     Actor,
 )
 
-_TOLD = "The customer is told as soon as it is applied, unless the owner added the order herself."
-_NOT_TOLD = "The customer is not told."
-# action -> (what the owner is shown, what applying it does beyond the mark)
-_ACTIONS: dict[str, tuple[str, str]] = {
-    "ready": ("Mark the order ready for pickup", _TOLD),
-    "handed": ("Mark the order handed over", _NOT_TOLD + " This closes the order."),
-    "paid": (
-        "Mark the order paid",
-        "Her own record: no money moves, and the customer is not told.",
-    ),
-    "unpaid": (
-        "Take back the paid mark",
-        "Her own record: no money moves, and the customer is not told.",
-    ),
-    "no_show": (
-        "Mark that the customer did not come",
-        _NOT_TOLD + " This closes the order. Two such marks within 90 days "
-        "stop that phone number from ordering, so be sure she means this order.",
-    ),
-    "undo_no_show": ("Take back the did-not-come mark", _NOT_TOLD),
-    "cancel": ("Cancel the order", _TOLD + " It cannot be undone."),
-    "stop_repeat": (
-        "Stop the weekly repeat of this order",
-        "The customer is told by email. Orders already made from it stay.",
-    ),
+_TOLD = "The customer is told as soon as it is applied."
+# product_order_outbox.on_status: the site writes to nobody about an order the
+# owner added herself.
+_OWN_ORDER = "She added this order herself, so the site does not write to the customer: she should tell them."
+_RECORD = "Her own record: no money moves, and the customer is not told."
+_ACTIONS: dict[str, str] = {
+    "ready": "Mark the order ready for pickup",
+    "handed": "Mark the order handed over",
+    "paid": "Mark the order paid",
+    "unpaid": "Take back the paid mark",
+    "no_show": "Mark that the customer did not come",
+    "undo_no_show": "Take back the did-not-come mark",
+    "cancel": "Cancel the order",
+    "stop_repeat": "Stop the weekly repeat of this order",
 }
+
+
+def _effect(order: ProductOrder, action: str) -> str:
+    """What applying the mark does beyond the mark itself, for this order."""
+    hers = str(order.source) == "owner"
+    told = _OWN_ORDER if hers else _TOLD
+    if action == "no_show":
+        text = "This closes the order."
+        if hers:
+            return text
+        if pricing.BUYER_REPORTS_OPEN:
+            text += " A customer with an account is asked by email if it is true."
+        else:
+            text += " The customer is not told."
+        return text + (
+            " Two such marks within 90 days stop that phone number from "
+            "ordering, so be sure she means this order."
+        )
+    return {
+        "ready": told,
+        "handed": "This closes the order."
+        + (
+            ""
+            if hers
+            else " A customer with an account is asked for a review by email a day later."
+        ),
+        "paid": _RECORD,
+        "unpaid": _RECORD,
+        "undo_no_show": "The order opens again. The customer is not told.",
+        "cancel": f"{told} It cannot be undone.",
+        "stop_repeat": "No new weekly order is made; orders already made stay. "
+        "A customer with an account is told by email.",
+    }[action]
+
+
 _STATUS_OF = {
     "ready": "ready",
     "handed": "handed",
@@ -131,8 +156,10 @@ def update_order_status(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             raise ToolInputError("pickup_code goes only with handed")
         code = _validated(HandedIn, {"pickup_code": arguments["pickup_code"]})
         args["pickup_code"] = code.pickup_code
+    order = _owned_order(ctx.db, access, _order_id(arguments))
     if not arguments.get("confirm"):
-        _refuse_impossible(_owned_order(ctx.db, access, _order_id(arguments)), action)
+        _refuse_impossible(order, action)
+    effect = _effect(order, action)
     note = args.get("note")
     moves: dict[str, Callable[[Session, Any, Actor], ProductOrder]] = {
         "ready": lambda db, oid, actor: actions.business_simple_move(
@@ -150,19 +177,42 @@ def update_order_status(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         "unpaid": lambda db, oid, _actor: set_order_paid(db, oid, False),
         "stop_repeat": lambda db, oid, _actor: _stopped_repeat(db, oid),
     }
-    describe, effect = _ACTIONS[action]
-    return _run(
-        ctx, arguments, f"status:{action}", args, describe, moves[action], effect=effect
+    done = _run(
+        ctx,
+        arguments,
+        f"status:{action}",
+        args,
+        _ACTIONS[action],
+        moves[action],
+        effect=effect,
     )
+    # Its own field, not only in next_step: the dashboard assistant replaces
+    # next_step with its own, and must still tell her this.
+    return {**done, "effect": effect}
 
 
 # ------------------------------------------------------ sold_out_for_day
 
-_VERDICT_TEXT = {
-    "changed": "The product comes off it and the total goes down.",
-    "closed": "It held only this product, so it is closed.",
-    "skipped": "Left as it is; the owner handles it on the order's card.",
-}
+# The orders a preview lists, the closed ones first; the counts cover them all.
+_SHOWN_MAX = 20
+_VERDICTS = ("closed", "skipped", "changed")
+_STAYS_OUT = (
+    "The product stays out of stock on her page, on every day, until "
+    "update_product sets in_stock=true."
+)
+_NOT_TOLD = (
+    "The site does not write to the customers of changed orders: suggest that "
+    "she writes to them from the order's card."
+)
+
+
+def _order_effect(order: ProductOrder, verdict: str) -> str:
+    if verdict == "closed":
+        told = _OWN_ORDER if str(order.source) == "owner" else _TOLD
+        return f"It held only this product, so it is closed. {told}"
+    if verdict == "skipped":
+        return "Left as it is; the owner handles it on the order's card."
+    return "The product comes off it and the total goes down. The customer is not told."
 
 
 _BRIEF = ("id", "status_text", "slot_start", "customer_name", "items", "total")
@@ -217,18 +267,24 @@ def tool_sold_out_for_day(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
             {"in_stock": False},
             bound=_bound(product, plan),
         )
+        ranked = sorted(plan, key=lambda row: _VERDICTS.index(row[1]))
         return {
             **preview,
+            "effect": _STAYS_OUT,
+            "counts": {
+                verdict: sum(1 for _, v in plan if v == verdict)
+                for verdict in _VERDICTS
+            },
             "orders": [
-                {**_brief(o), "effect": _VERDICT_TEXT[verdict]} for o, verdict in plan
+                {**_brief(o), "effect": _order_effect(o, verdict)}
+                for o, verdict in ranked[:_SHOWN_MAX]
             ],
+            "not_shown": max(0, len(plan) - _SHOWN_MAX),
             "next_step": (
-                "Show the owner the product and every order here with its effect, "
-                "in her language. Only if she says yes, call this tool again with "
-                "the same arguments, confirm=true and this confirm_token. The "
-                "product then stays out of stock on her page, on every day, until "
-                "update_product sets in_stock=true. Customers of closed orders are "
-                "told; customers whose order only lost this product are not."
+                "Show the owner the product, the counts, every order here with "
+                "its effect, and how many are not shown, in her language. Only "
+                "if she says yes, call this tool again with the same arguments, "
+                "confirm=true and this confirm_token."
             ),
         }
     token = arguments.get("confirm_token")
@@ -259,15 +315,22 @@ def tool_sold_out_for_day(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         "preview": False,
         "applied": True,
         "action": f"Marked sold out for {body.day.isoformat()}",
-        "changed": [_brief(o) for o in result.changed],
-        "closed": [_brief(o) for o in result.closed],
-        "skipped": result.skipped,
-        "note": (
-            "Customers of the changed orders were not told: suggest that the "
-            "owner writes to them from the order's card."
-            if result.changed
-            else None
-        ),
+        "effect": _STAYS_OUT,
+        "counts": {
+            "closed": len(result.closed),
+            "skipped": result.skipped,
+            "changed": len(result.changed),
+        },
+        "orders": [
+            {**_brief(o), "effect": _order_effect(o, verdict)}
+            for verdict, rows in (
+                ("closed", result.closed),
+                ("changed", result.changed),
+            )
+            for o in rows
+        ][:_SHOWN_MAX],
+        "not_shown": max(0, len(result.closed) + len(result.changed) - _SHOWN_MAX),
+        "note": _NOT_TOLD if result.changed else None,
         "dashboard_url": site_url(_ORDERS_URL),
     }
 
@@ -309,7 +372,7 @@ ORDER_STATUS_TOOLS: list[dict[str, Any]] = [
         "title": "A product ran out for a day",
         "description": (
             "A product ran out: take it off every open order of one day (an "
-            "order with nothing else is closed and its customer told) and mark "
+            "order with nothing else is closed) and mark "
             "it out of stock. With no orders to fix, update_product in_stock is "
             "enough. Preview first, then confirm with the token."
         ),
