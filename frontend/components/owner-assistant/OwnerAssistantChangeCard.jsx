@@ -5,7 +5,7 @@
  * Module:   OwnerAssistantChangeCard
  * Purpose:  The button under a change the assistant prepared on her page (a
  *           price, hours, a text, an answer to a review, an order): «אישור
- *           השינוי» applies it, «ביטול» drops it. Nothing is saved before
+ *           השינוי» applies it, «לא עכשיו» drops it. Nothing is saved before
  *           she presses (MEH-2109).
  * Touches:  POST /chat/owner/confirm (the same owner tool, confirm=true, with
  *           the preview's token; the server re-checks everything).
@@ -30,8 +30,9 @@ import { OwnerChatConfirmChatOwnerConfirmPostResponse as ConfirmOut } from "@/li
 export default function OwnerAssistantChangeCard({ change, onDone }) {
   const t = useTranslations("owner_assistant.change");
   const tAssistant = useTranslations("owner_assistant");
-  // The drop label reuses the dashboard's one «ביטול» (messages-hygiene).
-  const tCancel = useTranslations("page_fill");
+  // «לא עכשיו», not «ביטול»: under «ביטול הזמנה של לקוח» a «ביטול» button reads
+  // as doing the cancel. The site's one «לא עכשיו» (messages-hygiene).
+  const tLater = useTranslations("reviews");
   const locale = useLocale();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -72,7 +73,7 @@ export default function OwnerAssistantChangeCard({ change, onDone }) {
         </Button>
         <Button size="sm" variant="outlined" disabled={busy}
           onClick={() => onDone({ ok: false, line: t("dropped") })} data-testid="owner-assistant-change-drop">
-          {tCancel("cancel")}
+          {tLater("invite_later")}
         </Button>
       </ActionRow>
       {error && <InlineMessage size="xs" className="mt-2" data-testid="owner-assistant-change-error">{error}</InlineMessage>}

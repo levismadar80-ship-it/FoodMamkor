@@ -1,7 +1,7 @@
 /**
  * MEH-2109 — a change the dashboard assistant prepared with an owner tool.
  * No change: no button. A change: «אישור השינוי» sends exactly the preview the
- * server handed back to /chat/owner/confirm and shows the server's line; «ביטול»
+ * server handed back to /chat/owner/confirm and shows the server's line; «לא עכשיו»
  * sends nothing; a refused change shows the server's line and the
  * buttons go away either way.
  */
@@ -63,6 +63,8 @@ describe("a change the assistant prepared", () => {
   it("names the exact mark of an order-status change", async () => {
     await ask({ reply: "סימנתי שמוכנה", change: { ...CHANGE, tool: "update_order_status", arguments: { action: "cancel" } } });
     expect(screen.getByTestId("owner-assistant-change-kind").textContent).toBe(C.tools.update_order_status_cancel);
+    // A «ביטול» button here would read as doing the cancel.
+    expect(screen.getByTestId("owner-assistant-change-drop").textContent).toBe(he.reviews.invite_later);
   });
 
   it("an unknown mark falls back to the tool's own line", async () => {
@@ -112,9 +114,9 @@ describe("a change the assistant prepared", () => {
     expect(screen.queryByTestId("owner-assistant-change")).toBeNull();
   });
 
-  it("«ביטול» sends nothing", async () => {
+  it("«לא עכשיו» sends nothing", async () => {
     await ask({ reply: "התיאור ישתנה", change: CHANGE });
-    fireEvent.click(screen.getByRole("button", { name: he.page_fill.cancel }));
+    fireEvent.click(screen.getByRole("button", { name: he.reviews.invite_later }));
     expect(screen.getByTestId("owner-assistant-change-line").textContent).toBe(C.dropped);
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("owner-assistant-change")).toBeNull();
