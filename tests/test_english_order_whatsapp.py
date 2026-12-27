@@ -97,8 +97,8 @@ def test_the_reminder_of_pickup_day_is_english_and_then_hebrew(db):
 
 def test_an_open_hour_and_a_known_address_are_said_in_english(db):
     order = _order(db, "confirmed", time_coordinated=True)
-    first, *_ = buyer_templates("confirmed", order, NAME, "https://x", "1 Herzl St")
-    assert first.fulfilment == "Pickup from 1 Herzl St"
+    first, *_ = buyer_templates("confirmed", order, NAME, "https://x", "הרצל 1, חיפה")
+    assert first.fulfilment == "Pickup from הרצל 1, Haifa"
     assert first.day.endswith("(time to be set with the business)")
 
 
