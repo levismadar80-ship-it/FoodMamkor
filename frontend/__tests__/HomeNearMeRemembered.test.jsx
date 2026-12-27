@@ -83,7 +83,7 @@ describe("useHomePage remembers «קרוב אליי» (Sapir 13/12)", () => {
       path === "/producers" && options?.params?.sort === "distance" && !options.params.radius_km ? everyone : Promise.resolve({ data: [] }));
     const { result } = renderHook(() => useHomePage({ initialProducers: [] }));
     await waitFor(() => expect(result.current.geoEmptyNotice).toBe(true));
-    await act(async () => {}); // the near read's own ending has run
+    await act(() => Promise.resolve()); // the near read's own ending has run
     expect(result.current.producersLoading).toBe(true);
     await act(async () => land({ data: [] }));
     expect(result.current.producersLoading).toBe(false);

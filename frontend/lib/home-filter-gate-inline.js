@@ -54,7 +54,7 @@ const FLAG_PARAMS = [...new Set(CHIPS_CONFIG.flatMap(({ key }) => [key, homePara
  * keys and the seven days are written out; the test pins them): a fresh mark
  * and a stored fix. Storage that cannot be read means no.
  */
-const NEAR_ME_READ = `var n=false;try{var s=window.localStorage,a=Number(s.getItem("mehamakor_home_near_me")),l=JSON.parse(s.getItem("user_location"));n=a>0&&Date.now()-a<=6048e5&&!!l&&typeof l.lat==="number"&&typeof l.lng==="number"}catch(e){}`;
+const NEAR_ME_READ = `var n=false;try{var s=window.localStorage,a=Number(s.getItem("mehamakor_home_near_me")),l=JSON.parse(s.getItem("user_location"));n=isFinite(a)&&a>0&&Date.now()-a<=6048e5&&!!l&&typeof l.lat==="number"&&typeof l.lng==="number"}catch(e){}`;
 
 /** Characters that could end the <script> tag or a JS string line, as escapes. */
 const SCRIPT_UNSAFE = new Map([

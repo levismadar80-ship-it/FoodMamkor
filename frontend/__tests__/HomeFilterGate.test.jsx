@@ -91,6 +91,7 @@ describe("inline gate ↔ rememberedNearMe parity", () => {
     ["a mark older than a week", () => String(Date.now() - NEAR_ME_MAX_AGE_MS - HOUR), FIX, false],
     ["no mark", () => null, FIX, false],
     ["a mark that is not a time", () => "yes", FIX, false],
+    ["a mark with no end", () => "Infinity", FIX, false],
     ["a mark and no fix", () => String(Date.now()), null, false],
     ["a mark and a broken fix", () => String(Date.now()), "{", false],
     ["a mark and a fix without numbers", () => String(Date.now()), '{"lat":"32"}', false],
