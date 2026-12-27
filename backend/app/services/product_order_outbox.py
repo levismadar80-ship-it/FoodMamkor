@@ -446,7 +446,7 @@ def pickup_facts(db: Session, order: ProductOrder) -> str:
 
     place = pickup_place(db, order)
     note = pickup_note(db, order) if place else None
-    return order_facts(order, place, note)
+    return order_facts(order, place, _no_links(note) if note else None)
 
 
 def _fee_line(order: ProductOrder) -> str:

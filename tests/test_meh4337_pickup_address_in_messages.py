@@ -193,12 +193,13 @@ def test_the_new_order_email_names_the_point_too(db, monkeypatch):
 _NOTE = "נכנסים מהכניסה האחורית ואומרים את הקוד בקופה"
 
 
-def _note_mail(db, monkeypatch, kind, status, precision="exact", **order_over):
+def _note_mail(db, monkeypatch, kind, status, **order_over):
+    """order_over may also carry the location's `precision` and `note`."""
     wire = Wire(monkeypatch)
     shop = Shop(db)
-    _primary(db, shop, precision)
+    _primary(db, shop, order_over.pop("precision", "exact"))
     db.query(ProducerLocation).filter_by(producer_id=shop.producer.id).update(
-        {"pickup_note": _NOTE}
+        {"pickup_note": order_over.pop("note", _NOTE)}
     )
     db.commit()
     buyer = make_user(db, email=f"{kind}-3593@example.com")
@@ -230,7 +231,9 @@ def test_the_email_carries_the_pickup_note_under_the_address(
 def test_no_pickup_note_for_an_approximate_place_or_a_delivery(
     db, monkeypatch, precision, over
 ):
-    body = _note_mail(db, monkeypatch, "confirmed", "confirmed", precision, **over)
+    body = _note_mail(
+        db, monkeypatch, "confirmed", "confirmed", precision=precision, **over
+    )
     assert "הוראות איסוף" not in body
 
 
@@ -273,4 +276,33 @@ def test_an_order_at_a_point_carries_that_points_note(db, monkeypatch):
 def test_the_received_email_has_no_pickup_note_yet(db, monkeypatch):
     """«נשלחה» names no place before the business confirmed, so no note."""
     body = _note_mail(db, monkeypatch, "received", "pending", fulfilment="pickup")
+    assert "הוראות איסוף" not in body
+
+
+def test_a_link_in_the_note_does_not_become_a_button(db, monkeypatch):
+    """The email frame draws a link as a Mehamakor button (_no_links)."""
+    body = _note_mail(
+        db,
+        monkeypatch,
+        "confirmed",
+        "confirmed",
+        note="לתשלום מראש: https://pay.example.com/x הקוד בקופה",
+        fulfilment="pickup",
+    )
+    assert "\nהוראות איסוף: לתשלום מראש: הקוד בקופה\n" in body
+    assert "pay.example.com" not in body
+
+
+def test_a_removed_point_sends_no_note(db, monkeypatch):
+    """The saved text of a point removed since has no note of its own; the
+    primary location's note belongs to another place."""
+    body = _note_mail(
+        db,
+        monkeypatch,
+        "ready_email",
+        "ready",
+        fulfilment="pickup",
+        place_label="שוק האיכרים, נמל תל אביב",
+    )
+    assert "כתובת לאיסוף: שוק האיכרים, נמל תל אביב" in body
     assert "הוראות איסוף" not in body
