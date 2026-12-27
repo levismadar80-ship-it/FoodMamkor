@@ -19,10 +19,29 @@ import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 
-const ASK = new Map([
-  ["no_show", "ask_no_show"],
-  ["cancelled", "ask_cancelled"],
-]);
+// The words that differ by how the order ended. `picks` and `said` name only
+// what is not `pick_<answer>` or `said_<answer>`.
+const RECEIVED = { ask: "ask_received", private: "private", said: null, picks: new Map() };
+const CANCELLED = { ...RECEIVED, ask: "ask_cancelled" };
+const NO_SHOW = {
+  ask: "ask_no_show",
+  private: "private_no_show",
+  said: "said_no_show",
+  picks: new Map([["received", "pick_received_no_show"]]),
+};
+// MEH-4467: nobody «comes» to a delivery; the business comes to her.
+const NO_SHOW_DELIVERY = {
+  ask: "ask_no_show_delivery",
+  private: "private_no_show_delivery",
+  said: "said_no_show_delivery",
+  picks: new Map([["came", "pick_came_delivery"]]),
+};
+
+const wordsFor = (/** @type {any} */ order) => {
+  if (order.status === "cancelled") return CANCELLED;
+  if (order.status !== "no_show") return RECEIVED;
+  return order.fulfilment === "delivery" ? NO_SHOW_DELIVERY : NO_SHOW;
+};
 
 const focusIt = (/** @type {HTMLElement | null} */ el) => el?.focus();
 
@@ -34,16 +53,14 @@ export default function OrderAnswer({ order, busy, onAnswer }) {
   /** @type {string[]} */
   const options = order.answer_options ?? [];
   if (options.length === 0) return null;
-  const noShow = order.status === "no_show";
-  // MEH-4467: nobody «comes» to a delivery; the business comes to her.
-  const delivery = noShow && order.fulfilment === "delivery";
+  const words = wordsFor(order);
   const said = order.buyer_answer;
   if (said && !changing) {
     return (
       <div className="space-y-2" data-testid="order-answer-said">
         {/* The buttons it replaces held the focus. */}
         <p ref={answered ? focusIt : null} tabIndex={-1} role="status" className="text-text">
-          {t(noShow && options.includes(said) ? (delivery ? "said_no_show_delivery" : "said_no_show") : `said_${said}`)}
+          {t((options.includes(said) && words.said) || `said_${said}`)}
         </p>
         {/* One answer only, already given: nothing to change it to. */}
         {options.length > 1 && (
@@ -54,10 +71,6 @@ export default function OrderAnswer({ order, busy, onAnswer }) {
       </div>
     );
   }
-  const pickKey = (/** @type {string} */ answer) => {
-    if (delivery) return answer === "came" ? "pick_came_delivery" : `pick_${answer}`;
-    return noShow && answer === "received" ? "pick_received_no_show" : `pick_${answer}`;
-  };
   const pick = async (/** @type {string} */ answer) => {
     if (!(await onAnswer(answer))) return;
     setAnswered(true);
@@ -65,15 +78,15 @@ export default function OrderAnswer({ order, busy, onAnswer }) {
   };
   return (
     <div className="space-y-3" role="group" aria-labelledby="order-answer-ask" data-testid="order-answer">
-      <p id="order-answer-ask" className="font-medium text-text">{t(delivery ? "ask_no_show_delivery" : ASK.get(order.status) ?? "ask_received")}</p>
+      <p id="order-answer-ask" className="font-medium text-text">{t(words.ask)}</p>
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap">
         {options.map((answer) => (
           <Button key={answer} variant="outlined" busy={busy} onClick={() => pick(answer)} data-testid={`order-answer-${answer}`}>
-            {t(pickKey(answer))}
+            {t(words.picks.get(answer) ?? `pick_${answer}`)}
           </Button>
         ))}
       </div>
-      <p className="text-sm text-fg-muted">{t(delivery ? "private_no_show_delivery" : noShow ? "private_no_show" : "private")}</p>
+      <p className="text-sm text-fg-muted">{t(words.private)}</p>
     </div>
   );
 }
