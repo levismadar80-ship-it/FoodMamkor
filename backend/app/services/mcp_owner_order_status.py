@@ -88,7 +88,7 @@ def _effect(order: ProductOrder, action: str) -> str:
         + (
             ""
             if hers
-            else " A customer with an account is asked for a review by email a day later."
+            else " A customer with an account may be asked for a review by email a day later."
         ),
         "paid": _RECORD,
         "unpaid": _RECORD,
@@ -293,7 +293,9 @@ def tool_sold_out_for_day(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     actions.lock_business(ctx.db, access.producer_id)
     ctx.db.expire_all()
     product, plan = _planned(ctx, body)
-    if not _page_token_ok(ctx, "sold_out_for_day", args, _bound_plan(product, plan), token):
+    if not _page_token_ok(
+        ctx, "sold_out_for_day", args, _bound_plan(product, plan), token
+    ):
         ctx.db.rollback()
         raise _stale()
     actor = Actor("business", access.user.id)  # type: ignore[arg-type]

@@ -17,7 +17,7 @@ from app.models.product_order_repeats import ProductOrderRepeat
 from app.services import mcp_owner_order_status, owner_assistant_tools
 from app.services import product_order_actions as actions
 from app.services import product_order_sold_out
-from app.utils.clock import utc_now
+from app.utils.clock import israel_today, utc_now
 from _test_meh3263_order_route__common import PHONE_STORED, Shop, stored_order
 from test_meh4296_sold_out_day import BREAD, _cake, _day, _fresh, _line, _order
 from test_owner_mcp_oauth import _call
@@ -280,7 +280,7 @@ def test_a_long_day_shows_a_part_and_counts_all(client, db, flag_on, monkeypatch
 
 def test_a_sold_out_token_works_once(client, db, flag_on):  # noqa: F811
     shop, token = _shop_and_token(client, db)
-    args = {"product_id": str(shop.bread.id), "day": utc_now().date().isoformat()}
+    args = {"product_id": str(shop.bread.id), "day": israel_today().isoformat()}
     signed = _ok(_call(client, token, "sold_out_for_day", args))["confirm_token"]
     sent = {**args, "confirm": True, "confirm_token": signed}
     _ok(_call(client, token, "sold_out_for_day", sent))
@@ -323,7 +323,7 @@ def test_the_dashboard_assistant_hears_the_effect_and_no_name(client, db, flag_o
         ),
         (
             "sold_out_for_day",
-            {"product_id": str(shop.bread.id), "day": utc_now().date().isoformat()},
+            {"product_id": str(shop.bread.id), "day": israel_today().isoformat()},
             "stays out of stock",
         ),
     ):
