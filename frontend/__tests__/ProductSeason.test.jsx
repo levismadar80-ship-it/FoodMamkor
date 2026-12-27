@@ -21,6 +21,7 @@ vi.mock("@/lib/api", () => ({
 
 const P = he.settings.products;
 const T = he.product_weekdays;
+const SAVE = P.save_edit_cta;
 const withIntl = (/** @type {any} */ node) => (
   <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem" onError={() => {}}>{node}</NextIntlClientProvider>
 );
@@ -91,7 +92,7 @@ describe("the owner's list and form", () => {
     await open({ available_from: "2027-01-10", available_until: "2027-01-20" });
     edit();
     expect(screen.getByTestId("product-season-from").dataset.value).toBe("2027-01-10");
-    fireEvent.click(document.querySelector("form button[type=submit]"));
+    fireEvent.click(screen.getByRole("button", { name: SAVE }));
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     expect(vi.mocked(api.put).mock.calls[0][1]).toMatchObject({ available_from: "2027-01-10", available_until: "2027-01-20" });
   });
@@ -99,7 +100,7 @@ describe("the owner's list and form", () => {
   it("does not send dates that are backwards, and says why", async () => {
     await open({ available_from: "2027-01-20", available_until: "2027-01-10" });
     edit();
-    fireEvent.click(document.querySelector("form button[type=submit]"));
+    fireEvent.click(screen.getByRole("button", { name: SAVE }));
     expect(screen.getByText(he.error.api.product_season_order)).toBeTruthy();
     expect(api.put).not.toHaveBeenCalled();
   });
@@ -110,7 +111,7 @@ describe("the owner's list and form", () => {
     render(withIntl(<ProductsSection />));
     fireEvent.click(await screen.findByText(P.empty.cta));
     openMoreDetails();
-    fireEvent.change(/** @type {any} */ (document.getElementById("new-product-name")), { target: { value: "חלה" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(P.form.name_label)), { target: { value: "חלה" } });
     fireEvent.click(screen.getByText(P.add_submit_cta));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     expect(vi.mocked(api.post).mock.calls[0][1]).toMatchObject({ available_from: null, available_until: null });
