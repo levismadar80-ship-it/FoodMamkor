@@ -30,7 +30,7 @@ import { addressLine } from "@/lib/address-line";
 import { isolate } from "@/lib/bidi";
 import { tokenFromHash } from "@/lib/buyer-order";
 import { telHref } from "@/lib/contact-method";
-import { addressNavLinks } from "@/lib/nav-links";
+import { deliveryNavLinks } from "@/lib/nav-links";
 import { groupDay } from "@/lib/order-day";
 import { giftPhoneText } from "@/lib/order-gift"; // MEH-4876
 import { readHandoverList } from "@/lib/order-handover";
@@ -70,7 +70,7 @@ function Reach({ order }) {
   const t = useTranslations("order_handover");
   const tGift = useTranslations("order_status.gift");
   const address = addressLine(order.delivery_address, order.delivery_city);
-  const links = addressNavLinks(order.delivery_address, order.delivery_city);
+  const links = deliveryNavLinks(order.delivery_address, order.delivery_city);
   return (
     <>
       {address && <p className="text-sm text-text" data-testid="handover-address">{isolate(address)}</p>}

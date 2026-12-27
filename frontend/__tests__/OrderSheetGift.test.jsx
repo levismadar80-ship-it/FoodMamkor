@@ -95,6 +95,19 @@ describe("the gift in the order sheet", () => {
     expect(screen.getByTestId("order-sheet-address")).toHaveValue("הבית שלי 5");
   });
 
+  it("her entry code never goes with the recipient's address, and comes back with her own", async () => {
+    sheet();
+    go("delivery");
+    type("address", "הרצל 5");
+    type("address-details", "דירה 4, קוד 1234");
+    fireEvent.click(screen.getByTestId("order-sheet-gift"));
+    expect(screen.getByTestId("order-sheet-address-details")).toHaveValue("");
+    type("address-details", "קומה 2");
+    fireEvent.click(screen.getByTestId("order-sheet-gift"));
+    expect(screen.getByTestId("order-sheet-address")).toHaveValue("הרצל 5");
+    expect(screen.getByTestId("order-sheet-address-details")).toHaveValue("דירה 4, קוד 1234");
+  });
+
   it("reopened as a gift, a draft kept from before does not stand in for it", () => {
     const { unmount } = sheet();
     go("delivery");

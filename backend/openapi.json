@@ -1786,6 +1786,30 @@
             ],
             "title": "Allergens"
           },
+          "available_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available From"
+          },
+          "available_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Until"
+          },
           "available_weekdays": {
             "anyOf": [
               {
@@ -1924,6 +1948,17 @@
             ],
             "title": "May Contain"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -1951,6 +1986,17 @@
             },
             "title": "Option Groups",
             "type": "array"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "packaging_stamp": {
             "anyOf": [
@@ -4718,6 +4764,27 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "gift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GiftOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gift_recipient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Recipient Name"
+          },
           "guests": {
             "anyOf": [
               {
@@ -4900,6 +4967,17 @@
             ],
             "title": "Repeat"
           },
+          "runs_out": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs Out"
+          },
           "slot_end": {
             "format": "date-time",
             "title": "Slot End",
@@ -4922,6 +5000,18 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "thanked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thanked At"
           },
           "time_coordinated": {
             "default": false,
@@ -5211,6 +5301,11 @@
             "title": "Can Cancel",
             "type": "boolean"
           },
+          "can_thank": {
+            "default": false,
+            "title": "Can Thank",
+            "type": "boolean"
+          },
           "cancel_until": {
             "anyOf": [
               {
@@ -5287,6 +5382,17 @@
           "fulfilment": {
             "title": "Fulfilment",
             "type": "string"
+          },
+          "gift_recipient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Recipient Name"
           },
           "guests": {
             "anyOf": [
@@ -5403,6 +5509,17 @@
               }
             ],
             "title": "Pickup Navigation Address"
+          },
+          "pickup_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Note"
           },
           "place_label": {
             "anyOf": [
@@ -5527,6 +5644,11 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "thanked": {
+            "default": false,
+            "title": "Thanked",
+            "type": "boolean"
           },
           "time_coordinated": {
             "default": false,
@@ -10452,6 +10574,69 @@
         "title": "FreeLineIn",
         "type": "object"
       },
+      "GiftIn": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "recipient_name": {
+            "maxLength": 200,
+            "title": "Recipient Name",
+            "type": "string"
+          },
+          "recipient_phone": {
+            "maxLength": 20,
+            "title": "Recipient Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recipient_name",
+          "recipient_phone"
+        ],
+        "title": "GiftIn",
+        "type": "object"
+      },
+      "GiftOut": {
+        "description": "What the business reads. The buyer's page gets the name only\n(_OrderOut.gift_recipient_name): it opens with a token alone.",
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "recipient_name": {
+            "title": "Recipient Name",
+            "type": "string"
+          },
+          "recipient_phone": {
+            "title": "Recipient Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recipient_name",
+          "recipient_phone"
+        ],
+        "title": "GiftOut",
+        "type": "object"
+      },
       "GoogleAuthRequest": {
         "properties": {
           "id_token": {
@@ -12653,6 +12838,11 @@
             "title": "Is Custom",
             "type": "boolean"
           },
+          "is_gift": {
+            "default": false,
+            "title": "Is Gift",
+            "type": "boolean"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/HandoverItemOut"
@@ -13524,6 +13714,29 @@
         "title": "KashrutSupervisionOut",
         "type": "object"
       },
+      "KeptLineIn": {
+        "additionalProperties": false,
+        "description": "A line already on the order, by its id, with the quantity it keeps.",
+        "properties": {
+          "line_id": {
+            "format": "uuid",
+            "title": "Line Id",
+            "type": "string"
+          },
+          "qty": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Qty",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "line_id",
+          "qty"
+        ],
+        "title": "KeptLineIn",
+        "type": "object"
+      },
       "LeadsSyncBusiness": {
         "additionalProperties": false,
         "properties": {
@@ -14067,6 +14280,30 @@
             ],
             "title": "Allergens"
           },
+          "available_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available From"
+          },
+          "available_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Until"
+          },
           "available_weekdays": {
             "anyOf": [
               {
@@ -14195,6 +14432,19 @@
             ],
             "title": "May Contain"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -14215,6 +14465,19 @@
               }
             ],
             "title": "Nuts Detail"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "packaging_stamp_url": {
             "anyOf": [
@@ -14818,6 +15081,11 @@
       "MyProductOrderingOut": {
         "description": "One of the owner's own products, as the orders tab lists it: enough\nto tell the products apart and to know a price is set.",
         "properties": {
+          "can_pair": {
+            "default": false,
+            "title": "Can Pair",
+            "type": "boolean"
+          },
           "contains_alcohol": {
             "title": "Contains Alcohol",
             "type": "boolean"
@@ -14861,9 +15129,46 @@
             ],
             "title": "Lead Days"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
+          },
+          "pairs_with": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pairs With"
           },
           "price_unit": {
             "enum": [
@@ -15292,6 +15597,18 @@
             ],
             "title": "Delivery Zone Name"
           },
+          "expected_total_agorot": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Total Agorot"
+          },
           "fulfilment": {
             "enum": [
               "pickup",
@@ -15300,6 +15617,16 @@
             ],
             "title": "Fulfilment",
             "type": "string"
+          },
+          "gift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GiftIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "idempotency_key": {
             "format": "uuid",
@@ -15354,6 +15681,22 @@
             "default": false,
             "title": "Repeat Weekly",
             "type": "boolean"
+          },
+          "runs_out": {
+            "anyOf": [
+              {
+                "enum": [
+                  "remove",
+                  "replace",
+                  "ask"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs Out"
           },
           "slot_start": {
             "format": "date-time",
@@ -15419,6 +15762,11 @@
           },
           "can_cancel": {
             "title": "Can Cancel",
+            "type": "boolean"
+          },
+          "can_thank": {
+            "default": false,
+            "title": "Can Thank",
             "type": "boolean"
           },
           "cancel_until": {
@@ -15497,6 +15845,17 @@
           "fulfilment": {
             "title": "Fulfilment",
             "type": "string"
+          },
+          "gift_recipient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Recipient Name"
           },
           "guests": {
             "anyOf": [
@@ -15613,6 +15972,17 @@
               }
             ],
             "title": "Pickup Navigation Address"
+          },
+          "pickup_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Note"
           },
           "place_label": {
             "anyOf": [
@@ -15741,6 +16111,11 @@
           "status_token": {
             "title": "Status Token",
             "type": "string"
+          },
+          "thanked": {
+            "default": false,
+            "title": "Thanked",
+            "type": "boolean"
           },
           "time_coordinated": {
             "default": false,
@@ -16079,6 +16454,61 @@
         "title": "OrderDestinationVerifyIn",
         "type": "object"
       },
+      "OrderEditIn": {
+        "additionalProperties": false,
+        "properties": {
+          "final_total_agorot": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Total Agorot"
+          },
+          "free_items": {
+            "items": {
+              "$ref": "#/components/schemas/FreeLineIn"
+            },
+            "maxItems": 30,
+            "title": "Free Items",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLineIn"
+            },
+            "maxItems": 30,
+            "title": "Items",
+            "type": "array"
+          },
+          "keep": {
+            "items": {
+              "$ref": "#/components/schemas/KeptLineIn"
+            },
+            "maxItems": 30,
+            "title": "Keep",
+            "type": "array"
+          },
+          "seen": {
+            "items": {
+              "$ref": "#/components/schemas/KeptLineIn"
+            },
+            "maxItems": 30,
+            "title": "Seen",
+            "type": "array"
+          }
+        },
+        "required": [
+          "seen"
+        ],
+        "title": "OrderEditIn",
+        "type": "object"
+      },
       "OrderFeedLinkOut": {
         "properties": {
           "url": {
@@ -16139,6 +16569,17 @@
             "format": "date-time",
             "title": "At",
             "type": "string"
+          },
+          "edit_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edit Note"
           },
           "to_status": {
             "title": "To Status",
@@ -16271,6 +16712,18 @@
             "title": "Contains Alcohol",
             "type": "boolean"
           },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
           "image_url": {
             "anyOf": [
               {
@@ -16328,6 +16781,17 @@
           "qty": {
             "title": "Qty",
             "type": "integer"
+          },
+          "storage_info": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storage Info"
           },
           "unit_price_agorot": {
             "title": "Unit Price Agorot",
@@ -16548,6 +17012,30 @@
       },
       "OrderMenuProductOut": {
         "properties": {
+          "available_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available From"
+          },
+          "available_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Until"
+          },
           "available_weekdays": {
             "anyOf": [
               {
@@ -16594,6 +17082,17 @@
             ],
             "title": "Lead Days"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -16604,6 +17103,26 @@
               "$ref": "#/components/schemas/ProductOptionGroupOut"
             },
             "title": "Option Groups",
+            "type": "array"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
+          },
+          "pairs_with": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Pairs With",
             "type": "array"
           },
           "price_is_estimate": {
@@ -16994,6 +17513,17 @@
           "subtotal_agorot": {
             "title": "Subtotal Agorot",
             "type": "integer"
+          },
+          "takes_expected_total": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Takes Expected Total"
           },
           "total_agorot": {
             "title": "Total Agorot",
@@ -18878,6 +19408,18 @@
             ],
             "title": "Delivery Zone Name"
           },
+          "expected_total_agorot": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Total Agorot"
+          },
           "free_items": {
             "items": {
               "$ref": "#/components/schemas/FreeLineIn"
@@ -18894,6 +19436,16 @@
             ],
             "title": "Fulfilment",
             "type": "string"
+          },
+          "gift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GiftIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "idempotency_key": {
             "format": "uuid",
@@ -18947,6 +19499,22 @@
             "default": false,
             "title": "Repeat Weekly",
             "type": "boolean"
+          },
+          "runs_out": {
+            "anyOf": [
+              {
+                "enum": [
+                  "remove",
+                  "replace",
+                  "ask"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs Out"
           },
           "slot_start": {
             "format": "date-time",
@@ -19109,6 +19677,27 @@
           "fulfilment": {
             "title": "Fulfilment",
             "type": "string"
+          },
+          "gift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GiftOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gift_recipient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Recipient Name"
           },
           "guests": {
             "anyOf": [
@@ -19292,6 +19881,17 @@
             ],
             "title": "Repeat"
           },
+          "runs_out": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs Out"
+          },
           "slot_end": {
             "format": "date-time",
             "title": "Slot End",
@@ -19318,6 +19918,18 @@
           "status_token": {
             "title": "Status Token",
             "type": "string"
+          },
+          "thanked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thanked At"
           },
           "time_coordinated": {
             "default": false,
@@ -19529,6 +20141,30 @@
             ],
             "title": "Allergens"
           },
+          "available_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available From"
+          },
+          "available_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Until"
+          },
           "available_weekdays": {
             "anyOf": [
               {
@@ -19689,6 +20325,17 @@
             ],
             "title": "May Contain"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -19716,6 +20363,17 @@
             },
             "title": "Option Groups",
             "type": "array"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "packaging_stamp": {
             "anyOf": [
@@ -20311,6 +20969,125 @@
           "known"
         ],
         "title": "PhoneKnownOut",
+        "type": "object"
+      },
+      "PracticeOrderIn": {
+        "additionalProperties": false,
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/OrderCreateIn"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeStepIn"
+            },
+            "maxItems": 3,
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "order"
+        ],
+        "title": "PracticeOrderIn",
+        "type": "object"
+      },
+      "PracticeOrderOut": {
+        "properties": {
+          "business": {
+            "$ref": "#/components/schemas/BusinessOrderOut"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/BuyerOrderOut"
+          }
+        },
+        "required": [
+          "business",
+          "buyer"
+        ],
+        "title": "PracticeOrderOut",
+        "type": "object"
+      },
+      "PracticeStepIn": {
+        "additionalProperties": false,
+        "description": "One tap: the action and whatever its own button would send with it.",
+        "properties": {
+          "action": {
+            "enum": [
+              "confirm",
+              "decline",
+              "ready",
+              "handed"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "final_total_agorot": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Total Agorot"
+          },
+          "handover_from": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover From"
+          },
+          "handover_to": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover To"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "pickup_code": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{4}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Code"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "PracticeStepIn",
         "type": "object"
       },
       "PrepAddOnOut": {
@@ -31114,9 +31891,31 @@
             ],
             "title": "Image Url"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "price_max": {
             "anyOf": [
@@ -31216,6 +32015,30 @@
               }
             ],
             "title": "Allergens"
+          },
+          "available_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available From"
+          },
+          "available_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Until"
           },
           "available_weekdays": {
             "anyOf": [
@@ -31345,6 +32168,19 @@
             ],
             "title": "May Contain"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -31365,6 +32201,19 @@
               }
             ],
             "title": "Nuts Detail"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "packaging_stamp_url": {
             "anyOf": [
@@ -32285,6 +33134,48 @@
             ],
             "title": "Lead Days"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
+          },
+          "pairs_with": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pairs With"
+          },
           "price_unit": {
             "anyOf": [
               {
@@ -32386,6 +33277,43 @@
             ],
             "title": "Lead Days"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
+          },
+          "pairs_with": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pairs With"
+          },
           "price_unit": {
             "enum": [
               "unit",
@@ -32443,6 +33371,30 @@
               }
             ],
             "title": "Allergens"
+          },
+          "available_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available From"
+          },
+          "available_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Until"
           },
           "available_weekdays": {
             "anyOf": [
@@ -32570,6 +33522,17 @@
             ],
             "title": "May Contain"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -32597,6 +33560,17 @@
             },
             "title": "Option Groups",
             "type": "array"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "packaging_stamp": {
             "anyOf": [
@@ -32769,6 +33743,30 @@
             ],
             "title": "Allergens"
           },
+          "available_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available From"
+          },
+          "available_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Until"
+          },
           "available_weekdays": {
             "anyOf": [
               {
@@ -32933,6 +33931,19 @@
             ],
             "title": "May Contain"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "anyOf": [
               {
@@ -32967,6 +33978,19 @@
             ],
             "title": "Nuts Detail"
           },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
+          },
           "packaging_stamp_url": {
             "anyOf": [
               {
@@ -32990,6 +34014,22 @@
               }
             ],
             "title": "Packaging Supervisor"
+          },
+          "pairs_with": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pairs With"
           },
           "price_max": {
             "anyOf": [
@@ -38498,12 +39538,24 @@
       },
       "SoldOutIn": {
         "additionalProperties": false,
-        "description": "The product that ran out and the Israel day it ran out for.",
+        "description": "The product that ran out and the Israel day it ran out for. With\norder_id, only that order, also when its buyer asked for a word first:\nthey have spoken (MEH-4875).",
         "properties": {
           "day": {
             "format": "date",
             "title": "Day",
             "type": "string"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
           },
           "product_id": {
             "format": "uuid",
@@ -38519,8 +39571,16 @@
         "type": "object"
       },
       "SoldOutOut": {
-        "description": "changed: orders the product came off (they stay open, total lowered).\nclosed: orders that held only it (declined or cancelled, buyer told).\nskipped: orders left for her card (a proposal waiting, a weighed line\nalready priced). marked: the product is now «אזל כרגע» (owner only).",
+        "description": "changed: orders the product came off (they stay open, total lowered).\nclosed: orders that held only it (declined or cancelled, buyer told).\nskipped: orders left for her card (a proposal waiting, a weighed line\nalready priced). asked: orders whose buyer asked for a replacement or a\nword first, left as they were (MEH-4875). marked: the product is now «אזל כרגע» (owner only).",
         "properties": {
+          "asked": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BusinessOrderOut"
+            },
+            "title": "Asked",
+            "type": "array"
+          },
           "changed": {
             "items": {
               "$ref": "#/components/schemas/BusinessOrderOut"
@@ -59670,7 +60730,7 @@
     },
     "/producers/me/product-orders/manual": {
       "post": {
-        "description": "Write the order as the business: born confirmed, `source` \"owner\".\nA weekly repeat is the buyer's own choice, so it is not started here.",
+        "description": "Write the order as the business: born confirmed, `source` \"owner\".\nA weekly repeat and a gift are the buyer's own choices: neither here.",
         "operationId": "add_owner_order_producers_me_product_orders_manual_post",
         "requestBody": {
           "content": {
@@ -59806,6 +60866,100 @@
           }
         ],
         "summary": "Get Orders Month",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/practice": {
+      "post": {
+        "description": "Both sides of the practice order after the steps sent.",
+        "operationId": "practice_order_producers_me_product_orders_practice_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeOrderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Practice Order",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/practice/quote": {
+      "post": {
+        "description": "The price as a buyer sees it, the minimum included, also while ordering\nis off (the public quote answers 404 then).",
+        "operationId": "quote_practice_order_producers_me_product_orders_practice_quote_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderQuoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderQuoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Quote Practice Order",
         "tags": [
           "product-orders"
         ]
@@ -60180,6 +61334,65 @@
           }
         ],
         "summary": "Get Order History",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/{order_id}/lines": {
+      "put": {
+        "description": "Keep, re-count, remove and add lines; the total moves with them.",
+        "operationId": "edit_order_lines_producers_me_product_orders__order_id__lines_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderEditIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Edit Order Lines",
         "tags": [
           "product-orders"
         ]
@@ -61171,6 +62384,46 @@
           }
         ],
         "summary": "Save Push Subscription",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/push-subscription/test": {
+      "post": {
+        "description": "«שליחת התראת ניסיון למכשיר הזה»: one push to this browser. Another\nbusiness's browser gets the same answer as a failed send, so it does not\nsay whether the endpoint exists. 410 = the push service no longer knows\nher browser: the page drops the dead subscription, so turning the switch on\nmakes a new one. No order, email or WhatsApp.",
+        "operationId": "send_test_push_producers_me_push_subscription_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushEndpoint"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Send Test Push",
         "tags": [
           "product-orders"
         ]
@@ -64186,6 +65439,53 @@
           }
         ],
         "summary": "Report Own Order",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/product-orders/status/thank": {
+      "post": {
+        "description": "MEH-4867: a private thank-you to the business, once per order.",
+        "operationId": "thank_for_own_order_product_orders_status_thank_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyerRefIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Thank For Own Order",
         "tags": [
           "product-orders"
         ]

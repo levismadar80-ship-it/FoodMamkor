@@ -15,9 +15,12 @@ import { nationalFor } from "@/lib/phone";
 import { localPhone } from "@/lib/product-orders";
 
 /** @typedef {{ on: boolean, name: string, phone: string, message: string }} GiftForm */
-/** @typedef {{ city: string, address: string }} Place */
+/** @typedef {{ city: string, address: string, details: string }} Place `details`: flat, floor, entry code */
 
 export const NO_GIFT = /** @type {GiftForm} */ ({ on: false, name: "", phone: "", message: "" });
+
+/** @type {Place} */
+const NO_PLACE = { city: "", address: "", details: "" };
 
 const MIN_LETTERS = 2;
 const LANDLINE_DIGITS = 8;
@@ -62,26 +65,27 @@ export function giftOpeningWay(ways, { manual, asGift }) {
 /**
  * The form opened as a gift on `way`, or as it was when there is none. A draft
  * kept from before, which was not a gift, does not stand in for it.
- * @template {{ gift: GiftForm, city: string, address: string, ownPlace: Place | null }} F
+ * @template {{ gift: GiftForm, city: string, address: string, details: string, ownPlace: Place | null }} F
  * @template W
  * @param {F} form @param {W | undefined} way
  */
 export function openAsGift(form, way) {
   if (!way) return form;
-  const fresh = form.gift.on ? {} : { city: "", address: "", gift: { ...NO_GIFT, on: true }, ownPlace: null };
+  const fresh = form.gift.on ? {} : { city: "", address: "", details: "", gift: { ...NO_GIFT, on: true }, ownPlace: null };
   return { ...form, ...fresh, fulfilment: way };
 }
 
 /**
  * What changes when she ticks or clears the box, or types in its fields: her
- * own place is set aside on ticking and comes back on clearing.
- * @param {{ gift: GiftForm, city: string, address: string, ownPlace: Place | null }} form
+ * own place, entry code included, is set aside on ticking and comes back on
+ * clearing: it must never go out with the recipient's address.
+ * @param {{ gift: GiftForm, city: string, address: string, details: string, ownPlace: Place | null }} form
  * @param {GiftForm} next @param {string | null} homeCity the city she saved, for a form with nothing set aside
  */
 export function switchGift(form, next, homeCity) {
   if (next.on === form.gift.on) return { gift: next };
-  if (next.on) return { gift: next, slot: "", city: "", address: "", ownPlace: { city: form.city, address: form.address } };
-  return { gift: next, slot: "", ...(form.ownPlace ?? { city: homeCity ?? "", address: "" }), ownPlace: null };
+  if (next.on) return { gift: next, slot: "", ...NO_PLACE, ownPlace: { city: form.city, address: form.address, details: form.details } };
+  return { gift: next, slot: "", ...NO_PLACE, ...(form.ownPlace ?? { city: homeCity ?? "" }), ownPlace: null };
 }
 
 /** The request's part. @param {GiftForm | null | undefined} gift */

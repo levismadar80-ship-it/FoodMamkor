@@ -8,7 +8,8 @@
  *           MiniMap, DeliveryBlock PickupRow do) or decide when to show them.
  * History:  MEH-2592 C (Google beside Waze) · MEH-2548 (address links for
  *           events) · MEH-2994 (three copies → this module; URLs unchanged) ·
- *           MEH-4784 (one link through several stops).
+ *           MEH-4784 (one link through several stops) · MEH-4467 (a buyer's
+ *           flat, floor and door code stay out of the link).
  */
 
 /** Links to a lat/lng point, or null when either coordinate is missing/NaN. */
@@ -45,4 +46,39 @@ export function addressNavLinks(...parts) {
     waze: `https://waze.com/ul?q=${e}&navigate=yes`,
     google: `https://www.google.com/maps/search/?api=1&query=${e}`,
   };
+}
+
+// A door code: its word, up to two words between («קוד לבניין 123»), the code.
+const CODE_WORD = "[והב]?(?:קודן|קוד|אינטרקום|לובי|entry code|code|gate|intercom|lobby)";
+const CODE = new RegExp(`(^|[^\\p{L}])${CODE_WORD}(?:\\s+\\p{L}+){0,2}?(?:[\\s:.#*-]*[a-z]*\\d[a-z\\d#*]*)+`, "giu");
+// A longer sentence about a code («קוד לדלת של הבניין 123») goes to its end.
+const CODE_REST = new RegExp(`(^|[^\\p{L}])${CODE_WORD}(?!\\p{L}).*`, "iu");
+const INSIDE = /(^|[^\p{L}])(?:ו?דירה|ו?קומה|ו?כניסה|ו?בניין|apartment|apt|flat|floor|entrance|building)[\s:.]+\S+/giu;
+// «הרצל 5א», «29 בנובמבר 5», "5 Herzl St". Never a number of four digits or one
+// with # or *: that is a code written with no word before it.
+const STREET = /^(?:\d{1,3}\s+)?\p{L}[\p{L}\s"'׳״.-]*?\s*\d{1,3}[א-ת]?(?![\p{L}\d#*])/u;
+const STREET_EN = /^\d{1,3}[a-z]?\s+[a-z][a-z\s.'-]*/i;
+
+const NEIGHBOURHOOD = /^(?:שכונת|שכונה|שכ['׳])(?!\p{L})/u;
+
+/** @param {string | undefined} part */
+const streetOf = (part) => (part?.match(STREET) || part?.match(STREET_EN))?.[0];
+
+/**
+ * Links to a buyer's delivery address. The form asks her for the apartment,
+ * floor and entry code too: they stay on the screen for the courier, but the
+ * code is not for Waze or Google. So only the first part goes out: a street
+ * with its house number, or a place with no digit («מושב שדה יצחק»).
+ * @param {string | null | undefined} address
+ * @param {string | null | undefined} city
+ */
+export function deliveryNavLinks(address, city) {
+  const parts = (address || "")
+    .split(/[,\n;()|]/)
+    .map((part) => part.replace(CODE, "$1").replace(CODE_REST, "$1").replace(INSIDE, "$1").trim());
+  const [first, ...rest] = parts.filter((part) => part && (!/\d/.test(part) || streetOf(part)));
+  if (first === undefined) return addressNavLinks(city);
+  // A later part is trusted only after a neighbourhood: «מושב נהלל, מפתח 123».
+  const next = NEIGHBOURHOOD.test(first) && !streetOf(first) ? streetOf(rest[0]) : undefined;
+  return addressNavLinks(streetOf(first) ?? first, next, city);
 }
