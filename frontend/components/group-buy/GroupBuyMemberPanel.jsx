@@ -72,12 +72,10 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
   const save = async () => {
     setError("");
     setSaving(true);
-    // MEH-4467: the field shows the number that was saved, not the one typed
-    // past the room left (unless she typed again while it was saving).
-    const sent = Math.min(max, Math.max(QTY_MIN, Math.floor(Number(qty)) || QTY_MIN));
     try {
-      await api.patch(`/group-buys/${gb.id}/commit`, { quantity: sent });
-      setQty((now) => (now === qty ? sent : now));
+      // The number as typed: the server knows the room left now, and refuses
+      // with a sentence that says it. Never a smaller number in its place.
+      await api.patch(`/group-buys/${gb.id}/commit`, { quantity: Number(qty) });
       showToast.success(t("quantity_updated_toast"));
       await onChanged();
     } catch (error_) {
