@@ -19,7 +19,7 @@
  */
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { CUT_ON_PURPOSE, cutLabels } from "./_cut-labels";
-import { barePath, FLAGGED, OWNER_FRAME, PAGES, settled, watchFailedReads } from "./_owner-sweep";
+import { barePath, FLAGGED, OWNER_FRAME, PAGES, settled, stubOrdersSeen, watchFailedReads } from "./_owner-sweep";
 import { signInAs } from "./_real-session";
 
 const WIDTHS = [375, 360, 320];
@@ -119,6 +119,7 @@ test.describe("no control has its words cut on a phone (MEH-4778)", () => {
   for (const path of OWNER) {
     test(`${path}`, async ({ page, baseURL }) => {
       await signInAs(page, "producer");
+      await stubOrdersSeen(page);
       await open(page, path, baseURL);
       await expect(page.locator(OWNER_FRAME).first(), "control: inside the owner dashboard").toBeAttached();
       await expectNoCut(page, path);
