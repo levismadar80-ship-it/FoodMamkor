@@ -221,7 +221,8 @@ _BUYER_ORDER_FIELDS: Docs = {
     "agreed_start": (
         "The hand-over hour, start (ISO 8601, Israel time): agreed, offered in "
         "a change proposal, or a later hour because the business runs late; "
-        "null until then. When set, this is the hour to say."
+        "null until then. When set, this is the hour to say (as an offer only, "
+        "while status is change_proposed)."
     ),
     "agreed_end": "The hand-over hour, end (ISO 8601, Israel time); null until set.",
     "pickup_address": "Where to collect, for a pickup; null for a delivery.",
