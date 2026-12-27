@@ -1203,6 +1203,7 @@ product_restock_requests.product_id	cookies	a signed-in user asked for one email
 product_restock_requests.user_id	cookies	a signed-in user asked for one email when a sold-out product is back
 product_restock_requests.updated_at	cookies	a signed-in user asked for one email when a sold-out product is back
 product_orders.repeat_id	orders	an order from a business
+product_orders.seen_at	orders	when the business first saw an order (MEH-4858); the buyer sees only that it was seen
 product_orders.owner_note	orders	the business's private note on an order (e.g. an allergy); never shown to the buyer
 producer_customer_notes.id	orders	the business's private note on one customer
 producer_customer_notes.producer_id	orders	the business that wrote the note
