@@ -13,7 +13,7 @@ NOT_WRITABLE with a reason, or in the frozen list of 14/12, which only
 shrinks. Read as data (MEH-3531): the lists are configuration.
 """
 
-from app.schemas.catalog import ProductUpdate
+from app.schemas.catalog import ProductCreate, ProductUpdate
 from app.schemas.producer import ProducerUpdate
 from app.services.mcp_owner_page_writes import PAGE_FIELDS, PRODUCT_FIELDS
 from app.services.mcp_owner_profile import PROFILE_FIELDS
@@ -146,7 +146,7 @@ def test_every_page_field_the_dashboard_saves_is_decided_for_the_assistant():
 
 def test_every_product_field_the_dashboard_saves_is_decided_for_the_assistant():
     _check(
-        set(ProductUpdate.model_fields),
+        set(ProductUpdate.model_fields) | set(ProductCreate.model_fields),
         set(PRODUCT_FIELDS.values()),
         PRODUCT_NOT_WRITABLE,
         PRODUCT_UNDECIDED,

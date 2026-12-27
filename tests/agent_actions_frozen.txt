@@ -1,0 +1,165 @@
+# What was open («todo» / «partial») on 26/12/2026, in agent_actions.tsv and
+# agent_action_fields.tsv (route, then field). Only delete lines; never add one.
+DELETE /group-buys/{group_buy_id}/commit
+DELETE /group-buys/{group_buy_id}/waitlist
+DELETE /producers/me/catalog-connections/{connection_id}
+DELETE /producers/me/faqs/{faq_id}
+DELETE /producers/me/locations/{location_id}
+DELETE /producers/me/option-groups/{group_id}
+DELETE /producers/me/posts/{post_id}
+DELETE /producers/me/product-orders/{order_id}/payments/{payment_id}
+DELETE /producers/me/rescue/locations/{location_id}/schedule
+DELETE /producers/me/rescue/locations/{location_id}/schedule/skips/{day}
+DELETE /producers/me/testimonials/{testimonial_id}
+DELETE /producers/me/video
+DELETE /producers/{producer_id}/slot-alert
+DELETE /products/{product_id}/restock-request
+DELETE /users/me/favorites/{producer_id}
+DELETE /users/me/saved/{item_type}/{item_id}
+GET /events/{event_id}/registrations
+GET /experiences/{experience_id}/registrations
+GET /producers/me/alert-reach
+GET /producers/me/catalog-connections
+GET /producers/me/google-profile
+GET /producers/me/google-profile/candidates
+GET /producers/me/google-profile/check
+GET /producers/me/group-buys/{group_buy_id}/pickups
+GET /producers/me/holiday-hours
+GET /producers/me/kashrut-requests
+GET /producers/me/name-change-requests
+GET /producers/me/option-groups
+GET /producers/me/order-menu/preview
+GET /producers/me/order-windows
+GET /producers/me/orders/prep
+GET /producers/me/posts
+GET /producers/me/product-groups
+GET /producers/me/product-orders/customers
+GET /producers/me/product-orders/export
+GET /producers/me/product-orders/month
+GET /producers/me/product-orders/{order_id}/history
+GET /producers/me/products/ordering
+GET /producers/me/rescue/history
+GET /producers/me/rescue/pilot-locations
+GET /producers/me/rescue/schedules
+GET /producers/me/rescue/typical-items
+GET /producers/me/review-link
+GET /producers/me/testimonials
+GET /producers/me/video
+GET /producers/{producer_id}/restock-requests/mine
+GET /producers/{producer_id}/slot-alerts/mine
+GET /rescue/orders/history
+GET /rescue/orders/mine
+GET /users/me/favorites
+GET /users/me/group-buys
+GET /users/me/saved
+PATCH /group-buys/{group_buy_id}/commit
+PATCH /group-buys/{group_buy_id}/settings
+PATCH /producers/me/products/ordering
+PATCH /registrations/{registration_id}/attendance
+POST /events/{event_id}/registrations
+POST /experiences course_meetings
+POST /experiences/{experience_id}/registrations
+POST /group-buys bulk_min_units
+POST /group-buys bulk_price_per_unit
+POST /group-buys pickup_location_id
+POST /group-buys price_tiers
+POST /group-buys/{group_buy_id}/commit
+POST /group-buys/{group_buy_id}/commits/{commit_id}/handed
+POST /group-buys/{group_buy_id}/commits/{commit_id}/no-show
+POST /group-buys/{group_buy_id}/waitlist
+POST /producers/me/availability-confirm
+POST /producers/me/catalog-connections/csv
+POST /producers/me/catalog-connections/sheet
+POST /producers/me/catalog-connections/{connection_id}/run
+POST /producers/me/faqs
+POST /producers/me/faqs/{faq_id}/confirm
+POST /producers/me/holiday-hours
+POST /producers/me/holiday-hours choice
+POST /producers/me/locations
+POST /producers/me/name-change-requests
+POST /producers/me/option-groups
+POST /producers/me/posts
+POST /producers/me/product-orders/bulk
+POST /producers/me/product-orders/bulk action
+POST /producers/me/product-orders/bulk order_ids
+POST /producers/me/product-orders/manual
+POST /producers/me/product-orders/manual/quote
+POST /producers/me/product-orders/sold-out
+POST /producers/me/product-orders/{order_id}/cancel
+POST /producers/me/product-orders/{order_id}/decline sold_out_option_ids
+POST /producers/me/product-orders/{order_id}/decline sold_out_product_ids
+POST /producers/me/product-orders/{order_id}/handed
+POST /producers/me/product-orders/{order_id}/no-show
+POST /producers/me/product-orders/{order_id}/paid
+POST /producers/me/product-orders/{order_id}/payments
+POST /producers/me/product-orders/{order_id}/ready
+POST /producers/me/product-orders/{order_id}/repeat/stop
+POST /producers/me/product-orders/{order_id}/undo-no-show
+POST /producers/me/products
+POST /producers/me/request-review
+POST /producers/me/submit-for-review
+POST /producers/me/testimonials
+POST /producers/{producer_id}/delivery-waitlist
+POST /product-orders repeat_weekly
+POST /product-orders/custom
+POST /product-orders/status/repeat/stop
+POST /product-orders/status/report
+POST /registrations/{token}/cancel
+POST /rescue/orders
+POST /rescue/orders/{order_id}/cancel
+POST /rescue/orders/{order_id}/handed
+POST /rescue/orders/{order_id}/no-show
+POST /rescue/orders/{order_id}/no_show
+POST /rescue/orders/{order_id}/paid
+POST /upload/image
+POST /upload/owner-photo
+POST /users/me/favorites/{producer_id}
+POST /users/me/saved/{item_type}/{item_id}
+PUT /experiences/{experience_id} course_meetings
+PUT /experiences/{experience_id} is_recurring
+PUT /experiences/{experience_id} location_type
+PUT /producers/me
+PUT /producers/me/faqs/{faq_id}
+PUT /producers/me/google-profile
+PUT /producers/me/kashrut-none
+PUT /producers/me/locations/{location_id}
+PUT /producers/me/locations/{location_id} address
+PUT /producers/me/locations/{location_id} city
+PUT /producers/me/locations/{location_id} is_primary
+PUT /producers/me/locations/{location_id} kind
+PUT /producers/me/locations/{location_id} label
+PUT /producers/me/locations/{location_id} lat
+PUT /producers/me/locations/{location_id} lng
+PUT /producers/me/locations/{location_id} location_precision
+PUT /producers/me/locations/{location_id} order_cutoff_day
+PUT /producers/me/locations/{location_id} order_cutoff_time
+PUT /producers/me/locations/{location_id} phone
+PUT /producers/me/locations/{location_id} pickup_days
+PUT /producers/me/locations/{location_id} pickup_note
+PUT /producers/me/locations/{location_id} place_features
+PUT /producers/me/option-groups/{group_id}
+PUT /producers/me/option-groups/{group_id}/options/{option_id}/stock
+PUT /producers/me/option-groups/{group_id}/products
+PUT /producers/me/order-settings shipping_enabled
+PUT /producers/me/order-settings shipping_fee_agorot
+PUT /producers/me/order-settings shipping_free_above_agorot
+PUT /producers/me/order-settings shipping_transit_days
+PUT /producers/me/order-windows
+PUT /producers/me/product-groups
+PUT /producers/me/product-groups/assign
+PUT /producers/me/product-order
+PUT /producers/me/product-orders/customers/note
+PUT /producers/me/product-orders/{order_id}/owner-note
+PUT /producers/me/products/{product_id}
+PUT /producers/me/products/{product_id}/group
+PUT /producers/me/products/{product_id}/ordering
+PUT /producers/me/rescue/locations/{location_id}/schedule
+PUT /producers/me/rescue/locations/{location_id}/schedule/skips/{day}
+PUT /producers/me/rescue/offers/{offer_id}/donated
+PUT /producers/me/rescue/schedules/skip-range
+PUT /producers/me/rescue/typical-items
+PUT /producers/me/video
+PUT /producers/{producer_id}/slot-alert
+PUT /products/{product_id}/option-groups
+PUT /products/{product_id}/restock-request
+PUT /products/{product_id}/variants

@@ -839,6 +839,20 @@ large servers (GitHub, Cloudflare) did:
     question cost, beside right/wrong (the eval step of Anthropic's
     mcp-builder skill). Run it before and after a change to the tools.
 
+## A new feature reaches the agents (Sapir 26/12/2026)
+
+`tests/test_meh2109_agent_actions.py` reads every route the app serves (admin
+and public reads aside) and fails on one that `tests/agent_actions.tsv` does
+not decide: `tool:` with the tool that does it, or `no:` with the reason. A
+field added to a form an agent already fills goes into the tool or into
+`tests/agent_action_fields.tsv`. What was open on 26/12 is frozen in
+`tests/agent_actions_frozen.txt`; a new feature can't be left open.
+
+The dashboard assistant and the owner server run one tool list
+(`services/mcp_owner_tools.py`), so a tool built once reaches both. Tools
+stay hand-written and are not generated from the API: a new field can be a
+claim («gluten free»), so a person writes its description or its reason.
+
 ## Decisions and why
 
 - **The route reads the body; the SDK gets it replayed (outage 07/12/2026).**
