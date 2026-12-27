@@ -1,0 +1,168 @@
+/* eslint-disable no-restricted-syntax, testing-library/no-unnecessary-act -- the test reads storage, and waits for the sign-out */
+/**
+ * MEH-4650 — a deliberate sign-out ends the order notification on this
+ * browser, whatever state the session is in, and the same person gets it back
+ * when she signs in here again.
+ *
+ * Cells: it was on → one request with the browser's address, and a note for
+ * her return; never on, or the request fails → no note; notifications not
+ * allowed → no request; the session's own end never waits for it; back: the
+ * same account → POST and the note is gone; another account → nothing; a
+ * failed save → the note stays; the switch turned off → the note is gone.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useEffect } from "react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { AuthProvider, useAuth } from "../lib/auth-context.js";
+import api from "../lib/api.js";
+import { bringOrderPushBack, forgetOrderPushReturn } from "../lib/order-push-sign-out.js";
+
+vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
+vi.mock("../lib/api.js", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+vi.mock("../lib/favorites-cache.js", () => ({ ensureFavoritesLoaded: vi.fn(), resetFavoritesCache: vi.fn() }));
+vi.mock("../lib/guest-favorites-merge.js", () => ({ mergeGuestFavorites: () => Promise.resolve({}) }));
+vi.mock("../lib/toast.js", () => ({ showToast: { info: vi.fn(), success: vi.fn(), error: vi.fn() } }));
+
+const NOTE = "mehamakor.order_push_back";
+const ROW = "/api/producers/me/push-subscription";
+const SUB = { endpoint: "https://fcm.googleapis.com/fcm/send/abc", keys: { p256dh: "p", auth: "a" } };
+
+const auth = {};
+/** Everything that went out, in order. */
+let went = [];
+
+function Probe() {
+  const now = useAuth();
+  useEffect(() => void Object.assign(auth, now));
+  return <p data-testid="who">{now.user?.name ?? "nobody"}</p>;
+}
+
+function browser(permission = "granted") {
+  const live = { ...SUB, toJSON: () => SUB, unsubscribe: vi.fn() };
+  Object.defineProperty(navigator, "serviceWorker", {
+    configurable: true,
+    value: { getRegistration: async () => ({ pushManager: { getSubscription: async () => live } }) },
+  });
+  vi.stubGlobal("Notification", { permission });
+  return live;
+}
+
+/** @param {() => Promise<any>} answer what the server says about this browser */
+function server(answer) {
+  vi.stubGlobal("fetch", vi.fn((url, init) => {
+    went.push(`${init.method} ${url}`);
+    return answer();
+  }));
+}
+const wasOn = (subscribed) => async () => ({ ok: true, json: async () => ({ subscribed }) });
+
+async function signIn(id = "u1") {
+  localStorage.setItem("token", "t1");
+  api.get.mockResolvedValue({ data: { id, name: "דנה" } });
+  render(<AuthProvider><Probe /></AuthProvider>);
+  await waitFor(() => expect(screen.getByTestId("who").textContent).toBe("דנה"));
+  await act(async () => {});
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  went = [];
+  api.post.mockReset().mockImplementation(async (url) => {
+    went.push(`POST /api${url}`);
+    return { data: {} };
+  });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  delete (/** @type {any} */ (navigator).serviceWorker);
+});
+
+describe("signing out with the order notification on", () => {
+  it("ends it on the server and keeps the browser's own subscription", async () => {
+    const live = browser();
+    server(wasOn(true));
+    await signIn();
+    await act(async () => auth.logout());
+    expect(went.toSorted()).toEqual(["POST /api/auth/logout", `POST ${ROW}/sign-out`]);
+    const [, init] = fetch.mock.calls[0];
+    expect(JSON.parse(init.body)).toEqual({ endpoint: SUB.endpoint, account_id: "u1" });
+    // It must not depend on the session: that token is often expired by now.
+    expect(init.headers.Authorization).toBeUndefined();
+    expect(init.keepalive).toBe(true);
+    expect(live.unsubscribe).not.toHaveBeenCalled();
+    await waitFor(() => expect(localStorage.getItem(NOTE)).toBe("u1"));
+  });
+
+  it.each([
+    ["it was never on here", wasOn(false)],
+    ["the server refuses", async () => ({ ok: false, json: async () => ({ detail: "x" }) })],
+    ["the request fails", () => Promise.reject(new Error("offline"))],
+  ])("%s: nothing is noted, and she is signed out", async (_, answer) => {
+    browser();
+    server(answer);
+    await signIn();
+    await act(async () => auth.logout());
+    expect(went).toContain("POST /api/auth/logout");
+    expect(localStorage.getItem(NOTE)).toBeNull();
+    expect(screen.getByTestId("who").textContent).toBe("nobody");
+  });
+
+  it("notifications not allowed: no request but the sign-out", async () => {
+    browser("default");
+    server(wasOn(true));
+    await signIn();
+    await act(async () => auth.logout());
+    expect(went).toEqual(["POST /api/auth/logout"]);
+  });
+
+  it("the end of the session never waits for it", async () => {
+    browser();
+    let answer;
+    server(() => new Promise((done) => { answer = done; }));
+    await signIn();
+    await act(async () => auth.logout());
+    expect(went).toContain("POST /api/auth/logout");
+    expect(screen.getByTestId("who").textContent).toBe("nobody");
+    // Back before the answer came: the return waits for it, then turns it on.
+    bringOrderPushBack("u1");
+    await act(async () => {});
+    expect(went).not.toContain(`POST ${ROW}`);
+    answer(await wasOn(true)());
+    await waitFor(() => expect(went.at(-1)).toBe(`POST ${ROW}`));
+    await waitFor(() => expect(localStorage.getItem(NOTE)).toBeNull());
+  });
+});
+
+describe("signing in again on that browser", () => {
+  it("the same account gets the notification back", async () => {
+    browser();
+    localStorage.setItem(NOTE, "u1");
+    await signIn("u1");
+    await waitFor(() => expect(localStorage.getItem(NOTE)).toBeNull());
+    expect(api.post).toHaveBeenCalledWith("/producers/me/push-subscription", SUB);
+  });
+
+  it("another account gets nothing, and the first one's note waits", async () => {
+    browser();
+    localStorage.setItem(NOTE, "u1");
+    await signIn("u2");
+    expect(went).toEqual([]);
+    expect(localStorage.getItem(NOTE)).toBe("u1");
+  });
+
+  it("a failed save keeps the note for the next visit", async () => {
+    browser();
+    localStorage.setItem(NOTE, "u1");
+    api.post.mockRejectedValue(new Error("offline"));
+    await signIn("u1");
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/producers/me/push-subscription", SUB));
+    await act(async () => {});
+    expect(localStorage.getItem(NOTE)).toBe("u1");
+  });
+
+  it("turning the switch off herself drops the note", () => {
+    localStorage.setItem(NOTE, "u1");
+    forgetOrderPushReturn();
+    expect(localStorage.getItem(NOTE)).toBeNull();
+  });
+});
