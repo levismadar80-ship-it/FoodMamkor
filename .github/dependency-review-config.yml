@@ -1,0 +1,58 @@
+# Dependency Review (github.com/actions/dependency-review-action), run by the
+# `dependency-review` job of pr-checks.yml when a PR changes a lockfile or a
+# manifest, site or server. It reads only what the PR adds or updates, and
+# comments a table of it on the PR (MEH-4467, Sapir 26/12/2026).
+#
+# A licence below lets us use the library in a business and does not ask us to
+# publish our code. Anything else is red: tell Sapir in one plain line what the
+# licence asks for, and add the package under allow-dependencies-licenses only
+# after her yes. The licences behind each exception are explained in
+# docs/audits/dependency-licenses.md.
+#
+# Free while the repo is public. A private repo needs a paid GitHub plan for it,
+# so there the job skips itself (Sapir 26/12: no paid tools).
+fail-on-severity: high
+comment-summary-in-pr: always
+allow-licenses:
+  - MIT
+  - MIT-0
+  - MIT-CMU
+  - ISC
+  - 0BSD
+  - BSD-2-Clause
+  - BSD-2-Clause-Views
+  - BSD-3-Clause
+  - Apache-2.0
+  - BlueOak-1.0.0
+  - MPL-2.0
+  - PSF-2.0
+  - Python-2.0
+  - Python-2.0.1
+  - CC0-1.0
+  - CC-BY-4.0
+  - Unlicense
+# In use since before 26/12/2026; listed so an update of one of them can pass.
+allow-dependencies-licenses:
+  # The map. Forbids uses that violate human rights.
+  - pkg:npm/react-leaflet
+  - pkg:npm/%40react-leaflet/core
+  # LGPL, used unmodified: the database driver, and the image library of Next.
+  - pkg:pypi/psycopg2-binary
+  - pkg:npm/%40img/sharp-libvips-darwin-arm64
+  - pkg:npm/%40img/sharp-libvips-darwin-x64
+  - pkg:npm/%40img/sharp-libvips-linux-arm
+  - pkg:npm/%40img/sharp-libvips-linux-arm64
+  - pkg:npm/%40img/sharp-libvips-linux-ppc64
+  - pkg:npm/%40img/sharp-libvips-linux-riscv64
+  - pkg:npm/%40img/sharp-libvips-linux-s390x
+  - pkg:npm/%40img/sharp-libvips-linux-x64
+  - pkg:npm/%40img/sharp-libvips-linuxmusl-arm64
+  - pkg:npm/%40img/sharp-libvips-linuxmusl-x64
+  - pkg:npm/%40img/sharp-wasm32
+  - pkg:npm/%40img/sharp-win32-arm64
+  - pkg:npm/%40img/sharp-win32-ia32
+  - pkg:npm/%40img/sharp-win32-x64
+  # Work tools that never reach the site.
+  - pkg:npm/eslint-plugin-sonarjs
+  - pkg:npm/%40sonarsource/analyzer-commons-configurations
+  - pkg:npm/sentry

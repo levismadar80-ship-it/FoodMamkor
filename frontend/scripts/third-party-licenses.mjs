@@ -5,8 +5,9 @@
 //           open-source library whose code a visitor's browser gets. MIT, BSD
 //           and react-leaflet's Hippocratic 2.1 ask that each copy carries it.
 // Touches:  frontend/public/third-party-licenses.txt; reads node_modules.
-// Does NOT: list build tools or server-only packages, or the pieces next
-//           compiles into itself (their notices ship inside the next package).
+// Does NOT: list build tools or server-only packages. Which libraries those are
+//           is a rule written by hand here, so third-party-licenses-build-check.mjs
+//           compares the page with the code of the built site, in CI.
 // Related:  __tests__/ThirdPartyLicenses.test.js
 //           (fails when a library comes in under a licence nobody has read).
 // Run:      by itself, from scripts/postinstall.mjs, on every install and build.
@@ -25,6 +26,53 @@ export const NOT_IN_BROWSER = new Set(["server-only"]);
 const NEXT_BROWSER = /^(@swc\/helpers|styled-jsx)$/;
 /** Of Sentry's Next.js package only these parts run in the browser. */
 const SENTRY_BROWSER = /^@sentry\/(nextjs|react|browser|browser-utils|core|conventions|feedback|replay|replay-canvas)$|^@sentry-internal\//;
+
+/** Libraries that others carry inside their own files, so npm installs no folder
+ * for them: Next's compiled copies (each with its licence file) and the screen
+ * recorder that @sentry/replay and posthog-js build in. */
+const NEXT_COMPILED = ["buffer", "cookie", "path-to-regexp", "process", "react", "react-dom", "react-is", "react-server-dom-turbopack", "scheduler"];
+const RRWEB = `This project is forked from rrweb-io/rrweb (https://github.com/rrweb-io/rrweb) under the MIT license:
+
+MIT License
+
+Copyright (c) 2018 Contributors (https://github.com/rrweb-io/rrweb/graphs/contributors) and SmartX Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Our modifications to this project are also released under the MIT license:
+
+Copyright (c) 2023 Functional Software, Inc. dba Sentry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+and associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
 
 /** @param {string} file @returns {any} */
 const json = (file) => JSON.parse(readFileSync(file, "utf8"));
@@ -65,6 +113,15 @@ export function collect() {
     for (const dep of Object.keys(pkg.dependencies ?? {}).filter(only)) visit(dep, dir);
   };
   for (const name of Object.keys(json(path.join(ROOT, "package.json")).dependencies)) visit(name, ROOT);
+  const next = path.join(ROOT, "node_modules/next");
+  for (const name of NEXT_COMPILED) {
+    const id = `${name}@inside-next-${json(path.join(next, "package.json")).version}`;
+    found.set(id, { id, licence: "MIT", text: licenceText(path.join(next, "dist/compiled", name)) });
+  }
+  for (const name of ["@sentry/replay-worker", "@sentry/rrweb", "@sentry/rrweb-snapshot"]) {
+    const id = `${name}@inside-sentry-replay`;
+    found.set(id, { id, licence: "MIT", text: RRWEB });
+  }
   return [...found.values()].sort((a, b) => a.id.localeCompare(b.id, "en"));
 }
 
