@@ -370,8 +370,6 @@ diet_pages.pages.vegetarian.meta_description_types 42dd32d2c9b9
 diet_pages.siblings_aria 05a24e9b0f70
 directory.disclaimer.body 42cdefd8f147
 directory.disclaimer.terms_link 795a64889d55
-directory.not_a_party.named 2b5044a0794e
-directory.not_a_party.unnamed 9b418c6cd518
 directory.seller.failed cae1e1ef0a69
 directory.seller.law 159ce3cd2965
 directory.seller.law_source fb25fe02bd42

@@ -23,6 +23,7 @@ import IosViewportPin from "@/components/IosViewportPin";
 import FocusedFieldInView from "@/components/FocusedFieldInView";
 import SmoothScrollProvider from "@/components/SmoothScrollProvider";
 import NavigationProgress from "@/components/NavigationProgress";
+import SlowLoadingNotice from "@/components/SlowLoadingNotice"; // MEH-4316
 import CustomCursor from "@/components/CustomCursor";
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 import InstallPrompt from "@/components/InstallPrompt";
@@ -391,6 +392,7 @@ export default async function LocaleLayout({ children, params }) {
                 <FooterSlot year={israelYearOf(renderedAt)} />
                 <BottomNav />
                 <Toaster />
+                <SlowLoadingNotice />
                 <SignInAgain />
                 <ApiErrorCopyBridge />
                 <CookieBanner />

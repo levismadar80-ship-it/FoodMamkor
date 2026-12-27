@@ -55,6 +55,17 @@ export const SITE_CLAIMS = {
   ...FEATURE_CLAIMS,
   ...ORDER_AND_PRICE_CLAIMS,
   "mcp_docs.heading": { sha: "3222a4935088", noClaim: "the page's title; the goals and connect steps under it say what can be done" },
+  "directory.not_a_party.named": {
+    sha: "90e9c8f8614a",
+    claims: [
+      { says: "the form names the business the deal is with", check: "vitest:__tests__/RegistrationCta.test.jsx::names the business when the page passes it" },
+      { says: "the customer pays the business, not Mehamakor", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
+    ],
+  },
+  "directory.not_a_party.unnamed": {
+    sha: "d9ff46ec27c3",
+    claims: [{ says: "the customer pays the business, not Mehamakor", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" }],
+  },
   "shopper_faq.items.how.a": {
     sha: "c78eb5ac3d8a",
     claims: [

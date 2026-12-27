@@ -4,6 +4,7 @@
 import { CARD_SURFACE } from "@/components/ui/cardSurface";
 import Card from "@/components/ui/Card";
 import { useTranslations } from "next-intl";
+import { useSlowLoading } from "@/lib/slow-loading"; // MEH-4316
 
 /**
  * Loading placeholders: the shape of what is coming, in its own size, so
@@ -86,9 +87,11 @@ export function SkeletonProducerCard() {
  */
 export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) {
   const t = useTranslations("common.skeleton");
+  const ref = useSlowLoading();
   const cards = Array.from({ length: count }).map((_, i) => <SkeletonProducerCard key={i} />);
   return (
     <div
+      ref={ref}
       className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4"
       role="status"
       aria-label={t("loading_businesses")}
@@ -116,8 +119,9 @@ export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) 
 
 /** @param {{ label?: string, className?: string, testId?: string, children?: import("react").ReactNode }} props */
 function SkeletonStatus({ label, className = "", testId, children }) {
+  const ref = useSlowLoading();
   return (
-    <div className={`skeleton-reveal ${className}`} role="status" aria-busy="true" data-testid={testId}>
+    <div ref={ref} className={`skeleton-reveal ${className}`} role="status" aria-busy="true" data-testid={testId}>
       {label ? <span className="sr-only">{label}</span> : null}
       {children}
     </div>

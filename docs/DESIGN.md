@@ -883,6 +883,10 @@ Concrete applications:
   `BrandLoader`. Nothing shows for the first 300–400 ms, so a fast load has no
   flash. A placeholder that replaces one already on the screen goes under
   `loader-instant`, which skips that wait. The words stay for screen readers.
+  One exception (Sapir 27/12/2026): a loader in view for more than 6 seconds
+  brings a toast, «עדיין טוען. בחיבור איטי זה יכול לקחת עוד רגע.», which leaves
+  with the loader. `lib/slow-loading.js` (`useSlowLoading`) is in every shared
+  loader; a hand-made loader calls it and puts the ref on its own element.
 - **Vacation / unavailable:** background stays cream; text = `fg-muted`. The
   vacation banner is **not** amber and **not** slate — it recedes via
   `fg-muted`, it does not recolor.

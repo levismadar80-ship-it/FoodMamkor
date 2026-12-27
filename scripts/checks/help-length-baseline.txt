@@ -209,7 +209,6 @@ recipes.form.fill.intro	15
 recommend.own.field_photos_hint	15
 recommend.own.subtitle	16
 recommend.subtitle	15
-registration.signup.cancel_terms	27
 rescue.confirm.terms	18
 rescue.confirm.terms_no_cancel	17
 rescue.dashboard.item.personal_text_note	19

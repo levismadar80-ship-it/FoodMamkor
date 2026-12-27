@@ -1,6 +1,7 @@
 {
   "a11y": {
     "loading": "Loading…",
+    "slow_loading": "Still loading. On a slow connection this can take a little longer.",
     "back_to_top": "Back to top",
     "button_loading": "Loading…",
     "business_list": "List of businesses",
@@ -6359,8 +6360,8 @@
       "terms_link": "Full details: Terms of Use"
     },
     "not_a_party": {
-      "named": "You deal directly with {name}. Mehamakor is not the seller and not a party to the transaction.",
-      "unnamed": "You deal directly with the business. Mehamakor is not the seller and not a party to the transaction."
+      "named": "Your deal is with {name}, not with Mehamakor.",
+      "unnamed": "Your deal is with the business, not with Mehamakor."
     },
     "seller": {
       "not_a_party": "Mehamakor is not the seller and not a party to the sale.",
@@ -12405,7 +12406,7 @@
       "interest_success_title": "We got your details",
       "interest_success": "We sent them to {name} to arrange a date.",
       "interest_success_bare": "We sent them to the business to arrange a date.",
-      "cancel_terms": "You can cancel with the link in the confirmation email. If you paid, the refund is between you and the business, under the Consumer Protection Law, or under its cancellation terms if they are more generous."
+      "cancel_terms": "You can cancel with the link in the confirmation email. Refunds are between you and the business, under the Consumer Protection Law."
     },
     "cancel": {
       "title": "Cancel sign-up for the {kind, select, event {event} other {workshop}} \"{title}\"",
