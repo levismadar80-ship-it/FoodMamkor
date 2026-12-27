@@ -1,7 +1,7 @@
 """
 Module:   packaging_stamp
 Purpose:  The review status of a product's package stamp (MEH-4254): any owner
-          change to the body name or the stamp photo sends it back to
+          change to the body name, the stamp photo or the product's name sends it back to
           'pending', so nothing an admin did not see is ever public.
 Touches:  products.packaging_supervisor / packaging_stamp_url /
           packaging_stamp_status.
@@ -14,14 +14,19 @@ History:  MEH-4254 (creation).
 
 from typing import Any
 
-StampSnapshot = tuple[Any, Any]
+StampSnapshot = tuple[Any, Any, Any]
 
 
 def stamp_snapshot(product: Any) -> StampSnapshot:
     """The stamp fields as stored, taken BEFORE an owner write (None for a new row)."""
     if product is None:
-        return (None, None)
-    return (product.packaging_supervisor, product.packaging_stamp_url)
+        return (None, None, None)
+    return (product.packaging_supervisor, product.packaging_stamp_url, product.name)
+
+
+def stamp_changed(product: Any, before: StampSnapshot) -> bool:
+    """The body name or the photo is not the one stored before the write."""
+    return stamp_snapshot(product)[:2] != before[:2]
 
 
 def refresh_stamp_status(product: Any, before: StampSnapshot) -> None:
@@ -30,8 +35,11 @@ def refresh_stamp_status(product: Any, before: StampSnapshot) -> None:
     Unchanged stamp → the status stays (an approved stamp survives a price
     edit). Changed and both filled → 'pending' (a new review). Changed and
     anything missing → NULL (nothing submitted). The owner never sets it.
+    A new product name takes an approved stamp back to 'pending' too: the
+    admin approved it for the product she saw.
     """
     after = stamp_snapshot(product)
-    if after == before:
-        return
-    product.packaging_stamp_status = "pending" if all(after) else None
+    if stamp_changed(product, before):
+        product.packaging_stamp_status = "pending" if all(after[:2]) else None
+    elif after != before and product.packaging_stamp_status == "approved":
+        product.packaging_stamp_status = "pending"

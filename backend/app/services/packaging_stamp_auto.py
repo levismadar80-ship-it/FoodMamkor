@@ -27,6 +27,8 @@ import re
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import String, cast, select
+
 from app.services import admin_digest
 from app.services.kashrut_cert_reader import fetch_cert_image, read_certificate
 
@@ -37,6 +39,9 @@ _FILLER = re.compile(r"^(בהשגחת|בהשגחה|השגחת|כשרות|תעו�
 _MARKS = re.compile(r"[\"'״׳`.,:;()\-–־]")
 # Shorter than this, «contains» says nothing («בד» is in many names).
 MIN_NAME_LETTERS = 4
+# The end of the admin's reject route (routers/admin_product_stamps.py), as the
+# admin log writes it.
+REJECT_ROUTE = "/product-stamps/{product_id}/reject"
 
 
 def normalize_body(name: str | None) -> str:
@@ -74,6 +79,28 @@ def full_match(reading: dict[str, Any] | None, typed_body: str | None) -> bool:
     return bodies_match(typed_body, reading.get("issuer"))
 
 
+def _admin_rejected_before(db: Any, product_id: UUID) -> bool:
+    """An admin once said no to a stamp of this business: from then on a
+    person looks. Read from the admin log, which keeps every rejection
+    (services/admin_audit.py), so a new upload does not wipe it."""
+    from app.models import Product
+    from app.models.admin_ops import AdminAuditLog
+
+    business = select(Product.producer_id).where(Product.id == product_id)
+    products = select(cast(Product.id, String)).where(
+        Product.producer_id == business.scalar_subquery()
+    )
+    return (
+        db.query(AdminAuditLog.id)
+        .filter(
+            AdminAuditLog.action.endswith(REJECT_ROUTE, autoescape=True),
+            AdminAuditLog.target_id.in_(products),
+        )
+        .first()
+        is not None
+    )
+
+
 def auto_review_stamp(product_id: UUID, stamp_url: str, supervisor: str) -> bool:
     """Background task queued after an owner save that left the stamp
     'pending'. Returns True when it approved. Never raises."""
@@ -90,6 +117,8 @@ def auto_review_stamp(product_id: UUID, stamp_url: str, supervisor: str) -> bool
             return False
         db = SessionLocal()
         try:
+            if _admin_rejected_before(db, product_id):
+                return False
             # Only the exact photo and name that were read, still waiting:
             # an owner edit in the meantime sent a new one to review.
             updated = (
