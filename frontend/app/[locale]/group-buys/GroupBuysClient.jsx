@@ -5,7 +5,7 @@ import { distinctFrom } from "@/lib/distinct-text";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { UsersThree, Clock, MapPin, Truck, CalendarBlank, ArrowRight, Info } from "@phosphor-icons/react";
+import { UsersThree, Clock, MapPin, Truck, CalendarBlank, ArrowRight } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryBar from "@/components/DiscoveryBar";
@@ -349,18 +349,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
         active="groupBuys"
         title={t("hero_title")}
         subtitle={t("hero_subtitle")}
-        help={(
-          <details className="text-sm" data-testid="group-buys-info">
-            <summary data-testid="group-buys-info-summary" className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-md text-primary underline underline-offset-4 align-middle focus-ring [&::-webkit-details-marker]:hidden">
-              <Info size={16} aria-hidden="true" className="shrink-0" data-testid="group-buys-info-symbol" />
-              <span>{tSearch("group_how_it_works")}</span>
-            </summary>
-            <div className="max-w-lg rounded-lg border border-border bg-surface px-3 py-2 text-text">
-              <p className="mb-1 text-fg-muted" data-testid="group-buys-status-hint">{t(`status_hint_${statusFilter}`)}</p>
-              <HubFaqLink hub="groupBuys" variant="list" />
-            </div>
-          </details>
-        )}
+        help={<HubFaqLink hub="groupBuys" variant="list" />}
         serverSupply={serverSupply}
       />
       <LocationModal open={locationOpen} onClose={() => setLocationOpen(false)} savedCity={savedCity} currentCity={city}
@@ -386,6 +375,10 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
             {city && <AppliedFilterPill label={cityLabel(city)} onRemove={() => submitCity("")} testId="group-buys-active-city" />}
             {statusFilter !== "open" && <AppliedFilterPill label={t(`status_${statusFilter}`)} onRemove={() => setStatusFilter("open")} testId="group-buys-active-status" />}
           </div>
+        )}
+        {/* «פתוחות» needs no line: the first question under the list explains it. */}
+        {statusFilter !== "open" && (
+          <p className="mb-3 text-sm text-fg-muted" data-testid="group-buys-status-hint">{t(`status_hint_${statusFilter}`)}</p>
         )}
         <FilterSheet
           open={filtersOpen}

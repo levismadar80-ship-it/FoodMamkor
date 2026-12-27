@@ -36,7 +36,7 @@ import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import ListLoadError from "@/components/ui/ListLoadError";
 import PillChoice from "@/components/ui/PillChoice";
 import { dropZeroChips } from "@/lib/chip-gate";
-import { RESCUE_FILTERS, setDay } from "@/lib/rescue-filters";
+import { PICKUP_HOURS, RESCUE_FILTERS, pickOne } from "@/lib/rescue-filters";
 import { optionalChunk } from "@/lib/optional-chunk";
 
 // Loaded on the first open, as on /events: the list paints without it.
@@ -49,6 +49,7 @@ const TYPE_ICONS = {
   produce: Carrot,
 };
 const DAY_KEYS = ["today", "tomorrow"];
+const HOUR_KEYS = PICKUP_HOURS.map((range) => range.key);
 // The two-column option grid of the shared sheet (components/FilterSheet.jsx GRID).
 const OPTION_GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.5rem,49%_-_0.25rem)),1fr))] gap-2";
 const DIET_KEYS = ["kosher", "vegan"];
@@ -64,6 +65,11 @@ export function useRescueFilterLabel() {
     if (key === "tomorrow") return tDay("when_tomorrow");
     if (key === "vegan") return tAxes("vegan_all.label");
     if (key === "produce") return tChips("produce");
+    const hours = PICKUP_HOURS.find((range) => range.key === key);
+    // Isolated, so «12:00–16:00» reads from the early hour in Hebrew too
+    // (as pickupTimes in lib/rescue.js).
+    if (hours?.from && hours.until) return `\u2066${hours.from}–${hours.until}\u2069`;
+    if (hours) return hours.until ? t("hours_until", { until: hours.until }) : t("hours_from", { from: hours.from ?? "" });
     return t(key);
   };
 }
@@ -105,6 +111,14 @@ export default function RescueFilterSheet({
     dayKeys.length > 1 || DAY_KEYS.some((key) => active.has(key))
       ? dayKeys
       : [];
+  // Hours: only when picking one would leave some bag out. Two bags at the
+  // same hour have nothing to choose between.
+  const hourKeys = shownKeys({ keys: HOUR_KEYS, counts, active });
+  const hours =
+    HOUR_KEYS.some((key) => active.has(key)) ||
+    (hourKeys.length > 1 && hourKeys.some((key) => counts[key] < counts.any_hours))
+      ? hourKeys
+      : [];
   const diets = shownKeys({ keys: DIET_KEYS, counts, active });
   const types = shownKeys({
     keys: RESCUE_FILTERS.filter((f) => f.group === "type").map((f) => f.key),
@@ -112,7 +126,7 @@ export default function RescueFilterSheet({
     active,
   });
   // A panel with one lonely option says nothing: below two, no button at all.
-  if (!mobile && days.length + diets.length + types.length < 2 && active.size === 0)
+  if (!mobile && days.length + hours.length + diets.length + types.length < 2 && active.size === 0)
     return null;
   const toggle = (/** @type {string} */ key) => {
     const next = new Set(active);
@@ -121,6 +135,7 @@ export default function RescueFilterSheet({
     onChange(next);
   };
   const day = DAY_KEYS.find((key) => active.has(key)) || "all";
+  const hour = HOUR_KEYS.find((key) => active.has(key)) || "all";
   const close = mobile ? mobile.onClose : () => setOpen(false);
   const isOpen = mobile ? mobile.open : open;
   // While the list loads the count is unknown: the shared sheet then says
@@ -142,8 +157,24 @@ export default function RescueFilterSheet({
               { value: "all", label: t("all") },
               ...days.map((key) => ({ value: key, label: label(key) })),
             ]}
-            onChange={(v) => onChange(setDay(active, /** @type {"all"|"today"|"tomorrow"} */ (v)))}
+            onChange={(v) => onChange(pickOne(active, "day", v))}
             testId="rescue-filters-day"
+          />
+        </FilterSheetSection>
+      )}
+
+      {hours.length > 0 && (
+        <FilterSheetSection title={t("group_hours")}>
+          <PillChoice
+            hideLabel
+            label={t("group_hours")}
+            value={hour}
+            options={[
+              { value: "all", label: t("all") },
+              ...hours.map((key) => ({ value: key, label: label(key) })),
+            ]}
+            onChange={(v) => onChange(pickOne(active, "hours", v))}
+            testId="rescue-filters-hours"
           />
         </FilterSheetSection>
       )}

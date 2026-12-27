@@ -174,6 +174,34 @@ describe("RescueList filters", () => {
     await screen.findByText("עסק 2");
   });
 
+  // Fixed instants (winter, UTC+2): the hours shown do not depend on when the suite runs.
+  const between = (row, start, end) => ({ ...row, pickup_start: `2027-01-05T${start}:00Z`, pickup_end: `2027-01-05T${end}:00Z` });
+
+  it("bags at different hours: a range keeps the bags one can collect in it, «הכול» brings the rest back", async () => {
+    fetchOffers.mockResolvedValue([between(MANY[0], "10:30", "12:00"), between(MANY[1], "16:00", "18:00"), between(MANY[2], "17:00", "19:00")]);
+    render(<RescueList />);
+    fireEvent.click(await screen.findByTestId("rescue-filters"));
+    await findSheet();
+    const hours = within(screen.getByTestId("rescue-filters-hours"));
+    // No bag before 12:00, so that range is not offered.
+    expect(hours.getAllByRole("radio").map((r) => r.dataset.value)).toEqual(["all", "12_to_16", "16_to_20", "from_20"]);
+    fireEvent.click(hours.getByRole("radio", { name: /16:00–20:00/ }));
+    await waitFor(() => expect(screen.queryByText("עסק 1")).toBeNull());
+    expect(screen.getByText("עסק 2")).toBeTruthy();
+    expect(screen.getByText("עסק 3")).toBeTruthy();
+    expect(screen.getByTestId("rescue-active-16_to_20")).toHaveTextContent("16:00–20:00");
+    fireEvent.click(hours.getByRole("radio", { name: f.all }));
+    await screen.findByText("עסק 1");
+  });
+
+  it("bags at the same hours: no hours to choose, even when the window touches two ranges", async () => {
+    fetchOffers.mockResolvedValue(MANY.map((row) => between(row, "17:00", "19:00")));
+    render(<RescueList />);
+    fireEvent.click(await screen.findByTestId("rescue-filters"));
+    await findSheet();
+    expect(screen.queryByTestId("rescue-filters-hours")).toBeNull();
+  });
+
   it("«הצגת N סלים» closes the panel", async () => {
     fetchOffers.mockResolvedValue(MANY);
     render(<RescueList />);

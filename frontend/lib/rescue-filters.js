@@ -3,8 +3,8 @@
 /**
  * Module:   rescue-filters
  * Purpose:  The /rescue list's filters (Sapir 04/12/2026; drawn by
- *           RescueFilterSheet, the «סינון» panel): pickup day, kosher, vegan
- *           and bag type. Pure: which chips exist, which bag matches which,
+ *           RescueFilterSheet, the «סינון» panel): pickup day, pickup hours,
+ *           kosher, vegan and bag type. Pure: which chips exist, which bag matches which,
  *           and how many bags each chip would show.
  * Touches:  nothing.
  * Does NOT: fetch. The list already holds every bag for today and tomorrow
@@ -14,8 +14,11 @@
  * Related:  components/rescue/RescueList.jsx;
  *           backend/app/services/rescue_reads.py `_public_row` (kosher_verified,
  *           vegan_all, category_slug); lib/category-taxonomy.js (the slugs).
- * History:  rescue-filters (creation, 04/12/2026)
+ * History:  rescue-filters (creation, 04/12/2026) · pickup hours (Sapir
+ *           27/12/2026, MEH-4467)
  */
+
+import { israelTime } from "@/lib/rescue";
 
 /** @typedef {"today" | "tomorrow"} BagDay */
 /** @typedef {{ key: string, group: string, match: (o: any, day: BagDay) => boolean }} FilterDef */
@@ -53,6 +56,42 @@ export function bagType(o) {
   return (typeof slug === "string" && BAG_TYPE_BY_CATEGORY[slug]) || null;
 }
 
+const DAY_MINUTES = 24 * 60;
+
+/**
+ * The pickup-hour choices, in Israel time. A side that is missing is open.
+ * @type {ReadonlyArray<{ key: string, from: string | null, until: string | null }>}
+ */
+export const PICKUP_HOURS = Object.freeze([
+  { key: "until_12", from: null, until: "12:00" },
+  { key: "12_to_16", from: "12:00", until: "16:00" },
+  { key: "16_to_20", from: "16:00", until: "20:00" },
+  { key: "from_20", from: "20:00", until: null },
+]);
+
+/** @param {string} time "HH:MM" */
+function minutes(time) {
+  const [h, m] = time.split(":").map(Number);
+  return (h % 24) * 60 + m;
+}
+
+/**
+ * Whether the bag can be collected at some moment inside the range: the two
+ * overlap, not «the window fits inside». A window that ends exactly when the
+ * range starts does not count. One that crosses midnight is its two parts.
+ * @param {any} o
+ * @param {{ from: string | null, until: string | null }} range
+ */
+export function pickupInHours(o, { from, until }) {
+  const start = israelTime(o?.pickup_start);
+  const end = israelTime(o?.pickup_end);
+  if (!start || !end) return false;
+  const [a, b] = [minutes(start), minutes(end)];
+  const [lo, hi] = [from ? minutes(from) : 0, until ? minutes(until) : DAY_MINUTES];
+  const parts = b > a ? [[a, b]] : [[a, DAY_MINUTES], [0, b]];
+  return parts.some(([s, e]) => s < hi && e > lo);
+}
+
 /**
  * Chip order = row order. Kosher and vegan are groups of one each, so two
  * of them together mean «כשר וגם טבעוני». Inside a group the chips are OR
@@ -62,6 +101,9 @@ export function bagType(o) {
 export const RESCUE_FILTERS = Object.freeze([
   { key: "today", group: "day", match: (_o, day) => day === "today" },
   { key: "tomorrow", group: "day", match: (_o, day) => day === "tomorrow" },
+  ...PICKUP_HOURS.map((range) => ({
+    key: range.key, group: "hours", match: (/** @type {any} */ o) => pickupInHours(o, range),
+  })),
   // Verified certificate only (חוק איסור הונאה בכשרות) — the server sends it.
   { key: "kosher", group: "kosher", match: (o) => o?.producer?.kosher_verified === true },
   { key: "vegan", group: "vegan", match: (o) => o?.producer?.vegan_all === true },
@@ -125,6 +167,9 @@ export function filterCounts(rows, active, dayOf) {
       return f.match(o, day) && passes(o, day, active, f.group);
     }).length;
   }
+  // Every bag the other groups leave, whatever its hours: a range that would
+  // show all of them narrows nothing (RescueFilterSheet).
+  counts.any_hours = rows.filter((o) => passes(o, dayOf(o), active, "hours")).length;
   return counts;
 }
 
@@ -143,14 +188,15 @@ export function toggleFilter(active, key) {
 }
 
 /**
- * Pick the pickup day: one of «today» / «tomorrow», or «all» (no day chip).
- * The sheet shows the day as one choice, like Too Good To Go's «Pick-up day».
+ * Pick one option of a group shown as a single choice (the pickup day, the
+ * pickup hours), or «all» for none of them. Too Good To Go filters by both.
  * @param {Set<string>} active
- * @param {"all" | "today" | "tomorrow"} day
+ * @param {"day" | "hours"} group
+ * @param {string} key an option of that group, or "all"
  * @returns {Set<string>}
  */
-export function setDay(active, day) {
-  const next = new Set([...active].filter((key) => BY_KEY.get(key)?.group !== "day"));
-  if (day !== "all") next.add(day);
+export function pickOne(active, group, key) {
+  const next = new Set([...active].filter((k) => BY_KEY.get(k)?.group !== group));
+  if (key !== "all") next.add(key);
   return next;
 }
