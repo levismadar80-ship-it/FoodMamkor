@@ -511,13 +511,15 @@ def _single_order_buyer(
 
 
 def _locked_business(
-    db: Session, producer_id: Any, buyer: User | None = None
+    db: Session, producer_id: Any, buyer: User | None = None, practice: bool = False
 ) -> tuple[Producer, ProducerOrderSettings]:
     """The business row, locked until commit: two orders to one business are
     written one after the other (the per-slot cap, the pickup codes), and a
     delete of the business waits for the order — or the order for the delete
     (product_order_guards locks the same row). FOR NO KEY UPDATE, so reads
-    and foreign-key inserts on the business are not held up."""
+    and foreign-key inserts on the business are not held up.
+
+    MEH-4882: a `practice` order is let in before the business is open."""
     producer = (
         db.query(Producer)
         .filter(Producer.id == producer_id)
@@ -525,11 +527,12 @@ def _locked_business(
         .first()
     )
     row = order_settings(db, producer_id)
-    if not takes_orders(producer, row, buyer):
+    set_up = producer is not None and row is not None
+    if not (set_up if practice else takes_orders(producer, row, buyer)):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
         )
-    assert producer is not None and row is not None  # takes_orders() said so
+    assert producer is not None and row is not None  # both branches said so
     return producer, row
 
 
@@ -793,6 +796,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     free_items: Sequence[FreeLineIn] = (),
     check_only: bool = False,
     device: str | None = None,
+    practice: bool = False,
 ) -> Created:
     """Write the order and return it with the buyer's status token.
 
@@ -818,7 +822,12 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
 
     MEH-4518: `free_items` are the owner's lines that are not on the menu.
     They join after the checks that belong to a product (day, lead time,
-    daily stock) and count in the total and its cap."""
+    daily stock) and count in the total and its cap.
+
+    MEH-4882: `practice` is the owner trying her own order form. No phone
+    proof, and it works before the business is open; every other check is a
+    buyer's. ONLY services/product_order_practice.py may pass it: that module
+    runs this in a transaction it always rolls back."""
     if owner is None:
         # Checked first, so a refused owner spends no phone code.
         _refuse_own_business(body, user)
@@ -833,10 +842,14 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     # Nothing is written before this line: a wrong code commits its own try.
     # MEH-3680: a logged-in buyer ordering to her own verified phone already
     # proved it; everyone else proves it with a code, as before.
-    code_row = None if owner else _check_buyer(db, body, user, phone, repeat_id, device)
+    code_row = (
+        None
+        if owner or practice
+        else _check_buyer(db, body, user, phone, repeat_id, device)
+    )
 
     producer, row = _locked_business(
-        db, body.producer_id, _single_order_buyer(body, user, repeat_id)
+        db, body.producer_id, _single_order_buyer(body, user, repeat_id), practice
     )
     now = utc_now()
     # MEH-3296: an observant business takes no order on Shabbat or a festival,

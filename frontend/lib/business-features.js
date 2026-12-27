@@ -228,6 +228,7 @@ export const DASHBOARD_SUBPAGES = {
   "/producer/dashboard/orders/preview": "/producer/dashboard/orders",
   "/producer/dashboard/orders/day": "/producer/dashboard/orders", // MEH-4201: the day sheet
   "/producer/dashboard/orders/new": "/producer/dashboard/orders", // MEH-4200
+  "/producer/dashboard/orders/practice": "/producer/dashboard/orders", // MEH-4882
   // MEH-3180: the track of the business once billing starts. Not a tool: the
   // home's «מה ממתין לטיפול» row and the notice email open it while a written
   // notice runs, and nothing links to it before one is sent.

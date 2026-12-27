@@ -50,6 +50,7 @@ import useLineText from "./use-line-text";
 import OrderRepeatControl from "./OrderRepeatControl";  // MEH-3933
 import OrderHistory from "./OrderHistory";  // MEH-4033
 import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
+import { useInPractice } from "@/lib/practice-order";  // MEH-4882
 import { saveOrderNote } from "@/lib/owner-notes";
 import ExternalLink from "@/components/ui/ExternalLink";
 import OrderPaidControl, { hasPayment } from "./OrderPaidControl";  // MEH-3962
@@ -307,6 +308,7 @@ function Proposed({ order }) {
 
 /** @param {{ order: any, hideStatus: boolean }} props */
 function OrderHead({ order, hideStatus }) {
+  const practice = useInPractice();
   const t = useTranslations("dashboard.producer.orders");
   const tWindows = useTranslations("dashboard.producer.orders.windows");
   const locale = useLocale();
@@ -353,7 +355,7 @@ function OrderHead({ order, hideStatus }) {
         {!hideStatus && <StatusPill status={order.status} />}
         {/* MEH-3962: taken on and not marked paid. A quiet pill: red is for
             what deletes or cancels. */}
-        {isOwed(order) && <span className="inline-flex" data-testid="order-unpaid-badge"><Badge>{t("paid.unpaid")}</Badge></span>}
+        {!practice && isOwed(order) && <span className="inline-flex" data-testid="order-unpaid-badge"><Badge>{t("paid.unpaid")}</Badge></span>}
         <OrderMeta order={order} />
       </div>
     </div>
@@ -503,8 +505,11 @@ function CardFooter({ order, onChanged, payLink }) {
 export default function OrderCard({ order, onChanged, payLink = null, inWaiting = false }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const locale = useLocale();
+  // MEH-4882: a practice order has no payment, no customer to call and no
+  // history of its own; what is left is the order and its next step.
+  const practice = useInPractice();
   const cardRef = useRef(null);
-  useOrderSeen(cardRef, order); // MEH-4858: «בית העסק ראה את הבקשה» on her page
+  useOrderSeen(cardRef, order, !practice); // MEH-4858: «בית העסק ראה את הבקשה» on her page
   return (
     <Card as="li" ref={cardRef}
       className="space-y-3 overflow-hidden focus-ring"
@@ -526,9 +531,9 @@ export default function OrderCard({ order, onChanged, payLink = null, inWaiting 
       {/* The one next step and the way to reach the customer, in one row. An
           order with nothing to do and no phone has no row. */}
       <OrderActions part="next" order={order} onChanged={onChanged} inWaiting={inWaiting}>
-        {order.customer_phone ? <ContactIcons order={order} /> : null}
+        {order.customer_phone && !practice ? <ContactIcons order={order} /> : null}
       </OrderActions>
-      <CardFooter order={order} onChanged={onChanged} payLink={payLink} />
+      {!practice && <CardFooter order={order} onChanged={onChanged} payLink={payLink} />}
     </Card>
   );
 }

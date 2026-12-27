@@ -14,6 +14,7 @@
  * History:  MEH-3746 (creation); MEH-3763 a line under the banner when the
  *           form is missing a step (no product, no hours) or did not load;
  *           MEH-3776 the banner is ui/PreviewBanner.
+ *           MEH-4882 (26/12): the form sends a practice order.
  *           MEH-4200 `manual` (the same page at /orders/new) moved out in
  *           MEH-3816: orders/new/ManualOrderClient.jsx is a compact form.
  *           MEH-4561 "no_place": pickup hours with no pickup point and no
@@ -45,15 +46,19 @@ import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
  * MEH-4561: pickup hours with nowhere to pick up from come before an empty
  * week, and show even beside delivery times: they are hours she set that
  * buyers cannot use.
- * @returns {"loading" | "failed" | "no_products" | "no_place" | "no_slots" | null}
+ * @returns {{ step: "loading" | "failed" | "no_products" | "no_place" | "no_slots" | null, canSend: boolean }}
+ *   canSend: the form has a product and a time, so an order can go out even
+ *   with a step missing (pickup has no place, delivery works)
  */
 export function useMissingStep(producerId, attempt = 0) {
   const [step, setStep] = useState(/** @type {"loading" | "failed" | "no_products" | "no_place" | "no_slots" | null} */ ("loading"));
+  const [canSend, setCanSend] = useState(true);
   useEffect(() => {
     if (!producerId) return undefined;
     let live = true;
     loadOwnerMenuPreview().then((menu) => {
       if (!live) return;
+      setCanSend(Boolean(menu?.products.length && menu.slots.length));
       if (!menu) setStep("failed");
       else if (menu.products.length === 0) setStep("no_products");
       else if (menu.pickup_needs_place) setStep("no_place");
@@ -64,7 +69,7 @@ export function useMissingStep(producerId, attempt = 0) {
       live = false;
     };
   }, [producerId, attempt]);
-  return step;
+  return { step, canSend };
 }
 
 /** @type {Record<"failed" | "no_products" | "no_place" | "no_slots", string>} */
@@ -122,7 +127,7 @@ export default function OrderPreviewClient() {
   const { user, loading } = useAuth();
   const producerId = user?.producer_id;
   const [attempt, setAttempt] = useState(0);
-  const step = useMissingStep(producerId, attempt);
+  const { step, canSend } = useMissingStep(producerId, attempt);
   // The dashboard layout owns the auth gate; this is only the window before
   // `user` arrives — no fetch for `/producers/undefined`.
   if (loading || !producerId) return null;
@@ -133,7 +138,8 @@ export default function OrderPreviewClient() {
         <BackLink href="/producer/dashboard/orders" label={t("title")} />
       </div>
       <PreviewBanner data-testid="order-preview-banner" className="mx-4 mt-3">
-        {t("preview_banner")}
+        {/* MEH-4882: with a step missing there is nothing to send yet. */}
+        {t(canSend ? "practice_banner" : "preview_banner")}
         {/* MEH-4467: one band above the shop. A failed read stays an alert of
             its own; a missing step is the band's second line. */}
         {step && step !== "loading" && step !== "failed" && (
@@ -143,7 +149,7 @@ export default function OrderPreviewClient() {
         )}
       </PreviewBanner>
       {step === "failed" && <MissingStepLine step={step} onRetry={() => setAttempt((n) => n + 1)} />}
-      <PreviewModeProvider ownerOrderMenu>
+      <PreviewModeProvider ownerOrderMenu practiceOrder>
         {/* MEH-3777: «→ הזמנות» above is the way back; no second «→ חזרה». */}
         {/* key: «נסו שוב» reads the form itself again too, not only the line above. */}
         <ProducerDetail key={attempt} fetchPath={`/producers/${producerId}`} />

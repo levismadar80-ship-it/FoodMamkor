@@ -171,7 +171,7 @@ const SERVER_ERROR = 500;
  * failure keeps the key, since an earlier try may have been saved.
  * @template {{ producer_id: string }} Body
  * @template Result
- * @param {{ kind: "order" | "manual" | "custom", body: Body, now?: number }} what `kind`: two kinds never share a key
+ * @param {{ kind: "order" | "manual" | "custom" | "practice", body: Body, now?: number }} what `kind`: two kinds never share a key
  * @param {(body: Body & { idempotency_key: string }) => Promise<Result>} post
  * @returns {Promise<Result>}
  */

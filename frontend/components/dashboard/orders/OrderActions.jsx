@@ -22,7 +22,8 @@ import Button from "@/components/ui/Button";
 import { showToast } from "@/lib/toast";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
-import { act, handoverOf, offeredSlots } from "@/lib/product-orders";
+import { PRACTICE_ACTIONS, useInPractice, useOrderAct } from "@/lib/practice-order";  // MEH-4882
+import { handoverOf, offeredSlots } from "@/lib/product-orders";
 import {
   CancelDialog,
   NoShowDialog,
@@ -136,13 +137,17 @@ export default function OrderActions({ order, onChanged, inWaiting = false, part
   const [error, setError] = useState(/** @type {string|null} */ (null));
   // null = the read failed: the form says so, never an empty list of times.
   const [slots, setSlots] = useState(/** @type {any[] | null} */ ([]));
-  const buttons = buttonsIn(order, part);
+  const act = useOrderAct();
+  const practice = useInPractice();
+  const buttons = buttonsIn(order, part).filter((b) => !practice || PRACTICE_ACTIONS.includes(b.key));
   if (buttons.length === 0 && !children) return null;
 
   // The order moves to another list, so a line says where it is now. The
   // waiting list has its own line for an approval (OrdersWaiting).
   const changed = (/** @type {any} */ updated) => {
-    if (!(inWaiting && updated.status === "confirmed")) showToast.success(`${updated.customer_name}: ${tStatus(updated.status)}`);
+    // MEH-4882: a practice order stays where it is, its status on the card, and
+    // three quick steps piled three toasts over the closing buttons.
+    if (!practice && !(inWaiting && updated.status === "confirmed")) showToast.success(`${updated.customer_name}: ${tStatus(updated.status)}`);
     onChanged(updated);
   };
   const done = (/** @type {any} */ updated) => {

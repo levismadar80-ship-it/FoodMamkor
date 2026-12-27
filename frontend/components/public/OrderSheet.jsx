@@ -69,7 +69,8 @@ import { addressLine } from "@/lib/address-line";
 import { forgetSavedDeliveryAddress, normalizeDeliveryAddress, parseSavedDeliveryAddress, readSavedDeliveryAddressText, saveDeliveryAddress } from "@/lib/saved-delivery-address";
 import { useStoredValue } from "@/lib/use-client-store";
 import { readUserCity } from "@/lib/use-user-city"; // MEH-4231
-import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
+import { useManualOrder, usePracticeOrder, usePreviewMode } from "@/lib/preview-mode";
+import { sendPractice } from "@/lib/practice-order"; // MEH-4882
 import { answerLost, sendOnce } from "@/lib/send-once"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
 import { giftOpeningWay, giftRefused, NO_GIFT, placeAutoComplete, openAsGift, sentGift, switchGift } from "@/lib/order-gift"; // MEH-4876
@@ -137,7 +138,7 @@ export function forgetOrderDrafts() {
 onSignOut(forgetOrderDrafts);
 
 /** What is sent, and how: a customer's order, or one the owner writes down (MEH-4200). */
-const SEND = /** @type {const} */ ({ customer: ["order", sendOrder], owner: ["manual", addOwnerOrder] });
+const SEND = /** @type {const} */ ({ customer: ["order", sendOrder], owner: ["manual", addOwnerOrder], practice: ["practice", sendPractice] });
 /**
  * The server's own words, or whether the answer never came (MEH-4467).
  * @param {any} res @param {(key: string) => string} t
@@ -186,8 +187,11 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const auth = /** @type {any} */ (useOptionalAuth());
   const signedIn = auth?.user ?? null;
   const me = manual ? null : signedIn;
-  const inert = usePreviewMode() && !manual;
-  const addressAccount = !inert && me?.id ? String(me.id) : "";
+  // MEH-4882: the owner sends a practice order: a buyer's form, but nothing
+  // that is kept for a buyer (her address, a reminder, an alert, a code).
+  const practice = usePracticeOrder();
+  const inert = usePreviewMode() && !manual && !practice;
+  const addressAccount = !inert && !practice && me?.id ? String(me.id) : "";
   // The raw text is the snapshot (a string is stable between reads); saving or
   // forgetting it notifies the store, so the buttons follow without a setState.
   const readAddressText = useCallback(() => readSavedDeliveryAddressText(addressAccount), [addressAccount]);
@@ -240,8 +244,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const [codeAsked, setCodeAsked] = useState(false);
   // MEH-4200: the owner's own order asks no code, so the field shows none.
   // MEH-3684: a guest who proved this phone on this device skips it too.
-  const known = useKnownPhone(form.phone, !signedIn && !manual && !inert);
-  const verified = manual || (!codeAsked && (known || (Boolean(me?.phone_verified) && sameIlPhone(form.phone, me?.phone))));
+  const known = useKnownPhone(form.phone, !signedIn && !manual && !inert && !practice);
+  const verified = manual || practice || (!codeAsked && (known || (Boolean(me?.phone_verified) && sameIlPhone(form.phone, me?.phone))));
   // Auth can resolve after the sheet opened: fill what is still empty.
   useEffect(() => {
     if (!me) return;
@@ -332,7 +336,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // business whose ordering is off — and cannot send.
   // MEH-4200: inside it, the owner adding an order quotes and sends.
   const quoteBodyForRequest = needsCity || inert ? null : body;
-  const request = useMemo(() => quoteBodyForRequest === null ? null : { body: quoteBodyForRequest, manual, attempt }, [quoteBodyForRequest, manual, attempt]);
+  const request = useMemo(() => quoteBodyForRequest === null ? null : { body: quoteBodyForRequest, manual, practice, attempt }, [quoteBodyForRequest, manual, practice, attempt]);
   useQuote(request, setAnswer, setQuoteError, onStale);
   const retryQuote = () => { setQuoteError(null); setAttempt((n) => n + 1); };
   // A → B → A asks for a fresh quote, even when both A bodies are identical.
@@ -352,7 +356,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     setBusy(true);
     setError(null);
     try {
-      const [kind, send] = manual ? SEND.owner : SEND.customer; // MEH-4200
+      const [kind, send] = manual ? SEND.owner : practice ? SEND.practice : SEND.customer; // MEH-4200
       const href = await sendOnce(
         { kind, body: orderBody({ producerId: producer.id, picks, ...form, gift, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping && !gift, free, quote }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
         send,
@@ -369,7 +373,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       // The code proved her phone, and the server kept it on her account:
       // re-read it so the next sheet fills it in and asks no code.
       if (me && !verified) void auth?.refreshUser?.();
-      if (!manual) markOrderSent(href);
+      if (!manual && !practice) markOrderSent(href);
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
@@ -387,7 +391,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         }
         // A transient menu-read failure must not close this sheet or clear
         // the basket. Keep the prior menu minus the rejected slot in that case.
-        const fresh = await (manual ? loadOwnerMenuPreview() : loadOrderMenu(producer.id));
+        const fresh = await (manual || practice ? loadOwnerMenuPreview() : loadOrderMenu(producer.id));
         if (fresh?.producer_id === producer.id) setUpdatedMenu({ base: initialMenu, menu: fresh });
       } else if (res?.status === CONFLICT) onStale();
       if (verified && res?.status === UNPROCESSABLE) setCodeAsked(true);
@@ -490,7 +494,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           <>
             <NoOpenTimes producer={producer} allFull={fullMade.length > 0} />
             {noTimes && totals}
-            {!manual && !inert && <PrimaryContactButton producer={producer} />}
+            {!manual && !inert && !practice && <PrimaryContactButton producer={producer} />}
           </>
         ) : cityRefused ? (
           // MEH-4231: said where she typed the city, in place of times that
@@ -510,7 +514,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             {shipping ? (
               <ShippingDay slot={slot} terms={menu.shipping} />
             ) : (places.length === 0 || place) && (
-              <SlotChoice key={`${fulfilment}:${place}`} slots={slots} value={slot} onChange={(start) => set({ slot: start })} onOtherTime={askOtherTime} dayOnly={menu.time_mode === "day"} full={fullSlots} producerId={manual || inert ? undefined : producer.id} />
+              <SlotChoice key={`${fulfilment}:${place}`} slots={slots} value={slot} onChange={(start) => set({ slot: start })} onOtherTime={askOtherTime} dayOnly={menu.time_mode === "day"} full={fullSlots} producerId={manual || inert || practice ? undefined : producer.id} />
             )}
           </>
         )}
@@ -522,9 +526,10 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
         {/* MEH-4293: a parcel is not repeated weekly (the server refuses it).
+            A practice order is one order, so it has no «every week» either.
             Kept mounted, drawing nothing, so the offer is counted once per form. */}
-        <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me) && !shipping && !gift} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
-        {!inert && !manual && <OrderSheetCartReminder producerId={producer.id} picks={picks} />}
+        <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me) && !shipping && !gift && !practice} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
+        {!inert && !manual && !practice && <OrderSheetCartReminder producerId={producer.id} picks={picks} />}
         {hasAlcohol && (
           <Checkbox
             className="flex items-start gap-2 text-sm text-text"
@@ -545,14 +550,15 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
           except on a short (sideways) screen — see DialogFooter. */}
       <DialogFooter testId="order-sheet-footer">
-        {!noTimes && confirmationKey && (confirmationKey === "auto_after_send"
+        {/* MEH-4882: «נשלח לכם הודעה» is not true of a practice order. */}
+        {!practice && !noTimes && confirmationKey && (confirmationKey === "auto_after_send"
           ? <AutoConfirmNote title={t("auto_title")} body={afterSendText(confirmationKey, producer, t)} />
           : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{afterSendText(confirmationKey, producer, t)}</p>)}
         {/* Wraps when the text is enlarged (MEH-4467). */}
         <div className="flex flex-wrap gap-3">
           {!noTimes && <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-[999_1_10rem]">
             {busy && <ButtonSpinner />}
-            {inert ? t("preview_send") : <SendLabel text={sendLabel(quote, t, manual)} />}
+            {inert ? t("preview_send") : practice ? t("practice_send") : <SendLabel text={sendLabel(quote, t, manual)} />}
           </Button>}
           <Button type="button" variant="outlined" onClick={onClose} className="flex-[1_0_auto]">{t("close")}</Button>
         </div>
@@ -562,7 +568,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   );
 }
 
-/** @typedef {{ body: string, manual: boolean, attempt?: number }} QuoteRequest */
+/** @typedef {{ body: string, manual: boolean, practice?: boolean, attempt?: number }} QuoteRequest */
 
 /**
  * The quote for `body` (null: nothing to ask yet, e.g. a delivery with no
@@ -572,10 +578,10 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
 function useQuote(request, setAnswer, setError, onStale) {
   useEffect(() => {
     if (!request) return undefined;
-    const { body, manual } = request;
+    const { body, manual, practice } = request;
     let live = true;
     const timer = setTimeout(() => {
-      quoteOrder(JSON.parse(body), manual)
+      quoteOrder(JSON.parse(body), manual, practice)
         .then((quote) => { if (live) { setAnswer({ request, quote }); setError(null); } })
         .catch((err) => {
           if (!live) return;

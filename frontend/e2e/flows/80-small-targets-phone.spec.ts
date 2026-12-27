@@ -30,9 +30,9 @@ const PUBLIC = [
   // Seeded on the run's own backend only; on staging this address is a 404.
   ...(LOCAL_BACKEND ? [`/${MANY.slug}`] : []),
 ];
-// A preview leaves on its own (_owner-sweep.ts expectedLanding); a flagged page
+// Some pages leave on their own (_owner-sweep.ts staysOpen); a flagged page
 // is a 404 by design when its build flag is off.
-const OWNER = PAGES.filter((p) => !p.endsWith("/preview") && !FLAGGED[p]);
+const OWNER = PAGES.filter((p) => staysOpen(p) && !FLAGGED[p]);
 const ADMIN = [
   "/admin", "/admin/producers", "/admin/producers/new", "/admin/reviews", "/admin/reports", "/admin/outreach",
   "/admin/settings", "/admin/users", "/admin/group-buys", "/admin/content", "/admin/experiences",

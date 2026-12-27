@@ -1834,6 +1834,7 @@
         "day_conflict": "No time suits every product in the order. «{name}»: {when}.",
         "day_conflict_remove": "Remove «{name}» from the order",
         "preview_send": "Sending is off in the preview",
+        "practice_send": "Send practice order",
         "stock_sold_out": "“{name}” is sold out for the coming days. You can remove it and order the rest.",
         "stock_short": "No open day has enough “{name}”. You can order up to {count, plural, one {#} other {#}} for one day.",
         "day": "Which day?",
@@ -9694,6 +9695,14 @@
       "reviews_page": {
         "summary": "{unanswered} without a reply · {total} in total"
       },
+      "practice": {
+        "title": "Practice order",
+        "banner": "This is a practice order. It is not saved, and no message is sent.",
+        "business": "Your side",
+        "buyer": "Customer's side",
+        "done": "That's it. This is an order from start to hand-over.",
+        "again": "Try another"
+      },
       "orders": {
         "title": "Orders",
         "style": {
@@ -10148,6 +10157,8 @@
         "preview_link": "How customers see it",
         "ring_toggle": "Sound on a new order, while this page is open",
         "preview_banner": "Preview: this is how customers see the order. You can't send from here.",
+        "practice_try": "Try an order yourself",
+        "practice_banner": "This is how customers order from you. You can send a practice order: it is not saved, and no message is sent.",
         "preview_no_products": "No product is open for ordering yet, so customers won't see a way to order here.",
         "preview_no_slots": "There are no hand-over hours yet, so customers can't pick a time.",
         "preview_no_place": "There are pickup hours but no address or pickup point yet, so customers won't see pickup times.",
