@@ -68,6 +68,8 @@ def _product(price_min: float) -> SimpleNamespace:
         lead_days=None,
         available_from=None,
         available_until=None,
+        min_order_qty=None,
+        order_qty_step=None,
         available_weekdays=None,
         packaging_stamp=None,
         source_producer=None,
