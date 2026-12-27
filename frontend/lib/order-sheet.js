@@ -243,6 +243,7 @@ export function pickupPlaces(slots, points, cityLabel) {
  *   city: string, address: string, note: string, ageDeclared: boolean,
  *   repeatWeekly?: boolean, lineNotes?: Record<string, string>,
  *   pickupLocationId?: string, free?: import("@/lib/manual-free-lines").FreeLine[], channel?: string | null,
+ *   quote?: { total_agorot: number, takes_expected_total?: boolean | null } | null,
  * }} f
  */
 export function orderBody(f) {
@@ -267,6 +268,9 @@ export function orderBody(f) {
     ...(f.repeatWeekly ? { repeat_weekly: true } : {}),
     // MEH-4575: how she reached the business, when known (lib/order-channel.js).
     ...(f.channel ? { channel: f.channel } : {}),
+    // MEH-3216: the sum she saw, so a price that changed since is refused. Only
+    // to a server that said it takes it: an older one refuses unknown fields.
+    ...(f.quote?.takes_expected_total ? { expected_total_agorot: f.quote.total_agorot } : {}),
   };
 }
 

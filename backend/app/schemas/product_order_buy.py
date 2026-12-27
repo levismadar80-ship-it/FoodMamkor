@@ -156,6 +156,10 @@ class OrderCreateIn(BaseModel):
     # that sent her). A value the site does not know is dropped, never
     # refused: a stale or hand-typed link must not cost the business an order.
     channel: str | None = Field(default=None, max_length=20)
+    # MEH-3216: the total the form showed when it was sent. A price that
+    # changed since is refused with `order_price_changed`, never ordered in
+    # silence. Omitted by a form from before it: then nothing is compared.
+    expected_total_agorot: int | None = Field(default=None, ge=0)
 
     @field_validator("channel", mode="before")
     @classmethod
@@ -246,6 +250,12 @@ class OrderQuoteOut(BaseModel):
     # MEH-4857: the total from which delivery or shipping is free, when
     # there is a fee to waive; the sheet shows how much is left to it.
     free_above_agorot: int | None = None
+    # MEH-3216: this server takes `expected_total_agorot` on the order. The
+    # order body forbids unknown fields and the site can go live before the
+    # server, so the form sends the field only after it read this.
+    # None by default: a `true` default would reach the generated client too,
+    # and stand in for the answer of a server that does not know the field.
+    takes_expected_total: bool | None = None
 
 
 class BuyerRefIn(BaseModel):

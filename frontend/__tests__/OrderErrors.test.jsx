@@ -50,6 +50,20 @@ describe("the order sheet says what failed", () => {
     expect(screen.getByTestId("order-send-error")).toHaveFocus();
     delete Element.prototype.scrollIntoView;
   });
+
+  it("is brought into view again when the new sum pushed it down, and never by a later edit (MEH-3216)", () => {
+    const into = vi.fn();
+    Element.prototype.scrollIntoView = into;
+    const { rerender } = render(<SendError text="המחיר השתנה" pricing />);
+    expect(into).toHaveBeenCalledTimes(1);
+    rerender(<SendError text="המחיר השתנה" pricing={false} />);
+    expect(into).toHaveBeenCalledTimes(2);
+    // She changes an amount: the sum is read again, the old message stays put.
+    rerender(<SendError text="המחיר השתנה" pricing />);
+    rerender(<SendError text="המחיר השתנה" pricing={false} />);
+    expect(into).toHaveBeenCalledTimes(2);
+    delete Element.prototype.scrollIntoView;
+  });
 });
 
 describe("the menu read and the order headline", () => {

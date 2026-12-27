@@ -734,6 +734,7 @@
       "text_too_long_plain": "השמירה לא הושלמה: אחד השדות ארוך מדי. צריך לקצר אותו ולשמור שוב.",
       "bad_cursor": "הסמן לדף הבא לא תקין. התחילו שוב מהדף הראשון.",
       "city_not_served": "בית העסק לא עושה משלוחים לעיר הזאת",
+      "order_price_changed": "המחיר השתנה וההזמנה לא נשלחה. בדקו את הסכום ושלחו שוב.",
       "order_destination_not_found": "הכתובת הזאת לא נמצאה",
       "order_destination_bad_phone": "צריך מספר נייד ישראלי, למשל 050-1234567",
       "order_destination_bad_email": "כתובת המייל לא תקינה. למשל: name@example.com",
