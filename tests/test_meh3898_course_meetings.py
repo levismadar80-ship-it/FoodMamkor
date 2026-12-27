@@ -480,3 +480,29 @@ def test_the_course_email_lists_every_meeting_and_the_cancel_link(monkeypatch):
     assert got["subject"] == "המפגשים של «קורס גבנות» השתנו"
     assert "מפגש 1: 06.12.2026, 18:00\nמפגש 2: 13.12.2026, 19:30" in got["body"]
     assert "https://example.com/registration/abc" in got["html"]
+
+
+@pytest.mark.parametrize("last_ago, kept", [(-7, True), (5, True), (45, False)])
+def test_a_course_keeps_its_signups_until_after_its_last_meeting(db, last_ago, kept):
+    """MEH-4467: the purge counted 30 days from the FIRST meeting."""
+    from app.services.retention_purge import _purge_registrations
+
+    today = israel_today()
+    host = _owner(db, email="host@example.com")
+    ex = _course(
+        db,
+        host,
+        [_m(today - timedelta(days=60)), _m(today - timedelta(days=last_ago))],
+    )
+    db.add(
+        Registration(
+            experience_id=ex.id,
+            name="נועה",
+            email="n@example.com",
+            phone="0501234567",
+            cancel_token="t-4467",
+        )
+    )
+    db.commit()
+    _purge_registrations(db, today)
+    assert db.query(Registration).count() == (1 if kept else 0)

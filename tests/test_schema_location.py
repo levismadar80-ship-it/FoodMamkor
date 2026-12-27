@@ -49,6 +49,8 @@ def test_no_unallowlisted_basemodel_in_routers():
     violations are not permitted. To remove an entry: move the class to
     backend/app/schemas/ per R1, then drop the row here.
     """
+    # An empty scan (the folder moved) would pass with nothing checked.
+    assert len(list(ROUTERS_DIR.rglob("*.py"))) > 10
     new_violations: dict[str, set[str]] = {}
     for py in sorted(ROUTERS_DIR.rglob("*.py")):
         if py.name == "__init__.py":

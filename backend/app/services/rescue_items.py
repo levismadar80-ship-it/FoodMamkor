@@ -102,6 +102,15 @@ def item_fields(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=api_error_detail("rescue_item_product_not_found", "המוצר לא נמצא"),
         )
+    # MEH-4467: a rescue reservation asks nobody's age and checks no licence,
+    # unlike a product order (product_order_create._check_alcohol).
+    if product.contains_alcohol:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail(
+                "rescue_item_alcohol", "אי אפשר לפרסם כאן מוצר שיש בו אלכוהול"
+            ),
+        )
     fields["product_id"] = product.id
     fields["item_name"] = body.item_name or product.name
     regular = regular_price_agorot(product)

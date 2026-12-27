@@ -106,6 +106,14 @@ class TestItemFromTheProductList:
         assert r.status_code == 404
         assert r.json()["detail"]["code"] == "rescue_item_product_not_found"
 
+    def test_a_product_with_alcohol_is_refused(self, client, db, shop, rescue_on):
+        """MEH-4467: a reservation asks nobody's age and checks no licence."""
+        wine = _product(db, shop["producer"], name="יין אדום", contains_alcohol=True)
+        r = _post(client, shop, product_id=str(wine.id))
+        assert r.status_code == 409, r.text
+        assert r.json()["detail"]["code"] == "rescue_item_alcohol"
+        assert _public(client) == []
+
     def test_the_product_photo_and_allergens_stand_in(self, client, db, shop, rescue_on):
         loaf = _product(
             db, shop["producer"], image_url="https://res.cloudinary.com/x/loaf.jpg",

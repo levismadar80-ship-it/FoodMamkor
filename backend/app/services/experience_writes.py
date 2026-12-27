@@ -67,6 +67,20 @@ def _is_public(ex: Experience) -> bool:
     )
 
 
+def _enforce_upcoming_cap(db: Session, host_id: Any) -> None:
+    enforce_cap(
+        db.query(Experience)
+        .filter(
+            Experience.host_user_id == host_id,
+            Experience.status != "rejected",
+            (Experience.event_date >= israel_today())
+            | Experience.is_recurring.is_(True),
+        )
+        .count(),
+        "experiences",
+    )
+
+
 def submit_experience_for(
     db: Session,
     host: User,
@@ -133,17 +147,7 @@ def submit_experience_for(
 
     # MEH-3022: cap on upcoming (or recurring) experiences this host holds;
     # rejected ones never reach the page and do not count.
-    enforce_cap(
-        db.query(Experience)
-        .filter(
-            Experience.host_user_id == host.id,
-            Experience.status != "rejected",
-            (Experience.event_date >= israel_today())
-            | Experience.is_recurring.is_(True),
-        )
-        .count(),
-        "experiences",
-    )
+    _enforce_upcoming_cap(db, host.id)
     # MEH-3898: a course signs up once, against its first meeting.
     meetings = course_svc.normalise_meetings(
         [m.model_dump() for m in data.course_meetings or []], None
@@ -451,6 +455,24 @@ def _moderate_again(ex: Experience) -> bool:
     return was_approved and auto_publishable(verdict)  # MEH-4150
 
 
+def _cap_returning_to_upcoming(
+    db: Session, ex: Experience, payload: dict[str, Any]
+) -> None:
+    """MEH-4467: an edit that brings a past workshop back into the upcoming set
+    takes a slot, so it meets the cap of a new one (REUSES: event_writes.py
+    _cap_event_returning_to_upcoming)."""
+
+    def counted(day: Any, recurring: Any) -> bool:
+        return bool(recurring) or (day is not None and day >= israel_today())
+
+    if counted(ex.event_date, ex.is_recurring) or not counted(
+        payload.get("event_date", ex.event_date),
+        payload.get("is_recurring", ex.is_recurring),
+    ):
+        return
+    _enforce_upcoming_cap(db, ex.host_user_id)
+
+
 def update_experience_row(
     db: Session,
     ex: Experience,
@@ -499,6 +521,7 @@ def update_experience_row(
         stored_max=ex.max_participants,
     )
     _check_method_edit(db, ex, payload)
+    _cap_returning_to_upcoming(db, ex, payload)
     # MEH-3180: only an edit that MAKES it a paid site sign-up asks.
     capabilities.require_paid_signup(
         db,
