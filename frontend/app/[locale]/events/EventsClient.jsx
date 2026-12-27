@@ -689,7 +689,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 </div>
                 <div>
                   {group.items.map((row, index) => (
-                    <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} lead={groupIndex === 0 && index === 0} />
+                    <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} underMonth lead={groupIndex === 0 && index === 0} />
                   ))}
                 </div>
               </section>

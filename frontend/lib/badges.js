@@ -574,6 +574,18 @@ export function cardBadges(producer, now) {
 }
 
 /**
+ * The same business without its «בעונה» badge, for a list whose own heading
+ * already says «בעונה» (home «עכשיו בעונה», /producers/season): the badge
+ * repeated the heading on every card and took one of the card's two places.
+ * @template {{ in_season?: string | null }} T
+ * @param {T} producer
+ * @returns {T}
+ */
+export function withoutSeasonBadge(producer) {
+  return { ...producer, in_season: null };
+}
+
+/**
  * First `limit` card badges by priority. Used by ProducerCard (limit=2).
  */
 export function topBadges(producer, limit = 2, now) {
