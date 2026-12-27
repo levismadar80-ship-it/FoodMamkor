@@ -113,8 +113,17 @@ def test_image_is_the_first_photo_cropped_4_5_jpeg():
         "https://evil.example/?res.cloudinary.com/image/upload/x.jpg",
         "https://res.cloudinary.com/demo/image/fetch/https://x.co/y.jpg",
         "https://res.cloudinary.com/another-cloud/image/upload/v1/farm.jpg",
+        "https://res.cloudinary.com/demo/image/upload/v1/mehamakor/avatars/user_1.jpg",
+        "https://res.cloudinary.com/demo/image/upload/v1/mehamakor/owner/owner_1.jpg",
     ],
-    ids=["other-host", "marker-in-query", "fetch-not-upload", "other-cloud"],
+    ids=[
+        "other-host",
+        "marker-in-query",
+        "fetch-not-upload",
+        "other-cloud",
+        "avatar-replaced-in-place",
+        "owner-photo-replaced-in-place",
+    ],
 )
 def test_only_an_upload_to_our_cloud_counts_as_a_photo(url, monkeypatch):
     """Meta takes a JPEG only, and the photo must stay the approved one

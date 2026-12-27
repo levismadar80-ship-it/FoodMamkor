@@ -35,7 +35,7 @@ from app.market import MARKET
 from app.services.business_owner import owner_account
 from app.services.business_identity import instagram_key
 from app.services.hebrew_calendar import is_rest_day
-from app.services.image_ownership import strict_upload_pid
+from app.services.image_ownership import REPLACED_IN_PLACE, strict_upload_pid
 from app.utils.clock import ISRAEL_TZ, israel_today
 from app.models.utc_datetime import as_utc
 
@@ -114,7 +114,8 @@ def post_image_url(producer: Producer) -> str | None:
     # Only an upload to our own Cloudinary can be turned into the 4:5 JPEG Meta
     # takes, and stays the photo Sapir approved (MEH-4899); anything else
     # (another host or cloud, a fetch URL) counts as no photo.
-    if strict_upload_pid(url) is None:
+    pid = strict_upload_pid(url)
+    if pid is None or pid.startswith(REPLACED_IN_PLACE):
         return None
     head, tail = url.split(_CLOUDINARY_MARK, 1)
     url = head + _CLOUDINARY_MARK + _POST_TRANSFORM + tail

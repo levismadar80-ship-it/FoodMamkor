@@ -59,6 +59,11 @@ def owner_key(user_id: object) -> str:
     return digest[:20]
 
 
+# An avatar and an owner photo keep one address: a new upload changes the picture
+# behind it (routers/upload.py), so nothing a person approved may rest on one.
+REPLACED_IN_PLACE = ("mehamakor/avatars/user_", "mehamakor/owner/owner_")
+
+
 def _upload_folders(user: Any) -> tuple[str, str]:
     """Her folders of one-time uploads: each file has a random id of its own."""
     key = owner_key(user.id)
