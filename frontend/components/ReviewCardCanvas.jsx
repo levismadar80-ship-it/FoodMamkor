@@ -70,7 +70,7 @@ const GREEN = COLOR.primary;
 const GREEN_DEEP = "#1f4a3a";
 const CREAM = COLOR.background;
 // The amber petal from the mark (StoryCardCanvas.jsx:78) — the brand's own
-// gold, so the stars and the rule are not a new colour on the card.
+// gold, so the stars are not a new colour on the card.
 const GOLD = "#E0B266";
 const SERIF = `"Frank Ruhl Libre", serif`;
 const SANS = `"Heebo", sans-serif`;
