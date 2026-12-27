@@ -18,8 +18,8 @@ import Button from "@/components/ui/Button";
 import { leftAfterDiscount } from "@/lib/discount-margin";
 import { formatAgorot } from "@/lib/money";
 
-/** @typedef {{ id: string, name: string, price: number }} SizePrice */
-/** @typedef {{ regular: number, cost: number | null, onAddCost: () => void, sizes?: SizePrice[] | null }} Margin `regular` and `cost` are of one unit, in agorot; `sizes` = the price of each option, when they have prices of their own */
+/** @typedef {{ id: string, name: string, price: number, cost: number | null }} SizePrice `cost` = what one of this option costs the business */
+/** @typedef {{ regular: number, cost: number | null, onAddCost: () => void, sizes?: SizePrice[] | null, flavours?: SizePrice[] | null }} Margin `regular` and `cost` are of one unit, in agorot; `sizes` = the price of each option, when they have prices of their own; `flavours` = options sold at the product's price, each with its own cost */
 
 const SETTLE_MS = 500;
 
@@ -37,14 +37,8 @@ function useSettled(value) {
 export default function DiscountLeft({ margin, after, percent }) {
   const t = useTranslations("settings.products.discount");
   const typed = useSettled(after);
-  if (margin.cost === null) {
-    return (
-      <div data-testid="discount-no-cost">
-        <p className="text-xs text-fg-muted">{t("no_cost")}</p>
-        <Button type="button" variant="text" size="sm" onClick={margin.onAddCost} data-testid="discount-add-cost">{t("add_cost")}</Button>
-      </div>
-    );
-  }
+  if (margin.flavours) return <OptionsLeft options={margin.flavours} afterOf={(price) => (typed === after && typed !== null && typed > 0 && typed < price ? typed : null)} onAddCost={margin.onAddCost} />;
+  if (margin.cost === null) return <NoCost text={t("no_cost")} onAddCost={margin.onAddCost} />;
   // One region that stays on the page, read politely and not as an error: a
   // screen reader hears a change in it, and a loss stops nothing.
   return (
@@ -54,26 +48,60 @@ export default function DiscountLeft({ margin, after, percent }) {
   );
 }
 
-/**
- * For a product whose options have prices of their own: each price after the
- * percent. The product has one cost, so what is left of an option isn't known.
- * @param {{ sizes: SizePrice[], cost: number | null, percent: number, priceAfter: (regular: number, percent: number) => number }} props
- */
-export function SizesAfter({ sizes, cost, percent, priceAfter }) {
+/** @param {{ text: string, onAddCost: () => void }} props */
+function NoCost({ text, onAddCost }) {
   const t = useTranslations("settings.products.discount");
-  const typed = useSettled(percent);
   return (
-    <div role="status" className="space-y-1">
-      {typed > 0 && (
-        <ul className="space-y-1 text-sm text-text" data-testid="discount-sizes">
-          {sizes.map(({ id, name, price }) => (
-            <li key={id}>{t("size_after", { name, after: formatAgorot(priceAfter(price, typed)) ?? "", before: formatAgorot(price) ?? "" })}</li>
-          ))}
-        </ul>
-      )}
-      {cost !== null && <p className="text-xs text-fg-muted" data-testid="discount-size-cost">{t("size_cost")}</p>}
+    <div data-testid="discount-no-cost">
+      <p className="text-xs text-fg-muted">{text}</p>
+      <Button type="button" variant="text" size="sm" onClick={onAddCost} data-testid="discount-add-cost">{t("add_cost")}</Button>
     </div>
   );
+}
+
+/**
+ * For a product whose options have prices of their own: each price after the
+ * percent, and what is left of it.
+ * @param {{ margin: Margin, percent: number, priceAfter: (regular: number, percent: number) => number }} props
+ */
+export function SizesAfter({ margin, percent, priceAfter }) {
+  const typed = useSettled(percent);
+  return <OptionsLeft options={margin.sizes ?? []} afterOf={(price) => (typed > 0 ? priceAfter(price, typed) : null)} showPrices onAddCost={margin.onAddCost} />;
+}
+
+/**
+ * One line for each option: its price after the discount (`showPrices`) and
+ * what is left once its cost is off. An option with no cost says nothing about
+ * what is left, and the way to its cost field stands under the list.
+ * @param {{ options: SizePrice[], afterOf: (price: number) => number | null, showPrices?: boolean, onAddCost: () => void }} props
+ */
+function OptionsLeft({ options, afterOf, showPrices = false, onAddCost }) {
+  const t = useTranslations("settings.products.discount");
+  const lines = options.map((o) => ({ ...o, after: afterOf(o.price) })).filter((o) => o.after !== null && (showPrices || o.cost !== null));
+  return (
+    <div className="space-y-1">
+      <div role="status">
+        {lines.length > 0 && (
+          <ul className="space-y-1 text-sm text-text" data-testid="discount-sizes">
+            {lines.map(({ id, name, price, cost, after }) => (
+              <li key={id}>
+                {showPrices ? t("size_after", { name, after: formatAgorot(after) ?? "", before: formatAgorot(price) ?? "" }) : name}
+                {cost !== null && after !== null && <LeftText left={Math.floor(after - cost)} />}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {options.some((o) => o.cost === null) && <NoCost text={t("no_cost_options")} onAddCost={onAddCost} />}
+    </div>
+  );
+}
+
+/** «נשאר לכם 12 ₪» for one option, or that nothing is left. @param {{ left: number }} props in agorot */
+export function LeftText({ left }) {
+  const t = useTranslations("product_variants");
+  if (left > 0) return <p className="text-xs text-fg-muted" data-testid="option-left">{t("cost_left", { left: formatAgorot(left) ?? "" })}</p>;
+  return <p className="text-xs text-error" data-testid="option-loss">{left === 0 ? t("cost_nothing") : t("cost_loss", { amount: formatAgorot(-left) ?? "" })}</p>;
 }
 
 /** @param {{ result: { left: number, before: number } | null, percent?: number }} props */

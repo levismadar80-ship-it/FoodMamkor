@@ -20085,7 +20085,7 @@
           "variants": {
             "default": [],
             "items": {
-              "$ref": "#/components/schemas/ProductVariantOut"
+              "$ref": "#/components/schemas/OwnerVariantOut"
             },
             "title": "Variants",
             "type": "array"
@@ -20097,6 +20097,53 @@
           "price_unit"
         ],
         "title": "OwnerProductOut",
+        "type": "object"
+      },
+      "OwnerVariantOut": {
+        "description": "The owner's own option, with what it costs her. Never on a public read\nor an admin's: both use ProductVariantOut, or leave the cost null.",
+        "properties": {
+          "cost_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Agorot"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "in_stock": {
+            "default": true,
+            "title": "In Stock",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Agorot"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "OwnerVariantOut",
         "type": "object"
       },
       "OwnerVideoOut": {
@@ -33493,6 +33540,19 @@
       "ProductVariantIn": {
         "additionalProperties": false,
         "properties": {
+          "cost_agorot": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Agorot"
+          },
           "id": {
             "anyOf": [
               {
@@ -33649,7 +33709,7 @@
           },
           "variants": {
             "items": {
-              "$ref": "#/components/schemas/ProductVariantOut"
+              "$ref": "#/components/schemas/OwnerVariantOut"
             },
             "title": "Variants",
             "type": "array"

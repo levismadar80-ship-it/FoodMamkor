@@ -9,7 +9,7 @@ vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn() } }));
 vi.mock("@phosphor-icons/react", async (importOriginal) => ({ ...(await importOriginal()), ArrowUp: () => <span />, ArrowDown: () => <span />, Trash: () => <span /> }));
 
 import api from "@/lib/api";
-import ProductVariantsField, { MAX_VARIANTS, bodyFrom, hasBadPrice, rowsFrom } from "@/components/dashboard/ProductVariantsField";
+import ProductVariantsField, { MAX_VARIANTS, bodyFrom, hasBadPrice, rowsFrom, variantCostId } from "@/components/dashboard/ProductVariantsField";
 import { buildJsonLd } from "@/lib/seo";
 
 const S = "05000000-0000-4000-8000-000000000005";
@@ -54,6 +54,37 @@ describe("ProductVariantsField (MEH-3617)", () => {
     const [, second] = api.put.mock.calls[1];
     expect(second.variants[0].in_stock).toBe(false);
     expect(second.seen).toEqual({ variants: stored });
+  });
+
+  describe("what each option costs the owner", () => {
+    const one = { id: S, name: "קטנה", price_agorot: 4500, in_stock: true };
+    const costOf = (i) => document.getElementById(variantCostId(P, [S, L][i]));
+
+    it("the admin's editor has no cost field and sends none", () => {
+      render(<ProductVariantsField productId={P} variants={[one]} onSaved={() => {}} />);
+      expect(costOf(0)).toBeNull();
+      fireEvent.click(screen.getByTestId("product-variant-save"));
+      expect(api.put.mock.calls[0][1].variants[0]).not.toHaveProperty("cost_agorot");
+    });
+
+    it("the owner's: saved in agorot, blank clears it, and the profit shows as she types", () => {
+      render(<ProductVariantsField productId={P} variants={[{ ...one, cost_agorot: 1250 }, { id: L, name: "גדולה", price_agorot: null, cost_agorot: null, in_stock: true }]} withCost productPrice={7000} onSaved={() => {}} />);
+      expect(costOf(0).value).toBe("12.50");
+      expect(screen.getAllByTestId("option-left")).toHaveLength(1);
+      fireEvent.change(costOf(1), { target: { value: "70" } }); // sold at the product's price
+      expect(screen.getByTestId("option-loss").textContent).toBe("cost_nothing");
+      fireEvent.change(costOf(0), { target: { value: "" } });
+      fireEvent.click(screen.getByTestId("product-variant-save"));
+      expect(api.put.mock.calls[0][1].variants.map((v) => v.cost_agorot)).toEqual([null, 7000]);
+    });
+
+    it("a cost that is not a number is not sent", () => {
+      render(<ProductVariantsField productId={P} variants={[one]} withCost onSaved={() => {}} />);
+      fireEvent.change(costOf(0), { target: { value: "abc" } });
+      fireEvent.click(screen.getByTestId("product-variant-save"));
+      expect(api.put).not.toHaveBeenCalled();
+      expect(screen.getByText("cost_invalid")).toBeTruthy();
+    });
   });
 
   it("many: moves a row down and keeps the ids", () => {

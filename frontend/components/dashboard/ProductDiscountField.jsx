@@ -34,7 +34,7 @@ import { useNow } from "@/lib/use-israel-today";
  *   price_min?: number | string | null,
  *   price_max?: number | string | null,
  *   price_unit?: string | null,
- *   variants?: { id: string, name: string, price_agorot?: number | null }[] | null,
+ *   variants?: { id: string, name: string, price_agorot?: number | null, cost_agorot?: number | null }[] | null,
  *   sale?: import("@/components/dashboard/ProductSaleField").OwnSale | null,
  *   sale_opens_at?: string | null,
  *   multi_buy_qty?: number | null,
@@ -51,18 +51,17 @@ import { useNow } from "@/lib/use-israel-today";
 export const hasDiscount = (p) => Boolean(p.sale || p.multi_buy_qty || p.set_qty_discounts?.length);
 
 /** The product's own price in agorot when it is one exact number, options aside. @param {DiscountProduct} p */
-function ownPrice(p) {
+export function ownPrice(p) {
   if (p.price_min === null || p.price_min === undefined) return null;
   if (p.price_max !== null && p.price_max !== undefined && Number(p.price_max) !== Number(p.price_min)) return null;
   return shekelsToAgorot(Number(p.price_min));
 }
 
-/** The price of each option when at least one has its own, else null; one with no exact price is null. @param {DiscountProduct} p */
-function optionPrices(p) {
-  const variants = p.variants || [];
-  if (!variants.some((v) => typeof v.price_agorot === "number")) return null;
-  return variants.map((v) => ({ id: v.id, name: v.name, price: v.price_agorot ?? ownPrice(p) }));
-}
+/** Each option with the price it is sold for (null when that is not exact) and its cost. @param {DiscountProduct} p */
+const optionsOf = (p) => (p.variants || []).map((v) => ({ id: v.id, name: v.name, price: v.price_agorot ?? ownPrice(p), cost: v.cost_agorot ?? null }));
+
+/** The options when at least one has a price of its own, else null. @param {DiscountProduct} p */
+const optionPrices = (p) => ((p.variants || []).some((v) => typeof v.price_agorot === "number") ? optionsOf(p) : null);
 
 /** @param {DiscountProduct} p */
 function hasExactPrices(p) {
@@ -162,7 +161,9 @@ function AddDiscount({ product, cost, priceEdited, onAddCost, onSaved, onCancel 
     onCancel();
   };
   const sizes = /** @type {import("@/components/dashboard/DiscountLeft").SizePrice[] | null} */ (optionPrices(product)); // each has a price: `blockers`
-  const margin = { regular: ownPrice(product) ?? 0, cost, onAddCost, sizes };
+  // Options sold at the product's price still cost her different sums.
+  const flavours = /** @type {import("@/components/dashboard/DiscountLeft").SizePrice[] | null} */ (!sizes && product.variants?.length ? optionsOf(product) : null);
+  const margin = { regular: ownPrice(product) ?? 0, cost, onAddCost, sizes, flavours };
   return <DiscountForm productId={product.id} margin={margin} closed={closed} onSaved={(data) => { setOpen(false); onSaved(data); }} onClose={close} />;
 }
 

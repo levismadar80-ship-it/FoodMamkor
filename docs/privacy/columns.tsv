@@ -955,6 +955,7 @@ product_option_links.group_id	business	which of a business's dishes use an add-o
 product_option_links.position	business	which of a business's dishes use an add-on group (MEH-4572)
 product_option_links.product_id	business	which of a business's dishes use an add-on group (MEH-4572)
 product_option_links.updated_at	business	which of a business's dishes use an add-on group (MEH-4572)
+product_variants.cost_agorot	business	a product a business lists; owner-only, never public
 product_variants.daily_limit	business	a product a business lists
 product_variants.id	business	a product a business lists
 product_variants.in_stock	business	a product a business lists

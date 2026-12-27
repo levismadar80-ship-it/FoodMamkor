@@ -135,7 +135,7 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
         <Button type="button" variant="text" size="sm" onClick={add} data-testid="product-percent-add">{t("percent_add")}</Button>
       )}
       {margin.sizes
-        ? <SizesAfter sizes={margin.sizes} cost={margin.cost} percent={deepest} priceAfter={afterPercent} />
+        ? <SizesAfter margin={margin} percent={deepest} priceAfter={afterPercent} />
         : <DiscountLeft margin={margin} after={deepest ? afterPercent(margin.regular, deepest) : null} percent={deepest} />}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-percent-save">{t("percent_save")}</Button>

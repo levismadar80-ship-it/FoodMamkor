@@ -30,7 +30,7 @@ from app.limits import (  # MEH-3484
     cap_list,
 )
 from app.models.product_orders import PriceUnit  # MEH-2936
-from app.schemas.product_variants import ProductVariantOut  # MEH-3617
+from app.schemas.product_variants import OwnerVariantOut, ProductVariantOut  # MEH-3617
 from app.schemas.product_options import ProductOptionGroupOut  # MEH-4572
 from app.utils.pii import round_coord  # MEH-4423: an approximate point, ~1 km
 from app.data.cities import canonical_city  # MEH-3484
@@ -1262,6 +1262,7 @@ class OwnerProductOut(ProductOut):
     # MEH-3962: her cost per unit; only the owner routes use this schema.
     cost_materials_agorot: int | None = None
     cost_labour_agorot: int | None = None
+    variants: list[OwnerVariantOut] = []  # type: ignore[assignment]  # adds the cost
     # MEH-3926: set when the admin hid the product from her page. The
     # dashboard marks it; she cannot clear it (no owner write takes it).
     hidden_by_admin_at: datetime | None = None

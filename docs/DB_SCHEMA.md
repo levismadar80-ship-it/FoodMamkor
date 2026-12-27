@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1443 columns.
+112 tables, 1444 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -112,7 +112,7 @@
 | `product_orders` | 52 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
-| `product_variants` | 10 | products |
+| `product_variants` | 11 | products |
 | `products` | 55 | catalog_connections, producers |
 | `registrations` | 18 | events, experiences |
 | `reports` | 15 | events, experiences, group_buys, producer_recipes, producers, users |
@@ -2602,6 +2602,7 @@
 | `product_id` | `UUID` | NOT NULL |  | FK → `products.id` ON DELETE CASCADE | business |
 | `name` | `VARCHAR(40)` | NOT NULL |  |  | business |
 | `price_agorot` | `INTEGER` | yes |  |  | business |
+| `cost_agorot` | `INTEGER` | yes |  |  | business |
 | `in_stock` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `position` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `daily_limit` | `SMALLINT` | yes |  |  | business |
@@ -2611,6 +2612,7 @@
 
 **CHECK**
 
+- `product_variants_cost_check`: `cost_agorot IS NULL OR (cost_agorot >= 0 AND cost_agorot <= 1000000)`
 - `product_variants_daily_limit_check`: `daily_limit >= 1 AND daily_limit <= 999`
 - `product_variants_price_check`: `price_agorot IS NULL OR price_agorot >= 0`
 

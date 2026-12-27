@@ -1422,6 +1422,7 @@ product_tags           (id uuid PK, product_id uuid FK→products CASCADE,
                         a tick she did not change in this save that has no row is written 'unknown'
 product_variants       (id uuid PK, product_id uuid FK→products CASCADE,
                         name varchar(40), price_agorot int nullable (NULL = the product's price; CHECK 0..),
+                        cost_agorot int nullable (what one costs the business, owner-only; CHECK 0..1,000,000),
                         in_stock bool default true, position int default 0,
                         daily_limit smallint nullable (NULL = no limit; CHECK 1..999, daily stock 27/11);
                         INDEX (product_id))                           -- MEH-3617

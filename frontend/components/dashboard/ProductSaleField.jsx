@@ -96,7 +96,7 @@ export function SaleForm({ productId, margin, onSaved, onClose, onBusy }) {
       <DateField label={t("until_label")} value={lastDay} onChange={(day) => { setPicked(day); setError(""); }} required
         min={today} max={addDays(today, LAST_DAY_AHEAD)} testId="product-sale-until" />
       {margin.sizes
-        ? <SizesAfter sizes={margin.sizes} cost={margin.cost} percent={percent ?? 0} priceAfter={salePriceAfter} />
+        ? <SizesAfter margin={margin} percent={percent ?? 0} priceAfter={salePriceAfter} />
         : <DiscountLeft margin={margin} after={agorotFromInput(price, MAX_SHEKELS)} />}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-sale-save">{t("save")}</Button>
