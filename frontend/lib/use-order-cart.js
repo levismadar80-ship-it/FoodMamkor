@@ -263,7 +263,9 @@ export function useOrderCart(producer) {
         // A sold-out line she cannot see here stays saved beside it.
         if (producerId && !preview && restoredFor.current === producerId) {
           // Not saved (storage full): what is stored is older than her picks.
-          if (!saveCart(producerId, { ...unavailableLines(producerId), ...next })) stored.current = null;
+          // Only a line this page does not show: one it shows is hers to remove.
+          const hidden = Object.entries(unavailableLines(producerId)).filter(([key]) => !(key in current));
+          if (!saveCart(producerId, { ...next, ...Object.fromEntries(hidden) })) stored.current = null;
           else if (readSavedCart(producerId)) stored.current = producerId;
         }
         return next;

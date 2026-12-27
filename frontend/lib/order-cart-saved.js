@@ -97,7 +97,7 @@ export function saveCart(producerId, picks, now = Date.now()) {
   mirrorCart(producerId, picks); // Refs MEH-4069: the reminder's server copy
   try {
     if (Object.keys(picks).length === 0) localStorage.removeItem(savedCartKey(producerId));
-    else writeEntry(producerId, { picks, at: now }, readOff(producerId));
+    else writeEntry(producerId, { picks, at: now }, stillOff(producerId, picks));
   } catch {
     // Storage full or blocked (private mode): the cart still works for this
     // visit, as it did before it was saved.
@@ -121,6 +121,17 @@ function readOff(producerId) {
   } catch {
     return [];
   }
+}
+
+/**
+ * What stays noted as gone when `picks` is saved: more of a line means she
+ * just picked it somewhere it is on sale (a search card), so it is back.
+ * @param {string} producerId
+ * @param {Record<string, number>} picks
+ */
+function stillOff(producerId, picks) {
+  const before = readSavedCart(producerId) ?? {};
+  return readOff(producerId).filter((key) => !(picks[key] > (before[key] ?? 0)));
 }
 
 /**

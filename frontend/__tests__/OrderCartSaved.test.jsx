@@ -371,6 +371,22 @@ describe("products that can no longer be ordered", () => {
     expect(headerCount()).toBe(0);
   });
 
+  it("a line this page still shows can be removed, though another tab noted it gone", async () => {
+    serve(bread, cheese);
+    saveCart(SHOP, { [BREAD]: 1, [CHEESE]: 2 });
+    const { result } = await visit();
+    noteUnavailable(SHOP, { [BREAD]: 1 });
+    act(() => result.current.change(CHEESE, 0));
+    expect(readSavedCart(SHOP)).toEqual({ [BREAD]: 1 });
+  });
+
+  it("more of a gone product, added where it is on sale again, is counted", () => {
+    saveCart(SHOP, { [CHEESE]: 2 });
+    noteUnavailable(SHOP, {});
+    saveCart(SHOP, { [CHEESE]: 3 });
+    expect(headerCount()).toBe(3);
+  });
+
   it("noting does not make the cart younger", () => {
     const at = Date.now() - 1000;
     saveCart(SHOP, { [BREAD]: 1 }, at);
