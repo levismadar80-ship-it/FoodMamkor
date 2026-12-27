@@ -38,7 +38,7 @@ export default function DiscountLeft({ margin, after, percent }) {
   const typed = useSettled(after);
   if (margin.cost === null) {
     return (
-      <div data-testid="discount-left-no-cost">
+      <div data-testid="discount-no-cost">
         <p className="text-xs text-fg-muted">{t("no_cost")}</p>
         <Button type="button" variant="text" size="sm" onClick={margin.onAddCost} data-testid="discount-add-cost">{t("add_cost")}</Button>
       </div>

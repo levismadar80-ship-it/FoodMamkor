@@ -11054,7 +11054,7 @@
         "stale": "Not applied now: the product's price changed. Remove it and set it again",
         "percent_from": "From how many units",
         "percent_off": "Percent off",
-        "percent_helper": "For example 10% off 5 units or more: from 5 units of the product in one order, the discount applies to all of them",
+        "percent_helper": "For example, from 5 units of the product in one order, 10% off all of them",
         "percent_add": "Add a discount for a larger quantity",
         "percent_drop": "Remove this row",
         "percent_save": "Save percent discount",
