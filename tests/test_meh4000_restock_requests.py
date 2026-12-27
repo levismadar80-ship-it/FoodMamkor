@@ -19,10 +19,13 @@ import pytest
 
 from app.config import settings
 from app.models.catalog import Product, ProductVariant
+from app.models.catalog_sync import CatalogConnection
 from app.models.email_outbox import EmailOutbox
 from app.models.product_restock import ProductRestockRequest
 from app.models.product_orders import ProducerOrderSettings
 from app.services import product_restock
+from app.services.catalog_ingest import SourceItem, ingest_snapshot
+from app.utils.clock import utc_now
 from _test_meh3263_order_route__common import Shop
 from tests.conftest import auth_header, make_user
 from app.api_errors import detail_text
@@ -151,6 +154,39 @@ def test_back_in_stock_sends_one_email_each_and_only_once(client, db, flag_on, m
     _owner_sets(client, shop, bread, in_stock=False)
     _owner_sets(client, shop, bread, in_stock=True)
     assert len(mails) == 2
+
+
+@pytest.mark.parametrize("back", [True, False])
+def test_a_catalog_sync_that_brings_it_back_sends_the_email(
+    client, db, flag_on, mails, back
+):
+    """The owner's sheet says it is in stock again: the same one email as when
+    she presses «חזר למלאי». Still out in the sheet: nothing, and she waits."""
+    shop = Shop(db)
+    conn = CatalogConnection(
+        producer_id=shop.producer.id,
+        kind="sheet",
+        source_url="https://docs.google.com/spreadsheets/d/x",
+        source_key="x",
+        is_primary=True,
+        status="active",
+        consent_at=utc_now(),
+    )
+    db.add(conn)
+    db.flush()
+    shop.bread.connection_id = conn.id
+    shop.bread.external_id = "bread"
+    bread = _sold_out(db, shop)
+    buyer = _buyer(db)
+    assert _ask(client, bread, buyer).status_code == 204
+
+    item = SourceItem(
+        external_id="bread", name=str(bread.name), price="28", in_stock=back
+    )
+    ingest_snapshot(db, conn, [item], utc_now())
+
+    assert [to for to, _, _ in mails] == ([buyer.email] if back else [])
+    assert _rows(db, bread) == (0 if back else 1)
 
 
 def test_saving_while_still_out_sends_nothing(client, db, flag_on, mails):

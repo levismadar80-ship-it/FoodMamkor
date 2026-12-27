@@ -12,8 +12,9 @@ Does NOT: decide what "in stock" means (services/product_variants.has_stock)
 Related:  app/models/product_restock.py, app/routers/product_restock.py,
           app/routers/product_order_offer.put_product_ordering and
           app/routers/product_variants.put_product_variants and
-          app/routers/product_orders.put_my_order_settings (the writes that
-          can bring a product back)
+          app/routers/product_orders.put_my_order_settings and
+          app/services/catalog_ingest.ingest_snapshot (the writes that can
+          bring a product back)
 History:  MEH-4000 follow-up (creation, 29/11/2026; copy under Sapir's
           «מאשרת כל מה שתחליט», 29/11 19:10); rule-5a review 30/11 (decide
           by state, outbox, verified recipients only, neutral subject)
