@@ -14918,6 +14918,21 @@
             ],
             "title": "Order Qty Step"
           },
+          "pairs_with": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pairs With"
+          },
           "price_unit": {
             "enum": [
               "unit",
@@ -16628,6 +16643,15 @@
               }
             ],
             "title": "Order Qty Step"
+          },
+          "pairs_with": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Pairs With",
+            "type": "array"
           },
           "price_is_estimate": {
             "title": "Price Is Estimate",
@@ -32417,6 +32441,22 @@
             ],
             "title": "Order Qty Step"
           },
+          "pairs_with": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pairs With"
+          },
           "price_unit": {
             "anyOf": [
               {
@@ -32539,6 +32579,21 @@
               }
             ],
             "title": "Order Qty Step"
+          },
+          "pairs_with": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pairs With"
           },
           "price_unit": {
             "enum": [
@@ -33240,6 +33295,22 @@
               }
             ],
             "title": "Packaging Supervisor"
+          },
+          "pairs_with": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pairs With"
           },
           "price_max": {
             "anyOf": [

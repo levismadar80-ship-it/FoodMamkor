@@ -55,6 +55,7 @@ import { NoDeliveryHelp, NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/c
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
 import OrderSheetFold from "@/components/public/OrderSheetFold"; // MEH-4467
+import OrderPairs from "@/components/public/OrderPairs";
 import OrderSheetVacation from "@/components/public/OrderSheetVacation"; // MEH-4467
 import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
@@ -95,6 +96,7 @@ import { splitKey } from "@/lib/product-variants";
 import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
 import { quantityMiss } from "@/lib/order-quantity";
+import { pairsFor } from "@/lib/product-pairs";
 import Checkbox from "@/components/ui/Checkbox";
 import { forgetRepeat, opensRepeating } from "@/lib/repeat-mark"; // MEH-4467
 import { forgetChosenWay, noteChosenWay, openingWay } from "@/lib/chosen-way";
@@ -413,6 +415,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       <OrderSheetFold count={Object.keys(picks).length} names={[...new Set(Object.keys(picks).map((key) => splitKey(key).productId))].map((id) => byId.get(id)?.name ?? "")} fold={!manual} show={wrongAmount}>
         <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       </OrderSheetFold>
+      {!manual && <OrderPairs onAdd={onChange} products={pairsFor(picks, byId, { menu, slots: slotsFor(menu, fulfilment, hasAlcohol), slot, now })} />}
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
         <WayChoice ways={ways} value={fulfilment} onChange={pickWay} />

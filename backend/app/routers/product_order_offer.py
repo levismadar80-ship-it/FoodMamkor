@@ -66,6 +66,7 @@ from app.services import product_order_delivery as delivery  # MEH-3970
 from app.services.delivery_zones import follow_order_hours, zone_names  # MEH-4157
 from app.services.edit_conflict import merge_with_newer  # MEH-3625
 from app.services.order_access import OrderAccess, require_order_access
+from app.services.owner_products import own_pairs
 from app.services.product_order_menu_view import (
     menu_body as _menu_body,
 )  # MEH-2109: shared with the MCP
@@ -262,6 +263,7 @@ def _my_products(db: Session, producer_id: Any) -> list[dict[str, Any]]:
             "lead_days": p.lead_days,
             "min_order_qty": p.min_order_qty,
             "order_qty_step": p.order_qty_step,
+            "pairs_with": p.pairs_with,
             "ships": bool(p.ships) and not p.contains_alcohol,  # MEH-4293
             "variants": p.variants,
         }
@@ -357,6 +359,8 @@ def put_product_ordering(
     product_daily_stock.refuse_quantity_rule(
         product, fields, {v.id: v.daily_limit for v in body.variant_limits or []}
     )
+    if "pairs_with" in fields:
+        fields["pairs_with"] = own_pairs(db, product, body.pairs_with)
     _set_variant_limits(product, body)
     fields.pop("variant_limits", None)
     for field, value in fields.items():

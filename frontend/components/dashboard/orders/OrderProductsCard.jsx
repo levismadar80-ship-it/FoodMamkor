@@ -28,6 +28,7 @@ import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 
 import FieldHelpLabel from "@/components/FieldHelpLabel";
+import ProductPairsField from "@/components/dashboard/orders/ProductPairsField";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
@@ -118,16 +119,16 @@ function ProductSummary({ product }) {
 }
 
 /**
- * @param {{ product: any, onSaved: (product: any) => void, help?: string, pending?: boolean, onPending?: (on: boolean) => void, error?: string | null, select?: { on: boolean, toggle: () => void } | null }} props
+ * @param {{ product: any, onSaved: (product: any) => void, help?: string, pending?: boolean, onPending?: (on: boolean) => void, products?: any[], error?: string | null, select?: { on: boolean, toggle: () => void } | null }} props
  *   pending: a draft opens this product, not saved yet — the switch shows on
  *   and a tap takes it back, with no call. error: its draft save failed.
  *   select: «בחירת כמה» is on — the row's checkbox (MEH-4344).
  */
-function ProductRow({ product, onSaved, help = undefined, pending = false, onPending = undefined, error = null, select = null }) {
+function ProductRow({ product, onSaved, help = undefined, pending = false, onPending = undefined, products = [], error = null, select = null }) {
   const t = useTranslations("dashboard.producer.orders");
   const tMenu = useTranslations("account.menu"); // «הגדרות», one key for the word (messages-hygiene)
   const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null }} */ ({}));
-  const save = async (/** @type {{ is_orderable?: boolean, in_stock?: boolean, daily_limit?: number | null, lead_days?: number | null, min_order_qty?: number | null, order_qty_step?: number | null, ships?: boolean, variant_limits?: { id: string, daily_limit: number | null }[] }} */ change) => {
+  const save = async (/** @type {{ is_orderable?: boolean, in_stock?: boolean, daily_limit?: number | null, lead_days?: number | null, min_order_qty?: number | null, order_qty_step?: number | null, pairs_with?: string[], ships?: boolean, variant_limits?: { id: string, daily_limit: number | null }[] }} */ change) => {
     setState({ busy: true });
     try {
       onSaved(await saveProductOrdering(product, change));
@@ -189,6 +190,7 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
           />
           <DailyLimits product={product} busy={Boolean(state.busy)} save={save} />
           <OrderAmounts product={product} busy={Boolean(state.busy)} save={save} />
+          <ProductPairsField product={product} products={products} busy={Boolean(state.busy)} onSave={(ids) => save({ pairs_with: ids })} />
           {/* MEH-3932: how many days ahead this product must be ordered. */}
           <LeadDaysField id={`lead-${key}`} value={product.lead_days} busy={Boolean(state.busy)} onSave={(days) => save({ lead_days: days })} />
           {/* MEH-4293: may go in a «משלוח לכל הארץ» parcel (never with alcohol). */}
@@ -444,6 +446,7 @@ export default function OrderProductsCard({ setUp = false, initial = null, onCha
             key={product.id}
             product={product}
             onSaved={replace}
+            products={products}
             help={index === 0 ? tHelp("product_ids") : undefined}
             pending={drafted.pending.includes(String(product.id))}
             onPending={(on) => !on && drafted.drop(String(product.id))}

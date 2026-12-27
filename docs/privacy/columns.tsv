@@ -967,6 +967,7 @@ products.daily_limit	business	a product a business lists
 products.lead_days	business	a product a business lists
 products.min_order_qty	business	a product a business lists
 products.order_qty_step	business	a product a business lists
+products.pairs_with	business	a product a business lists
 products.ships	business	a product a business lists
 products.contains_alcohol	business	a product a business lists
 products.description	business	a product a business lists

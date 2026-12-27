@@ -1110,6 +1110,9 @@ class ProductUpdate(SeenMixin):
     # The fewest units one order may ask for, and the step above it.
     min_order_qty: int | None = Field(None, ge=2, le=99)
     order_qty_step: int | None = Field(None, ge=2, le=99)
+    # «מתאים גם»: ids of her other products; null or [] = none. Checked against
+    # the business in owner_products.own_pairs.
+    pairs_with: list[UUID] | None = Field(None, max_length=3)
 
     @field_validator("allergens", "may_contain")
     @classmethod

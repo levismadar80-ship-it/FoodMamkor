@@ -173,6 +173,9 @@ class ProductOrderingIn(BaseModel):
     # Omitted = keep; null = no rule.
     min_order_qty: int | None = Field(default=None, ge=2, le=99)
     order_qty_step: int | None = Field(default=None, ge=2, le=99)
+    # «מתאים גם»: ids of her other products, in order. Omitted = keep; null or
+    # [] = none.
+    pairs_with: list[UUID] | None = Field(default=None, max_length=3)
     # MEH-3932: days ahead it must be ordered. Omitted = keep; null = none.
     lead_days: int | None = Field(default=None, ge=1, le=PRODUCT_LEAD_DAYS_MAX)
     # MEH-4293 stage 0: «אפשר לשלוח לכל הארץ». Omitted = keep.
@@ -247,6 +250,7 @@ class ProductOrderingOut(BaseModel):
     lead_days: int | None = None
     min_order_qty: int | None = None
     order_qty_step: int | None = None
+    pairs_with: list[UUID] | None = None
     ships: bool = False  # MEH-4293 stage 0
     variants: list[VariantLimitOut] = []
 
@@ -308,6 +312,8 @@ class OrderMenuProductOut(BaseModel):
     # and the step above it; NULL = no rule. The order route refuses others.
     min_order_qty: int | None = None
     order_qty_step: int | None = None
+    # «מתאים גם»: ids of other products on this menu.
+    pairs_with: list[UUID] = []
     # MEH-4572 chunk D: {"start", "end"} HH:MM on the Israel clock, from the
     # dish's group; a slot must start inside them. NULL = any hour.
     serve_hours: dict[str, str] | None = None
