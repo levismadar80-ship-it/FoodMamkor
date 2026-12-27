@@ -17,6 +17,7 @@ vi.mock("@/lib/product-orders", async (actual) => ({ ...(await actual()), loadMe
 import api from "@/lib/api";
 import { loadMenuForOwner } from "@/lib/product-orders";
 import { addableLines, changeAgorot, needsFinalPrice, startDraft } from "@/lib/order-edit";
+import { forgetKeptDrafts } from "@/lib/use-kept-draft";
 import OrderCard from "@/components/dashboard/orders/OrderCard";
 
 const E = he.dashboard.producer.orders.edit;
@@ -47,6 +48,7 @@ const openForm = () => {
 };
 
 beforeEach(() => {
+  forgetKeptDrafts();
   api.put.mockReset();
   loadMenuForOwner.mockReset().mockResolvedValue({ products: [] });
 });
@@ -88,6 +90,33 @@ describe("the form", () => {
     fireEvent.click(within(openForm()).getByTestId("order-minus"));
     expect(screen.getByTestId("order-edit-save").disabled).toBe(true);
     expect(screen.getByText(E.emptied)).toBeTruthy();
+  });
+
+  it("closing keeps the change, and a saved one is not brought back", async () => {
+    show();
+    fireEvent.click(within(openForm()).getAllByTestId("order-plus")[0]);
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("order-edit-dialog")).toBeNull());
+    openForm();
+    expect(screen.getByTestId("order-edit-total").textContent).toContain("80");
+    api.put.mockResolvedValue({ data: order() });
+    fireEvent.click(screen.getByTestId("order-edit-save"));
+    await waitFor(() => expect(screen.queryByTestId("order-edit-dialog")).toBeNull());
+    openForm();
+    expect(screen.getByTestId("order-edit-total").textContent).toContain("60");
+  });
+
+  it("an estimate with a final price asks for the new one: empty is refused, a sum is sent", async () => {
+    show({ final_total_agorot: 6000, items: [line("a", "גבינה", { qty: 2, price_is_estimate: true }), line("b", "עוגה")] });
+    api.put.mockResolvedValue({ data: order() });
+    fireEvent.click(within(openForm()).getAllByTestId("order-plus")[0]);
+    fireEvent.click(screen.getByTestId("order-edit-save"));
+    expect(await screen.findByText(he.dashboard.producer.orders.actions.price_needed)).toBeTruthy();
+    expect(api.put).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("order-edit-price"), { target: { value: "85" } });
+    fireEvent.click(screen.getByTestId("order-edit-save"));
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(api.put.mock.calls[0][1].final_total_agorot).toBe(8500);
   });
 
   it("adds a product of the menu, and it leaves the list", async () => {

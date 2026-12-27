@@ -678,6 +678,9 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producers/me/product-orders/manual/quote": (
         d("private", "delivery_city free_items.name items.note", ORDER_NOTE),
     ),
+    "PUT /producers/me/product-orders/{order_id}/lines": (
+        d("private", "free_items.name items.note", ORDER_NOTE),
+    ),
     "POST /producers/me/product-orders/{order_id}/cancel": (
         d("private", "note", ORDER_NOTE),
     ),
