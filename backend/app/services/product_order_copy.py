@@ -344,8 +344,8 @@ _HEBREW: Any = sys.modules[__name__]
 
 
 def town(name: str) -> str:
-    """A town as the reader's language writes it: the seller's, or a pickup
-    place that is only a town."""
+    """A town, or an address that ends with one, as the reader's language
+    writes the town."""
     return name
 
 

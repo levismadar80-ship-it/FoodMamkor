@@ -205,6 +205,30 @@ def test_the_delivery_town_is_the_name_she_picked(db, mail, street):
     assert "Delivery address: 1 Herzl St, Haifa\n" in body
 
 
+@pytest.mark.parametrize(
+    ("typed", "shown"),
+    [
+        ("הרצל 5, חיפה", "הרצל 5, Haifa"),
+        ("חיפה", "Haifa"),
+        # A street named after its town is a street.
+        ("דרך חיפה", "דרך חיפה"),
+        ("הרצל 5, בית שלי", "הרצל 5, בית שלי"),
+        ("Stand 4, the market", "Stand 4, the market"),
+    ],
+)
+def test_only_the_town_of_an_address_is_shown_in_english(typed, shown):
+    assert english.town(typed) == shown and hebrew.town(typed) == typed
+
+
+def test_the_pickup_address_and_a_street_named_after_a_town(db, mail, monkeypatch):
+    monkeypatch.setattr(outbox, "pickup_place", lambda db, order: "הרצל 5, חיפה")
+    body = _email(db, mail, _order(db, "confirmed"), "confirmed")[1]
+    assert "Pickup address: הרצל 5, Haifa\n" in body
+    way = {**WAYS["delivery"], "delivery_city": "חיפה", "delivery_address": "דרך חיפה"}
+    body = _email(db, mail, _order(db, "confirmed", **way), "confirmed")[1]
+    assert "Delivery address: דרך חיפה\n" in body
+
+
 @pytest.mark.parametrize("kind", list(BUSINESS))
 def test_the_business_reads_hebrew_about_an_english_order(db, mail, kind):
     """The same email, to the letter, as for an order from the Hebrew site."""
