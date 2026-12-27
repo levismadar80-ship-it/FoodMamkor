@@ -15,6 +15,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
+import { useState } from "react";
 import { pickDate, dateValue } from "./helpers/pick-date";
 import SpecialHoursEditor from "@/app/[locale]/producer/dashboard/edit/SpecialHoursEditor";
 import api from "@/lib/api";
@@ -275,6 +276,20 @@ describe("SpecialHoursEditor — the state matrix", () => {
     expect(screen.getByTestId("special-hours-save-success")).toBeTruthy();
     // MEH-3770: 21/09 was already closed before this save — a note edit does not re-warn.
     expect(warnClosedDayOrders).not.toHaveBeenCalled();
+  });
+
+  // MEH-4467: the stored rows come back sorted by date; «נשמר» still shows.
+  it("says «נשמר» after a save that added an earlier date", async () => {
+    function Host() {
+      const [profile, setProfile] = useState({ special_hours: ONE });
+      return <SpecialHoursEditor profile={profile} onSave={(patch) => setProfile((p) => ({ ...p, ...patch }))} />;
+    }
+    render(<Host />);
+    fireEvent.click(screen.getByTestId("special-hours-add-date"));
+    pickDate(screen.getByTestId("special-hours-date-1"), "2026-09-15");
+    fireEvent.click(screen.getByTestId("special-hours-save"));
+    expect(await screen.findByTestId("special-hours-save-success")).toBeTruthy();
+    expect(dateValue(screen.getByTestId("special-hours-date-0"))).toBe("2026-09-15");
   });
 
   it("MEH-3770: a newly closed date is checked against accepted orders, the old one is not", async () => {

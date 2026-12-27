@@ -63,3 +63,19 @@ describe("order settings switches say what they mean (MEH-4467)", () => {
     expect(screen.getByTestId("orders-enabled-state").className).not.toContain("text-warning-700");
   });
 });
+
+// MEH-4467 (bug 16): «נשמר» is said about the saved form only; the next edit
+// hides it, and putting the saved value back shows it again.
+describe("order settings: «נשמר» after a save", () => {
+  it("goes away with the next edit", async () => {
+    const api = (await import("@/lib/api")).default;
+    api.put.mockImplementation(async (_url, body) => ({ data: { ...SETTINGS, ...body } }));
+    show({ ...SETTINGS, enabled: true });
+    fireEvent.click(screen.getByTestId("orders-settings-save"));
+    expect(await screen.findByText(S.saved)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("orders-custom"));
+    expect(screen.queryByText(S.saved)).toBeNull();
+    fireEvent.click(screen.getByTestId("orders-custom"));
+    expect(screen.getByText(S.saved)).toBeInTheDocument();
+  });
+});

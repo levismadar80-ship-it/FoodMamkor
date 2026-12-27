@@ -24,6 +24,7 @@ import { addressLine } from "@/lib/address-line";
 import AddressSearch from "@/components/AddressSearch";
 import CitySearch from "@/components/CitySearch";
 import ChoiceDisclosure from "@/components/ui/ChoiceDisclosure";
+import { usePinTown } from "@/lib/use-pin-town";
 
 export const EVENT_PLACE_ID = "event-place";
 const OTHER = "other";
@@ -97,9 +98,15 @@ export function useEventPlace({ adminProducerId, hasPlace }) {
   };
 }
 
+/** No map point: what a typed town or address leaves (MEH-4467). */
+const NO_PIN = { lat: null, lng: null };
+
 /** @param {{ state: ReturnType<typeof useEventPlace>, value: EventPlace, onChange: (patch: Partial<EventPlace>) => void, error?: string }} props */
 function AddressFields({ state, value, onChange, error }) {
   const t = useTranslations("sweep_tail.event_new");
+  // MEH-4467: the map point, and the last whole town she had under it. A new
+  // point (a suggestion, a saved place) starts from the town shown with it.
+  const townMoves = usePinTown(value);
   const edit = (/** @type {Partial<EventPlace>} */ patch) => {
     state.markEdited();
     onChange(patch);
@@ -115,7 +122,13 @@ function AddressFields({ state, value, onChange, error }) {
           id="city"
           required
           value={value.city}
-          onChange={(/** @type {string} */ city) => edit({ city })}
+          // MEH-4467: a known town other than the one the map point was set
+          // in is another place, so the point goes. CitySearch reports every
+          // keystroke: only a whole known town counts, and filling in an empty
+          // town (a saved point with none) keeps its point.
+          onChange={(/** @type {string} */ city, /** @type {{ known?: boolean } | undefined} */ meta) => {
+            edit(townMoves(city, meta) ? { city, ...NO_PIN } : { city });
+          }}
           placeholder={t("field_city_placeholder")}
           aria-describedby={error ? "city-error" : undefined}
           aria-invalid={error ? true : undefined}
@@ -134,7 +147,8 @@ function AddressFields({ state, value, onChange, error }) {
         <AddressSearch
           id="location"
           value={value.location}
-          onChange={(/** @type {string} */ location) => edit({ location })}
+          // MEH-4467: a typed address is not the suggestion that set the pin.
+          onChange={(/** @type {string} */ location) => edit(location === value.location ? { location } : { location, ...NO_PIN })}
           onSelect={(/** @type {any} */ found) =>
             edit({
               // Nothing to call it: what she typed stays.

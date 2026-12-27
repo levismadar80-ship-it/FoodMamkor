@@ -191,7 +191,7 @@ export default function EditProducerPage() {
   if (loadError || !producer) {
     return (
       <div className="max-w-5xl mx-auto px-[min(1rem,5vw)] py-8">
-        <BackLink href="/admin?tab=producers" label={t("common.back")} />
+        <BackLink href="/admin/producers" label={t("common.back")} />
         <PageTitle kind="tool" className="mt-2 mb-6">
           {loadError ? t("producers.list.title") : t("producers.edit.not_found")}
         </PageTitle>
@@ -220,7 +220,7 @@ export default function EditProducerPage() {
   return (
     <div className="max-w-5xl mx-auto px-[min(1rem,5vw)] pb-8 md:pt-8">
       <div className="mb-6">
-        <BackLink href="/admin?tab=producers" label={t("common.back")} />
+        <BackLink href="/admin/producers" label={t("common.back")} />
         <PageTitle kind="tool" className="mt-2">{t("producers.edit.title", { name: producer.name })}</PageTitle>
         {/* Page freshness: when the owner last pressed «כן, הכול נכון» in the
             monthly email. Absent until she has; the stale filter on the list

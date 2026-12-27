@@ -12,7 +12,7 @@
  *           own the size cap (lib/upload-limits.js) or the shrinking of a big
  *           photo (lib/prepare-upload.js; lib/api.js runs it on every upload).
  * Related:  components/admin/useGalleryUpload.js and ImagesCard.jsx (several
- *           photos in one pick), ReviewPhotoPicker.jsx (its form also waits),
+ *           photos in one pick, `sendImages`), ReviewPhotoPicker.jsx (its form also waits),
  *           scripts/checks/one-owner-per-job.json (job `image-upload`).
  * History:  MEH-4467 (creation: 19 screens had their own copy).
  */
@@ -57,6 +57,36 @@ export async function sendImage(file, to = "image", ...args) {
   const url = (await /** @type {any} */ (ROUTES[to])(fd, ...args))?.data?.url;
   if (typeof url !== "string" || !url) throw Object.assign(new Error("upload answered without a url"), { reason: "no-url" });
   return url;
+}
+
+/** Past this answer every remaining file would get the same one. */
+const RATE_LIMITED = 429;
+
+/**
+ * Several photos up, one by one. Each URL is handed to `onEach` as soon as it
+ * is up, so a later failure never takes back the photos that made it
+ * (MEH-3915, MEH-4467).
+ * @param {File[]} files @param {(url: string) => void} onEach
+ * @returns {Promise<{ failed: number, error: any }>} how many did not go up, and the first error that says why
+ */
+export async function sendImages(files, onEach) {
+  let failed = 0;
+  /** @type {any} */
+  let error = null;
+  for (let i = 0; i < files.length; i += 1) {
+    try {
+      onEach(await sendImage(files[i]));
+    } catch (err) {
+      // An answer without a photo is not a reason to show: the general line.
+      if (/** @type {any} */ (err)?.reason !== "no-url") error ??= err;
+      if (/** @type {any} */ (err)?.response?.status === RATE_LIMITED) {
+        failed += files.length - i;
+        break;
+      }
+      failed += 1;
+    }
+  }
+  return { failed, error };
 }
 
 /**

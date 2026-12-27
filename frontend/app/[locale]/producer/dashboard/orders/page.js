@@ -52,6 +52,7 @@ import OrderSettingsCard from "@/components/dashboard/orders/OrderSettingsCard";
 import { pageDelivery } from "@/lib/order-delivery-terms";
 import OrderStyleQuestion from "@/components/dashboard/orders/OrderStyleQuestion";
 import OrderWindowsCard from "@/components/dashboard/orders/OrderWindowsCard";
+import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import OrderDestinationsCard from "@/components/dashboard/orders/OrderDestinationsCard";
 import OrdersWaiting from "@/components/dashboard/orders/OrdersWaiting";
 import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
@@ -121,6 +122,13 @@ async function loadAll() {
 export default function OrdersPage() {
   const t = useTranslations("dashboard.producer.orders");
   const tGuide = useTranslations("join");
+  const tGuard = useTranslations("dashboard.producer.unsaved_guard");
+  // MEH-4467: the settings and the hours warn before she leaves unsaved
+  // edits, as the edit tab does.
+  const [dirtyCards, setDirtyCards] = useState(/** @type {Record<string, boolean>} */ ({}));
+  const reportDirty = useCallback((/** @type {string} */ key, /** @type {boolean} */ dirty) =>
+    setDirtyCards((old) => (Boolean(old[key]) === dirty ? old : { ...old, [key]: dirty })), []);
+  useUnsavedGuard(Object.values(dirtyCards).some(Boolean), tGuard("confirm"));
   // MEH-3526: the layout already sends staff here and nowhere else.
   const { user } = useAuth();
   const staffOf = user?.role !== "producer" ? user?.staff_of ?? null : null;
@@ -230,8 +238,8 @@ export default function OrdersPage() {
     <>
       <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
       <OrderStyleQuestion picked={shownStyle?.id ?? styleOf(data.settings, data.windows)} suggested={data.suggested?.id ?? null} onPick={setStyle} filled={Boolean(shownStyle)} />
-      <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings })} collapsed={folded} draft={draft} style={shownStyle} page={data.pageTerms} />
-      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} deliveryZones={data.deliveryZones} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
+      <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings })} collapsed={folded} draft={draft} style={shownStyle} page={data.pageTerms} reportDirty={reportDirty} />
+      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} deliveryZones={data.deliveryZones} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} reportDirty={reportDirty} />
       {/* MEH-4432: placement A (Sapir 08/12), after the setup cards. It reads
           its list only once «הגדרות» is open, so the orders page load and
           the specs that stub it gain no request. */}

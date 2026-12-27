@@ -16,6 +16,11 @@
  *           only changes with its value. An unrelated re-render with an equal
  *           key keeps in-progress edits. Never pass a key built inline (a new
  *           object or array each render): it would re-seed on every render.
+ *           An editor with a Save button uses `useSeededDraft`: the answer
+ *           to its own save replaces the form only while the form is still
+ *           what was seeded or what was sent, so text typed while the save was
+ *           on its way is not wiped (MEH-4467). `useSeededState` always follows the seed
+ *           (a search box that follows the address).
  */
 
 import { useState } from "react";
@@ -34,4 +39,44 @@ export function useSeededState(seedKey, makeState) {
     setState(makeState());
   }
   return [state, setState];
+}
+
+/**
+ * The same for a form that saves: what she typed after pressing Save stays.
+ * Save with `send(state, () => api.put(...))`: it marks what goes to the
+ * server just before it goes, and clears the mark when the save fails
+ * (`markSent` does the same by hand).
+ * @template T
+ * @param {unknown} seedKey
+ * @param {{ make: () => T, toKey: (state: T) => string }} how `toKey` says what a state means (two states with one key are the same form)
+ * @returns {[T, import("react").Dispatch<import("react").SetStateAction<T>>, (sent: T | null) => void, <R>(sent: T, request: () => Promise<R>) => Promise<R>]}
+ */
+export function useSeededDraft(seedKey, { make, toKey }) {
+  const [state, setState] = useState(make);
+  const [seededFrom, setSeededFrom] = useState(seedKey);
+  // What was last sent: while its answer is on its way, a form that still
+  // holds it has nothing of hers to keep; one she changed since (back to the
+  // old value too) is hers.
+  const [sentKey, setSentKey] = useState(/** @type {string | null} */ (null));
+  if (!Object.is(seededFrom, seedKey)) {
+    const next = make();
+    setSeededFrom(seedKey);
+    setSentKey(null);
+    // Kept only while her own save is answered: a value another card moved
+    // re-seeds the form as before, so use-seen never vouches for edits made
+    // against a value she did not see.
+    if (sentKey === null || toKey(state) === sentKey) setState(next);
+  }
+  const markSent = (/** @type {T | null} */ sent) => setSentKey(sent === null ? null : toKey(sent));
+  /** @type {<R>(sent: T, request: () => Promise<R>) => Promise<R>} */
+  const send = async (sent, request) => {
+    markSent(sent);
+    try {
+      return await request();
+    } catch (error) {
+      markSent(null);
+      throw error;
+    }
+  };
+  return [state, setState, markSent, send];
 }

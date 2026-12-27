@@ -22,7 +22,8 @@
  * the gate the only way a user never can.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, renderHook } from "@testing-library/react";
+import { usePinTown } from "@/lib/use-pin-town";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -42,8 +43,9 @@ vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(() => Promise.resolve({ data: {} })) },
 }));
 vi.mock("@/components/CitySearch", () => ({
+  // A whole town is «known», as CitySearch reports a town from its list.
   default: ({ id, value, onChange }) => (
-    <input id={id} value={value} onChange={(e) => onChange(e.target.value)} />
+    <input id={id} value={value} onChange={(e) => onChange(e.target.value, { known: e.target.value.length > 2 })} />
   ),
 }));
 vi.mock("@/components/AddressSearch", () => ({
@@ -143,4 +145,35 @@ describe("ExperienceForm — legacy row edit (MEH-2013, PR #2797 review)", () =>
   // The same run is also the control for the two cases above: with the gate
   // removed they BOTH go red (the PUT fires, the messages vanish), which is
   // what proves the gate is what prevents the reviewer's 422 — not luck.
+});
+
+// MEH-4467 (R1): the map point belongs to the address and town it was set
+// under; a retyped address or another town does not keep it.
+describe("ExperienceForm — the map point after an edit", () => {
+  const PINNED = { ...LEGACY, city: "חיפה", location_type: "public", address: "הנמל 5", lat: 32.8, lng: 35 };
+  it.each([
+    ["the address is retyped", T.field_address, "הנמל 50", null],
+    ["the town is changed", T.field_city, "עכו", null],
+    ["the town is only retyped the same", T.field_city, "חיפה", 32.8],
+  ])("%s", async (_what, field, value, lat) => {
+    renderEdit(PINNED);
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${field}`)), { target: { value } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(api.put.mock.calls[0][1].lat).toBe(lat);
+  });
+});
+
+describe("usePinTown — which town a map point stands under (MEH-4467)", () => {
+  it("a point that arrives with its town (a filled draft, a picked address) is that town's", () => {
+    const { result, rerender } = renderHook(({ place }) => usePinTown(place), { initialProps: { place: { lat: null, lng: null, city: "" } } });
+    rerender({ place: { lat: 32.8, lng: 35, city: "חיפה" } });
+    expect(result.current("עכו", { known: true })).toBe(true);
+  });
+
+  it("another spelling of the same town keeps the point; half a name does not count", () => {
+    const { result } = renderHook(() => usePinTown({ lat: 32.08, lng: 34.78, city: "תל אביב-יפו" }));
+    expect(result.current("תל אביב - יפו", { known: true })).toBe(false);
+    expect(result.current("תל", { known: false })).toBe(false);
+  });
 });
