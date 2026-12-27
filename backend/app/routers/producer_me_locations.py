@@ -596,7 +596,10 @@ def refuse_delete(db: Session, loc: ProducerLocation) -> None:
             raise HTTPException(status_code=422, detail=ONE_PRIMARY_REQUIRED_DETAIL)
 
 
-def remove_location(db: Session, loc: ProducerLocation) -> None:
+def drop_location(db: Session, loc: ProducerLocation) -> None:
+    """Every check and the delete itself, with no commit: the owner MCP tool
+    runs it for its preview and rolls back, so the preview refuses whatever
+    the save would."""
     producer = loc.producer
     says_how = live_and_says_how(db, producer)  # MEH-4467
     refuse_delete(db, loc)
@@ -615,6 +618,10 @@ def remove_location(db: Session, loc: ProducerLocation) -> None:
     forget_point(db, loc.id)
     db.delete(loc)
     assert_still_says_how(db, producer, says_how)  # MEH-4467
+
+
+def remove_location(db: Session, loc: ProducerLocation) -> None:
+    drop_location(db, loc)
     db.commit()
 
 

@@ -107,11 +107,14 @@ OWNER_PAGE_DOCS: dict[str, Docs] = {
         "dashboard_url": "Where she edits products herself.",
     },
 }
+_ORDER_CUSTOMER_NAME = (
+    "Who ordered, or that it is hidden: names need the customer details switch."
+)
 _SOLD_OUT_ORDER: Docs = {
     "id": "The order, for get_order.",
     "status_text": "Its status, in Hebrew words.",
     "slot_start": "Pickup or delivery time, Israel time.",
-    "customer_name": "Who ordered, or that it is hidden: names need the customer details switch.",
+    "customer_name": _ORDER_CUSTOMER_NAME,
     "items": "What is in it, in words.",
     "total": "Its total.",
 }
@@ -457,7 +460,7 @@ OUTPUT_DOCS.update(
             "waiting_for_gift": "Those customers, the longest waiting first (at most 50).",
             "waiting_for_gift[].gift_order_id": "Pass it to mark_punch_gift once the gift was handed over.",
             "waiting_for_gift[].reward": "The gift promised when that card filled; it can differ from the card's gift today.",
-            "waiting_for_gift[].customer_name": "The customer's name.",
+            "waiting_for_gift[].customer_name": _ORDER_CUSTOMER_NAME,
             "dashboard_url": _PUNCH_URL,
         },
         "update_punch_card": {
@@ -474,6 +477,7 @@ OUTPUT_DOCS.update(
                 {"given": "True when the gift is marked as handed over."},
             ),
             "will_apply.order_id": "The order that filled the card.",
+            "customer_name": _ORDER_CUSTOMER_NAME,
             "given": "The mark as saved.",
             "dashboard_url": "Her orders page on the dashboard.",
         },

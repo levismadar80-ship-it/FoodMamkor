@@ -188,6 +188,7 @@ def test_a_town_moves_only_without_a_street_or_a_pin(s):
 def test_the_street_is_never_read_out(s):
     s.main.address, s.main.location_precision = "הרצל 5", "approximate"
     s.main.pickup_note = "הרצל 5, דלת אחורית"
+    s.shop.producer.partner_stores = ["מכולת הפינה"]  # so the place may go
     s.db.commit()
     out = _ok(s.call("list_my_locations", {}))
     assert "הרצל" not in str(out)
@@ -393,6 +394,14 @@ def test_orders_and_group_buys_there_are_told(s):
     assert "Weekly repeat orders collected there go on" in effect
 
 
+def test_the_last_way_to_receive_is_refused_in_the_preview_already(s):
+    refused = _error(s.call(DELETE, {"location_id": str(s.main.id)}))
+    assert "דרך אחת לקבל" in refused
+    assert len(_places(s)) == 1
+
+
 def test_the_only_place_is_said_to_be_the_only_one(s):
+    s.shop.producer.partner_stores = ["מכולת הפינה"]  # still a way to receive
+    s.db.commit()
     preview, _ = _do(s, DELETE, {"location_id": str(s.main.id)})
     assert "her only place" in preview["effect"]

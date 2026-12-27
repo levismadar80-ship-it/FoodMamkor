@@ -35,6 +35,7 @@ from app.models.product_orders import ProducerOrderWindow, ProductOrder
 from app.routers.producer_me_locations import (
     create_owner_location,
     delete_owner_location,
+    drop_location,
     refuse_delete,
     _reject_last_market_stand,
     check_location_text,
@@ -529,8 +530,12 @@ def tool_delete_location(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             ctx, tool, action, args, before, {"deleted": True}, bound=bound
         )
         preview["effect"] = _delete_effect(goes, last)
-        # refuse_delete locks the rows it reads; a preview must not hold them.
-        db.rollback()
+        try:
+            with _refusals():
+                drop_location(db, loc)
+        finally:
+            # A try only: nothing is deleted, and no row stays locked.
+            db.rollback()
         return preview
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, bound, token):

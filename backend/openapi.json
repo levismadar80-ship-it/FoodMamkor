@@ -2725,6 +2725,11 @@
             ],
             "title": "Code Challenge Method"
           },
+          "customer_details": {
+            "default": false,
+            "title": "Customer Details",
+            "type": "boolean"
+          },
           "passkey": {
             "anyOf": [
               {
@@ -6096,18 +6101,6 @@
       "CategoryCreate": {
         "description": "MEH-3255 (D10): a NEW category must answer «דורשת רישיון?» — no\ndefault, so a create without an explicit choice is a 422, not a silent\n«no». PUT keeps CategoryIn: the flag is not editable through rename.",
         "properties": {
-          "emoji": {
-            "anyOf": [
-              {
-                "maxLength": 10,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Emoji"
-          },
           "name": {
             "maxLength": 100,
             "title": "Name",
@@ -6181,18 +6174,6 @@
       },
       "CategoryIn": {
         "properties": {
-          "emoji": {
-            "anyOf": [
-              {
-                "maxLength": 10,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Emoji"
-          },
           "name": {
             "maxLength": 100,
             "title": "Name",
@@ -6689,6 +6670,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "customer_details": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Details"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -6714,6 +6706,20 @@
           "created_at"
         ],
         "title": "ConnectionOut",
+        "type": "object"
+      },
+      "ConnectionUpdateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "customer_details": {
+            "title": "Customer Details",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "customer_details"
+        ],
+        "title": "ConnectionUpdateIn",
         "type": "object"
       },
       "ContactClickIn": {
@@ -28480,17 +28486,6 @@
       },
       "ProducerNameChangeRequestUpdate": {
         "properties": {
-          "admin_notes": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Admin Notes"
-          },
           "reason_for_business": {
             "anyOf": [
               {
@@ -28590,18 +28585,6 @@
           "offer_type": {
             "title": "Offer Type",
             "type": "string"
-          },
-          "starts_at": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Starts At"
           },
           "threshold_unit": {
             "anyOf": [
@@ -34829,15 +34812,8 @@
         "description": "PATCH body — any subset of fields may be omitted.",
         "properties": {
           "avatar_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Avatar Url"
+            "title": "Avatar Url",
+            "type": "null"
           },
           "city": {
             "anyOf": [
@@ -37790,21 +37766,6 @@
             ],
             "title": "Contents Tags"
           },
-          "highlight_tags": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 50,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Highlight Tags"
-          },
           "photo_url": {
             "anyOf": [
               {
@@ -37866,20 +37827,6 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
-          },
-          "highlight_tags": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Highlight Tags"
           },
           "id": {
             "format": "uuid",
@@ -40152,7 +40099,7 @@
         "type": "object"
       },
       "SocialPostOutcomeIn": {
-        "description": "published: how it went out (via) and, when known, its id and link.\nfailed: what went wrong. skipped: no fields (Sapir said no).",
+        "description": "published: how it went out (via) and, when known, its link.\nfailed: what went wrong. skipped: no fields (Sapir said no).",
         "properties": {
           "error": {
             "anyOf": [
@@ -40165,18 +40112,6 @@
               }
             ],
             "title": "Error"
-          },
-          "external_post_id": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "External Post Id"
           },
           "post_url": {
             "anyOf": [
@@ -42233,7 +42168,7 @@
         ]
       },
       "put": {
-        "description": "Rename / re-emoji a category. Two guards, both on the rename path only.\n\nMEH-1571: the licensing requirement used to be pinned to the category NAME\n(`LICENSE_REQUIRED_CATEGORIES`), so renaming a licensed row dropped it out\nof the regulatory set silently. Since MEH-3255 the row's own\n`requires_license` column decides and a rename no longer changes the\nanswer, but the guard stays: a licensed row keeps its name so an admin\ncannot relabel a regulated category into something it is not.\nThe rename is refused; re-keying the taxonomy belongs in a reviewed,\nreversible Alembic revision (the MEH-927 pattern), which writes raw SQL and\ndoes not pass through this endpoint.\n\nThe second guard is the `uq_categories_name` collision: this handler wrote\nthe new name with no pre-check, so renaming onto a name another row already\nholds surfaced as an unhandled IntegrityError -> 500. `create_category`\nabove has always pre-checked; this mirrors it.",
+        "description": "Rename a category. Two guards, both on the rename path only.\n\nMEH-1571: the licensing requirement used to be pinned to the category NAME\n(`LICENSE_REQUIRED_CATEGORIES`), so renaming a licensed row dropped it out\nof the regulatory set silently. Since MEH-3255 the row's own\n`requires_license` column decides and a rename no longer changes the\nanswer, but the guard stays: a licensed row keeps its name so an admin\ncannot relabel a regulated category into something it is not.\nThe rename is refused; re-keying the taxonomy belongs in a reviewed,\nreversible Alembic revision (the MEH-927 pattern), which writes raw SQL and\ndoes not pass through this endpoint.\n\nThe second guard is the `uq_categories_name` collision: this handler wrote\nthe new name with no pre-check, so renaming onto a name another row already\nholds surfaced as an unhandled IntegrityError -> 500. `create_category`\nabove has always pre-checked; this mirrors it.",
         "operationId": "update_category_admin_categories__category_id__put",
         "parameters": [
           {
@@ -46084,223 +46019,6 @@
         ]
       }
     },
-    "/admin/producers/{producer_id}/order-destinations": {
-      "get": {
-        "operationId": "admin_list_order_destinations_admin_producers__producer_id__order_destinations_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "producer_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Producer Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/OrderDestinationOut"
-                  },
-                  "title": "Response Admin List Order Destinations Admin Producers  Producer Id  Order Destinations Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Admin List Order Destinations",
-        "tags": [
-          "admin-order-destinations"
-        ]
-      },
-      "post": {
-        "operationId": "admin_create_order_destination_admin_producers__producer_id__order_destinations_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "producer_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Producer Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OrderDestinationCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderDestinationOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Admin Create Order Destination",
-        "tags": [
-          "admin-order-destinations"
-        ]
-      }
-    },
-    "/admin/producers/{producer_id}/order-destinations/{destination_id}": {
-      "delete": {
-        "operationId": "admin_delete_order_destination_admin_producers__producer_id__order_destinations__destination_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "producer_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Producer Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "destination_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Destination Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Admin Delete Order Destination",
-        "tags": [
-          "admin-order-destinations"
-        ]
-      }
-    },
-    "/admin/producers/{producer_id}/order-destinations/{destination_id}/resume": {
-      "post": {
-        "operationId": "admin_resume_order_destination_admin_producers__producer_id__order_destinations__destination_id__resume_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "producer_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Producer Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "destination_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Destination Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderDestinationOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Admin Resume Order Destination",
-        "tags": [
-          "admin-order-destinations"
-        ]
-      }
-    },
     "/admin/producers/{producer_id}/order-settings": {
       "get": {
         "description": "MEH-3524: what the admin's alcohol switch reads before it writes. Read\nonly, and it creates no row: a business that never saved gets the defaults,\nthe same shape the owner's GET returns.",
@@ -48625,63 +48343,6 @@
           }
         ],
         "summary": "Admin Remove Video",
-        "tags": [
-          "producer-video"
-        ]
-      },
-      "put": {
-        "description": "An admin's link is approved as it is saved (the admin is the reviewer).",
-        "operationId": "admin_set_video_admin_producers__producer_id__video_put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "producer_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Producer Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VideoLinkIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OwnerVideoOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Admin Set Video",
         "tags": [
           "producer-video"
         ]
@@ -51992,7 +51653,7 @@
     },
     "/auth/register/producer/oauth": {
       "post": {
-        "description": "MEH-170 — OAuth as Step 0 of producer signup.\n\nCreates or logs in a user via Google or Apple, then returns a JWT.\nThe frontend advances to Step 2 of /register/producer; the final\nPOST /auth/register/producer takes the MEH-143 upgrade path because\nthe user is already authenticated.\n\nDiffers from /auth/google and /auth/apple in ONE place: if the\nauthenticated user already has a producer linked, return 409 so the\nUI can redirect to /login instead of silently continuing. Everything\nelse — token verification, MEH-166 email-collision guard, MEH-138\navatar backfill — is re-used from the existing OAuth handlers.",
+        "description": "MEH-170 — OAuth as Step 0 of producer signup.\n\nCreates or logs in a user via Google or Apple, then returns a JWT.\nThe frontend advances to Step 2 of /register/producer; the final\nPOST /auth/register/producer takes the MEH-143 upgrade path because\nthe user is already authenticated.\n\nDiffers from /auth/google and /auth/apple in ONE place: if the\nauthenticated user already has a producer linked, return 409 so the\nUI can redirect to /login instead of silently continuing. Everything\nelse — token verification, MEH-166 email-collision guard — is\nre-used from the existing OAuth handlers.",
         "operationId": "register_producer_oauth_auth_register_producer_oauth_post",
         "requestBody": {
           "content": {
@@ -55599,6 +55260,56 @@
           }
         ],
         "summary": "Disconnect",
+        "tags": [
+          "oauth"
+        ]
+      },
+      "patch": {
+        "description": "The owner's switch: may this app see customer details.",
+        "operationId": "update_connection_oauth_connections__grant_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "grant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Grant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Connection",
         "tags": [
           "oauth"
         ]

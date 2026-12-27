@@ -85,6 +85,26 @@ def test_hidden_by_default_and_the_answer_says_where_the_switch_is(s):
     assert "settings?tab=security" in detail["customer_name"]
 
 
+def test_a_gift_order_hides_who_gets_it_and_the_greeting(s):
+    gift = {"gift_recipient_name": "נועם כץ", "gift_message": "מזל טוב לסבא"}
+    order = _order(s, **gift, gift_recipient_phone="972520000009")
+    args = {"order_id": str(order.id)}
+    off = str(_ok(s.call("get_order", args))) + str(_ok(s.call("list_orders", {})))
+    assert "נועם" not in off and "מזל טוב" not in off
+    _switch(s, True)
+    seen = _ok(s.call("get_order", args))
+    assert {key: seen[key] for key in gift} == gift
+    assert "0000009" not in str(seen)
+
+
+def test_the_punch_gift_preview_hides_the_name(s):
+    args = {"order_id": str(_order(s, status="handed", handed_at=utc_now()).id)}
+    assert "דנה" not in str(_ok(s.call("mark_punch_gift", args)))
+    _switch(s, True)
+    preview = _ok(s.call("mark_punch_gift", args))
+    assert preview["customer_name"] == "דנה לוי"
+
+
 def test_on_shows_name_and_words_but_never_her_own_note(s):
     order = _order_with_a_line(s)
     assert _switch(s, True).status_code == 204
