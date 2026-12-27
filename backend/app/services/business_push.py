@@ -15,7 +15,8 @@ Related:  app/services/product_order_outbox.py (_handle calls push_new_order
           once, on the first attempt of the new order's email row),
           app/routers/business_push.py (the switch), app/models/business_push.py
 History:  MEH-4650 (creation, 17/12/2026; 25/12: the push carries how many
-          orders wait, for the number on the installed app's icon)
+          orders wait, for the number on the installed app's icon);
+          MEH-4882 (27/12: push_test, a trial push to the browser in hand)
 """
 
 from __future__ import annotations
@@ -50,6 +51,12 @@ NEW_ORDER_TTL_SECONDS = 12 * 60 * 60
 PUSH_TIMEOUT_SECONDS = 5
 PUSH_BUDGET_SECONDS = 15
 _NAME_MAX = 40
+
+# «התראת ניסיון» (MEH-4882): the texts Sapir approved on 26/12/2026.
+TEST_TITLE = "התראת ניסיון"
+TEST_BODY = "כך תגיע אליכם התראה על הזמנה חדשה. זו לא הזמנה אמיתית."
+# She is looking at the device now: a test that arrives later only confuses.
+TEST_TTL_SECONDS = 60
 
 
 def eligible_subscriptions(
@@ -122,6 +129,50 @@ def waiting_orders(
     )
 
 
+def _forget_if_unchanged(
+    db: Session, device_id: Any, producer_id: Any, saved_user: Any, saved_at: Any
+) -> None:
+    """Delete a browser the push service calls gone, unless it was refreshed or
+    reassigned while the push was on its way."""
+    db.query(BusinessPushSubscription).filter(
+        BusinessPushSubscription.id == device_id,
+        BusinessPushSubscription.producer_id == producer_id,
+        BusinessPushSubscription.user_id == saved_user,
+        BusinessPushSubscription.updated_at == saved_at,
+    ).delete(synchronize_session=False)
+
+
+def push_test(db: Session, producer_id: Any, endpoint: str) -> str | None:
+    """Push «התראת ניסיון» to one browser of this business, the one it was asked
+    from. Returns the sender's outcome; None = the browser is not one of hers.
+    Names no waiting count, so the number on the app icon stays as it is."""
+    from app.services.push import PUSH_GONE, send_push_notification
+
+    row = (
+        eligible_subscriptions(db, producer_id)
+        .filter(BusinessPushSubscription.endpoint == endpoint)
+        .one_or_none()
+    )
+    if row is None:
+        return None
+    payload = dict(row.subscription)
+    seen = (row.id, producer_id, row.user_id, row.updated_at)
+    # No transaction stays open while a slow push service answers.
+    db.commit()
+    outcome = send_push_notification(
+        payload,
+        title=TEST_TITLE,
+        body=TEST_BODY,
+        url=ORDERS_URL,
+        ttl=TEST_TTL_SECONDS,
+        timeout=PUSH_TIMEOUT_SECONDS,
+    )
+    if outcome == PUSH_GONE:
+        _forget_if_unchanged(db, *seen)
+        db.commit()
+    return outcome
+
+
 def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
     """Push «הזמנה חדשה» to every live browser of the order's business.
     Returns how many pushes were attempted (all, unless PUSH_BUDGET_SECONDS ran
@@ -183,11 +234,5 @@ def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
             log.warning("[push] new-order push raised (non-fatal)")
             continue
         if outcome == PUSH_GONE:
-            # Do not delete a device refreshed/reassigned during the send.
-            db.query(BusinessPushSubscription).filter(
-                BusinessPushSubscription.id == device_id,
-                BusinessPushSubscription.producer_id == producer_id,
-                BusinessPushSubscription.user_id == saved_user,
-                BusinessPushSubscription.updated_at == saved_at,
-            ).delete(synchronize_session=False)
+            _forget_if_unchanged(db, device_id, producer_id, saved_user, saved_at)
     return attempted

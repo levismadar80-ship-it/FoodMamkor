@@ -583,6 +583,7 @@
     },
     "api": {
       "workshop_own_date_missing": "People already signed up for {date}. To save, add this date to the list.",
+      "push_test_failed": "Could not send a test notification. Try again.",
       "workshop_count_per_date": "This experience has dates, so enter next to each date how many signed up outside the site.",
       "edit_conflict": "One of the details was updated from another window or device in the meantime, so your changes weren't saved. Refreshing the page clears what you typed, so copy it first, then refresh and enter it again.",
       "human_check_failed": "We could not confirm that you are not a robot, so nothing was done. Try again. If it happens again, try another browser, or turn off your ad blocker if you have one",
@@ -10335,6 +10336,9 @@
         "push_toggle": "Notify me about a new order, even when you don’t have the site open. Works only on this device.",
         "push_unavailable": "This browser does not support notifications. On iPhone: add the site to the Home Screen and open it from the new icon.",
         "push_save_error": "Could not save the setting. Try again.",
+        "push_test": "Send a test notification to this device",
+        "push_test_sent": "Sent. Not there within a minute? Check in the device settings that notifications from Mehamakor or Chrome are on.",
+        "push_test_limited": "You sent several test notifications. You can try again in an hour.",
         "waiting": {
           "answer_by": "Answer by {when}",
           "show_all": "All waiting orders ({count})"
