@@ -3168,7 +3168,6 @@
         "create": "Create preview link",
         "creating": "Creating link…",
         "url_label": "Link",
-        "copy": "Copy",
         "copied": "Copied",
         "copy_failed": "Copying failed. You can select the link and copy it manually.",
         "expires": "Valid until {date}",

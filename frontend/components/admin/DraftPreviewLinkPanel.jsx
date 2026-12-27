@@ -24,7 +24,11 @@ import AdminLinkPanel from "@/components/admin/AdminLinkPanel";
  * own user gesture, which Safari needs.
  */
 export default function DraftPreviewLinkPanel({ producerId }) {
-  const t = useTranslations("admin.producers.draft_preview");
+  const own = useTranslations("admin.producers.draft_preview");
+  const shared = useTranslations("admin.producers.claim");
+  // «העתקה» is the claim panel's string, one key for both (messages-hygiene).
+  /** @param {string} key @param {object} [values] */
+  const t = (key, values) => (key === "copy" ? shared("copy") : own(key, values));
   return (
     <AdminLinkPanel
       mint={() => api.post(`/admin/producers/${producerId}/preview-link`)}
