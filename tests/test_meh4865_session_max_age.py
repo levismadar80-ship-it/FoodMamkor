@@ -23,7 +23,7 @@ from tests.conftest import make_user, valid_producer_register_payload
 from tests.test_producer_owner_invite import approved, invite
 
 DAY = 24 * 3600
-PASSWORD = "Zx7Yp9Mq2Lr4"
+PASSWORD = "Zx7-example-Yp9"
 
 
 def _refresh(client, token):
