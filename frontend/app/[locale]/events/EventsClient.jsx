@@ -39,7 +39,7 @@ import ChipScrollRow from "@/components/ChipScrollRow";
 import CalendarView from "@/components/CalendarView";
 // MEH-2497: the date-rail row (and its row normalizer) now lives in one shared
 // component, so the home «אירועים קרובים» preview renders the same row.
-import EventEntryRow, { toEventEntry } from "@/components/EventEntryRow";
+import EventEntryRow, { CATEGORY_ICON, toEventEntry } from "@/components/EventEntryRow";
 import { EVENT_CATEGORIES, EXPERIENCE_CATEGORIES, withAll } from "@/lib/event-categories";
 // MEH-3124: a category chip shows only when it has results in this city.
 import { presentCategories, visibleCategoryChips } from "@/lib/event-category-gate";
@@ -471,12 +471,18 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       {/* The one option of every filter sheet (FilterOption) in its two-column
           grid, as on /rescue and /map (27/12: one set of parts). */}
       <div className={SHEET_OPTION_GRID} data-testid={`events-sheet-${group}`}>
-        {groupChips.map((chip) => (
+        {/* 27/12/2026 (Sapir): a category carries the glyph its rows carry, as
+            on the other filter sheets. Days and hours stay words only. */}
+        {groupChips.map((chip) => {
+          const Icon = group === "category" ? (CATEGORY_ICON[chip.key] ?? CalendarBlank) : null;
+          return (
           <div key={chip.key} data-key={chip.key} className="min-w-0">
             <FilterOption label={chip.label} active={activeChipKeys.has(chip.key)}
+              icon={Icon && <Icon size={18} />}
               onToggle={() => onChipClick(chip.key)} testId={`events-sheet-chip-${chip.key}`} />
           </div>
-        ))}
+          );
+        })}
       </div>
     </FilterSheetSection>;
   })}</div>;

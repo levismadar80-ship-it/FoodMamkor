@@ -38,6 +38,7 @@ import PillChoice from "@/components/ui/PillChoice";
 import { dropZeroChips } from "@/lib/chip-gate";
 import { PICKUP_HOURS, RESCUE_FILTERS, pickOne } from "@/lib/rescue-filters";
 import { optionalChunk } from "@/lib/optional-chunk";
+import { chipIcon } from "@/lib/chip-icons";
 
 // Loaded on the first open, as on /events: the list paints without it.
 const FilterSheet = dynamic(optionalChunk(() => import("@/components/FilterSheet"), "FilterSheet"));
@@ -184,7 +185,7 @@ export default function RescueFilterSheet({
           <div className={OPTION_GRID}>
             {diets.map((key) => (
               <FilterOption key={key} label={label(key)} active={active.has(key)} onToggle={() => toggle(key)}
-                testId={`rescue-filters-${key}`} describedBy={key === "kosher" ? "rescue-kosher-note" : undefined} />
+                icon={chipIcon(key)} testId={`rescue-filters-${key}`} describedBy={key === "kosher" ? "rescue-kosher-note" : undefined} />
             ))}
           </div>
           {diets.includes("kosher") && (
