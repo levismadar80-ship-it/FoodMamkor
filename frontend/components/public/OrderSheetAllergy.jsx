@@ -38,7 +38,7 @@ export default function OrderSheetAllergy({ producer }) {
   const method = preview ? undefined : talkMethod(producer);
   const href = method && contactHref(method, producer, waGreeting(t, producer));
   return (
-    <p className="text-sm text-text" data-testid="order-sheet-allergy">
+    <p className="mt-4 text-sm text-text" data-testid="order-sheet-allergy">
       {t.rich("producer.detail.order_sheet.allergy", {
         link: (words) => (method && href ? (
           <ExternalLink href={href} newTab={NEW_TAB.has(method)} onClick={() => trackPrimaryCtaClick(producer?.id, method)}
