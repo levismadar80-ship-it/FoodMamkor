@@ -9,7 +9,7 @@
  * question is counted by screen only; the home nudge opens it on a question.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -356,6 +356,20 @@ describe("OwnerAssistantNudge", () => {
   it("none for a business that is not a draft", () => {
     renderIt(<OwnerAssistantNudge producer={{ ...draft(), status: "approved" }} />);
     expect(screen.queryByTestId("owner-assistant-nudge")).toBeNull();
+  });
+
+  it("link: one quiet line with a text button, no filled button, same next step", async () => {
+    api.post.mockResolvedValue({ data: { reply: "קודם תמונה" } });
+    renderIt(<OwnerAssistantNudge producer={draft()} variant="link" />);
+    const nudge = screen.getByTestId("owner-assistant-nudge");
+    expect(nudge.dataset.variant).toBe("link");
+    expect(nudge.tagName).toBe("P");
+    const button = within(nudge).getByRole("button", { name: A.nudge.cta });
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    await screen.findByText("קודם תמונה");
+    expect(api.post.mock.calls.at(-1)[1].messages).toEqual([{ role: "user", content: A.prompts.next_step }]);
   });
 
   it("a draft with items left: says so and opens the assistant on the next step", async () => {

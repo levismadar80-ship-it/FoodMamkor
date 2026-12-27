@@ -548,6 +548,9 @@ export default function ProducerDashboardPage() {
       embedded={embedded}
       quiet={stopped}
       producer={profile}
+      // MEH-3902: the assistant's offer is a quiet line inside the draft card,
+      // not a second card above it (visual review on #8046, 27/12).
+      assistant={!isOrganizer && producer.status === "draft" ? <OwnerAssistantNudge producer={profile} variant="link" /> : null}
       onPhoneVerified={() =>
         setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
       }
@@ -593,8 +596,6 @@ export default function ProducerDashboardPage() {
           approved+complete state, so the card renders exactly once). */}
       {/* MEH-2460: an organizer's checklist is the draft banner (photo,
           description, event, phone) — this card counts products / location. */}
-      {/* MEH-3902: the assistant offers to help, above the checklist. */}
-      {completenessFirst && profile && !isOrganizer && <OwnerAssistantNudge producer={profile} />}
       {completenessFirst && profile && !isOrganizer && !welcomeHostsChecklist && checklist(false)}
       {/* MEH-1261 F2: profile fetch failed → say so where the completeness
           card would render (completenessFirst is true when profile is null). */}

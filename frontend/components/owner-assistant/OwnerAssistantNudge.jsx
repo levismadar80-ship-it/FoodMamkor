@@ -22,14 +22,29 @@ import Button from "@/components/ui/Button";
 import { MISSING_EMAIL_VERIFIED, MISSING_PHONE_VERIFIED, submissionMissingItems } from "@/lib/submission-gate";
 import { openOwnerAssistant } from "@/lib/owner-page-updated";
 
-/** @param {{ producer: any }} props */
-export default function OwnerAssistantNudge({ producer }) {
+/** @param {{ producer: any, variant?: "card" | "link" }} props link: one quiet line inside the setup card, so its first step keeps the one filled button (visual review on #8046, 27/12) */
+export default function OwnerAssistantNudge({ producer, variant = "card" }) {
   const t = useTranslations("owner_assistant.nudge");
   if (!producer || producer.status !== "draft") return null;
   // The assistant can fill the page, not confirm a phone or an email: with only
   // those left it has nothing to offer.
   const canHelp = submissionMissingItems(producer).some((item) => item !== MISSING_PHONE_VERIFIED && item !== MISSING_EMAIL_VERIFIED);
   if (!canHelp) return null;
+  if (variant === "link") {
+    return (
+      <p data-testid="owner-assistant-nudge" data-variant="link" className="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
+        <Sparkle size={16} aria-hidden="true" className="text-primary shrink-0" />
+        <span>{t("body")}</span>
+        <button
+          type="button"
+          onClick={() => openOwnerAssistant("next_step")}
+          className="inline-flex min-h-touch items-center font-medium text-primary underline underline-offset-2 focus-ring rounded"
+        >
+          {t("cta")}
+        </button>
+      </p>
+    );
+  }
   return (
     <section
       data-testid="owner-assistant-nudge"
