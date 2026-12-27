@@ -81,9 +81,11 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *     shorter than its neighbours (8 each), so a gated link that arrives late
  *     no longer moves anything and MEH-3847's height hold (discoverReserve)
  *     is gone.
- *   - MEH-4467 (Sapir 23/12): on a phone the logo and the social links share
- *     one row and the empty bands shrink: 761px → 589px at 390, same links,
- *     every tap target still 44px.
+ *   - MEH-4467 (Sapir 23/12): on a phone the empty bands shrink, same links,
+ *     every tap target still 44px. The social links went back under the
+ *     brand sentence (Sapir 26/12: beside the logo was not what she wanted).
+ *   - MEH-4467 (Sapir 26/12): no «רישיונות קוד פתוח» link in the footer. The
+ *     file stays at /third-party-licenses.txt (scripts/third-party-licenses.mjs).
  *   - MEH-3080: the brand column says the consumer brand sentence
  *     (nav.footer.brand_line); the ADR-011 tagline, a promise to business
  *     owners, opened the «לבתי עסק» group (nav.footer.brand_tagline).
@@ -250,9 +252,8 @@ export default function Footer({ year }) {
           {/* Column 1 — Brand. MEH-867: sr-only <h2> doubles as the footer
               section anchor AND the brand-column heading, so the nav/newsletter
               <h3>s nest cleanly (no h2→h3 skip) and every column is titled.
-              From md: to xl: it is one row, and on a phone the logo and the
-              social links share the first row where it fits, with no
-              column gap: each icon box has its own 12px (MEH-4467). */}
+              From md: to xl: it is one row; on a phone the logo, the sentence
+              and the social links are three rows (MEH-4467). */}
           <div className="flex flex-wrap items-center justify-between gap-y-2 md:max-xl:flex-nowrap md:max-xl:gap-6 xl:block">
             <h2 className="sr-only">{brandName}</h2>
             {/* MEH-991 (NAV-18): the css-invert on logo-footer.png flattened the
@@ -273,6 +274,18 @@ export default function Footer({ year }) {
               </span>
             </Link>
             {seedRain.rain}
+            {/* MEH-3080 (home research 11/12): the brand column is read by
+                someone looking for food, so it carries the consumer brand
+                sentence (BRAND.md §1b: a consumer → CANONICAL_SENTENCE). The
+                ADR-011 tagline speaks to business owners and moved to the
+                «לבתי עסק» group below, its own audience.
+                It comes before the social links, as it did up to v1.5.50: on a
+                phone the icons are a row of their own under it, at the start,
+                not beside the logo (Sapir 26/12, MEH-4467). The end padding
+                keeps its 320px measure on the full phone row. */}
+            <p className="w-full pe-[calc(100%-20rem)] text-sm leading-relaxed text-green-50 md:max-w-xs md:pe-0" data-testid="footer-brand-line">
+              {t("nav.footer.brand_line")}
+            </p>
             {/* MEH-2417: the four icon profiles as ONE row of equal icon links, in
                 FOOTER_PROFILES order (lib/brand-profiles, MEH-2109). Instagram used to sit alone above as icon +
                 "@meha_makor" text with the other three as bare icons below — two
@@ -281,7 +294,7 @@ export default function Footer({ year }) {
                 mismatch cannot arise. 44×44 tap targets (MEH-2311). Use the pixel-sized touch token
                 so text scaling does not double icon-only links, and keep the
                 optical offset from xl:, where the list starts its own row. */}
-            <ul className="-me-3 flex flex-wrap items-center md:me-0 xl:-ms-[12px] xl:mb-2">
+            <ul className="flex flex-wrap items-center xl:-ms-[12px] xl:mb-2">
               {FOOTER_PROFILES.map(({ network, url: href }) => {
                 const Icon = SOCIAL_ICONS[network];
                 const label = `nav.footer.${network}_aria`;
@@ -299,17 +312,6 @@ export default function Footer({ year }) {
                 );
               })}
             </ul>
-            {/* MEH-3080 (home research 11/12): the brand column is read by
-                someone looking for food, so it carries the consumer brand
-                sentence (BRAND.md §1b: a consumer → CANONICAL_SENTENCE). The
-                ADR-011 tagline speaks to business owners and moved to the
-                «לבתי עסק» group below, its own audience.
-                It comes after the social links in the HTML, so the phone row
-                needs no CSS reorder (VisualOrderGuard). The end padding keeps
-                its 320px measure on the full phone row (MEH-4467). */}
-            <p className="w-full pe-[calc(100%-20rem)] text-sm leading-relaxed text-green-50 md:max-w-xs md:pe-0" data-testid="footer-brand-line">
-              {t("nav.footer.brand_line")}
-            </p>
           </div>
 
           {/* Column 2 — Navigation. MEH-1177: split into audience groups
@@ -538,18 +540,6 @@ export default function Footer({ year }) {
               >
                 {t("nav.footer.cookie_settings")}
               </Pressable>
-            </li>
-            {/* The licence texts of the libraries the browser gets: MIT, BSD and
-                react-leaflet's licence ask that they come with the code. A
-                plain text file, so an <a>, not the localised Link (MEH-4467). */}
-            <li>
-              {/* eslint-disable-next-line design-system/no-html-anchor -- a text file outside the locale routes; ui/Link would add /en */}
-              <a
-                href="/third-party-licenses.txt"
-                className="inline-flex items-center justify-center min-h-touch min-w-touch text-sm text-green-100 hover:text-white transition"
-              >
-                {t("nav.footer.open_source")}
-              </a>
             </li>
           </ul>
         </div>

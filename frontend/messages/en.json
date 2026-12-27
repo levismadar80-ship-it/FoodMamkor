@@ -49,7 +49,6 @@
       "login": "Sign in",
       "terms": "Terms of Use",
       "cancel_deal": "Cancel a transaction",
-      "open_source": "Open-source licenses",
       "business_terms": "Terms for businesses",
       "privacy_short": "Privacy",
       "accessibility": "Accessibility",
@@ -7215,6 +7214,7 @@
     "meta_description": "Terms of use for Mehamakor, which connects local food businesses with shoppers in Israel: the rules for using the site and what each side is responsible for.",
     "heading": "Terms of Use",
     "date_label": "Last updated: {date}",
+    "open_source": "The site is also built with open-source software. <link>See the licences</link>",
     "sections": {
       "operator": {
         "title": "Site operator details",
@@ -13864,7 +13864,7 @@
   "mcp_docs": {
     "meta_title": "Mehamakor for AI assistants (MCP)",
     "meta_description": "How to connect Claude, ChatGPT or any MCP client to Mehamakor. Search local food businesses with no login, and order or manage a business page by signing in to your account.",
-    "heading": "Mehamakor inside {assistants}",
+    "heading": "Mehamakor inside AI assistants",
     "install": {
       "cursor": "Add to <ui>Cursor</ui>",
       "vscode": "Add to <ui>VS Code</ui>",

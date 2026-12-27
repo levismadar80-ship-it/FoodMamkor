@@ -44,3 +44,18 @@ describe("terms page — §6 intellectual property", () => {
     expect(en.terms.sections.ip.body).toBeUndefined();
   });
 });
+
+// Sapir 26/12 (MEH-4467): the open-source licences are linked from the last
+// line of this page, in words she approved, and not from the footer.
+describe("terms page — open-source licences line", () => {
+  it.each([
+    ["he", "האתר נבנה גם בעזרת תוכנות קוד פתוח. לרישיונות שלהן (באנגלית)"],
+    ["en", "The site is also built with open-source software. See the licences"],
+  ])("%s ends with it, and it opens the generated file", async (locale, words) => {
+    render(await TermsPage({ params: Promise.resolve({ locale }) }));
+    const line = screen.getByTestId("terms-open-source");
+    expect(line.textContent).toBe(words);
+    expect(within(line).getByRole("link").getAttribute("href")).toBe("/third-party-licenses.txt");
+    expect(screen.getByTestId("terms-page").textContent.trimEnd().endsWith(words)).toBe(true);
+  });
+});

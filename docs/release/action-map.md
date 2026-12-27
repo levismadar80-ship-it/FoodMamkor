@@ -467,7 +467,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 392 | GET | `/admin/whatsapp/blocked` | `admin_whatsapp.list_blocked_outbound` | admin | `tests/test_meh3402_blocked_capture.py:70` | `tests/test_meh3402_blocked_capture.py:145` | — | 5 |
 | 393 | GET | `/admin/emails` | `admin_emails.list_sent_emails` | admin | `tests/test_meh3404_email_log.py:79` | `tests/test_meh3404_email_log.py:237` | — | 5 |
 | 394 | POST | `/admin/emails/{log_id}/resend` | `admin_emails.resend_email` | admin | `tests/test_meh3404_email_log.py:248` | `tests/test_meh3404_email_log.py:239` | — | 7 |
-| 395 | POST | `/chat` | `chat.chat` | anonymous | `tests/test_meh4467_chat_search_tools.py:223` | n/a | — | 4 |
+| 395 | POST | `/chat` | `chat.chat` | anonymous | `tests/test_meh4467_chat_search_tools.py:229` | n/a | — | 4 |
 | 396 | POST | `/business-suggestions` | `business_suggestions.submit_business_suggestion` | anonymous (optional auth) | `tests/test_business_suggestions.py:64` | n/a | — | 6 |
 | 397 | POST | `/category-requests` | `category_requests.submit_category_request` | anonymous (optional auth) | `tests/_test_api__p05.py:236` | n/a | — | 6 |
 | 398 | GET | `/admin/category-requests` | `category_requests.list_category_requests` | admin | `tests/_test_api__p05.py:256` | `tests/_test_api__p05.py:289` | — | 3 |
@@ -819,7 +819,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/join/tools` | `frontend/e2e/flows/manual/join.spec.ts:145` | `frontend/__tests__/JoinTools.test.jsx:33` | covered |
 | `/login` | `frontend/e2e/flows/09-login-console-clean.spec.ts:27` | `frontend/__tests__/NoindexPageMetadata.test.js:43` | covered |
 | `/map` | `frontend/e2e/flows/05-map-navigation.spec.ts:22` | `frontend/__tests__/SiteNamePerLocale.test.js:58` | covered |
-| `/mcp` | `frontend/e2e/flows/manual/mcp-docs.spec.ts:37` | GAP | covered |
+| `/mcp` | `frontend/e2e/flows/manual/mcp-docs.spec.ts:36` | GAP | covered |
 | `/messages` | GAP | `frontend/__tests__/MessagesRedirect.test.jsx:13` | covered |
 | `/my-group-buys` | GAP | GAP | GAP |
 | `/my-orders` | `frontend/e2e/flows/57-order-journey.spec.ts:94` | GAP | covered |
@@ -843,7 +843,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/producers` | `frontend/e2e/flows/03-view-producer-detail.spec.ts:46` | `frontend/__tests__/EntityShareMetadata.test.js:59` | covered |
 | `/producers/region/[region]` | GAP | `frontend/__tests__/CategoryLandingPage.test.jsx:49` | covered |
 | `/producers/season` | GAP | `frontend/__tests__/SeasonHubPage.test.jsx:42` | covered |
-| `/recommend` | `frontend/e2e/flows/88-focus-not-covered.spec.ts:163` | `frontend/__tests__/OwnBusinessRequest.test.jsx:9` | covered |
+| `/recommend` | `frontend/e2e/flows/88-focus-not-covered.spec.ts:164` | `frontend/__tests__/OwnBusinessRequest.test.jsx:9` | covered |
 | `/register/organizer` | GAP | `frontend/__tests__/RegisterOrganizerMeta.test.js:18` | covered |
 | `/register` | `frontend/e2e/flows/09-login-console-clean.spec.ts:147` | `frontend/__tests__/NoindexPageMetadata.test.js:44` | covered |
 | `/register/producer` | `frontend/e2e/flows/10-producer-oauth-409.spec.ts:39` | `frontend/__tests__/RegisterProducerShareMeta.test.js:18` | covered |
@@ -856,7 +856,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/staff-invite` | GAP | GAP | GAP |
 | `/stories/[slug]` | GAP | `frontend/__tests__/EntityShareMetadata.test.js:47` | covered |
 | `/terms/business` | GAP | `frontend/__tests__/BusinessTermsSplit.test.jsx:24` | covered |
-| `/terms` | `frontend/e2e/flows/98-glide-gives-way.spec.ts:20` | `frontend/__tests__/BusinessTermsSplit.test.jsx:23` | covered |
+| `/terms` | `frontend/e2e/flows/98-glide-gives-way.spec.ts:21` | `frontend/__tests__/BusinessTermsSplit.test.jsx:23` | covered |
 | `/unsubscribe/cart-reminders` | GAP | GAP | GAP |
 | `/unsubscribe/order-copies` | GAP | `frontend/__tests__/title-pattern.test.js:187` | covered |
 | `/unsubscribe/owner` | GAP | GAP | GAP |

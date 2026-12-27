@@ -1,7 +1,7 @@
 // MEH-3540: part 3 of 3 of the former home.spec.ts, split mechanically by
 // top-level describe block (no test body changed). Shared fixtures and helpers:
 // ./_home-shared.ts.
-import type { Route } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { test, expect } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
@@ -487,6 +487,20 @@ test.describe("manual › static home blocks (overnight design batch)", () => {
 
 });
 
+/**
+ * Answers the page a fixture business links to. The businesses here exist only
+ * in the stubs, so the real address asked the backend for one it does not have,
+ * and on staging runs a slow answer drew an error page (React error 441,
+ * MEH-4796) or a late not-found page (CLS 1.0, MEH-4834) after the click under
+ * test had already worked. That page is not what these tests check. Next opens
+ * an answer that is not its own as a full page load; moving without one is
+ * covered by «Back from a third business» below.
+ */
+async function answerBusinessPage(page: Page, slug: string): Promise<void> {
+  await page.route((url) => url.pathname === `/${slug}`, (route) =>
+    route.fulfill({ contentType: "text/html", body: `<!doctype html><title>${slug}</title><main>${slug}</main>` }));
+}
+
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › recently viewed (task 13)", () => {
   const stamped = (ids: string[]) =>
@@ -496,6 +510,7 @@ test.describe("manual › recently viewed (task 13)", () => {
   //   horizontal row of image+name+city cards, and a card navigates.
   test("the recently-viewed band renders from storage, below the grid, and its cards navigate", async ({ page }) => {
     await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id, P5.id])); // three: one or two show nothing (MEH-3080)
+    await answerBusinessPage(page, P1.slug);
     await gotoWithFeed(page);
     const band = scope(page).getByTestId("home-recently-viewed");
     await expect(band).toBeVisible(FIRST_PAINT);
@@ -794,6 +809,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
         cities: [CITY],
       },
     });
+    await answerBusinessPage(page, P1.slug);
     await gotoHome(page);
     await openSearch(page);
     // A keyboard walk: park the pointer off the list first. The tap that opened
