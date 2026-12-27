@@ -302,16 +302,32 @@ def test_steps_reach_the_agents_business_and_menu(client, db, flag_on):
 
 
 @pytest.mark.parametrize(
-    ("offset", "unit", "saving"),
-    [(-1, 2200, 0), (0, 2800, 900), (1, 2800, 900)],
+    ("offset", "unit", "saves"),
+    [(-1, 2200, False), (0, 2800, True), (1, 2800, True)],
     ids=["before the end", "at the end", "after the end"],
 )
-def test_a_cart_is_priced_at_one_moment(db, monkeypatch, offset, unit, saving):
+@pytest.mark.parametrize(
+    ("discount", "shown_as", "worth"),
+    [
+        ({"multi_buy_qty": 3, "multi_buy_price_agorot": 7500}, "multi_buy", 900),
+        (
+            {"qty_discounts": [{"min_qty": 3, "percent": 10}]},
+            "qty_discounts",
+            840,
+        ),
+    ],
+    ids=["set", "percent"],
+)
+def test_a_cart_is_priced_at_one_moment(
+    db, monkeypatch, discount, shown_as, worth, offset, unit, saves
+):
     """The sale ends while the cart is being priced: the sale price and the
-    deal never meet. The clock runs a minute with every read of it."""
+    quantity discount never meet, whichever kind it is. The clock runs a
+    minute with every read of it."""
     shop = Shop(db)
     end = utc_now() + DAY
-    shop.bread.multi_buy_qty, shop.bread.multi_buy_price_agorot = 3, 7500
+    for column, value in discount.items():
+        setattr(shop.bread, column, value)
     shop.bread.sale_price_agorot = 2200
     shop.bread.sale_started_at = end - 2 * DAY
     shop.bread.sale_ends_at = end
@@ -326,11 +342,14 @@ def test_a_cart_is_priced_at_one_moment(db, monkeypatch, offset, unit, saving):
         items=[{"product_id": shop.bread.id, "qty": 3}],
     )
     (line,) = product_order_create.order_lines(db, body, False)
-    assert (line.unit_price_agorot, line.discount_agorot) == (unit, saving)
+    assert (line.unit_price_agorot, line.discount_agorot) == (
+        unit,
+        worth if saves else 0,
+    )
     menu_ticks = (end + timedelta(minutes=offset + n) for n in range(100))
     clock = lambda: next(menu_ticks)  # noqa: E731
     monkeypatch.setattr(product_order_menu_view, "utc_now", clock)
     monkeypatch.setattr(product_sale, "utc_now", clock)
     shown = product_order_menu_view.menu_product(shop.bread)
     assert shown["price_min_agorot"] == unit
-    assert (shown["sale"] is None) == (shown["multi_buy"] is not None) == bool(saving)
+    assert (shown["sale"] is None) == (shown[shown_as] is not None) == saves
