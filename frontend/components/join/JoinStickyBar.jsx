@@ -26,7 +26,8 @@ import { watchInReach } from "@/lib/watch-in-reach";
  *           pattern); lib/inert-attr.js (MEH-2253: the one `inert` value right
  *           in both React runtimes); app/[locale]/join/page.js (the two
  *           markers this observes: [data-join-hero-cta], [data-join-closing]).
- * History:  MEH-2799 (creation).
+ * History:  MEH-2799 (creation) · MEH-4821 27/12 (the line no longer says «החנות
+ *           בחינם»: the hero and the benefits say it on the same screen).
  *
  * WHERE IT SITS: on phones the BottomNav pill owns the bottom edge
  * (BottomNav.jsx publishes its height as --bottom-nav-clearance), so the bar
@@ -121,7 +122,7 @@ export default function JoinStickyBar() {
         >
           {t("cta")}
         </BusinessCtaLink>
-        <p className="min-w-0 text-sm text-fg-muted">{t("meta_line")}</p>
+        <p className="min-w-0 text-sm text-fg-muted">{t("sticky_line")}</p>
       </div>
     </div>
   );

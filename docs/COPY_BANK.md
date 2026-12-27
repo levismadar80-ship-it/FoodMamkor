@@ -474,6 +474,7 @@
 
 | Date | MEH | Changed | Before | After | Why |
 |---|---|---|---|---|---|
+| 2026-12-27 | MEH-4821 | The /join sticky bar has its own line (`join.sticky_line` new, he+en); `join.meta_line` stays on the closing band | «החנות בחינם · כ־3 דקות להרשמה · עולה לאוויר בדרך כלל תוך 3 ימי עסקים מהשליחה לבדיקה» | «כ־3 דקות להרשמה · עולה לאוויר בדרך כלל תוך 3 ימי עסקים מהשליחה לבדיקה» | The hero («החנות בחינם») and the third benefit («הכול חינם») were on screen together with the bar. Same words, only the repeated part left out |
 | 2026-12-26 | MEH-4821 | Texts that repeat what is beside them (`events.list.subtitle`, `join.how.heading`, `join.how.step4_*` removed, `join.benefits.direct_text`), he+en | «סוף שבוע אחרי סוף שבוע, ישר מהמקור» · «איך זה עובד, בארבעה צעדים» · step 4 «לקוחות פונים ישירות» · «…הלקוחות נשארים שלכם.» | «שווקים, סדנאות וחוויות» (from the home line) · «איך זה עובד, בשלושה צעדים» · removed · «…הלקוחות נשארים שלכם, והתשלום ישירות אליכם.» | Sapir 26/12: «תחקור אם כדאי ואם כן תסיר». Step 4 repeated the benefit «פונים אליכם ישירות» higher on the page |
 | 2026-12-24 | MEH-4574 | Mehamakor is never called young, new or small (`about_business.faq.revenue_model.a`, `about_business.faq.new_site`, `draft_preview.about.body`, he+en; the month email in `onboarding_followup.py`) | «פרויקט צעיר» · «האתר עוד חדש. …» · «אתר חדש שעוזר…» · «כשעוד היינו פרויקט קטן» · «ורק מבית עסק שמהמקור כבר מביאה לו תוצאות» | «אנחנו בונות את מהמקור כי אוכל מקומי צריך בית.» · «זה באמת יביא לי לקוחות?» · «אתר שעוזר…» · «בתי עסק כמוכם הם הסיבה שמהמקור קיימת.» | Sapir 24/12; Fable reviewed. The «only if it works for you» line went because the subscription is also paid in a month with no orders. |
 | 2026-12-23 | MEH-4467 | No paid place «כרגע» instead of for good: `pricing.page.never_body`, `about_business.faq.revenue_model.a`, he+en | «מקום בראש הרשימה, תגים, אימות ופרסומות. כסף לא משנה מי מופיע ראשון.» · «לא ממכירת מקום בראש הרשימה.» | «תגים ואימות. כרגע אנחנו גם לא מוכרות פרסום או מקום בראש הרשימה. אם זה ישתנה, נכתוב «ממומן» ליד מי ששילם.» · «כרגע אין קידום בתשלום. אם יהיה, נכתוב «ממומן» ליד מי ששילם.» | Sapir 23/12: paid promotion may come later, so the site does not promise it never will; the meaning approved on a card, the wording by the Hebrew skills and a cold read |
@@ -884,7 +885,7 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 | `join.closing.heading` *(new)* | `מוסיפים עכשיו את בתי העסק הראשונים` |
 | `join.closing.line` *(new)* | `עמוד אחד עם כל הפרטים, והלקוח פונה ישירות אליכם.` |
 | closing button | `פותחים חנות` — reuses `join.cta` |
-| `join.meta_line` *(new)* | `חינם · כ-5 דקות · עולה תוך עד 3 ימי עסקים` — closing band and sticky bar (one key, two surfaces) |
+| `join.meta_line` *(new)* | `חינם · כ-5 דקות · עולה תוך עד 3 ימי עסקים` — closing band (the sticky bar has `join.sticky_line` since 27/12, MEH-4821) |
 | `join.closing.question` *(new)* | `שאלה לפני?` + link `כתבו לנו` (reuses `join.draft.cta`) |
 | sticky bar button | `פותחים חנות` — reuses `join.cta` |
 

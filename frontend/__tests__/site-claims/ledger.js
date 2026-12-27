@@ -248,6 +248,14 @@ export const SITE_CLAIMS = {
       { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },
     ],
   },
+  "join.sticky_line": {
+    sha: "af613c7f4b73",
+    claims: [
+      // «כ־3 דקות» and «בדרך כלל» are estimates, as in join.meta_line.
+      { says: "the 3 business days are counted from the submission for review", check: "pytest:tests/test_submission_confirmation_email.py::test_body_carries_every_approved_line_and_both_interpolations" },
+      { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },
+    ],
+  },
   "join.prepare.item_license": {
     sha: "dfc0bc2f5e7b",
     claims: [
