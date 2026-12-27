@@ -17,7 +17,10 @@ from datetime import date, datetime, time
 from typing import Any, Literal
 from uuid import UUID
 
-from app.schemas.product_sale import MultiBuyOut, ProductSaleOut  # sale price, «3 ב-100» (26/12)
+from app.schemas.product_sale import (
+    MultiBuyOut,
+    ProductSaleOut,
+)  # sale price, «3 ב-100» (26/12)
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.product_options import ProductOptionGroupOut  # MEH-4572

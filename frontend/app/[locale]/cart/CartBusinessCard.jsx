@@ -44,7 +44,7 @@ import RollingAmount from "@/components/ui/RollingAmount";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { useOrderBusiness } from "@/app/[locale]/order/[id]/OrderBusinessLinks";
 import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/generated/api.zod";
-import { keepOrderable, pickedLine, setQty, withDailyStock } from "@/lib/order-cart";
+import { keepOrderable, pickedLine, pickedTotalAgorot, setQty, withDailyStock } from "@/lib/order-cart";
 import { openOrderPath } from "@/lib/order-link";
 import { clearSavedCart, restoreCartLine, saveCart } from "@/lib/order-cart-saved";
 import { dismissToast, showToast } from "@/lib/toast";
@@ -77,9 +77,10 @@ function cartLines(picks, menu) {
     const line = pickedLine(byId, key);
     return line ? [{ key, qty, line }] : [];
   });
-  const total = lines.reduce((sum, { qty, line }) => sum + qty * line.unitAgorot, 0);
   const estimate = lines.some(({ line }) => (line.variant ? line.variant.price_is_estimate : line.product.price_is_estimate));
   const shown = Object.fromEntries(lines.map(({ key, qty }) => [key, qty]));
+  // After any «3 ב-100» deal, as the order bar and the server charge it.
+  const total = pickedTotalAgorot(shown, menu.products);
   const short = menu.min_order_agorot != null && total < menu.min_order_agorot ? menu.min_order_agorot - total : 0;
   return { lines, shown, byId, total, estimate, short, minimum: menu.min_order_agorot, gone: Object.keys(picks).length - lines.length };
 }

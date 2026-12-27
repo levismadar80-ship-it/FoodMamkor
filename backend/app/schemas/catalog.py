@@ -36,7 +36,10 @@ from app.utils.pii import round_coord  # MEH-4423: an approximate point, ~1 km
 from app.data.cities import canonical_city  # MEH-3484
 from app.allergens import detail_if_declared, drop_contained, normalize_allergens
 from app.services.sanitization import sanitize_text
-from app.schemas.product_sale import MultiBuyOut, ProductSaleOut  # sale price, «3 ב-100» (26/12)
+from app.schemas.product_sale import (
+    MultiBuyOut,
+    ProductSaleOut,
+)  # sale price, «3 ב-100» (26/12)
 from app.schemas.packaging_stamp import (  # MEH-4254
     PackagingStampOut,
     PackagingStampStatus,

@@ -30,6 +30,8 @@ class MultiBuyIn(BaseModel):
     """Set or change the deal. The server checks it is below the regular
     price of that many (services/product_multi_buy.py)."""
 
+    model_config = ConfigDict(extra="forbid")
+
     qty: int = Field(..., ge=2, le=20)
     price_agorot: int = Field(..., ge=1, le=1_000_000)
 

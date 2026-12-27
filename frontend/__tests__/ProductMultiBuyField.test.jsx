@@ -18,7 +18,8 @@ const product = (over = {}) => ({
   id: ID, price_min: 40, price_max: null, price_unit: "unit", variants: [], sale: null,
   multi_buy_qty: null, multi_buy_price_agorot: null, ...over,
 });
-const DEAL = { multi_buy_qty: 3, multi_buy_price_agorot: 10000 };
+// What the owner stored, and what the server applies (ProductOut.multi_buy).
+const DEAL = { multi_buy_qty: 3, multi_buy_price_agorot: 10000, multi_buy: { qty: 3, price_agorot: 10000 } };
 const wrap = (node) => render(<NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{node}</NextIntlClientProvider>);
 const text = (el) => el.textContent.replaceAll("\u00A0", " ");
 
@@ -120,6 +121,12 @@ describe("ProductMultiBuyField", () => {
   it("during a sale the deal is kept and marked as not applying", () => {
     wrap(<ProductMultiBuyField product={product({ ...DEAL, sale: { price_agorot: 3500 } })} onSaved={() => {}} />);
     expect(screen.getByTestId("product-multi-buy-paused").textContent).toBe(t.paused);
+  });
+
+  it("a stored deal the server no longer applies (the price dropped) says so", () => {
+    wrap(<ProductMultiBuyField product={product({ ...DEAL, price_min: 30, multi_buy: null })} onSaved={() => {}} />);
+    expect(screen.getByTestId("product-multi-buy-paused").textContent).toBe(t.stale);
+    expect(screen.getByTestId("product-multi-buy-remove")).toBeTruthy();
   });
 
   it.each([

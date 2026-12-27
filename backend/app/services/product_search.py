@@ -28,7 +28,12 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models import Producer, Product
 from app.models.product_orders import WEIGHED_PRICE_UNITS
-from app.services import product_options, product_sale, product_variants
+from app.services import (
+    product_multi_buy,
+    product_options,
+    product_sale,
+    product_variants,
+)
 from app.services.natural_search import (
     TAG_KINDS,
     Group,
@@ -210,6 +215,8 @@ def product_cards(
                 "can_add": can_add_as_is(product, product.producer_id in takes),
                 # A one-tap add is charged the sale price: the card shows it.
                 "sale": product_sale.public_sale(product),
+                # «3 ב-100»: the cart and the order apply it, so the card says it.
+                "multi_buy": product_multi_buy.public_deal(product),
             }
         )
     return cards

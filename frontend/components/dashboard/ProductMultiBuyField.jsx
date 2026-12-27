@@ -42,6 +42,7 @@ const DEFAULT_QTY = "3";
  *   sale?: object | null,
  *   multi_buy_qty?: number | null,
  *   multi_buy_price_agorot?: number | null,
+ *   multi_buy?: { qty: number, price_agorot: number } | null,
  * }} DealProduct
  */
 
@@ -55,7 +56,11 @@ export default function ProductMultiBuyField({ product, onSaved }) {
   const t = useTranslations("settings.products.multi_buy");
   const { multi_buy_qty: qty, multi_buy_price_agorot: price } = product;
   if (qty && price) {
-    return <SetDeal productId={product.id} qty={qty} price={price} paused={Boolean(product.sale)} onSaved={onSaved} />;
+    // The server applies a deal only while it still holds (services/product_multi_buy.py
+    // deal_of): no sale, one fixed unit price, and the set below that many units.
+    // `multi_buy` is what it applies; a stored deal without it is not charged.
+    const paused = product.sale ? "paused" : product.multi_buy ? null : "stale";
+    return <SetDeal productId={product.id} qty={qty} price={price} paused={paused} onSaved={onSaved} />;
   }
   if (!dealable(product)) {
     return <p className="text-xs text-fg-muted" data-testid="product-multi-buy-note">{t("not_eligible")}</p>;
@@ -63,7 +68,7 @@ export default function ProductMultiBuyField({ product, onSaved }) {
   return <DealForm productId={product.id} onSaved={onSaved} />;
 }
 
-/** @param {{ productId: string, qty: number, price: number, paused: boolean, onSaved: (product: any) => void }} props */
+/** @param {{ productId: string, qty: number, price: number, paused: "paused" | "stale" | null, onSaved: (product: any) => void }} props */
 function SetDeal({ productId, qty, price, paused, onSaved }) {
   const t = useTranslations("settings.products.multi_buy");
   const tPrice = useTranslations("product_variants");
@@ -87,7 +92,7 @@ function SetDeal({ productId, qty, price, paused, onSaved }) {
         <p className="text-sm text-text">{tPrice("multi_buy", { qty, price: formatAgorot(price) ?? "" })}</p>
         <Button type="button" variant="text" size="sm" busy={busy} onClick={remove} data-testid="product-multi-buy-remove">{t("remove")}</Button>
       </div>
-      {paused && <p className="text-xs text-fg-muted" data-testid="product-multi-buy-paused">{t("paused")}</p>}
+      {paused && <p className="text-xs text-fg-muted" data-testid="product-multi-buy-paused">{t(paused)}</p>}
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>
   );

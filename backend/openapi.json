@@ -14642,6 +14642,7 @@
         "type": "object"
       },
       "MultiBuyIn": {
+        "additionalProperties": false,
         "description": "Set or change the deal. The server checks it is below the regular\nprice of that many (services/product_multi_buy.py).",
         "properties": {
           "price_agorot": {
@@ -31107,6 +31108,16 @@
             ],
             "title": "Image Url"
           },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -32718,7 +32729,8 @@
         "type": "object"
       },
       "ProductSaleIn": {
-        "description": "Open a sale, or change the running one. No prior price: the server\ntakes the product's own regular price.",
+        "additionalProperties": false,
+        "description": "Open a sale, or change the running one. No prior price: the server\ntakes the product's own regular price, and a body that sends one is\nrefused (422).",
         "properties": {
           "ends_at": {
             "format": "date-time",

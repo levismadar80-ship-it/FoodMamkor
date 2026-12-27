@@ -446,6 +446,8 @@ def quote_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     return {
         "business": producer.name,
         "goods_ils": _ils(out.subtotal_agorot),
+        # «3 ב-100»: why goods_ils is below menu price × quantity.
+        "deal_saving_ils": _ils(out.deal_saving_agorot),
         "delivery_fee_ils": _ils(out.delivery_fee_agorot),
         "total_ils": _ils(out.total_agorot),
         "total_is_estimate": out.has_estimate,

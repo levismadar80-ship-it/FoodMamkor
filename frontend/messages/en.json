@@ -11054,6 +11054,7 @@
       "multi_buy": {
         "remove": "Remove the quantity price",
         "paused": "Not applied while the sale is on",
+        "stale": "Not applied now: the product's price changed. Remove it and set it again",
         "open": "Add a quantity price",
         "qty_label": "Number of units",
         "price_label": "Price for the whole quantity in ₪",

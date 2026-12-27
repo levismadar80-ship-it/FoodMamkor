@@ -596,7 +596,8 @@ OUTPUT_DOCS: dict[str, Docs] = {
     },
     "quote_order": {
         "business": "The business's name.",
-        "goods_ils": "Products total in shekels.",
+        "goods_ils": "Products total in shekels, after any «3 ב-100» deal.",
+        "deal_saving_ils": "What «3 ב-100» deals took off the products, in shekels; 0 when none.",
         "delivery_fee_ils": "Delivery fee in shekels; 0 for pickup.",
         "total_ils": "What she pays the business, in shekels.",
         "total_is_estimate": "True when the final total depends on weight.",
