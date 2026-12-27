@@ -32,7 +32,7 @@ import { IosAddToHomeSteps, useIosBrowserTab } from "@/components/InstallPrompt"
 import api from "@/lib/api";
 import { setPushOffHere } from "@/lib/app-badge";
 import { useHydrated } from "@/lib/use-client-store";
-import { forgetOrderPushReturn, orderPushReturned } from "@/lib/order-push-sign-out";
+import { forgetOrderPushReturn, orderPushEndSettled, orderPushReturned } from "@/lib/order-push-sign-out";
 import { currentSubscription, requestPushPermission, subscribeToPush } from "@/lib/push";
 
 /** Whether this browser can take a Web Push at all (iPhone: only from the
@@ -65,7 +65,9 @@ async function turnOn() {
   if (!(await requestPushPermission())) return false;
   const sub = await subscribeToPush();
   if (!sub?.endpoint) return false;
+  await orderPushReturned(); // an earlier sign-out still on its way must not end this one
   await api.post("/producers/me/push-subscription", sub);
+  await orderPushEndSettled();
   setPushOffHere(false);
   return true;
 }
