@@ -297,7 +297,7 @@ export default async function DietLandingPage({ params }) {
       <BusinessListHeading />
       <div className="mt-8 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
         {items.map((p) => (
-          <ProducerCard key={p.id} producer={p} referrer="diet-landing" />
+          <ProducerCard key={p.id} producer={p} referrer="diet-landing" statedBadges={[entry.attribute]} />
         ))}
       </div>
 

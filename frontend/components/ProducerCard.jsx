@@ -139,8 +139,8 @@ function useBadgesThatFit(lineRef, earned) {
   return Math.min(shown, cap);
 }
 
-/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, searchTerm?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync" }} props */
-export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
+/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, searchTerm?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync", statedBadges?: string[] }} props `statedBadges`: badge keys the list's title already says, left off its cards (lib/badges.js cardBadges) */
+export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined, statedBadges = undefined }) {
   const t = useTranslations();
   const tMap = useTranslations("map.producer_card");
   const cityLabel = useCityLabel();
@@ -189,7 +189,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-3987: a dated badge (kashrut) is judged by the shared "now", never by
   // the clock read in render.
   const now = useNow();
-  const earnedBadges = badgeCount(producer, now);
+  const earnedBadges = badgeCount(producer, now, statedBadges);
   const shownBadges = useBadgesThatFit(badgeLineRef, earnedBadges);
   const hiddenBadges = earnedBadges - shownBadges;
   const hiddenBadgesLabel = hiddenBadges > 0
@@ -575,7 +575,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             data-badge-line
             className="flex flex-nowrap items-center gap-x-1 min-w-0 max-w-full"
           >
-          <BadgeRow producer={producer} limit={shownBadges} surface="card" avoidRef={badgeStripRef} nowrap />
+          <BadgeRow producer={producer} limit={shownBadges} surface="card" avoidRef={badgeStripRef} nowrap stated={statedBadges} />
           {hiddenBadges > 0 && (
             // MEH-991 (CARD-09): v4 LOCK — third badge collapses to +N.
             // MEH-1547: the +N counter becomes a Popover trigger listing the
@@ -670,7 +670,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   visible cap, the MEH-1714 heading and the MEH-1593 overlay
                   behaviour are all unaffected. */}
               <span className="flex flex-col gap-2" role="list">
-                {cardBadges(producer, now)
+                {cardBadges(producer, now, statedBadges)
                   .slice(shownBadges)
                   .map((b) => withBadgeCopy(b, { producer, now }))
                   .map((b) => {

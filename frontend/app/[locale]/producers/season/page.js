@@ -24,6 +24,7 @@ import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import ProducerCard from "@/components/ProducerCard";
+import { SEASON_BADGES } from "@/lib/badges";
 import RecipeCard from "@/components/public/RecipeCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
@@ -155,7 +156,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
         ) : (
           <div className="mt-6 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="season-grid">
             {items.map((p) => (
-              <ProducerCard key={p.id} producer={p} referrer="season-hub" />
+              <ProducerCard key={p.id} producer={p} referrer="season-hub" statedBadges={SEASON_BADGES} />
             ))}
           </div>
         )}
