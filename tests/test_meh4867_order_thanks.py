@@ -102,6 +102,7 @@ def test_the_business_reads_the_approved_words(client, db, flag_on, monkeypatch)
     order.handed_at = order.slot_end + timedelta(days=1)
     db.commit()
     assert thank(client, order).status_code == 200
+    db.expire_all()  # the tap was another session's; the sweeper's reads fresh
     outbox.dispatch_due(db)
     (mail,) = [m for m in wire.mail if m[0] == shop.owner.email]
     subject, text = copy.ORDER_NEWS["buyer_thanks"]["order"]
