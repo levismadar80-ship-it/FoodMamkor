@@ -11697,7 +11697,8 @@
   },
   "rescue": {
     "page": {
-      "lead": "Today's surplus from local businesses, at a reduced price. You pay the business directly.",
+      "title": "Surprise bags",
+      "lead": "Today's surplus from local businesses, at a reduced price.",
       "description": "Mehamakor rescue bags: today's surplus from local businesses at a reduced price."
     },
     "home": {
