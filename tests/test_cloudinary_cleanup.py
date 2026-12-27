@@ -13,9 +13,9 @@ from pathlib import Path
 
 import pytest
 
+from app import cloudinary_utils
 from app.cloudinary_utils import (
     CLOUDINARY_TIMEOUT_S,
-    SITE_PICTURES,
     destroy_image,
     destroy_removed_images,
     extract_public_id,
@@ -237,7 +237,9 @@ class TestDestroyImage:
             for m in _SITE_PICTURE.finditer(path.read_text(encoding="utf-8"))
         }
         assert "home/hero-produce" in named  # control: the search finds pictures
-        assert [p for p in sorted(named) if not p.startswith(SITE_PICTURES)] == []
+        assert [
+            p for p in sorted(named) if not p.startswith(cloudinary_utils.SITE_PICTURES)
+        ] == []
 
     def test_a_photo_in_an_import_folder_is_destroyed(
         self, monkeypatch, cloudinary_configured
