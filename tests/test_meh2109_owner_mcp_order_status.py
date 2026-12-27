@@ -163,13 +163,14 @@ def test_arguments_that_do_not_belong_to_the_mark(client, db, flag_on):  # noqa:
     shop, token = _shop_and_token(client, db)
     order = stored_order(db, shop, "confirmed")
     oid = str(order.id)
-    for args in (
-        {"order_id": oid, "action": "ready", "note": "היי"},
-        {"order_id": oid, "action": "ready", "pickup_code": "1111"},
-        {"order_id": oid, "action": "explode"},
-        {"order_id": oid},
+    for args, words in (
+        ({"action": "ready", "note": "היי"}, "note goes only with cancel"),
+        ({"action": "ready", "pickup_code": "1111"}, "pickup_code goes only"),
+        ({"action": "explode"}, "explode"),
+        ({}, "action"),
     ):
-        _error(_call(client, token, "update_order_status", args))
+        sent = {"order_id": oid, **args}
+        assert words in _error(_call(client, token, "update_order_status", sent))
 
 
 def test_another_business_order_is_not_found(client, db, flag_on):  # noqa: F811

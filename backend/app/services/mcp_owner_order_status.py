@@ -237,7 +237,7 @@ def _planned(ctx: Any, body: SoldOutIn) -> tuple[Product, list[tuple[Any, str]]]
     )
 
 
-def _bound(product: Product, plan: list[tuple[Any, str]]) -> list[Any]:
+def _bound_plan(product: Product, plan: list[tuple[Any, str]]) -> list[Any]:
     return [
         bool(product.in_stock),
         [[str(o.id), verdict, _iso_time(o.updated_at)] for o, verdict in plan],
@@ -265,7 +265,7 @@ def tool_sold_out_for_day(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
             args,
             {"in_stock": bool(product.in_stock)},
             {"in_stock": False},
-            bound=_bound(product, plan),
+            bound=_bound_plan(product, plan),
         )
         ranked = sorted(plan, key=lambda row: _VERDICTS.index(row[1]))
         return {
@@ -293,7 +293,7 @@ def tool_sold_out_for_day(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     actions.lock_business(ctx.db, access.producer_id)
     ctx.db.expire_all()
     product, plan = _planned(ctx, body)
-    if not _page_token_ok(ctx, "sold_out_for_day", args, _bound(product, plan), token):
+    if not _page_token_ok(ctx, "sold_out_for_day", args, _bound_plan(product, plan), token):
         ctx.db.rollback()
         raise _stale()
     actor = Actor("business", access.user.id)  # type: ignore[arg-type]
