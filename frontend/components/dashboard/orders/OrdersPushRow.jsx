@@ -30,7 +30,7 @@ import { IosAddToHomeSteps, useIosBrowserTab } from "@/components/InstallPrompt"
 import api from "@/lib/api";
 import { setPushOffHere } from "@/lib/app-badge";
 import { useHydrated } from "@/lib/use-client-store";
-import { currentPushSubscription, requestPushPermission, subscribeToPush } from "@/lib/push";
+import { requestPushPermission, subscribeToPush } from "@/lib/push";
 
 /** Whether this browser can take a Web Push at all (iPhone: only from the
  * home-screen app), and has not blocked notifications for the site. */
@@ -39,10 +39,16 @@ function pushSupported() {
   return "serviceWorker" in navigator && "PushManager" in win && "Notification" in win && win.Notification.permission !== "denied";
 }
 
+/** The browser's current subscription, without registering anything. */
+async function currentSubscription() {
+  const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+
 /** On when this browser is subscribed and the server has it for this business. */
 async function readState() {
   if (!pushSupported() || globalThis.Notification.permission !== "granted") return false;
-  const sub = await currentPushSubscription();
+  const sub = await currentSubscription();
   if (!sub) return false;
   // Access/proxy logs can include query parameters. Never put the push
   // capability URL in this read request, even if hashing is unavailable.
@@ -66,7 +72,7 @@ async function turnOn() {
 }
 
 async function turnOff() {
-  const sub = await currentPushSubscription();
+  const sub = await currentSubscription();
   if (sub) await api.delete("/producers/me/push-subscription", { data: { endpoint: sub.endpoint } });
   // No push will update the number on the app icon from here on.
   setPushOffHere(true);
