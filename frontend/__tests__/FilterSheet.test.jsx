@@ -582,7 +582,7 @@ describe("diet filters with gated options", () => {
   it("one option alone is the same row, ticked when on", () => {
     const { props } = renderSheet({ chips: gated("vegan"), chipState: { vegan: true } });
     const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
-    expect(vegan).toContainHTML("<svg");
+    expect(vegan.innerHTML).toContain("<svg");
     expect(vegan).toHaveAccessibleDescription("filters.sheet.diet_scope");
     expect(vegan).toHaveAttribute("aria-checked", "true");
     fireEvent.click(vegan);
@@ -593,7 +593,7 @@ describe("diet filters with gated options", () => {
     renderSheet({ chips: gated("vegan", "gluten_free") });
     const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
     expect(within(screen.getByTestId("filter-diet-any-list")).getAllByRole("switch")).toHaveLength(2);
-    expect(vegan).not.toContainHTML("<svg");
+    expect(vegan.innerHTML).not.toContain("<svg");
     expect(vegan).toHaveAttribute("aria-checked", "false");
   });
 });
