@@ -122,6 +122,28 @@ any slug that already exists.
 3. `check_seed_coverage.py` (chunk C, not yet built) stays green because the
    surface it lists now has a matching row.
 
+## Columns (MEH-4877)
+
+The table above is checked per surface; a new **column** on a seeded table
+used to pass with no demo row filling it, so the feature reached staging with
+nothing to show it. `check_seed_coverage.py` now also lists every column of a
+seeded table that no demo row fills (`_seed_column_coverage.py`) and compares
+it with `backend/scripts/seed_column_baseline.txt`, measured 26/12/2026:
+
+- a new column that no demo row fills fails the job: seed a demo value, or add
+  the column to the baseline with `# <why a demo row must not have it>`;
+- a baseline line whose column is now filled, or gone, fails too: delete it.
+  The list only shrinks.
+
+A flag counts as filled only when some row has it true; text when not empty;
+JSON when not null, `{}` or `[]`. It checks that a value exists, not that it is
+realistic.
+
+**Staging itself** is checked from outside once a week:
+`scripts/ops/staging_data_age.py` (recurring-checks.yml, job `staging_data`)
+opens an issue when staging's demo data is older than a week, which means the
+weekly reset did not run (26/12/2026: 13 days, MEH-4877).
+
 ## What this gate does NOT cover
 
 The eventual CI gate (chunk C) runs `check_seed_coverage.py` against a
