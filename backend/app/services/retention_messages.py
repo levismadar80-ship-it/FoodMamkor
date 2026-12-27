@@ -13,7 +13,8 @@ Does NOT: decide when to run or own the other windows (retention_purge.py calls
 Related:  app/services/retention_purge.py (run_purge);
           app/services/user_phone_verify.py::is_opted_out;
           docs/data/retention.tsv; tests/test_retention_messages.py.
-History:  MEH-4467 (creation, 23/12/2026); MEH-4841 (the waitlist's year).
+History:  MEH-4467 (creation, 23/12/2026; the ceiling, 27/12/2026);
+          MEH-4841 (the waitlist's year).
 
 THE ONE PROPERTY THAT MATTERS
 -----------------------------
@@ -27,6 +28,7 @@ opt-out word.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, cast
@@ -39,7 +41,10 @@ from app.models.catalog_sync import CatalogSyncRun
 from app.models.engagement import ContactMessage, DeliveryWaitlistEntry, SearchQuery
 from app.models.events import GroupBuy, GroupBuyWaitlist
 from app.services.delivery_waitlist import HOST_CONFIRM_TTL
+from app.services.ops_alert import report_ops_alert
 from app.services.user_phone_verify import is_optout_word
+
+logger = logging.getLogger(__name__)
 
 #: Rows per DELETE, so no batch holds a long lock on a live table.
 BATCH_SIZE = 5000
@@ -51,6 +56,16 @@ OUTBOUND_RETENTION_DAYS = 30
 #: list (her rule of 24/12/2026: a delete of existing data waits for her).
 #: Empty: she approved the first delete.
 COUNT_ONLY: frozenset[str] = frozenset()
+#: The ceiling (MEH-4467, 27/12/2026): one night that would take at least this
+#: many rows AND more than this share of a table is held, not run. A window
+#: moves one day a night, so a normal night takes a thin slice; a wrong
+#: condition or a wrong clock takes most of the table. Both numbers are needed:
+#: in a small table one finished event is a large share.
+CEILING_ROWS = 100
+CEILING_SHARE = 1 / 3
+#: Tables a person looked at and released. Reviewed in a PR like COUNT_ONLY;
+#: take the name out again once the large night has run.
+CEILING_RELEASED: frozenset[str] = frozenset()
 #: What people wrote to us, by WhatsApp or the contact form.
 CORRESPONDENCE_RETENTION_DAYS = 365
 #: The admin's «חיפושים שלא מצאו כלום» reads 30 days.
@@ -102,6 +117,30 @@ def delete_where_in_batches(db: Session, model: Any, where: ColumnElement[bool])
             return total
 
 
+def held_by_ceiling(db: Session, model: Any, where: ColumnElement[bool]) -> bool:
+    """True when this night's rows pass the ceiling: the caller then leaves the
+    table alone, and one ops alert says how many rows wait. For tables that hold
+    what a person gave us and that no other table can rebuild. Counters, codes
+    and links turn over whole every night and do not ask."""
+    table = str(model.__tablename__)
+    if table in CEILING_RELEASED:
+        return False
+    due = db.scalar(select(func.count()).select_from(model).where(where)) or 0
+    if due < CEILING_ROWS:
+        return False
+    total = db.scalar(select(func.count()).select_from(model)) or 0
+    if due <= total * CEILING_SHARE:
+        return False
+    logger.error("[RETENTION-PURGE] %s held: %s of %s rows due", table, due, total)
+    report_ops_alert(
+        "purge-held",
+        table,
+        f"nightly purge held: {table}",
+        {"rows_due": due, "rows_total": total},
+    )
+    return True
+
+
 def _delete_or_count(
     db: Session, model: Any, where: ColumnElement[bool], waiting: dict[str, int]
 ) -> int:
@@ -127,6 +166,8 @@ def _purge_inbound(db: Session, cutoff: datetime) -> int:
         newer.received_at > InboundMessage.received_at,
     )
     old = InboundMessage.received_at < cutoff
+    if held_by_ceiling(db, InboundMessage, old):
+        return 0
     total = delete_where_in_batches(db, InboundMessage, old & followed)
     latest = db.execute(select(InboundMessage.id, InboundMessage.body).where(old)).all()
     ids = [row_id for row_id, body in latest if not is_optout_word(body)]
@@ -136,6 +177,13 @@ def _purge_inbound(db: Session, cutoff: datetime) -> int:
             db, InboundMessage, InboundMessage.id.in_(batch)
         )
     return total
+
+
+def _purge_contact(db: Session, cutoff: datetime) -> int:
+    old = ContactMessage.created_at < cutoff
+    if held_by_ceiling(db, ContactMessage, old):
+        return 0
+    return delete_where_in_batches(db, ContactMessage, old)
 
 
 def _purge_sync_runs(db: Session, cutoff: datetime) -> int:
@@ -175,9 +223,7 @@ def purge_messages(db: Session, now: datetime) -> MessagesPurge:
             waiting,
         ),
         inbound=_purge_inbound(db, year_ago),
-        contact=delete_where_in_batches(
-            db, ContactMessage, ContactMessage.created_at < year_ago
-        ),
+        contact=_purge_contact(db, year_ago),
         searches=_delete_or_count(
             db,
             SearchQuery,

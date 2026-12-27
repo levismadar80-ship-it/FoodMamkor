@@ -3,6 +3,9 @@
 # predate the ledger are listed under `retention` in tests/table_rules_exempt.txt
 # until someone writes their row. policy: purge:<window> | anonymize:<window> | keep:<why>
 # where: the file that enforces it (the test checks the path exists).
+# A night that would take 100 rows or more AND over a third of registrations,
+# product_orders, outreach_leads, inbound_messages or contact_messages is held,
+# with an ops alert (retention_messages.held_by_ceiling).
 table	policy	where
 alert_log	purge:30d after sent_at	backend/app/services/retention_purge.py
 email_events	purge:30d after created_at	backend/app/services/retention_purge.py
