@@ -488,6 +488,8 @@ asks. The public server above is untouched and stays anonymous.
 | `propose_order_change` | `business:write` | propose a new slot and/or total, with a note; a day order also takes `handover_from` |
 | `update_order_status` | `business:write` | one mark on one order (`action`): ready, handed (optional pickup code), paid / unpaid, no_show / undo_no_show, cancel, stop_repeat. A mark the order cannot take is refused at the preview |
 | `sold_out_for_day` | `business:write` | «נגמר» for a day: takes a product off every open order of that day through `sold_out_for_day`, and marks it out of stock. The preview lists each order and what happens to it; the token binds that list |
+| `record_payment` | `business:write` | a payment she received on an order (a deposit, the balance); in full marks it paid. No money moves. A repeated confirm is refused, not recorded twice; deleting one stays on the order card |
+| `add_order` | `business:write` | an order she took by phone, through the dashboard's own form checks, born confirmed; without `slot_start` it lists the free times. One confirm makes one order. The customer's name, phone and address go in and are not in any answer; an order with alcohol stays in the dashboard |
 
 The page tools (`services/mcp_owner_page.py`, `services/mcp_owner_page_writes.py`,
 08/12/2026) run the dashboard's own saves: `update_owner_producer` (the same

@@ -1165,3 +1165,47 @@ OUTPUT_DOCS["get_month_summary"] = {
     "site_orders_by_source[].orders": "How many orders.",
     "dashboard_url": "Her orders, in the dashboard.",
 }
+
+OUTPUT_DOCS["record_payment"] = _owner_write(
+    {
+        "will_apply": "Exactly what confirm=true will do.",
+        "will_apply.amount_agorot": "What she received, in agorot.",
+        "will_apply.method": "How it was paid.",
+        "will_apply.paid_on": "The day it was paid.",
+        "will_apply.payments_before": "Payments already on the order.",
+        "will_apply.paid_before_agorot": "Their sum, in agorot.",
+        "effect": "What is left to pay after it, or that the order is marked paid. Tell her.",
+        "amount": "This payment.",
+        "to_pay": "What the order comes to, delivery included.",
+        "paid_before": "Recorded before this payment.",
+    }
+)
+
+OUTPUT_DOCS["add_order"] = _owner_write(
+    {
+        **{
+            key: text
+            for key, text in OUTPUT_DOCS["send_order"].items()
+            if key.startswith("items")
+        },
+        "slots": "Only when slot_start was left out: the free times.",
+        "slots[].start": "Pass as slot_start, as is.",
+        "slots[].end": "When the window ends.",
+        "slots[].fulfilment": "pickup, delivery or shipping.",
+        "slots[].pickup_point": "The pickup point; null for the main address.",
+        "slots[].pickup_location_id": "Pass as pickup_location_id with this slot.",
+        "slots[].delivery_zone": "Pass as delivery_zone_name with this slot.",
+        "slots[].alcohol_ok": "False on a night hour: no alcohol on this slot.",
+        "fulfilment": "pickup, delivery or shipping.",
+        "slot_start": "The time, Israel time.",
+        "slot_end": "Its end.",
+        "time_coordinated": "True: a day order; she agrees the hour with the customer.",
+        "place": "The pickup point or delivery zone, when there is more than one.",
+        "goods": "The products alone.",
+        "delivery_fee": "The delivery fee.",
+        "total": "Products and delivery together.",
+        "effect": "Who is told. Tell her.",
+        "already_added": "True: this confirmation was used before; no second order was made.",
+        "dashboard_url": "Her orders, in the dashboard.",
+    }
+)

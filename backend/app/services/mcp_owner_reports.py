@@ -90,7 +90,7 @@ def tool_get_prep_list(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _month(arguments: dict[str, Any]) -> Month:
+def _picked_month(arguments: dict[str, Any]) -> Month:
     raw = arguments.get("month")
     if raw is None:
         return Month.current()
@@ -115,7 +115,7 @@ def _received_by_method(payments: list[Any]) -> list[dict[str, Any]]:
 def tool_get_month_summary(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known(arguments, {"month"})
     access = _access(ctx, "business:read")
-    month = _month(arguments)
+    month = _picked_month(arguments)
     try:
         report = month_report(ctx.db, access.producer_id, month)
     except HTTPException as exc:

@@ -896,8 +896,13 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     return Created(order, token, guest_proof_id=proof_id)
 
 
-def check_order(
-    db: Session, body: OrderCreateIn, user: User | None, via_app: str | None = None
+def check_order(  # noqa: PLR0913 — who would write it, as create_order
+    db: Session,
+    body: OrderCreateIn,
+    user: User | None,
+    via_app: str | None = None,
+    owner: Actor | None = None,
+    free_items: Sequence[FreeLineIn] = (),
 ) -> Checked:
     """MEH-4620: run every check create_order runs for this buyer (slot,
     Shabbat, capacity, delivery city and day, weekday, lead time, serving
@@ -910,7 +915,15 @@ def check_order(
     if body.code is not None:
         raise ValueError("check_order takes no phone code")
     try:
-        create_order(db, body, user, via_app=via_app, check_only=True)
+        create_order(
+            db,
+            body,
+            user,
+            owner=owner,
+            via_app=via_app,
+            free_items=free_items,
+            check_only=True,
+        )
     except _AllChecksPassed as passed:
         db.rollback()
         return passed.checked

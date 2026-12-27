@@ -440,6 +440,8 @@ def test_tools_list_and_initialize_are_the_owner_server(client, db):
         "propose_order_change",
         "update_order_status",
         "sold_out_for_day",
+        "record_payment",
+        "add_order",
     ]
 
 

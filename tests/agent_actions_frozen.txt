@@ -54,11 +54,8 @@ POST /producers/me/catalog-connections/{connection_id}/run
 POST /producers/me/name-change-requests
 POST /producers/me/product-orders/bulk
 POST /producers/me/product-orders/bulk order_ids
-POST /producers/me/product-orders/manual
-POST /producers/me/product-orders/manual/quote
 POST /producers/me/product-orders/{order_id}/decline sold_out_option_ids
 POST /producers/me/product-orders/{order_id}/decline sold_out_product_ids
-POST /producers/me/product-orders/{order_id}/payments
 POST /producers/me/request-review
 POST /producers/me/submit-for-review
 POST /producers/{producer_id}/delivery-waitlist
