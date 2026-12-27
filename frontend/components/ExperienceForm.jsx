@@ -139,6 +139,14 @@ function sessionsPayload(rows) {
     .map((s) => ({ date: s.date, time: s.time, participants_count: s.participants_count ?? 0 }));
 }
 
+/** Whether the form has a dates list: it is shown, checked and sent, or none of
+ * the three. MEH-4020: a saved by-arrangement workshop opens a date here (that
+ * is what emails the visitors who asked); a new one has none (the API drops
+ * them). The rows stay in the form while another choice hides the list. */
+function hasDatesList(form, isEdit) {
+  return form.is_recurring && (!form.by_arrangement || isEdit);
+}
+
 /** The people on the saved dates. Saving as one date removes every one of them,
  * and the server cancels the sign-ups and emails each person
  * (experience_writes._sessions_edit). */
@@ -253,7 +261,7 @@ function isUrl(value) {
   }
 }
 
-function validateExperienceForm(f, t, tReg) {
+function validateExperienceForm(f, t, tReg, isEdit) {
   /** @type {Record<string, string>} */
   const errors = {};
   if (f.title.trim().length < 4) errors.title = t("error_title_short");
@@ -270,7 +278,7 @@ function validateExperienceForm(f, t, tReg) {
   } else if (!f.by_arrangement && !f.event_date) errors.event_date = t("error_date_required");
   // MEH-3447: a date row with only its date or only its time would be dropped
   // on save; the field shows «בחרו מועד.» on it instead.
-  if (f.is_recurring && (f.sessions ?? []).some(isHalfSession)) errors.sessions = "incomplete";
+  if (hasDatesList(f, isEdit) && (f.sessions ?? []).some(isHalfSession)) errors.sessions = "incomplete";
   // MEH-2013: both are labelled `*` and neither was enforced anywhere. city
   // additionally gates /experiences' city filter, so a city-less experience
   // is invisible on the main discovery axis.
@@ -445,7 +453,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     setServerError("");
     setUnverifiedHits(0);
 
-    const errors = validateExperienceForm(form, t, tReg);
+    const errors = validateExperienceForm(form, t, tReg, isEdit);
     if (adminProducerId && !ownerConsent) errors.owner_consent = tAdmin("business_events.consent_required");
     if (Object.keys(errors).length > 0) {
       // Drawn before the focus: an error on the minimum opens the row it is in,
@@ -494,8 +502,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       recurring_schedule: form.is_recurring ? form.recurring_schedule || null : null,
       // MEH-3447: only a recurring workshop has dates; a half-filled row is
       // not sent. The server drops past dates and refuses bad ones (422).
-      // MEH-4020: a new by-arrangement workshop has no dates (the API drops them).
-      ...(form.is_recurring && !(form.by_arrangement && !isEdit) ? { sessions: sessionsPayload(form.sessions) } : {}),
+      ...(hasDatesList(form, isEdit) ? { sessions: sessionsPayload(form.sessions) } : {}),
       registration_method: form.registration_method,
       registration_url:
         form.registration_method === "external_url" ? form.registration_url.trim() || null : null,
@@ -777,10 +784,8 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             />
           )}
         </div>}
-        {/* MEH-3447: «כמה מועדים» — the schedule line and the dates. MEH-4020:
-            a saved by-arrangement workshop opens a date here (that is what
-            emails the visitors who asked); a new one has none yet. */}
-        {(whenMode(form) === "many" || (form.by_arrangement && isEdit)) && (
+        {/* MEH-3447: «כמה מועדים» — the schedule line and the dates. */}
+        {hasDatesList(form, isEdit) && (
           <div>
             {!form.by_arrangement && (
               <Input
