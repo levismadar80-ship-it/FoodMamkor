@@ -272,7 +272,7 @@
 | `SMOKE_ADMIN_EMAIL` | `.github/scripts/staging_smoke.py` |
 | `SMOKE_ADMIN_PASSWORD` | `.github/scripts/staging_smoke.py` |
 | `STAGING_URL` | `.github/scripts/staging_smoke.py` |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | `scripts/ai_golden/run.py`, `scripts/check_api_contract.py`, `scripts/check_placeholder_search.py` |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | `scripts/ai_golden/run.py`, `scripts/check_api_contract.py`, `scripts/check_placeholder_search.py` +1 |
 
 ### GitHub Actions: `secrets.*` ו-`vars.*` (`.github/workflows/`)
 
