@@ -53,6 +53,7 @@ from app.services.mcp_owner_page_writes import (
     _WRITE,
     _apply,
     _attempt_ok,
+    _budget_ok,
     _clear_list,
     _confirm_flag,
     _http_message,
@@ -74,7 +75,7 @@ _PRODUCTS_URL = "producer/dashboard/offer"
 _DAYS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
 _PER_DAY_MAX = 999
 _TRIES = "60/hour"  # as the dashboard's own routes
-_GROUPS_PAGE = 5
+_GROUPS_PAGE = 3
 # So the preview of all of them fits what the dashboard assistant can read.
 _PRODUCTS_AT_ONCE = 25
 _KEEPS = "Orders already sent stay as they were."
@@ -188,6 +189,12 @@ def _check_names(
     before any row lock, so a slow AI holds up no order. Returns the admin
     line it queued, for the save to carry. Every try counts, a refused one
     too: each may cost an AI call."""
+    if not _budget_ok(ctx.session.producer.id):
+        ctx.db.rollback()
+        raise ToolInputError(
+            "Too many changes from AI apps in the last hour. Try again later, "
+            "or make it in the dashboard."
+        )
     if not _attempt_ok((tool, _TRIES), ctx.session.producer.id):
         ctx.db.rollback()
         raise ToolInputError(f"Too many tries of {tool} in a short time. Try later.")

@@ -361,7 +361,9 @@ def _locked_dishes(db: Session, producer_id: UUID, ids: list[UUID]) -> set[UUID]
             Product.is_draft.is_(False),
         )
         .order_by(Product.id)
-        .with_for_update(of=Product)
+        # key_share: an order line being added to one of them does not wait
+        # for this lock, nor deadlock with it.
+        .with_for_update(of=Product, key_share=True)
         .all()
     )
     return {p.id for p in rows}  # type: ignore[misc]

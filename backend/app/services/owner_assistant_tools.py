@@ -230,7 +230,9 @@ def _without_customer_text(value: Any, key: str | None = None) -> Any:
 
 _TOO_LONG = json.dumps({"truncated": True, "error": "The result is too long to show."})
 _TOO_LONG_CHANGE = json.dumps(
-    {"error": "This change is too long to show her. Do it in smaller parts."}
+    {
+        "error": "This change is too long to show her. Do it in smaller parts, or she does it in the dashboard."
+    }
 )
 
 

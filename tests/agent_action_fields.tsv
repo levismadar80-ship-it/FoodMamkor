@@ -71,3 +71,15 @@ PUT /producers/me/order-settings	shipping_enabled	todo: shipping by courier
 PUT /producers/me/order-settings	shipping_fee_agorot	todo: shipping by courier
 PUT /producers/me/order-settings	shipping_free_above_agorot	todo: shipping by courier
 PUT /producers/me/order-settings	shipping_transit_days	todo: shipping by courier
+PATCH /producers/me/products/ordering	in_stock	no: update_product has it
+PATCH /producers/me/products/ordering	is_orderable	as: can_order
+PATCH /producers/me/products/ordering	lead_days	as: days_ahead
+PUT /producers/me/products/{product_id}/ordering	contains_alcohol	no: she declares alcohol herself in the dashboard; it decides who may sell it
+PUT /producers/me/products/{product_id}/ordering	daily_limit	as: per_day
+PUT /producers/me/products/{product_id}/ordering	in_stock	no: update_product has it
+PUT /producers/me/products/{product_id}/ordering	is_orderable	as: can_order
+PUT /producers/me/products/{product_id}/ordering	lead_days	as: days_ahead
+PUT /producers/me/products/{product_id}/ordering	price_unit	no: update_product has it
+PUT /producers/me/products/{product_id}/ordering	variant_limits	no: per_day of each size, in set_product_sizes
+PUT /products/{product_id}/option-groups	group_ids	no: save_addon_group says it from the group's side, with product_ids
+PUT /products/{product_id}/variants	variants	as: sizes

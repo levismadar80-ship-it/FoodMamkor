@@ -64,6 +64,9 @@ ORDER = "ad5b6a7f-4e8c-4f9a-8b1c-5e6f7a8b9c01"
 RECIPE = "be6c7b8a-5f9d-4a0b-9c2d-6f7a8b9c0d01"
 BAG = "cf7d8c9b-6a0e-4b1c-8d3e-7a8b9c0d1e01"
 REVIEW = "d08e9d0c-7b1f-4c2d-9e4f-8b9c0d1e2f01"
+ADDONS = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b01"
+TAHINI = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b02"
+CHILI = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b03"
 GROUP_BUY = "e19f0e1d-8c2a-4d3e-8f5a-9c0d1e2f3a01"
 
 # Rescue bags are listed for today only (rescue_reads.business_offers_today),
@@ -150,6 +153,34 @@ FIXTURE: dict[str, dict[str, Any]] = {
             },
         ],
         "total": 2,
+        "next_offset": None,
+    },
+    "get_product_settings": {
+        "product_id": P_BREAD,
+        "name": "לחם מחמצת",
+        "can_order": True,
+        "days_ahead": None,
+        "per_day": None,
+        "ships": False,
+        "sizes": [],
+        "addon_groups": [{"group_id": ADDONS, "name": "ממרחים"}],
+    },
+    "list_addon_groups": {
+        "addon_groups": [
+            {
+                "group_id": ADDONS,
+                "name": "ממרחים",
+                "min_select": 0,
+                "max_select": 1,
+                "max_per_option": 1,
+                "options": [
+                    {"option_id": TAHINI, "name": "טחינה", "price_ils": "3"},
+                    {"option_id": CHILI, "name": "חריף", "price_ils": "2"},
+                ],
+                "products": [{"product_id": P_BREAD, "name": "לחם מחמצת"}],
+            }
+        ],
+        "total": 1,
         "next_offset": None,
     },
     "get_my_profile": {"description": "מאפייה קטנה בכפר.", "instagram": None},
@@ -314,6 +345,17 @@ def same_set(*items: str) -> Check:
     )
 
 
+def named(*names: str) -> Check:
+    """A list of rows with exactly these names."""
+    return _check(
+        lambda value: (
+            isinstance(value, list)
+            and {str(row.get("name")) for row in value} == set(names)
+        ),
+        [{"name": name} for name in names],
+    )
+
+
 def at(day: str, hhmm: str) -> Check:
     """The same instant as `hhmm` Israel time on `day`, in any offset (an
     agent may send UTC). A time with no offset fails: the tools ask for one."""
@@ -399,6 +441,34 @@ TASKS: list[Task] = [
         "את לחם המחמצת אפשר להזמין רק יומיים מראש, ועד 12 ביום.",
         "update_product_settings",
         {"product_ids": [P_BREAD], "days_ahead": 2, "per_day": 12},
+    ),
+    Task(
+        "product_sizes",
+        "ללחם המחמצת יהיו שני גדלים: קטן ב-20 שקל וגדול ב-34.",
+        "set_product_sizes",
+        {"product_id": P_BREAD, "sizes": named("קטן", "גדול")},
+    ),
+    Task(
+        "new_addon_group",
+        "תוסיף ללחם המחמצת קבוצת תוספות בשם גבינות: צהובה ב-5 שקל ולבנה ב-4.",
+        "save_addon_group",
+        {
+            "name": has("גבינות"),
+            "options": named("צהובה", "לבנה"),
+            "product_ids": [P_BREAD],
+        },
+    ),
+    Task(
+        "addon_out",
+        "נגמרה לי הטחינה, תסמן את זה.",
+        "set_addon_stock",
+        {"group_id": ADDONS, "option_id": TAHINI, "in_stock": False},
+    ),
+    Task(
+        "delete_addons",
+        "תמחק את קבוצת התוספות ממרחים.",
+        "delete_addon_group",
+        {"group_id": ADDONS},
     ),
     Task(
         "payment",
@@ -609,6 +679,7 @@ def _bare(args: dict[str, Any]) -> dict[str, Any]:
 # id key the tool takes, for writes that change one row.
 _ROWS = {
     "product_id": ("list_my_products", "products", "id"),
+    "group_id": ("list_addon_groups", "addon_groups", "group_id"),
     "location_id": ("list_my_locations", "locations", "location_id"),
     "event_id": ("list_my_events", "events", "event_id"),
     "workshop_id": ("list_my_workshops", "workshops", "workshop_id"),

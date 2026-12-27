@@ -327,6 +327,23 @@ def test_a_dashboard_edit_after_the_preview_needs_a_new_yes(setup, tool):
     assert row.name == "שם חדש"
 
 
+def test_an_edit_during_the_text_check_is_not_overwritten(setup, monkeypatch):
+    s = setup
+    args = {"product_id": s.pid, "sizes": [{"name": "קטן"}]}
+    signed = _ok(s.call("set_product_sizes", args))["confirm_token"]
+
+    def meanwhile(*_):
+        s.db.add(ProductVariant(product_id=s.product.id, name="מהלוח", position=0))
+        s.db.commit()
+
+    monkeypatch.setattr(approved_edit_moderation, "check_list", meanwhile)
+    sent = {**args, "confirm": True, "confirm_token": signed}
+    assert "does not match" in _error(s.call("set_product_sizes", sent))
+    s.db.expire_all()
+    rows = s.db.query(ProductVariant).filter_by(product_id=s.product.id)
+    assert [r.name for r in rows] == ["מהלוח"]
+
+
 # --- what else a size takes with it
 
 
