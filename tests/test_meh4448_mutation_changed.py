@@ -56,6 +56,9 @@ class Month:
         ("class Month:", "class Month(dict):"),
         ("from app.x import rate", "from app.y import rate"),
         ("import os\n", ""),
+        ("LIMIT = 5\n", "LIMIT = 5\nfrom app.z import LIMIT\n"),
+        ("import os\n", "import os\nfrom app.z import min\n"),
+        ("def cap(n):", "def min(*a):\n    return 0\n\n\ndef cap(n):"),
         ("LIMIT = 5\n", "LIMIT = 5\nif os.name:\n    LIMIT = 7\n"),
     ],
 )
