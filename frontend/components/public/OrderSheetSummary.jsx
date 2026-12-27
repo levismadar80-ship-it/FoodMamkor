@@ -102,7 +102,15 @@ export function SendHint({ explained, slot, quote, needsCity, needsPlace = false
   const t = useTranslations("producer.detail.order_sheet");
   // The order she meets them in the form: the city sits above the times
   // (MEH-4207), so a missing city is named before a missing time (MEH-4231).
-  const key = explained ? null : wrongAmount ? "fix_amount" : needsCity ? "needs_city" : needsPlace ? "pick_place" : !slot ? "pick_slot" : quoteFailed ? "needs_quote" : !quote ? "quote_pending" : null;
+  const reasons = /** @type {[boolean, string][]} */ ([
+    [wrongAmount, "fix_amount"],
+    [needsCity, "needs_city"],
+    [needsPlace, "pick_place"],
+    [!slot, "pick_slot"],
+    [quoteFailed, "needs_quote"],
+    [!quote, "quote_pending"],
+  ]);
+  const key = explained ? null : reasons.find(([on]) => on)?.[1];
   // The live region is always there and only its text changes: a region
   // mounted already filled is often not announced.
   return (

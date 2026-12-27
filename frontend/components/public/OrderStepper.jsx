@@ -91,6 +91,15 @@ function StockNote({ left, next, words }) {
   );
 }
 
+/** The «−» button's name: out of the cart, one less, or a step less. @param {any} t @param {string} name @param {number} qty @param {number} down */
+const minusLabel = (t, name, qty, down) => {
+  if (down === 0) return t("remove_last", { name });
+  return qty - down === 1 ? t("remove_one", { name }) : t("remove_some", { name, count: qty - down });
+};
+
+/** The most «+» may reach: the per-item cap, or what is left. @param {number | null} left */
+const mostOf = (left) => Math.min(MAX_QTY_PER_ITEM, left ?? MAX_QTY_PER_ITEM);
+
 /**
  * − n +, once something is picked.
  * @param {{ product: { name: string }, qty: number, set: (next: number) => void, full: boolean, outlined: boolean, onPhoto: boolean, rule: import("@/lib/order-quantity").QuantityRule }} props
@@ -115,7 +124,7 @@ function QtyGroup({ product, qty, set, full, outlined, onPhoto, rule }) {
         grocery apps; Sapir 21/12 industry check). */}
       <IconButton
         className={round}
-        label={down === 0 ? t("remove_last", { name }) : qty - down === 1 ? t("remove_one", { name }) : t("remove_some", { name, count: qty - down })}
+        label={minusLabel(t, name, qty, down)}
         onClick={() => set(down)}
         data-testid="order-minus"
       >
@@ -173,7 +182,7 @@ export default function OrderStepper({ product, qty, onChange, outlined = false,
   // Daily stock: the most she can pick on any offered day; null = no limit.
   const left = typeof product.left === "number" ? product.left : null;
   /** @param {number} n */
-  const plusOff = (n) => nextUp(n, rule) > (left === null ? MAX_QTY_PER_ITEM : Math.min(MAX_QTY_PER_ITEM, left));
+  const plusOff = (n) => nextUp(n, rule) > mostOf(left);
   // «הוספה» and the − n + group replace each other, and «+» turns off at the
   // cap, so the button that was pressed is gone or dead. Put focus on its
   // counterpart, or a keyboard or screen reader user lands on <body> (fresh

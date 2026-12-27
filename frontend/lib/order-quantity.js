@@ -68,9 +68,11 @@ const fits = (qty, { least, step }) => qty >= least && qty % step === 0;
  * its least or off its step; null when the cart can be sent.
  * @param {Record<string, number>} picks
  * @param {Map<string, any>} byId the menu's products
+ * @param {boolean} [manual] the business writes the order itself: any amount goes
  * @returns {{ productId: string, lastKey: string, product: any, qty: number, rule: QuantityRule } | null}
  */
-export function quantityMiss(picks, byId) {
+export function quantityMiss(picks, byId, manual = false) {
+  if (manual) return null;
   /** @type {Map<string, { qty: number, lastKey: string }>} */
   const sums = new Map();
   for (const [key, qty] of Object.entries(picks)) {
