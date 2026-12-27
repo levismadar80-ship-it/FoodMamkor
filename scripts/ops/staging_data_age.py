@@ -1,0 +1,134 @@
+"""
+Module:   ops/staging_data_age
+Purpose:  Say when staging's demo data is older than a week, which means the
+          weekly reset did not run. On 26/12/2026 every business on staging
+          was 13 days old: the reset (backend/app/services/staging_reset_job.py,
+          Saturday 23:00 UTC) runs inside the backend, and staging sleeps since
+          13/12, so it missed 19/12 and nobody saw it (MEH-4877).
+Touches:  One GET to staging's public API, the flagship demo business
+          (`ruach-hasadeh`, seeded on every reset). Nothing else.
+Does NOT: reset anything, log in, or read any personal data. Does NOT send the
+          bypass secret anywhere but the staging host (no redirects followed,
+          MEH-3607).
+Exit:     0 fresh · 1 older than MAX_AGE_DAYS, or the flagship is gone ·
+          2 could not measure (secret missing, HTTP error, timeout, an answer
+          that is not our API's).
+Usage:    VERCEL_AUTOMATION_BYPASS_SECRET=... python3 scripts/ops/staging_data_age.py
+          Weekly in .github/workflows/recurring-checks.yml (job staging_data).
+History:  MEH-4877 (creation).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+STAGING = "https://staging.mehamakor.co.il"
+FLAGSHIP = "ruach-hasadeh"
+# The job runs Monday morning; the reset runs Saturday night, so a fresh
+# flagship is 1-2 days old there. One missed reset makes it 8 or more.
+MAX_AGE_DAYS = 7
+TIMEOUT_S = 60
+# A sleeping staging takes a while to wake; the first answer may be a 5xx.
+ATTEMPTS = 3
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):  # noqa: ANN002, ANN003
+        return None
+
+
+class NoMeasure(Exception):
+    """Staging gave no usable answer. The text is ours, never a library's: the
+    workflow posts it in a public issue, and http.client puts a rejected header
+    value (the bypass secret) in its own message."""
+
+
+def _is_our_404(raw: bytes) -> bool:
+    """True for our API's «no such business», not a 404 of Vercel or Railway."""
+    try:
+        return json.loads(raw)["detail"]["code"] == "business_not_found"
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
+def _age_in(raw: bytes) -> int:
+    try:
+        age = json.loads(raw)["days_since_created"]
+    except (ValueError, KeyError, TypeError):
+        age = None
+    if type(age) is not int:
+        raise NoMeasure("a 200 answer without days_since_created")
+    return age
+
+
+def _ask_once(opener: urllib.request.OpenerDirector, secret: str) -> int | None:
+    req = urllib.request.Request(
+        f"{STAGING}/api/producers/by-slug/{FLAGSHIP}",
+        headers={
+            "x-vercel-protection-bypass": secret,
+            "User-Agent": "mehamakor-staging-data-age",
+        },
+    )
+    try:
+        with opener.open(req, timeout=TIMEOUT_S) as r:
+            raw = r.read()
+    except urllib.error.HTTPError as e:
+        if e.code == 404 and _is_our_404(e.read()):
+            return None
+        raise NoMeasure(f"HTTP {e.code}") from None
+    return _age_in(raw)
+
+
+def fetch_age(secret: str) -> int | None:
+    """Days since the flagship was created, or None when our API says it is
+    not there. Raises NoMeasure when no attempt got a usable answer."""
+    opener = urllib.request.build_opener(_NoRedirect)
+    last = ""
+    for attempt in range(ATTEMPTS):
+        if attempt:
+            time.sleep(20 * attempt)
+        try:
+            return _ask_once(opener, secret)
+        except NoMeasure as e:
+            last = str(e)
+        except Exception as e:  # noqa: BLE001 - only the type may be printed
+            last = type(e).__name__
+    raise NoMeasure(f"could not measure staging data: {last}")
+
+
+def verdict(age: int | None) -> tuple[int, str]:
+    if age is None:
+        return (
+            1,
+            f"the demo business {FLAGSHIP} is not on staging: the reset or a seed step failed",
+        )
+    if age > MAX_AGE_DAYS:
+        return 1, (
+            f"staging data is {age} days old (limit {MAX_AGE_DAYS}): the weekly reset did not run. "
+            "Run it from Railway (docs/DEPLOYMENT.md «Resetting staging data») and find out why it stopped"
+        )
+    return 0, f"staging data is {age} days old: fresh"
+
+
+def main() -> int:
+    secret = os.environ.get("VERCEL_AUTOMATION_BYPASS_SECRET", "").strip()
+    if not secret:
+        print("secret not set: VERCEL_AUTOMATION_BYPASS_SECRET")
+        return 2
+    try:
+        age = fetch_age(secret)
+    except NoMeasure as e:
+        print(e)
+        return 2
+    code, line = verdict(age)
+    print(line)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
