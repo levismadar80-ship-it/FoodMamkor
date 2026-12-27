@@ -214,6 +214,13 @@ def test_the_delivery_town_is_the_name_she_picked(db, mail, street):
         ("דרך חיפה", "דרך חיפה"),
         ("הרצל 5, בית שלי", "הרצל 5, בית שלי"),
         ("Stand 4, the market", "Stand 4, the market"),
+        # Its own name says the town, so Hebrew does not repeat it.
+        ("דוכן בחיפה", "דוכן בחיפה, Haifa"),
+        ("שוק האיכרים בתל אביב", "שוק האיכרים בתל אביב, Tel Aviv"),
+        ("הסניף בבני ברק", "הסניף בבני ברק, Bnei Brak"),
+        # The first word, or one inside the name, is no such town.
+        ("בחיפה", "בחיפה"),
+        ("דוכן בחיפה של דנה", "דוכן בחיפה של דנה"),
     ],
 )
 def test_only_the_town_of_an_address_is_shown_in_english(typed, shown):

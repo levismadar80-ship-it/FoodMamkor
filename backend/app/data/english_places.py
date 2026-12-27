@@ -122,11 +122,22 @@ def shown_in_english(place: str) -> str:
     """A town, or an address that ends with «, <town>» (address_line writes it
     so), with the town's English name as the English site shows it; unchanged
     when the town is not on the list. The street stays as it was written.
+    A place whose own Hebrew name ends in «ב» and its town («דוכן בחיפה») is
+    not followed by the town (address_line), which leaves a reader of English
+    without it: the town is added after the name.
     REUSES: frontend/lib/city-label.js:26 — the keys are folded there the same
     way (foldPlace)."""
     street, comma, city = place.rpartition(", ")
     key = re.sub(r"[\s(\-־–—]+", " ", _PLACE_QUOTES.sub("", city)).strip()
-    return street + comma + _shown().get(_KIRYAT.sub(r"\1\2", key), city)
+    key = _KIRYAT.sub(r"\1\2", key)
+    if key in _shown():
+        return street + comma + _shown()[key]
+    words = key.split(" ")
+    for start in range(1, len(words)):  # the longest name first
+        said = " ".join(words[start:])
+        if said.startswith("ב") and said[1:] in _shown():
+            return f"{place}, {_shown()[said[1:]]}"
+    return place
 
 
 def is_english(value: str | None) -> bool:
