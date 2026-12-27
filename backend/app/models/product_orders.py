@@ -360,6 +360,8 @@ class ProducerOrderSettings(Base):
     punch_card_reward = Column(String(PUNCH_CARD_REWARD_MAX), nullable=True)
     punch_card_started_at = Column(UtcDateTime, nullable=True)
     punch_card_stopped_at = Column(UtcDateTime, nullable=True)
+    # [[off, on], …] in ISO UTC: orders handed while it was off never count.
+    punch_card_off_spans = Column(JSONB(none_as_null=True), nullable=True)
     created_at = Column(UtcDateTime, default=utc_now, nullable=False)
     updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
 

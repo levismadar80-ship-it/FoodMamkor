@@ -150,6 +150,33 @@ def test_while_on_the_number_goes_down_only(client, db):
     assert row.punch_card_started_at > began
 
 
+def test_off_and_dearer_in_one_save_is_a_new_card(client, db):
+    shop = Shop(db)
+    _on(client, db, shop)
+    off = _save(client, shop, active=False, needed=5).json()
+    assert (off["active"], off["needed"], off["started_at"]) == (False, 5, None)
+
+
+def test_what_was_handed_while_off_never_counts(client, db):
+    """Off for 20 days and on again: those orders must not fill a card."""
+    shop = Shop(db)
+    row = _on(client, db, shop)
+    before = [_handed(db, shop, 30)]
+    assert _save(client, shop, active=False).is_success
+    row.punch_card_stopped_at = utc_now() - timedelta(days=25)
+    db.commit()
+    for days in (20, 15, 10):
+        _handed(db, shop, days)
+    assert _save(client, shop).json()["gifts_owed"] == 0
+    row.punch_card_off_spans = [
+        [row.punch_card_off_spans[0][0], (utc_now() - timedelta(days=5)).isoformat()]
+    ]
+    db.commit()
+    after = _handed(db, shop, 2)
+    card = _owner_sees(client, shop, after)["punch_card"]
+    assert card["stamps"] == len(before) + 1
+
+
 def test_only_the_owner_reads_and_saves(client, db):
     shop = Shop(db)
     assert _save(client, shop).is_success
@@ -204,6 +231,8 @@ def test_the_gift_starts_the_next_card_and_loses_no_stamp(client, db):
     assert _gift(client, shop, orders[2].id).is_success
     later = [_handed(db, shop, d) for d in (12, 10)][-1]
     assert _gift(client, shop, later.id).is_success
+    seen = _owner_sees(client, shop, later)["punch_card"]
+    assert seen["last_gift_order_id"] == str(later.id)
     locked = _gift(client, shop, orders[2].id, given=False)
     assert locked.json()["detail"]["code"] == "punch_card_gift_locked"
 
@@ -211,7 +240,10 @@ def test_the_gift_starts_the_next_card_and_loses_no_stamp(client, db):
 def test_a_stranger_cannot_mark_and_staff_can(client, db):
     shop, other = Shop(db), Shop(db)
     _on(client, db, shop)
-    full = [_handed(db, shop, d) for d in (9, 8, 7)][-1]
+    # Closed two weeks ago: staff no longer see that order in their list, and
+    # still give the gift when its customer comes back.
+    closed = utc_now() - timedelta(days=14)
+    full = [_handed(db, shop, d, closed_at=closed) for d in (16, 15, 14)][-1]
     assert _gift(client, other, full.id).status_code == 404
     assert _gift(client, shop, full.id, headers=_staff(db, shop)).is_success
 
@@ -296,7 +328,9 @@ def test_an_order_the_business_typed_shows_no_card(client, db):
     who, headers = _buyer(db)
     typed = _open(db, shop, user_id=who.id, source="owner")
     assert _buyer_sees(client, typed, headers) is None
-    # The business itself still sees the customer's stamps.
+    # The business itself still sees the customer's stamps, and an order it
+    # typed in adds none: the card counts orders from the site.
+    _handed(db, shop, 8, source="owner")
     assert _owner_sees(client, shop, typed)["punch_card"]["stamps"] == 1
 
 

@@ -46,6 +46,8 @@ export default function OrderPunchGift({ order, onChanged }) {
   const [error, setError] = useState("");
   const done = marked ?? (order.punch_gift_at ? order.id : null);
   const waiting = done ? null : giftToGive(order);
+  // An older mark cannot be undone: a later card was closed after it.
+  const canUndo = marked !== null || order.punch_card?.last_gift_order_id === order.id;
   if (!done && !waiting) return null;
 
   const press = async (/** @type {string} */ id, /** @type {boolean} */ given) => {
@@ -54,7 +56,7 @@ export default function OrderPunchGift({ order, onChanged }) {
     try {
       const saved = await markPunchGift(id, given);
       setMarked(given ? id : null);
-      if (id === order.id) onChanged(saved);
+      if (id === order.id) onChanged({ ...order, punch_gift_at: saved.punch_gift_at, punch_card: saved.punch_card });
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tActions("failed"));
     } finally {
@@ -74,9 +76,11 @@ export default function OrderPunchGift({ order, onChanged }) {
         {done ? (
           <>
             <span className="text-sm font-medium text-primary" data-testid="punch-gift-given">{`✓ ${t("given")}`}</span>
-            <Button variant="text" size="sm" loading={busy} onClick={() => press(done, false)} data-testid="punch-gift-undo">
-              {tRescue("unmark_paid")}
-            </Button>
+            {canUndo && (
+              <Button variant="text" size="sm" loading={busy} onClick={() => press(done, false)} data-testid="punch-gift-undo">
+                {tRescue("unmark_paid")}
+              </Button>
+            )}
           </>
         ) : (
           <Button variant="outlined" size="sm" loading={busy} onClick={() => press(/** @type {string} */ (waiting), true)} data-testid="punch-gift-mark">

@@ -33,17 +33,20 @@ from app.database import get_db
 from app.models.models import Producer, User
 from app.models.product_orders import ProductOrder
 from app.rate_limit import limiter
-from app.schemas.product_order_buy import BusinessOrderOut
-from app.schemas.product_order_punch import PunchCardIn, PunchCardOut, PunchGiftIn
+from app.schemas.product_order_punch import (
+    PunchCardIn,
+    PunchCardOut,
+    PunchGiftIn,
+    PunchGiftOut,
+)
 from app.services import product_order_actions as actions
 from app.services import product_order_punch as punch
-from app.services.order_access import OrderAccess, require_order_access, visible_orders
+from app.services.order_access import OrderAccess, require_order_access
 from app.services.product_order_guards import (
     NO_BUSINESS_DETAIL,
     order_settings,
     require_product_orders_enabled,
 )
-from app.services.product_order_views import business_view
 
 me_router = APIRouter(
     prefix="/producers/me/punch-card",
@@ -91,7 +94,7 @@ def put_my_punch_card(
     return punch.save_card(db, background_tasks, producer, user, body)
 
 
-@orders_router.post("/{order_id}/punch-gift", response_model=BusinessOrderOut)
+@orders_router.post("/{order_id}/punch-gift", response_model=PunchGiftOut)
 @limiter.limit("240/hour")
 def mark_punch_gift(  # noqa: PLR0913 — FastAPI dependencies, not arguments
     request: Request,
@@ -104,9 +107,16 @@ def mark_punch_gift(  # noqa: PLR0913 — FastAPI dependencies, not arguments
     """The gift for the card this order filled was handed over (or, with
     given=false, the mark is taken back). `order_id` is the card's
     `gift_order_id`, not the order the customer came to collect."""
-    order = visible_orders(
-        db.query(ProductOrder).filter(ProductOrder.id == order_id), access
-    ).first()
+    # Not `visible_orders`: staff see closed orders for a week, and the order
+    # that filled the card is often older. The answer carries only the gift.
+    order = (
+        db.query(ProductOrder)
+        .filter(
+            ProductOrder.id == order_id,
+            ProductOrder.producer_id == access.producer_id,
+        )
+        .first()
+    )
     if order is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=actions.NOT_FOUND_DETAIL
@@ -114,4 +124,9 @@ def mark_punch_gift(  # noqa: PLR0913 — FastAPI dependencies, not arguments
     punch.set_gift_given(db, order, body.given)
     db.commit()
     response.headers["Cache-Control"] = "no-store"
-    return business_view(db, order, owner=access.is_owner)
+    seen = punch.owner_cards(db, access.producer_id, [str(order.customer_phone)])
+    return {
+        "order_id": order.id,
+        "punch_gift_at": order.punch_gift_at,
+        "punch_card": seen.get(str(order.customer_phone)),
+    }

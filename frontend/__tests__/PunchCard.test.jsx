@@ -68,11 +68,13 @@ describe("the settings page", () => {
     serve();
     api.put.mockResolvedValue({ data: ON });
     await openPage();
-    expect(screen.getByTestId("punch-card-active").getAttribute("aria-checked")).toBe("true");
+    // No card yet, so nothing to switch: the button switches it on.
+    expect(screen.queryByTestId("punch-card-active")).toBeNull();
+    expect(screen.getByTestId("punch-card-save").textContent).toContain(T.turn_on);
     expect(screen.getByTestId("punch-card-save").disabled).toBe(true);
     expect(screen.queryByTestId("punch-card-preview")).toBeNull();
     fireEvent.change(screen.getByLabelText(T.reward), { target: { value: " לחם מחמצת " } });
-    expect(text(screen.getByTestId("punch-card-preview"))).toContain("עוד 5 הזמנות, ותקבלו: לחם מחמצת");
+    expect(text(screen.getByTestId("punch-card-preview"))).toContain("עוד 5 הזמנות למילוי הכרטיסייה. ההטבה: לחם מחמצת");
     fireEvent.click(screen.getByTestId("punch-card-save"));
     await screen.findByTestId("punch-card-since");
     expect(api.put).toHaveBeenCalledWith("/producers/me/punch-card", { active: true, needed: 10, reward: "לחם מחמצת" });
@@ -96,6 +98,18 @@ describe("the settings page", () => {
     expect(screen.getByText(T.reward_changes_all)).toBeTruthy();
   });
 
+  it("a higher number: locked while on, and once off says everyone starts a new card", async () => {
+    serve({ card: ON });
+    await openPage();
+    fireEvent.change(screen.getByLabelText(T.needed), { target: { value: "12" } });
+    expect(screen.getByText(T.needed_down_only)).toBeTruthy();
+    expect(screen.getByTestId("punch-card-save").disabled).toBe(true);
+    fireEvent.click(screen.getByTestId("punch-card-active"));
+    expect(screen.getByText(T.needed_raised)).toBeTruthy();
+    expect(screen.queryByTestId("punch-card-off-note")).toBeNull();
+    expect(screen.getByTestId("punch-card-save").disabled).toBe(false);
+  });
+
   it("switching off says what happens to customers' cards", async () => {
     serve({ card: ON });
     await openPage();
@@ -117,10 +131,10 @@ describe("the settings page", () => {
     serve({ card: ON });
     api.put.mockRejectedValue({ response: { data: { detail: "אי אפשר להעלות" } } });
     await openPage();
-    fireEvent.change(screen.getByLabelText(T.needed), { target: { value: "12" } });
+    fireEvent.change(screen.getByLabelText(T.needed), { target: { value: "8" } });
     fireEvent.click(screen.getByTestId("punch-card-save"));
     expect((await screen.findByTestId("punch-card-error")).textContent).toContain("אי אפשר להעלות");
-    expect(screen.getByLabelText(T.needed).value).toBe("12");
+    expect(screen.getByLabelText(T.needed).value).toBe("8");
   });
 
   it("orders on the site are off: says so with a link to switch them on", async () => {
@@ -148,30 +162,10 @@ describe("the settings page", () => {
 
 const O1 = "0a000000-0000-4000-8000-000000000001";
 const O2 = "0a000000-0000-4000-8000-000000000002";
-// What the server answers: the whole order that filled the card.
+// What the server answers: the mark, and the customer's next card.
 const ANSWER = {
-  id: O1,
-  producer_id: "7e57a6f0-0000-4000-8000-000000000007",
-  status: "confirmed",
-  fulfilment: "pickup",
-  slot_start: "2026-11-30T07:00:00Z",
-  slot_end: "2026-11-30T08:00:00Z",
-  items: [{ name: "חלה", qty: 2, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false }],
-  estimated_total_agorot: 5600,
-  final_total_agorot: null,
-  delivery_fee_agorot: 0,
-  delivery_city: null,
-  customer_name: "דנה לוי",
-  customer_phone: "972501234567",
-  delivery_address: null,
-  note: null,
-  proposal: null,
-  created_at: "2026-11-27T10:00:00Z",
-  expires_at: null,
-  age_declared: false,
-  has_estimate: false,
-  repeat: null,
-  paid_at: null,
+  order_id: O1, punch_gift_at: "2026-12-27T08:00:00Z",
+  punch_card: { stamps: 0, needed: 10, reward: "לחם", gift_order_id: null, last_gift_order_id: O1 },
 };
 const live = (over = {}) => ({
   id: O2, status: "ready", punch_gift_at: null,
@@ -198,7 +192,7 @@ describe("the gift on the business's order card", () => {
     const onChanged = vi.fn();
     api.post.mockResolvedValue({ data: ANSWER });
     wrap(<OrderPunchGift order={live()} onChanged={onChanged} />);
-    expect(text(screen.getByTestId("order-punch-gift"))).toContain("ההטבה: לחם");
+    expect(text(screen.getByTestId("order-punch-gift"))).toContain("מגיע ללקוח: לחם");
     fireEvent.click(screen.getByTestId("punch-gift-mark"));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith(`/producers/me/product-orders/${O1}/punch-gift`, { given: true }));
     fireEvent.click(await screen.findByTestId("punch-gift-undo"));
@@ -212,7 +206,7 @@ describe("the gift on the business's order card", () => {
     api.post.mockResolvedValue({ data: ANSWER });
     wrap(<OrderPunchGift order={live({ id: O1, status: "handed" })} onChanged={onChanged} />);
     fireEvent.click(screen.getByTestId("punch-gift-mark"));
-    await waitFor(() => expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ id: O1 })));
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ id: O1, status: "handed", punch_gift_at: ANSWER.punch_gift_at })));
   });
 
   it("a mark that fails says so and keeps the button", async () => {
@@ -223,19 +217,19 @@ describe("the gift on the business's order card", () => {
     expect(screen.getByTestId("punch-gift-mark")).toBeTruthy();
   });
 
-  it("a gift already given shows the mark with an undo", () => {
-    wrap(<OrderPunchGift order={live({ id: O1, status: "handed", punch_card: null, punch_gift_at: "2026-12-20T08:00:00Z" })} onChanged={() => {}} />);
+  it.each([[O1, true], [O2, false]])("a gift already given, the newest mark on %s: undo %s", (last, undo) => {
+    wrap(<OrderPunchGift order={live({ id: O1, status: "handed", punch_card: { ...ANSWER.punch_card, last_gift_order_id: last }, punch_gift_at: "2026-12-20T08:00:00Z" })} onChanged={() => {}} />);
     expect(screen.getByTestId("punch-gift-given")).toBeTruthy();
-    expect(screen.getByTestId("punch-gift-undo")).toBeTruthy();
+    expect(screen.queryByTestId("punch-gift-undo") !== null).toBe(undo);
   });
 });
 
 describe("the customer's card", () => {
   const card = (over = {}) => ({ stamps: 6, needed: 10, reward: "לחם", full: false, active: true, ...over });
   it.each([
-    [card(), "עוד 4 הזמנות, ותקבלו: לחם"],
-    [card({ stamps: 8 }), "עוד שתי הזמנות, ותקבלו: לחם"],
-    [card({ stamps: 9 }), "עוד הזמנה אחת, ותקבלו: לחם"],
+    [card(), "עוד 4 הזמנות למילוי הכרטיסייה. ההטבה: לחם"],
+    [card({ stamps: 8 }), "עוד שתי הזמנות למילוי הכרטיסייה. ההטבה: לחם"],
+    [card({ stamps: 9 }), "עוד הזמנה אחת למילוי הכרטיסייה. ההטבה: לחם"],
     [card({ stamps: 10, full: true }), "הכרטיסייה מלאה. בהזמנה הבאה תקבלו: לחם"],
   ])("%#: says what is left", (c, says) => {
     wrap(<PunchCard name="מאפייה" card={c} />);

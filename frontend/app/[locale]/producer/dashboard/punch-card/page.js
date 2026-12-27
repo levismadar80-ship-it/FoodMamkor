@@ -72,11 +72,14 @@ function PunchCardEditor({ saved, name, onSaved }) {
   const dirty = form.active !== start.active || form.needed !== start.needed || form.reward !== start.reward;
   useUnsavedGuard(dirty && !busy, tDash("unsaved_guard.confirm"));
 
+  const isNew = saved.needed === null;
   const needed = parseLimit(form.needed, RANGE);
+  const raised = !isNew && typeof needed === "number" && needed > saved.needed;
+  // The server refuses it too: a card must not move away from a customer.
+  const raisedWhileOn = raised && saved.active && form.active;
   const reward = form.reward.trim();
   const complete = typeof needed === "number" && reward !== "";
-  // A card that was never on may wait half-written, switched off.
-  const canSave = needed !== undefined && (complete || !form.active);
+  const canSave = needed !== undefined && !raisedWhileOn && (complete || !form.active);
   const change = (/** @type {Partial<typeof form>} */ patch) => {
     setForm((prev) => ({ ...prev, ...patch }));
     setDone(false);
@@ -103,19 +106,20 @@ function PunchCardEditor({ saved, name, onSaved }) {
     <>
       <Card padding="lg">
         <form onSubmit={save} className="space-y-4" data-testid="punch-card-form">
-          <div className="flex items-center justify-between gap-3">
+          {/* Before the first save there is no card to switch: the button switches it on. */}
+          {!isNew && <div className="flex items-center justify-between gap-3">
             <span id={switchId} className="font-semibold text-text">{t("active")}</span>
             <Switch checked={form.active} onClick={() => change({ active: !form.active })} aria-labelledby={switchId} data-testid="punch-card-active" />
-          </div>
-          {!form.active && saved.active && <p className="text-sm text-fg-muted" data-testid="punch-card-off-note">{t("off_note")}</p>}
+          </div>}
+          {!form.active && saved.active && !raised && <p className="text-sm text-fg-muted" data-testid="punch-card-off-note">{t("off_note")}</p>}
           <Input
             label={t("needed")}
             inputMode="numeric"
             className="max-w-28"
             value={form.needed}
             onChange={(e) => change({ needed: e.target.value })}
-            error={needed === undefined || (needed === null && form.active) ? t("needed_range", RANGE) : undefined}
-            helperText={saved.active ? t("needed_down_only") : undefined}
+            error={needed === undefined || (needed === null && form.active) ? t("needed_range", RANGE) : raisedWhileOn ? t("needed_down_only") : undefined}
+            helperText={saved.active && form.active ? t("needed_down_only") : raised ? t("needed_raised") : undefined}
             data-testid="punch-card-needed"
           />
           <Input
@@ -136,8 +140,8 @@ function PunchCardEditor({ saved, name, onSaved }) {
           )}
           {error && <InlineMessage tone="error" data-testid="punch-card-error">{error}</InlineMessage>}
           <div className="flex items-center gap-3">
-            <Button type="submit" loading={busy} disabled={!canSave || (!dirty && saved.needed !== null)} data-testid="punch-card-save">
-              {tSettings("save")}
+            <Button type="submit" loading={busy} disabled={!canSave || (!dirty && !isNew)} data-testid="punch-card-save">
+              {isNew ? t("turn_on") : tSettings("save")}
             </Button>
             <span aria-live="polite" className="text-sm text-primary">{done ? tSettings("saved") : ""}</span>
           </div>

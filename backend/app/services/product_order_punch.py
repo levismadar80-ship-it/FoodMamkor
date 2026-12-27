@@ -23,7 +23,7 @@ The rules, in one place:
 - A full card never expires, also after the business switched the card off.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from types import SimpleNamespace
@@ -48,19 +48,18 @@ SHOWN_AFTER_STOP = timedelta(days=30)
 
 RAISE_WHILE_ON_DETAIL = api_error_detail(
     "punch_card_raise_while_on",
-    "כשהכרטיסייה פעילה אפשר רק להוריד את מספר ההזמנות. "
-    "כדי להעלות אותו, מכבים אותה קודם.",
+    "כשהכרטיסייה פעילה אפשר רק להוריד את מספר ההזמנות. כדי להעלות אותו, כבו אותה קודם.",
 )
 RAISE_WHILE_OWED_DETAIL = api_error_detail(
     "punch_card_raise_while_owed",
-    "יש לקוחות שעוד לא קיבלו הטבה. אחרי שתסמנו שנמסרה אפשר להעלות את המספר.",
+    "יש לקוחות שמחכים להטבה. אפשר להעלות את המספר אחרי שתסמנו שנמסרה.",
 )
 INCOMPLETE_DETAIL = api_error_detail(
     "punch_card_incomplete",
-    "כדי להפעיל את הכרטיסייה צריך למלא כמה הזמנות ומה ההטבה.",
+    "כדי להפעיל את הכרטיסייה, מלאו את מספר ההזמנות ואת ההטבה.",
 )
 NOT_FILLED_DETAIL = api_error_detail(
-    "punch_card_not_filled", "ההזמנה הזאת לא מילאה כרטיסייה."
+    "punch_card_not_filled", "ההזמנה הזאת לא השלימה כרטיסייה."
 )
 GIFT_LOCKED_DETAIL = api_error_detail(
     "punch_card_gift_locked",
@@ -76,6 +75,8 @@ class PunchRules:
     reward: str
     started_at: datetime
     stopped_at: datetime | None
+    # Switched off and on again: what was handed in between does not count.
+    off_spans: tuple[tuple[datetime, datetime], ...] = ()
 
     @property
     def active(self) -> bool:
@@ -84,6 +85,8 @@ class PunchRules:
     def counts(self, handed_at: datetime) -> bool:
         handed = as_utc(handed_at)
         if handed < self.started_at:
+            return False
+        if any(off < handed < on for off, on in self.off_spans):
             return False
         return self.stopped_at is None or handed <= self.stopped_at
 
@@ -111,6 +114,10 @@ def punch_rules_of(row: ProducerOrderSettings | None) -> PunchRules | None:
         reward=str(row.punch_card_reward or ""),
         started_at=as_utc(row.punch_card_started_at),  # type: ignore[arg-type]
         stopped_at=as_utc(stopped) if stopped is not None else None,  # type: ignore[arg-type]
+        off_spans=tuple(
+            (datetime.fromisoformat(off), datetime.fromisoformat(on))
+            for off, on in row.punch_card_off_spans or []  # type: ignore[union-attr]
+        ),
     )
 
 
@@ -170,6 +177,9 @@ def cards(
     ).filter(
         ProductOrder.producer_id.in_(rules),
         ProductOrder.status == "handed",
+        # The rule the owner and her customers read: orders from the site. An
+        # order the business typed in carries a phone nobody proved.
+        ProductOrder.source == "site",
         ProductOrder.handed_at.isnot(None),
         # The orders of an erased account keep no phone: they are no one's.
         ProductOrder.customer_phone != "",
@@ -213,13 +223,14 @@ def owner_card(rules: PunchRules | None, card: Card | None) -> dict[str, Any] | 
     order to mark when it hands the gift over."""
     if rules is None or card is None:
         return None
-    if card.filled_by is None and not rules.active:
+    if card.filled_by is None and card.last_gift is None and not rules.active:
         return None
     return {
         "stamps": card.stamps,
         "needed": rules.needed,
         "reward": rules.reward,
         "gift_order_id": card.filled_by,
+        "last_gift_order_id": card.last_gift,
     }
 
 
@@ -279,35 +290,44 @@ def save_settings(
         needed, reward = needed or before.needed, reward or before.reward
     now = utc_now()
     if before is not None and needed is not None and needed > before.needed:
-        if before.active:
+        # Off and dearer in one save is the same as one after the other.
+        if before.active and active:
             raise _punch_conflict(RAISE_WHILE_ON_DETAIL)
         if owed_count(db, row.producer_id, before):
             raise _punch_conflict(RAISE_WHILE_OWED_DETAIL)
         # A dearer card is a new card: it starts when it is switched on.
         row.punch_card_started_at = None  # type: ignore[assignment]
         row.punch_card_stopped_at = None  # type: ignore[assignment]
+        row.punch_card_off_spans = None  # type: ignore[assignment]
         before = None
     row.punch_card_needed = needed  # type: ignore[assignment]
     row.punch_card_reward = reward  # type: ignore[assignment]
     if active:
         if before is None:
             row.punch_card_started_at = now  # type: ignore[assignment]
+        elif before.stopped_at is not None:
+            row.punch_card_off_spans = [  # type: ignore[assignment]
+                *(row.punch_card_off_spans or []),
+                [before.stopped_at.isoformat(), as_utc(now).isoformat()],
+            ]
         row.punch_card_stopped_at = None  # type: ignore[assignment]
     elif before is not None and before.active:
         row.punch_card_stopped_at = now  # type: ignore[assignment]
 
 
-def save_card(
+def save_card(  # noqa: PLR0913 — the save, its actor and one check
     db: Session,
     background_tasks: BackgroundTasks,
     producer: Producer,
     user: User,
     body: PunchCardIn,
+    still: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     """The one save, for the dashboard and the owner's AI app. The gift's text
     goes through the same check as other text customers read, before any lock
     is held; a business that waits for approval is checked too, since nothing
-    checks the text on the day it is approved."""
+    checks the text on the day it is approved. `still` looks at the saved card
+    once the row is locked, and raises when it is no longer what was shown."""
     saved = order_settings(db, producer.id)
     stored = SimpleNamespace(reward=saved.punch_card_reward if saved else None)
     fields, surface, label = moderation.ITEM_CHECKS["punch_card"]
@@ -315,6 +335,8 @@ def save_card(
     verdict = moderation.check_or_reject(texts, surface)
     row = order_settings_for_write(db, producer.id)
     db.refresh(row, with_for_update=True)
+    if still is not None:
+        still(settings_view(db, producer.id, row))
     save_settings(db, row, active=body.active, needed=body.needed, reward=body.reward)
     db.commit()
     if verdict == "FLAGGED":

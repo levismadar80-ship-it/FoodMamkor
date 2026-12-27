@@ -251,6 +251,7 @@ erDiagram
         smallint punch_card_needed "27/12/2026: 2..20 orders fill a card; NULL = never set"
         string punch_card_reward "27/12/2026: the gift, <= 80 chars"
         timestamp punch_card_started_at "27/12/2026: orders handed before it do not count"
+        jsonb punch_card_off_spans "27/12/2026: orders handed while it was off do not count"
         timestamp punch_card_stopped_at "27/12/2026: NULL while the card is on"
         timestamp created_at
         timestamp updated_at

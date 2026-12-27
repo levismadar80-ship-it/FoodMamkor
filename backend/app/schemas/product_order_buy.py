@@ -346,6 +346,8 @@ class OwnerPunchCardOut(BaseModel):
     # Set while a full card waits for its gift: the order to mark
     # (POST …/{id}/punch-gift).
     gift_order_id: UUID | None = None
+    # The newest order a gift was marked on: the only mark that can be undone.
+    last_gift_order_id: UUID | None = None
 
 
 class BuyerOrderOut(_OrderOut):

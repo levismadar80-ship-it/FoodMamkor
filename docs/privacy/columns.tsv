@@ -622,6 +622,7 @@ producer_order_settings.updated_at	business	a business's order settings
 producer_order_settings.time_mode	business	a business's order settings
 producer_order_settings.horizon_days	business	a business's order settings
 producer_order_settings.punch_card_needed	business	a business's order settings
+producer_order_settings.punch_card_off_spans	business	a business's order settings
 producer_order_settings.punch_card_reward	business	a business's order settings
 producer_order_settings.punch_card_started_at	business	a business's order settings
 producer_order_settings.punch_card_stopped_at	business	a business's order settings

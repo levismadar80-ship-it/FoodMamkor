@@ -28,6 +28,7 @@ downgrade() drops them; the cards are gone.
 from typing import Sequence, Union
 
 import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
 from alembic import op
 
 revision: str = "e7a2c5f9b1d4"
@@ -52,6 +53,9 @@ def upgrade() -> None:
     op.add_column(
         SETTINGS,
         sa.Column("punch_card_stopped_at", sa.DateTime(timezone=True), nullable=True),
+    )
+    op.add_column(
+        SETTINGS, sa.Column("punch_card_off_spans", postgresql.JSONB(), nullable=True)
     )
     op.create_check_constraint(
         "producer_order_settings_punch_needed_check",
@@ -80,6 +84,7 @@ def downgrade() -> None:
         "producer_order_settings_punch_needed_check", SETTINGS, type_="check"
     )
     for column in (
+        "punch_card_off_spans",
         "punch_card_stopped_at",
         "punch_card_started_at",
         "punch_card_reward",

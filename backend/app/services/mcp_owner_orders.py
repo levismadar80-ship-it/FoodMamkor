@@ -175,7 +175,12 @@ def _punch(
     if card is None:
         return None
     gift = card["gift_order_id"]
-    return {**card, "gift_order_id": None if gift is None else str(gift)}
+    return {
+        "stamps": card["stamps"],
+        "needed": card["needed"],
+        "reward": card["reward"],
+        "gift_order_id": None if gift is None else str(gift),
+    }
 
 
 def line_options(stored: Any) -> list[dict[str, Any]]:

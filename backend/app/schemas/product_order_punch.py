@@ -3,6 +3,7 @@
 settings, and the mark that a gift was handed over."""
 
 from datetime import datetime
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -11,6 +12,7 @@ from app.models.product_orders import (
     PUNCH_CARD_MIN_NEEDED,
     PUNCH_CARD_REWARD_MAX,
 )
+from app.schemas.product_order_buy import OwnerPunchCardOut
 
 
 class PunchCardIn(BaseModel):
@@ -44,3 +46,11 @@ class PunchGiftIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     given: bool = True
+
+
+class PunchGiftOut(BaseModel):
+    """The mark on the order that filled the card, and the customer's card now."""
+
+    order_id: UUID
+    punch_gift_at: datetime | None
+    punch_card: OwnerPunchCardOut | None

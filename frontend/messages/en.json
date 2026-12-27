@@ -8000,22 +8000,24 @@
         "title": "Customer punch card",
         "tile_sub": "A gift for customers after a few orders",
         "active": "The card is on",
-        "off_note": "Customers with a full card still get their gift. Others see the card for 30 more days.",
+        "off_note": "A full card still earns the gift. Other cards show for 30 more days, without counting.",
         "needed": "Orders until the gift",
         "needed_range": "A number from {min} to {max}",
         "needed_down_only": "While the card is on, this number can only go down.",
+        "needed_raised": "Raising the number starts a new card for every customer.",
+        "turn_on": "Turn on the card",
         "reward": "The gift",
         "reward_placeholder": "For example: a free sourdough loaf",
         "reward_changes_all": "The change also applies to customers who already started a card.",
-        "rule": "Every site order you mark as handed over counts, one a day per customer.",
+        "rule": "Site orders you mark as handed over count, up to one a day per customer.",
         "since": "Counting orders handed over since {date}.",
         "gifts_owed": "{count, plural, one {One customer filled a card and is waiting for the gift.} other {# customers filled a card and are waiting for the gift.}}",
         "preview": "How customers see it",
         "no_orders": "Customers will see the card once you switch on <link>orders on the site</link>.",
         "load_error": "We couldn't load the punch card.",
         "order": {
-          "due": "This customer's card is full. The gift: {reward}",
-          "mark": "I gave the gift",
+          "due": "The card is full. The customer gets: {reward}",
+          "mark": "Mark the gift as given",
           "given": "Gift given"
         }
       },
@@ -13771,9 +13773,9 @@
     "title": "Your punch card at {name}",
     "mine": "{count, plural, one {Your punch card} other {Your punch cards}}",
     "count": "{stamps} of {needed} orders",
-    "left": "{count, plural, one {One more order and you get: {reward}} other {# more orders and you get: {reward}}}",
+    "left": "{count, plural, one {One more order fills the card. The gift: {reward}} other {# more orders fill the card. The gift: {reward}}}",
     "full": "Your card is full. With your next order you get: {reward}",
-    "stopped": "The business closed this card, so new orders are not counted."
+    "stopped": "The business stopped this card. New orders are not counted."
   },
   "order_repeat": {
     "shop_line": "Buy here every week? Sign in and set up a standing order, and stop it whenever you like.",

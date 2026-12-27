@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from fastapi import HTTPException, status
+
 from app.models.product_orders import (
     PUNCH_CARD_MAX_NEEDED,
     PUNCH_CARD_MIN_NEEDED,
@@ -28,7 +30,6 @@ from app.models.product_orders import (
 from app.schemas.product_order_punch import PunchCardIn
 from app.services import product_order_punch as punch
 from app.services.mcp_directory import ToolInputError, site_url
-from app.services.mcp_owner_order_settings import _lock_row
 from app.services.mcp_owner_orders import _ORDER_ID, _access, _order_id, _owned_order
 from app.services.mcp_owner_page import _READ
 from app.services.mcp_owner_page_writes import (
@@ -106,8 +107,6 @@ def tool_update_punch_card(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     db = ctx.db
     producer = ctx.session.producer
     tool = "update_punch_card"
-    if _confirm_flag(arguments):
-        _lock_row(db, producer.id)  # the token is checked under the save's lock
     before = _shown(
         punch.settings_view(db, producer.id, order_settings(db, producer.id))
     )
@@ -137,10 +136,20 @@ def tool_update_punch_card(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     if not _page_token_ok(ctx, tool, args, before, arguments.get("confirm_token")):
         db.rollback()
         raise _stale()
+
+    def still(view: dict[str, Any]) -> None:
+        # The gift's text was checked before the lock, so look again under it.
+        if _shown(view) != before:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail=str(_stale())
+            )
+
     saved = _apply(
         ctx,
         arguments.get("confirm_token"),
-        lambda tasks: punch.save_card(db, tasks, producer, ctx.session.user, body),
+        lambda tasks: punch.save_card(
+            db, tasks, producer, ctx.session.user, body, still
+        ),
         # The dashboard's own limit: each try with a new text is an AI check.
         attempts=(tool, "30/hour"),
     )

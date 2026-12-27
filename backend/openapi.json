@@ -20027,6 +20027,18 @@
             ],
             "title": "Gift Order Id"
           },
+          "last_gift_order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Gift Order Id"
+          },
           "needed": {
             "title": "Needed",
             "type": "integer"
@@ -34081,6 +34093,45 @@
           }
         },
         "title": "PunchGiftIn",
+        "type": "object"
+      },
+      "PunchGiftOut": {
+        "description": "The mark on the order that filled the card, and the customer's card now.",
+        "properties": {
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "punch_card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnerPunchCardOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "punch_gift_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Punch Gift At"
+          }
+        },
+        "required": [
+          "order_id",
+          "punch_gift_at",
+          "punch_card"
+        ],
+        "title": "PunchGiftOut",
         "type": "object"
       },
       "PushEndpoint": {
@@ -60998,7 +61049,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BusinessOrderOut"
+                  "$ref": "#/components/schemas/PunchGiftOut"
                 }
               }
             },
