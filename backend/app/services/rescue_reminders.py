@@ -35,6 +35,8 @@ from app.services.buyer_language import booking_words, user_language, words_in
 from app.services.email_outbox import enqueue_email
 from app.services.prepay_copy import prepay_from_info
 from app.services.rescue_emails import (
+    day_word,
+    israel_date,
     ReservationEmail,
     israel_hhmm,
     render_reservation_email,
@@ -123,6 +125,8 @@ def _reminder_card(order: RescueOrder, now: datetime, locale: str) -> Reservatio
     if prepay is not None:
         # Her own terms, also where the business asks otherwise today.
         prepay = replace(prepay, deposit=timing == "deposit")
+    # MEH-4467: the evening run writes the day before, so «היום» was wrong.
+    today, cutoff_day = israel_date(now), israel_date(offer.cancel_until)
     return ReservationEmail(
         producer_name=location.producer.name or "",
         producer_id=str(location.producer_id),
@@ -135,6 +139,8 @@ def _reminder_card(order: RescueOrder, now: datetime, locale: str) -> Reservatio
             israel_hhmm(offer.cancel_until) if offer.cancel_until > now else None
         ),
         pickup_note=location.pickup_note,
+        pickup_day=day_word(offer.date, today, locale),
+        cancel_day=("" if cutoff_day == today else day_word(cutoff_day, today, locale)),
         prepay=prepay,
         paid=order.paid_at is not None,  # MEH-3897 «סמן כשולם»
         timing=timing,

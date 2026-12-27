@@ -229,3 +229,12 @@ def test_no_account_text_is_missing(locale):
         assert set(re.findall(r"\{(\w+)\}", ours)) == set(
             re.findall(r"\{(\w+)\}", theirs)
         ), name
+
+
+def test_a_link_with_no_words_of_its_own_is_named_in_her_language():
+    body = "Bring https://x.example/map with you.\n\nhttps://x.example/a"
+    html = text_to_html("Title", body, lang="en")
+    assert ">Open link<" in html and ">Open<" in html
+    assert not HEBREW.search(html)
+    hebrew_html = text_to_html("כותרת", body)
+    assert ">לקישור<" in hebrew_html and ">לפתיחה<" in hebrew_html

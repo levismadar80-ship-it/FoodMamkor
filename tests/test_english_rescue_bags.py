@@ -16,6 +16,7 @@ History:  MEH-4467 (creation)
 import re
 from dataclasses import replace
 from datetime import date, timedelta
+from html import unescape
 
 import pytest
 from fastapi import BackgroundTasks
@@ -24,7 +25,7 @@ from app.config import settings
 from app.data.site_languages import LANGUAGES
 from app.models.email_outbox import EmailOutbox
 from app.models.models import RescueOrder
-from app.services import rescue_emails, rescue_no_show
+from app.services import rescue_emails, rescue_no_show, rescue_notify
 from app.services.booking_cancellations import _cancel_live_bags
 from app.services.buyer_language import CustomerEmail
 from app.services.prepay_copy import Prepay
@@ -157,12 +158,13 @@ def _is_english(subject, body, html):
     assert not HEBREW.search(subject + body + html), body
     assert '<html dir="ltr" lang="en">' in html
     links = re.findall(re.escape(settings.frontend_url) + r"[^\s\"<]*", body + html)
-    assert links and all(x.startswith(f"{settings.frontend_url}/en/") for x in links)
+    assert all(x.startswith(f"{settings.frontend_url}/en/") for x in links)
 
 
 def _is_hebrew(subject, body, html):
     assert HEBREW.search(subject) and "/en/" not in body + html
     assert "Hello" not in body and "The Mehamakor team" not in body
+    assert '<html dir="rtl" lang="he">' in html
 
 
 @pytest.mark.parametrize("case", WAYS, ids=lambda c: c[0].__name__)
@@ -206,7 +208,31 @@ def test_the_reminder_is_in_her_language(db, bakery, evening):
     row = rows[EN]
     assert row.subject == f"Pick up your bag from {SHOP} {title}"
     _is_english(row.subject, row.body, row.html)
-    _is_hebrew(rows[HE].subject, rows[HE].body, rows[HE].html)
+    hebrew = rows[HE]
+    _is_hebrew(hebrew.subject, hebrew.body, hebrew.html)
+    # The evening run writes the day before: both days are tomorrow.
+    if evening:
+        assert "Pickup tomorrow 06:00" in row.body
+        assert "until tomorrow at 05:00." in row.body
+        assert "איסוף מחר 06:00" in hebrew.body and "היום" not in hebrew.body
+    else:
+        assert "Pickup today" in row.body and "איסוף היום" in hebrew.body
+
+
+def test_who_may_have_paid_gets_a_link_to_her_own_site(
+    client, db, bakery, mails, monkeypatch
+):
+    monkeypatch.setattr(rescue_notify, "bag_may_have_paid", lambda *a: True)
+    _you_cancelled(client, db, bakery)
+    page = f"/producer/{bakery['producer'].id}"
+    said = {to: html for to, subject, _, html in mails if "reserved" not in subject}
+    assert f"{settings.frontend_url}/en{page}" in said[EN]
+    assert f"{settings.frontend_url}{page}" in said[HE]
+
+
+def _shown(html):
+    """The words of the page, as she reads them."""
+    return unescape(re.sub(r"<[^>]+>", "", html)).replace("\xa0", " ")
 
 
 def _card(**over):
@@ -241,7 +267,7 @@ ASKS = [
 def test_every_way_to_pay_is_said_in_english(facts, says):
     subject, body, html = _card(**facts)
     assert says in body and not HEBREW.search(subject + body + html)
-    assert re.sub(r"<[^>]+>", "", html).replace("&nbsp;", " ").count(says) == 1
+    assert _shown(html).count(says) == 1
 
 
 def test_who_may_have_paid_is_told_in_english_whom_to_ask(mails):

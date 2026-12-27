@@ -48,7 +48,7 @@ GROUP_JOINED_SUBJECT = "You joined the group buy “{title}”"
 GROUP_JOINED_BODY = (
     "Hello,\n\n"
     "You joined the group buy “{title}”. Quantity you chose: {quantity}.\n"
-    "So far {joined} of the {goal} people the group needs to go ahead have joined.\n\n"
+    "Joined so far: {joined}. The group needs {goal} people to go ahead.\n\n"
     "We'll email you when the group reaches its goal, or if it hasn't by {day}.\n\n"
     "See the group: {group_url}\n\n{seller}" + _END
 )
@@ -186,7 +186,7 @@ BAG_MAYBE_PAID = (
 
 BAG_YOU_CANCELLED_SUBJECT = "Your reservation at {business} is cancelled"
 BAG_YOU_CANCELLED = (
-    "We cancelled your bag reservation at {business}. The code is no longer valid "
+    "Your bag reservation at {business} is cancelled. The code is no longer valid "
     "and there is no need to come."
 )
 BAG_YOU_CANCELLED_THANKS = (
@@ -213,7 +213,7 @@ BAG_OTHERS = "Today's bags"
 
 BAG_NO_SHOW_SUBJECT = "Your bag from {business} wasn't picked up"
 BAG_NO_SHOW_MARKED = (
-    "The business {business} marked the bag you reserved for {day} as not picked up "
+    "The business {business} marked the bag you reserved for {day}, as not picked up "
     "during pickup hours."
 )
 BAG_NO_SHOW_BLOCKED = (

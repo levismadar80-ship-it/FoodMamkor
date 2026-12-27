@@ -17,6 +17,7 @@ History:  MEH-4467 (creation)
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from datetime import date, time
 from importlib import import_module
@@ -28,6 +29,8 @@ from fastapi import Query
 from app.config import settings
 from app.data.site_languages import DEFAULT_LANGUAGE, LANGUAGES
 from app.services.email_layout import text_to_html
+
+logger = logging.getLogger(__name__)
 
 # `?locale=en`: the page she is on, sent by the English site (frontend/lib/
 # buyer-locale.js), so her emails are in English. DO NOT move it into a body: an
@@ -121,11 +124,16 @@ def worded(text: Worded, locale: str) -> str:
 
 def language_frame(address: str, subject: str, body: str) -> dict[str, Any]:
     """The `html` argument of send_email for a plain-text letter to a reader who
-    does not read Hebrew; nothing for one who does: send_email frames that."""
+    does not read Hebrew; nothing for one who does: send_email frames that. A
+    page that cannot be drawn must not cost the email, nor the next reader's."""
     locale = email_language(address)
     if locale == DEFAULT_LANGUAGE:
         return {}
-    return {"html": text_to_html(subject, body, lang=locale)}
+    try:
+        return {"html": text_to_html(subject, body, lang=locale)}
+    except Exception:
+        logger.exception("[EMAIL] no branded page in %s", locale)
+        return {}
 
 
 def notice_day(words: ModuleType, day: date) -> str:
