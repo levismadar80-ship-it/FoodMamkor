@@ -133,7 +133,7 @@ def test_a_new_pickup_time_sent_with_a_new_branch_names_the_new_branch(
         headers=auth_header(owner),
     )
     assert res.status_code == 200, res.text
-    assert len(calls) == 1 and "הסניף החדש" in calls[0]["place"]
+    assert len(calls) == 1 and "הסניף החדש" in calls[0]["place"]["he"]
     assert "הסניף הישן" not in calls[0]["place"]
 
 
