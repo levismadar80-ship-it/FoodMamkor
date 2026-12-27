@@ -215,6 +215,8 @@ export function ProposeDialog({ order, slots, onClose, onDone }) {
   const dayOrder = Boolean(order.time_coordinated);
   // MEH-4389: a custom request is answered with a price, and only with one.
   const custom = Boolean(order.is_custom);
+  // MEH-4467: its delivery has no fee of its own, so the price is all she pays.
+  const customPrice = order.fulfilment === "delivery" ? "price_total_delivery" : "price_total";
   const sameKind = slots.filter((item) => item.fulfilment === order.fulfilment);
   const submit = () => {
     const agorot = agorotFromInput(total);
@@ -230,7 +232,7 @@ export function ProposeDialog({ order, slots, onClose, onDone }) {
       {dayOrder && (
         <TimeOfDaySelect label={t("handover_time")} value={handover} onChange={setHandover} required testId="order-propose-handover-time" />
       )}
-      <Input label={t(custom ? "price_total" : "propose_total")} inputMode="decimal" dir="ltr" value={total} required={custom}
+      <Input label={t(custom ? customPrice : "propose_total")} inputMode="decimal" dir="ltr" value={total} required={custom}
         onChange={(/** @type {any} */ e) => setText({ total: e.target.value, note })} data-testid="order-propose-total" />
       <Textarea label={t(custom ? "price_note" : "propose_note")} required value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setText({ total, note: e.target.value })} />
     </FormDialog>

@@ -433,6 +433,36 @@ def test_the_fourth_open_order_from_one_phone_is_refused(client, db, flag_on, se
     assert send(client, shop, sent, phone=OTHER_PHONE).status_code == 201
 
 
+def test_an_order_the_business_never_marked_does_not_hold_the_next_one(
+    client, db, flag_on, sent, monkeypatch
+):
+    """MEH-4467: only the business can close it, so past its hour it counts
+    neither against her phone nor against the business's own room."""
+    monkeypatch.setattr(create_module, "MAX_OPEN_ORDERS_PER_BUSINESS", 1)
+    shop = Shop(db)
+    over = {
+        "slot_start": utc_now() - timedelta(hours=3),
+        "slot_end": utc_now() - timedelta(hours=2),
+    }
+    for _ in range(create_module.MAX_OPEN_ORDERS_PER_PHONE):
+        stored_order(db, shop, "confirmed", **over)
+    later = stored_order(db, shop, "confirmed", **over)
+    later.handover_start = utc_now() + timedelta(hours=1)
+    later.handover_end = utc_now() + timedelta(hours=2)
+    db.commit()
+    res = send(client, shop, sent)  # the agreed hour is still ahead
+    assert res.status_code == 409
+    assert create_module.BUSINESS_FULL_DETAIL in res.text
+    later.handover_end = utc_now() - timedelta(minutes=1)
+    later.handover_start = utc_now() - timedelta(minutes=30)
+    later.proposed_slot_end = utc_now() + timedelta(hours=1)
+    db.commit()
+    assert send(client, shop, sent).status_code == 409  # so is a proposed one
+    later.proposed_slot_end = None
+    db.commit()
+    assert send(client, shop, sent).status_code == 201
+
+
 def test_two_recent_no_shows_close_ordering_to_that_phone(client, db, flag_on, sent):
     shop = Shop(db)
     recent = utc_now() - timedelta(days=10)

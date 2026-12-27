@@ -67,5 +67,8 @@ def write_no_show(
     if address is None or link is None:
         return "no_address"
     name, day = outbox.wa_param(str(producer.name)), outbox._day(order.slot_start)
-    subject, body = no_show_text(name, day, link, NO_SHOW_LIMIT, NO_SHOW_WINDOW.days)
+    to_her = str(order.fulfilment) == "delivery"
+    subject, body = no_show_text(
+        name, day, link, NO_SHOW_LIMIT, NO_SHOW_WINDOW.days, to_her
+    )
     return outbox._Message(outbox._mail(address, subject, body, test, "order_no_show"))

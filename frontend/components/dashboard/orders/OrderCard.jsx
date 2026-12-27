@@ -315,7 +315,7 @@ function OrderHead({ order, hideStatus }) {
       <OrderArrivalLine order={order} />
       {/* MEH-3180: marked «לא הגיע», and the buyer wrote that she came. */}
       {order.buyer_says_came && (
-        <p className="text-sm font-semibold text-warning-800" data-testid="order-buyer-says-came">{t("buyer_says_came")}</p>
+        <p className="text-sm font-semibold text-warning-800" data-testid="order-buyer-says-came">{t(order.fulfilment === "delivery" ? "buyer_says_came_delivery" : "buyer_says_came")}</p>
       )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 empty:hidden">
         {!hideStatus && <StatusPill status={order.status} />}

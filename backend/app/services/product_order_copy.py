@@ -269,16 +269,26 @@ NO_SHOW_BODY = (
     "לפרטי ההזמנה: {link}"
 )
 
+# MEH-4467: nobody «comes» to a delivery; the business comes to her.
+NO_SHOW_DELIVERY_SUBJECT = "בית העסק {business_name} סימן שההזמנה לא נמסרה לכם"
+NO_SHOW_DELIVERY_BODY = (
+    "בית העסק {business_name} סימן שההזמנה במשלוח ל{day} לא נמסרה לכם.\n"
+    "אם זו טעות, אפשר לעדכן אותנו בעמוד ההזמנה.\n"
+    "אחרי {times} כאלה בתוך {days} יום, אי אפשר להזמין באתר מאותו מספר טלפון. "
+    "אם תעדכנו שהייתם בכתובת, ההזמנה הזאת לא תיספר.\n"
+    "לפרטי ההזמנה: {link}"
+)
 
-def no_show_text(
-    name: str, day: str, link: str, limit: int, days: int
+
+def no_show_text(  # noqa: PLR0913 — the facts the email names
+    name: str, day: str, link: str, limit: int, days: int, delivery: bool = False
 ) -> tuple[str, str]:
     """Subject and body of the «לא הגיע» email (MEH-3180)."""
     times = {2: "פעמיים"}.get(limit, f"{limit} פעמים")  # Hebrew has a word for «twice»
-    body = NO_SHOW_BODY.format(
-        business_name=name, day=day, link=link, times=times, days=days
-    )
-    return NO_SHOW_SUBJECT.format(business_name=name), body
+    subject = NO_SHOW_DELIVERY_SUBJECT if delivery else NO_SHOW_SUBJECT
+    text = NO_SHOW_DELIVERY_BODY if delivery else NO_SHOW_BODY
+    body = text.format(business_name=name, day=day, link=link, times=times, days=days)
+    return subject.format(business_name=name), body
 
 
 def item_line_text(qty: int, name: str, price_unit: str | None) -> str:

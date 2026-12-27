@@ -14,6 +14,7 @@ vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => null }));
 import api from "@/lib/api";
 import { OrderStatusView } from "@/app/[locale]/order/[id]/OrderStatusClient";
 import OrderCard from "@/components/dashboard/orders/OrderCard";
+import { statusView } from "@/lib/buyer-order";
 
 const TOKEN = "t".repeat(43);
 const NO_SHOW = ["received", "came"];
@@ -74,6 +75,14 @@ describe("the question on the order page", () => {
     expect(buttons()).toEqual(["הגעתי וקיבלתי את ההזמנה", "הגעתי, אבל לא קיבלתי את ההזמנה"]);
     expect(screen.queryByText("בית העסק לא רואה את התשובה.")).toBeNull();
     expect(screen.getByText("בית העסק יראה שכתבתם שהגעתם.")).toBeTruthy();
+  });
+
+  it("MEH-4467: a delivery marked «לא הגיע» does not ask whether she came", () => {
+    show({ fulfilment: "delivery", answer_options: NO_SHOW });
+    expect(screen.getByText("קיבלתם את ההזמנה? אפשר לעדכן את מהמקור:")).toBeInTheDocument();
+    expect(buttons()).toEqual(["כן, קיבלתי", "הייתי בכתובת, אבל לא קיבלתי את ההזמנה"]);
+    expect(screen.getByTestId("order-answer").textContent).not.toMatch(/הגעת/);
+    expect(statusView(order({ fulfilment: "delivery", answer_options: NO_SHOW })).headline).toBe("no_show");
   });
 
   it("after its time: the three answers, private from the business", () => {
@@ -137,17 +146,22 @@ describe("answering", () => {
 });
 
 describe("the business's order card", () => {
-  /** @param {boolean} came */
-  const card = (came) =>
+  /** @param {boolean} came @param {object} [more] */
+  const card = (came, more = {}) =>
     render(
       <NextIntlClientProvider locale="he" messages={he}>
-        <OrderCard order={order({ buyer_says_came: came })} onChanged={() => {}} />
+        <OrderCard order={order({ buyer_says_came: came, ...more })} onChanged={() => {}} />
       </NextIntlClientProvider>,
     );
 
   it("says that the customer wrote they came, and what to do about a mistake", () => {
     card(true);
     expect(screen.getByTestId("order-buyer-says-came").textContent).toMatch(/הלקוח עדכן שהגיע.*אפשר לבטל אותו/);
+  });
+
+  it("on a delivery nobody «came»: she was at the address", () => {
+    card(true, { fulfilment: "delivery" });
+    expect(screen.getByTestId("order-buyer-says-came").textContent).toMatch(/שהיה בכתובת ולא קיבל את ההזמנה/);
   });
 
   it("says nothing otherwise", () => {

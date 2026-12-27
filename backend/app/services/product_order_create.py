@@ -224,6 +224,15 @@ def _marked_by_the_owner() -> Any:
     return exists().where(User.id == who, User.producer_id == ProductOrder.producer_id)
 
 
+def _still_ahead(now: datetime) -> Any:
+    """Not over yet. An order the business never marked «נמסרה» stays open for
+    good, and only the business can close it, so past its hour it no longer
+    counts against the buyer's phone or the business's room (MEH-4467). A later
+    hour the business proposed counts too: GREATEST skips a NULL."""
+    agreed = func.coalesce(ProductOrder.handover_end, ProductOrder.slot_end)
+    return func.greatest(agreed, ProductOrder.proposed_slot_end) > now
+
+
 def _check_phone_standing(
     db: Session, phone: str, now: datetime, repeat_id: Any = None
 ) -> None:
@@ -256,6 +265,7 @@ def _check_phone_standing(
             ProductOrder.source == "site",  # MEH-4200 review
             ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
             ProductOrder.repeat_id.is_(None),
+            _still_ahead(now),
         )
         .scalar()
     )
@@ -269,6 +279,7 @@ def _check_business_room(db: Session, producer_id: Any) -> None:
         .filter(
             ProductOrder.producer_id == producer_id,
             ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
+            _still_ahead(utc_now()),
         )
         .scalar()
     )
