@@ -1,3 +1,4 @@
+/* eslint-disable testing-library/no-node-access, testing-library/no-manual-cleanup -- this measures a rendered window's DOM, no query fits; and it throws in afterEach, before the library's own cleanup */
 /**
  * Module:   window-words
  * Purpose:  Fails a test that leaves a window (role=dialog) open with more
