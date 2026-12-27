@@ -108,7 +108,7 @@ redaction processor only checks keyword argument names.
 
 ## Security events (MEH-4861)
 
-`backend/app/security_log.py` writes these. To see who tried to get in or was
+`backend/app/logging_config.py` writes these. To see who tried to get in or was
 refused, search Railway's log for `refused` or `session_opened`.
 
 | `event` | When | Fields |

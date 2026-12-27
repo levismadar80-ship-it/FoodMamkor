@@ -22,7 +22,7 @@ from app.body_limit import BodySizeLimitMiddleware
 from app.db_bulkhead import DbBulkheadMiddleware
 from app.etag import ETagMiddleware
 from app.rate_limit import apply_rate_limit_headers, limiter, resolve_client_ip
-from app.security_log import log_refusal
+from app.logging_config import log_refusal
 from app.services.analytics import record_request
 from app.utils.pii import redact_url_tokens  # MEH-2974
 

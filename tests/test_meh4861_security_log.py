@@ -4,7 +4,7 @@ Purpose:  A sign-in, a failed one, a 403 and a 429 each leave one log line that
           says who and where without personal data, and a token in a link never
           reaches the access log (ASVS 5.0 16.2.5, 16.3.1, 16.3.2, 16.3.3).
 Touches:  The test database (users); starts one uvicorn process on a free port.
-Related:  backend/app/security_log.py · tests/test_meh4467_no_pii_in_logs.py
+Related:  backend/app/logging_config.py · tests/test_meh4467_no_pii_in_logs.py
           (the same promise over every logger call) ·
           tests/test_meh3273_sentry_transaction_scrub.py (the token list).
 History:  MEH-4861 (creation, 26/12/2026).
@@ -29,11 +29,11 @@ import structlog.testing
 from fastapi import Request, Response
 
 from app.middleware import _try_extract_user_id
-from app.security_log import log_refusal
+from app.logging_config import log_refusal
 from app.utils.pii import redact_url_tokens
 from tests.conftest import auth_header, make_user
 
-PASSWORD = "Zx7Yp9Mq2Lr4"
+PASSWORD = "Zx7-example-Yp9"
 BACKEND = Path(__file__).resolve().parents[1] / "backend"
 
 
@@ -195,7 +195,7 @@ def _shapes(address: str) -> list[str]:
 
 
 def test_every_token_address_is_masked_in_the_access_log():
-    from app.security_log import AccessLogTokenFilter
+    from app.logging_config import AccessLogTokenFilter
 
     addresses = [a.replace("{token}", s) for a in _token_routes() for s in _shapes(a)]
     # Two the schema does not show.

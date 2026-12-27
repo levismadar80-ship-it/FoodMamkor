@@ -29,7 +29,7 @@ from app.auth import (
 )
 from app.config import settings
 from app.models import User
-from app.security_log import log_session_opened
+from app.logging_config import log_session_opened
 
 VERIFIED_DETAIL = "המייל אומת בהצלחה"
 SIGNUP_MARKER = "__Secure-SignupMarker"

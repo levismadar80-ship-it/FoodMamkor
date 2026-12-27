@@ -92,7 +92,7 @@ from app.rate_limit import (
     login_failures_exceeded,
     record_login_failure,
 )
-from app.security_log import log_session_opened  # MEH-4861
+from app.logging_config import log_session_opened  # MEH-4861
 from app.schemas.schemas import (
     AppleAuthRequest,
     AppleAuthResponse,
