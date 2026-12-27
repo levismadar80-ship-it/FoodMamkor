@@ -18,12 +18,19 @@
  *           and the sections under it arrive as new boxes, and a new box is
  *           not a layout shift. Nothing on screen moves.
  *
+ *           A visitor who left home on «קרוב אליי» (lib/home-near-me.js) gets her
+ *           near list the same way, with no filter in the URL, so the gate is
+ *           set for her too: the default cards used to paint, then the chip and
+ *           counter rows pushed the list down (CLS 0.107 and 0.119 on CI, spec
+ *           49, 27/12/2026).
+ *
  *           Failsafe: when the app never runs (a chunk that fails, a crash
  *           before hydration), the flag is dropped after the same timeout as
  *           the reveal gate and the server's list shows, as before.
  * Does NOT: decide what counts as a filter by itself. The parameter lists come
  *           from the same taxonomy readHomeUrl reads (lib/use-home-page.js),
- *           and HomeFilterGate.test.jsx holds the two equal URL by URL.
+ *           and HomeFilterGate.test.jsx holds the two equal URL by URL,
+ *           and the remembered «קרוב אליי» equal to rememberedNearMe().
  * Related:  lib/reveal-gate-inline.js (same shape, same failsafe),
  *           components/RevealReady.jsx (sets window.__revealReady).
  *
@@ -40,6 +47,14 @@ export const HOME_FILTER_READY_ATTR = "data-home-filter-ready";
 const VALUE_PARAMS = ["category", "city"];
 /** Chip params: accepted spellings match the shared URL reader. */
 const FLAG_PARAMS = [...new Set(CHIPS_CONFIG.flatMap(({ key }) => [key, homeParamFor(key)]))];
+
+/**
+ * `n`: will the hook restore «קרוב אליי»? The same test as rememberedNearMe()
+ * (home's Server Component loads this file, and that module holds hooks, so the
+ * keys and the seven days are written out; the test pins them): a fresh mark
+ * and a stored fix. Storage that cannot be read means no.
+ */
+const NEAR_ME_READ = `var n=false;try{var s=window.localStorage,a=Number(s.getItem("mehamakor_home_near_me")),l=JSON.parse(s.getItem("user_location"));n=a>0&&Date.now()-a<=6048e5&&!!l&&typeof l.lat==="number"&&typeof l.lng==="number"}catch(e){}`;
 
 /** Characters that could end the <script> tag or a JS string line, as escapes. */
 const SCRIPT_UNSAFE = new Map([
@@ -61,7 +76,7 @@ export function scriptJson(value) {
   return JSON.stringify(value).replaceAll(/[<>/\u2028\u2029]/g, (ch) => SCRIPT_UNSAFE.get(ch) ?? ch);
 }
 
-export const HOME_FILTER_GATE_SCRIPT = `(function(){try{var p=new URLSearchParams(window.location.search),v=${scriptJson(VALUE_PARAMS)},o=${scriptJson(FLAG_PARAMS)},f=false,i;for(i=0;i<v.length;i++)if(p.get(v[i]))f=true;for(i=0;i<o.length;i++)if(p.get(o[i])==="1"||p.get(o[i])==="true")f=true;if(!f)return;var d=document.documentElement;d.setAttribute("${HOME_FILTER_GATE_ATTR}","");if(p.get("city"))d.setAttribute("data-home-city-filtered","");setTimeout(function(){if(!window.__revealReady){d.removeAttribute("${HOME_FILTER_GATE_ATTR}");d.removeAttribute("data-home-city-filtered")}},${REVEAL_GATE_TIMEOUT_MS})}catch(e){}})();`;
+export const HOME_FILTER_GATE_SCRIPT = `(function(){try{var p=new URLSearchParams(window.location.search),v=${scriptJson(VALUE_PARAMS)},o=${scriptJson(FLAG_PARAMS)},f=false,i;for(i=0;i<v.length;i++)if(p.get(v[i]))f=true;for(i=0;i<o.length;i++)if(p.get(o[i])==="1"||p.get(o[i])==="true")f=true;${NEAR_ME_READ}if(!f&&!n)return;var d=document.documentElement;d.setAttribute("${HOME_FILTER_GATE_ATTR}","");if(p.get("city")||!f)d.setAttribute("data-home-city-filtered","");setTimeout(function(){if(!window.__revealReady){d.removeAttribute("${HOME_FILTER_GATE_ATTR}");d.removeAttribute("data-home-city-filtered")}},${REVEAL_GATE_TIMEOUT_MS})}catch(e){}})();`;
 
 /** Called by the home hook once the filtered list is on screen (or it gave up). */
 export function releaseHomeFilterGate({ reserveResults = false } = {}) {
