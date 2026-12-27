@@ -18,6 +18,7 @@ from app.routers import product_order_business as business_module
 from app.routers import product_order_buyer as buyer_module
 from app.services import product_order_actions as actions
 from app.services import product_order_create as create_module
+from app.services.product_order_no_show import NO_SHOW_WINDOW
 from app.services import product_order_delivery as delivery
 from app.services import product_order_phone as phone_codes
 from app.services import product_order_views as views
@@ -436,7 +437,7 @@ def test_the_fourth_open_order_from_one_phone_is_refused(client, db, flag_on, se
 def test_two_recent_no_shows_close_ordering_to_that_phone(client, db, flag_on, sent):
     shop = Shop(db)
     recent = utc_now() - timedelta(days=10)
-    long_ago = utc_now() - create_module.NO_SHOW_WINDOW - timedelta(days=1)
+    long_ago = utc_now() - NO_SHOW_WINDOW - timedelta(days=1)
     owner_no_show(db, shop, closed_at=recent)
     old = owner_no_show(db, shop, closed_at=long_ago)
     assert send(client, shop, sent).status_code == 201  # one recent, one old

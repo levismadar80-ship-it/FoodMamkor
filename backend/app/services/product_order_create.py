@@ -36,7 +36,7 @@ from datetime import datetime, time, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import exists, func, select
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -49,7 +49,6 @@ from app.models.product_orders import (
     WEIGHED_PRICE_UNITS,
     ProducerOrderSettings,
     ProductOrder,
-    ProductOrderEvent,
     ProductOrderItem,
     ProductOrderPhoneCode,
 )
@@ -76,13 +75,13 @@ from app.services import product_lead_days  # MEH-3932
 from app.services import product_group_hours  # MEH-4572 chunk D
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services.product_order_actions import assign_pickup_code
-from app.services.product_order_buyer_answer import uncontested  # MEH-3180
 from app.services.product_order_free_lines import free_lines  # MEH-4518
 from app.services.product_order_handover import set_handover
 from app.services.product_order_margin import line_cost  # MEH-3962
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
 from app.services.one_time_secret import token_hash  # MEH-4258: the one sha256 helper
 from app.services.product_order_menu import auto_confirms, offered_slots, takes_orders
+from app.services.product_order_no_show import NO_SHOW_LIMIT, phone_no_shows
 from app.services.product_order_slots import Slot
 from app.services.product_order_state import (
     SYSTEM,
@@ -94,12 +93,10 @@ from app.utils.clock import utc_now
 from app.utils.money import agorot_from_shekels as _agorot
 from app.utils.phone import canonical_il_msisdn
 
-# Sapir's decisions of 14/11: three open orders to one phone across the site;
-# two no-shows in ninety days close ordering to that phone; a request the
-# business does not answer lapses after a day (the timer is stage 3).
+# Sapir's decisions of 14/11: three open orders to one phone across the site
+# (the no-show rule: product_order_no_show); a request the business does not
+# answer lapses after a day (the timer is stage 3).
 MAX_OPEN_ORDERS_PER_PHONE = 3
-NO_SHOW_LIMIT = 2
-NO_SHOW_WINDOW = timedelta(days=90)
 ANSWER_WINDOW = timedelta(hours=24)
 # The bound that keeps one business's open orders finite (MEH-3022). Far
 # above a real small business's week; closed orders do not count.
@@ -205,44 +202,10 @@ def _replayed(db: Session, body: OrderCreateIn, phone: str) -> ProductOrder | No
     return existing
 
 
-def _marked_by_the_owner() -> Any:
-    """MEH-4467 (approved 24/12/2026): only a «לא הגיע» of the business's own
-    account counts against a phone. The order staff may mark one too, and it
-    closes the order, but two of them would shut a customer out of every
-    business on the site. Read from the log's last mark, so an owner who
-    undoes a staff mark and marks again is counted."""
-    who = (
-        select(ProductOrderEvent.actor_user_id)
-        .where(
-            ProductOrderEvent.order_id == ProductOrder.id,
-            ProductOrderEvent.to_status == "no_show",
-        )
-        .order_by(ProductOrderEvent.created_at.desc())
-        .limit(1)
-        .correlate(ProductOrder)
-        .scalar_subquery()
-    )
-    return exists().where(User.id == who, User.producer_id == ProductOrder.producer_id)
-
-
 def _check_phone_standing(
     db: Session, phone: str, now: datetime, repeat_id: Any = None
 ) -> None:
-    no_shows = (
-        db.query(func.count(ProductOrder.id))
-        .filter(
-            ProductOrder.customer_phone == phone,
-            # MEH-4200 review: an order a business added carries a phone
-            # nobody proved, so it never counts against that phone.
-            ProductOrder.source == "site",
-            ProductOrder.status == "no_show",
-            ProductOrder.closed_at >= now - NO_SHOW_WINDOW,
-            _marked_by_the_owner(),
-            uncontested(),  # MEH-3180: she says she came
-        )
-        .scalar()
-    )
-    if int(no_shows or 0) >= NO_SHOW_LIMIT:
+    if phone_no_shows(db, phone, now) >= NO_SHOW_LIMIT:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=PHONE_BLOCKED_DETAIL
         )

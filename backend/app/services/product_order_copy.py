@@ -259,7 +259,7 @@ NOT_CHARGED = " לא חויבתם."
 CLOSED_NOTE_LINE = "בית העסק כתב: {note}"
 CLOSED_LINK_LINE = "לפרטי ההזמנה: {link}"
 # MEH-3180: the business marked «לא הגיע». {times} and {days} are the phone
-# block's own numbers (product_order_create.NO_SHOW_LIMIT / NO_SHOW_WINDOW).
+# block's own numbers (product_order_no_show.NO_SHOW_LIMIT / NO_SHOW_WINDOW).
 NO_SHOW_SUBJECT = "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה"
 NO_SHOW_BODY = (
     "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה ל{day}.\n"

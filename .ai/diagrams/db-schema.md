@@ -1129,6 +1129,14 @@ erDiagram
         timestamp created_at
     }
 
+    product_order_no_show_tombstones {
+        uuid id PK "MEH-4467 — no FK, no order"
+        string phone_hash "HMAC-SHA256 of the phone, app secret"
+        timestamp closed_at "purged 90 days after"
+        timestamp created_at
+        timestamp updated_at
+    }
+
     retired_slugs {
         string slug PK "MEH-2528 tombstone"
         uuid producer_id FK "SET NULL — owner of a renamed slug"

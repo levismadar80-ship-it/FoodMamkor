@@ -58,7 +58,7 @@ def write_no_show(
     """MEH-3180: she is marked «לא הגיע», and where to say it is wrong."""
     # Imported here: product_order_create -> product_order_state -> the outbox.
     from app.services.product_order_buyer_answer import contests_no_show
-    from app.services.product_order_create import NO_SHOW_LIMIT, NO_SHOW_WINDOW
+    from app.services.product_order_no_show import NO_SHOW_LIMIT, NO_SHOW_WINDOW
 
     if not pricing.BUYER_REPORTS_OPEN:  # closed since the mark
         return "switched_off"

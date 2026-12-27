@@ -887,6 +887,11 @@ product_order_notifications.outcome	orders	a notification about an order
 product_order_notifications.send_after	orders	a notification about an order
 product_order_notifications.sent_at	orders	a notification about an order
 product_order_notifications.updated_at	orders	a notification about an order
+product_order_no_show_tombstones.closed_at	orders	hashed phone and no-show dates, kept 90 days (retention section)
+product_order_no_show_tombstones.created_at	orders	hashed phone and no-show dates, kept 90 days (retention section)
+product_order_no_show_tombstones.id	orders	hashed phone and no-show dates, kept 90 days (retention section)
+product_order_no_show_tombstones.phone_hash	orders	hashed phone and no-show dates, kept 90 days (retention section)
+product_order_no_show_tombstones.updated_at	orders	hashed phone and no-show dates, kept 90 days (retention section)
 product_order_phone_codes.attempts	orders	a code that verifies the phone given for an order
 product_order_phone_codes.code_hash	orders	a code that verifies the phone given for an order
 product_order_phone_codes.created_at	orders	a code that verifies the phone given for an order
