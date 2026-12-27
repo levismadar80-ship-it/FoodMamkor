@@ -19,6 +19,7 @@ from app.models.catalog import Product
 from app.models.product_orders import (
     ProducerOrderSettings,
     ProducerOrderWindow,
+    ProductOrder,
 )
 from app.models.saved_carts import (
     CART_REMINDER_CONSENT_VERSIONS,
@@ -244,10 +245,52 @@ class TestWhoIsDue:
         user = _buyer(db)
         producer, products = _business(db)
         _cart(db, user, producer, products)
-        monkeypatch.setattr(svc, "_ordered_since", lambda db, cart: True)
+        monkeypatch.setattr(svc, "_ordered_since", lambda db, cart, user: True)
         assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"ordered": 1}
         assert db.query(SavedCart).count() == 0
         assert sent == []
+
+    @pytest.mark.parametrize(
+        ("case", "outcome"),
+        [
+            ("signed in", "ordered"),
+            ("signed out, her verified phone", "ordered"),
+            ("signed out, her phone not verified", "sent"),
+            ("signed out, another phone", "sent"),
+            ("signed out, before the cart", "sent"),
+            ("signed out, another business", "sent"),
+        ],
+    )
+    def test_which_orders_hold_the_reminder_back(self, db, sent, case, outcome):
+        """The page clears the account's cart only for an order sent signed
+        in, so a real order row is read here, not a stand-in."""
+        user = _buyer(db)
+        user.phone = "0501234567"
+        if "not verified" not in case:
+            user.phone_verified_at = WEEKDAY_NOON - timedelta(days=30)
+        producer, products = _business(db)
+        other, _ = _business(db)
+        cart = _cart(db, user, producer, products)
+        db.add(
+            ProductOrder(
+                producer_id=other.id if "another business" in case else producer.id,
+                user_id=user.id if case == "signed in" else None,
+                customer_name="דנה",
+                customer_phone="972529876543"
+                if "another phone" in case
+                else "972501234567",
+                fulfilment="pickup",
+                slot_start=WEEKDAY_NOON + timedelta(days=1),
+                slot_end=WEEKDAY_NOON + timedelta(days=1, hours=1),
+                estimated_total_agorot=2000,
+                status="pending",
+                created_at=cart.created_at
+                + timedelta(hours=-1 if "before" in case else 1),
+            )
+        )
+        db.commit()
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {outcome: 1}
+        assert len(sent) == (1 if outcome == "sent" else 0)
 
     def test_withdrawn_consent_no_email_and_carts_go(self, db, sent):
         user = _buyer(db)
