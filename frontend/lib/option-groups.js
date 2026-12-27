@@ -87,7 +87,9 @@ const shekelText = (agorot) => (agorot ? String(agorotToShekels(agorot)) : "");
 
 /** @param {Option} option @param {number} n @returns {OptionRow} */
 function rowFrom(option, n) {
-  const sizes = Object.fromEntries(Object.entries(option.size_prices ?? {}).map(([k, v]) => [k, shekelText(v)]));
+  // MEH-4467: a stored size price is the owner's own choice, 0 included (that size
+  // gets it free). shekelText would print 0 as blank, and a blank is not sent back.
+  const sizes = Object.fromEntries(Object.entries(option.size_prices ?? {}).map(([k, v]) => [k, String(agorotToShekels(v))]));
   return { key: option.id || `o-${n}`, id: option.id || null, name: option.name, price: shekelText(option.price_agorot),
     in_stock: option.in_stock, is_default: Boolean(option.is_default), sizes };
 }
