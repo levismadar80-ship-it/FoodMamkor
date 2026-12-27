@@ -56,7 +56,7 @@ vi.mock("@phosphor-icons/react", () => ({
 }));
 vi.mock("@/components/ButtonSpinner", () => ({ default: () => <span /> }));
 vi.mock("@/lib/errors", () => ({ detailToMessage: (e) => String(e) }));
-vi.mock("@/lib/constants", () => ({ BRAND_NAME: "מהמקור" }));
+vi.mock("@/lib/constants", () => ({ brandNameFor: () => "מהמקור" }));
 
 import Footer from "@/components/Footer";
 import {
