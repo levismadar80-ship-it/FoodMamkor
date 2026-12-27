@@ -9,7 +9,7 @@
  * Related:  components/public/ProductGroupChips.jsx (POPULAR chip) ·
  *           components/public/ProductSearch.jsx ·
  *           app/[locale]/producer/[id]/components/ProducerSections.jsx
- * History:  MEH-4572 (creation)
+ * History:  MEH-4572 (creation); MEH-4863 (which products carry «הכי מוזמן»)
  */
 
 import { nameMatches } from "@/lib/name-matches";
@@ -33,6 +33,37 @@ export function popularProducts(grid, ids) {
     const product = byId.get(String(id));
     return product ? [product] : [];
   });
+}
+
+/** MEH-4863: this many products at most carry «הכי מוזמן». */
+const MOST_ORDERED_MARKS = 3;
+
+/**
+ * The products that carry «הכי מוזמן», as string ids: the first of the ranked
+ * list, and never more than half of the business's products, since a mark on
+ * most of a menu tells nothing apart. Ranked over the whole catalogue, the
+ * leading product too, so a second-ranked product is not promoted by it.
+ * @param {{ id: string | number }[]} catalogue
+ * @param {string[] | null | undefined} ids
+ * @returns {Set<string>}
+ */
+export function mostOrderedIds(catalogue, ids) {
+  const max = Math.min(MOST_ORDERED_MARKS, Math.floor(catalogue.length / 2));
+  return new Set(popularProducts(catalogue, ids).slice(0, max).map((p) => String(p.id)));
+}
+
+/**
+ * Does this product carry the mark now? Not while it reads «אזל»: marked out,
+ * its daily stock used up (`left`), or every size of it one of the two.
+ * @param {Set<string>} marked mostOrderedIds
+ * @param {string | number} id
+ * @param {{ in_stock: boolean, left?: number | null, variants?: { in_stock: boolean, left?: number | null }[] } | null} [orderable] its row in the order menu
+ */
+export function isMostOrdered(marked, id, orderable) {
+  if (!marked.has(String(id))) return false;
+  if (!orderable) return true;
+  const sizes = orderable.variants?.length ? orderable.variants : [orderable];
+  return orderable.in_stock && orderable.left !== 0 && sizes.some((size) => size.in_stock && size.left !== 0);
 }
 
 /**

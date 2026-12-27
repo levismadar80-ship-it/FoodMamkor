@@ -394,6 +394,8 @@ class _BuyerFacts:
             "cancelled_by_business": self.cancelled_by_business(order),
             # She answered the day-before reminder that she can't come.
             "cant_come": order.arrival_cant_at is not None,
+            # MEH-4858: the board showed it while pending; never the time.
+            "seen_by_business": order.seen_at is not None,
             # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
             "seller_id_number": seller_number,
             "refund_note": cancelled_after_paying(

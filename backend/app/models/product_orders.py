@@ -619,6 +619,10 @@ class ProductOrder(OrderBuyerColumns, Base):
     )
     expires_at = Column(UtcDateTime, nullable=True)
     confirmed_at = Column(UtcDateTime, nullable=True)
+    # MEH-4858: the first time the owner's or staff's board showed this order
+    # while it was still pending (never an admin). The buyer's page reads only
+    # whether it is set: «בית העסק ראה את הבקשה».
+    seen_at = Column(UtcDateTime, nullable=True)
     handed_at = Column(UtcDateTime, nullable=True)
     closed_at = Column(UtcDateTime, nullable=True)
     # MEH-3263. `status_token_hash` is sha256 of the token the buyer got once
