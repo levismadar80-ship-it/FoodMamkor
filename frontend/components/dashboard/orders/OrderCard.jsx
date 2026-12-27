@@ -138,6 +138,7 @@ export function firstLinePhoto(items) {
  */
 function ItemLines({ order, onEdit }) {
   const tEdit = useTranslations("dashboard.producer.orders.edit");
+  const tCommon = useTranslations("common");
   const lineText = useLineText();
   const tStatus = useTranslations("order_status");  // MEH-4073: one «הערה: {note}» key for business and buyer
   const photo = firstLinePhoto(order.items);
@@ -166,7 +167,7 @@ function ItemLines({ order, onEdit }) {
       {onEdit && (
         <Button variant="text" size="sm" className="-me-2 -mt-2 ms-auto shrink-0 self-start !px-2" onClick={onEdit}
           aria-label={tEdit("button_label")} leadingIcon={<PencilSimple size={16} aria-hidden="true" />} data-testid="order-edit-open">
-          {tEdit("button")}
+          {tCommon("change")}
         </Button>
       )}
     </div>

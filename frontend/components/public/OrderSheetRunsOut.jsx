@@ -27,13 +27,14 @@ const CHOICES = /** @type {const} */ (["remove", "replace", "ask"]);
 /** @param {{ value: RunsOut, onChange: (value: RunsOut) => void }} props */
 export default function OrderSheetRunsOut({ value, onChange }) {
   const t = useTranslations("producer.detail.order_sheet.runs_out");
+  const tCommon = useTranslations("common");
   const [opened, setOpened] = useState(false);
   if (!opened && value === "remove") {
     return (
       <p className="text-sm text-fg-muted" data-testid="order-sheet-runs-out">
         {t("default")}{" "}
         <Pressable type="button" tapArea onClick={() => setOpened(true)} aria-label={t("change_label")} className="inline-flex min-h-touch items-center text-primary underline focus-ring" data-testid="order-sheet-runs-out-change">
-          {t("change")}
+          {tCommon("change")}
         </Pressable>
       </p>
     );

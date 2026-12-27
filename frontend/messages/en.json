@@ -1200,7 +1200,8 @@
     "skeleton": {
       "loading_businesses": "Loading businesses"
     },
-    "contents": "Contents"
+    "contents": "Contents",
+    "change": "Change"
   },
   "category": {
     "cooking": "Cooking",
@@ -1888,7 +1889,6 @@
         "lines_fold_open": "{count, plural, one {# product} other {# products}} in your order",
         "runs_out": {
           "default": "If something runs out, it comes off the order and the total",
-          "change": "Change",
           "change_label": "Change what happens if something runs out",
           "heading": "If something in the order runs out",
           "remove": "Take it off the order",
@@ -10494,11 +10494,9 @@
           "none_left": "No more orders to update here"
         },
         "edit": {
-          "button": "Edit",
           "button_label": "Edit the order",
           "title": "Edit the order's items",
           "add_label": "Add an item from the menu",
-          "add_choose": "Choose an item",
           "add_option": "{name}, ₪{price}",
           "total_after": "To pay after the change: ₪{total}",
           "final_price": "New final price in shekels, without delivery",
@@ -10960,7 +10958,9 @@
         "save": "Save sale",
         "price_invalid": "Write the price as a number, for example 22",
         "save_failed": "The sale was not saved, please try again",
-        "end_failed": "The sale is still on, please try ending it again"
+        "end_failed": "The sale is still on, please try ending it again",
+        "end_ask": "End the sale now?",
+        "end_ask_body": "The price goes back to {regular}. A new sale can open after 30 days at the regular price."
       },
       "section_heading": "Products",
       "where": "Your products appear as a list in your shop, with the name, description and price you enter here.",
@@ -11293,7 +11293,8 @@
         "qty_invalid": "A quantity from 2 to 20",
         "invalid": "Write a number, for example 100",
         "save_failed": "Not saved, please try again",
-        "remove_failed": "Not removed, please try again"
+        "remove_failed": "Not removed, please try again",
+        "removed": "The quantity price was removed"
       }
     },
     "locations": {
@@ -14021,7 +14022,7 @@
   "punch_card": {
     "title": "Your punch card at {name}",
     "mine": "{count, plural, one {Your punch card} other {Your punch cards}}",
-    "count": "{stamps} of {needed} orders",
+    "count": "{stamps} of {needed, plural, one {# order} other {# orders}}",
     "left": "{count, plural, one {One more order fills the card. The gift: {reward}} other {# more orders fill the card. The gift: {reward}}}",
     "full": "Your card is full. With your next order you get: {reward}",
     "stopped": "The business stopped this card. New orders are not counted."

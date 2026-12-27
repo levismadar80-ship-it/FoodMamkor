@@ -7,7 +7,10 @@ import he from "@/messages/he.json";
 
 vi.mock("@/lib/api", () => ({ default: { put: vi.fn(), delete: vi.fn() } }));
 
+vi.mock("@/lib/offer-undo", () => ({ offerUndo: vi.fn() }));
+
 import api from "@/lib/api";
+import { offerUndo } from "@/lib/offer-undo";
 import ProductPrice from "@/components/ProductPrice";
 import ProductMultiBuyField from "@/components/dashboard/ProductMultiBuyField";
 import { OrderTotals } from "@/components/public/OrderSheetSummary";
@@ -109,6 +112,13 @@ describe("ProductMultiBuyField", () => {
     fireEvent.click(screen.getByTestId("product-multi-buy-remove"));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
     expect(api.delete).toHaveBeenCalledWith(`/producers/me/products/${ID}/multi-buy`);
+    // «ביטול» saves the same deal again.
+    const { message, undo } = offerUndo.mock.calls[0][0];
+    expect(message).toBe(t.removed);
+    api.put.mockResolvedValue({ data: product(DEAL) });
+    await undo();
+    expect(api.put).toHaveBeenCalledWith(`/producers/me/products/${ID}/multi-buy`, { qty: 3, price_agorot: 10000 });
+    expect(onSaved).toHaveBeenLastCalledWith(product(DEAL));
   });
 
   it("a failed removal says so", async () => {

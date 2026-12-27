@@ -23,6 +23,7 @@ import Input from "@/components/ui/Input";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { formatAgorot } from "@/lib/money";
+import { offerUndo } from "@/lib/offer-undo";
 import { isWeighedUnit } from "@/lib/order-basics";
 import { agorotFromInput } from "@/lib/product-orders";
 import { hasOneFixedPrice } from "@/components/dashboard/ProductSaleField";
@@ -72,14 +73,28 @@ export default function ProductMultiBuyField({ product, onSaved }) {
 function SetDeal({ productId, qty, price, paused, onSaved }) {
   const t = useTranslations("settings.products.multi_buy");
   const tPrice = useTranslations("product_variants");
+  const tCommon = useTranslations("common");
+  const tError = useTranslations("error");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const putBack = async () => {
+    const { data } = await api.put(`/producers/me/products/${productId}/multi-buy`, { qty, price_agorot: price });
+    onSaved(data);
+  };
   const remove = async () => {
     setBusy(true);
     setError("");
     try {
       const { data } = await api.delete(`/producers/me/products/${productId}/multi-buy`);
       onSaved(data);
+      offerUndo({
+        id: `multi-buy-${productId}`,
+        message: t("removed"),
+        label: tCommon("undo"),
+        failed: t("save_failed"),
+        retry: tError("retry"),
+        undo: putBack,
+      });
     } catch {
       setError(t("remove_failed"));
     } finally {

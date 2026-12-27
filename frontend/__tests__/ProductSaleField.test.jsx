@@ -64,6 +64,10 @@ describe("ProductSaleField", () => {
     wrap(<ProductSaleField product={product({ sale: { ...SALE, ends_at: "2099-01-03T21:59:00Z" } })} onSaved={onSaved} />);
     expect(text(screen.getByTestId("product-sale-running"))).toContain("מבצע: 22 ₪ במקום 28 ₪ עד 3.1");
     fireEvent.click(screen.getByTestId("product-sale-end"));
+    // It can't be taken back for 30 days, so it asks first.
+    expect(api.delete).not.toHaveBeenCalled();
+    expect(text(screen.getByTestId("ask-first"))).toContain("המחיר יחזור ל-28 ₪");
+    fireEvent.click(screen.getByTestId("ask-first-confirm"));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
     expect(api.delete).toHaveBeenCalledWith(`/producers/me/products/${ID}/sale`);
   });

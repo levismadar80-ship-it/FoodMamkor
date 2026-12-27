@@ -27,6 +27,7 @@ import { formatDate } from "@/lib/format-date";
 import { formatAgorot } from "@/lib/money";
 import { addDays } from "@/lib/order-date";
 import { agorotFromInput } from "@/lib/product-orders";
+import { useAskFirst } from "@/lib/use-ask-first";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 
 const MAX_SHEKELS = 10_000; // the cap of a product's price
@@ -98,14 +99,19 @@ export default function ProductSaleField({ product, onSaved }) {
 function RunningSale({ productId, sale, until, onSaved }) {
   const t = useTranslations("settings.products.sale");
   const { busy, error, send } = useSaleRequest(onSaved);
+  const { ask, question } = useAskFirst();
+  const regular = formatAgorot(sale.regular_agorot) ?? "";
   const end = () => send(() => api.delete(`/producers/me/products/${productId}/sale`), t("end_failed"));
+  // No «ביטול» after it: a new sale waits 30 days at the regular price.
+  const askEnd = () => ask({ title: t("end_ask"), body: t("end_ask_body", { regular }), confirm: t("end"), run: end });
   return (
     <div className="space-y-2" data-testid="product-sale-running">
       <p className="text-sm text-text">
-        {t("running", { price: formatAgorot(sale.price_agorot) ?? "", regular: formatAgorot(sale.regular_agorot) ?? "", date: until })}
+        {t("running", { price: formatAgorot(sale.price_agorot) ?? "", regular, date: until })}
       </p>
-      <Button type="button" variant="outlined" size="sm" busy={busy} onClick={end} data-testid="product-sale-end">{t("end")}</Button>
+      <Button type="button" variant="outlined" size="sm" busy={busy} onClick={askEnd} data-testid="product-sale-end">{t("end")}</Button>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
+      {question}
     </div>
   );
 }

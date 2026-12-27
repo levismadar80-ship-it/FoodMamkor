@@ -71,7 +71,6 @@ py:_clean 2
 py:_conflict 2
 py:_due 2
 py:_finish 2
-py:_first_name 2
 py:_get_client 6
 py:_handle 3
 py:_has_owner 3

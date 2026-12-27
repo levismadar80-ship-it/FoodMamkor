@@ -50,7 +50,7 @@ function EditedLine({ id, name, text, qty, onQty }) {
 }
 
 /** @param {{ order: any, draft: Draft, setDraft: (next: Draft) => void }} props */
-function Lines({ order, draft, setDraft }) {
+function DraftLines({ order, draft, setDraft }) {
   const lineText = useLineText();
   // The stepper says how many; a weighed line keeps its words, since one step is not one kilo.
   const rowText = (/** @type {any} */ line) => (weighedAmount(line.price_unit, line.qty) ? lineText(line) : isolate(orderLineName(line)));
@@ -81,6 +81,7 @@ function Lines({ order, draft, setDraft }) {
 function AddProduct({ order, products, draft, setDraft }) {
   const t = useTranslations("dashboard.producer.orders.edit");
   const tFree = useTranslations("producer.detail.order_sheet.free_line");
+  const tProducts = useTranslations("dashboard.producer.orders.products");
   const [writing, setWriting] = useState(false);
   const choices = addableLines(products, order, draft.added);
   const pick = (/** @type {string} */ key) => {
@@ -91,7 +92,7 @@ function AddProduct({ order, products, draft, setDraft }) {
     <div className="space-y-2">
       {choices.length > 0 && (
         <Select label={t("add_label")} value="" onChange={(/** @type {any} */ e) => pick(e.target.value)} data-testid="order-edit-add">
-          <option value="">{t("add_choose")}</option>
+          <option value="">{tProducts("pairs_add")}</option>
           {choices.map((c) => <option key={c.key} value={c.key}>{t("add_option", { name: c.name, price: shekelsText(c.priceAgorot) })}</option>)}
         </Select>
       )}
@@ -158,7 +159,7 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
     <Dialog mobileSheet labelledBy="order-edit-title" size="sm" as="form" onSubmit={save} onClose={onClose} testId="order-edit-dialog">
       <div className="space-y-4">
         <Heading level={2} size={3} id="order-edit-title">{t("title")}</Heading>
-        <Lines order={order} draft={draft} setDraft={setDraft} />
+        <DraftLines order={order} draft={draft} setDraft={setDraft} />
         <AddProduct order={order} products={products} draft={draft} setDraft={setDraft} />
         {asksPrice ? (
           <Input label={t("final_price")} helperText={t("final_price_help")} inputMode="decimal" dir="ltr" value={price}
