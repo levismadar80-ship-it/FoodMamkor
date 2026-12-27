@@ -39,6 +39,7 @@ from app.schemas.schemas import (
     ProductOut,
     ProductUpdate,
 )
+from app.services import create_once
 from app.services.count_start import counted  # MEH-4467
 from app.services.owner_attention import owner_attention  # MEH-3108
 from app.services.product_order_menu import (  # MEH-3999
@@ -88,6 +89,7 @@ from app.services.producer_owner_update import (  # noqa: F401 — MEH-3841: mov
 )
 from app.services.owner_products import (  # MEH-3569
     apply_product_update,  # noqa: F401 — kept importable from here (MEH-3569)
+    not_owner_removed,
     own_product_or_404,
 )
 from app.services.owner_page_writes import (  # refs MEH-2109 (owner MCP page tools)
@@ -437,7 +439,11 @@ def create_my_product(  # noqa: PLR0913 — all args are FastAPI-injected
     db: Session = Depends(get_db),
 ) -> ProductOut | Product:
     # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
-    return create_owner_product(db, user, data, background_tasks, copy_of)
+    once = create_once.look(request, db, Product, user.producer_id, not_owner_removed())
+    if once.saved is not None:
+        return once.saved
+    with once.naming(db):
+        return create_owner_product(db, user, data, background_tasks, copy_of)
 
 
 @router.put("/products/{product_id}", response_model=OwnerProductOut)  # MEH-4254

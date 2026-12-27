@@ -3,7 +3,7 @@
  * Cells: allergens 0 / 1 / many × add form / edit form, plus clearing on edit.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, within, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -79,10 +79,11 @@ describe("add form", () => {
     await openAddForm();
     api.post.mockResolvedValue({ data: { id: 1, name: "לחם", price_min: 32 } });
     fireEvent.click(screen.getByText(P.add_submit_cta));
-    expect(api.post).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/producers/me/products",
       expect.objectContaining({ ingredients: null, allergens: null }),
-    );
+      expect.anything(),
+    ));
   });
 
   it("one allergen + ingredients are sent", async () => {
@@ -92,10 +93,11 @@ describe("add form", () => {
     fireEvent.click(chip(F.allergen_gluten));
     expect(chip(F.allergen_gluten)).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByText(P.add_submit_cta));
-    expect(api.post).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/producers/me/products",
       expect.objectContaining({ ingredients: "קמח, מים, מלח", allergens: ["gluten"] }),
-    );
+      expect.anything(),
+    ));
   });
 
   it("many allergens are sent in canonical order, an un-toggled one is dropped", async () => {
@@ -106,10 +108,11 @@ describe("add form", () => {
     fireEvent.click(chip(F.allergen_gluten));
     fireEvent.click(chip(F.allergen_milk));
     fireEvent.click(screen.getByText(P.add_submit_cta));
-    expect(api.post).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/producers/me/products",
       expect.objectContaining({ allergens: ["gluten", "sesame"] }),
-    );
+      expect.anything(),
+    ));
   });
 });
 
@@ -161,7 +164,7 @@ describe("«עלול להכיל» (MEH-3439)", () => {
     expect(within(screen.getByTestId("product-may-contain-group")).getAllByRole("button")).toHaveLength(15);
     api.post.mockResolvedValue({ data: { id: 1, name: "לחם", price_min: 32 } });
     fireEvent.click(screen.getByText(P.add_submit_cta));
-    expect(api.post).toHaveBeenCalledWith("/producers/me/products", expect.objectContaining({ may_contain: null }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/producers/me/products", expect.objectContaining({ may_contain: null }), expect.anything()));
   });
 
   it("many ticked are sent in canonical order", async () => {
@@ -170,10 +173,11 @@ describe("«עלול להכיל» (MEH-3439)", () => {
     fireEvent.click(mayChip(F.allergen_sesame));
     fireEvent.click(mayChip(F.allergen_tree_nuts));
     fireEvent.click(screen.getByText(P.add_submit_cta));
-    expect(api.post).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/producers/me/products",
       expect.objectContaining({ may_contain: ["tree_nuts", "sesame"] }),
-    );
+      expect.anything(),
+    ));
   });
 
   it("a code is in one group at a time: ticking «מכיל» un-ticks «עלול להכיל» and back", async () => {
@@ -197,7 +201,7 @@ describe("«אחסון ותוקף» (MEH-3444)", () => {
     expect(screen.getByPlaceholderText(F.storage_placeholder)).toBeInTheDocument();
     api.post.mockResolvedValue({ data: { id: 1, name: "לחם", price_min: 32 } });
     fireEvent.click(screen.getByText(P.add_submit_cta));
-    expect(api.post).toHaveBeenCalledWith("/producers/me/products", expect.objectContaining({ storage_info: null }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/producers/me/products", expect.objectContaining({ storage_info: null }), expect.anything()));
   });
 
   it("typed text is sent trimmed", async () => {
@@ -205,10 +209,11 @@ describe("«אחסון ותוקף» (MEH-3444)", () => {
     api.post.mockResolvedValue({ data: { id: 1, name: "לחם", price_min: 32 } });
     fireEvent.change(screen.getByTestId("product-storage-input"), { target: { value: "  בקירור, עד 5 ימים " } });
     fireEvent.click(screen.getByText(P.add_submit_cta));
-    expect(api.post).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/producers/me/products",
       expect.objectContaining({ storage_info: "בקירור, עד 5 ימים" }),
-    );
+      expect.anything(),
+    ));
   });
 
   it("edit pre-fills the stored text; clearing it sends null", async () => {
@@ -233,10 +238,11 @@ describe("«איזה דגן?» / «איזה אגוז?» (MEH-3442)", () => {
     expect(screen.queryByTestId("product-nuts-detail-input")).toBeNull();
     api.post.mockResolvedValue({ data: { id: 1, name: "לחם", price_min: 32 } });
     fireEvent.click(screen.getByText(P.add_submit_cta));
-    expect(api.post).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/producers/me/products",
       expect.objectContaining({ gluten_detail: null, nuts_detail: null }),
-    );
+      expect.anything(),
+    ));
   });
 
   it("gluten in «מכיל» and nuts in «עלול להכיל» each open their field, sent trimmed", async () => {
@@ -249,10 +255,11 @@ describe("«איזה דגן?» / «איזה אגוז?» (MEH-3442)", () => {
     fireEvent.change(screen.getByTestId("product-nuts-detail-input"), { target: { value: "שקדים" } });
     api.post.mockResolvedValue({ data: { id: 1, name: "לחם", price_min: 32 } });
     fireEvent.click(screen.getByText(P.add_submit_cta));
-    expect(api.post).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/producers/me/products",
       expect.objectContaining({ gluten_detail: "כוסמין", nuts_detail: "שקדים" }),
-    );
+      expect.anything(),
+    ));
   });
 
   it("unticking the code hides the field and sends null for its text", async () => {
@@ -263,7 +270,7 @@ describe("«איזה דגן?» / «איזה אגוז?» (MEH-3442)", () => {
     expect(screen.queryByTestId("product-gluten-detail-input")).toBeNull();
     api.post.mockResolvedValue({ data: { id: 1, name: "לחם", price_min: 32 } });
     fireEvent.click(screen.getByText(P.add_submit_cta));
-    expect(api.post).toHaveBeenCalledWith("/producers/me/products", expect.objectContaining({ gluten_detail: null }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/producers/me/products", expect.objectContaining({ gluten_detail: null }), expect.anything()));
   });
 });
 
@@ -279,10 +286,11 @@ describe("«אין במוצר אלרגנים מהרשימה» (MEH-3445)", () =>
     expect(chip(F.allergen_milk)).toHaveAttribute("aria-pressed", "false");
     api.post.mockResolvedValue({ data: { id: 1, name: "לחם", price_min: 32 } });
     fireEvent.click(screen.getByText(P.add_submit_cta));
-    expect(api.post).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/producers/me/products",
       expect.objectContaining({ no_allergens: true, allergens: null, may_contain: null }),
-    );
+      expect.anything(),
+    ));
   });
 
   it("ticking a code in either group turns «אין» off", async () => {

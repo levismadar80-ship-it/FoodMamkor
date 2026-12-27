@@ -34,8 +34,9 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { AI_CHECKED_TIMEOUT_MS, createOnce } from "@/lib/create-once";
 import { withSeen } from "@/lib/use-seen";
-import { isUnverifiedEmailError } from "@/lib/errors";
+import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import { showToast } from "@/lib/toast";
 import { Leaf } from "@phosphor-icons/react";
@@ -162,7 +163,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
       const res =
         mode === "edit" && initial?.id
           ? await api.patch(`/producers/me/recipes/${initial.id}`, withSeen(payload, initial))
-          : await Promise.resolve(beforeCreate?.()).then(() => api.post("/producers/me/recipes", payload));
+          : await Promise.resolve(beforeCreate?.()).then(() => createOnce("recipe", payload, (once) => api.post("/producers/me/recipes", payload, { ...once, timeout: AI_CHECKED_TIMEOUT_MS })));
       // MEH-4150: a recipe the AI approved is published at once.
       const createdToast =
         res.data?.moderation_status === "approved" ? t("toast_published") : t("toast_created");
@@ -180,10 +181,10 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         setError(detail.reason || t("errors.rejected_default"));
       } else if (typeof detail === "string") {
         setError(detail);
-      } else if (detail?.code && typeof detail.message === "string") {
+      } else if (detail?.code) {
         // MEH-1943 chunk 2: the {code, message, params} contract
         // (products_not_found). Pydantic's 422 array still goes generic.
-        setError(detail.message);
+        setError(detailToMessage(detail) || tError("generic"));
       } else {
         setError(tError("generic"));
       }

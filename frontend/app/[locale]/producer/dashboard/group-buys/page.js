@@ -16,6 +16,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { Plus, UsersThree } from "@phosphor-icons/react";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import api from "@/lib/api";
+import { createOnce } from "@/lib/create-once";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
@@ -180,7 +181,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
     }
     setSubmitting(true);
     try {
-      await api.post("/group-buys", {
+      const body = {
         ...rest,
         ...pickupWindow,
         // Blank means "not offered" — sent as null, never as "".
@@ -199,7 +200,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         // MEH-3219 B13: the field says «לפי שעון ישראל» — read it in Israel,
         // not in the device's zone.
         deadline: israelWallClockToIso(form.deadline),
-      });
+      };
+      await createOnce("group_buy", body, (once) => api.post("/group-buys", body, once));
       forgetForm();
       forgetExtras();
       showToast.success(t("toast_created")); // MEH-1446

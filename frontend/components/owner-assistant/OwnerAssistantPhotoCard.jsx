@@ -19,6 +19,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { createOnce } from "@/lib/create-once";
 import { detailToMessage } from "@/lib/errors";
 import { announceOwnerPageUpdated } from "@/lib/owner-page-updated";
 import Button from "@/components/ui/Button";
@@ -70,7 +71,8 @@ export default function OwnerAssistantPhotoCard({ rows, added, onRows, onAdded }
     let left = rows;
     for (const row of rows) {
       try {
-        await api.post("/producers/me/products", photoPayload(row));
+        const body = photoPayload(row);
+        await createOnce("product", body, (once) => api.post("/producers/me/products", body, once));
         left = left.filter((x) => x.key !== row.key);
       } catch (err) {
         setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tp("errors.save_failed"));

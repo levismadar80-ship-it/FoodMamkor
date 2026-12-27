@@ -5,7 +5,7 @@
  * up for still asks, because deleting it mails them.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import Toaster from "@/components/Toaster";
@@ -170,7 +170,7 @@ it("a new recipe waits for the deleted one to leave, so the cap of 50 does not c
   expect(api.post).not.toHaveBeenCalled();
   answer();
   await tick(50);
-  expect(api.post).toHaveBeenCalledWith("/producers/me/recipes", expect.objectContaining({ title: "מרק עדשים" }));
+  expect(api.post).toHaveBeenCalledWith("/producers/me/recipes", expect.objectContaining({ title: "מרק עדשים" }), expect.anything());
 });
 
 describe.each(["events", "experiences"])("people signed up: %s", (name) => {

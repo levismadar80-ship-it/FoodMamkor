@@ -18,6 +18,7 @@ from app.database import get_db
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
 from app.rate_limit import limiter, public_read_key
 from app.services import capabilities  # MEH-3180
+from app.services import create_once
 from app.schemas.schemas import (
     GroupBuyCommitRequest,
     GroupBuyCreate,
@@ -440,9 +441,19 @@ def create_group_buy(
             status_code=404,
             detail=api_error_detail("group_buy_owner_not_found", "בעל עסק לא נמצא"),
         )
-    gb = create_group_buy_for(
-        db, producer, data, actor=current_user, background_tasks=background_tasks
+    once = create_once.look(
+        request, db, GroupBuy, producer.id, GroupBuy.status != "cancelled"
     )
+    gb = once.saved
+    if gb is None:
+        with once.naming(db):
+            gb = create_group_buy_for(
+                db,
+                producer,
+                data,
+                actor=current_user,
+                background_tasks=background_tasks,
+            )
     return {"id": str(gb.id), "detail": "קבוצת הרכישה נוצרה בהצלחה"}
 
 

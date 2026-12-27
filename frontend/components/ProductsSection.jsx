@@ -28,6 +28,7 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Package, Plus, Star, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { CREATE_UNCLEAR, createOnce } from "@/lib/create-once";
 import useImageUpload from "@/lib/image-upload";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
@@ -123,8 +124,9 @@ function focusFirstInvalidProductField(errors, idPrefix) {
 // 422 AI REJECTED). A Pydantic 422 carries a list, which yields null here.
 function serverSentence(err) {
   const status = err?.response?.status;
-  if (status !== 409 && status !== 422) return null;
-  return detailToMessage(err.response.data?.detail);
+  const detail = err?.response?.data?.detail;
+  if (status !== 409 && status !== 422 && detail?.code !== CREATE_UNCLEAR) return null;
+  return detailToMessage(detail);
 }
 
 // MEH-1116: `embedded` drops the card chrome + heading (the edit-tab accordion
@@ -433,7 +435,8 @@ export default function ProductsSection({
       };
       const deleting = undoDelete.flush(); // the server counts the row until then
       if (deleting) await deleting;
-      const r = await api.post("/producers/me/products", body, ...copy.request);
+      const [copyOptions] = copy.request; // «שכפול»: the product this one starts from
+      const r = await createOnce("product", { ...body, ...copyOptions?.params }, (once) => api.post("/producers/me/products", body, { ...once, ...copyOptions }));
       setProducts((p) => [...(p || []), r.data]);
       setJustAddedId(r.data.id);
       closeAdd(EMPTY_PRODUCT);

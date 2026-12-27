@@ -1,3 +1,4 @@
+# guard-ok: new module, passes mypy --strict; its [tool.mypy].files line waits for Sapir (backend/pyproject.toml is edit-denied in threads)
 """
 Module:   create_once
 Purpose:  A create that was saved but whose answer never arrived is sent again
@@ -11,7 +12,9 @@ Does NOT: compare contents. Another key, or no key (an older browser, the MCP
           tools), always creates a new row: a deliberate duplicate stays
           possible. Orders have their own key column
           (services/product_order_create.py `_replayed`).
-Related:  frontend/lib/create-once.js (sends the key) · routers/rescue.py
+Related:  frontend/lib/create-once.js (sends the key) · used by the routes that
+          add a bag reservation, a bag, an event, a workshop, a group buy, a
+          product, a recipe or a business's question
 History:  2026-12-27 (creation)
 """
 
@@ -19,7 +22,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, TypeVar, cast
 from uuid import UUID, uuid5
 
 from fastapi import Request
@@ -44,6 +47,13 @@ class CreateOnce(Generic[Row]):
         self.row_id = row_id
         self.saved = saved
 
+    def count(self, db: Session, most: int) -> int:
+        """How many of the rows that create added (at most `most`) are still there."""
+        if self.row_id is None:
+            return 0
+        ids = [nth_id(self.row_id, n) for n in range(most)]
+        return db.query(self.model).filter(self.model.id.in_(ids)).count()  # type: ignore[attr-defined]  # every mapped model has it
+
     @contextmanager
     def naming(self, db: Session) -> Iterator[None]:
         """Rows of the model added inside get the key's ids. The create
@@ -55,9 +65,9 @@ class CreateOnce(Generic[Row]):
 
         def give_ids(session: Session, *_: Any) -> None:
             fresh = [o for o in session.new if isinstance(o, self.model)]
-            fresh.sort(key=lambda o: inspect(o).insert_order or 0)
+            fresh.sort(key=lambda o: cast(Any, inspect(o)).insert_order or 0)
             for n, obj in enumerate(fresh):
-                obj.id = nth_id(row_id, n)  # type: ignore[attr-defined]
+                obj.id = nth_id(row_id, n)  # type: ignore[attr-defined]  # every mapped model has it
 
         event.listen(db, "before_flush", give_ids)
         try:
@@ -66,7 +76,7 @@ class CreateOnce(Generic[Row]):
             event.remove(db, "before_flush", give_ids)
 
 
-def _key(request: Request) -> UUID | None:
+def _sent_key(request: Request) -> UUID | None:
     try:
         return UUID(request.headers.get(HEADER, ""))
     except ValueError:
@@ -79,16 +89,16 @@ def look(
     """What this request's key already created for `owner_id`. `live`: filters
     a row must pass to count as the answer; one the owner cancelled or removed
     since does not, and the create then makes a new row."""
-    key = _key(request)
+    key = _sent_key(request)
     if key is None:
         return CreateOnce(model, None, None)
-    table = model.__tablename__  # type: ignore[attr-defined]
+    table = model.__tablename__  # type: ignore[attr-defined]  # every mapped model has it
     row_id = uuid5(key, f"{table}:{owner_id}")
     db.execute(
         text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
         {"k": f"create-once:{row_id}"},
     )
-    mine = db.query(model).filter(model.id == row_id)  # type: ignore[attr-defined]
+    mine = db.query(model).filter(model.id == row_id)  # type: ignore[attr-defined]  # every mapped model has it
     saved = mine.filter(*live).first()
     if saved is None and mine.first() is not None:
         return CreateOnce(model, None, None)

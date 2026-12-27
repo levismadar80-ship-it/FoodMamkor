@@ -35,6 +35,7 @@ import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { createOnce } from "@/lib/create-once";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import { showToast } from "@/lib/toast";
@@ -311,10 +312,10 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
       const r = adminProducerId
         ? isEdit
           ? await api.put(`/admin/events/${initial.id}`, withSeen(adminBody, initial))
-          : await api.post(`/admin/producers/${adminProducerId}/events`, adminBody)
+          : await createOnce("event", { ...adminBody, producer_id: adminProducerId }, (once) => api.post(`/admin/producers/${adminProducerId}/events`, adminBody, once))
         : isEdit
           ? await api.put(`/events/${initial.id}`, withSeen(payload, initial))
-          : await api.post("/events", payload);
+          : await createOnce("event", payload, (once) => api.post("/events", payload, once));
       // MEH-3213: awaited, so the button stays disabled while the page decides
       // where to land (events/new may still be asking for the business status).
       // MEH-4082: a weekly repeat says how many events it made.

@@ -39,6 +39,7 @@ from app.schemas.producer_faqs import (
     SiteFaqsOut,
 )
 from app.services import (
+    create_once,
     chat_business_context,
     faq_page_check,
     faq_site_import,
@@ -152,10 +153,14 @@ def create_my_faq(
     db: Session = Depends(get_db),
 ) -> ProducerFaq:
     producer = faq_business(db, user)
+    once = create_once.look(request, db, ProducerFaq, producer.id)
+    if once.saved is not None:
+        return once.saved
     # MEH-3022: the cap before the AI call, so a full business spends nothing.
     enforce_cap(faqs_query(db, producer.id).count(), "faqs")
     check_faq_texts(background_tasks, producer, user, data)
-    return add_faq(db, producer, data)
+    with once.naming(db):
+        return add_faq(db, producer, data)
 
 
 @router.put("/producers/me/faqs/{faq_id}", response_model=ProducerFaqOut)

@@ -132,7 +132,7 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
 
   /** No clear answer to a reserve: true when the bag was saved and is now shown. @param {string} wanted */
   async function showSaved(wanted) {
-    const mine = await fetchMyOrders().catch(() => []);
+    const mine = await fetchMyOrders().catch(() => /* still offline: the caller says that it is not clear */ []);
     const saved = mine.find((row) => row.offer_id === wanted && row.status === "reserved");
     if (saved) setOrder(saved);
     return !!saved;

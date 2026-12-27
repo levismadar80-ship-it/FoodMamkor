@@ -301,7 +301,9 @@ export async function fetchOffer(offerId) {
 
 /** Reserve. Throws the axios error so the caller can map status → copy. */
 export async function reserveBag({ offerId, qty = 1 }) {
-  const res = await createOnce("bag", "/rescue/orders", { offer_id: offerId, qty });
+  const res = await createOnce("bag", { offer_id: offerId, qty }, (once) =>
+    api.post("/rescue/orders", { offer_id: offerId, qty }, once),
+  );
   // MEH-3698: reserved, so «ההזמנות שלי» has something — whatever the parse says.
   clearMyOrdersNavGate();
   const parsed = CreateOrderRescueOrdersPostResponse.safeParse(res.data);

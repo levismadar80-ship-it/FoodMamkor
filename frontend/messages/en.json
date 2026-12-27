@@ -565,6 +565,7 @@
     "retry": "Try again",
     "dead_link_body": "It may have expired or been shortened on the way. Try again from the email, or write to us.",
     "mapper": {
+      "create_unclear": "It's not clear whether this was saved. You can try again, and no second copy will be made.",
       "offline": "No internet connection. Check your network and try again.",
       "timeout": "The server is taking longer than usual. Try again in a moment.",
       "network": "Couldn't connect to the server. Try again in a moment.",

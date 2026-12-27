@@ -266,7 +266,12 @@ def create_offer(
     when ORDERS are accepted, not when the door shuts. Validating against it
     would enforce the wrong rule convincingly. MEH-2646 carries the decision.
     """
-    return create_offer_for(db, current_user, body, background_tasks)
+    active = RescueOffer.status == "active"
+    once = create_once.look(request, db, RescueOffer, current_user.producer_id, active)
+    if once.saved is not None:
+        return once.saved
+    with once.naming(db):
+        return create_offer_for(db, current_user, body, background_tasks)
 
 
 def create_offer_for(

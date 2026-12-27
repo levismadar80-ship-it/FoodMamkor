@@ -6,7 +6,7 @@
  * Hebrew and an English label.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -125,10 +125,11 @@ describe("owner form", () => {
     fireEvent.change(select, { target: { value: "bottle" } });
     api.post.mockResolvedValue({ data: { id: 1, name: "יין", price_min: 80, price_unit: "bottle" } });
     fireEvent.click(screen.getByText(P.add_submit_cta));
-    expect(api.post).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/producers/me/products",
       expect.objectContaining({ price_unit: "bottle" }),
-    );
+      expect.anything(),
+    ));
   });
 
   it("edit form: pre-fills the stored unit and saves a change", async () => {

@@ -142,7 +142,7 @@ describe("ExperienceForm — «מתי זה קורה?»", () => {
     pickDate(within(screen.getByTestId("experience-session-row")).getByLabelText(new RegExp(`^${N.field_date}`)), "2027-02-01");
     fireEvent.click(pill(N.when_by_arrangement));
     fireEvent.click(screen.getByRole("button", { name: N.submit_cta }));
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/experiences", expect.objectContaining({ by_arrangement: true })));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/experiences", expect.objectContaining({ by_arrangement: true }), expect.anything()));
     expect(api.post.mock.calls.find(([url]) => url === "/experiences")[1]).not.toHaveProperty("sessions");
   });
 

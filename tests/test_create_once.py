@@ -12,10 +12,24 @@ History:  2026-12-27 (creation)
 # ruff: noqa: F811 — fixtures reused from test_rescue.py are injected by name.
 
 import uuid
+from datetime import timedelta
 
-from app.models.models import RescueOrder
+import pytest
+
+from app.models import Event, Experience, Product, ProducerRecipe
+from app.models.models import GroupBuy, RescueOffer, RescueOrder
+from app.models.producer_faqs import ProducerFaq
+from app.utils.clock import israel_today
 from tests.conftest import auth_header, make_user
-from tests.test_rescue import _seed_offer, rescue_on, shop  # noqa: F401
+from tests.test_meh4082_event_repeat_weekly import _payload as _event
+from tests.test_meh4150_auto_publish import REAL_APPROVED, _ex_payload, _recipe_payload
+from tests.test_meh4184_event_groupbuy_moderation import _group_buy
+from tests.test_rescue import (  # noqa: F401
+    _offer_payload,
+    _seed_offer,
+    rescue_on,
+    shop,
+)
 
 
 def _keyed(user, key):
@@ -73,3 +87,91 @@ class TestBagReservation:
             for mail in ("a55@example.com", "b55@example.com")
         )
         assert a["id"] != b["id"]
+
+
+# route, body, model
+OWNER_CREATES = {
+    "product": (
+        "/producers/me/products",
+        lambda _: {"name": "לחם", "price_min": 30},
+        Product,
+    ),
+    "event": (
+        "/events",
+        lambda _: _event(israel_today() + timedelta(days=3)),
+        Event,
+    ),
+    "workshop": ("/experiences", lambda _: _ex_payload(), Experience),
+    "group_buy": ("/group-buys", lambda _: _group_buy(), GroupBuy),
+    "bag": ("/rescue/offers", lambda s: _offer_payload(s["location"]), RescueOffer),
+    "recipe": ("/producers/me/recipes", lambda _: _recipe_payload(), ProducerRecipe),
+    "question": (
+        "/producers/me/faqs",
+        lambda _: {"question": "יש חניה?", "answer": "כן, ליד הכניסה"},
+        ProducerFaq,
+    ),
+}
+
+
+@pytest.fixture
+def no_ai(monkeypatch):
+    for name in (
+        "app.routers.producer_recipes.validate_producer_recipe",
+        "app.services.experience_writes.validate_experience",
+    ):
+        monkeypatch.setattr(name, lambda _: REAL_APPROVED)
+    monkeypatch.setattr(
+        "app.services.approved_edit_moderation.moderate", lambda *a, **k: REAL_APPROVED
+    )
+
+
+@pytest.mark.parametrize("kind", OWNER_CREATES)
+def test_sent_again_is_one_row_with_the_same_answer(
+    client, db, shop, rescue_on, no_ai, kind
+):
+    path, body, model = OWNER_CREATES[kind]
+    headers = _keyed(shop["owner"], uuid.uuid4())
+
+    first = client.post(path, json=body(shop), headers=headers)
+    again = client.post(path, json=body(shop), headers=headers)
+
+    assert (first.status_code, again.status_code) == (201, 201), first.text
+    assert again.json() == first.json()
+    assert db.query(model).count() == 1
+
+
+# A bag has its own rule: one for a point and a day.
+@pytest.mark.parametrize("kind", [k for k in OWNER_CREATES if k != "bag"])
+def test_a_deliberate_duplicate_is_made(client, db, shop, no_ai, kind):
+    path, body, model = OWNER_CREATES[kind]
+    for key in (uuid.uuid4(), uuid.uuid4(), ""):
+        r = client.post(path, json=body(shop), headers=_keyed(shop["owner"], key))
+        assert r.status_code == 201, r.text
+    assert db.query(model).count() == 3
+
+
+def test_a_weekly_series_is_covered_whole(client, db, shop, no_ai):
+    start = israel_today() + timedelta(days=3)
+    body = _event(start, repeat_weekly_until=(start + timedelta(weeks=3)).isoformat())
+    headers = _keyed(shop["owner"], uuid.uuid4())
+
+    first = client.post("/events", json=body, headers=headers)
+    again = client.post("/events", json=body, headers=headers)
+
+    assert again.json() == first.json()
+    assert again.json()["repeat_count"] == 4
+    assert db.query(Event).count() == 4
+
+
+def test_the_admin_form_for_a_business_is_covered(client, db, shop, no_ai):
+    admin = make_user(db, email="admin59@example.com", role="admin")
+    path = f"/admin/producers/{shop['producer'].id}/events"
+    body = _event(israel_today() + timedelta(days=3), owner_consent=True)
+    headers = _keyed(admin, uuid.uuid4())
+
+    first = client.post(path, json=body, headers=headers)
+    again = client.post(path, json=body, headers=headers)
+
+    assert first.status_code == 201, first.text
+    assert again.json() == first.json()
+    assert db.query(Event).count() == 1
