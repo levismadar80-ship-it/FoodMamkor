@@ -59,3 +59,7 @@ lib/generated/
 .knip-control-*.json
 # ESLint cache (MEH-4764, CI PR runs)
 .eslintcache
+
+# MEH-4467: made at install by scripts/postinstall.mjs from the installed
+# libraries, so it follows every library change by itself.
+public/third-party-licenses.txt

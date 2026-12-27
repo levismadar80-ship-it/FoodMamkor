@@ -7,9 +7,10 @@
 // Touches:  frontend/public/third-party-licenses.txt; reads node_modules.
 // Does NOT: list build tools or server-only packages, or the pieces next
 //           compiles into itself (their notices ship inside the next package).
-// Related:  components/Footer.jsx (the link), __tests__/ThirdPartyLicenses.test.js
-//           (fails when a new dependency is missing from the file).
-// Run:      node scripts/third-party-licenses.mjs   (from frontend/, after npm ci)
+// Related:  __tests__/ThirdPartyLicenses.test.js
+//           (fails when a library comes in under a licence nobody has read).
+// Run:      by itself, from scripts/postinstall.mjs, on every install and build.
+//           The file is not in git, so it cannot be out of date.
 // History:  MEH-4467 (creation, legal recheck 4.3).
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -20,10 +21,10 @@ export const OUT = path.join(ROOT, "public/third-party-licenses.txt");
 
 /** Direct dependencies whose code never reaches a browser. */
 export const NOT_IN_BROWSER = new Set(["server-only"]);
-/** Packages whose own dependencies are server or build code, or bundled in. */
-const NO_DESCENT = new Set(["next"]);
+/** Of next's own dependencies only these are separate packages in browser code. */
+const NEXT_BROWSER = /^(@swc\/helpers|styled-jsx)$/;
 /** Of Sentry's Next.js package only these parts run in the browser. */
-const SENTRY_BROWSER = /^@sentry\/(nextjs|react|browser|browser-utils|core)$|^@sentry-internal\//;
+const SENTRY_BROWSER = /^@sentry\/(nextjs|react|browser|browser-utils|core|conventions|feedback|replay|replay-canvas)$|^@sentry-internal\//;
 
 /** @param {string} file @returns {any} */
 const json = (file) => JSON.parse(readFileSync(file, "utf8"));
@@ -45,7 +46,7 @@ function licenceText(dir) {
 }
 
 /** @returns {{ id: string, licence: string, text: string }[]} */
-function collect() {
+export function collect() {
   /** @type {Map<string, { id: string, licence: string, text: string }>} */
   const found = new Map();
   /** @param {string} name @param {string} from */
@@ -59,8 +60,8 @@ function collect() {
     if (found.has(id)) return;
     const licence = typeof pkg.license === "string" ? pkg.license : (pkg.license?.type ?? "see the text");
     found.set(id, { id, licence, text: licenceText(dir) });
-    if (NO_DESCENT.has(name)) return;
-    const only = name === "@sentry/nextjs" ? (/** @type {string} */ d) => SENTRY_BROWSER.test(d) : () => true;
+    const part = { next: NEXT_BROWSER, "@sentry/nextjs": SENTRY_BROWSER }[name];
+    const only = (/** @type {string} */ dep) => !part || part.test(dep);
     for (const dep of Object.keys(pkg.dependencies ?? {}).filter(only)) visit(dep, dir);
   };
   for (const name of Object.keys(json(path.join(ROOT, "package.json")).dependencies)) visit(name, ROOT);

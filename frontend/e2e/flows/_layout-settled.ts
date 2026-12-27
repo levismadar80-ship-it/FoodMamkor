@@ -1,4 +1,5 @@
-import type { Locator } from "@playwright/test";
+import { test, type Locator } from "@playwright/test";
+import { readdirSync, readFileSync } from "node:fs";
 
 /**
  * Module:   _layout-settled
@@ -33,15 +34,33 @@ import type { Locator } from "@playwright/test";
  * deep link finished": callers that open a deep link first wait for the URL to
  * carry `?group=` (the resolver's last navigation), then for quiet.
  */
+/**
+ * NO FRAMES (26/12, PR #7975 run, spec manual/dashboard-products row 43). A page
+ * can get no animation frame at all while its timers and scripts run. The trace
+ * showed this gate passing on the 100 ms timer only, then Playwright's click
+ * waiting 20 s for "stable": its stability check counts animation frames, so
+ * with none it never answers. Locally, stopping Chromium's GPU process (it holds
+ * the display compositor) gives exactly that log. What stops it on a CI runner
+ * is not known yet. So when a whole wait passes without one frame, the test
+ * gets an attachment «no-animation-frames» (frame and timer counts, visibility,
+ * and the state of every GPU process on the machine) and a «compositor-stall»
+ * annotation. It fails nothing by itself: the click after it still fails as
+ * before, now with the evidence that names the cause.
+ */
 export async function layoutSettled(target: Locator, frames = 10): Promise<void> {
-  await target.evaluate(
+  const r = await target.evaluate(
     (el, n) =>
-      new Promise<void>((resolve, reject) => {
+      new Promise<{ rafTicks: number; timerTicks: number; visibility: string; hasFocus: boolean }>((resolve, reject) => {
         let last = "";
         let same = 0;
+        let rafTicks = 0;
+        let timerTicks = 0;
         // A timer, not a check inside tick, so the gate fails by name instead of
         // waiting out the test timeout.
-        const timer = setTimeout(() => reject(new Error(`layout still moving after 10 s (last ${last})`)), 10_000);
+        const timer = setTimeout(
+          () => reject(new Error(`layout still moving after 10 s (last ${last}; frames ${rafTicks}, timer ticks ${timerTicks})`)),
+          10_000,
+        );
         // The next frame, or 100 ms when the browser draws none: on 26/12 (#7893)
         // a page got no frame at all in 10 s, and the gate called it «moving».
         const next = () => {
@@ -51,8 +70,16 @@ export async function layoutSettled(target: Locator, frames = 10): Promise<void>
             done = true;
             tick();
           };
-          requestAnimationFrame(once);
-          setTimeout(once, 100);
+          // Every frame counts, also one that comes after the timer: a slow
+          // frame is still a frame, and only zero frames is the stall.
+          requestAnimationFrame(() => {
+            rafTicks++;
+            once();
+          });
+          setTimeout(() => {
+            if (!done) timerTicks++;
+            once();
+          }, 100);
         };
         const tick = () => {
           const r = el.getBoundingClientRect();
@@ -61,7 +88,7 @@ export async function layoutSettled(target: Locator, frames = 10): Promise<void>
           last = sig;
           if (same >= n) {
             clearTimeout(timer);
-            return resolve();
+            return resolve({ rafTicks, timerTicks, visibility: document.visibilityState, hasFocus: document.hasFocus() });
           }
           next();
         };
@@ -69,4 +96,30 @@ export async function layoutSettled(target: Locator, frames = 10): Promise<void>
       }),
     frames,
   );
+  if (r.rafTicks === 0) await reportNoFrames(r);
+}
+
+/** Linux /proc only; elsewhere the list is empty. Fields 3-15 of stat: state,
+ *  parent pid, …, user and system CPU ticks. An empty list = no GPU process. */
+function gpuProcesses(): string[] {
+  let pids: string[] = [];
+  try {
+    pids = readdirSync("/proc").filter((p) => /^\d+$/.test(p));
+  } catch {
+    return [];
+  }
+  return pids.flatMap((p) => {
+    try {
+      if (!readFileSync(`/proc/${p}/cmdline`, "utf8").includes("--type=gpu-process")) return [];
+      return [`${p}: ${readFileSync(`/proc/${p}/stat`, "utf8").split(") ")[1].split(" ").slice(0, 13).join(" ")}`];
+    } catch {
+      return [];
+    }
+  });
+}
+
+async function reportNoFrames(r: object): Promise<void> {
+  const body = JSON.stringify({ ...r, gpu: gpuProcesses(), at: new Date().toISOString() }, null, 2);
+  await test.info().attach("no-animation-frames", { body, contentType: "application/json" });
+  test.info().annotations.push({ type: "compositor-stall", description: "0 animation frames during layoutSettled" });
 }
