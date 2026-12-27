@@ -1049,7 +1049,8 @@ _PLACE_DETAILS: Docs = {
     "pickup_days": "Days orders are collected there, in English. Empty = by arrangement.",
     "order_cutoff_day": "The last day to order for it, in English; null = the business's own.",
     "order_cutoff_time": "Until this hour that day, HH:MM; null = the business's own.",
-    "pickup_note": "How to collect there (Hebrew); null if none.",
+    "pickup_note": "How to collect there (Hebrew); null if none, or if hidden.",
+    "pickup_note_hidden": "True: she wrote a note, kept in the dashboard because it may name a street the page hides.",
     "place_features": "What a visitor finds there, as she declared it. Empty = nothing declared.",
     "shows_street": "True when the page shows its street. The street is only in the dashboard.",
 }

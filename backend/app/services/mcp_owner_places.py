@@ -24,14 +24,18 @@ from sqlalchemy.orm import Session
 
 from app.constants import PLACE_FEATURES
 from app.limits import enforce_cap
+from fastapi import BackgroundTasks
 from app.models import ProducerLocation, RescueOffer
+from app.models.events import GroupBuy
 from app.models.order_destinations import ProducerOrderDestination
-from app.models.product_orders import ProducerOrderWindow
+from app.models.product_orders import PRODUCT_ORDER_OPEN_STATUSES
+from app.models.product_orders import ProducerOrderWindow, ProductOrder
 from app.routers.producer_me_locations import (
     create_owner_location,
     delete_owner_location,
     refuse_delete,
     _reject_last_market_stand,
+    check_location_text,
     update_owner_location,
 )
 from app.schemas.catalog import (
@@ -53,8 +57,9 @@ from app.services.mcp_owner_page_writes import _clear_list, _confirm_flag
 from app.services.mcp_owner_page_writes import _known_page_args, _page_preview
 from app.services.mcp_owner_page_writes import _page_token_ok, _page_validated
 from app.services.mcp_owner_page_writes import _require_write, _stale
-from app.services.mcp_owner_product_setup import _refusals
-from app.services.order_places import point_days
+from app.services.mcp_owner_product_setup import _TRIES, _ai_checked, _refusals
+from app.services.producer_me_writes import _lock_producer_updates
+from app.services.order_places import ORDER_POINT_KINDS
 from app.services.same_town_label import reject_same_city_without_label
 from app.utils.clock import utc_now
 
@@ -73,6 +78,18 @@ def _shows_street(loc: Any) -> bool:
 
 
 def _place_view(loc: Any) -> dict[str, Any]:
+    """What an app may read. The note of a place whose street is hidden may
+    name that street («הרצל 5, דלת אחורית»), so only its being there is said,
+    as on the page (schemas/catalog.py ProducerLocationOut)."""
+    view = _place_state(loc)
+    hidden = bool(loc.pickup_note) and loc.location_precision != "exact"
+    if hidden:
+        view["pickup_note"] = None
+    return {**view, "pickup_note_hidden": hidden}
+
+
+def _place_state(loc: Any) -> dict[str, Any]:
+    """The place in full: what the token binds, never what a tool returns."""
     return {
         **_place_hours(loc),
         "phone": loc.phone,
@@ -216,36 +233,59 @@ def _refuse_hidden(kind: str, exact: bool, patch: dict[str, Any]) -> None:
         )
 
 
+def _times_notes(
+    ctx: Any, loc: Any, was: dict[str, Any], after: dict[str, Any]
+) -> list[str]:
+    """How the weekly order times (set_order_times) meet this change."""
+    windows = ctx.db.query(ProducerOrderWindow).filter_by(
+        producer_id=ctx.session.producer.id, fulfilment="pickup"
+    )
+    own = 0 if loc is None else windows.filter_by(location_id=loc.id).count()
+    if was.get("kind") in ORDER_POINT_KINDS and after["kind"] == "branch":
+        if own or windows.filter_by(location_id=None).count():
+            return ["Customers can no longer choose this place for pickup of an order."]
+        return []
+    if after["kind"] == "branch" or after["pickup_days"] == was.get("pickup_days", []):
+        return []
+    if own or windows.filter_by(location_id=None).count():
+        return [
+            "She has weekly order times (set_order_times) for this place, and "
+            "while ordering is on the page shows those days instead."
+        ]
+    return []
+
+
 def _place_effect(
     ctx: Any, loc: Any, before: dict[str, Any] | None, after: dict[str, Any]
 ) -> str | None:
     """What before and after do not say by themselves."""
     exact = loc is not None and loc.location_precision == "exact"
+    was = before or {}
     notes = []
     if before is None:
         notes.append(
             "The page will show the town, not a street. A street address and an "
             "exact pin are added in the dashboard."
         )
-    if after["is_primary"] and after["city"] != ctx.session.producer.city:
+    main_now = after["is_primary"] and (
+        not was.get("is_primary") or after["city"] != was.get("city")
+    )
+    if main_now and after["city"] != ctx.session.producer.city:
         notes.append(f"The business's own town becomes «{after['city']}».")
-    was = before or {}
     if (
         after["pickup_note"]
         and not exact
         and after["pickup_note"] != was.get("pickup_note")
     ):
         notes.append(
-            "The page does not show the pickup note of a place without a street."
+            "The page does not show the pickup note of a place without a "
+            "street, only a WhatsApp group link in it."
         )
     if before and before["pickup_days"] and after["kind"] == "branch":
         notes.append("A branch has no pickup days, so they go.")
-    if loc is not None and after["pickup_days"] != was.get("pickup_days"):
-        if loc.id in point_days(ctx.db, loc.producer_id):
-            notes.append(
-                "This place has weekly order times (set_order_times), and while "
-                "ordering is on the page shows those days instead."
-            )
+    if main_now and before is not None and not before["is_primary"]:
+        notes.append("The branch that is the main place now stops being the main one.")
+    notes += _times_notes(ctx, loc, was, after)
     return " ".join(notes) or None
 
 
@@ -286,10 +326,30 @@ def _add_location(
         db.rollback()
         raise _stale()
     user = ctx.session.user
-    saved = _apply(
-        ctx, token, lambda tasks: create_owner_location(db, user, body, tasks)
+    checked = _text_checked(ctx, None, body.model_dump())
+    # Two confirms with one token: the second waits here, then finds it spent.
+    _lock_producer_updates(db, ctx.session.producer.id)
+    others = [_place_hours(x) for x in _owner_places(db, ctx.session.producer.id)]
+    if not _page_token_ok(ctx, tool, after, others, token):
+        db.rollback()
+        raise _stale()
+
+    def save(tasks: BackgroundTasks) -> ProducerLocation:
+        tasks.tasks.extend(checked.tasks)
+        return create_owner_location(db, user, body, tasks, text_checked=True)
+
+    return _saved_place(action, _apply(ctx, token, save))
+
+
+def _text_checked(ctx: Any, loc: Any, payload: dict[str, Any]) -> BackgroundTasks:
+    return _ai_checked(
+        ctx,
+        "save_location",
+        _TRIES,
+        lambda tasks: check_location_text(
+            ctx.db, ctx.session.user, loc, payload, tasks
+        ),
     )
-    return _saved_place(action, saved)
 
 
 def _edit_location(
@@ -300,19 +360,21 @@ def _edit_location(
     if not patch:
         raise ToolInputError("Nothing to change: give at least one field or clear.")
     db: Session = ctx.db
-    confirmed = _confirm_flag(arguments)
-    loc: Any = _own_place(ctx, arguments["location_id"], lock=confirmed)
+    loc: Any = _own_place(ctx, arguments["location_id"])
     body: ProducerLocationUpdate = _page_validated(ProducerLocationUpdate, patch)
     clean = body.model_dump(exclude_unset=True)
-    before = _place_view(loc)
+    before = _place_state(loc)
     after = _after(before, clean)
+    if loc.location_precision == "exact" and (loc.lat is None or loc.lng is None):
+        # The save gives such a row its town's centre, and stops the street.
+        after["shows_street"] = False
     _refuse_hidden(after["kind"], loc.location_precision == "exact", clean)
     _check_edit(ctx, loc, clean)
     tool = "save_location"
     action = f"Change the place «{loc.label or loc.city or loc.kind}»"
     changed = [k for k in after if after[k] != before[k]]
     args = {"location_id": str(loc.id), **{k: after[k] for k in changed}}
-    if not confirmed:
+    if not _confirm_flag(arguments):
         if not changed:
             raise ToolInputError("Nothing to change: the place is already so.")
         preview = _page_preview(
@@ -320,7 +382,7 @@ def _edit_location(
             tool,
             action,
             args,
-            {k: before[k] for k in changed},
+            {k: v for k, v in _place_view(loc).items() if k in changed},
             {k: after[k] for k in changed},
             bound=before,
         )
@@ -331,12 +393,18 @@ def _edit_location(
         db.rollback()
         raise _stale()
     user, place_id = ctx.session.user, loc.id
-    saved = _apply(
-        ctx,
-        token,
-        lambda tasks: update_owner_location(db, user, place_id, body, tasks),
-    )
-    return _saved_place(action, saved)
+    checked = _text_checked(ctx, loc, clean)
+    _lock_producer_updates(db, ctx.session.producer.id)
+    now = _place_state(_own_place(ctx, place_id, lock=True))
+    if not _page_token_ok(ctx, tool, args, now, token):
+        db.rollback()
+        raise _stale()
+
+    def save(tasks: BackgroundTasks) -> ProducerLocation:
+        tasks.tasks.extend(checked.tasks)
+        return update_owner_location(db, user, place_id, body, tasks, text_checked=True)
+
+    return _saved_place(action, _apply(ctx, token, save))
 
 
 def _saved_place(action: str, saved: Any) -> dict[str, Any]:
@@ -353,7 +421,8 @@ def _saved_place(action: str, saved: Any) -> dict[str, Any]:
 
 
 def _goes_with(db: Session, loc: Any) -> dict[str, int]:
-    """What the database deletes with the place (ON DELETE CASCADE)."""
+    """What the database deletes with the place (ON DELETE CASCADE), and the
+    open orders and group buys that only lose it (SET NULL)."""
     times = db.query(ProducerOrderWindow).filter_by(location_id=loc.id).count()
     alerts = (
         db.query(ProducerOrderDestination).filter_by(pickup_location_id=loc.id).count()
@@ -371,6 +440,18 @@ def _goes_with(db: Session, loc: Any) -> dict[str, int]:
         "order_alerts": alerts,
         "bags": bags,
         "bag_schedule": int(loc.rescue_schedule is not None),
+        "open_orders": db.query(ProductOrder)
+        .filter(
+            ProductOrder.pickup_location_id == loc.id,
+            ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
+        )
+        .count(),
+        "group_buys": db.query(GroupBuy)
+        .filter(
+            GroupBuy.pickup_location_id == loc.id,
+            GroupBuy.status.in_(("open", "funded")),
+        )
+        .count(),
     }
 
 
@@ -382,14 +463,20 @@ _GOES_TEXT = {
 }
 
 
-def _delete_effect(goes: dict[str, int], was_primary: bool) -> str | None:
-    notes = []
-    lost = [_GOES_TEXT[k].format(n) for k, n in goes.items() if n]
+_STAYS_TEXT = {
+    "open_orders": "Open orders to collect there stay, without the way to it ({}).",
+    "group_buys": "Group buys collected there stay, without the pickup place ({}).",
+}
+
+
+def _delete_effect(goes: dict[str, int], last: bool) -> str | None:
+    notes = [t.format(goes[k]) for k, t in _STAYS_TEXT.items() if goes[k]]
+    lost = [t.format(goes[k]) for k, t in _GOES_TEXT.items() if goes[k]]
     if lost:
         notes.append("These go with it: " + ", ".join(lost) + ".")
-    if was_primary:
+    if last:
         notes.append(
-            "It is her last place, so the business will have no pin on the map."
+            "It is her only place, so the business will have no place on the map."
         )
     return " ".join(notes) or None
 
@@ -403,18 +490,20 @@ def tool_delete_location(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     with _refusals():
         refuse_delete(db, loc)
     before, goes = _place_view(loc), _goes_with(db, loc)
+    bound = [_place_state(loc), goes]
+    last = len(_owner_places(db, loc.producer_id)) == 1
     tool, args = "delete_location", {"location_id": str(loc.id)}
     action = f"Delete the place «{loc.label or loc.city or loc.kind}»"
     if not confirmed:
         preview = _page_preview(
-            ctx, tool, action, args, before, {"deleted": True}, bound=[before, goes]
+            ctx, tool, action, args, before, {"deleted": True}, bound=bound
         )
-        preview["effect"] = _delete_effect(goes, bool(loc.is_primary))
+        preview["effect"] = _delete_effect(goes, last)
         # refuse_delete locks the rows it reads; a preview must not hold them.
         db.rollback()
         return preview
     token = arguments.get("confirm_token")
-    if not _page_token_ok(ctx, tool, args, [before, goes], token):
+    if not _page_token_ok(ctx, tool, args, bound, token):
         db.rollback()
         raise _stale()
     user, place_id = ctx.session.user, loc.id

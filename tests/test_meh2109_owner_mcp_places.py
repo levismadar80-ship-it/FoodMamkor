@@ -9,12 +9,14 @@ from datetime import time
 
 import pytest
 from app.models import Producer, ProducerLocation, RescueOrder
+from app.models.events import GroupBuy
 from app.models.product_orders import ProducerOrderWindow
 from app.services import approved_edit_moderation
 from app.services.city_centroid import city_centroid
-from _test_meh3263_order_route__common import Shop
+from _test_meh3263_order_route__common import Shop, stored_order
 from conftest import make_user
 from test_meh2109_owner_mcp_product_setup import setup  # noqa: F401
+from test_meh3108_owner_attention import _group_buy
 from test_owner_mcp_orders import _error, _ok, flag_on  # noqa: F401
 from test_rescue import _seed_offer
 
@@ -78,9 +80,10 @@ def test_a_pickup_point_is_added_by_its_town(s):
     assert preview["before"] is None
     assert "not a street" in preview["effect"]
     assert "does not show the pickup note" in preview["effect"]
-    # What she approved is what was saved.
+    # What she approved is what was saved; the note is not read back.
     saved = {k: v for k, v in done["location"].items() if k != "location_id"}
-    assert saved == preview["after"]
+    assert saved.pop("pickup_note") is None and saved.pop("pickup_note_hidden")
+    assert preview["after"] == {**saved, "pickup_note": "ליד הקיוסק"}
     assert saved["pickup_days"] == ["tuesday", "thursday"]
     row = _places(s)[1]
     assert (row.lat, row.lng) == city_centroid(s.db, "חדרה")
@@ -147,8 +150,9 @@ def test_a_place_is_changed_and_values_are_cleared(s):
     assert preview["before"] == {
         "label": None,
         "pickup_days": ["tuesday"],
-        "pickup_note": "ליד הקיוסק",
+        "pickup_note": None,  # hidden with the street
     }
+    assert _places(s)[1].pickup_note is None
     assert done["location"]["pickup_days"] == ["friday"]
     assert done["location"]["pickup_note"] is None
     assert "Nothing to change" in _error(s.call(SAVE, args))
@@ -171,14 +175,24 @@ def test_a_town_moves_only_without_a_street_or_a_pin(s):
 
 def test_the_street_is_never_read_out(s):
     s.main.address, s.main.location_precision = "הרצל 5", "approximate"
+    s.main.pickup_note = "הרצל 5, דלת אחורית"
     s.db.commit()
     out = _ok(s.call("list_my_locations", {}))
     assert "הרצל" not in str(out)
     assert out["locations"][0]["shows_street"] is False
+    assert out["locations"][0]["pickup_note_hidden"] is True
+    # Nor in a change of the note, or of anything else.
+    main = {"location_id": str(s.main.id)}
+    preview, done = _do(s, SAVE, {**main, "phone": "0501234567"})
+    assert "הרצל" not in str([preview, done])
+    preview = _ok(s.call(SAVE, {**main, "clear": ["pickup_note"]}))
+    assert "הרצל" not in str(preview)
+    assert "הרצל" not in str(_ok(s.call(DELETE, main)))
     s.db.get(ProducerLocation, s.main.id).location_precision = "exact"
     s.db.commit()
-    out = _ok(s.call("list_my_locations", {}))
-    assert "הרצל" not in str(out) and out["locations"][0]["shows_street"] is True
+    main = _ok(s.call("list_my_locations", {}))["locations"][0]
+    assert main["shows_street"] is True and "address" not in main
+    assert main["pickup_note"] == "הרצל 5, דלת אחורית"  # as the page shows it
 
 
 def test_another_branch_becomes_the_main_place(s):
@@ -209,6 +223,49 @@ def test_days_that_the_order_times_decide_are_told(s):
     s.db.commit()
     args = {"location_id": place["location_id"], "pickup_days": ["friday"]}
     assert "shows those days instead" in _ok(s.call(SAVE, args))["effect"]
+    branch = {"location_id": place["location_id"], "kind": "branch"}
+    assert "no longer choose this place" in _ok(s.call(SAVE, branch))["effect"]
+    # A new point takes the shared week, so its own days would not show.
+    shared = _window(s, place)
+    shared.location_id = None
+    s.db.add(shared)
+    s.db.commit()
+    new = {"kind": "pickup", "city": "נתניה", "pickup_days": ["friday"]}
+    assert "shows those days instead" in _ok(s.call(SAVE, new))["effect"]
+
+
+def test_only_a_move_of_the_main_place_moves_the_business(s):
+    s.db.get(Producer, s.shop.producer.id).city = "עפולה"
+    s.db.commit()
+    args = {"location_id": str(s.main.id), "phone": "0501234567"}
+    assert _ok(s.call(SAVE, args))["effect"] is None
+
+
+def test_a_second_yes_during_the_ai_check_adds_nothing(s, monkeypatch):
+    """The first yes lands while the second one's text is being checked."""
+    sent = _yes(s, SAVE, {**POINT, "label": "הדוכן בשוק"})
+    inside = []
+
+    def slow(*_a, **_k):
+        if not inside:
+            inside.append(1)
+            inside.append(s.call(SAVE, sent))
+        return "APPROVED"
+
+    monkeypatch.setattr(approved_edit_moderation, "moderate", slow)
+    refused = _error(s.call(SAVE, sent))
+    assert _ok(inside[1])["applied"] is True and "does not match" in refused
+    assert len(_places(s)) == 2
+
+
+def test_an_exact_place_without_a_pin_says_it_loses_its_street(s):
+    s.main.address, s.main.location_precision = "הרצל 5", "exact"
+    s.main.city, s.main.lat, s.main.lng = "חדרה", None, None
+    s.db.commit()
+    args = {"location_id": str(s.main.id), "phone": "0501234567"}
+    preview, done = _do(s, SAVE, args)
+    assert preview["after"]["shows_street"] is False
+    assert done["location"]["shows_street"] is False
 
 
 def test_a_place_changed_meanwhile_needs_a_new_yes(s):
@@ -246,6 +303,8 @@ def test_what_goes_with_a_place_is_told_and_bound(s):
     place = _new(s)
     args = {"location_id": place["location_id"]}
     assert _ok(s.call(DELETE, args))["effect"] is None
+    only = {"location_id": str(s.main.id)}
+    assert _error(s.call(DELETE, only))  # the main place, while another stays
     sent = _yes(s, DELETE, args)
     s.db.add(_window(s, place))
     s.db.commit()
@@ -272,3 +331,21 @@ def test_a_place_with_reserved_bags_stays(s):
     s.db.commit()
     assert "שריינו" in _error(s.call(DELETE, args))
     assert len(_places(s)) == 2
+
+
+def test_orders_and_group_buys_there_are_told(s):
+    place = _new(s)
+    order = stored_order(s.db, s.shop)
+    order.pickup_location_id = place["location_id"]
+    _group_buy(s.db, s.shop.producer.id, "open")
+    group = s.db.query(GroupBuy).filter_by(producer_id=s.shop.producer.id).one()
+    group.pickup_location_id = place["location_id"]
+    s.db.commit()
+    effect = _ok(s.call(DELETE, {"location_id": place["location_id"]}))["effect"]
+    assert "Open orders to collect there stay" in effect
+    assert "Group buys collected there stay" in effect
+
+
+def test_the_only_place_is_said_to_be_the_only_one(s):
+    preview, _ = _do(s, DELETE, {"location_id": str(s.main.id)})
+    assert "her only place" in preview["effect"]

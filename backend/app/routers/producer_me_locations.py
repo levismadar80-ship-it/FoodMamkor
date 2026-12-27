@@ -362,7 +362,7 @@ def _maybe_fire_location_signal(
     _fire_sensitive_edit(background_tasks, producer, changed)
 
 
-def _check_location_text(
+def check_location_text(
     db: Session,
     user: User,
     loc: ProducerLocation | None,
@@ -402,15 +402,18 @@ def create_owner_location(
     user: User,
     data: ProducerLocationCreate,
     background_tasks: BackgroundTasks,
+    text_checked: bool = False,
 ) -> ProducerLocation:
     """POST /producers/me/locations, end to end. Moved verbatim out of the
     route so the owner MCP tool (services/mcp_owner_places.py) adds a place
-    through the same checks (refs MEH-2109, 27/12/2026)."""
+    through the same checks (refs MEH-2109, 27/12/2026). `text_checked`: the
+    tool ran check_location_text already, before it took a lock."""
     # MEH-2073 chunk 2: snapshot before any mutation — adding a location that
     # becomes primary re-derives Producer.city, which is an identity change the
     # admin hears about when the business is already approved.
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
-    _check_location_text(db, user, None, data.model_dump(), background_tasks)
+    if not text_checked:
+        check_location_text(db, user, None, data.model_dump(), background_tasks)
     reject_same_city_without_label(db, user.producer_id, data.city, data.label)  # type: ignore[arg-type]
     existing_count = (
         db.query(ProducerLocation)
@@ -474,12 +477,13 @@ def create_my_location(
     return create_owner_location(db, user, data, background_tasks)
 
 
-def update_owner_location(
+def update_owner_location(  # noqa: PLR0913 — the PUT's inputs, plus text_checked
     db: Session,
     user: User,
     location_id: UUID,
     data: ProducerLocationUpdate,
     background_tasks: BackgroundTasks,
+    text_checked: bool = False,
 ) -> ProducerLocation:
     """PUT /producers/me/locations/{id}, end to end. Moved verbatim out of the
     route so the owner MCP tool (services/mcp_owner_hours.py) saves opening
@@ -492,7 +496,8 @@ def update_owner_location(
         db, loc, data, ProducerLocationOwnerOut, linked=LOCATION_LINKED
     )
     patch = data.model_dump(exclude_unset=True)
-    _check_location_text(db, user, loc, patch, background_tasks)
+    if not text_checked:
+        check_location_text(db, user, loc, patch, background_tasks)
     # Same-city check ONLY when this update actually touches city or label —
     # otherwise a pure is_primary toggle would re-validate an already-valid row
     # and falsely 422 a label-less FIRST location whose city a labeled sibling
