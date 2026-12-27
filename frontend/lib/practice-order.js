@@ -15,6 +15,7 @@
 import { createContext, useContext } from "react";
 
 import api from "@/lib/api";
+import { onSignOut } from "@/lib/sign-out-cleanup";
 import { act } from "@/lib/product-orders";
 
 export const PRACTICE_PATH = "/producer/dashboard/orders/practice";
@@ -24,6 +25,10 @@ export const PRACTICE_PATH = "/producer/dashboard/orders/practice";
 
 /** @type {Practice | null} */
 let current = null;
+// It holds a name, a phone and an address: gone with the session.
+onSignOut(() => {
+  current = null;
+});
 
 /** The practice order just sent, or null after a reload. */
 export function peekPractice() {

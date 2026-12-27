@@ -48,7 +48,9 @@ export default function PracticeOrderClient() {
         setPractice(next);
         return next.business;
       } catch (error) {
-        if (/** @type {any} */ (error)?.response?.status === CONFLICT) setStuck(true);
+        // A wrong pickup code is a 409 too, and she can simply type it again.
+        const typedCode = action === "handed" && Boolean(body.pickup_code);
+        if (!typedCode && /** @type {any} */ (error)?.response?.status === CONFLICT) setStuck(true);
         throw error;
       }
     };

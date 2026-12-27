@@ -159,7 +159,9 @@ describe("the practice screen", () => {
     fireEvent.click(screen.getByRole("tab", { name: text.practice.buyer }));
     expect(screen.getByTestId("order-status").dataset.status).toBe("confirmed");
     const calls = vi.mocked(api.post).mock.calls.length;
+    const told = vi.spyOn(showToast, "info");
     fireEvent.click(screen.getByTestId("order-cancel"));
+    expect(told).toHaveBeenCalledWith(text.practice.banner, expect.anything());
     expect(screen.queryByTestId("order-cancel-dialog")).toBeNull();
     expect(vi.mocked(api.post).mock.calls.length).toBe(calls);
   });
@@ -172,6 +174,20 @@ describe("the practice screen", () => {
     expect(await screen.findByText("המועד כבר לא פנוי")).toBeTruthy();
     expect(screen.getByTestId("practice-again")).toBeTruthy();
     expect(screen.queryByTestId("practice-ending")).toBeNull();
+  });
+
+  it("a wrong pickup code can be typed again: no «start over»", async () => {
+    await sendPractice(order);
+    wrap(<PracticeOrderClient />);
+    fireEvent.click(screen.getByTestId("order-action-confirm"));
+    fireEvent.click(await screen.findByTestId("order-action-ready"));
+    fireEvent.click(await screen.findByTestId("order-action-handed"));
+    const dialog = await screen.findByTestId("order-handed-dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "9999" } });
+    vi.mocked(api.post).mockRejectedValueOnce({ response: { status: 409, data: { detail: "הקוד לא תואם" } } });
+    fireEvent.submit(dialog.closest("form") ?? dialog.querySelector("form") ?? dialog);
+    expect(await screen.findByText("הקוד לא תואם")).toBeTruthy();
+    expect(screen.queryByTestId("practice-again")).toBeNull();
   });
 
   it("a double tap sends one step", async () => {

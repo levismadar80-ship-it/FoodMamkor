@@ -494,8 +494,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
         {/* MEH-4293: a parcel is not repeated weekly (the server refuses it).
+            A practice order is one order, so it has no «every week» either.
             Kept mounted, drawing nothing, so the offer is counted once per form. */}
-        <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me) && !shipping} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
+        <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me) && !shipping && !practice} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
         {!inert && !manual && !practice && <OrderSheetCartReminder producerId={producer.id} picks={picks} />}
         {hasAlcohol && (
           <Checkbox

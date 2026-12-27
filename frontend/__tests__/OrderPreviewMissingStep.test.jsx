@@ -66,6 +66,13 @@ describe("OrderPreviewClient missing-step line", () => {
     expect(screen.getByRole("link", { name: t.preview_fix_link }).getAttribute("href")).toBe("/producer/dashboard/orders");
   });
 
+  it("MEH-4882: no pickup place but delivery times: the band says an order can be sent", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: menu({ slots: [{ ...SLOT, fulfilment: "delivery" }], pickup_needs_place: true }) });
+    page();
+    expect((await screen.findByTestId("order-preview-missing")).getAttribute("data-step")).toBe("no_place");
+    expect(screen.getByTestId("order-preview-banner").textContent).toContain(t.practice_banner);
+  });
+
   it("MEH-4561: pickup hours with nowhere to pick up → the address line, linking to her places", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: menu({ slots: [], pickup_needs_place: true }) });
     page();

@@ -7,8 +7,8 @@
  *           nothing is kept, a switch between the business's side and the
  *           customer's, and at the end what to do next.
  * Does NOT: know what is practised (the caller passes both sides), or let the
- *           customer's side act: a tap there does nothing, since its links
- *           and buttons belong to a real order.
+ *           customer's side act: its links and buttons belong to a real order,
+ *           so a tap there only repeats that this is a practice.
  * Related:  app/[locale]/producer/dashboard/orders/practice/
  * History:  MEH-4882 (creation).
  */
@@ -23,14 +23,9 @@ import PageTitle from "@/components/ui/PageTitle";
 import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 import PreviewBanner from "@/components/ui/PreviewBanner";
 import { Link } from "@/i18n/navigation";
+import { showToast } from "@/lib/toast";
 
 const PREFIX = "practice";
-
-/** @param {import("react").SyntheticEvent} event */
-function stop(event) {
-  event.preventDefault();
-  event.stopPropagation();
-}
 
 /**
  * @param {{
@@ -48,6 +43,13 @@ function stop(event) {
 export default function PracticeFrame({ business, buyer, ending = null, ended, againHref, backHref, backLabel, backText }) {
   const t = useTranslations("dashboard.producer.practice");
   const [side, setSide] = useState("business");
+  /** A tap on the customer's side: nothing opens, and a button says why.
+   * @param {import("react").SyntheticEvent} event */
+  function stop(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (/** @type {Element} */ (event.target).closest?.("a, button")) showToast.info(t("banner"), { id: "practice-inert" });
+  }
   const tabs = [
     { value: "business", label: t("business") },
     { value: "buyer", label: t("buyer") },
@@ -61,7 +63,7 @@ export default function PracticeFrame({ business, buyer, ending = null, ended, a
       <div role="tabpanel" id={pillPanelId(PREFIX, side)} aria-labelledby={pillTabId(PREFIX, side)} data-testid={`practice-${side}`}>
         {side === "business" ? business : (
           // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- it only swallows the clicks (Enter and Space arrive as clicks too)
-          <div onClickCapture={stop} onSubmitCapture={stop}>{buyer}</div>
+          <div onClickCapture={stop} onAuxClickCapture={stop} onSubmitCapture={stop}>{buyer}</div>
         )}
       </div>
       {ending && <p className="font-medium text-text" role="status" data-testid="practice-ending">{ending}</p>}

@@ -137,9 +137,12 @@ def test_it_works_before_the_business_is_open(client, db, state):
 
 def test_the_customers_own_refusals_are_shown(client, db):
     shop = Shop(db, min_order_agorot=100_000)
+    slot_of(client, shop)
+    before = table_counts(db)
     small = practice(client, shop)
     assert small.status_code in (409, 422)
     assert isinstance(small.json()["detail"], str)
+    assert table_counts(db) == before
 
     other = Shop(db)
     gone = practice(client, other, slot="2020-01-05T08:00:00+00:00")
@@ -164,7 +167,11 @@ def test_a_customer_or_a_guest_cannot_practice(client, db):
 
 def test_a_step_out_of_order_is_refused_like_the_real_button(client, db):
     shop = Shop(db)
-    assert practice(client, shop, [HANDED]).status_code == 409
+    slot = slot_of(client, shop)
+    before = table_counts(db)
+    assert practice(client, shop, [HANDED], slot=slot).status_code == 409
+    # The order was already created when the step failed: it goes too.
+    assert table_counts(db) == before
 
 
 def test_a_real_order_key_never_opens_the_real_order(client, db):
