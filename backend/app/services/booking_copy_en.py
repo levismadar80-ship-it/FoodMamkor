@@ -185,7 +185,7 @@ BAG_MAYBE_PAID = (
 
 BAG_YOU_CANCELLED_SUBJECT = "Your reservation at {business} is cancelled"
 BAG_YOU_CANCELLED = (
-    "We cancelled your bag reservation at {business}. The code is no longer valid "
+    "Your bag reservation at {business} is cancelled. The code is no longer valid "
     "and there is no need to come."
 )
 BAG_YOU_CANCELLED_THANKS = (
@@ -212,7 +212,7 @@ BAG_OTHERS = "Today's bags"
 
 BAG_NO_SHOW_SUBJECT = "Your bag from {business} wasn't picked up"
 BAG_NO_SHOW_MARKED = (
-    "The business {business} marked the bag you reserved for {day} as not picked up "
+    "The business {business} marked the bag you reserved for {day}, as not picked up "
     "during pickup hours."
 )
 BAG_NO_SHOW_BLOCKED = (
