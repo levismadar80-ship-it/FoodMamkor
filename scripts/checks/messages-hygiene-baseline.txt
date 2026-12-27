@@ -99,6 +99,7 @@ duplicate	2	הוספה ליומן
 duplicate	2	הוספת מוצר
 duplicate	2	הוסרתם מרשימת ההמתנה
 duplicate	2	הועתק ✓
+duplicate	2	הוראות איסוף: {note}
 duplicate	2	הוראות הכנה
 duplicate	2	הזמנה קבועה
 duplicate	2	הזמנת מקום (קישור)

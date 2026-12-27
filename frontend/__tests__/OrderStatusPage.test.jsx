@@ -27,6 +27,12 @@ const ID = "0a000000-0000-4000-8000-00000000000a";
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const TOKEN = "t".repeat(43);
 
+/** Whether the second test id comes after the first in the page. */
+function followsInPage(first, second) {
+  const at = screen.getByTestId(first).compareDocumentPosition(screen.getByTestId(second));
+  return Boolean(at & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
 function order(over = {}) {
   return {
     id: ID,
@@ -210,6 +216,51 @@ describe("what each status shows", () => {
     expect(screen.getByTestId("order-code").textContent).toContain("4821");
     expect(screen.getByText("את הקוד אומרים לבית העסק באיסוף")).toBeTruthy();
     expect(screen.getByText("לתשלום לבית העסק: 56 ₪")).toBeTruthy();
+  });
+
+  // MEH-3593: the place's «הוראות איסוף», under the line that names the place,
+  // so a buyer without an account (WhatsApp only) reads them too.
+  it("confirmed pickup: the pickup instructions under the address line", () => {
+    show(order({ status: "confirmed", pickup_code: "4821", pickup_address: "הרצל 12, רחובות", pickup_note: "נכנסים מהכניסה האחורית" }));
+    expect(screen.getByTestId("order-pickup-note").textContent.replace(/[\u2066-\u2069]/g, "")).toBe("הוראות איסוף: נכנסים מהכניסה האחורית");
+    expect(followsInPage("order-when", "order-pickup-note")).toBe(true);
+    expect(followsInPage("order-pickup-note", "order-add-to-calendar")).toBe(true);
+  });
+
+  it.each([
+    ["no note (or an approximate place, which the API sends none for)", { status: "confirmed", pickup_address: "רחובות", pickup_note: null }],
+    ["a delivery", { status: "confirmed", fulfilment: "delivery", pickup_address: null, pickup_note: "נכנסים מהכניסה האחורית" }],
+    ["a pickup whose address line is empty", { status: "confirmed", pickup_address: null, pickup_note: "נכנסים מהכניסה האחורית" }],
+    ["a pending order", { status: "pending", pickup_address: null, pickup_note: "נכנסים מהכניסה האחורית" }],
+  ])("no pickup instructions for %s", (_name, over) => {
+    show(order(over));
+    expect(screen.queryByTestId("order-pickup-note")).toBeNull();
+  });
+
+  // MEH-3593: the reminder to check the order at the hand-over.
+  it.each([
+    ["a pickup that is ready", { status: "ready" }, he.order_status.check_pickup],
+    ["a delivery the business approved", { status: "confirmed", fulfilment: "delivery" }, he.order_status.check_delivery],
+    ["a parcel the business approved", { status: "confirmed", fulfilment: "shipping" }, he.order_status.check_delivery],
+  ])("%s: the reminder to check the order", (_name, over, text) => {
+    show(order({ pickup_code: "4821", ...over }));
+    expect(screen.getByTestId("order-check").textContent).toBe(text);
+  });
+
+  it("the reminder to check the order stands under the pickup code", () => {
+    show(order({ status: "ready", pickup_code: "4821" }));
+    expect(followsInPage("order-code", "order-check")).toBe(true);
+  });
+
+  it.each([
+    ["a pickup not ready yet", { status: "confirmed" }],
+    ["a pickup the buyer can't come to", { status: "ready", cant_come: true }],
+    ["an order whose time passed, when the page asks if it arrived", { status: "ready", answer_options: ["received", "not_received"] }],
+    ["a pending delivery", { status: "pending", fulfilment: "delivery" }],
+    ["an order already handed over", { status: "handed" }],
+  ])("no reminder to check the order for %s", (_name, over) => {
+    show(order(over));
+    expect(screen.queryByTestId("order-check")).toBeNull();
   });
 
   // MEH-4199: the server sends the link only while the order is owed for at

@@ -178,3 +178,32 @@ def test_ready_notice_does_not_send_after_the_agreed_hour(db, monkeypatch):
     outbox.dispatch_due(db)
     assert outcome_of(db, row) == ("skipped", "not_relevant", 0)
     assert not wire.wa
+
+
+@pytest.mark.usefixtures("flag_on")
+@pytest.mark.parametrize("precision", ["exact", "approximate"])
+def test_the_order_page_carries_the_points_pickup_note_once_agreed(
+    client, db, monkeypatch, precision
+):
+    """MEH-3593: a buyer without an account gets WhatsApp only, whose templates
+    cannot carry the note, so the order page does; never for an approximate
+    point, whose note may name the street it hides."""
+    Wire(monkeypatch)
+    shop = Shop(db)
+    point = ProducerLocation(
+        producer_id=shop.producer.id,
+        kind="pickup",
+        label="צרכנייה",
+        address="הנשיא 5",
+        city="זכרון יעקב",
+        location_precision=precision,
+        pickup_note="הדלת השנייה מימין",
+    )
+    db.add(point)
+    db.commit()
+    order = due_order(db, shop, "pending", pickup_location_id=point.id)
+    assert _buyer_page(client, db, order)["pickup_note"] is None
+    order.status = "confirmed"
+    db.commit()
+    expected = "הדלת השנייה מימין" if precision == "exact" else None
+    assert _buyer_page(client, db, order)["pickup_note"] == expected
