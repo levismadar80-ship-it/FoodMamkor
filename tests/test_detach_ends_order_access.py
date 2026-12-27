@@ -20,7 +20,7 @@ from app.models.order_destinations import ProducerOrderDestination
 from app.models.producer_staff import ProducerStaff
 from app.models.product_orders import ProducerOrderSettings, ProductOrder
 from app.models.models import User
-from app.services.owner_access import lock_as_owner
+from app.services.business_owner import lock_as_owner
 from app.utils.clock import utc_now
 from test_meh4424_order_destinations import add_destination, deliveries
 from test_producer_staff import (  # noqa: F401 — fixtures

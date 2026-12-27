@@ -56,7 +56,7 @@ from app.schemas.producer_staff import (
 from app.services.account_guards import is_super_admin
 from app.services.business_identity import mask_email
 from app.services.order_access import _business_has_owner, active_staff_row
-from app.services.owner_access import lock_as_owner
+from app.services.business_owner import lock_as_owner
 from app.services.staff_emails import send_staff_invite_email
 
 logger = structlog.get_logger(__name__)

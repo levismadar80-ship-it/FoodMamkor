@@ -8,7 +8,7 @@ Touches:  users (the owner row: role, producer_id, is_producer,
           token_version), producers (`owner_invite_accepted_at` cleared),
           share_links (every /c/ claim code for the page expired, MEH-4106),
           producer_staff, producer_order_destinations, catalog_connections
-          (services/owner_access.py, MEH-4467).
+          (services/business_owner.py, MEH-4467).
           Background: services/owner_detach.send_owner_detached_email.
 Does NOT: delete the account (she keeps her favourites and reviews), touch the
           business's content or status (it stays live), or invite the new
@@ -38,7 +38,7 @@ from app.services import admin_passkey
 from app.services.account_guards import is_super_admin
 from app.services.date_rules import is_over
 from app.services.order_handover import forget_links  # MEH-4232
-from app.services.owner_access import forget_owner_access  # MEH-4467
+from app.services.business_owner import forget_owner_access  # MEH-4467
 from app.services.owner_detach import send_owner_detached_email
 from app.services.product_order_feed import forget_feed  # MEH-3962
 from app.services.share_links import revoke_share_codes  # MEH-4106

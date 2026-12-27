@@ -37,7 +37,7 @@ from app.services import order_destination_outbox as outbox
 from app.services import order_destination_verify as verify
 from app.services import order_destinations as destinations
 from app.services.order_destinations import BUSINESS_NOT_FOUND_DETAIL
-from app.services.owner_access import lock_as_owner
+from app.services.business_owner import lock_as_owner
 from app.utils.clock import utc_now
 
 router = APIRouter(prefix="/producers/me", tags=["order-destinations"])
