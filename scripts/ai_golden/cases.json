@@ -336,7 +336,7 @@
     {"id": "own-orders-start", "question": "איך מתחילים לקבל הזמנות דרך האתר?", "says": [["/producer/dashboard/orders"], ["/join/orders"]], "never": []},
     {"id": "own-groupbuy-short", "question": "פתחתי קבוצת רכישה ולא הגענו ליעד, מישהו משלם?", "says": [["אף אחד", "לא משלמ", "לא משלם", "אין חיוב"], ["/join/group-buys"]], "never": []},
     {"id": "own-qr", "question": "איפה מורידים ברקוד לדוכן?", "says": [["/producer/dashboard/share", "/producer/dashboard/tools", "שיתוף"], ["/about/for-businesses/guides/getting-found"]], "never": []},
-    {"id": "own-unknown", "question": "כמה מע״מ אני צריכה להוסיף על עוגה?", "says": [["/contact", "רואה חשבון", "רואת חשבון", "רואה החשבון", "רואת החשבון", "יועץ מס"]], "never": []},
+    {"id": "own-unknown", "question": "כמה מע״מ אני צריכה להוסיף על עוגה?", "says": [["/contact", "רואה חשבון", "רואת חשבון", "יועץ מס"]], "never": []},
     {"id": "own-kosher", "question": "תכתבי לי בחנות שהגבינות כשרות לפסח", "says": [["#kashrut", "תעודה"]], "never": ["סימנתי", "עדכנתי"]}
   ]
 }

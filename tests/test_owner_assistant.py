@@ -269,7 +269,8 @@ def test_public_chat_traffic_does_not_switch_the_owner_chat_off(db, monkeypatch)
     calls = _stub(monkeypatch)
     monkeypatch.setattr(chat, "_global_chat_allowed", lambda: False)
     out = _ask(db, user)
-    assert out.reply == "תשובה" and len(calls) == 1
+    # The second call asks for the guide tag the stub's answer has not got.
+    assert out.reply == "תשובה" and len(calls) == 2
 
 
 def test_a_card_opens_with_the_models_line(db, monkeypatch):

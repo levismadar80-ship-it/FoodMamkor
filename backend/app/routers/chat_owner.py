@@ -357,7 +357,13 @@ def owner_chat(
         "system": [
             cached_text_block(prompt),
             {"type": "text", "text": ctx.facts_block},
-            {"type": "text", "text": owner_assistant.ANSWER_LANGUAGE[answer_lang]},
+            {
+                "type": "text",
+                "text": (
+                    f"{owner_assistant.ANSWER_LANGUAGE[answer_lang]}\n"
+                    f"{owner_assistant.LAST_LINE}"
+                ),
+            },
         ],
         "tools": tools,
     }
@@ -369,6 +375,7 @@ def owner_chat(
             user,
             api_messages,
             answer_lang=answer_lang,
+            rescue_on=rescue_on,
         )
     except Exception as e:  # noqa: BLE001 — network/quota; the widget stays up
         logger.warning("owner chat completion failed: %s", e)
