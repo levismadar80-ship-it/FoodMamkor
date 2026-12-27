@@ -10873,7 +10873,7 @@
         "storage_label": "Storage and shelf life",
         "storage_placeholder": "e.g.: refrigerated, up to 10 days from purchase",
         "cost_heading": "What one unit costs you",
-        "cost_help": "Like the price, these are for one unit. Only you see them, not your customers. On an order where every product's cost is known you see what you earned after the cost of the products, and in the month summary too. Other expenses, such as rent and taxes, are not included.",
+        "cost_help": "Customers don't see the cost. It shows you what you earned from orders, before rent and taxes.",
         "cost_materials_label": "Ingredients and packaging, or what you paid for it",
         "cost_materials_placeholder": "e.g. 18",
         "cost_labour_label": "Your work",
@@ -10922,7 +10922,7 @@
         "confirm": "Delete",
         "cancel": "Cancel"
       },
-      "top_product_hint": "Star one product to make it your top product. It appears as a highlighted card at the top of the product list in your shop.",
+      "top_product_hint": "The star next to a product makes it your top product: a prominent card at the head of the list in your shop.",
       "top_product_empty_hint": "Add a product to choose a top product.",
       "organize": {
         "open_cta": "Order and groups",
@@ -12866,8 +12866,8 @@
       },
       "reviews_contacted": {
         "label": "Reviews only from people who contacted you, and you can reply",
-        "tile_title": "Customer reviews",
-        "tile_line": "Only from people who contacted you, and you reply"
+        "tile_title": "Reviews from people who contacted you",
+        "tile_line": "And you can reply"
       },
       "review_request": {
         "label": "A link to ask a customer for a review on WhatsApp"

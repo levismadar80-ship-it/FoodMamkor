@@ -1245,7 +1245,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "recommend.own.subtitle": {
-    sha: "8156c031de0b",
+    sha: "f2ca5cac50cc",
     claims: [
       { says: "we build the shop: an admin fills a draft for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
       { says: "there is a link to the draft that only its holder reads", check: "pytest:tests/test_producer_draft_preview.py::test_holder_of_the_link_reads_the_draft_page" },

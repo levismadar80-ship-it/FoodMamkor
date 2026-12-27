@@ -378,9 +378,15 @@ export const FEATURE_CLAIMS = {
     ],
   },
   "business_features.items.reviews_contacted.tile_title": {
-    sha: "925f1c85dd67",
+    sha: "e18baeab8522",
     claims: [
       { says: "a review needs a contact click (or the business's review link) from that account", check: "pytest:tests/test_reviews.py::test_post_review_requires_some_contact_click" },
+    ],
+  },
+  "business_features.items.reviews_contacted.tile_line": {
+    sha: "e1876491ce7e",
+    claims: [
+      { says: "the owner's reply to a review is saved and answered back", check: "pytest:tests/test_meh4127_review_ordered_here.py::test_owner_reply_answers_with_the_label" },
     ],
   },
   "business_features.items.wa_prefill.label": {
