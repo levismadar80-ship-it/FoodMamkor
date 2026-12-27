@@ -3907,6 +3907,7 @@ POST /mcp/owner                              bearer (OAuth access token) — the
                                              list_orders, get_order, confirm_order,
                                              decline_order, propose_order_change,
                                              edit_order_items
+                                             update_order_status, sold_out_for_day
                                              (writes preview → confirm; page writes 60/hour
                                              per business). 120/minute per connection
 GET  /mcp/owner                              405, Allow: POST
@@ -4024,6 +4025,7 @@ POST /mcp/owner                              bearer (OAuth access token) — the
                                              list_orders, get_order, confirm_order,
                                              decline_order, propose_order_change,
                                              edit_order_items
+                                             update_order_status, sold_out_for_day
                                              (writes preview → confirm; page writes 60/hour
                                              per business). 120/minute per connection
 GET  /mcp/owner                              405, Allow: POST

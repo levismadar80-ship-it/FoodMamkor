@@ -80,21 +80,12 @@ POST /producers/me/name-change-requests
 POST /producers/me/option-groups
 POST /producers/me/posts
 POST /producers/me/product-orders/bulk
-POST /producers/me/product-orders/bulk action
 POST /producers/me/product-orders/bulk order_ids
 POST /producers/me/product-orders/manual
 POST /producers/me/product-orders/manual/quote
-POST /producers/me/product-orders/sold-out
-POST /producers/me/product-orders/{order_id}/cancel
 POST /producers/me/product-orders/{order_id}/decline sold_out_option_ids
 POST /producers/me/product-orders/{order_id}/decline sold_out_product_ids
-POST /producers/me/product-orders/{order_id}/handed
-POST /producers/me/product-orders/{order_id}/no-show
-POST /producers/me/product-orders/{order_id}/paid
 POST /producers/me/product-orders/{order_id}/payments
-POST /producers/me/product-orders/{order_id}/ready
-POST /producers/me/product-orders/{order_id}/repeat/stop
-POST /producers/me/product-orders/{order_id}/undo-no-show
 POST /producers/me/products
 POST /producers/me/request-review
 POST /producers/me/submit-for-review

@@ -13992,6 +13992,16 @@
         "decline_order": "Decline a customer's order",
         "propose_order_change": "Send a change proposal to the customer",
         "edit_order_items": "Change the products in a customer's order",
+        "update_order_status": "Update an order's status",
+        "update_order_status_ready": "Mark an order ready for pickup",
+        "update_order_status_handed": "Mark an order handed over",
+        "update_order_status_paid": "Mark an order paid",
+        "update_order_status_unpaid": "Take back the paid mark",
+        "update_order_status_no_show": "Mark that the customer did not come",
+        "update_order_status_undo_no_show": "Take back the did-not-come mark",
+        "update_order_status_cancel": "Cancel a customer's order",
+        "update_order_status_stop_repeat": "Stop a customer's weekly order",
+        "sold_out_for_day": "Mark a product sold out and take it off one day's orders",
         "other": "A change to your shop details"
       }
     },

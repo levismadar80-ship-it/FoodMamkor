@@ -34,6 +34,10 @@ from app.services.mcp_owner_order_settings import (
     ORDER_SETTINGS_TOOLS,
 )
 from app.services.mcp_owner_order_edit import ORDER_EDIT_HANDLERS, ORDER_EDIT_TOOLS
+from app.services.mcp_owner_order_status import (
+    ORDER_STATUS_HANDLERS,
+    ORDER_STATUS_TOOLS,
+)
 from app.services.mcp_owner_orders import ORDER_HANDLERS, ORDER_TOOLS
 from app.services.mcp_owner_punch_card import PUNCH_CARD_HANDLERS, PUNCH_CARD_TOOLS
 from app.services.mcp_owner_page import PAGE_HANDLERS, PAGE_TOOLS, _require
@@ -137,6 +141,7 @@ TOOLS = [
     *PUNCH_CARD_TOOLS,
     *ORDER_TOOLS,
     *ORDER_EDIT_TOOLS,
+    *ORDER_STATUS_TOOLS,
 ]
 
 OWNER_SERVER = McpServer(
@@ -157,6 +162,7 @@ OWNER_SERVER = McpServer(
         **PUNCH_CARD_HANDLERS,
         **ORDER_HANDLERS,
         **ORDER_EDIT_HANDLERS,
+        **ORDER_STATUS_HANDLERS,
     },
     instructions=INSTRUCTIONS,
     server_info={

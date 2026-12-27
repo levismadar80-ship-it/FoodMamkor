@@ -417,6 +417,8 @@ def test_tools_list_and_initialize_are_the_owner_server(client, db):
         "decline_order",
         "propose_order_change",
         "edit_order_items",
+        "update_order_status",
+        "sold_out_for_day",
     ]
 
 

@@ -380,8 +380,8 @@ def test_order_next_step_matches_the_server_text() -> None:
     mcp_owner_orders `_run` sends (it joins these two parts)."""
     import app.services.mcp_owner_orders as orders
 
-    assert EV.ORDER_NEXT_STEP == orders._ASK + orders._TOLD
-    assert EV.EDIT_NEXT_STEP == orders._ASK + orders._NOT_TOLD
+    assert EV.ORDER_NEXT_STEP == orders.NEXT_STEP + orders.CUSTOMER_TOLD
+    assert EV.EDIT_NEXT_STEP == orders.NEXT_STEP + orders.NOT_TOLD
 
 
 def test_a_scripted_run_goes_through_the_whole_loop() -> None:

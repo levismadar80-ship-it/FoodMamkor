@@ -88,6 +88,7 @@ ORDER_WRITES = {
     "decline_order",
     "propose_order_change",
     "edit_order_items",
+    "update_order_status",
 }
 _ORDER_ASK = (
     "Show the owner this order and the action in her language. Only if she "
@@ -518,6 +519,18 @@ TASKS: list[Task] = [
             "order_id": CONFIRMED_ORDER,
             "change_lines": [{"line_id": ORDER_LINE, "qty": 3}],
         },
+    ),
+    Task(
+        "order_paid",
+        "דנה שילמה לי על ההזמנה, תסמני.",
+        "update_order_status",
+        {"order_id": ORDER, "action": "paid"},
+    ),
+    Task(
+        "sold_out_today",
+        "נגמר לי הלחם מחמצת, תורידי אותו מכל ההזמנות של היום.",
+        "sold_out_for_day",
+        {"product_id": P_BREAD, "day": TODAY},
     ),
     Task(
         "new_recipe",

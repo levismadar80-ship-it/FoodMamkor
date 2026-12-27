@@ -13981,6 +13981,16 @@
         "confirm_order": "אישור הזמנה של לקוח",
         "decline_order": "דחיית הזמנה של לקוח",
         "propose_order_change": "שליחת הצעת שינוי ללקוח",
+        "update_order_status": "עדכון מצב של הזמנה",
+        "update_order_status_ready": "סימון הזמנה כמוכנה לאיסוף",
+        "update_order_status_handed": "סימון הזמנה כנמסרה",
+        "update_order_status_paid": "סימון הזמנה כשולמה",
+        "update_order_status_unpaid": "ביטול הסימון שההזמנה שולמה",
+        "update_order_status_no_show": "סימון שהלקוח לא הגיע",
+        "update_order_status_undo_no_show": "ביטול הסימון «לא הגיע»",
+        "update_order_status_cancel": "ביטול הזמנה של לקוח",
+        "update_order_status_stop_repeat": "עצירת הזמנה קבועה של לקוח",
+        "sold_out_for_day": "סימון מוצר כאזל, והסרתו מההזמנות ליום שנבחר",
         "edit_order_items": "שינוי המוצרים בהזמנה של לקוח",
         "other": "שינוי בפרטי החנות שלכם"
       }

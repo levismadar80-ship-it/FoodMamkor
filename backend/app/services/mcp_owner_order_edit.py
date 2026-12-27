@@ -40,6 +40,7 @@ from app.services.mcp_owner_orders import (
     _CONFIRM,
     _ORDER_ID,
     _WRITE,
+    NOT_TOLD,
     _only,
     _run,
     _validated,
@@ -143,7 +144,7 @@ def tool_edit_order_items(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         "Change the products in the order",
         _edit_with(args),
         try_first=True,
-        customer_told=False,
+        effect=NOT_TOLD,
     )
 
 

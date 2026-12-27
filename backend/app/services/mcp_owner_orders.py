@@ -88,6 +88,17 @@ STATUS_TEXT_HE = {
 CONFIRM_TTL = confirm_token.CONFIRM_TTL
 _TOKEN_MAX = confirm_token.TOKEN_MAX
 _ORDERS_URL = "producer/dashboard/orders"
+# What a preview asks of the agent, then what the confirm does (`effect`).
+NEXT_STEP = (
+    "Show the owner this order and the action in her language. Only "
+    "if she says yes, call this tool again with the same arguments, "
+    "confirm=true and this confirm_token. "
+)
+CUSTOMER_TOLD = "The customer is told as soon as it is applied."
+NOT_TOLD = (
+    "Mehamakor does not message the customer about this. Tell the owner to "
+    "let the customer know."
+)
 
 
 def _orders_enabled() -> bool:
@@ -324,18 +335,6 @@ def _token_ok(  # noqa: PLR0913 — the token binds every one of these
     )
 
 
-_ASK = (
-    "Show the owner this order and the action in her language. Only if she "
-    "says yes, call this tool again with the same arguments, confirm=true and "
-    "this confirm_token. "
-)
-_TOLD = "The customer is told as soon as it is applied."
-_NOT_TOLD = (
-    "Mehamakor does not message the customer about this. Tell the owner to "
-    "let the customer know."
-)
-
-
 def _after(
     db: Session,
     order: ProductOrder,
@@ -366,7 +365,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
     ]
     | None = None,
     try_first: bool = False,
-    customer_told: bool = True,
+    effect: str = CUSTOMER_TOLD,
 ) -> dict[str, Any]:
     """`try_first`: the preview makes the move and takes it back, so it shows
     the order as it would become, and refuses what the move would refuse."""
@@ -408,7 +407,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
             **would_be,
             "order": _order_detail(order),
             "confirm_token": _token(ctx, order, move, args),
-            "next_step": _ASK + (_TOLD if customer_told else _NOT_TOLD),
+            "next_step": NEXT_STEP + effect,
         }
     # MEH-2109: check the token against the order under the same locks the
     # move takes (business, then order), so nothing can change it between the
@@ -442,7 +441,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
         "applied": True,
         "action": describe,
         "order": _order_detail(done),
-        **({} if customer_told else {"next_step": _NOT_TOLD}),
+        **({"next_step": NOT_TOLD} if effect == NOT_TOLD else {}),
     }
 
 
