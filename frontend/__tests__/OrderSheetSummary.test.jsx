@@ -323,9 +323,9 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(within(group).queryAllByTestId("order-sheet-slot-day")).toHaveLength(0);
     const radios = () => [...screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")];
     // rangeEnds wraps each time in a bidi isolate (MEH-3978).
-    const text = (el) => el.textContent.replace(/[\u2066-\u2069]/g, "");
+    const text = (el) => el.textContent.replace(/[\u2060-\u2069]/g, "");
     expect(radios().map(text)).toEqual(["10:00–11:00", "12:00–13:00"]);
-    const name = (el) => el.getAttribute("aria-label").replace(/[\u2066-\u2069]/g, "");
+    const name = (el) => el.getAttribute("aria-label").replace(/[\u2060-\u2069]/g, "");
     expect(name(radios()[0])).toBe("יום שישי 20.11, 10:00–11:00");
     // Saturday has one time: tapping the day picks it.
     fireEvent.click(days[1]);
@@ -448,14 +448,14 @@ describe("OrderRecap", () => {
       <OrderRecap slot={FRI_10} way="pickup" dayOnly={false} place="" {...props} />
     </NextIntlClientProvider>,
   );
-  const text = () => screen.getByTestId("order-sheet-recap").textContent.replace(/[\u2066-\u2069]/g, "");
+  const text = () => screen.getByTestId("order-sheet-recap").textContent.replace(/[\u2060-\u2069]/g, "");
 
   it.each([
-    ["a pickup at a named point", { place: "החנות, רחובות" }, /^איסוף ב.*20\.11.*10:00–11:00 · החנות, רחובות$/],
-    ["a pickup with nowhere to name", {}, /^איסוף ב.*10:00–11:00$/],
-    ["a delivery", { way: "delivery", place: "הרצל 1, חיפה" }, /^משלוח ב.*10:00–11:00 · הרצל 1, חיפה$/],
-    ["a day with no hour", { dayOnly: true }, /השעה תיקבע עם בית העסק$/],
-    ["a parcel", { way: "shipping", dayOnly: true, place: "הרצל 1, חיפה" }, /^משלוח לכל הארץ: החבילה יוצאת ב.* · הרצל 1, חיפה$/],
+    ["a pickup at a named point", { place: "החנות, רחובות" }, /^איסוף עצמי · .*20\.11.*10:00–11:00 · החנות, רחובות$/],
+    ["a pickup with nowhere to name", {}, /^איסוף עצמי · .*10:00–11:00$/],
+    ["a delivery", { way: "delivery", place: "הרצל 1, חיפה" }, /^משלוח · .*10:00–11:00 · הרצל 1, חיפה$/],
+    ["a day with no hour", { dayOnly: true }, /^איסוף עצמי · [^:]*20\.11$/],
+    ["a parcel", { way: "shipping", dayOnly: true, place: "הרצל 1, חיפה" }, /^משלוח לכל הארץ · [^:]*20\.11 · הרצל 1, חיפה$/],
   ])("%s", (_name, props, words) => {
     recap(props);
     expect(text()).toMatch(words);

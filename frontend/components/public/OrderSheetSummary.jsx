@@ -76,19 +76,20 @@ export function OrderTotals({ quote, delivery, manual = false }) {
 /**
  * MEH-4467: what she is about to send, in one line above the sum: how, when
  * and where. The form is long on a phone, and the day and the address she
- * picked have scrolled away by the time she reaches the button. The words are
- * the order page's own, so before and after sending read the same.
+ * picked have scrolled away by the time she reaches the button. The words
+ * are those of the choice above. A day with no hour names the day alone.
  * @param {{ slot?: { start: string, end: string }, way: string, dayOnly: boolean, place: string }} props
  *   place: the pickup point or the address; empty when there is none to name.
  */
 export function OrderRecap({ slot, way, dayOnly, place }) {
-  const t = useTranslations("order_status");
+  const t = useTranslations("producer.detail.order_sheet");
   const locale = useLocale();
   if (!slot) return null;
+  const { from, until } = rangeEnds(slot.start, slot.end);
   const day = dayLabel(slot.start, locale);
-  const kind = way === "shipping" ? "when_shipping" : dayOnly ? "when_day" : way === "delivery" ? "when_delivery" : "when_pickup_no_address";
-  const when = t(kind, { day, ...rangeEnds(slot.start, slot.end) });
-  return <p className="mt-4 text-sm text-text [overflow-wrap:anywhere]" data-testid="order-sheet-recap">{place ? `${when} · ${isolate(place)}` : when}</p>;
+  const when = dayOnly || way === "shipping" ? day : `${day}, ${from}–\u2060${until}`;
+  const parts = [t(way), when, place && isolate(place)].filter(Boolean);
+  return <p className="mt-4 text-sm text-text [overflow-wrap:anywhere]" data-testid="order-sheet-recap">{parts.join(" · ")}</p>;
 }
 
 /**
