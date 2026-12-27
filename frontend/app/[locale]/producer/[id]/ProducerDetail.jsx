@@ -15,6 +15,8 @@ import Breadcrumb from "@/components/Breadcrumb";
 import ImageGallery from "@/components/ImageGallery";
 import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
 // MEH-1306: owner-only per-section pencil (self-gating, 0 DOM non-owner).
+import BusinessLogo from "@/components/BusinessLogo";
+import Card from "@/components/ui/Card";
 import OwnerSectionEditLink from "@/components/OwnerSectionEditLink";
 import SectionAnchorNav from "@/components/SectionAnchorNav";
 import { useAuth } from "@/lib/auth-context";
@@ -36,6 +38,7 @@ import { trackEvent } from "@/lib/analytics";
 import { useOrderCart } from "@/lib/use-order-cart";
 import { useProducerData } from "./hooks/useProducerData";
 import { useProducerActivities } from "./hooks/useProducerActivities";
+import { useNextHandover } from "./hooks/useNextHandover";
 import { useStickyBar } from "./hooks/useStickyBar";
 import { buildShareUrl, getRenderableImages } from "./lib/producer-format";
 import { categoryHref } from "@/lib/region-pages"; // MEH-4605
@@ -148,6 +151,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // MEH-3216 stage 5b: the buyer's picks, shared by the product rows and the
   // order bar. Reads the menu only for a business that takes orders.
   const orderCart = useOrderCart(producer);
+  const nextHandover = useNextHandover(orderCart);
   // MEH-3691 (04/12): the business's own account does not buy from itself
   // (the order route answers 403), so on its own page it gets no «הוספה»,
   // no order bar and no sheet, and a line to add an order in the dashboard.
@@ -227,6 +231,11 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // the gallery prop below both derive from this one list (single owner).
   const images = getRenderableImages(producer.images);
   const hasImages = images.length > 0;
+  const siteOrders = takesSiteOrdersFirst(producer);
+  // 27/12 (Sapir, «כרטיס אחד על התמונה»): on a phone the business card covers
+  // the photo's last 44px. Not over the owner's pencil, which stands under the
+  // photo, and not from md, where the grid's «כל התמונות» is in that corner.
+  const overPhoto = hasImages && !isOwner;
   const primaryCategory = producer.categories?.[0];
   // MEH-4605: one target for the breadcrumb crumb and the header meta line.
   const primaryCategoryHref = primaryCategory
@@ -241,7 +250,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       key="page"
       // MEH-3216 stage 5b: room under the last row for the order bar, which
       // shows on every width (the contact bar is phone-only and IO-driven).
-      className={`max-w-6xl mx-auto px-4 pt-1.5 md:pt-6 ${cartCount === 0 ? "pb-6" : orderCart.menu?.min_order_agorot ? "pb-36" : "pb-24"}`}
+      className={`max-w-6xl mx-auto px-4 pt-1.5 md:pt-6 ${cartCount === 0 ? (siteOrders ? "pb-24 lg:pb-6" : "pb-6") : orderCart.menu?.min_order_agorot ? "pb-36" : "pb-24"}`}
       data-testid="producer-detail-root"
     >
       {/* MEH-1209: owner-only edit entry — renders above the h1 (which lives in
@@ -317,9 +326,19 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
 
       {/* Two-column layout: main + sticky contact sidebar */}
       <BusinessChatDraftProvider producerId={producer.id}>
-      <div className="mt-4 lg:mt-8 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 [overflow-wrap:anywhere]">
+      <div className={`${overPhoto ? "-mt-11 md:mt-4" : "mt-4"} lg:mt-8 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 [overflow-wrap:anywhere]`} data-testid="producer-columns">
         {/* ================= Main column ================= */}
         <div data-testid="producer-main-column">
+          {/* 27/12: below lg the name, the facts and the contact are ONE white
+              card. From lg `contents` drops the box, so there is one copy of
+              everything and the desktop stays as it was. No z-index, opacity
+              or transform here: the header holds the fixed alerts sheet. */}
+          <Card className="relative shadow-sm lg:contents" data-testid="business-card">
+          <div className="flex gap-3 lg:contents">
+          {hasImages && (
+            <BusinessLogo url={producer.logo_url} size={60} loading="lazy" className="lg:hidden" />
+          )}
+          <div className="min-w-0 flex-1">
           <ProducerHeader
             producer={producer}
             isVacation={isVacation}
@@ -334,6 +353,8 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             onUpdatesChanged={remountPanel}
             updatesSignal={updatesSignal}
           />
+          </div>
+          </div>
           {/* MEH-1691: the weekly order-acceptance strip that used to render
               here was removed — the order window is stated exactly once, as the
               derived status inside ProducerHeader's meta line. DO NOT re-add a
@@ -361,8 +382,9 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
                 content would separate the line from the CTA; under the button
                 itself (above the FAQ chips) it is adjacent to exactly what it
                 describes. */}
-            <ContactCard producer={producer} isVacation={isVacation} />
+            <ContactCard producer={producer} isVacation={isVacation} inCard next={nextHandover} />
           </div>
+          </Card>
           {/* MEH-1207: the section tabs. Pills are `<a href="#id">` landing via
               each section's own scroll-margin-top; the active one follows the
               scroll. Gates live in lib/section-nav.js and are asserted against
@@ -374,7 +396,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           <SectionAnchorNav
             items={navItems}
             ariaLabel={t("producer.detail.aria.tab_nav")}
-            className="-mx-4 px-4 mt-6 lg:mx-0 lg:px-0"
+            className="-mx-4 px-4 mt-1 lg:mt-6 lg:mx-0 lg:px-0"
           />
           <ProducerSections
             producer={producer}
@@ -423,7 +445,8 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
         <StickyContactBar
           producer={producer}
           isVacation={isVacation}
-          isBarVisible={isBarVisible}
+          // «להזמנה» is not in the phone's card, so the pill holds it from the start.
+          isBarVisible={siteOrders || isBarVisible}
         />
       )}
       <PendingAlerts producerId={producer.id} userId={user?.id} />

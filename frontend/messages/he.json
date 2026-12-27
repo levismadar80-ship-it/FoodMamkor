@@ -1600,6 +1600,8 @@
         },
         "excerpt_footer": "מתוך הביקורות",
         "excerpt_all": "לכל הביקורות",
+        "next_pickup_from": "איסוף {rel, select, today {היום} tomorrow {מחר} other {{day}}}, מ-{time}",
+        "next_pickup_day": "איסוף {rel, select, today {היום} tomorrow {מחר} other {{day}}}",
         "order_lead": "{days, plural, =7 {מזמינים לפחות שבוע מראש} =14 {מזמינים לפחות שבועיים מראש} one {מזמינים לפחות יום מראש} two {מזמינים לפחות יומיים מראש} other {מזמינים לפחות # ימים מראש}}",
         "availability_confirmed": "בית העסק אישר שהזמינות עדכנית · {days, plural, =0 {היום} =1 {אתמול} one {אתמול} two {לפני יומיים} other {לפני # ימים}}"
       },

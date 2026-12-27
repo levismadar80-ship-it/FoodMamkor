@@ -1600,6 +1600,8 @@
         },
         "excerpt_footer": "From the reviews",
         "excerpt_all": "All reviews",
+        "next_pickup_from": "Pickup {rel, select, today {today} tomorrow {tomorrow} other {{day}}}, from {time}",
+        "next_pickup_day": "Pickup {rel, select, today {today} tomorrow {tomorrow} other {{day}}}",
         "order_lead": "{days, plural, =7 {Order at least a week ahead} =14 {Order at least two weeks ahead} one {Order at least a day ahead} other {Order at least # days ahead}}",
         "availability_confirmed": "The business confirmed its availability is current · {days, plural, =0 {today} =1 {yesterday} one {yesterday} other {# days ago}}"
       },
