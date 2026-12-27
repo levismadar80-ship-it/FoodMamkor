@@ -133,6 +133,17 @@ describe("/help", () => {
     expect(rows().filter((d) => d.open)).toHaveLength(0);
   });
 
+  it("an order that went wrong: one tap to «ההזמנות שלי», and the way without an account", async () => {
+    await open();
+    const box = screen.getByRole("region", { name: he.help.order_problem.title });
+    expect(within(box).getByRole("link", { name: he.my_orders.title })).toHaveAttribute("href", "/my-orders");
+    expect(box).toHaveTextContent("בלי חשבון: בקישור שקיבלתם בוואטסאפ.");
+    search("בעיה בהזמנה");
+    expect(screen.getByRole("region", { name: he.help.order_problem.title })).toBeInTheDocument();
+    search("רישיון");
+    expect(screen.queryByRole("region", { name: he.help.order_problem.title })).toBeNull();
+  });
+
   it("zero matches: says so and offers the contact form", async () => {
     await open();
     search("קסדת אופנוע");
