@@ -23,6 +23,8 @@ down_revision: Union[str, None] = "b581d5ac8774"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
+# squawk-ok: require-lock-timeout — the CONCURRENTLY recipe of docs/MIGRATIONS.md «נעילות»
+
 TABLES = ("producer_staff", "producer_order_destinations")
 POINT_INDEX = "ix_producer_staff_pickup_location_id"
 
@@ -55,7 +57,18 @@ def upgrade() -> None:
         ["id"],
         ondelete="SET NULL",
     )
-    op.create_index(POINT_INDEX, "producer_staff", ["pickup_location_id"])
+    # The CONCURRENTLY recipe of docs/MIGRATIONS.md «נעילות»: writes to
+    # producer_staff go on while the index builds.
+    with op.get_context().autocommit_block():
+        op.execute("SET lock_timeout = 0")
+        op.execute(f"DROP INDEX CONCURRENTLY IF EXISTS {POINT_INDEX}")
+        op.create_index(
+            POINT_INDEX,
+            "producer_staff",
+            ["pickup_location_id"],
+            postgresql_concurrently=True,
+        )
+        op.execute("RESET lock_timeout")
 
 
 def downgrade() -> None:
