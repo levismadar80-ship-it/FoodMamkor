@@ -228,7 +228,7 @@ function renderBlock(block, i, Sub = "h3") {
       return (
         <blockquote
           key={key}
-          className="border-s-4 border-primary ps-4 py-2.5 my-5 text-base sm:text-lg leading-[1.8] italic text-text bg-primary/[0.04]"
+          className="border-s-2 border-accent ps-4 my-6 font-headline-md text-xl leading-normal text-text"
         >
           <InlineBold text={block.text} idBase={key} refs={block.refs} />
         </blockquote>

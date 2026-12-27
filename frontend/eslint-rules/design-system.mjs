@@ -27,6 +27,7 @@
  *           Date pickers unified (15/12): `no-html-date`.
  *           MEH-4474: `no-raw-color-style` (a colour in the style prop).
  *           MEH-4480: `dashboard-page-template`.
+ *           27/12/2026 (MEH-4467): `no-side-stripe`.
  */
 
 /** Read a JSX attribute by name, or undefined. */
@@ -377,6 +378,33 @@ const noHtmlStatusPill = {
   },
 };
 
+// A coloured line down one side of a box: the first mark of a generated screen
+// (docs/DESIGN.md «Do's and Don'ts»). Checked: a side border of 2px or more, on
+// any element, in one class string. Left alone: the neutral `border-border` line
+// that ties fields to the choice above them, and a <blockquote>. Not seen: a
+// class kept in a constant, and a narrow coloured element laid along the edge.
+const SIDE_LINE = /(?:^|[\s"'`:])border-[selr]-(?:[248]|\[[^\]]*\])(?=[\s"'`]|$)/;
+const NEUTRAL_LINE = /(?:^|[\s"'`:])border-(?:[selr]-)?border(?=[\s"'`]|$)/;
+const noSideStripe = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      stripe: "A coloured line down the side of a box. Say it in words, or use ui/InlineMessage (a message), ui/StatePill (a state) or a <blockquote> (a quote). A neutral line that ties fields together is border-border.",
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        const cls = tagName(node) !== "blockquote" && attr(node, "className");
+        if (!cls) return;
+        const text = context.sourceCode.getText(cls);
+        if (SIDE_LINE.test(text) && !NEUTRAL_LINE.test(text)) context.report({ node, messageId: "stripe" });
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: "design-system" },
   rules: {
@@ -399,6 +427,7 @@ const plugin = {
     "no-html-step-number": noHtmlStepNumber,
     "dashboard-page-template": dashboardPageTemplate,
     "no-html-status-pill": noHtmlStatusPill,
+    "no-side-stripe": noSideStripe,
   },
 };
 

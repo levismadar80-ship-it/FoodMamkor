@@ -883,6 +883,9 @@ Concrete applications:
   `BrandLoader`. Nothing shows for the first 300–400 ms, so a fast load has no
   flash. A placeholder that replaces one already on the screen goes under
   `loader-instant`, which skips that wait. The words stay for screen readers.
+  One placeholder per wait: it has the size of what replaces it and is replaced
+  once, by the content. Never a page's grey shape, then a component's own, then
+  the rows (27/12/2026).
 - **Vacation / unavailable:** background stays cream; text = `fg-muted`. The
   vacation banner is **not** amber and **not** slate — it recedes via
   `fg-muted`, it does not recolor.
@@ -1352,7 +1355,11 @@ the good news under them; Sapir: «נראה שהוא נזרק אחד אחרי ה
    guide](https://alistapart.com/article/priority-guides-a-content-first-alternative-to-wireframes/)).
 2. Next to each part, write the question it answers. Two parts that answer one
    question become one. A part that answers none is not added, or goes.
-3. Build in that order, and put it in the PR body on one line:
+3. Build in that order. When it works, go over it once more and take out what the
+   person can do without: a greeting, a card with a number nobody acts on, a second
+   button to the same place, a line that repeats the title. Prices, limits,
+   dates, conditions and what cannot be undone stay (27/12/2026).
+4. Put it in the PR body on one line:
    `Screen order: 1 <part>: <question>; 2 …; removed: <part or none>`.
 
 The CI `Visual review` reads the line and the whole screen (item 15 of
@@ -1475,6 +1482,13 @@ reads as a rendering bug (the ghost-strip class). Rules:
   or `fg-muted` text on white where it drops below 4.5:1.
 - **Do** use Tailwind tokens (`text-primary`, not `text-[#2e6853]`). **Don't**
   hard-code hex values in JSX.
+- **Don't** draw a coloured line down the side of a card, a row or a message
+  (the start side is the right on /he): it is the first mark of a generated
+  screen, and a colour with no words says nothing to whoever does not see it
+  (27/12/2026). A state is `ui/StatePill`, a message is `ui/InlineMessage`. Two
+  lines stay: a quote (`<blockquote>`, 2px, no fill behind it), and the neutral
+  `border-border` line that ties fields to the choice above them. ESLint
+  `design-system/no-side-stripe` counts new ones.
 - **Don't** add gradient orbs, blurred/glass backgrounds, or hover shadow lift —
   all signal "app", the opposite of "magazine" (BRAND.md §3).
 - **Don't** number blocks that aren't a sequence. "01 / 02 / 03" over benefit
@@ -1656,6 +1670,13 @@ while a request is in flight), and `as="form"` for a dialog that submits. The
 guard fails on a new hand-built centred overlay; Lightbox and the phone bottom
 sheets stay on their own shell, with the reason in `OVERLAY_OWNERS`. The
 sign-in prompt passes `interrupt`: drawn on `<body>`, above an ordinary dialog.
+
+**A dialog does not open a dialog (27/12/2026).** The smaller step happens inside
+the open one: a field, a row that opens, or a second view with a way back. Four
+may stand above another: the sign-in prompt (`interrupt`), one question before
+what cannot be undone, a date's calendar, and a photo at full size. Nothing opens
+from those. GitHub's Primer accepts two and warns about more. No machine checks
+it (the two sit in different files); the rule-5a reviewer does.
 
 ## Icons (MEH-3089)
 
@@ -1850,6 +1871,25 @@ hover-only underline (or none):
 Colour alone (`text-primary`) is **not** a cue: on a page whose headings are
 already green it does not read as "tap me".
 
+## A row that opens something opens from anywhere on it (27/12/2026)
+
+A row or a card with one place to go is one link: the whole of it answers a tap,
+not a small «לפרטים» at its end. When it also holds buttons of its own, one real
+link (the name) is stretched over the row (`after:absolute after:inset-0` on a
+`relative` row) and the buttons sit above it; never a link around buttons. The
+focus ring is drawn on the stretched area. Reference: `SearchProductCard.jsx`,
+`MyOrdersRow.jsx`. A text people copy (an order number, a phone) is lifted above
+the link, because text under it cannot be selected. No check: a link in a row
+does not say how large its row is.
+
+## A fold hides two rows or more (27/12/2026)
+
+«הצגת כל 3 הביקורות» stood on a business page to hide one review: the button took
+the row's place and cost a tap. The number of rows a list opens with comes from
+`useFold(total, limit)` (`frontend/lib/fold-limit.js`), which shows the last row
+when it is the only one left. Test: `__tests__/fold-limit.test.js`. The city, area
+and pickup lists of `DeliveryBlock.jsx` do not use it yet.
+
 ## Back links (MEH-3085, 13/11/2026)
 
 A link back to a parent page is `components/ui/BackLink` — it draws the arrow
@@ -1925,6 +1965,15 @@ merged = `info` (gold); over, unknown or a role (admin, customer) = `neutral`. A
 dot, the solid «approved» in the businesses list and the number badges of the
 admin menu stay as they are. `design-system/no-html-status-pill` counts new
 hand-made pills.
+
+**A pill marks what stands out (27/12/2026).** In a list, the usual state is text
+beside the date, and a pill is for the row that needs something or did not go
+through: on `/my-orders` «אושרה» is text, «מוכנה» and «בוטלה» are pills. A pill on
+every row marks nothing. The same for a badge on a business card: when the list's
+own title says it, the cards leave it out (`statedBadges` on `ProducerCard`, with
+`SEASON_BADGES` under «עכשיו בעונה» and the diet on a diet page), and the business
+page keeps it. One thing on its own page (an order, a request) may show its state
+as a pill.
 
 ## Required-field marking (MEH-2015)
 
@@ -2226,6 +2275,10 @@ brand's own colours, and costs no JavaScript where CSS can do it.
 
 ## References
 
+- The rules dated 27/12/2026 come from Gokhan Kurt's «How to unslop your UI»
+  ([post](https://x.com/gkurttech/status/2136014514784989589), read through
+  [Sulat's article](https://news.sulat.com/2026/12/26/unslop-your-ui/), which
+  tests each one), checked against this site's screens.
 - **Tokens → Tailwind:** generated by `@google/design.md export` to
   `frontend/tailwind.tokens.json`. `frontend/tailwind.config.js` is reconciled to
   import it in a separate change (Consolidation Plan Step 18) — until then the

@@ -99,6 +99,24 @@ tester.run("no-html-status-pill", rule("no-html-status-pill"), {
   ],
 });
 
+tester.run("no-side-stripe", rule("no-side-stripe"), {
+  valid: [
+    "<div className='border-s-2 border-border ps-4'>שדות</div>",
+    "<blockquote className='border-s-2 border-accent ps-4'>ציטוט</blockquote>",
+    "<div className='border border-primary rounded-lg'>תיבה</div>",
+    "<div className='border-b-2 border-primary'>לשונית</div>",
+    "<div className='border-s border-primary'>קו דק</div>",
+    "<div className='rounded-s-2xl border-e-0'>תיבה</div>",
+  ],
+  invalid: [
+    bad("<div className='border-s-4 border-primary bg-green-50 p-4'>טיפ</div>", "stripe"),
+    bad("<li className='border-e-2 border-danger-500'>שורה</li>", "stripe"),
+    bad("<div className='rounded-md md:border-l-4 border-warning-400'>שורה</div>", "stripe"),
+    bad("<Link className='border-s-[3px] border-accent'>א</Link>", "stripe"),
+    bad("<div className={`p-3 border-s-2 ${tone}`}>שורה</div>", "stripe"),
+  ],
+});
+
 tester.run("no-html-heading", rule("no-html-heading"), {
   valid: ["<Heading level={2}>א</Heading>", "<h4>א</h4>"],
   invalid: [bad("<h1>א</h1>"), bad("<h2>א</h2>"), bad("<h3>א</h3>")],
