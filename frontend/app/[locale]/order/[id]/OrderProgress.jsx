@@ -12,7 +12,8 @@
  *           how it ended).
  * Related:  ./OrderStatusClient.jsx.
  * History:  MEH-4119 (creation, buyer journey research 01/12); MEH-4034
- *           (a delivery has three steps, 04/12/2026).
+ *           (a delivery has three steps, 04/12/2026); MEH-4858 («בית העסק
+ *           ראה את הבקשה» under «נשלחה» while it waits).
  */
 
 import { Check } from "@phosphor-icons/react";
@@ -20,9 +21,10 @@ import { useTranslations } from "next-intl";
 
 import { PROGRESS_STEPS, progressStep, progressSteps } from "@/lib/buyer-order";
 
-/** @param {{ status: string, fulfilment?: string, dotRef?: import("react").Ref<HTMLSpanElement> }} props
- *   dotRef: the current step's dot, where the page plays the flower of an order just sent. */
-export default function OrderProgress({ status, fulfilment, dotRef }) {
+/** @param {{ status: string, fulfilment?: string, seen?: boolean, dotRef?: import("react").Ref<HTMLSpanElement> }} props
+ *   dotRef: the current step's dot, where the page plays the flower of an order just sent.
+ *   seen: the business's board showed it (MEH-4858). */
+export default function OrderProgress({ status, fulfilment, seen = false, dotRef }) {
   const t = useTranslations("order_status.progress");
   // The three later steps read as «ההזמנות שלי» names the same statuses
   // (one string each, messages-hygiene); «נשלחה» is this bar's own.
@@ -79,6 +81,9 @@ export default function OrderProgress({ status, fulfilment, dotRef }) {
             <span className={`text-compact ${current ? "font-semibold text-text" : done ? "text-text" : "text-fg-muted"}`}>
               {key === "sent" ? t("sent") : tStatus(key)}
             </span>
+            {key === "sent" && status === "pending" && seen && (
+              <span className="text-xs text-fg-muted" data-testid="order-progress-seen">{t("seen")}</span>
+            )}
           </li>
         );
       })}
