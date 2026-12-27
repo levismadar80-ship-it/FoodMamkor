@@ -501,7 +501,6 @@
           "url_label": "Website address",
           "url_hint": "Your business's own website. An Instagram or Wolt page can't be read here.",
           "scan_cta": "Read the website",
-          "scanning": "Reading the website…",
           "scan_failed": "We could not read the website. Try another link, or continue with regular sign-up.",
           "scan_empty": "We found nothing on the website to import. You can continue with regular sign-up.",
           "file_cta": "Choose a file",
@@ -9125,6 +9124,7 @@
           }
         },
         "uploading": "Uploading image…",
+        "uploading_of": "Uploading image {n} of {total}…",
         "remove_aria": "Remove image",
         "last_photo": "You can't remove the last photo. Add another photo first, then remove this one.",
         "save_cta": "Save images",
@@ -11519,6 +11519,12 @@
         "business_load_failed": "We couldn't load your business details, and the account can't be deleted without them."
       }
     }
+  },
+  "long_wait": {
+    "reading_site": "Reading the website…",
+    "minute": "This can take up to a minute. Please keep this page open.",
+    "each_part": "Each part can take up to a minute. Please keep this page open.",
+    "reading_part": "Reading part {n} of {total}…"
   },
   "screenshot_import": {
     "wolt_how": "Open your store in the Wolt app, scroll to the end and take screenshots. Overlap is fine. Up to 20 at once.",

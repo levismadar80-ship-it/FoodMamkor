@@ -27,6 +27,10 @@ const prepayNames = (/** @type {string} */ quoted) => {
 };
 
 export const GUIDE_CLAIMS = {
+  "long_wait.reading_site": { sha: "98352a2d2c56", noClaim: "a button's own state while it works" },
+  "long_wait.minute": { sha: "9aa180128f95", claims: [{ says: "a reading is cut by a minute", check: "vitest:__tests__/LongWaitNote.test.jsx::every read behind the line is cut by 60 s" }] },
+  "long_wait.each_part": { sha: "6f146aec48b9", claims: [{ says: "each part's reading is cut by a minute", check: "vitest:__tests__/LongWaitNote.test.jsx::every read behind the line is cut by 60 s" }] },
+  "long_wait.reading_part": { sha: "cc325cd16a30", claims: [{ says: "the number is the request being read, out of all of them", check: "vitest:__tests__/LongWaitNote.test.jsx::menu, three requests: counts the parts, and the minute is for each part" }] },
   "orders_guide.faq_shabbat_a": {
     sha: "7a855788a808",
     claims: [

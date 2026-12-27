@@ -38,6 +38,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
+import LongWaitNote from "@/components/ui/LongWaitNote";
 import { shrinkMenuImage } from "@/lib/menu-image"; // REUSES: the menu photo's shrink (Vercel body cap)
 import {
   FillMyFormProducersMeAiFillFormPostResponse as FormFillOut,
@@ -200,6 +201,7 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
               onClick={() => fileRef.current?.click()} data-testid={`form-fill-${form}-photo`} className="w-full sm:w-auto">
               {t("photo")}
             </Button>
+            {photoReading && <LongWaitNote className="mt-2" />}
           </div>
         )}
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}

@@ -890,6 +890,11 @@ Concrete applications:
   loader and button does it by itself (`lib/slow-loading.js`); a hand-made
   loader puts `watch` on one of its `SkeletonBlock`s. Strips and maps the page
   can do without stay quiet (guard and list: `LoadingGuard`).
+- **Long work (tens of seconds: reading a menu or a site):** `ui/LongWaitNote`
+  by the button while it runs, «זה יכול לקחת עד דקה. כדאי להשאיר את הדף
+  פתוח.», and only where the reading is really cut by a minute. Count what is
+  known («קוראים חלק 2 מתוך 3…», «מעלה תמונה 2 מתוך 5…»). No percent and no
+  «כמעט סיימנו» where the server answers once, at the end (Sapir 27/12/2026).
 - **Vacation / unavailable:** background stays cream; text = `fg-muted`. The
   vacation banner is **not** amber and **not** slate — it recedes via
   `fg-muted`, it does not recolor.

@@ -5,6 +5,7 @@ import Pressable from "@/components/ui/Pressable";
 import { useHistoryStep } from "@/lib/use-history-step";
 import Opener, { NOTHING_TYPED } from "@/app/[locale]/register/producer/steps/ImportOpener";
 import api from "@/lib/api";
+import { SITE_SCAN_TIMEOUT_MS } from "@/lib/presence-read";
 import {
   PENDING_KEY, savePendingImport, readPendingImport, clearPendingImport, formFromScan, scanFoundSomething,
 } from "@/lib/signup-import";
@@ -79,7 +80,7 @@ describe("ImportOpener", () => {
     fireEvent.change(screen.getByTestId("import-url"), { target: { value: "bakery.example.com" } });
     fireEvent.click(screen.getByTestId("import-scan"));
     expect((await screen.findByTestId("import-preview-name")).textContent).toContain("מאפיית הדוגמה");
-    expect(api.post).toHaveBeenCalledWith("/register/producer/import/scan", { url: "bakery.example.com", owner_confirmed: true });
+    expect(api.post).toHaveBeenCalledWith("/register/producer/import/scan", { url: "bakery.example.com", owner_confirmed: true }, { timeout: SITE_SCAN_TIMEOUT_MS });
     expect(screen.getByTestId("import-preview-products").textContent).toContain("חלה");
     fireEvent.click(screen.getByTestId("import-continue"));
     expect(onApply).toHaveBeenCalledTimes(1);
@@ -347,7 +348,7 @@ describe("ImportOpener — the robot check (MEH-4467)", () => {
     tickOwner();
     fireEvent.change(screen.getByTestId("import-url"), { target: { value: "bakery.example.com" } });
     fireEvent.click(screen.getByTestId("import-scan"));
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/register/producer/import/scan", expect.any(Object), TOKEN));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/register/producer/import/scan", expect.any(Object), { timeout: SITE_SCAN_TIMEOUT_MS, ...TOKEN }));
     expect(humanCheck).toHaveBeenLastCalledWith("signup_import", expect.any(HTMLElement));
   });
 

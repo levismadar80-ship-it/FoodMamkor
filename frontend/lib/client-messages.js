@@ -199,7 +199,7 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/getting-found": ["google_profile", "settings", "whats_this"],
   "about/for-businesses/guides/getting-paid": ["google_profile", "settings", "whats_this"],
   "about/for-businesses/guides/product-photography": ["google_profile", "settings", "whats_this"],
-  "about/for-businesses/guides/product-pricing": ["forms", "google_profile", "settings", "whats_this"],
+  "about/for-businesses/guides/product-pricing": ["forms", "google_profile", "long_wait", "settings", "whats_this"],
   "about/for-businesses/guides/seasonal-calendar": ["google_profile", "settings", "whats_this"],
   // MEH-4519: the page's own guides.self_check keys under a `terms` subtree read as the `terms` namespace to the scope test.
   "about/for-businesses/guides/self-check": ["google_profile", "settings", "terms", "whats_this"],
@@ -287,7 +287,7 @@ export const ROUTE_NAMESPACES = {
   "group-buys": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
   "group-buys/[id]": ["badges", "common", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp", "producer", "price_unit"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
-  "join/check": ["join", "presence_check"],
+  "join/check": ["join", "long_wait", "presence_check"],
   // MEH-4619: /join/for/<type>, one page per kind of food business.
   "join/for/[type]": ["join_types"],
   "join/pricing": ["process", "rescue"],
@@ -345,8 +345,8 @@ export const ROUTE_NAMESPACES = {
   "producers/season": ["holidays", "recipes"],
   "recommend": ["contact", "contact_fields", "home", "join", "recommend", "reviews", "whats_this", "producer", "sweep_tail"],
   "register": ["auth", "forms"],
-  "register/organizer": ["badges", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
-  "register/producer": ["badges", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
+  "register/organizer": ["badges", "long_wait", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
+  "register/producer": ["badges", "long_wait", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
   "registration/[token]": ["common", "experiences", "registration"],
   "rescue": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
   "rescue/[offerId]": ["badges", "directory", "map", "prepay", "reviews", "settings", "producer", "sweep_tail"],
