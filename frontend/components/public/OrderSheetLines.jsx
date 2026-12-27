@@ -134,9 +134,12 @@ function LineWas({ line }) {
   return (
     <>
       {" "}
-      <StruckPrice decorative={false} testId="order-sheet-line-was">
-        {t("line_was", { price: formatAgorot(was) ?? "" })}
-      </StruckPrice>
+      <span className="text-fg-muted" data-testid="order-sheet-line-was">
+        {t.rich("line_was", {
+          price: formatAgorot(was) ?? "",
+          was: (chunks) => <StruckPrice decorative={false} className="numeric">{chunks}</StruckPrice>,
+        })}
+      </span>
     </>
   );
 }

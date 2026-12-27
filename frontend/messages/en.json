@@ -1708,7 +1708,7 @@
         "max_each": "Up to {count} of each item"
       },
       "order_sheet": {
-        "line_was": "Was {price}",
+        "line_was": "Was <was>{price}</was>",
         "lines_fold": "{count, plural, one {# product} other {# products}}: {names}",
         "free_line": {
           "open": "Add an item that is not on the menu",
@@ -13412,7 +13412,7 @@
     "change_none_available": "The order was cancelled, and its items are not available right now"
   },
   "product_variants": {
-    "instead": "Was {price}",
+    "instead": "Was <was>{price}</was>",
     "from": "From ",
     "choose": "Choose",
     "chosen": "{count, plural, one {One chosen} other {# chosen}}",

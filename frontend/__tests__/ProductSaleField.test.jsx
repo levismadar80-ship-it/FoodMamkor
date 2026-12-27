@@ -29,9 +29,11 @@ describe("ProductPrice with a sale", () => {
   it("shows the sale price and the regular one struck, with «במקום»", () => {
     const { container } = wrap(<ProductPrice product={product({ sale: SALE })} />);
     expect(text(container)).toBe("22 ₪ במקום 28 ₪");
-    const was = screen.getByTestId("product-price-sale");
-    expect(was.tagName).toBe("S");
-    expect(was.hasAttribute("aria-hidden")).toBe(false);
+    const sale = screen.getByTestId("product-price-sale");
+    // Only the regular price is struck; the word «במקום» is not.
+    const struck = sale.querySelector("s");
+    expect(struck?.textContent?.replace(/\s/g, " ")).toBe("28 ₪");
+    expect(struck?.hasAttribute("aria-hidden")).toBe(false);
   });
 
   it("without a sale shows the price alone, as before", () => {
