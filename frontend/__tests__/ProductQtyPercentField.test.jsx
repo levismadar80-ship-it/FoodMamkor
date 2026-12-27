@@ -59,7 +59,9 @@ describe("percent off from a quantity", () => {
     it("sold by weight: no button, and both reasons", () => {
       field({ price_unit: "kg", variants });
       expect(screen.queryByTestId("product-discount-open")).toBeNull();
-      expect(screen.getByTestId("product-discount-note").children).toHaveLength(2);
+      const note = within(screen.getByTestId("product-discount-note"));
+      expect(note.getByText(he.settings.products.discount.one_price)).toBeTruthy();
+      expect(note.getAllByText(/./)).toHaveLength(2);
     });
   });
 
