@@ -795,12 +795,15 @@ export function useHomePage({
         // Sapir 13/12 (Wolt / Airbnb never leave an empty page): «כולם», but
         // the nearest first (sort=distance has no radius, MEH-1829), so the
         // top of the list is still the best answer to «קרוב אליי».
-        loadProducers({ ...catParam, ...chipParams, sort: "distance", lat, lng });
+        const everyone = loadProducers({ ...catParam, ...chipParams, sort: "distance", lat, lng });
         // A remembered «קרוב אליי» (mount, quiet) pops no toast on load.
         if (!quiet) showToast.info(t("home.producers.geo_empty"));
         // MEH-1282 (GAP A): persist the outcome inline — the toast alone left
         // the final state indistinguishable from "nothing happened".
         setGeoEmptyNotice(true);
+        // Still loading until «כולם» lands: ending here showed the default list
+        // for a moment, then swapped it (MEH-3887).
+        return everyone;
       })
       .catch(() => {
         if (read !== feedRead.current) return;

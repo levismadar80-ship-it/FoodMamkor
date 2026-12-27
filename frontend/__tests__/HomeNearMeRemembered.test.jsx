@@ -74,6 +74,21 @@ describe("useHomePage remembers «קרוב אליי» (Sapir 13/12)", () => {
     expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
   });
 
+  it("nothing near her: still loading until the list of everyone lands (MEH-3887)", async () => {
+    localStorage.setItem(NEAR_ME_KEY, String(Date.now()));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(FIX));
+    let land;
+    const everyone = new Promise((resolve) => { land = resolve; });
+    api.get.mockImplementation((path, options) =>
+      path === "/producers" && options?.params?.sort === "distance" && !options.params.radius_km ? everyone : Promise.resolve({ data: [] }));
+    const { result } = renderHook(() => useHomePage({ initialProducers: [] }));
+    await waitFor(() => expect(result.current.geoEmptyNotice).toBe(true));
+    await act(() => Promise.resolve()); // the near read's own ending has run
+    expect(result.current.producersLoading).toBe(true);
+    await act(async () => land({ data: [] }));
+    expect(result.current.producersLoading).toBe(false);
+  });
+
   it("the flag without a stored fix: the default list, nothing asked", async () => {
     localStorage.setItem(NEAR_ME_KEY, String(Date.now()));
     const { result } = renderHook(() => useHomePage());

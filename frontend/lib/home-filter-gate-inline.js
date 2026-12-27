@@ -30,7 +30,8 @@
  *           the reveal gate and the server's list shows, as before.
  * Does NOT: decide what counts as a filter by itself. The parameter lists come
  *           from the same taxonomy readHomeUrl reads (lib/use-home-page.js),
- *           and HomeFilterGate.test.jsx holds the two equal URL by URL.
+ *           and HomeFilterGate.test.jsx holds the two equal URL by URL,
+ *           and the remembered «קרוב אליי» equal to rememberedNearMe().
  * Related:  lib/reveal-gate-inline.js (same shape, same failsafe),
  *           components/RevealReady.jsx (sets window.__revealReady).
  *
