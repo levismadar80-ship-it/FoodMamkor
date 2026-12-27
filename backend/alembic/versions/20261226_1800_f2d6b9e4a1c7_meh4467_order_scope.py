@@ -61,7 +61,13 @@ def upgrade() -> None:
     # producer_staff go on while the index builds.
     with op.get_context().autocommit_block():
         op.execute("SET lock_timeout = 0")
-        op.execute(f"DROP INDEX CONCURRENTLY IF EXISTS {POINT_INDEX}")
+        # A build cut short leaves an INVALID index under the name.
+        op.drop_index(
+            POINT_INDEX,
+            table_name="producer_staff",
+            if_exists=True,
+            postgresql_concurrently=True,
+        )
         op.create_index(
             POINT_INDEX,
             "producer_staff",

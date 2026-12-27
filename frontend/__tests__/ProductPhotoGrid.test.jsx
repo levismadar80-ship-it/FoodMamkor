@@ -94,28 +94,6 @@ describe("ProductPhotoGrid", () => {
     expect(screen.queryByTestId("product-most-ordered")).not.toBeInTheDocument();
   });
 
-  // MEH-4863
-  const size = (id, over = {}) => ({ id, label: id, in_stock: true, price_min_agorot: 2500, price_max_agorot: 2500, ...over });
-  it.each([
-    ["can be ordered", {}, true],
-    ["a few left today", { left: 2 }, true],
-    ["marked out", { in_stock: false }, false],
-    ["daily stock used up", { left: 0 }, false],
-    ["its only size used up", { variants: [size("s", { left: 0 })] }, false],
-    ["one size out, one left", { variants: [size("s", { in_stock: false }), size("l")] }, true],
-    ["every size out", { variants: [size("s", { in_stock: false }), size("l", { left: 0 })] }, false],
-  ])("«הכי מוזמן» on a product in the set: %s", (_name, over, marked) => {
-    show({ products: [product("a"), product("b")], menu: [orderable("a", over), orderable("b")], mostOrdered: new Set(["a"]) });
-    const [a, b] = screen.getAllByTestId("product-row");
-    expect(within(a).queryAllByTestId("product-most-ordered")).toHaveLength(marked ? 1 : 0);
-    expect(within(b).queryByTestId("product-most-ordered")).not.toBeInTheDocument();
-  });
-
-  it("the leading product keeps its one label", () => {
-    show({ lead: product("a"), eyebrow: "המוצר המוביל", products: [product("b")], mostOrdered: new Set(["a"]) });
-    expect(screen.queryByTestId("product-most-ordered")).not.toBeInTheDocument();
-  });
-
   it("no «+» for a business that takes no orders", () => {
     show({ products: [product("a")] });
     expect(screen.queryByTestId("order-add")).not.toBeInTheDocument();

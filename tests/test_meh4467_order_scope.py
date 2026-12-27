@@ -5,14 +5,11 @@ an order, the new-order alert, «מה להכין», the counter hand-over and th
 WhatsApp / email copies. Each is reached here the way a person reaches it.
 """
 
-import importlib.util
 from datetime import timedelta
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from alembic.migration import MigrationContext
-from alembic.operations import Operations
 from fastapi.routing import APIRoute
 from sqlalchemy import inspect
 
@@ -31,6 +28,7 @@ from app.services import product_daily_stock
 from app.services.order_access import require_order_access
 from app.services.order_scope import OrderScope
 from app.utils.clock import utc_now
+from _meh4467_alembic_ops import TestOps, load_revision
 from tests._test_meh3263_order_route__common import (  # noqa: F401
     Shop,
     flag_on,
@@ -479,12 +477,10 @@ def test_deleting_the_point_keeps_the_person_with_no_orders(client, db, branches
 # --- the migration ----------------------------------------------------------------
 
 
-def test_the_columns_go_down_and_up_again(db):
+def test_the_columns_go_down_and_up_again(db, monkeypatch):
     versions = Path(__file__).resolve().parents[1] / "backend" / "alembic" / "versions"
     (path,) = versions.glob("*_f2d6b9e4a1c7_*.py")
-    spec = importlib.util.spec_from_file_location("rev_order_scope", path)
-    revision = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(revision)
+    revision = load_revision(path.name)
     db.rollback()
 
     def shape(conn):
@@ -503,11 +499,13 @@ def test_the_columns_go_down_and_up_again(db):
         trans = conn.begin()
         try:
             before = shape(conn)
-            with Operations.context(MigrationContext.configure(conn)):
-                revision.downgrade()
-                gone = shape(conn)
-                assert all("orders_scope" not in gone[t][0] for t in revision.TABLES)
-                revision.upgrade()
+            # The index is built CONCURRENTLY in an autocommit block; TestOps
+            # runs the same steps inside this transaction so it rolls back.
+            monkeypatch.setattr(revision, "op", TestOps(conn))
+            revision.downgrade()
+            gone = shape(conn)
+            assert all("orders_scope" not in gone[t][0] for t in revision.TABLES)
+            revision.upgrade()
             assert shape(conn) == before
         finally:
             trans.rollback()

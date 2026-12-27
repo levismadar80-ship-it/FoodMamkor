@@ -67,11 +67,9 @@ export default function Toaster() {
       // MEH-2148: the 5rem was a static copy of the nav clearance; derived now,
       // with 5rem kept as the fallback so a pre-hydration or desktop render is
       // byte-identical to before. `md:bottom-6` and the cookie term unchanged.
-      // NOTE the ordering: `eslint-disable-next-line` applies to the NEXT LINE
-      // only, so this note has to sit ABOVE it. Putting it in between detached
-      // the directive from the className and made it an unused-directive ERROR
-      // (eslint.config.mjs:15 reportUnusedDisableDirectives). Caught by lint.
-      // eslint-disable-next-line no-restricted-syntax -- rtl-ok: horizontal centering idiom
+      // The className is a template literal (MEH-4467), which no-restricted-syntax
+      // does not read, so it needs no eslint-disable; the RTL guard still does.
+      // rtl-ok: horizontal centering idiom
       className={`fixed left-1/2 -translate-x-1/2 w-[92vw] max-w-[28rem] flex items-center gap-2 pointer-events-none ${
         overWindow
           ? "top-[max(1rem,env(safe-area-inset-top))] z-toast-over-window flex-col"

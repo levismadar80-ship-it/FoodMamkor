@@ -125,6 +125,7 @@ for (const route of ["/", "/producers", "/events"] as const) {
     await page.goto(route);
     const trigger = page.locator('[data-testid="home-filters-button"]:visible, [data-testid="header-filters-button"]:visible').first();
     await hydrated(trigger, `${route} «סינון»`);
+    await expect(trigger).toBeInViewport();
     await trigger.click();
     const panel = page.locator("#filter-sheet-panel");
     await expect(panel.getByRole("heading", { level: 2 })).toBeInViewport({ ratio: 1 });

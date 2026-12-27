@@ -24,6 +24,7 @@ async function glidingDown(page: Page) {
   await expect(page.locator("html.lenis")).toBeAttached();
   await page.mouse.move(640, 400);
   await expect.poll(async () => {
+    // eslint-disable-next-line e2e-sticky/no-bare-wheel -- this test is about the wheel itself (Lenis's glide) and is skipped where there is no mouse
     await page.mouse.wheel(0, 600);
     return page.evaluate(() => window.scrollY);
   }).toBeGreaterThan(1500);
@@ -50,6 +51,7 @@ test("a link followed while the wheel glides opens at the top", async ({ page })
   await logo.click();
   await expect.poll(async () => {
     const path = new URL(page.url()).pathname;
+    // eslint-disable-next-line e2e-sticky/no-bare-wheel -- this test is about the wheel itself (Lenis's glide) and is skipped where there is no mouse
     if (path !== "/") await page.mouse.wheel(0, 200);
     return path;
   }, { intervals: [50], timeout: 20_000 }).toBe("/");
@@ -66,6 +68,7 @@ for (const behavior of ["instant", "smooth"] as const) {
       button.onclick = () => window.scrollTo({ top: 0, behavior: how });
       document.body.append(button);
     }, behavior);
+    // eslint-disable-next-line e2e-sticky/no-bare-wheel -- this test is about the wheel itself (Lenis's glide) and is skipped where there is no mouse
     await page.mouse.wheel(0, 600);
     await page.mouse.click(300, 240);
     expect(await restingY(page)).toBeLessThan(50);
