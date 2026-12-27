@@ -250,7 +250,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   // Address-built Waze / Google only for a public venue: a home address is
   // gated (MEH-1417) and must not leak through a link either.
   // MEH-4467: «שוק האיכרים בחיפה» already says it; in English the city's name is the part she can read.
-  const placeSaysCity = cityLabel(ex.city) === ex.city && endsInCity(ex.address, ex.city);
+  const placeSaysCity = cityLabel(ex.city) === ex.city && endsInCity(ex.address, ex.city); // guard-ok: asks if the page shows the town as stored or translated
   const nav = !hasCoords && ex.location_type === "public" ? addressNavLinks(ex.address, ex.city) : null;
   const day = formatEventDate(shownDate, locale, { day: "numeric" });
   // MEH-2989: the tile is 44px wide — an English month name needs the short form.

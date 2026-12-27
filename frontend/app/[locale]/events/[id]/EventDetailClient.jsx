@@ -169,7 +169,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   // Waze / Google from the address when there is no map point (organizer
   // events have none) — MiniMap carries its own buttons when there is one.
   // MEH-4467: «שוק האיכרים בחיפה» already says it; in English the city's name is the part she can read.
-  const placeSaysCity = cityLabel(event.city) === event.city && endsInCity(event.location, event.city);
+  const placeSaysCity = cityLabel(event.city) === event.city && endsInCity(event.location, event.city); // guard-ok: asks if the page shows the town as stored or translated
   const nav = hasCoords ? null : addressNavLinks(event.location, event.city);
   // Upcoming events of the same owner, this one excluded. On a past event the
   // first of them is «the next one» (shown under the notice, not repeated).
