@@ -14596,7 +14596,7 @@
     "search_placeholder": "For example: delivery, cancel, orders",
     "order_problem": {
       "title": "Problem with an order?",
-      "body": "With an account: in “<link>My orders</link>”. Without an account: through the link you got on WhatsApp."
+      "body": "Have an account? Go to “<link>My orders</link>”. Ordered without one? Open the link you got on WhatsApp."
     },
     "parts_aria": "Parts of this page",
     "customers": "For customers",
