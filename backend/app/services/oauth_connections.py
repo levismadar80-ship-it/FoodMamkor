@@ -68,11 +68,7 @@ def list_for_user(db: Session, user: User) -> list[ConnectionOut]:
 
 
 def _customer_details(grant: OAuthGrant) -> bool | None:
-    return grant.customer_details_since is not None if _owners(grant) else None
-
-
-def _owners(grant: OAuthGrant) -> bool:
-    return grant.audience == OWNER
+    return grant.customer_details_since is not None if grant.audience == OWNER else None
 
 
 def set_customer_details(
@@ -83,11 +79,15 @@ def set_customer_details(
     consent. False when it is not her live owner connection (the route: 404)."""
     grant = (
         db.query(OAuthGrant)
-        .filter(OAuthGrant.id == grant_id, *_live(user.id))
+        .filter(
+            OAuthGrant.id == grant_id,
+            OAuthGrant.audience == OWNER,
+            *_live(user.id),
+        )
         .with_for_update()
         .first()
     )
-    if grant is None or not _owners(grant) or _grant_problem(db, grant) is not None:
+    if grant is None or _grant_problem(db, grant) is not None:
         return False
     if allowed != (grant.customer_details_since is not None):
         grant.customer_details_since = utc_now() if allowed else None

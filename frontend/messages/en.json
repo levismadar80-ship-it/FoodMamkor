@@ -7067,7 +7067,7 @@
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
-            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and what is on it, the orders received and the delivery city, the reviews customers wrote (without the writer's name) and the figures on visits to the page. Customer details reach the assistant only if the business switched on a separate permission for it, which is off to begin with. When it is on, the assistant also sees the name and the notes given in an order, and a list of those who ordered from 15 January 2027 on: name, how many orders and when the last one was. A phone number, a street address and the business's own internal notes do not reach the assistant even then. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
+            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and what is on it, the orders received and the delivery city, the reviews customers wrote (without the writer's name) and the figures on visits to the page. Customer details reach the assistant only if the business switched on a separate permission for it, which is off to begin with. When it is on, the assistant also sees the name and the notes given in an order, and a list of those who ordered from 15 January 2027 on: name, how many orders and when the last one was. A phone number, a street address and the business's own internal notes do not reach the assistant even then, unless the customer wrote them in a note. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
           },
           "business_billing": {
             "label": "Billing a business:",
@@ -7333,7 +7333,7 @@
       },
       "customers": {
         "title": "3. Customer details",
-        "body": "A seller that asks for its orders to be sent also to extra email addresses or WhatsApp numbers is responsible for making sure only people who handle orders on its behalf receive them, and that whoever receives them keeps customer details with the same care the seller itself gives them. A seller may use a customer's details only to handle the order, and may not send them advertising without their consent. A seller that connects an AI assistant and lets it see customer details is responsible for using them only to handle orders and to know its own customers, and not to send advertising with them without consent."
+        "body": "A seller that asks for its orders to be sent also to extra email addresses or WhatsApp numbers is responsible for making sure only people who handle orders on its behalf receive them, and that whoever receives them keeps customer details with the same care the seller itself gives them. A seller may use a customer's details only to handle orders and to know its own customers, and may not send them advertising without their consent. This also holds when it connects an AI assistant and lets it see customer details."
       },
       "pricing": {
         "title": "4. Prices and payment",
@@ -11188,8 +11188,7 @@
         "last_used": "last used on {date}",
         "never_used": "not used yet",
         "customer_details": "Customer details",
-        "customer_details_hint": "When this is on, {app} sees customers' names and the notes they wrote in an order. Once switched off it sees no more, but what it has already read stays with the company that runs it.",
-        "customer_details_failed": "We couldn't save that. Try again.",
+        "customer_details_hint": "When this is on, {app} sees customers' names, the notes they wrote in an order, and a list of who ordered, how many times and when last. Once switched off it sees no more, but what it has already read stays with the company that runs it.",
         "disconnect": "Disconnect",
         "confirm_prompt": "Disconnect {app}? To connect it again, you will need to approve it again from the assistant.",
         "confirm_submit": "Yes, disconnect",
@@ -13950,7 +13949,7 @@
     "can_heading": "What the connection allows",
     "scope_read": "Read what is in your shop (details, contact details, hours, products, events, workshops, group buys, surprise bags and recipes), your orders, your reviews and the figures on visits to your shop",
     "scope_write": "Update for you your shop, contact details and hours. Update and delete products and recipes. Update and cancel events, workshops, group buys and surprise bags. Open and close new orders, confirm, decline or change orders, and reply to reviews. Customers affected by a cancellation are notified. Every change goes through the same check as a change you make yourself on Mehamakor.",
-    "customer_details": "Also see customer details: the name, what they wrote in the order notes, and how many times they ordered",
+    "customer_details": "Also see customer details: the name, what they wrote in the order notes, and how many times they ordered and when last",
     "customer_details_hint": "Optional. You can switch it on or off later in your account settings, in the Security tab.",
     "ends_note": "The connection ends when you change your password or sign out of all devices.",
     "account_note": "Signed in as {email}",

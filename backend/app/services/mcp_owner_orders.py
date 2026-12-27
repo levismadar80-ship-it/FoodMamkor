@@ -35,7 +35,7 @@ from uuid import UUID
 
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, object_session, selectinload
 
 from app.validation_messages import client_hint
 from app.market import MARKET  # MEH-4443
@@ -50,6 +50,7 @@ from app.schemas.product_order_buy import (
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.services import mcp_confirm_token as confirm_token
 from app.services import product_order_actions as actions
+from app.services.city_centroid import city_centroid
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
 from app.services.product_order_copy import order_item_text
@@ -183,6 +184,16 @@ def line_options(stored: Any) -> list[dict[str, Any]]:
     ]
 
 
+def _town(order: ProductOrder) -> str | None:
+    """The delivery town. A shipping address may hold any text in its town
+    field, a street included, so only a town the site knows is sent."""
+    town = str(order.delivery_city) if order.delivery_city else None
+    db = object_session(order)
+    if town is None or (db is not None and city_centroid(db, town) is not None):
+        return town
+    return "Not a town the site knows. The owner sees it in the dashboard."
+
+
 def _order_detail(order: ProductOrder) -> dict[str, Any]:
     proposal = None
     if order.status == "change_proposed":
@@ -219,7 +230,7 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
         # The code itself is the customer's proof at the hand-over; the
         # dashboard does not show it to the business either.
         "pickup_code_required": order.pickup_code is not None,
-        "delivery_city": order.delivery_city,
+        "delivery_city": _town(order),
         "customer_note": order.note,
         "owner_note": order.owner_note,
         "proposal": proposal,

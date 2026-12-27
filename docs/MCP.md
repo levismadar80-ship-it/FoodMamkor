@@ -514,13 +514,13 @@ The order tools answer only when ordering is switched on
   another order or move, and it dies when the order changes underneath it. MCP
   hints are advice to the client, not a guarantee; this makes the confirmation
   step something the server holds.
-- **No phone and no street address.** An AI app gets the customer's name and
-  city, not her phone or address; those stay in the dashboard
+- **No phone and no street address.** An AI app gets the delivery town, when it
+  is a town the site knows, and not the customer's phone or address; those stay in the dashboard
   (`dashboard_url` in every answer). The owner rarely needs them in a chat, and
-  a chat transcript is a place they would otherwise be copied to. Free text
-  is passed as written (the customer's note, an item note, the owner's own
-  note), so a number a customer typed there reaches the app; the instructions
-  tell it to treat that text as data.
+  a chat transcript is a place they would otherwise be copied to. The
+  customer's name and notes need the switch («Customer details» below); with it
+  on they are passed as written, so a number a customer typed there reaches the
+  app, and the instructions tell it to treat that text as data.
 - **What is previewed is what is applied.** The preview returns `will_apply`,
   the exact arguments the token is bound to. Agorot must be whole numbers as
   sent (no `"6000"`, no `true`), and `slot_start` must carry a UTC offset,
@@ -548,6 +548,9 @@ connection over it, and no tool changes it.
 - The switch is read on every call: off works on the next one. What the app has
   already read stays with the company that runs it; the card says so.
 - Her own note on an order (`owner_note`), phones and streets are never sent.
+- With the switch on, names on the orders themselves have no start date: the
+  policy told customers about those before 27/12/2026 too. What the owner types
+  herself (a proposal's note, an off-menu line) is not checked for names.
 - `list_my_customers` counts only orders from `CUSTOMER_LIST_FROM`, the day
   /privacy names to customers. Never move it earlier; moving it later changes
   the policy too (`tests/test_meh2109_customer_details_switch.py` holds the two).

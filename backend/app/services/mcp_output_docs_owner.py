@@ -101,7 +101,7 @@ _SOLD_OUT_ORDER: Docs = {
     "id": "The order, for get_order.",
     "status_text": "Its status, in Hebrew words.",
     "slot_start": "Pickup or delivery time, Israel time.",
-    "customer_name": "Who ordered.",
+    "customer_name": "Who ordered, or that it is hidden: names need the customer details switch.",
     "items": "What is in it, in words.",
     "total": "Its total.",
 }

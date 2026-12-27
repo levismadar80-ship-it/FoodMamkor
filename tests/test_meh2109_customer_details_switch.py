@@ -178,6 +178,24 @@ def test_only_the_owner_switches_and_only_an_owner_connection(s, db):
     db.rollback()
 
 
+def test_a_street_typed_as_the_town_stays_in_the_dashboard(s):
+    _switch(s, True)
+    typed = _order(s, delivery_city="הרצל 5 תל אביב")
+    known = _order(s, delivery_city="חיפה")
+    first = _ok(s.call("get_order", {"order_id": str(typed.id)}))
+    assert "הרצל" not in str(first) and "dashboard" in first["delivery_city"]
+    again = _ok(s.call("get_order", {"order_id": str(known.id)}))
+    assert again["delivery_city"] == "חיפה"
+
+
+def test_the_reason_is_given_once_in_an_answer(s):
+    for _ in range(3):
+        _order(s)
+    listed = str(_ok(s.call("list_orders", {})))
+    assert listed.count("settings?tab=security") == 1
+    assert "דנה" not in listed
+
+
 def test_the_privacy_policy_names_the_day_the_list_starts():
     """Customers are told «from this day on»: the code may not start earlier."""
     day = mcp_customer_details.CUSTOMER_LIST_FROM

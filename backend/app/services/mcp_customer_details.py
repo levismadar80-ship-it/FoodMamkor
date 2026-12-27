@@ -41,6 +41,7 @@ _CUSTOMER_KEYS = frozenset({"customer_name", "customer_note"})
 # it stays in the dashboard whatever the switch says.
 _ALWAYS_HIDDEN = frozenset({"owner_note"})
 OWNER_NOTE_HIDDEN = "Not shown here. The owner sees it on the order card."
+_AGAIN = "Hidden (as above)."
 DASHBOARD_HIDDEN = "Not shown in this chat. The owner sees it on the order card."
 
 
@@ -52,8 +53,10 @@ def switched_off_text() -> str:
     )
 
 
-def _hide(value: Any, hidden: str | None, parent: str | None = None) -> Any:
-    """`hidden` is what stands in place of a customer's words; None shows them."""
+def _hide(value: Any, hidden: list[str] | None, parent: str | None = None) -> Any:
+    """`hidden` is what stands in place of a customer's words, None shows them:
+    the whole reason the first time, two words after it, so a page of orders
+    does not repeat it fifty times."""
     if isinstance(value, list):
         return [_hide(v, hidden, parent) for v in value]
     if not isinstance(value, dict):
@@ -66,7 +69,7 @@ def _hide(value: Any, hidden: str | None, parent: str | None = None) -> Any:
         if v and key in _ALWAYS_HIDDEN:
             out[key] = OWNER_NOTE_HIDDEN
         elif v and hers and hidden is not None:
-            out[key] = hidden
+            out[key] = hidden.pop() if len(hidden) > 1 else hidden[0]
         else:
             out[key] = _hide(v, hidden, key)
     return out
@@ -74,8 +77,9 @@ def _hide(value: Any, hidden: str | None, parent: str | None = None) -> Any:
 
 def guarded(handler: Handler) -> Handler:
     def run(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+        reason = ctx.session.customer_details_hidden
         answer: dict[str, Any] = _hide(
-            handler(ctx, arguments), ctx.session.customer_details_hidden
+            handler(ctx, arguments), None if reason is None else [_AGAIN, reason]
         )
         return answer
 

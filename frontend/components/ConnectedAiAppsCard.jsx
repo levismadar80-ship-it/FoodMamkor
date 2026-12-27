@@ -55,10 +55,11 @@ function scopeLine(row, t) {
  * The owner's switch: may this app see her customers' names and notes. Only an
  * owner connection has it (customer_details is null on the others). It moves
  * once the server has saved it, so what it shows is what the app gets.
- * @param {{ row: Connection, onChanged: (row: Connection) => void }} props
+ * @param {{ row: Connection, onChanged: (row: Connection) => void, onEnded: () => void }} props
  */
-function CustomerDetailsSwitch({ row, onChanged }) {
+function CustomerDetailsSwitch({ row, onChanged, onEnded }) {
   const t = useTranslations("settings.security.connected_apps");
+  const tCommon = useTranslations("settings.security.common");
   const tError = useTranslations("error");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -73,7 +74,9 @@ function CustomerDetailsSwitch({ row, onChanged }) {
       await api.patch(`/oauth/connections/${row.id}`, { customer_details: next });
       onChanged({ ...row, customer_details: next });
     } catch (/** @type {any} */ err) {
-      setError(blockedRequestMessage(err, tError) || t("customer_details_failed"));
+      // 404 = the connection has ended meanwhile: read the list again.
+      if (err?.response?.status === NOT_FOUND) onEnded();
+      else setError(blockedRequestMessage(err, tError) || tCommon("error_retry"));
     }
     setSaving(false);
   };
@@ -98,8 +101,8 @@ function CustomerDetailsSwitch({ row, onChanged }) {
   );
 }
 
-/** @param {{ row: Connection, onGone: (row: Connection) => void, onChanged: (row: Connection) => void }} props */
-function ConnectionRow({ row, onGone, onChanged }) {
+/** @param {{ row: Connection, onGone: (row: Connection) => void, onChanged: (row: Connection) => void, onEnded: () => void }} props */
+function ConnectionRow({ row, onGone, onChanged, onEnded }) {
   const t = useTranslations("settings.security.connected_apps");
   const tCommon = useTranslations("settings.security.common");
   const tError = useTranslations("error");
@@ -149,7 +152,7 @@ function ConnectionRow({ row, onGone, onChanged }) {
         )}
       </div>
       {typeof row.customer_details === "boolean" && (
-        <CustomerDetailsSwitch row={row} onChanged={onChanged} />
+        <CustomerDetailsSwitch row={row} onChanged={onChanged} onEnded={onEnded} />
       )}
       {confirming && (
         <div className="mt-3 rounded-md bg-warning-50 border border-warning-200 p-4 space-y-3">
@@ -232,7 +235,7 @@ export default function ConnectedAiAppsCard() {
       {rows && rows.length > 0 && (
         <ul className="divide-y divide-border">
           {rows.map((row) => (
-            <ConnectionRow key={row.id} row={row} onGone={onGone} onChanged={onChanged} />
+            <ConnectionRow key={row.id} row={row} onGone={onGone} onChanged={onChanged} onEnded={() => mutate()} />
           ))}
         </ul>
       )}

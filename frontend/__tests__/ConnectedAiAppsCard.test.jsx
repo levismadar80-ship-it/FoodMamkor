@@ -162,8 +162,17 @@ describe("ConnectedAiAppsCard", () => {
     renderCard();
     const sw = await screen.findByRole("switch");
     fireEvent.click(sw);
-    expect(await screen.findByText(C.customer_details_failed)).toBeTruthy();
+    expect(await screen.findByText(he.settings.security.common.error_retry)).toBeTruthy();
     expect(sw).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("customer details: a connection that has ended leaves the list", async () => {
+    api.get.mockResolvedValueOnce({ data: [row("Claude", { audience: "owner", customer_details: false })] });
+    api.get.mockResolvedValue({ data: [] });
+    api.patch.mockRejectedValue({ response: { status: 404 } });
+    renderCard();
+    fireEvent.click(await screen.findByRole("switch"));
+    expect(await screen.findByText(C.empty, { exact: false })).toBeTruthy();
   });
 
   it("a payload that breaks the contract shows the error, not «no assistants»", async () => {
