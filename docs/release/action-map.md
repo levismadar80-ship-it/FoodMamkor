@@ -581,9 +581,9 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 516 | PUT | `/producers/me/option-groups/{group_id}/products` | `product_options.set_option_group_products` | business/organizer | `tests/test_meh4572_dish_options.py:103` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 9 |
 | 517 | PUT | `/products/{product_id}/option-groups` | `product_options.set_product_option_groups` | registered user | `tests/test_meh4572_dish_options.py:46` | GAP | — | 8 |
 | 518 | PUT | `/products/{product_id}/variants` | `product_variants.put_product_variants` | registered user | `tests/test_meh3617_product_variants.py:259` | GAP | — | 8 |
-| 519 | GET | `/producers/{producer_id}/restock-requests/mine` | `product_restock.get_my_restock_requests` | registered user | `tests/test_meh4000_restock_requests.py:99` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:134` | 4 |
-| 520 | PUT | `/products/{product_id}/restock-request` | `product_restock.put_restock_request` | registered user · verified email | `tests/test_meh4000_restock_requests.py:71` | `tests/test_meh4000_restock_requests.py:136` | — | 6 |
-| 521 | DELETE | `/products/{product_id}/restock-request` | `product_restock.delete_restock_request` | registered user | `tests/test_meh4000_restock_requests.py:235` | GAP | — | 9 |
+| 519 | GET | `/producers/{producer_id}/restock-requests/mine` | `product_restock.get_my_restock_requests` | registered user | `tests/test_meh4000_restock_requests.py:102` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:134` | 4 |
+| 520 | PUT | `/products/{product_id}/restock-request` | `product_restock.put_restock_request` | registered user · verified email | `tests/test_meh4000_restock_requests.py:74` | `tests/test_meh4000_restock_requests.py:139` | — | 6 |
+| 521 | DELETE | `/products/{product_id}/restock-request` | `product_restock.delete_restock_request` | registered user | `tests/test_meh4000_restock_requests.py:351` | GAP | — | 9 |
 | 522 | PUT | `/users/me/saved-carts/{producer_id}` | `saved_carts.put_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:401` | `tests/test_meh4069_cart_reminder.py:483` | — | 6 |
 | 523 | DELETE | `/users/me/saved-carts/{producer_id}` | `saved_carts.delete_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:404` | GAP | — | 9 |
 | 524 | GET | `/users/me/cart-reminder` | `saved_carts.get_cart_reminder` | registered user | `tests/test_meh4069_cart_reminder.py:488` | GAP | — | 4 |
