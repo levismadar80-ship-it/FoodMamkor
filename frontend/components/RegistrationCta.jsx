@@ -133,7 +133,6 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
 
   const submit = async (e, asWaitlist = waitlist) => {
     e.preventDefault();
-    if (isPreview) return; // Enter in a field submits too
     // The waitlist button sends too, and it is not the form.
     const host = e.currentTarget.closest("form");
     setBanner("");
@@ -193,7 +192,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3" data-testid="registration-form">
+    <form onSubmit={isPreview ? holdForm : submit} noValidate className="space-y-3" data-testid="registration-form">
       {banner && (
         <InlineMessage variant="box" className="rounded-md p-3">
           {banner}
@@ -334,22 +333,34 @@ function resolveAction({ method, phone, url, isFull, waitlistHref, title, intere
 // As ContactCard: visible, out of the tab order, announced as disabled.
 const PREVIEW_INERT = { "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 };
 
-/** The action as a link — every kind except the on-site form and «full». */
-function ActionLink({ action, label, testId, onClick }) {
+/** The preview's submit: Enter in a field sends the form too. */
+const holdForm = (/** @type {import("react").FormEvent} */ e) => e.preventDefault();
+
+/** A link off the site. In the owner's preview it shows and does nothing. */
+function ContactLink({ href, onClick, external, ...rest }) {
   const isPreview = usePreviewMode();
-  const external = action.kind !== "phone";
   return (
     <ExternalLink
-      href={isPreview ? undefined : action.href}
-      onClick={isPreview ? undefined : onClick}
-      {...(isPreview ? PREVIEW_INERT : {})}
+      {...(isPreview ? PREVIEW_INERT : { href, onClick })}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      {...rest}
+    />
+  );
+}
+
+/** The action as a link — every kind except the on-site form and «full». */
+function ActionLink({ action, label, testId, onClick }) {
+  return (
+    <ContactLink
+      href={action.href}
+      onClick={onClick}
+      external={action.kind !== "phone"}
       className={BTN}
       data-testid={testId}
       data-inline-cta=""
     >
       {label}
-    </ExternalLink>
+    </ContactLink>
   );
 }
 
@@ -385,7 +396,6 @@ export default function RegistrationCta(props) {
   const t = useTranslations("registration.cta");
   const tSignup = useTranslations("registration.signup");
   const tCommon = useTranslations("common.aria");
-  const isPreview = usePreviewMode();
   // null = closed · "inline" = in the card (desktop) · "sheet" = full screen (phone)
   const [open, setOpen] = useState(null);
   // false = not sent · "registered" | "waitlisted" | "interested" = what the server answered
@@ -477,20 +487,18 @@ export default function RegistrationCta(props) {
   const formHeading = onWaitlist ? t("waitlist_heading") : signupLabel;
   const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} sellerKnown={Boolean(props.producerId)} interest={interest} maxParty={props.maxParty} pricePerPerson={props.pricePerPerson} paid={props.paid} onDone={onDone} />;
   const question = formAction && action.questionHref && (
-    <ExternalLink
-      href={isPreview ? undefined : action.questionHref}
-      {...(isPreview ? PREVIEW_INERT : {})}
+    <ContactLink
+      href={action.questionHref}
+      external={action.questionExternal}
       onClick={() => {
-        if (isPreview) return;
         trackChannelClick(props.producerId, action.questionExternal ? "whatsapp" : "phone");
         if (action.questionExternal) trackOffSite("question");
       }}
-      {...(action.questionExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className="block text-center text-sm text-primary underline underline-offset-2 min-h-touch leading-[44px]"
       data-testid="registration-question"
     >
       {t("question")}
-    </ExternalLink>
+    </ContactLink>
   );
 
   return (

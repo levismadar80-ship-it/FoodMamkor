@@ -47,7 +47,7 @@ const show = ([, Page, prop, item], extra = {}) => {
 const fillAndSend = () => {
   fireEvent.click(screen.getByTestId("registration-open"));
   for (const [id, value] of [["name", "דנה לוי"], ["phone", "0501234567"], ["email", "d@example.com"]]) {
-    fireEvent.change(document.getElementById(`signup-${id}`), { target: { value } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${he.registration.signup[id]}`)), { target: { value } });
   }
   fireEvent.submit(screen.getByTestId("registration-form"));
 };
@@ -68,15 +68,15 @@ beforeEach(() => {
 afterEach(() => window.history.replaceState(null, "", "/"));
 
 describe.each(PAGES)("%s page with ?preview=1", (...page) => {
-  const seesStripAndCannotSignUp = async (/** @type {any} */ user) => {
+  const expectStripAndNoSignUp = async (/** @type {any} */ user) => {
     auth = { user, loading: false };
     show(page);
     expect(await screen.findByTestId("item-preview-banner")).toHaveTextContent(he.registration.preview.banner);
     fillAndSend();
     await expectNothingSent();
   };
-  it("the owner sees the strip and cannot sign up", () => seesStripAndCannotSignUp(OWNER));
-  it("so does an admin", () => seesStripAndCannotSignUp({ id: "a", role: "admin" }));
+  it("the owner sees the strip and cannot sign up", () => expectStripAndNoSignUp(OWNER));
+  it("so does an admin", () => expectStripAndNoSignUp({ id: "a", role: "admin" }));
 
   it.each([["a guest", null], ["another business", { id: "u2", producer_id: "p2", role: "producer" }], ["a signed-in customer", { id: "u3", producer_id: null, role: "consumer" }]])(
     "%s who got the link signs up as usual", async (_who, user) => {

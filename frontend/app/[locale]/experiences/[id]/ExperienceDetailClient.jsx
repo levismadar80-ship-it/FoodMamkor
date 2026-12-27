@@ -97,6 +97,10 @@ const FEW_SPOTS = 3;
 const asCustomersSee = (/** @type {any} */ ex) =>
   ex && { ...ex, address: null, ...(ex.location_type === "home" ? { lat: null, lng: null } : {}) };
 
+/** MEH-4316: the owner's preview shows the sign-up before the approval too. */
+const takesSignUps = (/** @type {any} */ ex, /** @type {boolean} */ isPast, /** @type {boolean} */ preview) =>
+  (ex.status === "approved" || preview) && !isPast && ex.is_active !== false;
+
 /**
  * MEH-3199: `initialExperience` is the page's own server fetch (page.js
  * getExperience), so the first HTML already carries the workshop. The client
@@ -266,8 +270,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const fewLeft = !isFull && ex.max_participants != null && ex.spots_left != null && ex.spots_left <= FEW_SPOTS;
   // A host-cancelled experience drops from the feed but its link still opens;
   // it must not offer sign-up or a waitlist.
-  // MEH-4316: her preview shows the sign-up before the approval too.
-  const showCta = (isApproved || preview) && !isPast && ex.is_active !== false;
+  const showCta = takesSignUps(ex, isPast, preview);
   // A minimum of 1 opens on any sign-up, so there is nothing to say (and
   // «ב-1 נרשמים» would read wrong).
   const showMin = ex.min_participants != null && ex.min_participants > 1 && !isPast;
