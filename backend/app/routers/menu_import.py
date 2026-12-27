@@ -93,12 +93,12 @@ def _media_type(data: bytes) -> str:
     """Magic bytes, never the browser's Content-Type (security.md)."""
     if data.startswith(b"%PDF-"):
         pages = count_pages(data)
-        if pages is None:
-            logger.info("menu file: a PDF whose pages cannot be counted")
-            raise HTTPException(status_code=415, detail=_BAD_FILE)
-        if pages > MAX_PDF_PAGES:
+        if pages is not None and pages > MAX_PDF_PAGES:
             raise HTTPException(status_code=413, detail=_TOO_MANY_PAGES)
-        return "application/pdf"
+        if pages is not None:
+            return "application/pdf"
+        # Falls through: no image starts like this, so it is refused below.
+        logger.info("menu file: a PDF whose pages cannot be counted")
     kind = _sniff_image_type(data[:16])
     if kind not in _MEDIA:  # HEIC included: the model cannot read it
         raise HTTPException(status_code=415, detail=_BAD_FILE)
