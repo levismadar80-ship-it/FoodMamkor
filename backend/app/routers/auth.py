@@ -84,6 +84,7 @@ from app.services.oauth_verifiers import (
 from app.constants import SIGN_IN_OVER_DETAIL, TERMS_VERSION
 from app.services.human_check import require_human  # MEH-4467
 from app.services.password_policy import validate_password
+from app.services.sanitization import person_name
 from app.database import get_db
 from app.middleware import refuse_other_sites, refuse_page_opens  # MEH-4467
 from app.models import Producer, User
@@ -490,7 +491,8 @@ def google_auth(
 
     google_id = user_info["sub"]
     email = user_info.get("email", "")
-    name = (user_info.get("name") or "")[:200]  # MEH-4443: users.name is String(200)
+    # MEH-4443: users.name is String(200)
+    name = person_name(user_info.get("name") or "")[:200]
 
     # Check if user exists by google_id or email
     is_new = False

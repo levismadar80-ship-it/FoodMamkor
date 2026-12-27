@@ -126,6 +126,7 @@ from app.services.auth_emails import (
 )
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.password_policy import validate_password
+from app.services.sanitization import first_name_of
 from app.utils.db_worker import run_db_worker_for_session
 
 logger = structlog.get_logger(__name__)
@@ -323,11 +324,6 @@ def _clear_code(producer: Producer) -> None:
     producer.owner_invite_code_attempts = None  # type: ignore[assignment]
 
 
-def _first_name(full_name: str | None) -> str:
-    parts = (full_name or "").strip().split()
-    return parts[0] if parts else ""
-
-
 # ---------------------------------------------------------------------------
 # admin
 # ---------------------------------------------------------------------------
@@ -399,7 +395,7 @@ def create_owner_invite(  # noqa: PLR0913 — six FastAPI-injected parameters, n
         background_tasks.add_task(
             send_owner_invite_email,
             email,
-            _first_name(name),
+            first_name_of(name),
             business,  # type: ignore[arg-type]
             _invite_url(token),
             test_cause=test_cause,
@@ -473,7 +469,7 @@ def resend_owner_invite(
         background_tasks.add_task(
             send_owner_invite_email,
             email,  # type: ignore[arg-type]
-            _first_name(name),  # type: ignore[arg-type]
+            first_name_of(name),  # type: ignore[arg-type]
             business,  # type: ignore[arg-type]
             _invite_url(token),
             test_cause=test_cause,

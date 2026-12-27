@@ -39,6 +39,7 @@ from app.services.order_handover import forget_links  # MEH-4232
 from app.services.owner_detach import send_owner_detached_email
 from app.services.product_order_feed import forget_feed  # MEH-3962
 from app.services.share_links import revoke_share_codes  # MEH-4106
+from app.services.sanitization import first_name_of
 from app.services.social_consent import set_consent  # MEH-3326
 from app.services.submission_gate import LIVE_EXPERIENCE_STATUSES
 from app.utils.clock import israel_today
@@ -79,11 +80,6 @@ def _hosts_live_experiences(db: Session, owner_id: Any) -> bool:
         or not is_over(ex)
         for ex in hosted
     )
-
-
-def _first_name(full_name: str | None) -> str:
-    parts = (full_name or "").strip().split()
-    return parts[0] if parts else ""
 
 
 @router.post("/{producer_id}/detach-owner", response_model=None)
@@ -174,7 +170,7 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
         background_tasks.add_task(
             send_owner_detached_email,
             email,  # type: ignore[arg-type]
-            _first_name(name),  # type: ignore[arg-type]
+            first_name_of(name),  # type: ignore[arg-type]
             business,  # type: ignore[arg-type]
             test_cause=test_cause,
         )

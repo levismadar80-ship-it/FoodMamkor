@@ -40,11 +40,12 @@ def is_delivery_only(
 
 
 def note_lines(pickup_note: str | None, delivery_note: str | None) -> str:
+    """Each note stays on its own one line of the email (MEH-4900)."""
     lines = []
     if pickup_note:
-        lines.append(f"הוראות איסוף: {pickup_note}")
+        lines.append(f"הוראות איסוף: {' '.join(pickup_note.split())}")
     if delivery_note:
-        lines.append(f"משלוח: {delivery_note}")
+        lines.append(f"משלוח: {' '.join(delivery_note.split())}")
     return "".join(f"{line}\n" for line in lines)
 
 
