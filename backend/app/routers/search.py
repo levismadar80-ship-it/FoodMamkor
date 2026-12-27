@@ -45,6 +45,7 @@ from app.services.natural_search import fallback_queries, parse_query
 from app.services.offer_search import matching_offers
 from app.services.product_search import (  # 14/12/2026: product results
     CARDS_MAX,
+    is_in_stock,
     matching_products,
     product_cards,
     token_conditions,
@@ -213,6 +214,7 @@ def _product_hits(rows: Sequence[Product]) -> list[ProductHit]:
             producer_id=prod.producer_id,
             producer_name=prod.producer.name if prod.producer else "",
             producer_slug=prod.producer.slug if prod.producer else None,
+            in_stock=is_in_stock(prod),
         )
         for prod in rows
     ]

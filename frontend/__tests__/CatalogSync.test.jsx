@@ -158,6 +158,12 @@ describe("CatalogSync — a read's result", () => {
     expect(screen.getByText(C.rows_more)).toBeInTheDocument();
   });
 
+  it("an unreadable price has its own reason, not «other»", async () => {
+    await connectWith(run({ row_errors: [{ row: 2, reason: "unknown_price" }] }));
+    expect(C.reason.unknown_price).toBeTruthy();
+    expect(screen.getByTestId("catalog-row-errors")).toHaveTextContent(fill(C.row_line, { row: 2, reason: C.reason.unknown_price }));
+  });
+
   it("a shorter list changes nothing until confirmed, then reads again with confirm_shrink", async () => {
     const onSynced = await connectWith(run({ outcome: "aborted", items_created: 0, items_updated: 0 }));
     expect(onSynced).not.toHaveBeenCalled();

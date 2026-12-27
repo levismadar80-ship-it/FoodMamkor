@@ -122,3 +122,18 @@ class TestTokenPatterns:
     def test_escaping_survives_the_variant_transforms(self):
         # "ה_בינה" strips to "_בינה"; both variants must stay escaped.
         assert token_patterns("ה_בינה") == ["%ה\\_בינה%", "%\\_בינה%", "%ה\\_בינ%", "%\\_בינ%"]
+
+
+class TestMarks:
+    def test_a_mark_is_any_one_character_and_the_bare_word_is_tried(self):
+        assert token_patterns("ג'חנון")[:2] == ["%ג_חנון%", "%גחנון%"]
+
+    def test_a_lone_mark_or_letter_never_becomes_a_wildcard(self):
+        assert token_patterns("'") == ["%'%"]
+        assert token_patterns("ג'") == ["%ג'%"]
+
+    def test_the_rest_stays_escaped(self):
+        assert token_patterns("a_b'c")[0] == "%a\\_b_c%"
+
+    def test_the_cap_holds(self):
+        assert len(token_patterns("הלחמניו'ת")) <= MAX_VARIANTS

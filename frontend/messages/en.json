@@ -11005,6 +11005,7 @@
           "missing_name": "No product name",
           "id_too_long": "The SKU is too long",
           "unknown_stock": "We couldn't read the stock column (write «yes» or «no»)",
+          "unknown_price": "We couldn't read the price column (write a number). The rest of the row was read",
           "duplicate": "This product already appears in an earlier row",
           "too_many_rows": "More than 2,000 products. We stopped reading here",
           "other": "The row couldn't be read"

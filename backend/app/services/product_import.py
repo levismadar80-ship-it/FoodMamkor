@@ -92,9 +92,26 @@ _PRICE_NOISE = re.compile(r"[₪\s]|ש\"ח|ש״ח")
 _THOUSANDS = re.compile(r"^\d{1,3}(,\d{3})+(\.\d+)?$")
 
 
-def _name_key(name: str) -> str:
-    """Duplicate key: case-folded, inner whitespace collapsed."""
+# One mark typed several ways: gershayim and curly quotes, geresh and the
+# apostrophes, the dash kinds (maqaf included). The browser's copy is
+# frontend/lib/menu-batches.js menuNameKey; both read one case file.
+_SAME_MARK = str.maketrans(
+    {
+        **dict.fromkeys("״“”„", '"'),
+        **dict.fromkeys("׳’‘`´", "'"),
+        **dict.fromkeys("־‐‑‒–—―−", "-"),
+    }
+)
+
+
+def _fold(name: str) -> str:
+    """Case-folded, inner whitespace collapsed; punctuation as typed."""
     return re.sub(r"\s+", " ", name).strip().casefold()
+
+
+def _name_key(name: str) -> str:
+    """Duplicate key: `_fold`, with each mark in one spelling."""
+    return _fold(name).translate(_SAME_MARK)
 
 
 def _parse_price(raw: str | bool | float | None) -> Decimal | None:

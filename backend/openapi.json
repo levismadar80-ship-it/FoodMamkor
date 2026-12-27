@@ -30938,6 +30938,11 @@
             ],
             "title": "Image Url"
           },
+          "in_stock": {
+            "default": true,
+            "title": "In Stock",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -31623,6 +31628,11 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "in_stock": {
+            "default": true,
+            "title": "In Stock",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",

@@ -49,6 +49,14 @@ singular direction («ביצים» -> «ביצה») that MEH-1664 left uncovered
 Duplicate variants are dropped (the rules collapse onto each other for most
 tokens), so a typical Hebrew token yields 2 patterns, not 5.
 
+Geresh and gershayim (token_patterns only)
+------------------------------------------
+Phones and keyboards type them differently (' ׳ ’ and " ״ ”). A variant that
+holds one matches any single character there (LIKE `_`), so the stored mark,
+whichever it is, still matches; the word without the mark is one more
+variant. token_variants and the browser's copy are unchanged: the browser
+drops the marks on both sides.
+
 Query normalisation (MEH-3415, applied by tokenize before any rule)
 -------------------------------------------------------------------
 Niqqud and cantillation marks (U+0591–U+05C7, except maqaf U+05BE and sof
@@ -65,6 +73,8 @@ database is the dictionary that decides whether the conversion was a word.
 """
 
 from __future__ import annotations
+
+import re
 
 from app.utils.sql import escape_like
 
@@ -84,6 +94,10 @@ _STEM_SUFFIXES = ("ה", "ת")
 # Both transforms need >= 4 chars so a 3-letter word keeps its first and last
 # letter (MEH-252: stripping "הוא" to "וא" over-matches everything).
 _MIN_LEN = 4
+
+
+# Geresh and gershayim, as keyboards and phones type them.
+_MARKS = re.compile("['׳’‘`\"״”“]")
 
 
 # MEH-3415 — final letter -> regular form, and back.
@@ -316,11 +330,34 @@ def token_variants(token: str) -> list[str]:
     return variants
 
 
+def _pattern(variant: str) -> str:
+    """One variant as a LIKE pattern; a mark becomes the one-character wildcard.
+
+    Under two other characters it stays literal: «'» alone or «ג'» as a
+    wildcard would match almost every name.
+    """
+    parts = _MARKS.split(variant)
+    if len("".join(parts)) < 2:
+        return f"%{escape_like(variant)}%"
+    return "%" + "_".join(escape_like(part) for part in parts) + "%"
+
+
+def _unmarked(token: str) -> list[str]:
+    """The word written without its mark («ג'חנון» → «גחנון»), 3+ letters."""
+    if not _MARKS.search(token):
+        return []
+    forms = (_MARKS.sub("", word) for word in (token, strip_hebrew_prefix(token)))
+    return [form for form in forms if len(form) >= _MIN_LEN - 1]
+
+
 def token_patterns(token: str) -> list[str]:
-    """LIKE patterns for one token — every variant escaped.
+    """LIKE patterns for one token — every variant escaped, at most
+    MAX_VARIANTS of them.
 
     The call site MUST pass escape=LIKE_ESCAPE to .ilike(); escaping here
     without declaring the escape char there leaves user `%`/`_` live
     (MEH-1176). No raw interpolation of the token anywhere else.
     """
-    return [f"%{escape_like(variant)}%" for variant in token_variants(token)]
+    variants = token_variants(token)
+    variants[1:1] = _unmarked(token)
+    return list(dict.fromkeys(_pattern(v) for v in variants))[:MAX_VARIANTS]

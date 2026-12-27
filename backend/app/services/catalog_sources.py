@@ -23,7 +23,7 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 
 from app.services.catalog_ingest import EXTERNAL_ID_MAX, SourceItem
-from app.services.product_import import _name_key
+from app.services.product_import import _fold, _parse_price
 
 # ADR-044 §6: 5 MB, 10 s. The timeout is per network read; FETCH_DEADLINE_S
 # bounds the whole fetch, every redirect hop included.
@@ -143,7 +143,8 @@ def _read_capped(chunks, deadline: float) -> bytes:  # type: ignore[no-untyped-d
 
 
 # Header → field. Compared after strip + lowercase + dropping quote marks, so
-# «מק"ט», «מק״ט» and «מקט» are one header.
+# «מק"ט», «מק״ט» and «מקט» are one header; a currency and the brackets are
+# dropped too («מחיר (₪)»), any other word is kept («מחיר מבצע»).
 _HEADERS = {
     "name": (
         "שם",
@@ -179,8 +180,13 @@ _NO = {
 }
 
 
+_CURRENCY = {"שח", "בשח", "שקלים", "בשקלים", "ils", "nis"}
+
+
 def _header_key(cell: str) -> str:
-    return re.sub(r"[\"'״׳]", "", (cell or "").strip().lower())
+    text = re.sub(r"[\"'״׳”“’]", "", (cell or "").lower())
+    words = re.sub(r"[()\[\]₪]", " ", text).split()
+    return " ".join(w for w in words if w not in _CURRENCY)
 
 
 class _UnknownStock(Exception):
@@ -262,7 +268,9 @@ def _row_item(row: list[str], columns: dict[str, int]) -> SourceItem | str:
     name = cell("name")
     if not name:
         return "missing_name"
-    ext = cell("external_id") or f"name:{_name_key(name)}"
+    # _fold, not the duplicate key: ids already stored must not change. A mark
+    # typed another way makes a new id, and the ingest re-keys it by name.
+    ext = cell("external_id") or f"name:{_fold(name)}"
     if len(ext) > EXTERNAL_ID_MAX:
         return "id_too_long"
     try:
@@ -310,6 +318,9 @@ def parse_csv(raw: bytes) -> ParsedSource:
                 continue
             seen.add(got.external_id)
             out.items.append(got)
+            # The row is kept (its stock still counts); only the price is not.
+            if got.price and _parse_price(got.price) is None:
+                out.report(n, "unknown_price")
     except csv.Error:
         raise SourceError("bad_file", "unreadable CSV")
     return out

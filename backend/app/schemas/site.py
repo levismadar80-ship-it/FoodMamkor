@@ -195,6 +195,8 @@ class ProductHit(BaseModel):
     producer_id: UUID
     producer_name: str
     producer_slug: str | None = None
+    # False = sold out, the same answer the business page's order menu gives.
+    in_stock: bool = True
 
 
 class ProductCardOut(BaseModel):
@@ -218,6 +220,7 @@ class ProductCardOut(BaseModel):
     producer_slug: str | None = None
     producer_city: str | None = None
     can_add: bool = False
+    in_stock: bool = True
 
 
 class CategoryHit(BaseModel):

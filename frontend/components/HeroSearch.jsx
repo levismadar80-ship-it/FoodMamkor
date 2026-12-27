@@ -215,6 +215,7 @@ export default function HeroSearch({
   const t = useTranslations("search.hero");
   // The two product lines were written with this group (MEH-4019).
   const tProducts = useTranslations("search.smart");
+  const tCart = useTranslations("producer.detail.order_cart");
   const tRoot = useTranslations();
   const cityLabel = useCityLabel();
   const router = useRouter();
@@ -658,6 +659,7 @@ export default function HeroSearch({
                     <div className="font-medium">{highlightMatch(product.name, trimmed, { inverted: true })}</div>
                     <div className="text-xs text-fg-muted mt-0.5">
                       {tProducts("product_by_prefix")} {product.producer_name}
+                      {product.in_stock === false && ` · ${tCart("sold_out")}`}
                     </div>
                   </Row>
                 );

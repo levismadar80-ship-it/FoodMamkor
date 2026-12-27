@@ -87,6 +87,13 @@ describe("SearchProductRow", () => {
     expect(linkNamed("גבינת עיזים רכה").getAttribute("href")).toBe("/havat-hagdi");
   });
 
+  it("a sold-out product says so, with no add button", async () => {
+    renderRow([card({ can_add: false, in_stock: false })]);
+    const one = within(await screen.findByTestId("search-product-card"));
+    expect(one.getByTestId("order-sold-out").textContent).toBe(he.producer.detail.order_cart.sold_out);
+    expect(one.queryByTestId("order-add")).toBeNull();
+  });
+
   it("some photos: text cards, a small photo only where there is one", async () => {
     renderRow([
       card(),
