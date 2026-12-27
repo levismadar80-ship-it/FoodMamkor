@@ -96,15 +96,14 @@ def issue_code(db: Session, phone: str, fixed_code: str | None = None) -> str:
     """
     lock_phone(db, phone)
     now = utc_now()
-    if _count_since(db, now - timedelta(hours=1), phone) >= CODES_PER_PHONE_PER_HOUR:
+    this_hour = _count_since(db, now - timedelta(hours=1), phone)
+    today = _count_since(db, now - timedelta(days=1), phone)
+    if this_hour >= CODES_PER_PHONE_PER_HOUR or today >= CODES_PER_PHONE_PER_DAY:
+        # "In an hour" is only true of the hourly count.
+        later = today >= CODES_PER_PHONE_PER_DAY
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=TOO_MANY_CODES_DETAIL,
-        )
-    if _count_since(db, now - timedelta(days=1), phone) >= CODES_PER_PHONE_PER_DAY:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=CODES_UNAVAILABLE_DETAIL,
+            detail=CODES_UNAVAILABLE_DETAIL if later else TOO_MANY_CODES_DETAIL,
         )
     if _count_since(db, now - timedelta(days=1)) >= CODES_PER_DAY_SITE_WIDE:
         # Fail closed. ERROR so Sentry raises it: either the site is being
