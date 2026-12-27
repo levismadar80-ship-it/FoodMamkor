@@ -7434,30 +7434,17 @@
       },
       "fields": {
         "ingredients": {
-          "label": "What the ingredients cost for one batch",
           "helper": "For example for a tray of cookies, a pot of jam or a crate of vegetables."
-        },
-        "units": {
-          "label": "How many units one batch makes",
-          "helper": "Count what you sell: 20 cookies, 40 packs of cheese, 12 dozen eggs."
         },
         "wastePct": {
           "label": "Waste and breakage, percent",
           "helper": "Units that break, get tasted or don't sell. 5% means one in every 20 doesn't sell."
-        },
-        "minutes": {
-          "label": "Minutes of work for one batch"
-        },
-        "hourlyRate": {
-          "label": "Hourly wage",
-          "helper": "What you would pay someone to do the work for you. Your own time costs money too."
         },
         "packSize": {
           "label": "Units in a pack",
           "helper": "1 if each unit is sold on its own. For example 6 muffins in a box or 13 cookies."
         },
         "packaging": {
-          "label": "Packaging per unit",
           "helper": "Box, label, ribbon, bag."
         },
         "delivery": {
@@ -7561,16 +7548,11 @@
         "kg": "By weight (kilo)"
       },
       "fields_kg": {
-        "units": {
-          "label": "How many kilos one batch makes",
-          "helper": "Weigh what you sell: 2.5 kilos of jam, 4 kilos of cheese."
-        },
         "wastePct": {
           "label": "Waste, in percent",
           "helper": "What spills, is tasted or does not sell. 5% means one kilo in 20 does not sell."
         },
         "packaging": {
-          "label": "Packaging per kilo",
           "helper": "The jars, bags and labels for one kilo."
         },
         "quantity": {
@@ -10886,7 +10868,6 @@
         "cost_calc_need": "To calculate, fill in what the ingredients cost and how much one batch makes",
         "cost_calc_too_high": "That comes to more than ₪{max, number}. Check the numbers you filled in",
         "cost_calc_use": "Fill these numbers in the fields",
-        "cost_calc_close": "Close",
         "cost_calc_full": "To the full calculator, which also helps you set a selling price",
         "cost_calc_fields_kg": {
           "units": {

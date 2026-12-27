@@ -13,9 +13,8 @@
  *           stay when the panel closes, until «פרטים נוספים» or the form closes.
  * Related:  lib/pricing-calculator.js computeUnitPrice (the one formula),
  *           components/dashboard/ProductCostFields.jsx (mount + fields),
- *           messages guides.pricing_calculator.fields: the guide's wording. The
- *           dashboard does not ship `guides` (server-only), so cost_calc_fields
- *           repeats it and CostCalculator.test.jsx holds the two together.
+ *           lib/pricing-calculator-copy.js: the guide's calculator reads these
+ *           same questions (cost_calc_fields), so there is one copy of them.
  * History:  MEH-4896 (creation, 27/12/2026).
  */
 
@@ -106,6 +105,7 @@ function firstGap(answers) {
  */
 export default function CostCalculator({ priceUnit, max, set, tForm }) {
   const tErr = useTranslations("settings.products.errors");
+  const tCommon = useTranslations("common");
   const id = useId();
   const [open, setOpen] = useState(false);
   const [stored, setStored] = useState(/** @type {Record<string, string>} */ ({}));
@@ -179,7 +179,7 @@ export default function CostCalculator({ priceUnit, max, set, tForm }) {
               {tForm("cost_calc_use")}
             </Button>
             <Button variant="outlined" size="sm" data-testid="cost-calc-close" onClick={close}>
-              {tForm("cost_calc_close")}
+              {tCommon("aria.close")}
             </Button>
           </ActionRow>
           <LocaleLink href={CALCULATOR_HREF} target="_blank" className="inline-flex min-h-11 items-center font-body-sm text-sm text-primary underline hover:text-primary-dark" data-testid="product-cost-calculator-link">

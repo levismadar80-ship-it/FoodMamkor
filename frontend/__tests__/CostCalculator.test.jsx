@@ -10,6 +10,7 @@ import en from "../messages/en.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
 import { unitCostFromAnswers } from "@/components/dashboard/CostCalculator";
+import { pricingCalculatorCopy } from "@/lib/pricing-calculator-copy";
 import { openMoreDetails } from "./helpers/product-more";
 
 vi.mock("@/components/producer/AlertReachLine", () => ({ default: () => null }));
@@ -58,10 +59,13 @@ describe("unitCostFromAnswers", () => {
 });
 
 describe("CostCalculator in the product form", () => {
-  it("asks in the guide's words, in both languages", () => {
+  it("the guide's calculator asks the same questions, in both languages, and keeps its own", () => {
     for (const { guides, settings } of [he, en]) {
-      expect(guides.pricing_calculator.fields).toMatchObject(settings.products.form.cost_calc_fields);
-      expect(guides.pricing_calculator.fields_kg).toMatchObject(settings.products.form.cost_calc_fields_kg);
+      const { fields, fields_kg: byKilo } = pricingCalculatorCopy(guides.pricing_calculator, settings.products.form);
+      expect(fields).toMatchObject(settings.products.form.cost_calc_fields);
+      expect(byKilo).toMatchObject(settings.products.form.cost_calc_fields_kg);
+      expect(fields.packaging.helper).toBeTruthy(); // the guide's own line beside a shared label
+      expect(fields.profitPct.label).toBeTruthy();
     }
   });
 
@@ -150,7 +154,7 @@ describe("CostCalculator in the product form", () => {
   it("closing changes nothing and keeps the answers for the next opening", async () => {
     await openCalculator();
     fill({ ingredients: "20", units: "4" });
-    fireEvent.click(screen.getByText(F.cost_calc_close));
+    fireEvent.click(screen.getByText(he.common.aria.close));
     expect(screen.queryByTestId("cost-calc")).toBeNull();
     expect(costOf("materials").value).toBe("");
     fireEvent.click(screen.getByText(F.cost_calc_open));
