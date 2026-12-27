@@ -5,7 +5,7 @@ less stays 'pending' for the admin's list (MEH-4254)."""
 from app.config import settings
 from app.models.models import Product
 from app.services import packaging_stamp_auto as auto
-from conftest import make_producer
+from conftest import auth_header, make_producer, make_user
 
 BODY = "בד״ץ קהילת חב״ד ליובאוויטש בת חפר"
 STAMP = "https://res.cloudinary.com/demo/image/upload/v1/stamp.jpg"
@@ -108,6 +108,53 @@ def test_when_the_reads_of_the_day_are_used_the_admin_looks(db, monkeypatch):
     p = _pending(db)
     assert auto.auto_review_stamp(p.id, STAMP, BODY) is False
     assert _status(db, p) == "pending"
+
+
+def test_after_an_admin_said_no_a_person_looks(client, db, monkeypatch):
+    p = _pending(db)
+    admin = make_user(db, role="admin")
+    r = client.post(f"/admin/product-stamps/{p.id}/reject", headers=auth_header(admin))
+    assert r.status_code == 200, r.text
+    # The owner sends a stamp again, for this product and for another one.
+    second = Product(
+        producer_id=p.producer_id,
+        name="עגבניות",
+        packaging_supervisor=BODY,
+        packaging_stamp_url=STAMP,
+        packaging_stamp_status="pending",
+    )
+    db.add(second)
+    db.refresh(p)
+    p.packaging_stamp_status = "pending"
+    db.commit()
+    other_business = _pending(db)
+    _reads(monkeypatch, _stamp_reading(BODY))
+    assert auto.auto_review_stamp(p.id, STAMP, BODY) is False
+    assert auto.auto_review_stamp(second.id, STAMP, BODY) is False
+    assert _status(db, p) == _status(db, second) == "pending"
+    assert auto.auto_review_stamp(other_business.id, STAMP, BODY) is True
+
+
+def test_deleting_the_rejected_product_does_not_erase_the_no(client, db, monkeypatch):
+    p = _pending(db)
+    business = p.producer_id
+    admin = make_user(db, role="admin")
+    r = client.post(f"/admin/product-stamps/{p.id}/reject", headers=auth_header(admin))
+    assert r.status_code == 200, r.text
+    db.refresh(p)
+    db.delete(p)
+    again = Product(
+        producer_id=business,
+        name="חסה ערבית בשקית",
+        packaging_supervisor=BODY,
+        packaging_stamp_url=STAMP,
+        packaging_stamp_status="pending",
+    )
+    db.add(again)
+    db.commit()
+    _reads(monkeypatch, _stamp_reading(BODY))
+    assert auto.auto_review_stamp(again.id, STAMP, BODY) is False
+    assert _status(db, again) == "pending"
 
 
 def test_another_body_on_the_photo_stays_for_the_admin(db, monkeypatch):

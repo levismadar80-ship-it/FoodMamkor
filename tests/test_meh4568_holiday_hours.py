@@ -377,6 +377,28 @@ class TestReview:
         db.refresh(p)
         assert p.special_hours is None
 
+    def test_a_link_mailed_to_a_former_owner_is_dead(
+        self, client, db, sent, on_opening_day
+    ):
+        p = _business(db)
+        hh.send_holiday_hours_emails(db, now=NOW)
+        former = hh.verified_owner(db, p.id)
+        line = next(x for x in sent[0]["body"].splitlines() if "choice=closed" in x)
+        mailed = parse_qs(urlparse(line.strip()).query)["token"][0]
+        claims = json.loads(base64.urlsafe_b64decode(mailed.split(".")[1] + "=="))
+        assert claims["owner_id"] == str(former.id)
+        token = hh.create_holiday_token(p.id, owner_id=former.id)
+        former.producer_id = None
+        new_owner = make_user(db, role="producer", email_verified=True)
+        new_owner.producer_id = p.id
+        db.commit()
+        body = {"token": token, "choice": "closed"}
+        assert client.post("/holiday-hours/confirm", json=body).status_code == 404
+        db.refresh(p)
+        assert p.special_hours is None
+        body["token"] = hh.create_holiday_token(p.id, owner_id=new_owner.id)
+        assert client.post("/holiday-hours/confirm", json=body).status_code == 200
+
     def test_outside_a_season_the_link_is_dead(self, client, db, monkeypatch):
         monkeypatch.setattr(hh, "israel_today", lambda: OPENS - timedelta(days=1))
         p = _business(db)

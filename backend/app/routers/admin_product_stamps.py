@@ -23,6 +23,8 @@ from app.auth import require_admin
 from app.database import get_db
 from app.models import Product, User
 from app.rate_limit import limiter
+from app.services import admin_audit
+from app.services.packaging_stamp_auto import rejection_key
 from app.schemas.packaging_stamp import (
     AdminPackagingStampApproveIn,
     AdminPackagingStampRow,
@@ -126,6 +128,8 @@ def reject_product_stamp(
 ) -> AdminPackagingStampRow:
     product = _pending_or_404(db, product_id)
     product.packaging_stamp_status = "rejected"  # type: ignore[assignment]
+    # Kept with the business, so it outlives a product the owner deletes.
+    admin_audit.note(user, after={"business": rejection_key(product.producer_id)})
     db.commit()
     db.refresh(product)
     return _row(product)

@@ -27,7 +27,9 @@ import re
 from typing import Any
 from uuid import UUID
 
-from app.services import admin_digest, ai_budget
+from sqlalchemy import String, cast, select
+
+from app.services import admin_audit, admin_digest, ai_budget
 from app.services.kashrut_cert_reader import fetch_cert_image, read_certificate
 
 log = logging.getLogger(__name__)
@@ -40,6 +42,10 @@ MIN_NAME_LETTERS = 4
 # Reads a day for the whole site, out of the «menu» tier (200) that the menu
 # reader and the admin's own certificate reading use too (MEH-4900).
 READS_PER_DAY = 60
+
+# The end of the admin's reject route (routers/admin_product_stamps.py), as the
+# admin log writes it.
+REJECT_ROUTE = "/product-stamps/{product_id}/reject"
 
 
 def normalize_body(name: str | None) -> str:
@@ -78,6 +84,28 @@ def full_match(reading: dict[str, Any] | None, typed_body: str | None) -> bool:
     return bodies_match(typed_body, reading.get("issuer"))
 
 
+def rejection_key(producer_id: Any) -> str:
+    """How the admin log names the business of a rejected stamp: a code, the
+    only kind of text the log keeps (admin_audit._CODE_VALUE)."""
+    return f"b-{producer_id}"
+
+
+def _admin_rejected_before(db: Any, product_id: UUID) -> bool:
+    """An admin once said no to a stamp of this business: from then on a
+    person looks. Read from the admin log, which keeps every rejection
+    (services/admin_audit.py), so a new upload does not wipe it."""
+    from app.models import Product
+
+    producer_id = db.scalar(select(Product.producer_id).where(Product.id == product_id))
+    # Rejections from before the log named the business are found by product.
+    products = select(cast(Product.id, String)).where(
+        Product.producer_id == producer_id
+    )
+    return admin_audit.was_logged(
+        db, REJECT_ROUTE, business=rejection_key(producer_id), targets=products
+    )
+
+
 def auto_review_stamp(product_id: UUID, stamp_url: str, supervisor: str) -> bool:
     """Background task queued after an owner save that left the stamp
     'pending'. Returns True when it approved. Never raises."""
@@ -96,6 +124,8 @@ def auto_review_stamp(product_id: UUID, stamp_url: str, supervisor: str) -> bool
             return False
         db = SessionLocal()
         try:
+            if _admin_rejected_before(db, product_id):
+                return False
             # Only the exact photo and name that were read, still waiting:
             # an owner edit in the meantime sent a new one to review.
             updated = (
