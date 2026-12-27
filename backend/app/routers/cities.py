@@ -116,7 +116,11 @@ def _live_business_cities(db: Session, clean: str) -> list[str]:
         is_business(),  # MEH-2459
         Producer.city.isnot(None),
     )
-    deliv = db.query(DeliveryArea.city).filter(DeliveryArea.city.isnot(None))
+    deliv = (
+        db.query(DeliveryArea.city)
+        .join(Producer, Producer.id == DeliveryArea.producer_id)
+        .filter(is_business(), DeliveryArea.city.isnot(None))  # MEH-4900
+    )
     if clean:
         prod = prod.filter(_ilike_any(Producer.city, clean))
         deliv = deliv.filter(_ilike_any(DeliveryArea.city, clean))

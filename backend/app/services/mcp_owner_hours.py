@@ -44,7 +44,7 @@ from app.services.mcp_owner_page_writes import (
 )
 
 _LOCATIONS_URL = "producer/dashboard/edit"
-# The dashboard's field has no length cap; this keeps one tool call sane.
+# Tighter than the dashboard's own cap (limits.OPENING_HOURS_MAX).
 _HOURS_MAX = 300
 
 

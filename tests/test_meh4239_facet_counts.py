@@ -147,3 +147,18 @@ def test_every_yes_filter_of_the_list_has_a_number():
         if str(field.type).startswith("bool")
     }
     assert flags - without == set(search_service.FACET_FLAGS)
+
+
+def test_past_the_limit_the_list_comes_without_counts(client, db, monkeypatch):
+    """MEH-4900: the counts have a smaller limit than the list."""
+    monkeypatch.setattr("app.routers.producers.FACETS_LIMIT", "1/minute")
+    make_producer(db, name="מאפייה", status="approved")
+    first, second = (
+        client.get("/producers", params={"facets": True, "limit": 1}) for _ in "ab"
+    )
+    assert "x-facet-counts" in first.headers
+    assert second.status_code == 200 and len(second.json()) == 1
+    assert "x-facet-counts" not in second.headers
+    # Nobody else gets the answer that lacks the numbers.
+    assert "s-maxage" in first.headers["cache-control"]
+    assert second.headers["cache-control"] == "no-store"

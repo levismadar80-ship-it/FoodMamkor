@@ -115,6 +115,16 @@ describe("middleware existence lookups — cache (MEH-4605)", () => {
   });
 });
 
+describe("a diet page is looked up once a minute (MEH-4900)", () => {
+  it("two visits, one backend read", async () => {
+    global.fetch = vi.fn(async () => new Response("[]", { status: 200, headers: { "x-total-count": "9" } }));
+    await middleware(requestFor("/producers/diet/vegan"));
+    const reads = global.fetch.mock.calls.length;
+    expect(is404(await middleware(requestFor("/producers/diet/vegan")))).toBe(false);
+    expect([reads, global.fetch.mock.calls.length]).toEqual([1, 1]);
+  });
+});
+
 describe("middleware existence lookups — timeout breaker (MEH-4605)", () => {
   const timeout = () => Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
 

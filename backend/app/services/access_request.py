@@ -126,15 +126,16 @@ def _owner_is_test(db: Session, owner_email: str) -> bool:
     return bool(flag)
 
 
-def _count_request(db: Session, producer_id: Any, requester: str, *, own: bool) -> str:
+def _count_request(db: Session, producer_id: Any, requester: str) -> str:
     """Lock the business's row and count this request. "full" (the day's cap),
-    "repeat" (asked this week, or the owner herself: nothing to send), "race"
+    "repeat" (asked this week: nothing to send), "race"
     (a first row inserted twice) or "claimed" (counted, uncommitted: the
     caller commits after the send, or rolls back).
 
     "full" is decided FIRST, for everyone: on a full day every address gets
     the same `false`, so the answer never tells who asked before or which
-    address is the owner's (rule-5a review, 01/12)."""
+    address is the owner's (rule-5a review, 01/12). The owner's own address is
+    counted like any other for the same reason (MEH-4900)."""
     key = f"{KEY_PREFIX}{producer_id}"
     today = israel_today()
     # The row lock keeps two clicks from both passing the cap.
@@ -145,7 +146,7 @@ def _count_request(db: Session, producer_id: Any, requester: str, *, own: bool) 
     if _day_full(state, today):
         logger.info("[MEH-4096] access requests for %s capped for today", producer_id)
         return "full"
-    if own or _asked_recently(state, requester, today):
+    if _asked_recently(state, requester, today):
         return "repeat"
     value = _recorded(state, requester, today)
     if row is None:
@@ -178,13 +179,16 @@ def request_access(
     if owner is None or requester is None:
         return False
     own = email_key(owner) == requester
-    claim = _count_request(db, match.producer_id, requester, own=own)
+    claim = _count_request(db, match.producer_id, requester)
     if claim == "race":  # the other request's row is committed now: count on it
         db.rollback()
-        claim = _count_request(db, match.producer_id, requester, own=own)
+        claim = _count_request(db, match.producer_id, requester)
     if claim != "claimed":
         db.rollback()
         return claim == "repeat"
+    if own:  # counted like the rest; she does not need a mail from herself
+        db.commit()
+        return True
     subject, body = build_access_request_email(match.name or "", name, email)
     outcome = send_email_result(
         owner,

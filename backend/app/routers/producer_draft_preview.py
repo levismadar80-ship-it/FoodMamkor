@@ -202,7 +202,6 @@ def read_draft_preview(
     attach_favorites_count(producer, db)
     attach_page_badges([producer], db)  # MEH-2716 · MEH-4159
     result = ProducerDetailOut.model_validate(producer)
-    result.report_count = 0
     result.kashrut_certs = [
         KashrutCertRef(badge_code=c.badge_code)
         for c in _servable_kashrut_certs(db, producer)

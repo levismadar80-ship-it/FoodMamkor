@@ -26,8 +26,11 @@ import socket
 import threading
 import time
 import urllib.robotparser
-from collections.abc import Callable
+import zlib
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
+from typing import Any
 from urllib.parse import SplitResult, urljoin, urlsplit
 
 import httpx
@@ -45,6 +48,8 @@ ROBOTS_FAIL_CACHE_S = 5 * 60
 # Every step of one fetch together: robots.txt, the hops, the body.
 TOTAL_S = 20.0
 MAX_ROBOTS_BYTES = 512 * 1024
+ROBOTS_CACHE_HOSTS = 500
+ROBOTS_CACHE_CHARS = 32 * 1024  # what is kept; a longer file is still obeyed
 USER_AGENT = f"MehamakorSiteScan/1.0 (+https://{MARKET.site_domain})"
 # The token robots.txt rules are matched against.
 ROBOTS_AGENT = "MehamakorSiteScan"
@@ -55,6 +60,7 @@ _HEADERS = {
     "user-agent": USER_AGENT,
     "accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5",
     "accept-language": "he,en;q=0.8",
+    "accept-encoding": "identity",
 }
 
 
@@ -211,6 +217,79 @@ def _pinned_url(url: str, address: str) -> str:
     return parts._replace(netloc=netloc).geturl()
 
 
+class _Cutoff:
+    """Ends the connection when the fetch's time is up. httpx's timeout is per
+    read, so headers that keep arriving a little at a time never reach it."""
+
+    def __init__(self) -> None:
+        self._sock: socket.socket | None = None
+        self._fired = False
+        self._lock = threading.Lock()
+
+    def trace(self, name: str, info: dict[str, Any]) -> None:
+        """httpcore's «trace» extension: remembers the socket once it is open
+        (again after TLS, which wraps it in a new object)."""
+        if name in ("connection.connect_tcp.complete", "connection.start_tls.complete"):
+            with self._lock:
+                self._sock = info["return_value"].get_extra_info("socket")
+                if self._fired:
+                    self._stop()
+
+    def fire(self) -> None:
+        with self._lock:
+            self._fired = True
+            self._stop()
+
+    def _stop(self) -> None:
+        if self._sock is not None:
+            try:
+                # shutdown, not close: the reading thread still owns the
+                # socket. Called on the base class, so TLS state stays as is.
+                socket.socket.shutdown(self._sock, socket.SHUT_RDWR)
+            except OSError:
+                pass  # already closed
+
+    @contextmanager
+    def armed(self, seconds: float) -> Iterator[None]:
+        timer = threading.Timer(max(0.0, seconds), self.fire)
+        timer.daemon = True
+        timer.start()
+        try:
+            yield
+        finally:
+            timer.cancel()
+
+
+def _read_body(response: httpx.Response, max_bytes: int, deadline: _Deadline) -> bytes:
+    """The body, never more than `max_bytes` in memory. We ask for it
+    uncompressed; a site that sends gzip anyway is unpacked step by step."""
+    encoding = response.headers.get("content-encoding", "").strip().lower()
+    if encoding not in ("", "identity", "gzip", "x-gzip", "deflate"):
+        raise FetchRefused("unreachable")
+    unpack = None if encoding in ("", "identity") else zlib.decompressobj(47)
+    body = bytearray()
+    came = False  # an empty answer (a 404 with no page) is not a cut one
+    for chunk in response.iter_raw():
+        came = came or bool(chunk)
+        if unpack is not None:
+            try:
+                chunk = unpack.decompress(chunk, max_bytes + 1 - len(body))
+            except zlib.error:
+                raise FetchRefused("unreachable") from None
+        body.extend(chunk)
+        if len(body) > max_bytes:
+            raise FetchRefused("too_large")
+        deadline.check()  # a body sent one byte at a time stops here
+        if unpack is not None and unpack.eof:
+            break  # whatever follows the compressed page is not the page
+    # A connection the cutoff ended can look like the end of the page: half a
+    # page, or half a robots.txt, is not an answer.
+    deadline.check()
+    if unpack is not None and came and not unpack.eof:
+        raise FetchRefused("unreachable")  # the compressed page was cut short
+    return bytes(body)
+
+
 def _get_once(
     client: httpx.Client,
     url: str,
@@ -222,15 +301,31 @@ def _get_once(
     the certificate is checked against the name, and DNS is not asked again
     between the check and the connection (no rebinding)."""
     host, address = target
+    cutoff = _Cutoff()
     request = client.build_request(
         "GET",
         _pinned_url(url, address),
         # Connection: close, so a later hop to another name on the same
         # address opens its own TLS session for its own name.
         headers={**_HEADERS, "host": host, "connection": "close"},
-        extensions={"sni_hostname": host},
+        extensions={"sni_hostname": host, "trace": cutoff.trace},
         timeout=httpx.Timeout(max(0.1, min(TIMEOUT_S, deadline.left()))),
     )
+    with cutoff.armed(deadline.left()):
+        try:
+            return _answer_within(client, request, url, max_bytes, deadline)
+        except httpx.HTTPError:
+            deadline.check()  # the cutoff looks like a broken connection
+            raise
+
+
+def _answer_within(
+    client: httpx.Client,
+    request: httpx.Request,
+    url: str,
+    max_bytes: int,
+    deadline: _Deadline,
+) -> Page:
     response = client.send(request, stream=True)
     try:
         if response.status_code in _REDIRECT_CODES:
@@ -240,14 +335,9 @@ def _get_once(
             except ValueError:
                 raise FetchRefused("bad_url") from None
             return Page(target_url, response.status_code, "", b"")
-        body = bytearray()
-        for chunk in response.iter_bytes():
-            body.extend(chunk)
-            if len(body) > max_bytes:
-                raise FetchRefused("too_large")
-            deadline.check()  # a body sent one byte at a time stops here
+        body = _read_body(response, max_bytes, deadline)
         content_type = response.headers.get("content-type", "")
-        return Page(url, response.status_code, content_type, bytes(body))
+        return Page(url, response.status_code, content_type, body)
     finally:
         response.close()
 
@@ -346,9 +436,11 @@ def _robots_for(
     else:
         parser.parse(text.splitlines())
     answered = status < 500
-    if len(_robots_cache) > 1000:
+    if len(_robots_cache) >= ROBOTS_CACHE_HOSTS:
         _robots_cache.clear()
-    _robots_cache[host] = (time.monotonic() + keep, parser, answered)
+    # A long file is read again next time: kept, a few of them fill the memory.
+    if len(text) <= ROBOTS_CACHE_CHARS:
+        _robots_cache[host] = (time.monotonic() + keep, parser, answered)
     return parser, answered
 
 

@@ -52,6 +52,7 @@ def participant_emails(
         db.query(User.email)
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
         .filter(GroupBuyCommit.group_buy_id == gb.id)
+        .filter(User.email_verified.is_(True))  # MEH-4900: an address she proved
     )
     if leaving_user_id is not None:
         query = query.filter(User.id != leaving_user_id)

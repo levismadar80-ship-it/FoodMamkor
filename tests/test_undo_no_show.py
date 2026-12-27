@@ -209,3 +209,16 @@ def test_neither_the_buyer_nor_the_system_may_undo(client, db, flag_on):
             reopen_no_show(db, order, Actor(kind))
         assert refused.value.forbidden
     assert actions.lock_order(db, order.id).status == "no_show"
+
+
+def test_marking_an_old_order_again_does_not_start_the_ninety_days_over(
+    client, db, flag_on
+):
+    """MEH-4900: the ninety days run from the day of the order."""
+    shop = Shop(db)
+    long_ago = utc_now() - create_module.NO_SHOW_WINDOW - timedelta(days=2)
+    for _ in range(create_module.NO_SHOW_LIMIT):
+        order = _marked(client, db, shop)
+        order.slot_start, order.slot_end = long_ago, long_ago + timedelta(hours=1)
+    db.commit()
+    create_module._check_phone_standing(db, PHONE_STORED, utc_now())

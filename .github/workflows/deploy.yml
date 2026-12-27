@@ -150,10 +150,10 @@ jobs:
     if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event_name != 'pull_request' || (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/'))) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
-    # MEH-485: per-job concurrency. CI checks dedupe per source branch
-    # (head_ref on PRs, ref on direct pushes); cancel stale runs.
+    # MEH-485: per-job concurrency. CI checks dedupe per PR
+    # (PR number on PRs, ref on direct pushes); cancel stale runs.
     concurrency:
-      group: ${{ github.workflow }}-lint-${{ github.head_ref || github.ref }}
+      group: ${{ github.workflow }}-lint-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
     defaults:
       run:
@@ -212,7 +212,7 @@ jobs:
     timeout-minutes: 5
     # MEH-485: per-job concurrency, same shape as lint.
     concurrency:
-      group: ${{ github.workflow }}-api-contract-static-${{ github.head_ref || github.ref }}
+      group: ${{ github.workflow }}-api-contract-static-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
     continue-on-error: false
     steps:
@@ -360,7 +360,7 @@ jobs:
     # MEH-485: probe is verification, not a deploy — fresh probe wins on
     # back-to-back staging pushes. Treated as a CI check.
     concurrency:
-      group: ${{ github.workflow }}-api-contract-probe-staging-${{ github.head_ref || github.ref }}
+      group: ${{ github.workflow }}-api-contract-probe-staging-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
     continue-on-error: false
     steps:

@@ -62,11 +62,12 @@ def _review_view(review: ProducerReview) -> dict[str, Any]:
     return {
         "review_id": str(review.id),
         "stars": review.stars,
-        "text": review.body,
+        # MEH-4900: a review an admin hid is not read to an assistant.
+        "text": None if review.is_hidden else review.body,
         "created_at": _iso_utc(review.created_at),
         "hidden": bool(review.is_hidden),
         "reply": review.reply,
-        "reply_at": _iso_utc(review.reply_at),
+        "reply_at": _iso_utc(review.reply_at) if review.reply else None,
     }
 
 

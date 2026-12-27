@@ -1,5 +1,7 @@
 // @ts-check
+import { hasLocale } from "next-intl";
 import { getPathname } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
 
 /**
  * /share — permanent redirect to /recommend#share (MEH-2827 PR 5).
@@ -16,6 +18,8 @@ import { getPathname } from "@/i18n/navigation";
  */
 export async function GET(request, { params }) {
   const { locale } = await params;
+  // The [locale] layout checks this for pages; a route handler never runs it.
+  if (!hasLocale(routing.locales, locale)) return new Response(null, { status: 404 });
   // getPathname keeps the locale prefix rule in one place («as-needed»: no
   // prefix for he, /en for en).
   const target = new URL(`${getPathname({ href: "/recommend", locale })}#share`, request.url);

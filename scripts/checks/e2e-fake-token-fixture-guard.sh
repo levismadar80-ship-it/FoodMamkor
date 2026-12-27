@@ -54,7 +54,7 @@ scan() {
   while IFS= read -r f; do
     [ -z "$f" ] && continue
     grep -qE 'guard-ok: *[^ ]' "$f" && continue
-    if ! tr '\n' ' ' < "$f" | grep -qE "$FIXTURE_IMPORT_RE"; then
+    if ! grep -qE "$FIXTURE_IMPORT_RE" <<<"$(tr '\n' ' ' < "$f")"; then
       echo "::error file=$f::$f writes a session token but does not import test from _cloudinary-stub (MEH-4707): a fake session there ends in silence on a new signed-in call."
       found=$((found + 1))
     fi
@@ -106,7 +106,7 @@ FIXTURE
   fi
   # Anchored to a real repo file that must pass.
   real="frontend/e2e/flows/30-login-journey-c.spec.ts"
-  if ! tr '\n' ' ' < "$real" | grep -qE "$FIXTURE_IMPORT_RE"; then
+  if ! grep -qE "$FIXTURE_IMPORT_RE" <<<"$(tr '\n' ' ' < "$real")"; then
     echo "self-test FAILED: real file $real does not match the fixture import pattern"
     return 1
   fi

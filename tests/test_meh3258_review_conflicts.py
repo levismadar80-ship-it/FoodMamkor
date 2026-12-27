@@ -7,12 +7,19 @@ Cells: 0 / 1 / many conflicted reviews × owner / competitor / cross-category,
 plus the conflict lifting by itself, and each recompute trigger.
 """
 
+from datetime import timedelta
+
 import pytest
 
 from conftest import auth_header, make_category, make_producer, make_user
 from app.auth import create_producer_claim_token
 from app.models import Producer, ProducerCategory, ProducerReview, User
-from app.services.review_conflicts import recompute_producer_rating
+from app.models.producer_staff import ProducerStaff
+from app.services.review_conflicts import (
+    recompute_after_categories_changed,
+    recompute_producer_rating,
+)
+from app.utils.clock import utc_now
 
 BODY = "המוצרים מדהימים ואוהבת את השירות!"
 
@@ -347,3 +354,73 @@ class TestInviteAcceptTrigger:
         code = _arm(client, token, user)[2]
         assert _accept(client, token, user, code).status_code == 200
         assert _rating(db, target) == (0.0, 0)
+
+
+class TestStaff:
+    """MEH-4900: who handles a business's orders is of the business."""
+
+    def _hire(self, db, user, producer):
+        db.add(
+            ProducerStaff(
+                producer_id=producer.id,
+                user_id=user.id,
+                invited_email=user.email,
+                role="orders",
+                status="active",
+                created_at=utc_now(),
+                expires_at=utc_now() + timedelta(days=7),
+            )
+        )
+        db.commit()
+
+    def test_a_staff_members_review_is_not_counted(self, client, db):
+        shop = make_producer(db, name="מאפייה", status="approved")
+        worker = make_user(db, email="w@example.com")
+        guest = make_user(db, email="g@example.com")
+        _review(db, shop, worker, 5)
+        kept = _review(db, shop, guest, 3)
+        self._hire(db, worker, shop)
+        assert _public_ids(client, shop)[0] == {str(kept.id)}
+        recompute_producer_rating(shop.id, db)
+        db.commit()
+        assert _rating(db, shop) == (3, 1)
+
+    def test_the_rating_follows_a_member_who_leaves(self, client, db):
+        shop = make_producer(db, name="מאפייה", status="approved")
+        worker = make_user(db, email="w@example.com")
+        _review(db, shop, worker, 5)
+        self._hire(db, worker, shop)
+        recompute_producer_rating(shop.id, db)
+        db.commit()
+        assert _rating(db, shop) == (0, 0)
+        r = client.delete("/users/me/staff-membership", headers=auth_header(worker))
+        assert r.status_code == 204, r.text
+        assert _rating(db, shop) == (5, 1)
+
+    def test_a_new_category_counts_for_staff_too(self, client, db):
+        shop = make_producer(db, name="מאפייה", status="approved")
+        other = make_producer(db, name="מאפייה שנייה", status="approved")
+        worker = make_user(db, email="w@example.com")
+        _review(db, other, worker, 1)
+        self._hire(db, worker, shop)
+        recompute_producer_rating(other.id, db)
+        db.commit()
+        assert _rating(db, other) == (1, 1)
+        bread = make_category(db, name="מאפים", emoji="🥖")
+        for p in (shop, other):
+            db.add(ProducerCategory(producer_id=p.id, category_id=bread.id))
+        db.commit()
+        recompute_after_categories_changed(db, shop.id)
+        assert _rating(db, other) == (0, 0)
+
+    def test_a_staff_member_cannot_review_the_business(self, client, db):
+        shop = make_producer(db, name="מאפייה", status="approved")
+        worker = make_user(db, email="w@example.com")
+        self._hire(db, worker, shop)
+        r = client.post(
+            f"/producers/{shop.id}/reviews",
+            json={"stars": 5, "body": BODY},
+            headers=auth_header(worker),
+        )
+        assert r.status_code == 403, r.text
+        assert "שעובדים בו" in str(r.json()["detail"])

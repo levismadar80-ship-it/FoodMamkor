@@ -9,6 +9,10 @@ The model is never called: each test patches the client.
 import json
 from types import SimpleNamespace
 
+from limits import parse
+
+from app.rate_limit import limiter
+from app.routers import form_fill
 from app.services import ai_budget, form_filler, pricing_reader
 from app.api_errors import detail_text
 
@@ -385,3 +389,20 @@ def test_the_photo_limit_is_three_an_hour(client, monkeypatch):
     ]
     assert codes == [200, 200, 200, 429]
     assert len(calls) == 3
+
+
+def test_presses_one_visitor_was_refused_do_not_spend_the_site_budget(
+    client, monkeypatch
+):
+    """MEH-4900: the site's cap is counted after the visitor's own."""
+    _patch(monkeypatch, _answer())
+    own, site = parse(form_fill.PRICING_HOURLY_CAP), parse(form_fill.PRICING_SITE_CAP)
+    answers = [
+        client.post("/pricing/ai-fill", json={"text": "קמח 20"}).status_code
+        for _ in range(own.amount + 5)
+    ]
+    assert answers.count(429) == 5
+    left = limiter.limiter.get_window_stats(
+        site, form_fill._site_key(), "/pricing/ai-fill"
+    ).remaining
+    assert left == site.amount - own.amount

@@ -7,12 +7,16 @@ goes through httpx.MockTransport.
 
 from __future__ import annotations
 
+import gzip
+import zlib
 import json
+import socket
+import threading
 
 import httpx
 import pytest
 
-from app.services import outside_fetch
+from app.services import outside_fetch, site_scan
 from app.services.outside_fetch import FetchRefused, Page, check_url, fetch_page
 from app.services.site_scan import normalize_url, read_html, scan_site
 
@@ -318,7 +322,8 @@ class _Site:
         self.requests.append(request)
         key = f"{request.headers['host']}{request.url.path}"
         status, headers, body = self.routes.get(key, (404, {}, b""))
-        return httpx.Response(status, headers=headers, content=body)
+        # stream=, as a real transport answers: content= is read on creation.
+        return httpx.Response(status, headers=headers, stream=httpx.ByteStream(body))
 
     def client(self) -> httpx.Client:
         return httpx.Client(
@@ -354,6 +359,15 @@ def test_robots_txt_is_obeyed() -> None:
     assert (
         fetch_page("https://example.co.il/", _resolver({}), site.client).status == 200
     )
+
+
+def test_a_long_robots_txt_is_obeyed_and_not_kept() -> None:
+    rules = b"User-agent: *\nDisallow: /shop\n" + b"Disallow: /x\n" * 5000
+    site = _Site({"example.co.il/robots.txt": (200, {}, rules)})
+    with pytest.raises(FetchRefused) as exc:
+        fetch_page("https://example.co.il/shop", _resolver({}), site.client)
+    assert exc.value.reason == "robots"
+    assert "example.co.il" not in outside_fetch._robots_cache
 
 
 def test_robots_txt_server_error_means_do_not_crawl() -> None:
@@ -418,6 +432,108 @@ def test_a_body_over_the_cap_is_refused(monkeypatch: pytest.MonkeyPatch) -> None
     with pytest.raises(FetchRefused) as exc:
         fetch_page("https://example.co.il/", _resolver({}), site.client)
     assert exc.value.reason == "too_large"
+
+
+def test_a_compressed_body_is_unpacked_up_to_the_cap(monkeypatch: pytest.MonkeyPatch) -> None:
+    """MEH-4891: we ask for plain text; a site that compresses anyway is read,
+    and the cap counts what comes out."""
+    zipped = {**HTML, "content-encoding": "gzip"}
+    site = _Site({"example.co.il/": (200, zipped, gzip.compress(b"<title>x</title>"))})
+    page = fetch_page("https://example.co.il/", _resolver({}), site.client)
+    assert page.body == b"<title>x</title>"
+
+    monkeypatch.setattr(outside_fetch, "MAX_BYTES", 100)
+    site = _Site({"example.co.il/": (200, zipped, gzip.compress(b"x" * 5000))})
+    with pytest.raises(FetchRefused) as exc:
+        fetch_page("https://example.co.il/", _resolver({}), site.client)
+    assert exc.value.reason == "too_large"
+
+
+_PAGE = b"<title>x</title>" + bytes(range(256)) * 8
+_ZIPPED = [("gzip", gzip.compress(_PAGE)), ("deflate", zlib.compress(_PAGE))]
+
+
+@pytest.mark.parametrize(("encoding", "zipped"), _ZIPPED, ids=["gzip", "deflate"])
+def test_a_compressed_page_that_was_cut_short_is_refused(encoding: str, zipped: bytes) -> None:
+    headers = {**HTML, "content-encoding": encoding}
+
+    def read(body: bytes) -> bytes:
+        site = _Site({"example.co.il/": (200, headers, body)})
+        return fetch_page("https://example.co.il/", _resolver({}), site.client).body
+
+    assert read(zipped) == _PAGE  # control: the whole page is read
+    assert read(b"") == b""
+    # Half of it, all but the closing checksum, all but its last byte, and only
+    # the first byte.
+    for cut in (len(zipped) // 2, len(zipped) - 8, len(zipped) - 1, 1):
+        with pytest.raises(FetchRefused) as exc:
+            read(zipped[:cut])
+        assert exc.value.reason == "unreachable", cut
+
+
+@pytest.mark.parametrize("encoding", ["br", "zstd", "gzip, gzip"])
+def test_a_compression_we_did_not_ask_for_is_refused(encoding: str) -> None:
+    site = _Site({"example.co.il/": (200, {**HTML, "content-encoding": encoding}, b"x")})
+    with pytest.raises(FetchRefused) as exc:
+        fetch_page("https://example.co.il/", _resolver({}), site.client)
+    assert exc.value.reason == "unreachable"
+
+
+def _local_answer(monkeypatch: pytest.MonkeyPatch, first: bytes, drip: bytes) -> str:
+    """The refusal of a fetch with half a second to spend, from a real local
+    server that sends `first` and then `drip` again and again, and closes. (The
+    timeout of httpx is per read, and a stub transport has no socket.)"""
+    server = socket.create_server(("127.0.0.1", 0))
+    stop = threading.Event()
+
+    def serve() -> None:
+        conn, _ = server.accept()
+        with conn:
+            conn.sendall(first)
+            for _ in range(60):  # ends by itself: a broken cutoff fails, not hangs
+                if stop.wait(0.05):
+                    return
+                try:
+                    conn.sendall(drip)
+                except OSError:
+                    return
+            conn.sendall(b"\r\n")
+
+    threading.Thread(target=serve, daemon=True).start()
+    port = server.getsockname()[1]
+    monkeypatch.setattr(outside_fetch, "_pinned_url", lambda url, address: f"http://127.0.0.1:{port}/")
+    try:
+        with outside_fetch._default_client() as client, pytest.raises(FetchRefused) as exc:
+            outside_fetch._get_once(
+                client, "https://example.co.il/", ("example.co.il", "127.0.0.1"), 1000, outside_fetch._Deadline(0.5)
+            )
+        return exc.value.reason
+    finally:
+        stop.set()
+        server.close()
+
+
+def test_slow_headers_end_at_the_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
+    """MEH-4891: the deadline holds while the headers are still arriving."""
+    assert _local_answer(monkeypatch, b"HTTP/1.1 200 OK\r\n", b"x-a: 1\r\n") == "timeout"
+
+
+def test_a_body_that_stalls_is_not_taken_for_a_whole_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    """MEH-4891: what arrived before the deadline is half a page, not the page."""
+    first = b"HTTP/1.1 200 OK\r\nconnection: close\r\n\r\nUser-agent: *\n"
+    assert _local_answer(monkeypatch, first, b"") == "timeout"
+
+
+@pytest.mark.parametrize("charset", ["punycode", "unicode_escape", "utf-7", "nonsense"])
+def test_a_charset_no_page_is_written_in_is_read_as_utf8(charset: str) -> None:
+    page = Page("https://example.co.il/", 200, f"text/html; charset={charset}", b"abc\\u05d0+BdA-")
+    assert site_scan._decode_page(page) == "abc\\u05d0+BdA-"
+
+
+@pytest.mark.parametrize("charset", ["windows-1255", "ISO-8859-8", "UTF-8"])
+def test_hebrew_charsets_are_read(charset: str) -> None:
+    page = Page("https://example.co.il/", 200, f"text/html; charset={charset}", "דבש".encode(charset))
+    assert site_scan._decode_page(page) == "דבש"
 
 
 def test_an_error_status_is_refused_with_its_code() -> None:
@@ -538,7 +654,7 @@ def test_a_slow_body_stops_at_the_deadline(monkeypatch: pytest.MonkeyPatch) -> N
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/robots.txt":
-            return httpx.Response(404)
+            return httpx.Response(404, stream=httpx.ByteStream(b""))
         return httpx.Response(200, headers=HTML, stream=Drip())
 
     def client() -> httpx.Client:

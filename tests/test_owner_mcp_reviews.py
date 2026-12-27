@@ -52,6 +52,14 @@ def test_list_shows_her_reviews_without_naming_the_reviewer(client, db, monkeypa
     assert "author-" not in str(out) and "user_id" not in str(out)
 
 
+def test_a_review_an_admin_hid_is_listed_without_its_text(client, db, monkeypatch):
+    _, review, token = _setup(client, db, monkeypatch)
+    review.is_hidden = True
+    db.commit()
+    [only] = _ok(_call(client, token, "list_my_reviews", {}))["reviews"]
+    assert only["hidden"] is True and only.get("text") is None
+
+
 def test_reply_is_written_only_after_the_confirm(client, db, monkeypatch):
     _, review, token = _setup(client, db, monkeypatch)
     args = {"review_id": str(review.id), "reply": REPLY}

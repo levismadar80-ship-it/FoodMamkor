@@ -6,6 +6,7 @@ import { BellRinging, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import api from "@/lib/api";
+import { refusalText } from "@/lib/errors";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
@@ -108,7 +109,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
       setHostConfirm(parsed.success ? (parsed.data.host_confirm ?? null) : null);
       setPhase("done");
     } catch (err) {
-      setError(robotRefusal(err) || t("error"));
+      setError(refusalText(err) || robotRefusal(err) || t("error"));
       setPhase("open");
     }
   }

@@ -32,6 +32,7 @@ from app.schemas.product_options import OrderLineOptionOut  # MEH-4572
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
 from app.models.utc_datetime import as_utc
+from app.services.sanitization import person_name
 
 Fulfilment = Literal["pickup", "delivery"]
 # MEH-4293 stage 0: an order (not a window, not a custom request) may also be
@@ -185,7 +186,7 @@ class OrderCreateIn(BaseModel):
     @field_validator("customer_name")
     @classmethod
     def _real_name(cls, value: str) -> str:
-        cleaned = _clean(value) or ""
+        cleaned = person_name(value)  # MEH-4900
         if len(_LETTER.findall(cleaned)) < _MIN_NAME_LETTERS:
             raise ValueError(NAME_DETAIL)
         return cleaned

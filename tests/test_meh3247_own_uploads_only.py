@@ -121,6 +121,21 @@ def test_a_photo_outside_our_namespace_keeps_todays_behaviour(two_users):
     assert io.is_allowed_new_url(a, "/placeholder-image.png?name=ab12cd34")
 
 
+def test_a_picture_of_the_site_itself_is_refused(two_users, monkeypatch):
+    """MEH-4899: our cloud also holds pictures only the frontend code names."""
+    monkeypatch.setattr(io.settings, "cloudinary_cloud_name", "test-cloud")
+    a, _b = two_users
+    assert not io.is_allowed_new_url(a, f"{_CLOUD}/v1/home/picture.jpg")
+    assert io.is_allowed_new_url(a, _own_url(a))
+
+
+def test_evidence_is_never_a_slot_that_is_overwritten(two_users):
+    """MEH-4899: the avatar and the owner photo are replaced under the same id."""
+    a, _b = two_users
+    assert io.is_own_upload(a, _own_url(a))
+    assert not io.is_own_upload(a, f"{_CLOUD}/v3/mehamakor/avatars/user_{a.id}.jpg")
+
+
 def test_another_cloud_with_our_namespace_is_still_checked(two_users):
     a, b = two_users
     url = f"https://res.cloudinary.com/demo/image/upload/mehamakor/u/{io.owner_key(b.id)}/x.jpg"

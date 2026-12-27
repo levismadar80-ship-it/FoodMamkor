@@ -68,6 +68,7 @@ from app.services.producer_queries import market_stand_centroids
 from app.services.producer_signup import create_registered_producer
 from app.services.human_check import require_human  # MEH-4467
 from app.services.password_policy import validate_password
+from app.services.sanitization import person_name
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
 from app.services.outreach_lead_registration import mark_lead_registered  # MEH-3026
 from app.database import get_db
@@ -652,7 +653,9 @@ def _create_oauth_user(
     # it explicitly via `name`. Fall back to the Google "name" claim or
     # the email local-part so the User.name NOT NULL constraint holds.
     full_name = (
-        data.name or user_info.get("name") or (email.split("@")[0] if email else "חדשה")
+        data.name
+        or person_name(user_info.get("name") or "")
+        or (email.split("@")[0] if email else "חדשה")
     )
     # MEH-375 (YF-4): re-host the Google avatar only on the
     # new-user creation path. Apple has no picture and the

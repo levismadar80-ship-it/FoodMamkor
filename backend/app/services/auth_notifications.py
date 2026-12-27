@@ -28,9 +28,13 @@ import logging
 from typing import TypeVar
 from uuid import UUID
 
+from limits import parse as parse_limit
+
 from app.config import settings
+from app.rate_limit import limiter
 from app.services import admin_digest
 from app.services.email import send_email
+from app.services.sanitization import person_name
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import (
     AdminBusinessPendingV1,
@@ -83,6 +87,24 @@ def _producer_wa_preflight(name: str, phone: str | None, kind: str) -> bool:
     return True
 
 
+# The number was typed at sign-up and is not confirmed yet, so one phone gets
+# at most this many welcome messages a day (MEH-4900).
+_WELCOME_PER_PHONE = "2/day"
+
+
+def _welcome_allowed(phone: str) -> bool:
+    """Fail-open: a broken counter must not stop a real welcome."""
+    try:
+        return bool(
+            limiter._limiter.hit(
+                parse_limit(_WELCOME_PER_PHONE), "producer_welcome_phone", phone
+            )
+        )
+    except Exception as e:  # noqa: BLE001 — the cap is best-effort, logged
+        logger.warning("welcome per-phone cap unavailable: %s", e)
+        return True
+
+
 def notify_producer_registered(
     name: str, phone: str | None, test_cause: bool = False
 ) -> bool:
@@ -103,11 +125,14 @@ def notify_producer_registered(
     if not _producer_wa_preflight(name, phone, "welcome") or not phone:
         return False
     normalized = _normalize_il_phone(phone)
+    if not _welcome_allowed(normalized):
+        logger.info("[WHATSAPP] Producer welcome skipped: daily cap for this phone")
+        return False
     try:
         # MEH-2320: v2 — v1's copy claimed "in review" before submission.
         ok = send_template(
             normalized,
-            ProducerWelcomeV3(producer_name=name),
+            ProducerWelcomeV3(producer_name=person_name(name)),
             test_cause=test_cause,
         )
     except Exception as e:  # belt-and-suspenders; send_template is fail-open
@@ -643,10 +668,10 @@ def notify_admin_new_producer(
     """Send WhatsApp + email notification to admin about new producer."""
     if test_cause:  # MEH-2952: before preflight / the send — no error log
         return _skip_test_cause("notify_admin_new_producer", None)
-    message = (
-        f"בית עסק חדש: {name} - {city or 'לא צוין'}\n"
-        f"לאישור: {settings.frontend_url}/admin"
-    )
+    # Flattened like every sibling notifier here: one value, one line (MEH-4900).
+    name = _sanitize_wa_param(name) or "ללא שם"
+    city = (_sanitize_wa_param(city) if city else "") or "לא צוין"
+    message = f"בית עסק חדש: {name} - {city}\nלאישור: {settings.frontend_url}/admin"
     # MEH-3147: WhatsApp via the approved admin template — free text reached
     # the admin only inside Meta's 24h window. Own try, so a WhatsApp raise
     # can no longer skip the email below (it shared no guard before).
@@ -655,8 +680,8 @@ def notify_admin_new_producer(
             template = AdminBusinessPendingV1(
                 # MEH-3147: Meta rejects an EMPTY parameter, so a name or
                 # city that sanitizes to "" falls back to a placeholder.
-                producer_name=_sanitize_wa_param(name) or "ללא שם",
-                city=(_sanitize_wa_param(city) if city else "") or "לא צוין",
+                producer_name=name,
+                city=city,
             )
             if send_template(
                 settings.admin_whatsapp_to, template, test_cause=test_cause

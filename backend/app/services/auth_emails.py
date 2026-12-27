@@ -13,7 +13,6 @@ which then sends nothing.
 """
 
 import logging
-import re
 from html import escape as html_escape
 
 from app.config import settings
@@ -27,19 +26,19 @@ from app.services.email_layout import (
     heading_from_subject,
     note_row,
 )
+from app.services.sanitization import WEB_ADDRESS
 from app.services.share_links import looks_like_share_code  # MEH-3975
 from app.utils.pii import mask_email_for_log
 
 logger = logging.getLogger(__name__)
 
 # These mails go to an address someone typed, so the name in them is text from
-# a person who may not own the mailbox. A web address is never part of a name.
-_WEB_ADDRESS = re.compile(r"://|www\.|[a-z0-9-]\.[a-z]{2,}", re.IGNORECASE)
+# a person who may not own the mailbox.
 
 
 def _account_greeting(name: str | None) -> str:
     """«שלום דנה,», or «שלום,» when nothing in the name reads as a name."""
-    words = [w for w in (name or "").split() if not _WEB_ADDRESS.search(w)]
+    words = [w for w in (name or "").split() if not WEB_ADDRESS.search(w)]
     return f"שלום {' '.join(words)}," if words else "שלום,"
 
 

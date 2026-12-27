@@ -237,7 +237,9 @@ def mirror_path(url: str) -> str | None:
         return None
     # DO NOT copy kashrut certificates — they are shown only through
     # services/kashrut_cert_proxy.py (MEH-3247), never as public images.
-    if "/mehamakor/kashrut/" in f"/{rest}":
+    # Nor a photo sent with a request for a page: anyone can send one, and
+    # nobody has looked at it (MEH-4900).
+    if any(f"/mehamakor/{f}/" in f"/{rest}" for f in ("kashrut", "requests")):
         return None
     return rest
 

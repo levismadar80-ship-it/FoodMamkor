@@ -24,6 +24,7 @@ from sqlalchemy import exists, func, or_
 from sqlalchemy.orm import Session, object_session
 
 from app.models.models import GroupBuy, GroupBuyCommit, GroupBuyWaitlist, User
+from app.rate_limit import TOO_MANY_TODAY, budget_left, within_budget
 from app.services import own_business  # MEH-3691
 from app.services.business_owner import owner_email
 from app.services.group_buy_notifications import (
@@ -52,6 +53,29 @@ FULL = "קבוצת הרכישה מלאה"
 LAST_CALL_REFUSED = "ב-24 השעות האחרונות אי אפשר לבטל אם הקבוצה תרד מתחת ליעד"
 # MEH-3691: copy approved word for word by Sapir, 22/11.
 OWN_GROUP = "אי אפשר להצטרף לקבוצת הרכישה של בית עסק בבעלות החשבון הזה"
+
+
+# MEH-4900: joining, leaving and changing the quantity mail the business, and a
+# new pickup time mails everyone who joined.
+CHANGES_PER_MEMBER = "10/day"
+NOTICES_PER_GROUP = "10/day"
+
+
+def refuse_many_changes(gb: GroupBuy, user: User) -> None:
+    """One member joins, or changes her quantity, a few times a day."""
+    if not within_budget(CHANGES_PER_MEMBER, "group-buy-member", gb.id, user.id):
+        raise HTTPException(status_code=429, detail=TOO_MANY_TODAY)
+
+
+def refuse_many_notices(gb: GroupBuy, what: str, after: BackgroundTasks) -> None:
+    """A change that mails the members can be made a few times a day, each kind
+    on its own: moving the pickup time never blocks an allergen fix. It is
+    refused, not saved in silence, so nobody comes at an old hour. Counted once
+    the answer is sent, so a save that failed is free."""
+    scope = f"group-buy-{what}"
+    if not budget_left(NOTICES_PER_GROUP, scope, gb.id):
+        raise HTTPException(status_code=429, detail=TOO_MANY_TODAY)
+    after.add_task(within_budget, NOTICES_PER_GROUP, scope, gb.id)
 
 
 def refuse_own_group(gb: GroupBuy, user: User) -> None:
@@ -249,7 +273,11 @@ def offer_freed_place(
         if row is None:
             break
         skip.add(row.id)
-        email = db.query(User.email).filter(User.id == row.user_id).scalar()
+        email = (
+            db.query(User.email)
+            .filter(User.id == row.user_id, User.email_verified.is_(True))
+            .scalar()
+        )
         if not email:
             continue  # an offer to nobody is not spent
         row.offered_at = utc_now()  # type: ignore[assignment]

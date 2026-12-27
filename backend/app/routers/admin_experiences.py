@@ -12,6 +12,7 @@ if RESEND_API_KEY isn't configured the log line is still written but the router
 always returns 200 so the admin UI can move on.
 """
 
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -26,14 +27,18 @@ from app.services.content_publish import (  # MEH-4150
     ping_experience_if_public,
     publish_experience,
 )
-from app.services.registrations import registered_counts
+from app.services.registrations import lock_item, registered_counts
 from app.schemas.schemas import ExperienceDetailOut, ExperienceModerationAction
 from app.services.experience_notifications import (
     host_test_cause,
     notify_host_changes_requested,
     notify_host_rejected,
 )
-from app.api_errors import api_error_detail, refuse_if_decided_since
+from app.api_errors import (
+    api_error_detail,
+    refuse_if_decided_since,
+    refuse_if_edited_since,
+)
 
 router = APIRouter(prefix="/admin/experiences", tags=["admin-experiences"])
 
@@ -67,11 +72,13 @@ def admin_list_experiences(
 
 
 @router.post("/{experience_id}/approve", response_model=ExperienceDetailOut)
-def approve_experience(
+def approve_experience(  # noqa: PLR0913 — all FastAPI-injected
     experience_id: UUID,
     background_tasks: BackgroundTasks,
     # MEH-4467: the status the admin's list showed (app/api_errors.py).
     expected_status: str | None = Query(default=None, max_length=20),
+    # MEH-4900: and the `updated_at` of the text it showed.
+    seen_updated_at: datetime | None = Query(default=None),
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> ExperienceDetailOut | dict[str, Any]:
@@ -86,7 +93,9 @@ def approve_experience(
             status_code=404,
             detail=api_error_detail("experience_not_found", "החוויה לא נמצאה"),
         )
+    lock_item(db, ex)
     refuse_if_decided_since(ex.status, expected_status)
+    refuse_if_edited_since(ex.updated_at, seen_updated_at)
 
     # MEH-4150: shared with the auto-publish of an AI-approved experience.
     publish_experience(db, ex, background_tasks, notify_host=True)

@@ -111,6 +111,9 @@ REFRESH_PER_RUN = 300
 # batches and query calls together. Above it nothing calls out until midnight
 # (a zero-result search stays zero, a stale vector waits a day).
 DAILY_CALL_CAP = 1000
+# MEH-4900: kept for the refresh job. A day of many searches stops at the cap
+# minus this, so a new or edited business still gets its vector.
+REFRESH_RESERVE = 200
 # How many ranked businesses go back to the SQL filters, and the weakest
 # similarity that still counts as a match. Measured on staging 07/12: every
 # business scored above 0.55 for every query, so a fixed floor alone kept the
@@ -218,7 +221,11 @@ def embed_texts(
 ) -> list[tuple[float, ...]] | None:
     """One batch call. None on any failure — the caller treats it as «no
     vectors this time», never as an error to show."""
-    if not gemini_available() or not texts or not _take_daily_call():
+    if (
+        not gemini_available()
+        or not texts
+        or not _take_daily_call(task_type == "RETRIEVAL_QUERY")
+    ):
         return None
     body = {
         "requests": [
@@ -309,11 +316,12 @@ def refresh_embeddings(db: Session, limit: int = REFRESH_PER_RUN) -> dict[str, i
 # ── query ───────────────────────────────────────────────────────────────────
 
 
-def _take_daily_call() -> bool:
+def _take_daily_call(for_query: bool = False) -> bool:
+    ceiling = DAILY_CALL_CAP - (REFRESH_RESERVE if for_query else 0)
     day = israel_today().isoformat()
     with _lock:
         used = _calls_today.get(day, 0)
-        if used >= DAILY_CALL_CAP:
+        if used >= ceiling:
             return False
         _calls_today.clear()
         _calls_today[day] = used + 1

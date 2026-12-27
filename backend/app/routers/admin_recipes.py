@@ -19,6 +19,7 @@ History:  MEH-589 (creation); MEH-1361 (new_recipe favorite alert);
           MEH-4150 (approve moved to services/content_publish.publish_recipe).
 """
 
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -36,11 +37,16 @@ from app.schemas.schemas import (
 from app.services.business_owner import owner_email as _owner_email
 from app.services.content_publish import ping_recipe as _ping_recipe
 from app.services.content_publish import publish_recipe  # MEH-4150
+from app.services.registrations import lock_item
 from app.services.content_notifications import (
     notify_recipe_changes_requested,
     notify_recipe_rejected,
 )
-from app.api_errors import api_error_detail, refuse_if_decided_since
+from app.api_errors import (
+    api_error_detail,
+    refuse_if_decided_since,
+    refuse_if_edited_since,
+)
 
 router = APIRouter(prefix="/admin/recipes", tags=["admin-recipes"])
 
@@ -112,11 +118,13 @@ def _load_or_404(db: Session, recipe_id: UUID) -> ProducerRecipe:
     "/{recipe_id}/approve",
     response_model=ProducerRecipeOut,
 )
-def approve_recipe(
+def approve_recipe(  # noqa: PLR0913 — all FastAPI-injected
     recipe_id: UUID,
     background_tasks: BackgroundTasks,
     # MEH-4467: the status the admin's list showed (app/api_errors.py).
     expected_status: str | None = Query(default=None, max_length=20),
+    # MEH-4900: and the `updated_at` of the text it showed.
+    seen_updated_at: datetime | None = Query(default=None),
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> ProducerRecipeOut | dict[str, Any]:
@@ -132,7 +140,9 @@ def approve_recipe(
     (the MEH-1338 per-(user, producer, channel) 24h cap also dedupes).
     """
     recipe = _load_or_404(db, recipe_id)
+    lock_item(db, recipe)
     refuse_if_decided_since(recipe.moderation_status, expected_status)
+    refuse_if_edited_since(recipe.updated_at, seen_updated_at)
     # MEH-4150: shared with the auto-publish of an AI-approved recipe.
     publish_recipe(db, recipe, background_tasks, notify_owner=True)
 

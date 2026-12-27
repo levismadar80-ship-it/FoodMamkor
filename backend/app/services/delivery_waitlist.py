@@ -35,6 +35,7 @@ from app.config import settings
 from app.data.cities import city_key, city_variants, town_key
 from app.database import end_transaction
 from app.models import DeliveryWaitlistEntry, Producer, User
+from app.rate_limit import within_mailbox_budget
 from app.services.email import send_email
 from app.services.email_layout import MAX_LABEL, MUTED, frame, greeting_html
 from app.services.registration_emails import _button
@@ -377,9 +378,8 @@ def claim_host_confirm_send(
     an address can burn its cap with three other business/city combos, so
     the real request answers "limit_reached" for up to 24 h — the cost is a
     one-day delay on an opt-in, not data exposure, and the route's per-IP
-    limit makes it manual work; (b) the key is the normalised string, so
-    Gmail `+tag` / dot aliases count as separate addresses — the per-IP
-    limit is the backstop for that inbox-flood shape."""
+    limit makes it manual work. Spellings of one inbox (a `+tag`, Gmail dots)
+    share one budget, counted in memory beside the rows (MEH-4900)."""
     db.execute(
         text("SELECT pg_advisory_xact_lock(hashtext(:email))"),
         {"email": entry.email},
@@ -399,7 +399,9 @@ def claim_host_confirm_send(
         )
         .count()
     )
-    if sent_to_address >= HOST_CONFIRM_ADDRESS_CAP:
+    if sent_to_address >= HOST_CONFIRM_ADDRESS_CAP or not within_mailbox_budget(
+        f"{HOST_CONFIRM_ADDRESS_CAP}/day", "host-confirm", str(entry.email)
+    ):
         return "limit_reached"
     entry.host_confirm_sent_at = now  # type: ignore[assignment]
     return "send"

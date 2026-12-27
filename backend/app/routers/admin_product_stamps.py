@@ -23,10 +23,13 @@ from app.auth import require_admin
 from app.database import get_db
 from app.models import Product, User
 from app.rate_limit import limiter
+from app.services import admin_audit
+from app.services.packaging_stamp_auto import rejection_key
 from app.schemas.packaging_stamp import (
     AdminPackagingStampApproveIn,
     AdminPackagingStampRow,
 )
+from app.services.image_ownership import fixed_upload_pid
 
 router = APIRouter(prefix="/admin", tags=["admin-kashrut"])
 
@@ -98,13 +101,24 @@ def approve_product_stamp(
     db: Session = Depends(get_db),
 ) -> AdminPackagingStampRow:
     product = _pending_or_404(db, product_id)
+    if fixed_upload_pid(product.packaging_stamp_url) is None:  # MEH-4899
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "badge_approval_needs_photo",
+                "אין צילום של התעודה, אז אי אפשר לאשר את הבקשה. אפשר לדחות אותה ולבקש צילום.",
+            ),
+        )
     # MEH-4254: approve the photo admin looked at, never one swapped in after.
-    if product.packaging_stamp_url != body.stamp_url:
+    if (
+        product.packaging_stamp_url != body.stamp_url
+        or product.name != body.product_name
+    ):
         raise HTTPException(
             status_code=409,
             detail=api_error_detail(
                 "product_stamp_changed",
-                "בית העסק החליף את הצילום בינתיים. טענו את הדף מחדש ובדקו שוב.",
+                "בית העסק שינה את פרטי המוצר בינתיים. טענו את הדף מחדש ובדקו שוב.",
             ),
         )
     product.packaging_supervisor = body.supervisor  # type: ignore[assignment]
@@ -126,6 +140,8 @@ def reject_product_stamp(
 ) -> AdminPackagingStampRow:
     product = _pending_or_404(db, product_id)
     product.packaging_stamp_status = "rejected"  # type: ignore[assignment]
+    # Kept with the business, so it outlives a product the owner deletes.
+    admin_audit.note(user, after={"business": rejection_key(product.producer_id)})
     db.commit()
     db.refresh(product)
     return _row(product)

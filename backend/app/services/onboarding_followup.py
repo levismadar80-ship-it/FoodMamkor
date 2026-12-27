@@ -37,6 +37,7 @@ from app.services import onboarding_day30_numbers as day30
 from app.services.email import send_email
 from app.services import owner_email_prefs as prefs
 from app.services.email_layout import hi_line
+from app.services.sanitization import first_name_of
 
 logger = logging.getLogger(__name__)
 
@@ -407,8 +408,7 @@ def send_due_followups(db: Session) -> dict[int, int]:
                 user = owner_account(db, p.id)
                 if not user or not user.email:
                     continue
-                parts = (user.name or "").strip().split()
-                first_name = parts[0] if parts else ""
+                first_name = first_name_of(user.name)  # type: ignore[arg-type]
                 numbers = _day30_block(db, p) if step == 5 else ""
                 subject, body = _build_email(step, p, first_name, numbers)
                 stop_line, stop_headers = prefs.stop_footer(p.id, prefs.TIPS)  # type: ignore[arg-type]
