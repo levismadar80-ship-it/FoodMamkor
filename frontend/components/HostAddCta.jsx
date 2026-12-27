@@ -33,6 +33,7 @@ import Dialog from "@/components/ui/Dialog";
 import IconButton from "@/components/ui/IconButton";
 import SectionHeading from "@/components/ui/SectionHeading";
 import JoinLink from "@/components/join/JoinLink"; // MEH-4467
+import { localePrefix } from "@/i18n/languages";
 
 /**
  * @param {{
@@ -135,7 +136,7 @@ function HostGateDialog({ href, kind, signedIn, onClose }) {
       </JoinLink>
       {!signedIn && (
         <Link
-          href={loginLinkFor(href, locale === "en" ? "/en" : "")}
+          href={loginLinkFor(href, localePrefix(locale))}
           data-testid="host-gate-login"
           className="mt-3 min-h-touch inline-flex items-center text-sm font-medium text-primary underline underline-offset-4"
         >

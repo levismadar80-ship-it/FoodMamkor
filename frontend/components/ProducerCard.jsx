@@ -57,6 +57,7 @@ import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/Bu
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
+import { isDefaultLocale } from "@/i18n/languages";
 
 /**
  * @param {object} props
@@ -758,7 +759,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           // On /en names are longer («Pardes Hanna-Karkur»): what does not fit
           // side by side takes a second line, so neither is cut (MEH-4467).
           <div
-            className={`min-w-0 items-baseline text-xs font-medium leading-snug text-fg-muted ${locale === "en" ? "flex-wrap" : ""} ${producer.city || distanceLabel ? "flex" : "hidden sm:flex"}`}
+            className={`min-w-0 items-baseline text-xs font-medium leading-snug text-fg-muted ${isDefaultLocale(locale) ? "" : "flex-wrap"} ${producer.city || distanceLabel ? "flex" : "hidden sm:flex"}`}
             data-testid="card-context"
           >
             {leadText && category && (
@@ -772,7 +773,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               </span>
             )}
             {producer.city ? (
-              <span data-testid="card-place" className={`shrink-0 max-w-full ${locale === "en" ? "" : "sm:truncate sm:max-w-[70%]"}`}>
+              <span data-testid="card-place" className={`shrink-0 max-w-full ${isDefaultLocale(locale) ? "sm:truncate sm:max-w-[70%]" : ""}`}>
                 <bdi>{cityLabel(producer.city)}</bdi>
                 {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
               </span>

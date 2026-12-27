@@ -27,6 +27,9 @@ import { DayPicker } from "react-day-picker";
 import { he } from "react-day-picker/locale/he";
 import { enGB } from "react-day-picker/locale/en-GB";
 import "react-day-picker/style.css";
+import { languageOf } from "@/i18n/languages";
+
+const DAY_NAMES = { he, en: enGB };
 
 // WAI-ARIA date picker dialog: focus opens on the chosen day, else today.
 // ui/Dialog focuses the `data-autofocus` element after its children mount,
@@ -57,7 +60,7 @@ const ACCENT = /** @type {import("react").CSSProperties} */ ({
 
 /** @param {{ selected?: Date, onSelect: (d: Date | undefined) => void, minDate?: Date, maxDate?: Date }} props */
 export default function DateCalendar({ selected, onSelect, minDate, maxDate }) {
-  const isEn = useLocale() === "en";
+  const { closest, dir } = languageOf(useLocale());
   /** @type {any[]} */
   const disabledDays = [];
   if (minDate) disabledDays.push({ before: minDate });
@@ -68,8 +71,8 @@ export default function DateCalendar({ selected, onSelect, minDate, maxDate }) {
       // en-GB names a day «Tuesday, 1 December 2026»: the visible «1» is a word
       // of it, so "tap 1" works by voice (WCAG 2.5.3). The library's default
       // English says «December 1st», which hides it.
-      locale={isEn ? enGB : he}
-      dir={isEn ? "ltr" : "rtl"}
+      locale={DAY_NAMES[closest]}
+      dir={dir}
       weekStartsOn={0}
       selected={selected}
       onSelect={onSelect}

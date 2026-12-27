@@ -1,8 +1,9 @@
 import { defineRouting } from "next-intl/routing";
+import { DEFAULT_LOCALE, LOCALES } from "./languages.js";
 
 export const routing = defineRouting({
-  locales: ["he", "en"],
-  defaultLocale: "he",
+  locales: LOCALES,
+  defaultLocale: DEFAULT_LOCALE,
   localePrefix: "as-needed",
   // MEH-1045: without this, next-intl's default (true) Accept-Language
   // negotiation 307-redirects cookie-less clients (i.e. most bots) from

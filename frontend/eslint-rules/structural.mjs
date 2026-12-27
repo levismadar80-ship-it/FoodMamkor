@@ -106,7 +106,7 @@ function isBarePath(node) {
   if (node.type === "ConditionalExpression") return isBarePath(node.consequent) || isBarePath(node.alternate);
   if (node.type === "CallExpression") return node.callee.name === "producerPath";
   const text = node.type === "TemplateLiteral" ? node.quasis[0].value.cooked : node.value;
-  return typeof text === "string" && text.startsWith("/") && !/^\/en(\/|$)/.test(text);
+  return typeof text === "string" && text.startsWith("/") && !splitLocale(text).prefix;
 }
 
 // MEH-4467: MEH-2578/2579 moved every Link to @/i18n/navigation; the same loss

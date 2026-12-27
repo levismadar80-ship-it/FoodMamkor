@@ -4,6 +4,7 @@
 /**
  * Purpose: Remembers where the visitor was on the home page and restores it on return.
  */
+import { splitLocale } from "../i18n/languages.js";
 const MAP_SECTION = '[data-testid="home-minimap"]';
 const visibleMap = () => [...document.querySelectorAll(MAP_SECTION)].find(el => el.getClientRects().length);
 
@@ -82,7 +83,7 @@ export function trackHomeMapHistory(restore) {
     stop?.();
     try {
       const url = homeReturnUrl();
-      if (!/^\/(?:en|en\/)?(?:\?|$)/.test(url)) return;
+      if (!/^\/(?:\?|$)/.test(splitLocale(url).bare)) return;
       // eslint-disable-next-line no-restricted-syntax -- reading the saved offset is restricted to a browser history event.
       if (window.sessionStorage.getItem("home_return_url") !== url) return;
       const target = readHomeReturnAnchor();

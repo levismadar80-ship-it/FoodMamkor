@@ -112,6 +112,7 @@ const GATED = [
   "clock/",
   // MEH-4467: a direction pinned to rtl on a public screen. Born at 0.
   "page-direction/",
+  "language-table/",
   // MEH-4467: a second file doing a job one file owns (one-owner-per-job.json).
   "one-owner/",
   // MEH-4467 (Sapir 15/12/2026): test quality. Born at today's counts,

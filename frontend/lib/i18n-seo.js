@@ -16,28 +16,25 @@
  *   responsibility boundary. lib/seo.js stays HE-only content helpers;
  *   lib/i18n-seo.js owns locale-aware URL + alternates helpers.
  *
- * DO NOT add to routing.locales without also adding the matching
- * HREFLANG_CODES + OG_LOCALE entries below — silent drift class.
+ * MEH-4467: each language's codes come from i18n/languages.js, so a new
+ * language needs no line here.
  */
 
 import { SITE_URL } from "./env";
-import { BRAND_NAME, BRAND_NAME_LATIN } from "./constants";
+import { brandNameFor } from "./constants";
 import { routing } from "@/i18n/routing";
+import { LANGUAGES, LOCALES } from "../i18n/languages";
 
 // MEH-476 PR 1 + 3b2: hreflang codes emitted to Google. "he-IL" geo-targets
 // the Israeli audience (mehamakor.online is IL-only); routing locale codes
 // ("he", "en") stay unchanged in middleware + URL building.
-export const HREFLANG_CODES = { he: "he-IL", en: "en" };
+/** @type {Record<string, string>} */
+export const HREFLANG_CODES = Object.fromEntries(LOCALES.map((l) => [l, LANGUAGES[l].hreflang]));
 
 // MEH-476 PR 3a + 3b2: OG locale codes per Facebook's spec (underscored region).
-export const OG_LOCALE = { he: "he_IL", en: "en_US" };
-export const OG_ALTERNATE_LOCALES = ["he_IL", "en_US"];
-
-// MEH-476 PR 3b2: brand suffix per locale for dynamic entity titles.
-// Q6 hybrid: outbound prose (page titles ARE outbound) → BRAND_NAME_LATIN
-// on EN; BRAND_NAME (HE) on HE. Both constants live in lib/constants.js
-// so a future rebrand updates both forms in one place.
-const BRAND_SUFFIX = { he: BRAND_NAME, en: BRAND_NAME_LATIN };
+/** @type {Record<string, string>} */
+export const OG_LOCALE = Object.fromEntries(LOCALES.map((l) => [l, LANGUAGES[l].ogLocale]));
+export const OG_ALTERNATE_LOCALES = Object.values(OG_LOCALE);
 
 /**
  * Build a fully-qualified URL for a given path under a locale.
@@ -84,7 +81,7 @@ export function buildUntranslatedEntityMeta(path, currentLocale) {
  */
 export function buildAlternates(path, currentLocale) {
   const languages = Object.fromEntries(
-    routing.locales.map((l) => [HREFLANG_CODES[l] ?? l, urlForLocalePath(path, l)]),
+    routing.locales.map((l) => [HREFLANG_CODES[l], urlForLocalePath(path, l)]),
   );
   languages["x-default"] = urlForLocalePath(path, routing.defaultLocale);
   return {
@@ -100,7 +97,7 @@ export function buildAlternates(path, currentLocale) {
  * Falls back to brand name alone when entityName is missing (404, API down).
  */
 export function buildEntityTitle(entityName, locale) {
-  const brand = BRAND_SUFFIX[locale] ?? BRAND_NAME;
+  const brand = brandNameFor(locale);
   if (!entityName) return brand;
   return `${entityName} | ${brand}`;
 }

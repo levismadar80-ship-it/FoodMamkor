@@ -5,6 +5,7 @@ import { serverFetch } from "@/lib/server-fetch";
 import { ogImage } from "@/lib/seo";
 import { brandNameFor } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
+import { languageOf } from "@/i18n/languages";
 
 // MEH-2324: shared by /claim and /claim/[token]. The page is a private
 // invitation, so it is never indexed and never followed. It sets no alternates
@@ -83,7 +84,7 @@ export async function claimMetadata(params) {
       description: t("description"),
       images: [{ url: image, width: 1200, height: 630 }],
       type: "website",
-      locale: locale === "en" ? "en_US" : "he_IL",
+      locale: languageOf(locale).ogLocale,
       siteName: brandNameFor(locale),
     },
     twitter: {

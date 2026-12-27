@@ -39,6 +39,7 @@ import PasswordField from "@/components/ui/PasswordField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
 import SHARED from "@/lib/server-constants.json";
+import { splitLocale } from "@/i18n/languages";
 
 /**
  * Proof for a change: a recovery code when one was typed (the device is
@@ -90,10 +91,11 @@ const CARD_ID = "passkeys";
 /** The consent page that sent her here, or null. Never any other address. */
 function consentPage() {
   const back = safeInternalRedirect(new URLSearchParams(window.location.search).get("return"), "");
-  const found = /^(?:\/(he|en))?\/oauth\/authorize\?(.*)$/.exec(back);
+  const { prefix, bare } = splitLocale(back);
+  const found = /^\/oauth\/authorize\?(.*)$/.exec(bare);
   if (!found) return null;
   // The path is written here; only the query comes from the address.
-  return found[1] === "en" ? `/en/oauth/authorize?${found[2]}` : `/oauth/authorize?${found[2]}`;
+  return `${prefix}/oauth/authorize?${found[1]}`;
 }
 
 /** @param {{ codes: string[], onDone: () => void }} props */

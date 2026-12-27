@@ -58,6 +58,7 @@ import OffNotice from "@/components/ui/OffNotice";
 import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { isDefaultLocale } from "@/i18n/languages";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -248,7 +249,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const nav = !hasCoords && ex.location_type === "public" ? addressNavLinks(ex.address, ex.city) : null;
   const day = formatEventDate(shownDate, locale, { day: "numeric" });
   // MEH-2989: the tile is 44px wide — an English month name needs the short form.
-  const month = formatEventDate(shownDate, locale, { month: locale === "he" ? "long" : "short" });
+  const month = formatEventDate(shownDate, locale, { month: isDefaultLocale(locale) ? "long" : "short" });
   // A full experience swaps the sign-up CTA for a WhatsApp waitlist message.
   const isFull = ex.max_participants != null && ex.spots_left === 0;
   const fewLeft = !isFull && ex.max_participants != null && ex.spots_left != null && ex.spots_left <= FEW_SPOTS;

@@ -19,14 +19,14 @@ import { MARKET, MARKET_TIME_ZONE } from "./site-region.js"; // MEH-4443
 
 // Relative, not @/: __tests__/format-date.test.js loads this file in plain node.
 import { dateTimeFormat } from "./intl-cache.js";
+import { isLocale, LANGUAGES } from "../i18n/languages.js";
 
 // next-intl locale ("he" | "en") → BCP-47 tag for Intl.toLocaleDateString.
 // "he" MUST resolve to the market tag (MARKET.locale, "he-IL" in Israel) so
 // existing /he date output stays byte-identical; only the en surfaces change
 // (they were Hebrew before).
-const LOCALE_TAG = { he: MARKET.locale, en: "en-US" };
+// Both tags of a language are in i18n/languages.js.
 
-const EN_NUMERIC_TAG = "en-GB";
 /** With no month asked for, Intl prints one in digits. @param {Intl.DateTimeFormatOptions} o */
 const monthInWords = (o) => ["long", "short", "narrow"].includes(o.month ?? "") || ["full", "long", "medium"].includes(o.dateStyle ?? "");
 
@@ -37,7 +37,7 @@ const monthInWords = (o) => ["long", "short", "narrow"].includes(o.month ?? "") 
  * @param {string | null | undefined} locale @param {Intl.DateTimeFormatOptions} options
  */
 const dateTag = (locale, options) =>
-  locale === "en" && !monthInWords(options) ? EN_NUMERIC_TAG : (LOCALE_TAG[/** @type {"he"|"en"} */ (locale)] ?? null);
+  isLocale(locale) ? LANGUAGES[locale][monthInWords(options) ? "dateTag" : "digitsTag"] : null;
 
 // Default = the event-card signature EventsClient renders for both events
 // and experiences (one EntryRow since the route-as-tab merge).

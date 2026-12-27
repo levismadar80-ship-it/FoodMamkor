@@ -1,5 +1,6 @@
 // @ts-check
 import { redirect } from "next/navigation";
+import { localePrefix } from "@/i18n/languages";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -31,6 +32,6 @@ export default async function ProducerVanityRedirect(props) {
   }
   const qs = query.toString();
   // MEH-4467: next/navigation adds no language, so /en is carried by hand.
-  const path = `${params.locale === "en" ? "/en" : ""}/${params.slug}`;
+  const path = `${localePrefix(params.locale)}/${params.slug}`;
   redirect(qs ? `${path}?${qs}` : path);
 }

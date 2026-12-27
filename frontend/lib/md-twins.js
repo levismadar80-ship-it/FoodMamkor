@@ -17,6 +17,7 @@
  */
 import COPY from "./llms-txt.json";
 import staticRoutes from "./static-routes.json";
+import { isLocale } from "../i18n/languages.js";
 
 /** Twins with their own builder in lib/page-md.js / lib/pricing-md.js. */
 export const BUILT = ["about", "map", "join/pricing", "mcp"];
@@ -36,7 +37,6 @@ export const LISTED_PAGES = new Map(
 );
 
 const STATIC = new Set(staticRoutes.routes);
-const LOCALES = new Set(["he", "en"]);
 const AGENT_UA = /\b(ChatGPT-User|Claude-User|Perplexity-User)\b/i;
 
 /**
@@ -81,7 +81,7 @@ export function wantsMarkdown(method, accept, userAgent) {
  */
 export function markdownTwinPath(pathname) {
   const parts = pathname.split("/").filter(Boolean);
-  const locale = LOCALES.has(parts[0]) ? parts[0] : null;
+  const locale = isLocale(parts[0]) ? parts[0] : null;
   const rest = (locale ? parts.slice(1) : parts).join("/");
   if (rest === "") return "/index.md";
   if (BUILT.includes(rest) || LISTED_PAGES.has(rest)) return `/agent-md${pathname}`;

@@ -22,6 +22,7 @@
  */
 import SeedMark from "@/components/brand/SeedMark";
 import { BRAND_NAME, BRAND_NAME_LATIN } from "@/lib/constants";
+import { isDefaultLocale } from "@/i18n/languages";
 
 // Seeds and letters as a share of the lockup height — the proportions of
 // logo.png (seeds ~31px, letters ~22px in a 42px image).
@@ -38,12 +39,12 @@ const HE_WORD_SHARE = 0.48;
  * @param {string} [props.className] extra classes for each rendered part
  */
 export default function LogoLockup({ locale, width, height, className = "" }) {
-  if (locale === "en") {
+  if (!isDefaultLocale(locale)) {
     return (
       <span
         className={`inline-flex items-center gap-1.5 ${className}`}
         dir="ltr"
-        data-logo-locale="en"
+        data-logo-locale={locale}
         aria-hidden="true"
       >
         <SeedMark size={Math.round(height * MARK_SHARE)} />

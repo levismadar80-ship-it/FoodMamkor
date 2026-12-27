@@ -1,4 +1,6 @@
 // @ts-check
+import { isDefaultLocale } from "../i18n/languages.js";
+
 export const BRAND_NAME = "מהמקור";
 
 // MEH-476 PR Wave 6: outbound surface variant (sitemap slugs, Latin-script
@@ -63,5 +65,5 @@ export const FOUNDERS = Object.freeze([
 // (Sapir 07/12/2026; supersedes the Q6 "siteName stays Hebrew" rule).
 /** @param {string} locale */
 export function brandNameFor(locale) {
-  return locale === "en" ? BRAND_NAME_LATIN : BRAND_NAME;
+  return isDefaultLocale(locale) ? BRAND_NAME : BRAND_NAME_LATIN;
 }

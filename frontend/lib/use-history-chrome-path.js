@@ -5,13 +5,14 @@
  * Purpose: The path the header and bottom bar follow on Back/Forward, before the router catches up.
  */
 import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { splitLocale } from "@/i18n/languages";
 
 /** next-intl's pathname drops the public locale prefix; match the same key
  * when the browser updates its URL ahead of the App Router on Back/Forward.
  * @param {string} pathname
  */
 export function chromePathFromLocation(pathname) {
-  return pathname.replace(/^\/(?:he|en)(?=\/|$)/, "").replace(/\/$/, "") || "/";
+  return splitLocale(pathname).bare.replace(/\/$/, "") || "/";
 }
 
 /** Resolve chrome from the history destination on the first restored frame.

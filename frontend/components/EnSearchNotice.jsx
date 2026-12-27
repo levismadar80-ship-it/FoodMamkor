@@ -3,6 +3,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import LanguageToggle from "@/components/LanguageToggle";
+import { DEFAULT_LOCALE, isDefaultLocale } from "@/i18n/languages";
 
 /**
  * Module:   EnSearchNotice
@@ -35,7 +36,7 @@ export default function EnSearchNotice({ className = "" }) {
   //     against the guard rather than assumed.
   // Because JSX below is only evaluated after this return, `t()` is never
   // called in a locale where its namespace is absent.
-  if (locale !== "en") return null;
+  if (isDefaultLocale(locale)) return null;
 
   return (
     <div
@@ -68,6 +69,7 @@ export default function EnSearchNotice({ className = "" }) {
           itself: it preserves query + hash, so a deep /en path returns to its
           /he twin rather than the homepage — which is the acceptance criterion. */}
       <LanguageToggle
+        to={DEFAULT_LOCALE}
         variant="bare"
         className="inline-flex min-h-11 items-center gap-1 font-medium text-primary underline underline-offset-2 hover:text-primary-dark"
       >

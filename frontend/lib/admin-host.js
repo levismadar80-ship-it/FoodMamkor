@@ -12,6 +12,7 @@
 import { hostOf, MAIN_ORIGIN } from "./business-host";
 import { isOwnerPreview } from "./owner-preview";
 import { MARKET, siteHost } from "./site-region";
+import { splitLocale } from "../i18n/languages.js";
 
 const ADMIN_HOST = siteHost("admin");
 const ADMIN_ORIGIN = `https://${ADMIN_HOST}`;
@@ -43,13 +44,13 @@ const isAdminPath = (path) => path === "/admin" || path.startsWith("/admin/");
  */
 export function adminHostRoute(hostHeader, pathname, search, moved = ADMIN_MOVED) {
   const host = hostOf(hostHeader);
-  const path = pathname.replace(/^\/(?:he|en)(?=\/|$)/, "") || "/";
+  const path = splitLocale(pathname).bare;
   if (host !== ADMIN_HOST) {
     if (!moved || !MAIN_HOSTS.has(host) || !isAdminPath(path)) return null;
     return { redirect: `${ADMIN_ORIGIN}${pathname}${search}` };
   }
   if (path === "/") {
-    return { redirect: `${ADMIN_ORIGIN}${pathname.startsWith("/en") ? "/en" : ""}/admin` };
+    return { redirect: `${ADMIN_ORIGIN}${splitLocale(pathname).prefix}/admin` };
   }
   if (isAdminPath(path) || SIGN_IN_PATHS.has(path)) return { serve: true };
   if (PREVIEW_PATH.test(path) && isOwnerPreview(new URLSearchParams(search))) return { serve: true };

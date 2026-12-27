@@ -19,6 +19,7 @@
  */
 
 import SHARED from "@/lib/server-constants.json";
+import { isDefaultLocale } from "../i18n/languages.js";
 
 // API filter/wire values are Hebrew strings (server-side enum). Keep `key`
 // as the wire format; localize via the labelKey at render time. Base sets
@@ -85,7 +86,7 @@ const TAG_LISTS = {
  * @returns {T | string}
  */
 export function eventCategoryLabel(tEvents, value, type, locale) {
-  if (locale !== "en") return value;
+  if (isDefaultLocale(locale)) return value;
   const { list, namespace } = TAG_LISTS[type];
   const found = value ? list.find((c) => c.key === value || c.labelKey === value) : null;
   return found ? tEvents(`${namespace}.${found.labelKey}`) : value;

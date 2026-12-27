@@ -22,6 +22,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ActionRow from "@/components/ui/ActionRow";
 import { OwnerChatConfirmChatOwnerConfirmPostResponse as ConfirmOut } from "@/lib/generated/api.zod";
+import { languageOf } from "@/i18n/languages";
 
 /**
  * @param {{ change: { tool: string, arguments: Record<string, any>, confirm_token: string },
@@ -41,7 +42,7 @@ export default function OwnerAssistantChangeCard({ change, onDone }) {
     setBusy(true);
     setError("");
     try {
-      const res = await api.post("/chat/owner/confirm", { ...change, locale: locale === "en" ? "en" : "he" });
+      const res = await api.post("/chat/owner/confirm", { ...change, locale: languageOf(locale).closest });
       const parsed = ConfirmOut.safeParse(res.data);
       if (!parsed.success) throw new Error("shape");
       onDone({ ok: parsed.data.ok, line: parsed.data.reply });

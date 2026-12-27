@@ -15,6 +15,7 @@
  */
 import { SITE_URL } from "@/lib/env";
 import { pageUpdated } from "./page-dates";
+import { DEFAULT_LOCALE, isLocale, localePrefix } from "@/i18n/languages";
 
 /** @typedef {(key: string, values?: Record<string, string>) => string} T */
 
@@ -25,7 +26,7 @@ const VALUES = ["transparency", "proximity", "quality", "safety"];
  * @param {string} path a page path without locale or leading slash
  */
 export function pageUrl(locale, path) {
-  return `${SITE_URL}${locale === "he" ? "" : `/${locale}`}/${path}`;
+  return `${SITE_URL}${localePrefix(locale)}/${path}`;
 }
 
 /** @param {string[]} lines */
@@ -127,7 +128,7 @@ export function buildNotFoundMd(t, locale) {
     "",
     t("message"),
     "",
-    `- [${t("home")}](${locale === "he" ? SITE_URL : `${SITE_URL}/${locale}`})`,
+    `- [${t("home")}](${SITE_URL}${localePrefix(locale)})`,
     `- [${t("discover")}](${pageUrl(locale, "map")})`,
     `- ${SITE_URL}/llms.txt`,
   ]);
@@ -142,8 +143,8 @@ export function parseMdPath(segs) {
   // Next has already decoded the catch-all params; decoding again could throw
   // on a literal `%` and answer 500.
   const parts = segs.filter(Boolean);
-  if (parts[0] === "en" || parts[0] === "he") {
+  if (isLocale(parts[0])) {
     return { locale: parts[0], path: parts.slice(1).join("/") };
   }
-  return { locale: "he", path: parts.join("/") };
+  return { locale: DEFAULT_LOCALE, path: parts.join("/") };
 }

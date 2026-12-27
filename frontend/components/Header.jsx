@@ -48,6 +48,7 @@ import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
 import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk";
+import { localePrefix } from "@/i18n/languages";
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
 // optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
 // only the sheet is missing.
@@ -664,7 +665,7 @@ export default function Header() {
                   <LoginAccount
                     label={t("nav.login")}
                     // MEH-3026 (F2): signing in from a page returns her to it.
-                    href={loginLinkFor(pathname, locale === "en" ? "/en" : "")}
+                    href={loginLinkFor(pathname, localePrefix(locale))}
                   />
                 )}
               </span>
