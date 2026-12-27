@@ -40,6 +40,7 @@ import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
+import HeaderMapLink, { YIELDS_TO_MAP } from "@/components/HeaderMapLink";
 import { assistantInHeaderOnly } from "@/lib/business-chat";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
@@ -661,8 +662,12 @@ export default function Header() {
                 searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
                 searchContext={mobileSearchScope} />
             )}
+            {/* The map's one phone entry (the bottom bar has no map tab). On
+                home HomeHero draws it, beside the search it draws there. */}
+            {!fromHome && <HeaderMapLink />}
             {/* Before the cart, so the cart keeps its place on a business page. */}
-            {showAssistant && <AssistantButton askBusiness={askBusiness} className={assistantOnDesktop ? "" : "md:hidden"} />}
+            {showAssistant && <AssistantButton askBusiness={askBusiness}
+              className={`${assistantOnDesktop ? "" : "md:hidden"} ${hasBottomNav(pathname) ? YIELDS_TO_MAP : ""}`} />}
             {/* On a phone the owner's dashboard puts its «עוזרת» here, in the same
                 place and shape (OwnerAssistant portals it in). */}
             <span id="header-owner-tools" className="contents" />

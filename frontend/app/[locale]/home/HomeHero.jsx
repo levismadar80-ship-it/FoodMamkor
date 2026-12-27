@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useCityLabel } from "@/lib/place-names-context";
 import AssistantButton from "@/components/AssistantButton";
+import HeaderMapLink, { YIELDS_TO_MAP } from "@/components/HeaderMapLink";
 import { HERO_IMAGE, HERO_PHONE_IMAGE } from "@/lib/home-hero-image";
 import { DISCOVERY_FILTER_ANCHOR_ID } from "@/lib/discovery-filter-anchor";
 
@@ -369,8 +370,9 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           searchAriaLabel={`${t("nav.search_label")} · ${t("home.search.sr_label")}`}
           filterTestId="home-hero-filter-button"
           className={`${bar.className} min-w-0 flex-1`} />
-        {/* The assistant, in the place every page has it (Header.jsx). */}
-        <AssistantButton className="ms-[4px]" />
+        {/* The map and the assistant, in the place every page has them (Header.jsx). */}
+        <HeaderMapLink className="ms-[4px]" />
+        <AssistantButton className={`ms-[4px] ${YIELDS_TO_MAP}`} />
       </div>
     </div>
     {/* From md up: the SAME bar, city · search · filter (Sapir 22/12). The
