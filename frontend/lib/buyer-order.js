@@ -5,7 +5,7 @@
  *           the business's proposed change, and decide which approved
  *           sentences the status page shows for each status.
  * Touches:  POST /product-orders/status · /status/cancel · /status/accept-change ·
- *           /status/report
+ *           /status/report · /status/thank
  *           (the token goes in the body, never in a URL).
  * Does NOT: hold copy — `order_status.*` keys in messages; or format money
  *           and time — lib/product-orders.js owns those.
@@ -20,6 +20,7 @@ import {
   CancelOwnOrderProductOrdersStatusCancelPostResponse,
   ReadOrderStatusProductOrdersStatusPostResponse,
   ReportOwnOrderProductOrdersStatusReportPostResponse,
+  ThankForOwnOrderProductOrdersStatusThankPostResponse,
 } from "@/lib/generated/api.zod";
 
 // The server's BuyerRefIn: a token is 20..100 characters.
@@ -87,6 +88,12 @@ export async function acceptChange(ref) {
 export async function reportOrder(ref, answer) {
   const { data } = await api.post("/product-orders/status/report", { ...ref, answer }, authFor(ref));
   return ReportOwnOrderProductOrdersStatusReportPostResponse.parse(data);
+}
+
+/** MEH-4867: a private thank-you to the business. @param {object} ref */
+export async function thankBusiness(ref) {
+  const { data } = await api.post("/product-orders/status/thank", ref, authFor(ref));
+  return ThankForOwnOrderProductOrdersStatusThankPostResponse.parse(data);
 }
 
 const OPEN = ["pending", "change_proposed", "confirmed", "ready"];

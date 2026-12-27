@@ -71,6 +71,7 @@ def erase_buyer_details(order: ProductOrder) -> None:
     # MEH-3180: what she told us about the order is hers too.
     order.buyer_answer = None  # type: ignore[assignment]
     order.buyer_answer_at = None  # type: ignore[assignment]
+    order.thanked_at = None  # type: ignore[assignment]  # MEH-4867
     for line in order.items:  # MEH-4073: her note on each dish
         line.note = None
     # MEH-4841: what she and the business wrote on a decline, a cancel or a

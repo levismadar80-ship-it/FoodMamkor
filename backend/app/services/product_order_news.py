@@ -53,6 +53,7 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "ready": ("ready",),
     "ready_email": ("ready",),
     "no_show_email": ("no_show",),  # MEH-3180: undone before it went out
+    "buyer_thanks": ("handed",),  # MEH-4867
 }
 # MEH-4113: «מוכנה, מחכים לכם ב...» after the window ended misleads.
 _SLOT_BOUND = ("ready", "ready_email")
@@ -104,6 +105,9 @@ def still_relevant(
         return str(order.status) in ("confirmed", "ready", "handed")
     if row.kind in _RELEVANT_WHILE:
         in_state = str(order.status) in _RELEVANT_WHILE[str(row.kind)]
+        if row.kind == "buyer_thanks":
+            # MEH-4867: erased with her account before it went out
+            in_state = in_state and order.thanked_at is not None
         until = None
         if row.kind in _SLOT_BOUND:
             until = order.handover_end or order.slot_end

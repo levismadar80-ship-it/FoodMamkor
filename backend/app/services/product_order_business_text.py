@@ -191,7 +191,9 @@ def news(kind: str) -> BusinessText:
 
     def text(order: ProductOrder, _place: str | None, _repeat: int) -> Text:
         subject, body = ORDER_NEWS[kind]["custom" if order.is_custom else "order"]
-        customer, day = _no_links(_customer(order)), _day(order.slot_start)
+        # MEH-4867: «שנמסרה ב…» is the day it was handed, not the day planned.
+        at = order.handed_at if kind == "buyer_thanks" else None
+        customer, day = _no_links(_customer(order)), _day(at or order.slot_start)
         return _email_only(
             subject, body.format(customer=customer, day=day, link=business_link())
         )

@@ -24,7 +24,7 @@ const ASK = new Map([
   ["cancelled", "ask_cancelled"],
 ]);
 
-const focusIt = (/** @type {HTMLElement | null} */ el) => el?.focus();
+export const focusIt = (/** @type {HTMLElement | null} */ el) => el?.focus();
 
 /** @param {{ order: any, busy: boolean, onAnswer: (answer: string) => Promise<boolean> }} props */
 export default function OrderAnswer({ order, busy, onAnswer }) {

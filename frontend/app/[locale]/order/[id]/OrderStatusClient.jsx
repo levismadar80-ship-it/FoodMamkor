@@ -49,7 +49,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";  // MEH-3794
 import { canChangeOrder, canOrderAgain, clearOrderAgain, stashOrderAgain } from "@/lib/order-again";
 import { producerPath } from "@/lib/producer-path";
-import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, reportOrder, statusView, tokenFromHash } from "@/lib/buyer-order";
+import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, reportOrder, statusView, thankBusiness, tokenFromHash } from "@/lib/buyer-order";
 import { dayLabel, estimateKind, handoverOf, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
@@ -76,6 +76,7 @@ import OrderPickupDay from "./OrderPickupDay";  // MEH-4773
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 import OrderClosedNote from "./OrderClosedNote";  // MEH-4467
 import OrderAnswer from "./OrderAnswer";  // MEH-3180
+import OrderThanks from "./OrderThanks";  // MEH-4867
 import OrderSentTo from "./OrderSentTo";  // MEH-4859
 
 const Skeleton = /** @type {any} */ (SkeletonList);
@@ -306,6 +307,11 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
   const router = useRouter();
   const view = statusView(order);
   const canReview = order.status === "handed" && Boolean(order.review_url);
+  const reviewButton = canReview ? (
+    <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
+      {t("write_review")}
+    </Button>
+  ) : null;
   const [state, setState] = useState(
     /** @type {{ busy?: boolean, error?: string | null, asking?: boolean, changing?: boolean, stopLeft?: boolean }} */ ({}),
   );
@@ -406,14 +412,12 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
         <p className="text-text"><RefundNote name={order.producer_name} testId="order-refund-note" /></p>
       )}
       {/* MEH-3620: the business's verified-review link, sent only once handed.
-          MEH-4467: right under the status, not below the business and the seller. */}
-      {(canReview || canOrderAgain(order)) && (
+          MEH-4467: right under the status, not below the business and the seller.
+          MEH-4867: beside the thank-you while she can still send one. */}
+      <OrderThanks order={order} busy={Boolean(state.busy)} error={state.error ?? null} review={reviewButton} onThank={() => run(thankBusiness)} />
+      {((reviewButton && !order.can_thank) || canOrderAgain(order)) && (
         <ActionRow data-testid="order-next">
-          {canReview && (
-            <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
-              {t("write_review")}
-            </Button>
-          )}
+          {!order.can_thank && reviewButton}
           {canOrderAgain(order) && <OrderAgain order={order} primary={!canReview} />}
         </ActionRow>
       )}
@@ -492,7 +496,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
         customerName={order.customer_name}
         day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
       />
-      {state.error && !state.asking && !state.changing && <InlineMessage tone="error">{state.error}</InlineMessage>}
+      {state.error && !state.asking && !state.changing && !order.can_thank && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {!view.proposal && <CancelUntil order={order} show={view.cancel === "cancel"} />}
       {/* Alone, the cancel keeps its own width: it is not the main action. */}
       {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (

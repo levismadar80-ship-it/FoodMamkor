@@ -40,6 +40,7 @@ BUSINESS = {
     "business_reminder": "pending",
     "buyer_cancelled": "cancelled",
     "buyer_cant_come": "confirmed",
+    "buyer_thanks": "handed",
     "change_accepted": "confirmed",
     "change_unanswered": "expired",
     "expired": "expired",
@@ -72,6 +73,8 @@ def _send(db, monkeypatch, kind, **over):
     status = {**BUYER, **BUSINESS}[kind]
     if status in ("pending", "change_proposed"):
         over.setdefault("expires_at", utc_now() + timedelta(hours=5))
+    if kind == "buyer_thanks":  # MEH-4867: not sent once the thank-you is erased
+        over.setdefault("thanked_at", utc_now())
     order = due_order(db, Shop(db), status, user_id=buyer.id, **over)
     db.add(
         ProductOrderItem(

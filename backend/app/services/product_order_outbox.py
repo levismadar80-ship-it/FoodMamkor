@@ -24,7 +24,8 @@ History:  MEH-3296 (creation; stage 3 of MEH-3216); MEH-4424 (a new order and
           account); MEH-4200 (an order the business added itself owes nothing,
           except the business's email when the buyer cancels it); MEH-4650
           (a new order is also pushed to the business's phones, through
-          business_push, on the first attempt of its email row)
+          business_push, on the first attempt of its email row); MEH-4867
+          (the buyer's private thank-you, an email to the business)
 
 Delivery is at least once: a row is locked (SKIP LOCKED), sent, marked and
 committed one at a time, so a crash between the send and the commit sends
@@ -206,6 +207,12 @@ def owe_buyer_cant_come(db: Session, order: ProductOrder, now: datetime) -> None
     after an «אני מגיע/ה» shows on the card only. Order destinations
     (MEH-4424) are not told: Remaining on the PR."""
     _owe(db, order, "buyer_cant_come", ("email",), now)
+
+
+def owe_buyer_thanks(db: Session, order: ProductOrder, now: datetime) -> None:
+    """MEH-4867: the buyer thanked the business (product_order_thanks). By
+    email to the owner only: not urgent, and not for the extra addresses."""
+    _owe(db, order, "buyer_thanks", ("email",), now)
 
 
 def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
@@ -930,6 +937,7 @@ KINDS: dict[str, Kind] = {
     "change_accepted": Kind(to_business=business_text.news("change_accepted")),
     "expired": Kind(to_business=business_text.news("expired")),
     "change_unanswered": Kind(to_business=business_text.news("change_unanswered")),
+    "buyer_thanks": Kind(to_business=business_text.news("buyer_thanks")),
     # To the buyer
     "confirmed": Kind(
         buyer_whatsapp=_confirmed, buyer_email=_confirmed_email, names_place=True

@@ -2,7 +2,8 @@
 Module:   product_order_buyer
 Purpose:  The buyer's side of on-site ordering: ask for a phone code, send an
           order, read its status, cancel it, accept a change the business
-          proposed, and list one's own orders when logged in.
+          proposed, thank the business privately once the order was handed
+          over, and list one's own orders when logged in.
 Touches:  DB through the product_order_* services. Sends ONE outbound
           message: the WhatsApp authentication template with the phone code.
 Does NOT: take the status token in a URL — it travels in the POST body, and
@@ -17,7 +18,8 @@ Related:  app/services/product_order_create.py, product_order_actions.py,
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933
           (POST /product-orders/status/repeat/stop); MEH-4390
           (POST /product-orders/custom); MEH-3684
-          (POST /product-orders/phone-known, the device cookie)
+          (POST /product-orders/phone-known, the device cookie); MEH-4867
+          (POST /product-orders/status/thank)
 """
 
 import logging
@@ -58,6 +60,7 @@ from app.services import whatsapp
 from app.services.human_check import require_human  # MEH-4467
 from app.services.one_time_secret import token_hash
 from app.services.product_order_buyer_answer import record_answer  # MEH-3180
+from app.services.product_order_thanks import send_thanks  # MEH-4867
 from app.services.product_order_create import create_order, guest_device_proves
 from app.services.product_order_custom import create_custom_request  # MEH-4390
 from app.services.product_order_quote import quote_order
@@ -342,6 +345,25 @@ def report_own_order(
         )
     order = _own_order(db, body, user)
     order = record_answer(db, order.id, body.answer)
+    db.commit()
+    _private(response)
+    return buyer_view(db, order)
+
+
+@router.post(
+    "/product-orders/status/thank", response_model=BuyerOrderOut, dependencies=_GATE
+)
+@limiter.limit("30/hour")
+def thank_for_own_order(
+    request: Request,
+    response: Response,
+    body: BuyerRefIn,
+    user: User | None = Depends(get_current_user_optional),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-4867: a private thank-you to the business, once per order."""
+    order = _own_order(db, body, user)
+    order = send_thanks(db, order.id)
     db.commit()
     _private(response)
     return buyer_view(db, order)

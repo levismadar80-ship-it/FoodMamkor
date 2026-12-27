@@ -380,6 +380,9 @@ class BuyerOrderOut(_OrderOut):
     # the one she gave.
     answer_options: list[BuyerAnswer] = []
     buyer_answer: BuyerAnswer | None = None
+    # MEH-4867: she can send the business a private thank-you, or already did.
+    can_thank: bool = False
+    thanked: bool = False
 
 
 class OrderCreatedOut(BuyerOrderOut):
@@ -418,6 +421,8 @@ class BusinessOrderOut(_OrderOut):
     arrival_cant_at: datetime | None = None
     # MEH-3180: marked «לא הגיע», and the buyer says she came.
     buyer_says_came: bool = False
+    # MEH-4867: when the buyer sent a private thank-you; None = she did not.
+    thanked_at: datetime | None = None
     # MEH-3962: taken on and not marked paid (services/product_order_paid.is_owed).
     owed: bool = False
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).
