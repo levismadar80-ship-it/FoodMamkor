@@ -15,7 +15,7 @@
  * History:  MEH-2572 (creation)
  */
 import { ABOUT_HINT_CODES, aboutFieldHints, saysAbout } from "@/lib/about-field-hints";
-import { buildRows, canSave } from "@/lib/page-fill";
+import { buildRows, canSave, same } from "@/lib/page-fill";
 
 /**
  * Where each offer leads: `card` is a key of lib/dashboard-edit-anchors.js,
@@ -106,7 +106,7 @@ export function valueOffers(draft, profile) {
 
 const DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 /** Stored under the code the server uses (backend schemas PAYMENT_METHODS). */
-const METHOD_WORDS = { bit: /ביט/, paybox: /פייבוקס/, cash: /מזומן/, credit_card: /אשראי/, bank_transfer: /העברה/ };
+const METHOD_WORDS = { bit: /ביט/, paybox: /פייבוקס/, cash: /מזומן/, credit_card: /אשראי|כרטיס/, bank_transfer: /העברה/ };
 
 /**
  * Facts whose every detail can be compared with the field: `words` are all the
@@ -120,7 +120,8 @@ const COMPARED = {
     words: "תשלום|משלמים|לשלם|אפשר|ניתן|מזומן|ביט|פייבוקס|אשראי|כרטיס|כרטיסי|העברה|בנקאית|גם|או",
     held: (sentence, profile) => {
       const have = profile?.payment_info?.methods ?? [];
-      return Object.entries(METHOD_WORDS).every(([code, word]) => !word.test(sentence) || have.includes(code));
+      const named = Object.entries(METHOD_WORDS).filter(([, word]) => word.test(sentence));
+      return named.length > 0 && named.every(([code]) => have.includes(code));
     },
   },
   pickup: {
@@ -133,7 +134,8 @@ const COMPARED = {
       if (!profile?.offers_delivery) return false;
       const areas = [...(profile.delivery_areas ?? []), ...(profile.delivery_zones ?? [])];
       const have = areas.flatMap((/** @type {any} */ area) => [...(area.delivery_days ?? []), area.delivery_day]);
-      return DAY_NAMES.every((day) => !sentence.includes(day) || have.includes(day));
+      const named = DAY_NAMES.filter((day) => sentence.includes(day));
+      return named.length > 0 && named.every((day) => have.includes(day));
     },
   },
   year: {
@@ -145,7 +147,7 @@ const COMPARED = {
 /** What may stand around a value the owner accepted, by its field.
  * @type {Record<string, string>} */
 const AROUND = {
-  phone: "טלפון|נייד|להזמנות|הזמנות|וואטסאפ|ווטסאפ|התקשרו|כתבו|לנו",
+  phone: "טלפון|נייד|להזמנות|הזמנות|התקשרו|לנו",
   instagram: "אינסטגרם|עמוד|עקבו|אחרינו|שלנו",
   facebook: "פייסבוק|עמוד|עקבו|אחרינו|שלנו",
   website: "אתר|האתר|שלנו|להזמנות|הזמנות",
@@ -155,6 +157,14 @@ const AROUND = {
 
 /** @param {string} s */
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Whether the page still holds the value she accepted: she may have changed it since.
+ * @param {{ key: string, value: any }} row @param {any} profile */
+function stillHeld(row, profile) {
+  if (row.key !== "delivery") return same(row.key, profile?.[row.key] ?? null, row.value);
+  const cities = (profile?.delivery_areas ?? []).map((/** @type {any} */ area) => area.city);
+  return row.value.every((/** @type {string} */ city) => cities.includes(city));
+}
 
 /** Nothing but these words. @param {string} rest @param {string} words */
 function onlyWords(rest, words) {
@@ -195,7 +205,7 @@ export function movedSentence(text, code, { profile, row }) {
   let saying = [];
   let fits = false;
   if (row) {
-    if (!AROUND[code]) return null;
+    if (!AROUND[code] || !stillHeld(row, profile)) return null;
     saying = all.filter((s) => withoutValue(s, row) !== null);
     const rest = saying.length === 1 ? withoutValue(saying[0], row) ?? "" : "";
     // A second number is something the field does not hold.
@@ -203,20 +213,23 @@ export function movedSentence(text, code, { profile, row }) {
   } else if (COMPARED[code]) {
     saying = all.filter((s) => saysAbout(code, s));
     const [only = ""] = saying;
-    fits = (code === "year" || !/\d/.test(only)) && onlyWords(only, COMPARED[code].words) && COMPARED[code].held(only, profile);
+    // A dash is a range («ראשון-חמישי»): more days than the two it names.
+    fits = !/[-–—־]/.test(only) && (code === "year" || !/\d/.test(only)) && onlyWords(only, COMPARED[code].words) && COMPARED[code].held(only, profile);
   }
   if (saying.length !== 1 || !fits || leansOnIt(text, saying[0])) return null;
   return saying[0];
 }
 
-/** «משלוחים יוצאים בכל יום חמישי. לגוש עציון פעם בחודש.»: the next sentence on
- * the line makes no sense without this one, so this one stays.
+/** «משלוחים יוצאים בכל יום חמישי. לגוש עציון פעם בחודש.»: the next sentence
+ * makes no sense without this one, so this one stays. A full stop and a new line
+ * together end the subject; a new line alone can cut a sentence in two.
  * @param {string} text @param {string} sentence */
 function leansOnIt(text, sentence) {
   const parts = split(text);
   const at = parts.findIndex((part, i) => i % 2 === 0 && part.trim() === sentence);
-  if ((parts[at + 1] ?? "").includes("\n")) return false;
-  return /^\s*(?:[ולב][א-ת]{2}|אבל|אך|גם |רק )/.test(parts[at + 2] ?? "");
+  if (/:\s*$/.test(parts[at - 2] ?? "")) return true;
+  if (/[.!?]\s*\n/.test(parts[at + 1] ?? "")) return false;
+  return /^\s*(?:[^א-ת\s]|[ולבמ][א-ת]{2}|(?:אבל|אך|גם|רק|לא|אין|או|חוץ|למעט|פרט|עד|החל|כולל|כל|בלי|ללא|אלא|אם|כש[א-ת]+)(?![א-ת]))/.test(parts[at + 2] ?? "");
 }
 
 /** The text without one sentence; every other character as written.

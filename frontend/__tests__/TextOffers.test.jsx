@@ -63,13 +63,20 @@ const write = (text) => fireEvent.change(box(), { target: { value: text } });
 const save = async () => {
   await act(async () => fireEvent.click(screen.getByRole("button", { name: D.save_cta })));
 };
+const hide = async (row, label) => {
+  await act(async () => fireEvent.click(within(screen.getByTestId(`text-offer-${row}`)).getByRole("button", { name: /אפשרויות/ })));
+  await act(async () => fireEvent.click(await screen.findByRole("menuitem", { name: label })));
+};
 const draftIs = (draft) => api.post.mockResolvedValue({ data: { draft: { ...EMPTY_DRAFT, ...draft } } });
 
 beforeEach(() => {
   vi.clearAllMocks();
   api.put.mockImplementation(async (url, body) => {
     if (url === "/producers/me") server = { ...server, ...body };
-    if (url.endsWith("dismissed-hints")) server = { ...server, dismissed_hints: body.dismissed_hints };
+    if (url.endsWith("dismissed-hints")) {
+      const rest = server.dismissed_hints.filter((k) => k !== body.key);
+      server = { ...server, dismissed_hints: body.dismissed ? [...rest, body.key] : rest };
+    }
     return { data: { ...server } };
   });
   draftIs({});
@@ -100,7 +107,29 @@ describe("offers after a save (MEH-2572)", () => {
     await save();
     const list = await screen.findByTestId("text-offers");
     await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(3));
-    expect(screen.queryByTestId("text-offer-fact-link")).not.toBeInTheDocument();
+    const waiting = ["price", "promo", "link"].filter((code) => !screen.queryByTestId(`text-offer-fact-${code}`));
+    expect(waiting).toHaveLength(1);
+    const shown = ["price", "promo", "link"].find((code) => !waiting.includes(code));
+    await hide(`fact-${shown}`, he.dashboard.producer.questions.not_relevant);
+    expect(await screen.findByTestId(`text-offer-fact-${waiting[0]}`)).toBeInTheDocument();
+    expect(server.dismissed_hints).toEqual([`about:${shown}`]);
+    await act(async () => fireEvent.click(within(screen.getByTestId("text-offers-undo")).getByRole("button")));
+    expect(await screen.findByTestId(`text-offer-fact-${shown}`)).toBeInTheDocument();
+    expect(server.dismissed_hints).toEqual([]);
+  });
+
+  it("a sentence she keeps is not asked about again, and «ביטול» asks again", async () => {
+    draftIs({ phone: "0521234567" });
+    renderPage({ description: OPENING });
+    write(`${OPENING} ${PHONE_LINE}`);
+    await save();
+    await act(async () => fireEvent.click(within(await screen.findByTestId("text-offer-value-phone")).getByRole("button", { name: new RegExp(`^${O.value_cta}:`) })));
+    await screen.findByTestId("text-offer-move-phone");
+    await hide("move-phone", O.move_keep);
+    expect(screen.queryByTestId("text-offer-move-phone")).not.toBeInTheDocument();
+    expect(server.description).toContain("052-1234567");
+    await act(async () => fireEvent.click(within(screen.getByTestId("text-offers-undo")).getByRole("button")));
+    expect(screen.getByTestId("text-offer-move-phone")).toBeInTheDocument();
   });
 
   it("a save of the tagline alone does not send the text to the model", async () => {
@@ -236,7 +265,15 @@ describe("which sentence may leave", () => {
     ["one method of three is marked", "לחם.\nמשלמים במזומן, בביט או בפייבוקס.", "payment", { profile: cash }],
     ["the year is another one", "לחם.\nמאז 1998.", "year", { profile: { established_year: 2001 } }],
     ["a fee has tiers", "לחם.\nדמי משלוח 29₪, ו-15₪ בהזמנה מעל 350₪.", "delivery_fee", { profile: { offers_delivery: true, delivery_fee: 29 } }],
-    ["there is a second phone", "לחם.\nלהזמנות 050-1234567 או 052-7654321.", "phone", { profile: {}, row: { key: "phone", value: "0501234567" } }],
+    ["a dash makes it a range", "לחם.\nמשלוחים בימים ראשון-חמישי.", "delivery_days", { profile: areas("ראשון", "חמישי") }],
+    ["cards are not marked", "לחם.\nתשלום במזומן או בכרטיס.", "payment", { profile: cash }],
+    ["an exception follows", "לחם. משלוחים בימי חמישי. לא בחגים.", "delivery_days", { profile: areas("חמישי") }],
+    ["another exception follows", "לחם. משלוחים בימי חמישי. חוץ מחגים.", "delivery_days", { profile: areas("חמישי") }],
+    ["it goes on in the next line", "לחם.\nמשלוחים בימי חמישי\nלאזור חיפה בלבד", "delivery_days", { profile: areas("חמישי") }],
+    ["it is a heading of a list", "לחם.\nתשלום:\nמזומן", "payment", { profile: cash }],
+    ["the phone was changed since", "לחם.\nטלפון 050-1234567.", "phone", { profile: { phone: "0527654321" }, row: { key: "phone", value: "0501234567" } }],
+    ["it says the number is on WhatsApp", "לחם.\nוואטסאפ 050-1234567.", "phone", { profile: { phone: "0501234567" }, row: { key: "phone", value: "0501234567" } }],
+    ["there is a second phone", "לחם.\nלהזמנות 050-1234567 או 052-7654321.", "phone", { profile: { phone: "0501234567" }, row: { key: "phone", value: "0501234567" } }],
   ])("not when %s", (_why, text, code, on) => {
     expect(movedSentence(text, code, on)).toBeNull();
   });

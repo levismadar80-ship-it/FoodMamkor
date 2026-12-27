@@ -51,25 +51,25 @@ function OfferRow({ offer, busy, onAct, onOpenCard, onHide }) {
   const cta = kind === "fact" ? t(`rows.${code}.cta`) : t(kind === "move" ? "move_cta" : "value_cta");
   const aria = `${cta}: ${label}`;
   return (
-    <li className="flex flex-wrap items-center gap-x-3 py-2" data-testid={`text-offer-${kind}-${code}`}>
-      <div className="flex-1 min-w-40 text-sm">
+    <li className="flex items-start gap-x-2 py-2" data-testid={`text-offer-${kind}-${code}`}>
+      <div className="flex-1 min-w-0 pt-2 text-sm">
         <p className="font-medium">{label}</p>
         {kind === "value" && <RowValue row={offer.row} />}
         {kind === "fact" && <p className="text-fg-muted">{t(`rows.${code}.text`)}</p>}
         {kind === "move" && <p className="text-fg-muted break-words">{t.rich("move_text", { sentence: () => <bdi>{keepNumbersWhole(offer.sentence)}</bdi> })}</p>}
+        {kind === "fact" && target.href ? (
+          <Link href={target.href} aria-label={aria} className={ACTION}>{cta}</Link>
+        ) : (
+          <Pressable
+            aria-label={aria}
+            busy={busy}
+            onClick={() => (kind === "fact" ? onOpenCard?.(/** @type {string} */ (target.card)) : onAct())}
+            className={ACTION}
+          >
+            {cta}
+          </Pressable>
+        )}
       </div>
-      {kind === "fact" && target.href ? (
-        <Link href={target.href} aria-label={aria} className={ACTION}>{cta}</Link>
-      ) : (
-        <Pressable
-          aria-label={aria}
-          busy={busy}
-          onClick={() => (kind === "fact" ? onOpenCard?.(/** @type {string} */ (target.card)) : onAct())}
-          className={ACTION}
-        >
-          {cta}
-        </Pressable>
-      )}
       {code !== "kashrut" && (
         <DismissHintMenu item={label} onDismiss={onHide} testId={`text-offer-hide-${code}`} label={kind === "move" ? t("move_keep") : undefined} />
       )}
