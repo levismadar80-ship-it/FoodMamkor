@@ -295,6 +295,11 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "kashrut certs: a resource of the page itself, reopened in chunk 3 "
         "(moved from routers/producers.py, MEH-3559)",
     ),
+    "backend/app/routers/reports.py": (
+        1,
+        "MEH-1266: a guest reports the business from its own page (a write that "
+        "shows nothing), like POST review",
+    ),
     "backend/app/routers/reviews.py": (
         1,
         "POST review: a resource of the page itself, chunk 3",
