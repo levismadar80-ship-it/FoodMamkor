@@ -50,6 +50,7 @@ from app.models.product_orders import (
 from app.services.order_scope import ALL_ORDERS, OrderScope
 from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 from app.services import product_order_actions as actions
+from app.services.owner_products import mark_owner_edits
 from app.services.product_daily_stock import _utc_bounds, israel_day
 from app.services.product_order_state import Actor
 from app.utils.clock import israel_today
@@ -241,5 +242,6 @@ def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs
     # The menu is the owner's: a staff member's «נגמר» clears the orders but
     # leaves the switch, the same as a staff decline (MEH-4572 chunk E).
     if mark_product:
+        mark_owner_edits(product, {"in_stock": False})  # a sync keeps it so
         product.in_stock = False  # type: ignore[assignment]
     return out

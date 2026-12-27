@@ -69,6 +69,7 @@ from app.services.availability_validation import (
 )
 from app.services.owner_products import (
     apply_product_update,
+    mark_owner_edits,
     own_pairs,
     own_product_or_404,
 )
@@ -779,6 +780,7 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         # One transaction: the stock switch is flushed first, so the save's
         # own refresh-with-lock reads it back and its commit carries both.
         if stock is not None:
+            mark_owner_edits(product, {"in_stock": stock})
             product.in_stock = stock  # type: ignore[assignment]
             db.flush()
             # REUSES: routers/product_order_offer.py put_product_ordering —

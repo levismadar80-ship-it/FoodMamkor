@@ -244,6 +244,7 @@ def replace_variants(
 
 
 def apply_ordering(product: Product, fields: dict[str, Any]) -> None:
+    mark_owner_edits(product, fields)  # a catalog sync keeps her «אזל»
     for field, value in fields.items():
         setattr(product, field, value)
     # MEH-4293: alcohol never ships (no age check at the door).

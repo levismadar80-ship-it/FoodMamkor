@@ -681,3 +681,35 @@ def test_a_visitor_and_a_customer_are_refused_on_every_catalog_route(client, db)
         ).status_code
         == 403
     )
+
+
+def test_a_blank_stock_cell_is_in_stock_and_no_stock_column_says_nothing():
+    # The ingest leaves stock alone for None, so a cleared «לא» must not be None.
+    with_column = parse_csv("שם,במלאי\nלחם,\nחלה,לא\n".encode()).items
+    assert [i.in_stock for i in with_column] == [True, False]
+    assert parse_csv("שם,מחיר\nלחם,30\n".encode()).items[0].in_stock is None
+
+
+def test_clearing_the_sold_out_word_puts_the_product_back(db):
+    from app.models.catalog_sync import CatalogConnection
+    from app.services.catalog_ingest import ingest_snapshot
+    from app.utils.clock import utc_now
+    from conftest import make_producer
+
+    conn = CatalogConnection(
+        producer_id=make_producer(db).id,
+        kind="sheet",
+        source_url="https://docs.google.com/spreadsheets/d/x",
+        source_key="x",
+        is_primary=True,
+        status="active",
+        consent_at=utc_now(),
+    )
+    db.add(conn)
+    db.commit()
+    seen = []
+    for word in ("כן", "לא", ""):
+        items = parse_csv(f"שם,מחיר,במלאי\nלחם,30,{word}\n".encode()).items
+        ingest_snapshot(db, conn, items, utc_now())
+        seen.append(db.query(Product).filter_by(connection_id=conn.id).one().in_stock)
+    assert seen == [True, False, True]

@@ -187,12 +187,12 @@ class _UnknownStock(Exception):
     pass
 
 
-def _stock_word(raw: str) -> bool | None:
-    """Empty → None (the ingest reads it as in stock). A word it does not
-    know is reported, never guessed."""
+def _stock_word(raw: str) -> bool:
+    """A cell of a stock column; an empty one is in stock, as the owner who
+    clears «לא» means. A word it does not know is reported, never guessed."""
     v = " ".join((raw or "").strip().lower().split())
     if not v:
-        return None
+        return True
     if v in _YES:
         return True
     if v in _NO:
@@ -266,7 +266,8 @@ def _row_item(row: list[str], columns: dict[str, int]) -> SourceItem | str:
     if len(ext) > EXTERNAL_ID_MAX:
         return "id_too_long"
     try:
-        in_stock = _stock_word(cell("in_stock"))
+        # No stock column: the file says nothing about stock (None).
+        in_stock = _stock_word(cell("in_stock")) if "in_stock" in columns else None
     except _UnknownStock:
         return "unknown_stock"
     return SourceItem(
