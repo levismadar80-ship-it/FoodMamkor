@@ -1072,6 +1072,17 @@ is its placeholder, and a read-only or always-disabled field (MEH-3829, modelled
 on Atlassian's design-system lint rules); `npm run lint:ratchet` lets each
 count only go down. The owner table is `frontend/components/CLAUDE.md`.
 
+**The look lives in the part (Sapir 27/12/2026).** A screen gives a part of
+`ui/` its place and width. Colour, letters, corners and shadow are the part's:
+a screen that needs another look asks for a prop, or the part changes for the
+whole site. A space comes from the scale (`mt-3`), not from a number typed on
+one screen (`mt-[13px]`). A look that is being replaced goes into
+`frontend/eslint-rules/retired-looks.mjs` with what takes its place, and cannot
+be used again. ESLint counts these (`no-look-on-shared`,
+`no-hand-drawn-button`, `no-raw-spacing`, `no-retired-look`), and each count may
+only go down. Once a month `scripts/qa/most-overridden.mjs` lists the parts the
+screens change the most: such a part is missing an option.
+
 - **Buttons:** `button-primary` is forest green (`primary`) with white
   (`surface`) text, `rounded-full` (see Shapes), `label-md` type. Hover goes **darker**
   (`primary-dark`), never lighter and never with a shadow.

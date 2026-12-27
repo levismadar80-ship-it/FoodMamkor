@@ -281,7 +281,7 @@ export default [
     files: ["components/ui/**"],
     rules: Object.fromEntries(
       Object.keys(designSystem.rules)
-        .filter((r) => r.startsWith("no-html-"))
+        .filter((r) => r.startsWith("no-html-") || r === "no-look-on-shared" || r === "no-hand-drawn-button")
         .map((r) => [`design-system/${r}`, "off"]),
     ),
   },

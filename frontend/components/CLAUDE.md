@@ -58,6 +58,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Transient toast (`showToast.*`) | `lib/toast.js`, `Toaster.jsx` | — |
 | A section's h2 | `ui/SectionHeading.jsx` | `HomeSectionHeadingGuard` (home page only) |
 | On/off toggle | `ui/Switch.jsx` | `SwitchGuard` |
+| Any part of `ui/` on a screen: `className` is for place and width only. Colour, letters, corners and shadow live in the part: use its prop, or change the part for the whole site | the part itself | ESLint `design-system/no-look-on-shared` + `design-system/no-hand-drawn-button` (`eslint-rules/shared-look.mjs`, ratchet: totals only go down) |
 | Icon-only button (close «×», kebab ⋮, +/−): `label` required, 44px hit area via `.tap-area`, the look stays the caller's `className` | `ui/IconButton.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | «Can customers come to you?» box + «מתי אפשר להגיע?» (fixed hours / by arrangement) only when ticked — /join, the owner's delivery card, the admin create form | `PlaceWhenField.jsx` | — |
 | Tabs inside one page as a pill row (the selected one filled), APG keyboard via `hooks/useTabsKeyboard.js`; the page owns the state and the panels — /settings, the owner orders page | `ui/PillTabs.jsx` | — |
