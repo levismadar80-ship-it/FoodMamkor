@@ -181,7 +181,7 @@ describe("MyOrdersClient", () => {
     serve({ orders: [order(1, "refunded", "מאפיית השכונה", "2026-11-18T09:00:00+00:00")] });
     mount();
     const row = await screen.findByTestId("my-orders-row");
-    // The row ends with the kind tag: no status pill after it.
+    // The row ends with the kind: no status after it.
     expect(row).toHaveTextContent(/18\.11\.2026הזמנה$/);
   });
 
@@ -284,16 +284,31 @@ describe("MyOrdersClient", () => {
       expect(words.filter((w) => within(row).queryByText(w))).toEqual(word ? [word] : []);
     });
 
-    it("a running row's status is green, a past one's is quiet", async () => {
+    // 27/12/2026: a pill on every row marks nothing (DESIGN.md «Status pills»).
+    it("only a status that stands out is a pill: to do now filled, fell through quiet, the usual course is text", async () => {
       serve({
-        orders: [order(1, "confirmed", "גבינות", iso(NOW - DAY), iso(NOW + 3 * DAY))],
+        orders: [
+          order(1, "confirmed", "גבינות", iso(NOW - DAY), iso(NOW + 3 * DAY)),
+          order(3, "ready", "מאפים", iso(NOW - DAY), iso(NOW + 2 * DAY)),
+          order(5, "change_proposed", "ירקות", iso(NOW - DAY), iso(NOW + 4 * DAY)),
+          order(7, "declined", "דבש", iso(NOW - 9 * DAY)),
+        ],
         groupBuys: [groupBuy(2, "fulfilled", "חוות הגליל", "2026-11-01T10:00:00")],
       });
       mount();
       await screen.findByTestId("my-orders-past");
-      const pill = (testId, word) => within(rowsIn(testId)[0]).getByText(word);
-      expect(pill("my-orders-active", copy.status.confirmed).className).toContain("bg-primary");
-      expect(pill("my-orders-past", copy.group_buy_status.fulfilled).className).not.toContain("bg-primary");
+      const look = (word) => screen.getByText(word).className;
+      expect(look(copy.status.ready)).toContain("bg-primary");
+      expect(look(copy.status.change_proposed)).toContain("bg-accent");
+      expect(look(copy.status.declined)).toContain("rounded-full");
+      expect(look(copy.status.declined)).not.toContain("bg-primary");
+      for (const usual of [copy.status.confirmed, copy.group_buy_status.fulfilled]) {
+        expect(look(usual)).not.toContain("rounded-full");
+      }
+      // The kind is text on every row.
+      for (const row of screen.getAllByTestId("my-orders-row")) {
+        expect(within(row).getByTestId("my-orders-row-state").firstElementChild.className).not.toContain("rounded-full");
+      }
     });
   });
 });
