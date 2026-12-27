@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
+import Button from "@/components/ui/Button";
 import OrderAddressFields from "@/components/public/OrderAddressFields";
 import { ADDRESS_ROOM, fullAddress } from "@/lib/address-line";
 import he from "@/messages/he.json";
@@ -17,7 +18,7 @@ function Harness() {
   return (
     <NextIntlClientProvider locale="he" messages={he}>
       <OrderAddressFields address={address} details={details} testId="address" onAddress={setAddress} onDetails={setDetails} />
-      <button type="button">כפתור</button>
+      <Button>כפתור</Button>
     </NextIntlClientProvider>
   );
 }
@@ -42,7 +43,7 @@ describe("OrderAddressFields", () => {
     fireEvent.blur(street);
     expect(screen.queryByTestId("address-no-number")).toBeNull();
     type("address", "הרצל");
-    fireEvent.blur(street, { relatedTarget: screen.getByText("כפתור") });
+    fireEvent.blur(street, { relatedTarget: screen.getByRole("button", { name: "כפתור" }) });
     expect(screen.queryByTestId("address-no-number")).toBeNull();
     type("address", "הרצל 5");
     fireEvent.blur(street);

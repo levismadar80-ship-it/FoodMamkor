@@ -1,6 +1,6 @@
 // MEH-3680 — a signed-in buyer whose phone is verified orders without a code.
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -232,7 +232,7 @@ describe("OrderSheet saved delivery address", () => {
   });
 
   it("MEH-4467: the delivery details go out and are saved as part of the address, and come back once", async () => {
-    renderSheet(deliveryMenu);
+    const { unmount } = renderSheet(deliveryMenu);
     typeDestination();
     fireEvent.change(screen.getByTestId("order-sheet-address-details"), { target: { value: "דירה 3, קוד 1234#" } });
     fireEvent.click(screen.getByTestId("order-sheet-save-address"));
@@ -244,7 +244,7 @@ describe("OrderSheet saved delivery address", () => {
     expect(sent.delivery_address).toBe(full);
     expect(sent).not.toHaveProperty("details");
     expect(readSavedDeliveryAddress(account)).toEqual({ ...destination, address: full });
-    cleanup();
+    unmount();
     forgetOrderDrafts();
     renderSheet(deliveryMenu);
     fireEvent.change(screen.getByTestId("order-sheet-address-details"), { target: { value: "ישן" } });
