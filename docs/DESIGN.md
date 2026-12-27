@@ -1486,10 +1486,6 @@ reads as a rendering bug (the ghost-strip class). Rules:
   face and space mark the order (Sapir 27/12/2026). A thin line that carries
   meaning stays: the active nav item, a timeline, a reply under a review, form
   fields nested under a choice.
-- **Don't** leave one item alone in a row built for two or three. One item takes
-  the row, two share it (Sapir 27/12/2026). Exceptions: business cards in a
-  list, and the group buy and surprise bag on a business page, which keep one
-  size (Sapir 21/11, MEH-3585).
 - **Don't** set Frank Ruhl Libre in `italic` or letter-space Hebrew. The font
   ships no italic face, so the browser fakes a slant; tracking pulls Hebrew
   letters apart. Emphasis in a headline = weight or the `accent` colour

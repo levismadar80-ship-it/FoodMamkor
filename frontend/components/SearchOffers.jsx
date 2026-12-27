@@ -85,8 +85,6 @@ export function useSearchOffers(query) {
   return { offers: data ?? [], pending: Boolean(q) && data === undefined && !error };
 }
 
-const OFFER_COLS = /** @type {Record<number, string>} */ ({ 1: "", 2: "sm:grid-cols-2" });
-
 /** @param {{ offers: OfferHit[] }} props */
 export default function SearchOfferRow({ offers }) {
   const t = useTranslations("search.offers");
@@ -96,8 +94,7 @@ export default function SearchOfferRow({ offers }) {
       <SectionHeading id="search-offers-heading" size="content" className="mb-3">
         {t("heading")}
       </SectionHeading>
-      {/* One result takes the row, two share it, three and up the usual columns. */}
-      <ul className={`grid gap-2 ${OFFER_COLS[offers.length] ?? "sm:grid-cols-2 lg:grid-cols-3"}`}>
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {offers.map((offer) => (
           <li key={`${offer.kind}-${offer.id}`} className="min-w-0">
             <Link
