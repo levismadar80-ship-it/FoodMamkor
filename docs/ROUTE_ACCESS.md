@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-594 routes. admin: 182 · verified business owner: 21 · business owner: 117 · signed in: 116 · anyone (sign-in optional): 26 · anyone: 132
+596 routes. admin: 182 · verified business owner: 21 · business owner: 119 · signed in: 116 · anyone (sign-in optional): 26 · anyone: 132
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -414,6 +414,7 @@
 | GET | `/producers/me/order-destinations` | business owner | 120 per 1 minute |
 | POST | `/producers/me/order-destinations` | verified business owner | 10 per 1 day; 20 per 1 day |
 | DELETE | `/producers/me/order-destinations/{destination_id}` | business owner | 60 per 1 hour |
+| PATCH | `/producers/me/order-destinations/{destination_id}` | business owner | 60 per 1 hour |
 | POST | `/producers/me/order-destinations/{destination_id}/sample` | verified business owner | 1 per 10 minute; 10 per 1 day |
 | POST | `/producers/me/order-destinations/{destination_id}/send-code` | verified business owner | 10 per 1 day; 10 per 1 hour |
 | GET | `/producers/me/order-menu/preview` | business owner | 60 per 1 minute |
@@ -500,6 +501,7 @@
 | GET | `/producers/me/staff` | business owner | 60 per 1 minute |
 | POST | `/producers/me/staff` | business owner | 10 per 1 hour |
 | DELETE | `/producers/me/staff/{staff_id}` | business owner | 30 per 1 hour |
+| PATCH | `/producers/me/staff/{staff_id}` | business owner | 60 per 1 hour |
 | POST | `/producers/me/submit-for-review` | business owner | 5 per 1 hour |
 | GET | `/producers/me/testimonials` | business owner | — |
 | POST | `/producers/me/testimonials` | business owner | 30 per 1 hour |
