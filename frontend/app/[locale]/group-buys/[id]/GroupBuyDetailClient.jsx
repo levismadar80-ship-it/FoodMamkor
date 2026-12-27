@@ -113,7 +113,7 @@ function clearDraftQuantity(gbId) {
  * MEH-4100: `initialGroupBuy` is the page's own server fetch (page.js), so the
  * heading and the prices are in the server HTML, as on the event page. It was
  * asked for without a user; the read below fills in the visitor's own part.
- * @param {{ id: string, initialGroupBuy?: any }} props
+ * @param {{ id: string, initialGroupBuy?: any, initialProducer?: any }} props
  */
 export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initialProducer = null }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
