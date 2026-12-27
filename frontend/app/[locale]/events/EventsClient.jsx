@@ -56,6 +56,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_CHIP_ICON, DISCOVERY_SWITCH, DISCOVERY_SWITCH_TAB } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
+import { cityMatchKey } from "@/lib/order-delivery-days";
 import { releaseOfferCityGate } from "@/lib/offer-city-gate-inline";
 
 // MEH-134: S10 "The Almanac" visual port. Events API + filter logic +
@@ -248,15 +249,27 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // MEH-3463: no rows of THIS query yet (another tab's never show), or a retry.
   const busy = list.data === undefined && (!list.error || list.isValidating);
   const load = () => list.mutate();
+  // MEH-4239 (26/12): while a town's own list loads, the server's whole list
+  // already says which of its rows are in that town, so the chips and the
+  // «סינון» sheet are right from their first frame instead of losing choices
+  // when the answer lands. No row found (or a server list that never came) =
+  // unknown, and the sheet waits for the answer.
+  const serverTownRows = useMemo(() => {
+    const inTown = (serverRows ?? []).filter((row) => !city || cityMatchKey(row.city) === cityMatchKey(city));
+    return inTown.length > 0 ? inTown : null;
+  }, [serverRows, city]);
+  const townRows = busy ? serverTownRows : null;
   // MEH-3124: the categories with at least one result for {tab, city}, read
   // from the category-less list of {tab, city} when it is cached — never a
   // second request for it (MEH-2984). Unknown → every chip shows.
   const { cache } = useSWRConfig();
   const categorylessRows = categories.length
     ? (cache.get(unstable_serialize(apiKey(endpoint, { params: city ? { city } : {} })))?.data ??
-      (!city ? serverRows : undefined))
+      // Also once the answer is in: it holds the picked categories only, and
+      // «unknown» would put every category back into the open panel.
+      (!city ? serverRows : undefined) ?? serverTownRows)
     : undefined;
-  const presentRows = categories.length ? categorylessRows : list.data;
+  const presentRows = categories.length ? categorylessRows : (list.data ?? townRows);
   const present = {
     tab,
     city,
@@ -392,15 +405,20 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // and categories) is not drawn either; the picked one stays. Counted on the
   // loaded rows, so no request; unknown while loading or after a failure →
   // every shortcut (fail open).
+  const datedRows = useMemo(() => {
+    if (loadError) return null;
+    if (!busy) return found;
+    return townRows && searchRows(townRows.filter((row) => !categories.length || categories.includes(row.category)));
+  }, [busy, loadError, found, townRows, categories, searchRows]);
   const whenCounts = useMemo(() => {
-    if (busy || loadError) return null;
+    if (!datedRows) return null;
     return Object.fromEntries(
       WHEN_KEYS.map((k) => [
         `${WHEN_CHIP_PREFIX}${k}`,
-        rowsWhen(found, k, today).length,
+        rowsWhen(datedRows, k, today).length,
       ]),
     );
-  }, [found, busy, loadError, today]);
+  }, [datedRows, today]);
   const settledChips = /** @type {typeof chips} */ (dropZeroChips({ chips: shownChips, counts: whenCounts, active: [...activeChipKeys] }));
   // MEH-3626: while a list loads, nothing is known about the chips, and the
   // gates above fail open — drawing every chip, then dropping the empty ones
@@ -417,7 +435,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   if (settled && (lastChipKeys.tab !== tab || lastChipKeys.keys.join("\u0000") !== settledKeys.join("\u0000"))) {
     setLastChipKeys({ tab, keys: settledKeys });
   }
-  const gatedChips = settled || loadError
+  const chipsKnown = !busy || Boolean(townRows);
+  const gatedChips = chipsKnown
     ? settledChips
     : chips.filter((c) =>
         c.key === "all" ||
@@ -444,7 +463,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     filters: !datasetEmpty && (gatedWhenChips.length > 0 || !settled),
   });
   // The sheet's button counts what is on the page, as on every list (unknown while loading).
-  const sheetCount = { resultCount: settled ? events.length : null, resultKind: isExp ? "experiences" : "events" };
+  const sheetCount = { resultCount: settled ? events.length : null, resultKind: isExp ? "experiences" : "events", holdBeforeGroups: !chipsKnown };
   // A picked category stays on screen, pressed, on the row; only «מתי» needs a tag.
   const appliedChips = gatedWhenChips.filter((chip) => activeChipKeys.has(chip.key));
 
