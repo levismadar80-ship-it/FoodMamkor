@@ -52,6 +52,6 @@ def test_a_town_that_starts_with_the_text_is_before_one_that_holds_it(client, db
 
 
 def test_a_town_typed_in_english_is_before_one_that_holds_the_text(client, db):
-    make_producer(db, name="משק", city="חיפה")
+    make_producer(db, name="משק", city="חיפה", delivery_cities=["Big Haifa Road"])
     db.commit()
-    assert _cities(client, "Haif") == ["חיפה"]
+    assert _cities(client, "Haif") == ["חיפה", "Big Haifa Road"]

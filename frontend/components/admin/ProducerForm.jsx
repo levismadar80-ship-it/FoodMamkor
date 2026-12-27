@@ -211,7 +211,9 @@ function changedOnly(payload, form, seed) {
   // while this form is open; an unrelated admin save must not put the
   // page-open values back. Same rule as reservist_owned.
   if (same(form.owner_bio?.trim(), seed.owner_bio?.trim?.() ?? seed.owner_bio)) delete out.owner_bio;
-  for (const k of ["owner_photo_url", "logo_url"]) if (same(form[k], seed[k])) delete out[k]; // MEH-3611: logo too
+  // MEH-3611: logo too. MEH-4467: Instagram, or a value saved before the
+  // server checked it would refuse a save that never touched it.
+  for (const k of ["owner_photo_url", "logo_url", "instagram"]) if (same(form[k], seed[k])) delete out[k];
   // MEH-3339: each travels only when the admin changed it — the server judges
   // the pair on the stored state, so an unchanged number need not be resent
   // (resending it would revert a number the owner changed meanwhile).

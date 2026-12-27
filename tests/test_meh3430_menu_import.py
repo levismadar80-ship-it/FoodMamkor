@@ -15,6 +15,7 @@ from app.models import Product
 from app.routers import menu_import as route
 from app.schemas.menu_import import MenuRow
 from app.services import ai_client, menu_reader, owner_attention
+from app.services.draft_merge_policy import duplicate_draft_products
 from app.services.menu_match import mark_existing
 from app.services.owner_products import OWNER_REMOVED, product_count
 from tests.conftest import auth_header, make_producer, make_user
@@ -333,6 +334,24 @@ def test_a_product_the_owner_deleted_is_new_again(client, db, monkeypatch):
     r = client.post("/producers/me/menu-import/publish", json=body, headers=auth_header(user))
     assert r.status_code == 201, r.text
     assert r.json() == {"created": 1, "updated": 0, "skipped_duplicates": []}
+
+
+def test_the_other_name_checks_do_not_count_a_deleted_product(client, db):
+    """The admin's import, and what a merged draft may bring to her page."""
+    _, producer = _owner(db)
+    _owner_deleted(db, producer, "חלה")
+    draft = make_producer(db)
+    bread = Product(producer_id=draft.id, name="חלה", price_min=20)
+    db.add(bread)
+    db.commit()
+    assert duplicate_draft_products(db, draft, producer) == []
+    r = client.post(
+        f"/admin/producers/{producer.id}/product-import",
+        json={"rows": [{"name": "חלה", "price": "30"}]},
+        headers=auth_header(make_user(db, role="admin")),
+    )
+    assert r.status_code in (200, 201), r.text
+    assert db.query(Product).filter_by(producer_id=producer.id, price_min=30).count() == 1
 
 
 def test_a_business_that_deleted_its_products_has_none(client, db):

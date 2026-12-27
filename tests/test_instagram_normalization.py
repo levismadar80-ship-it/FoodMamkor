@@ -53,6 +53,9 @@ _NORMALIZER_CASES = [
     ("https://instagram.com/@maafiat_hasade", "maafiat_hasade"),
     # MEH-4467: a tab of the profile is still the profile
     ("https://www.instagram.com/maafiat_hasade/reels/", "maafiat_hasade"),
+    # MEH-4467: the mobile site, and what the app's «share profile» gives
+    ("https://m.instagram.com/maafiat_hasade/", "maafiat_hasade"),
+    ("https://www.instagram.com/maafiat_hasade/profilecard/?igsh=abc", "maafiat_hasade"),
     # MEH-4467: direction marks copied along with the name from Hebrew text
     ("\u200e@maafiat_hasade\u200f", "maafiat_hasade"),
     # surrounding whitespace
@@ -85,6 +88,8 @@ def test_normalize_instagram(raw, expected):
         "אין לי אינסטגרם",
         "maafiat hasade",
         "https://www.instagram.com/p/DAbc123/",
+        "https://www.instagram.com/reels/",
+        "instagram.com/explore/tags/bread/",
         "https://www.facebook.com/maafiat",
         "owner@example.com",
         "a" * 31,

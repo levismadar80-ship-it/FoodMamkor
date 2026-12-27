@@ -590,7 +590,7 @@ def _whatsapp_group_validator(value: str | None) -> str | None:
 # tails all normalize to the handle. Empty/whitespace → None (the MEH-1537
 # empty-contact convention).
 _INSTAGRAM_URL_PREFIX_RE = re.compile(
-    r"^(?:https?://)?(?:www\.)?instagram\.com/", re.IGNORECASE
+    r"^(?:https?://)?(?:www\.|m\.)?instagram\.com/", re.IGNORECASE
 )
 
 
@@ -601,6 +601,26 @@ INSTAGRAM_MAX_LENGTH = 100
 _INSTAGRAM_HANDLE_RE = re.compile(r"^[A-Za-z0-9._]{1,30}$")
 # A tab of a profile («name/reels») is still that profile.
 _INSTAGRAM_TAB_RE = re.compile(r"/(?:reels|tagged)$", re.IGNORECASE)
+# The first part of an instagram.com address that is a page of Instagram, not a
+# person: a post, a reel, a story, a search.
+_INSTAGRAM_PAGES = frozenset(
+    {"p", "reel", "reels", "tv", "explore", "stories", "s", "accounts", "direct"}
+)
+
+
+def _instagram_name(text: str) -> str:
+    """The name inside a profile link or a typed handle, not yet checked."""
+    path = _INSTAGRAM_URL_PREFIX_RE.sub("", text)
+    from_link = path != text
+    path = path.split("?", 1)[0].split("#", 1)[0].strip("/")
+    if not from_link:
+        return _INSTAGRAM_TAB_RE.sub("", path).lstrip("@").strip()
+    # Of a link the name is the first part, whatever follows it: a tab, a post
+    # of hers, or the «/profilecard/» of the app's share button.
+    name = path.split("/", 1)[0].strip()
+    if name.lower() in _INSTAGRAM_PAGES:
+        raise invalid_instagram()
+    return name.lstrip("@")
 
 
 def _normalize_instagram(value: str | None) -> str | None:
@@ -609,9 +629,7 @@ def _normalize_instagram(value: str | None) -> str | None:
     stripped = drop_invisible(value).strip()
     if stripped == "":
         return None
-    stripped = _INSTAGRAM_URL_PREFIX_RE.sub("", stripped)
-    stripped = stripped.split("?", 1)[0].split("#", 1)[0]
-    stripped = _INSTAGRAM_TAB_RE.sub("", stripped.strip("/")).lstrip("@").strip()
+    stripped = _instagram_name(stripped)
     # MEH-4443: producers.instagram / outreach_leads.instagram are
     # String(INSTAGRAM_MAX_LENGTH). Checked after normalising, so a long pasted
     # profile URL whose handle is short still saves; a longer value used to
