@@ -31,8 +31,6 @@ Downgrade drops the CHECKs.
 #        app/models: tests/test_meh4467_amount_checks.py compares the two.
 """
 
-# squawk-ok: online-branch — online each CHECK is added NOT VALID and validated only when no stored row breaks it; no row is changed or deleted
-
 from typing import Sequence, Union
 
 import logging

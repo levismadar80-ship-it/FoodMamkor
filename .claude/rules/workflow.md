@@ -309,7 +309,7 @@ checklist (base `/adversarial-review` otherwise); a variant is not a separate ru
 `-types` (models / schemas / `lib/schemas.js` / alembic) · `-errors`
 (services / routers / background tasks / `try`/`except` in side effects) ·
 `-coverage` (helper extraction, central component, new endpoint or component) ·
-`-size` (any central component).
+`-size` (any central component) · `-money`.
 
 ---
 
@@ -424,6 +424,8 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     write one line in the first reply and in the PR body: `Skills: <names>` or
     `Skills: none fit — <why>`. Re-check the table when the task turns into a
     new kind of work; a draft of Hebrew copy in a doc or a card counts as copy.
+    One screen and one goal per run, what must not change written first;
+    after each change see phone, empty, loading and error (Sapir 26/12).
     - Never claim a skill this session did not run: write `<name> not run —
       <why>`. `skills-line-guard.sh` fails a PR body without the line, and
       `.claude/hooks/pr_skills_gate.py` blocks a PR that names a skill not run.
@@ -465,7 +467,7 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     | Linear grooming | `backlog-groom` |
     | A vendor that gets user data, the DPA register, a new outside service | Legal plugin: `legal:vendor-check`, `legal:compliance-check`; still `israeli-privacy-shield`. Signing a DPA or accepting terms stays with the owner |
     | Numbers from PostHog or the database, a weekly report | Data plugin: `data:analyze`, then `data:validate-data` before the numbers reach the owner |
-    | Any code PR | `mehamakor-dod`; the rule-5a reviewer, whose brief carries `adversarial-review` + the variant that fits, and for a PR touching `frontend/app` or `frontend/components` also `web-design-guidelines` (UI) and `vercel-react-best-practices` (React/Next performance: its SKILL.md index, then only the `rules/` file that matches the diff, never the whole `REFERENCE.md`); `security-review` for auth / upload / routers |
+    | Any code PR | `simplify` before each commit (rule 51); `mehamakor-dod`; the rule-5a reviewer, whose brief carries `adversarial-review` + the variant that fits, and for a PR touching `frontend/app` or `frontend/components` also `web-design-guidelines` (UI) and `vercel-react-best-practices` (React/Next performance: its SKILL.md index, then only the `rules/` file that matches the diff, never the whole `REFERENCE.md`); `security-review` for auth / upload / routers |
 
     **Plugin skills (MEH-4731).** A name with a colon (`legal:vendor-check`)
     comes from a plugin on the owner's claude.ai account and loads only in a

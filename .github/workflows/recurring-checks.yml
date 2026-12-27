@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "weekly | checks_tracker | traffic_report | site_pictures | monthly | quarterly | ai_golden | mutation | ready_not_queued | api_fuzz | passive_scan | similar_code"
+        description: "weekly | checks_tracker | traffic_report | site_pictures | monthly | quarterly | ai_golden | staging_data | mutation | ready_not_queued | api_fuzz | passive_scan | similar_code"
         required: true
         default: weekly
 
@@ -420,7 +420,7 @@ jobs:
     name: AI readers golden set (staging)
     # Real owner texts through staging's own AI routes, as the demo owner
     # (scripts/ai_golden/run.py --staging, MEH-4554). Staging pays the model
-    # calls with its own key: about 6 short calls a week. No new secret.
+    # calls with its own key: about 40 short calls a week. No new secret.
     if: github.event.schedule == '13 8 * * 0' || inputs.job == 'ai_golden'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -460,6 +460,54 @@ jobs:
               ? 'טקסט אמיתי של בעל עסק עבר דרך ה-AI ב-staging, והתשובה שחזרה שונה מהנכונה (`scripts/ai_golden/cases.json`). שיחה בפרויקט מתקנת את הסיבה.'
               : 'הבדיקה לא קיבלה תשובה מ-staging (כניסה, HTTP או מגבלת קצב). זו לא טעות של ה-AI: בודקים את staging ואת הסודות של הבדיקה.';
             const body = [lead, '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title);
+            if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
+
+  # MEH-4877 (Sapir 26/12/2026): staging's demo data is older than a week, so
+  # the weekly reset did not run. Staging sleeps since 13/12 and the reset is a
+  # job inside the backend, so it missed 19/12 and nobody saw it. One GET to
+  # staging's public API, Monday after the Saturday-night reset; no AI.
+  staging_data:
+    permissions:
+      contents: read
+      issues: write
+    name: Staging data age
+    if: github.event.schedule == '40 4 * * 1' || inputs.job == 'staging_data'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: How old the demo data is
+        id: run
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set +e
+          python3 scripts/ops/staging_data_age.py > "$RUNNER_TEMP/age.txt" 2>&1
+          code=$?
+          cat "$RUNNER_TEMP/age.txt"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Open or update the issue
+        if: steps.run.outputs.found == '1'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync(process.env.RUNNER_TEMP + '/age.txt', 'utf8');
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const stale = process.env.CODE === '1';
+            const title = stale ? 'staging: נתוני הדוגמה ישנים, האיפוס השבועי לא רץ' : 'staging: בדיקת גיל הנתונים לא קיבלה תשובה';
+            const lead = stale
+              ? 'העסקים לדוגמה ב-staging בני יותר משבוע, או שהעסק הראשי חסר. האיפוס של מוצאי שבת לא רץ. מריצים אותו לפי docs/DEPLOYMENT.md «Resetting staging data» ובודקים למה הוא נעצר.'
+              : 'הבדיקה לא קיבלה תשובה מ-staging (סוד, HTTP או זמן). זה לא אומר שהנתונים ישנים.';
+            const body = [lead, '', '```', report.slice(0, 20000), '```', '', `הריצה: ${run}`].join('\n');
             const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
             const existing = open.find((i) => !i.pull_request && i.title === title);
             if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });

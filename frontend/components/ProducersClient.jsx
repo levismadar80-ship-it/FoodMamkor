@@ -4,7 +4,7 @@
 import { Fragment, useState, useCallback, useEffect, useEffectEvent, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { MagnifyingGlass, Faders } from "@phosphor-icons/react";
+import { MagnifyingGlass } from "@phosphor-icons/react";
 import { useNoteChosenWay } from "@/lib/chosen-way";
 import { producersToMapQuery, readDiscoveryScope, discoveryApiScope, discoveryFulfillmentMode, discoveryFulfillmentChips } from "@/lib/filter-url";
 import { useTranslations } from "next-intl";
@@ -19,7 +19,6 @@ import ProducersServiceRail from "@/components/ProducersServiceRail";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import LocationModal from "@/components/LocationModal";
-import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 // MEH-1825: day axis on the canonical listing surface — same component home
 // mounts, and the same whitelist the backend validates delivery_day against.
@@ -48,7 +47,7 @@ import {
 import { applyAxisToggle, normalizeAxisState } from "@/lib/filter-taxonomy"; // MEH-4379
 import FilterSheet from "@/components/FilterSheet";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
-import { optionalChunk } from "@/lib/optional-chunk";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import usePersonalMatch from "@/lib/use-personal-match";
 import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
@@ -77,7 +76,7 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
-import DiscoveryAppliedFilters, { AppliedFiltersNote } from "@/components/DiscoveryAppliedFilters";
+import DiscoveryAppliedFilters, { AppliedFiltersNote, AppliedFiltersRow } from "@/components/DiscoveryAppliedFilters";
 import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
@@ -91,12 +90,12 @@ import Pressable from "@/components/ui/Pressable";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { ArrangementHeading, WhenPill, useWhenLabel } from "@/components/WhenFilter";
 import { byDateMatch, startsArrangement } from "@/lib/date-match";
-import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
+import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED, DISCOVERY_PINNED } from "@/components/ui/discovery-chip";
 import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-prehydration-input"; // MEH-4710
 import { useCityLabel } from "@/lib/place-names-context";
 
 // MEH-4360: opens only after a tap, so its code loads then (spec 60, first-load budget).
-const PersonalMatchSheet = dynamic(optionalChunk(() => import("@/components/PersonalMatchSheet"), "PersonalMatchSheet"), { ssr: false });
+const PersonalMatchSheet = dynamic(windowChunk(() => import("@/components/PersonalMatchSheet"), "PersonalMatchSheet"), { ssr: false, loading: WindowLoading });
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -341,7 +340,6 @@ export default function ProducersClient({
   // A selected service can sit off-screen in the category rail on a phone.
   // Keep it in the visible summary; the desktop quick control stays put.
   const activeChipDefs = CHIPS_CONFIG.filter((chip) => chips[chip.key]);
-  const activeNonServiceCount = activeChipDefs.filter((chip) => !SERVICE_CHIP_KEYS.includes(chip.key)).length;
 
   const syncUrl = useCallback(
     // MEH-1081: category rides the same URL sync as chips/city/q.
@@ -983,7 +981,7 @@ export default function ProducersClient({
   // `visibleChipDefs` is the ALREADY-GATED attribute list, so MEH-1881's
   // open-now gate and MEH-1934's diet gates still decide what exists — this
   // ticket changes WHERE a chip renders, never WHETHER it is offered.
-  const optionCounts = useFacetCounts(sheetOpen, listParams);
+  const { counts: optionCounts, settled: optionCountsSettled } = useFacetCounts(sheetOpen, listParams);
   const cityRowChips = withChipIcons([cityChip]);
   const sheetChips = withChipGroups(visibleChipDefs);
   // Attribute filters only — the badge must not count the city chip, which
@@ -1014,14 +1012,12 @@ export default function ProducersClient({
     locationLabel: cityLabel(cityFilter) || null, onLocation: () => setLocationModalOpen(true), savedCity: savedCityOffered,
     scopeLabel: dayFilters.length ? dayFilters.join(" · ") : undefined,
     filterLabel: t("filters.filter_label"),
-    onOpen: () => setSheetOpen(true),
+    onOpen: () => setSheetOpen(true), onFilterIntent: askCatalogEarly,
     open: sheetOpen,
     count: activeAttributeCount + Number(Boolean(orderDate)),
     connectedOnServer: true,
   });
   const hydrated = useHydrated();
-  // One-row desktop bar (MEH-3080): what left the bar for «סינון» is counted on it.
-  const sheetCount = activeNonServiceCount + (headerConnected ? Number(Boolean(chips.site_orders)) + Number(Boolean(orderDate)) : 0);
   const products = useSearchProducts(searchQ); // drawn with the list, never after it
   const offers = useSearchOffers(searchQ);
   const showFilterEmpty =
@@ -1035,16 +1031,13 @@ export default function ProducersClient({
     <DiscoverySort testId={testId} inSheet={inSheet} value={effectiveSort} onChange={handleSortChange}
       distanceValue={SORT_DISTANCE} ratingEnabled={ratingSortEnabled} pending={geoSortPending} />
   );
-  // Sapir 15/12 (decision card): the list says where she is and how many,
-  // «בשר ודגים · 3 בתי עסק», like Etsy and Wolt category pages. No map button
-  // beside it on the phone: the bottom nav's «מפה» already keeps the filters.
+  // 15/12 the phone's count line named the category («בשר ודגים · 3 בתי עסק»).
+  // 26/12 (Sapir's screenshot: the name three times above one card) it no
+  // longer does: the lit chip in the category row names it (and, beside other
+  // filters, the removable category tag). No map button beside it on
+  // the phone: the bottom nav's «מפה» already keeps the filters.
   const activeCategoryLabels = categoryChips.filter((c) => c.key !== "all" && activeCategoryKeys.has(c.key)).map((c) => c.label);
-  const counterText = (() => {
-    const count = countText();
-    // Desktop names the category in the page heading, so its line keeps the
-    // count; the phone's heading is screen-reader only, so its line carries both.
-    return count && activeCategoryLabels.length ? <><span className="md:hidden">{activeCategoryLabels.join(" · ")} · </span>{count}</> : count;
-  })();
+  const counterText = countText();
   function countText() {
     if (!showGrid) return null;
     if (hasActiveChips) return t("discovery.result_count", { count: filteredItems?.length ?? 0 });
@@ -1098,7 +1091,11 @@ export default function ProducersClient({
       />
       {/* Keep the page landmark without repeating an already visible
           category on phones. A committed text query still gets its heading. */}
-      {searchQ ? <SearchResultsTitle related={searchMeta.related} className="mb-4" /> : (
+      {/* Sapir 26/12 («למה צריך לכתוב בכלל תוצאות חיפוש»): on a phone the
+          query is already in the header box and in its removable tag, so the
+          plain heading is screen-reader only, as the category heading is.
+          «לא מצאנו…» (related) stays visible: it says the list is a guess. */}
+      {searchQ ? <SearchResultsTitle related={searchMeta.related} className={searchMeta.related ? "mb-4" : "max-md:sr-only md:mb-4"} /> : (
         <PageTitle kind="page" className="max-md:sr-only md:mb-6">
           {activeCategoryLabels.length ? activeCategoryLabels.join(" · ") : t("title.all")}
         </PageTitle>
@@ -1106,7 +1103,7 @@ export default function ProducersClient({
 
       {/* MEH-820: free-text search — drives the existing ?q= filter */}
       {/* Server HTML keeps it for a visit without Javascript; CSS hides it
-          once the header search is there (html[data-reveal], globals.css).
+          for as long as the app is on its way (html[data-app-coming], globals.css).
           Text typed into it before hydration keeps it until she submits
           (fallbackHeld, MEH-4710). */}
       {(!headerConnected || !hydrated || fallbackHeld) && <form
@@ -1160,7 +1157,7 @@ export default function ProducersClient({
       <EnSearchNotice className="mb-3 text-muted" />
 
           {showFilterSummary && (
-            <div className="mb-2 flex flex-wrap items-center gap-1.5 empty:hidden" data-testid="producers-active-refinements" aria-live="polite">
+            <AppliedFiltersRow className="mb-2" testId="producers-active-refinements" note={<AppliedFiltersNote applied={activeChipDefs} />}>
               {/* MEH-1465 / MEH-1181-A tag-strip rule: a category SELECTION is never
                   mirrored as a removable tag on /producers — its exit affordance is
                   the "הכל" chip or re-tapping the coloured category chip. Only
@@ -1169,7 +1166,6 @@ export default function ProducersClient({
               <DiscoveryAppliedFilters
                 data-chip-gate="none: filters the visitor already chose, each with an x to remove it"
                 chips={activeChipDefs} onRemove={toggleChip}
-                classForChip={(key) => SERVICE_CHIP_KEYS.includes(key) ? "md:hidden" : ""}
                 pillTestId={(key) => `producers-active-filter-${key}`} />
               {/* MEH-2428: no city × here. The city chip in the row above is
                   lit with the city's name and is its one control — tapping it
@@ -1201,8 +1197,7 @@ export default function ProducersClient({
                   {t("filters.clear_all")}
                 </Pressable>
               )}
-              <AppliedFiltersNote applied={activeChipDefs} />
-            </div>
+            </AppliedFiltersRow>
           )}
 
       {/* MEH-1081: category radio row — the canonical ?category=<id> axis.
@@ -1227,7 +1222,7 @@ export default function ProducersClient({
 
  */}
       {/* MEH-2569: ONE row, home's (HomeProducersGrid.jsx, MEH-2537) — «סינון»
-          leads (inline-start, sticky below lg), then the city chip, then the
+          leads (inline-start, pinned at every width), then the city chip, then the
           day chip that used to sit alone on the row below (MEH-1825/MEH-2186:
           with no city a tap opens the LocationModal, with a city it opens the
           day panel, portalled into the host under the row; `onClearDays` is
@@ -1240,19 +1235,18 @@ export default function ProducersClient({
           the row past the viewport at 200% text (WCAG 1.4.4, 44-text-scale;
           same as /map ServiceChipRow). */}
       {/* On phones the search and category rows pin directly below Header;
-          the count line and the cards scroll under them. Above the phone breakpoint keep the original layout and
-          tablet-only sticky filter bar. */}
-      <div ref={stickyControlsRef} data-top-bar="below-lg" data-scroll-hidden={railHidden ? "true" : undefined} className="max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background max-md:transition-transform max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full md:contents" data-testid="producers-sticky-controls">
+          the count line and the cards scroll under them. Wider screens keep the
+          same bar pinned (DISCOVERY_PINNED); only a phone hides it on the way down. */}
+      <div ref={stickyControlsRef} data-top-bar="always" data-scroll-hidden={railHidden ? "true" : undefined} className={`${DISCOVERY_PINNED} max-md:transition-transform max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full`} data-testid="producers-sticky-controls">
       <div
-        data-top-bar="below-lg"
-        className="-mx-4 px-4 mb-3 bg-background md:max-lg:sticky md:max-lg:top-[var(--chrome-top,82px)] md:max-lg:z-30 max-lg:pt-1 lg:mx-0 lg:px-0"
+        className="-mx-4 px-4 mb-3 bg-background pt-1 lg:mx-0 lg:px-0"
         data-testid="producers-filter-bar"
       >
       <div
         className="relative -mx-4 -mt-1 flex items-center gap-2 min-w-0 overflow-x-auto overscroll-x-none px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:-mx-1 lg:px-1 lg:overflow-visible lg:flex-wrap"
         data-testid="producers-filter-row"
         // MEH-3080: read as a discovery bar by e2e spec 76 (same slots as
-        // components/DiscoveryBar.jsx), so its city and «סינון» are held to
+        // components/DiscoveryBar.jsx), so it is held to
         // the same look and one-row rules as every other bar.
         data-discovery-bar=""
         onFocus={keepFocusedChipClear}
@@ -1273,28 +1267,8 @@ export default function ProducersClient({
         </Pressable>
         )}
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
-        {headerConnected && <div data-discovery-slot="city" className="hidden md:flex shrink-0 md:max-w-64"><DiscoveryEntryRow city={cityFilter} fulfillment={discoveryFulfillmentMode(chips)} onPick={() => setLocationModalOpen(true)} testId="producers-bar-location" savedCity={savedCityOffered} chip /></div>}
-        {/* The phone sheet is portaled; when Header owns the mobile trigger
-            this wrapper consumes no rail space. On desktop it anchors the panel. */}
-        <div data-discovery-fallback="producers" data-discovery-slot="filter" className={`${headerConnected ? "hidden md:block" : ""} sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0`}>
-          <Pressable
-            type="button"
-            onClick={(event) => { event.currentTarget.focus(); setSheetOpen((v) => !v); }}
-            onPointerEnter={askCatalogEarly}
-            onTouchStart={askCatalogEarly}
-            onFocus={askCatalogEarly}
-            aria-haspopup="dialog"
-            aria-expanded={sheetOpen}
-            aria-controls="filter-sheet-panel"
-            data-testid="producers-filters-button"
-            // REUSES: frontend/app/[locale]/map/components/FilterChipsBar.jsx:80-96
-            // — same trigger, same inactive chip visuals, same inline count.
-            className={FILTER_TRIGGER_CLASS}
-          >
-            <Faders size={16} aria-hidden="true" />
-            {t("filters.filter_label")}
-            {sheetCount > 0 && <span className="numeric">{` · ${sheetCount}`}</span>}
-          </Pressable>
+        {/* City and «סינון» are in the header's bar at every width (Sapir 26/12);
+            the panel mounts there from lg up and on <body> below it. */}
           <FilterSheet
             open={sheetOpen}
             onClose={closeSheet}
@@ -1304,6 +1278,7 @@ export default function ProducersClient({
             onToggleChip={toggleChip}
             resultCount={listFailed ? null : hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
             optionCounts={optionCounts}
+            optionCountsSettled={optionCountsSettled}
             leading={headerConnected && <div className="lg:hidden">{renderSort("producers-sort-sheet", true)}</div>}
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
@@ -1318,7 +1293,6 @@ export default function ProducersClient({
               />}
             align="start"
           />
-        </div>
         {/* MEH-3075 (Sapir 13/11): the categories ride the SAME rail as «סינון»
             and the service chips — «סינון», categories, a hairline, then
             משלוח/איסוף/city/day: /map's phone order (MEH-3062). This is the DOM
@@ -1414,7 +1388,7 @@ export default function ProducersClient({
             {shownItems.map((p, i) => (
               <Fragment key={p.id}>
               {startsArrangement(shownItems, i) && <ArrangementHeading className="col-span-full mt-2" />}
-              <div className="relative" data-producer-card-cell="">
+              <div className="relative">
                 <ProducerCard
                   producer={p} referrer="producers-index" highlightQuery={searchQ || undefined} searchTerm={searchQ || undefined}
                   imagePriority={cardImagePriority(i) /* MEH-2233: the LCP is a first-row photo */}

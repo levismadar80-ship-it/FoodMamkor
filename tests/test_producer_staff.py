@@ -77,6 +77,8 @@ def test_the_invite_answer_is_the_same_with_and_without_an_account(
             "status": "pending",
             "expired": False,
             "accepted_at": None,
+            "orders_scope": "all",
+            "pickup_location_id": None,
         }
     )
     assert [m[0] for m in mails] == [

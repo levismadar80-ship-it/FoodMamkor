@@ -75,7 +75,7 @@ describe("PrimaryContactButton", () => {
     const btn = screen.getByTestId("primary-contact-button");
     expect(btn).toHaveAttribute("target", "_blank");
     expect(btn.getAttribute("rel")).toContain("noopener");
-    expect(screen.getByText("לאתר של העסק")).toBeInTheDocument();
+    expect(screen.getByText("לאתר של בית העסק")).toBeInTheDocument();
   });
 
   it("email variant — mailto: href", () => {

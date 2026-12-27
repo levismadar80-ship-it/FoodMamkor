@@ -95,7 +95,7 @@ export default function GroupBuyOwnerSettings({ gb, onSaved }) {
   return (
     <div className="mt-4 pt-4 border-t border-border" data-testid="group-buy-owner-settings">
       {gb.joins_closed && (
-        <p className="mb-2 text-sm text-fg-muted" data-testid="group-buy-joins-closed-owner">{t("closed_note")}</p>
+        <p className="mb-2 text-sm text-fg-muted" data-testid="group-buy-joins-closed-owner">{t(gb.status === "open" ? "closed_note_unlisted" : "closed_note")}</p>
       )}
       <Pressable
         type="button"

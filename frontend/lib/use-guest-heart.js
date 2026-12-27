@@ -8,21 +8,20 @@
  *           (MEH-4785). A guest save never reaches the API.
  */
 import { useCallback } from "react";
-import { HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import {
   addGuestFavorite,
   forgetGuestFavorites,
+  getGuestFavoriteIds,
   isGuestFavorite,
+  putGuestFavoriteBack,
   takeSignInHint,
 } from "@/lib/guest-favorites";
 import { cancelFavoriteOnLogin, enqueueFavoriteOnLogin } from "@/lib/post-login-action";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import { playSaveBloom } from "@/lib/save-bloom";
-import { showToast } from "@/lib/toast";
+import { useHeartSave } from "@/lib/use-heart-save";
 import { useStoredValue } from "@/lib/use-client-store";
-
-const TOAST_ID = "guest-favorite";
 
 /**
  * @param {string | number} producerId
@@ -34,14 +33,16 @@ export function useGuestHeart(producerId) {
   const tButton = useTranslations("favorites.button");
   const tGuest = useTranslations("favorites.guest");
   const tLogin = useTranslations("modals.login_prompt");
+  const say = useHeartSave();
   const read = useCallback(() => isGuestFavorite(producerId), [producerId]);
   const saved = useStoredValue(read, false);
 
   /** @param {any} [heart] the button, for the seeds */
   const toggle = (heart) => {
     if (isGuestFavorite(producerId)) {
+      const place = getGuestFavoriteIds().indexOf(String(producerId));
       forgetGuestFavorites([producerId]);
-      showToast.success(tButton("removed_toast"), { id: TOAST_ID });
+      say.removed(() => putGuestFavoriteBack(producerId, place));
       return true;
     }
     if (!addGuestFavorite(producerId)) {
@@ -49,15 +50,9 @@ export function useGuestHeart(producerId) {
       return false;
     }
     playSaveBloom(heart);
-    const hint = takeSignInHint();
-    showToast.success(hint ? tGuest("sign_in_hint") : tButton("saved_toast"), {
-      id: TOAST_ID,
-      icon: <HeartStraight size={18} weight="fill" />,
-      duration: hint ? 8000 : 4000,
-      action: hint
-        ? { label: tLogin("login_cta"), href: loginLinkBackHere() }
-        : { label: tGuest("see_list"), href: "/favorites" },
-    });
+    // Updates need an account, so a guest is not told about them.
+    if (takeSignInHint()) say.saved(tGuest("sign_in_hint"), { label: tLogin("login_cta"), href: loginLinkBackHere() });
+    else say.saved(tButton("saved_toast"));
     return true;
   };
 

@@ -764,7 +764,7 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
     hidden_products: list[AdminProductOut] = []
     # MEH-3409: for a draft its owner claimed, the submission requirement
     # codes still missing (submission_gate.py: image / product / category /
-    # location / phone_verified, or the organizer set). [] = ready, waiting
+    # location / receiving / phone_verified, or the organizer set). [] = ready, waiting
     # for her to press «שליחה לבדיקה». None = not a claimed draft, or a route
     # that did not hydrate it (services/admin_draft_missing.py). Admin-only.
     draft_missing: list[str] | None = None

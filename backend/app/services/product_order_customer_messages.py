@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 from app.models.models import Producer
 from app.models.product_orders import ProductOrder
 from app.services import product_order_copy
+from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
 from app.services.hour_ranges import text_ranges_ltr
@@ -80,7 +81,7 @@ def _preview_place(db: Session, producer: Producer) -> str | None:
     read from her primary location, as the sample order has no status."""
     from app.services.product_order_views import primary_pickup_address  # import cycle
 
-    return outbox.one_line(primary_pickup_address(db, producer.id))
+    return facts.one_line(primary_pickup_address(db, producer.id))
 
 
 def _render(template: wt.WhatsAppTemplate) -> str:
@@ -96,9 +97,9 @@ def _render(template: wt.WhatsAppTemplate) -> str:
 def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     order = _sample_order(producer.id)
     place = _preview_place(db, producer)
-    # MEH-4034: the same flattening the sender applies (product_order_outbox.wa_param)
-    name = outbox.wa_param(str(producer.name))
-    link = outbox.buyer_link(order) or ""
+    # MEH-4034: the same flattening the sender applies (product_order_facts.wa_param)
+    name = facts.wa_param(str(producer.name))
+    link = facts.buyer_link(order) or ""
     rows: list[CustomerMessage] = [
         {
             "kind": kind,
@@ -109,7 +110,7 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
                     order,
                     name,
                     link,
-                    place if kind in outbox.PLACE_KINDS else None,
+                    place if outbox.KINDS[kind].names_place else None,
                 )
             ),
         }

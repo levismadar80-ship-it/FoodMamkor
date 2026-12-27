@@ -44,6 +44,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { catInk } from "@/lib/category-ink";
+import { useDismiss } from "@/lib/use-dismiss";
 
 // Google answers with a rating only from this many reviews (backend
 // google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
@@ -165,26 +166,14 @@ export default function ProducerHeader({
   const alertsOpener = useRef(null);
   const panelVisible = showAlerts && alertsOpen;
   useEffect(() => {
-    if (!panelVisible) return undefined;
-    alertsOpener.current = document.activeElement;
-    const handleDown = (e) => {
-      if (!alertsPanelRef.current?.contains(e.target)) onCloseAlerts?.();
-    };
-    const handleKey = (e) => {
-      if (e.key !== "Escape") return;
-      onCloseAlerts?.();
-      alertsOpener.current?.focus?.();
-    };
-    document.addEventListener("mousedown", handleDown);
-    // No touchstart: a swipe back that starts on the scrim closed the panel
-    // before the phone's Back arrived, and Back then left the page. A tap
-    // still sends mousedown, as for ui/Popover.
-    window.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleDown);
-      window.removeEventListener("keydown", handleKey);
-    };
-  }, [panelVisible, onCloseAlerts]);
+    if (panelVisible) alertsOpener.current = document.activeElement;
+  }, [panelVisible]);
+  // A press, never touchstart: a swipe back that starts on the scrim closed the
+  // panel before the phone's Back arrived, and Back then left the page.
+  useDismiss(panelVisible, [alertsPanelRef], (why) => {
+    onCloseAlerts?.();
+    if (why === "escape") alertsOpener.current?.focus?.();
+  });
 
   // MEH-4467: below lg the panel is a sheet over a dimmed page, so the phone's
   // Back closes it. From lg it is a menu under its button.

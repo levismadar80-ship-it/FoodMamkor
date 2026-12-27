@@ -104,10 +104,11 @@ fits the diff, with file and line:
   who may call a route, not whose record it returns. Name the test that calls
   it as another owner and gets 403 or 404; if there is none, that is a finding.
 - **A guard that still runs but checks less.** `guardrail-shrink-guard.sh` sees
-  a protection that was removed, not one rewritten. In a diff under
+  a protection that was removed, not one rewritten; a rule replaced by
+  other text as long is not seen either. In a diff under
   `scripts/checks/`, `.claude/hooks/` or a `*-baseline*` file: what did the old
   version fail that the new one passes? Each new baseline row needs its reason.
-- **`Guardrail change:` is a claim.** Open the message or date it names. No
+- **`Guardrail change:` is a claim.** Open the message it names. No
   message from Sapir about this change means it is not approved.
 - **`CVE check:` is a claim.** Does it name the libraries this diff uses?
 - **A new status, service, limit or notification.** Is it in

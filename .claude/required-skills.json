@@ -36,6 +36,12 @@
       "prefixes": ["backend/alembic/versions/", "backend/app/models/"],
       "suffixes": [".py"],
       "why": "rule 43: models and migrations keep personal data"
+    },
+    {
+      "skill": "israeli-billing-receipts",
+      "prefixes": ["backend/app/pricing.py", "backend/app/services/billing_", "backend/app/routers/billing", "backend/app/models/billing", "backend/app/services/prepay_refunds", "backend/app/services/payment"],
+      "suffixes": [".py"],
+      "why": "rule 43: charging businesses, receipts, refunds (the row named the skill, and nothing asked for it)"
     }
   ]
 }

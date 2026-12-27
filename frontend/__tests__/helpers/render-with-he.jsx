@@ -9,7 +9,7 @@ import { render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../../messages/he.json";
 
-function HeIntl({ children }) {
+export function HeIntl({ children }) {
   return (
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
       {children}

@@ -1125,7 +1125,8 @@ def get_owner_invite(
         producer_name=producer.name,
         email=producer.owner_invite_email,
         requires_farmer_declaration=_requires_farmer_declaration(producer),
-        # Accepting PUBLISHES a hidden business, and the page's button says so.
-        will_publish=producer.status == _HIDDEN_STATUS,
+        # Accepting PUBLISHES a complete hidden business, and the page's button
+        # says so. One that waits for a missing detail does not (MEH-4467).
+        will_publish=_accept_plan(db, producer)[0],
         preview=_preview(producer),
     )

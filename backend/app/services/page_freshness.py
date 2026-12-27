@@ -34,7 +34,7 @@ from uuid import UUID
 from joserfc import jwt as jose_jwt
 from joserfc.errors import JoseError
 from joserfc.jwt import JWTClaimsRegistry
-from sqlalchemy import or_, update
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.auth import _jwt_key
@@ -42,7 +42,7 @@ from app.config import settings
 from app.market import MARKET
 from app.models import Producer
 from app.services.business_owner import verified_owner
-from app.services.send_stamp import send_stamp
+from app.services.send_stamp import unclaim_stamp, claim_stamp
 from app.services.email import send_email
 from app.services import owner_email_prefs as prefs
 from app.services.customer_questions import email_question  # MEH-4463
@@ -379,29 +379,11 @@ def _candidates(db: Session, now: datetime) -> list[_Candidate]:
 
 
 def _claim(db: Session, producer_id: Any, now: datetime) -> bool:
-    """Atomically stamp the row for this run; True only for the winner. The
-    WHERE re-checks the window inside the UPDATE, so a parallel run gets 0."""
-    stmt = (
-        update(Producer)
-        .where(Producer.id == producer_id, _due(now))
-        .values(**send_stamp(freshness_email_sent_at=now))  # MEH-4455: holds updated_at
-        .returning(Producer.id)
-        .execution_options(synchronize_session=False)
-    )
-    won = db.execute(stmt).first() is not None
-    db.commit()
-    return won
+    return claim_stamp(db, producer_id, _due(now), freshness_email_sent_at=now)
 
 
 def _unclaim(db: Session, producer_id: Any, now: datetime, previous: Any) -> None:
-    db.execute(
-        update(Producer)
-        .where(Producer.id == producer_id, Producer.freshness_email_sent_at == now)
-        # MEH-4455: send_stamp holds updated_at.
-        .values(**send_stamp(freshness_email_sent_at=previous))
-        .execution_options(synchronize_session=False)
-    )
-    db.commit()
+    unclaim_stamp(db, producer_id, "freshness_email_sent_at", now, previous)
 
 
 def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str, int]:

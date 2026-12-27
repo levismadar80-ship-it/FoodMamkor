@@ -41,7 +41,7 @@ export default function MapRescueRow({ producer }) {
       <ShoppingBagOpen size={18} weight="regular" aria-hidden="true" className="shrink-0 text-primary" />
       <span className="flex min-w-0 flex-1 flex-col">
         {/* MEH-4421: a single item is named by itself, not «סל הפתעה». */}
-        <span className="text-sm font-bold leading-5 truncate">{bag.item_name || t("section.title")}</span>
+        <span className="text-sm font-bold leading-5 truncate own-direction">{bag.item_name || t("section.title")}</span>
         {ends && (
           <span className="text-xs leading-4 text-fg-muted" data-testid="map-rescue-row-window">
             {t("section.pickup_today", ends)}

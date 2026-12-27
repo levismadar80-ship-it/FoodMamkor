@@ -7,7 +7,7 @@
  *   tasks 0 / 1 / many  → numbers first / the card first
  *   draft · pending · changes requested · rejected · inactive → that first
  *   availability and customer questions: closed row / open / opened by a link
- *   organizer: no search, no availability, one help row
+ *   organizer: no availability, one help row
  *
  * Shown failing: on the page as it was (search in the layout, slot before the
  * tasks, open cards) every order case and every «closed» case is red.
@@ -101,7 +101,7 @@ afterEach(() => {
 });
 
 describe("a live business: the order (MEH-4467)", () => {
-  const TOP = ["owner-attention", "dashboard-search", "overview-kpi-strip", "whats-new-card", "availability-card", "customer-questions-card", "dashboard-more-list"];
+  const TOP = ["owner-attention", "overview-kpi-strip", "whats-new-card", "availability-card", "customer-questions-card", "dashboard-more-list"];
 
   it("a counter in the thousands is written with its separator, 12,345", async () => {
     const small = NUMBERS.profile_views;
@@ -111,12 +111,13 @@ describe("a live business: the order (MEH-4467)", () => {
     expect(screen.getByTestId("overview-kpi-strip")).toHaveTextContent("12,345");
   });
 
-  it("no task: the numbers first, then the search", async () => {
+  it("no task: the numbers first, and no search in the page (it is in the header)", async () => {
     await show();
-    expect(order(...TOP)).toEqual(["overview-kpi-strip", "dashboard-search", "whats-new-card", "availability-card", "customer-questions-card", "dashboard-more-list"]);
+    expect(order(...TOP)).toEqual(["overview-kpi-strip", "whats-new-card", "availability-card", "customer-questions-card", "dashboard-more-list"]);
+    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
-  it.each([["one", ONE, 1], ["many", MANY, 3]])("%s: what waits is first, before the search and the numbers", async (_n, attention, rows) => {
+  it.each([["one", ONE, 1], ["many", MANY, 3]])("%s: what waits is first, before the numbers", async (_n, attention, rows) => {
     st.attention = attention;
     await show();
     expect(order(...TOP)).toEqual(TOP);
@@ -127,21 +128,7 @@ describe("a live business: the order (MEH-4467)", () => {
     st.attention = { products_no_allergens: 4 };
     st.profile = { ...COMPLETE, dismissed_hints: ["attention:allergens:4"] };
     await show();
-    expect(order("owner-attention", "dashboard-search", "overview-kpi-strip")).toEqual(["overview-kpi-strip", "dashboard-search"]);
-  });
-
-  it("the last task done while she types a search: the numbers move up, the words stay", async () => {
-    st.attention = ONE;
-    await show();
-    const box = screen.getByRole("searchbox");
-    fireEvent.change(box, { target: { value: "שעות" } });
-    st.attention = {};
-    await waitFor(() => {
-      act(() => announceOwnerPageUpdated());
-      expect(order("dashboard-search", "overview-kpi-strip")).toEqual(["overview-kpi-strip", "dashboard-search"]);
-    });
-    expect(screen.getByRole("searchbox")).toBe(box);
-    expect(box).toHaveValue("שעות");
+    expect(order("owner-attention", "overview-kpi-strip")).toEqual(["overview-kpi-strip"]);
   });
 
   it("the greeting is the page's one h1, with the business's name under it", async () => {
@@ -170,10 +157,10 @@ describe("a live business: the order (MEH-4467)", () => {
     expect(screen.queryByTestId("passkey-offer")).toBeNull();
   });
 
-  it("the offer to sign in without a password: after what waits, before the search", async () => {
+  it("the offer to sign in without a password: after what waits, before the numbers", async () => {
     Object.assign(st, { attention: ONE, passkeys: true });
     await show();
-    expect(order("owner-attention", "passkey-offer", "dashboard-search")).toEqual(["owner-attention", "passkey-offer", "dashboard-search"]);
+    expect(order("owner-attention", "passkey-offer", "overview-kpi-strip")).toEqual(["owner-attention", "passkey-offer", "overview-kpi-strip"]);
   });
 
   it("the offer waits for the next visit when the welcome was up in this one", async () => {
@@ -201,7 +188,7 @@ describe("a live business: the order (MEH-4467)", () => {
 });
 
 describe("a page that is not live, or needs a fix, opens on that (MEH-4467)", () => {
-  const ALL = ["owner-welcome", "changes-requested-banner", "status-pending-banner", "status-rejected-banner", "status-inactive-banner", "owner-attention", "dashboard-search"];
+  const ALL = ["owner-welcome", "changes-requested-banner", "status-pending-banner", "status-rejected-banner", "status-inactive-banner", "owner-attention"];
   const NEW = { ...COMPLETE, images: [], created_at: new Date(NOW).toISOString() };
 
   // Nobody sees the shop yet: a holiday tip and holiday hours are for a live one.
@@ -220,7 +207,7 @@ describe("a page that is not live, or needs a fix, opens on that (MEH-4467)", ()
   ])("%s: %s", async (status, over, first) => {
     Object.assign(st, { status, attention: ONE, profile: { ...NEW, ...over } });
     await show();
-    expect(order(...ALL)).toEqual([first, "owner-attention", "dashboard-search"]);
+    expect(order(...ALL)).toEqual([first, "owner-attention"]);
   });
 
   it("changes requested: that card is first and the welcome is gone", async () => {
@@ -386,10 +373,10 @@ describe("availability and customer questions: one row until opened (MEH-4467)",
 });
 
 describe("an organizer (MEH-4467)", () => {
-  it("no search, no availability, no questions; the list holds help alone", async () => {
+  it("no availability, no questions; the list holds help alone", async () => {
     st.profile = { ...COMPLETE, kind: "organizer" };
     await show();
-    expect(order("dashboard-search", "availability-card", "customer-questions-card")).toEqual([]);
+    expect(order("availability-card", "customer-questions-card")).toEqual([]);
     expect(within(screen.getByTestId("dashboard-more-list")).getAllByTestId(/-row$/)).toHaveLength(1);
   });
 });

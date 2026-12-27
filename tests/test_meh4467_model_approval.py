@@ -142,3 +142,30 @@ def test_answer_says_whether_the_look_stands_and_still_refuses(tmp_path, monkeyp
     assert model_approval.run("answer", ["1"]) == 1
     out = capsys.readouterr().out
     assert "SAPIR" in out and said in out
+
+
+def test_report_keeps_an_ok_that_got_an_ordinary_comment(monkeypatch, capsys):
+    sha = "a" * 40
+    monkeypatch.setattr(model_approval, "search", lambda q: {"items": []})
+    notes = [{"body": b, "author_association": "OWNER"} for b in (
+        f"Look verdict: OK\nCommit: {sha}\nWhy: x", "Taken into the train.")]
+    monkeypatch.setattr(model_approval, "comments_of", lambda n: notes)
+    monkeypatch.setattr(model_approval, "all_pages", lambda path: [{"sha": sha}] if "commits" in path else SAID)
+    monkeypatch.setattr(model_approval, "api", lambda path: {"merged": True, "state": "closed"})
+    assert model_approval.report("2026-12-24") == 0
+    out = capsys.readouterr().out
+    assert "#12 look OK: merged as judged, a comment came after it\n" in out
+    assert "look at: [12]" in out
+
+
+@pytest.mark.parametrize("body, edited", [("**Model verdict**: FIX", 1), ("model verdict: FIX, cut off", 1), ("see below, broken", 2)])
+def test_report_never_turns_an_objection_into_an_ok(monkeypatch, capsys, body, edited):
+    sha = "a" * 40
+    monkeypatch.setattr(model_approval, "search", lambda q: {"items": []})
+    notes = [{"body": f"Look verdict: OK\nCommit: {sha}\nWhy: x", "author_association": "OWNER", "created_at": 1, "updated_at": 1},
+             {"body": body, "author_association": "OWNER", "created_at": 1, "updated_at": edited}]
+    monkeypatch.setattr(model_approval, "comments_of", lambda n: notes)
+    monkeypatch.setattr(model_approval, "all_pages", lambda path: [{"sha": sha}] if "commits" in path else SAID)
+    monkeypatch.setattr(model_approval, "api", lambda path: {"merged": True, "state": "closed"})
+    assert model_approval.report("2026-12-24") == 0
+    assert "look at: []" in capsys.readouterr().out

@@ -16,6 +16,7 @@ const BUSINESS = {
   product: "מוצר ראשון או סדנה",
   category: null,
   location: "מיקום או אזורי משלוח",
+  receiving: "איך הלקוחות מקבלים מכם",
   phone_verified: "אימות מספר הוואטסאפ",
   email_verified: "אימות המייל",
 };

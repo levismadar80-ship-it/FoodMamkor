@@ -64,6 +64,8 @@ import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
 import Pressable from "@/components/ui/Pressable";
 import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-constants.json";
+import OptionalMark from "@/components/ui/OptionalMark";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 const STATUS_TONE = {
   open: "info",
@@ -218,6 +220,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
       {emailUnverified && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
       <FormFillBox form="group_buy" title={t("fill.title")} intro={tEventForm("fill.intro")} onDraft={onDraft} photo />
 
+      <RequiredNote />
       <div className="grid sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2">
           {/* MEH-1128 Wave B: single-line fields via ui/Input — labels gain the
@@ -262,7 +265,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           dir="rtl"
         />
         <Input
-          label={t("unit_label")}
+          label={<>{t("unit_label")} <OptionalMark /></>}
           value={form.unit}
           onChange={set("unit")}
           placeholder={t("unit_placeholder")}
@@ -315,7 +318,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           dir="ltr"
         />
         <Input
-          label={<>{t("max_label")} <InfoTooltip content={t("max_tooltip")} /></>}
+          label={<>{t("max_label")} <OptionalMark /> <InfoTooltip content={t("max_tooltip")} /></>}
           type="number"
           min={2}
           value={form.max_participants}

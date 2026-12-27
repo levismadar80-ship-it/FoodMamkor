@@ -4,7 +4,8 @@ Purpose:  One column type for every instant the app stores: Python sees a
           timezone-aware UTC datetime, whatever the database column is.
           Also `false_flag()`, the NOT NULL boolean that Producer and User
           repeat (here because models.py is at its 1,500-line cap), and the
-          `CreatedAt` / `UpdatedAt` mixins for the older tables (MEH-4467).
+          `CreatedAt` / `UpdatedAt` mixins for the older tables, and
+          `check_in()`, the text of a CHECK on a list of values (MEH-4467).
 Touches:  SQLAlchemy type layer only (no I/O of its own).
 Does NOT: change the database. Revision 7c3e9a1d5b20 (MEH-4443 C3) made
           every column that uses it `timestamptz`; before it they were
@@ -127,3 +128,10 @@ def market_wall_clock(col: Any, time_zone: str) -> Any:
     under a rollback of either the code or the migration.
     """
     return func.timezone(time_zone, cast(col, DateTime(timezone=True)))
+
+
+def check_in(column: str, values: tuple[str, ...]) -> str:
+    """`col IN ('a', 'b')` built from one Python tuple, so a model holds a
+    single copy of the list. Each revision's literal CHECK is pinned against
+    the tuple by that table's own migration test."""
+    return "{} IN ({})".format(column, ", ".join(f"'{v}'" for v in values))

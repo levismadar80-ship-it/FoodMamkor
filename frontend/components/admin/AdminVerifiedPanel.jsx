@@ -7,6 +7,7 @@ import { SealCheck } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
+import revealOnMount from "@/lib/reveal-on-mount";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -136,10 +137,10 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
       )}
 
       {done && (
-        <InlineMessage tone="success" className="mt-4" data-testid="verified-done">{done}</InlineMessage>
+        <InlineMessage ref={revealOnMount} tone="success" className="mt-4" data-testid="verified-done">{done}</InlineMessage>
       )}
       {error && (
-        <InlineMessage className="mt-4" data-testid="verified-error">{error}</InlineMessage>
+        <InlineMessage ref={revealOnMount} className="mt-4" data-testid="verified-error">{error}</InlineMessage>
       )}
     </Shell>
   );
