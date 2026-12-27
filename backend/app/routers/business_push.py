@@ -30,6 +30,7 @@ from app.services.product_order_guards import require_product_orders_enabled
 from app.schemas.business_push import (
     ENDPOINT_MAX,
     PushEndpoint,
+    PushSignOut,
     PushStatusOut,
     PushSubscriptionIn,
 )
@@ -175,22 +176,25 @@ def remove_push_subscription(
 def end_push_on_sign_out(
     request: Request,
     response: Response,
-    body: PushEndpoint,
+    body: PushSignOut,
     db: Session = Depends(get_db),
 ) -> Any:
     """She signed out on this browser: it hears no business's orders any more.
-    `subscribed` = whether it did until now, so the browser can offer it back
-    to the same account.
+    `subscribed` = whether the account that signs out had turned it on, so the
+    browser offers it back to her alone, never to the next person at the device.
 
     No sign-in on purpose. The session is ending in the same moment, and its
     access token has often expired by then. The endpoint is the proof: a
     secret address that only this browser and the server hold, and all it can
     do here is turn its own notification off."""
-    ended = (
+    row = (
         db.query(BusinessPushSubscription)
         .filter(BusinessPushSubscription.endpoint == body.endpoint)
-        .delete(synchronize_session=False)
+        .one_or_none()
     )
-    db.commit()
+    hers = row is not None and row.user_id == body.account_id
+    if row is not None:
+        db.delete(row)
+        db.commit()
     response.headers["Cache-Control"] = "no-store"
-    return {"subscribed": bool(ended)}
+    return {"subscribed": hers}

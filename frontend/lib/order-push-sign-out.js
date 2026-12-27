@@ -36,7 +36,7 @@ async function currentSubscription() {
 }
 
 /** @param {string | undefined} accountId unknown when the site never learned who she is */
-export async function endOrderPushHere(accountId) {
+async function endHere(accountId) {
   try {
     const sub = granted() ? await currentSubscription() : null;
     if (!sub) return;
@@ -48,7 +48,9 @@ export async function endOrderPushHere(accountId) {
       headers: { "Content-Type": "application/json" },
       credentials: "omit",
       keepalive: true,
-      body: JSON.stringify({ endpoint: sub.endpoint }),
+      // The return after a new sign-in waits its turn behind this request.
+      signal: AbortSignal.timeout(10_000),
+      body: JSON.stringify({ endpoint: sub.endpoint, account_id: accountId }),
     });
     const { subscribed } = await res.json();
     if (res.ok && subscribed && accountId) localStorage.setItem(BACK_FOR, accountId);
@@ -83,13 +85,20 @@ async function bringBack(accountId) {
   }
 }
 
-let returning = Promise.resolve();
+// One after the other: a quick sign-out and sign-in must not overtake each
+// other, or the late answer would undo the newer one.
+let last = Promise.resolve();
+
+/** @param {string | undefined} accountId */
+export function endOrderPushHere(accountId) {
+  last = last.then(() => endHere(accountId));
+}
 
 /** She is back on the browser she signed out of: turn it on again.
  * @param {string} accountId */
 export function bringOrderPushBack(accountId) {
-  returning = bringBack(accountId);
+  last = last.then(() => bringBack(accountId));
 }
 
 /** Settles when a return that is under way has landed. */
-export const orderPushReturned = () => returning;
+export const orderPushReturned = () => last;

@@ -91,10 +91,14 @@ describe("OrdersPushRow", () => {
     const fingerprint = `sha256:${createHash("sha256").update(SUB.endpoint).digest("hex")}`;
     expect(apiMock.get).toHaveBeenCalledWith(URL, { params: { endpoint: fingerprint } });
     expect(JSON.stringify(apiMock.get.mock.calls)).not.toContain(SUB.endpoint);
+    // Her own «off» also drops the note that would turn it on at a sign-in.
+    localStorage.setItem("mehamakor.order_push_back", "u1");
     fireEvent.click(theSwitch());
     await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("false"));
     expect(apiMock.delete).toHaveBeenCalledWith(URL, { data: { endpoint: SUB.endpoint } });
     expect(unsubscribe).not.toHaveBeenCalled();
+    // eslint-disable-next-line no-restricted-syntax -- the test reads storage
+    expect(localStorage.getItem("mehamakor.order_push_back")).toBeNull();
   });
 
   it("turning it off takes the number off the app icon: no push will update it", async () => {

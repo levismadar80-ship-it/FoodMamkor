@@ -15,7 +15,7 @@ import { useEffect } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { AuthProvider, useAuth } from "../lib/auth-context.js";
 import api from "../lib/api.js";
-import { forgetOrderPushReturn } from "../lib/order-push-sign-out.js";
+import { bringOrderPushBack, forgetOrderPushReturn } from "../lib/order-push-sign-out.js";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 vi.mock("../lib/api.js", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
@@ -85,7 +85,7 @@ describe("signing out with the order notification on", () => {
     await act(async () => auth.logout());
     expect(went.toSorted()).toEqual(["POST /api/auth/logout", `POST ${ROW}/sign-out`]);
     const [, init] = fetch.mock.calls[0];
-    expect(JSON.parse(init.body)).toEqual({ endpoint: SUB.endpoint });
+    expect(JSON.parse(init.body)).toEqual({ endpoint: SUB.endpoint, account_id: "u1" });
     // It must not depend on the session: that token is often expired by now.
     expect(init.headers.Authorization).toBeUndefined();
     expect(init.keepalive).toBe(true);
@@ -117,10 +117,19 @@ describe("signing out with the order notification on", () => {
 
   it("the end of the session never waits for it", async () => {
     browser();
-    server(() => new Promise(() => {}));
+    let answer;
+    server(() => new Promise((done) => { answer = done; }));
     await signIn();
-    act(() => void auth.logout());
-    expect(went).toEqual(["POST /api/auth/logout"]);
+    await act(async () => auth.logout());
+    expect(went).toContain("POST /api/auth/logout");
+    expect(screen.getByTestId("who").textContent).toBe("nobody");
+    // Back before the answer came: the return waits for it, then turns it on.
+    bringOrderPushBack("u1");
+    await act(async () => {});
+    expect(went).not.toContain(`POST ${ROW}`);
+    answer(await wasOn(true)());
+    await waitFor(() => expect(went.at(-1)).toBe(`POST ${ROW}`));
+    await waitFor(() => expect(localStorage.getItem(NOTE)).toBeNull());
   });
 });
 
@@ -146,6 +155,8 @@ describe("signing in again on that browser", () => {
     localStorage.setItem(NOTE, "u1");
     api.post.mockRejectedValue(new Error("offline"));
     await signIn("u1");
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/producers/me/push-subscription", SUB));
+    await act(async () => {});
     expect(localStorage.getItem(NOTE)).toBe("u1");
   });
 
