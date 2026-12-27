@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider, createTranslator } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -21,6 +21,7 @@ import { ImagesCard } from "@/app/[locale]/producer/dashboard/edit/cards";
 import { SITE_SCAN_TIMEOUT_MS } from "@/lib/presence-read";
 
 vi.unmock("next-intl");
+// eslint-disable-next-line design-system/no-html-anchor -- test stand-in for next-intl's Link
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a> }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (f) => f }));
@@ -35,7 +36,10 @@ const note = () => screen.queryByTestId("long-wait-note");
 /** Every request waits until the test answers it. */
 let answers;
 const answer = (data) => act(async () => { answers.shift()({ data }); });
-const pick = (el, n) => act(async () => { fireEvent.change(el, { target: { files: shots(n) } }); });
+/** The press led to a request, which now waits. */
+const asked = () => waitFor(() => expect(answers).toHaveLength(1));
+const pick = (el, n) => { fireEvent.change(el, { target: { files: shots(n) } }); return asked(); };
+const press = (testId) => { fireEvent.click(screen.getByTestId(testId)); return asked(); };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -79,7 +83,7 @@ describe("the line under the button", () => {
   it("sign-up, a site: shown while scanning, and a slow site is not cut at 15 s", async () => {
     opener("link");
     expect(note()).toBeNull();
-    await act(async () => { fireEvent.click(screen.getByTestId("import-scan")); });
+    await press("import-scan");
     expect(note()).toHaveTextContent(W.minute);
     expect(api.post.mock.calls[0][2].timeout).toBe(SITE_SCAN_TIMEOUT_MS);
     await answer({ ok: false });
@@ -102,7 +106,7 @@ describe("the line under the button", () => {
     show(<PresenceOpening quiet={false} onStart={vi.fn()}
       last={{ places: ["site"], url: "https://bakery.example.com", owner: true, name: "", suggested: {}, origin: {}, failed: "site" }} />);
     expect(note()).toBeNull();
-    await act(async () => { fireEvent.click(screen.getByTestId("presence-start")); });
+    await press("presence-start");
     expect(note()).toHaveTextContent(W.minute);
     expect(api.post.mock.calls[0][2].timeout).toBe(SITE_SCAN_TIMEOUT_MS);
   });
@@ -113,6 +117,7 @@ describe("the line under the button", () => {
     await pick(screen.getByTestId("form-fill-event-photo-input"), 1);
     expect(note()).toHaveTextContent(W.minute);
     unmount();
+    answers = [];
     show(<PricingAiFill t={createTranslator({ locale: "he", messages: he, namespace: "pricing_calculator" })} now={{}} onDraft={vi.fn()} />);
     expect(note()).toBeNull();
     await pick(screen.getByTestId("pricing-ai-photo-input"), 1);
@@ -122,7 +127,7 @@ describe("the line under the button", () => {
   it("questions from the site", async () => {
     show(<FaqFromSite taken={[]} locked={false} onPick={vi.fn()} />);
     expect(note()).toBeNull();
-    await act(async () => { fireEvent.click(screen.getByTestId("faq-from-site-read")); });
+    await press("faq-from-site-read");
     expect(note()).toHaveTextContent(W.minute);
     // Words on the button, so the «still working» toast of a bare spinner stays away.
     expect(screen.getByTestId("faq-from-site-read")).toHaveTextContent(W.reading_site);
@@ -134,7 +139,7 @@ describe("the line under the button", () => {
 describe("«up to a minute» is true", () => {
   it("every read behind the line is cut by 60 s", () => {
     const config = readFileSync("../backend/app/config.py", "utf8");
-    expect(Number(config.match(/^\s*AI_HTTP_TIMEOUT_S\b[^=]*=\s*([\d.]+)/m)[1])).toBeLessThanOrEqual(60);
+    expect(Number(config.match(/^AI_HTTP_TIMEOUT_S = ([\d.]+)/m)[1])).toBeLessThanOrEqual(60);
     expect(readFileSync("../backend/app/services/menu_reader.py", "utf8")).toContain("timeout_s=AI_HTTP_TIMEOUT_S, max_retries=0");
     // The server may spend 20 s on the site and more on its product list.
     expect(SITE_SCAN_TIMEOUT_MS).toBeGreaterThanOrEqual(45_000);
@@ -151,11 +156,13 @@ describe("«up to a minute» is true", () => {
 
 describe("the gallery counts its photos", () => {
   const zone = () => screen.getByTestId("images-dropzone");
-  const mount = () => show(<ImagesCard profile={{ images: [] }} onSave={vi.fn()} />).container.querySelector('input[type="file"]');
+  const mount = () => {
+    show(<ImagesCard profile={{ images: [] }} onSave={vi.fn()} />);
+    return screen.getByLabelText(he.dashboard.producer.images.add_cta, { exact: false });
+  };
 
   it("one photo: the plain line, no «1 of 1»", async () => {
     await pick(mount(), 1);
-    await vi.waitFor(() => expect(answers).toHaveLength(1));
     expect(zone()).toHaveTextContent(he.dashboard.producer.images.uploading);
     expect(zone()).not.toHaveTextContent("1");
   });
@@ -163,10 +170,10 @@ describe("the gallery counts its photos", () => {
   it("three photos: 1, 2, 3 of 3, then the usual invitation", async () => {
     await pick(mount(), 3);
     for (const n of [1, 2, 3]) {
-      await vi.waitFor(() => expect(answers).toHaveLength(1));
+      await asked();
       expect(zone()).toHaveTextContent(tImages("uploading_of", { n, total: 3 }));
       await answer({ url: `https://cdn/${n}.jpg` });
     }
-    await vi.waitFor(() => expect(zone()).toHaveTextContent(he.dashboard.producer.images.add_cta));
+    await waitFor(() => expect(zone()).toHaveTextContent(he.dashboard.producer.images.add_cta));
   });
 });
