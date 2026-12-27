@@ -42,9 +42,11 @@ from app.schemas.experiences import (
 from app.services import experience_sessions as sessions_svc
 from app.services.registrations import registered_counts
 from app.services.mcp_directory import ToolInputError, site_url
+from app.services.mcp_dry_run import dry_run, kept_note
 from app.services.mcp_owner_page import _READ, _require
 from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply, _clear_list
 from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
+from app.services.mcp_owner_page_writes import _http_message
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok, _stale
 from app.services.mcp_owner_page_writes import _page_validated, _require_write
 
@@ -230,16 +232,32 @@ def tool_update_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     # themselves between the preview and her yes.
     tied = {k: v for k, v in seen.items() if k not in _TALLIES}
     if not _confirm_flag(arguments):
+        row = dry_run(
+            db,
+            lambda tasks: update_experience_row(
+                db,
+                ex,
+                edit,
+                actor=ctx.session.user,
+                background_tasks=tasks,
+                dry_run=True,
+            ),
+            lambda _: _workshop_view(ex),
+            _http_message,
+        )
+        # Not only what was sent: a save may empty a field beside it.
+        keys = [k for k in allowed if k in changes or row[k] != seen[k]]
         shown = _page_preview(
             ctx,
             name,
             what,
             args,
-            {k: seen.get(k) for k in changes},
-            changes,
+            {k: seen[k] for k in keys},
+            {k: row[k] for k in keys},
             bound=tied,
         )
-        note = _review_note(ex, changes)
+        notes = (_review_note(ex, changes), kept_note(changes, row))
+        note = " ".join(n for n in notes if n)
         if note:
             shown["note"] = note
         return shown
@@ -289,8 +307,17 @@ def tool_create_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         return {"workshops": int(mine.count())}
 
     if not _confirm_flag(arguments):
-        shown = _page_preview(ctx, name, what, args, held(), args)
-        shown["note"] = (
+        after = dry_run(
+            db,
+            lambda tasks: submit_experience_for(
+                db, host, new, actor=host, background_tasks=tasks, dry_run=True
+            ),
+            lambda out: {k: _json_safe(out.get(k)) for k in args},
+            _http_message,
+        )
+        shown = _page_preview(ctx, name, what, args, held(), after)
+        note = kept_note(args, after)
+        shown["note"] = (f"{note} " if note else "") + (
             "Mehamakor checks a new workshop before it goes up. If the "
             "automatic check approves it, it is on the site at once; "
             "otherwise it waits for Mehamakor."

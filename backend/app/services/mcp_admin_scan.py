@@ -50,19 +50,26 @@ _DRAFT_KEYS = {
     "email": "contact_email",
 }
 # schema.org priceCurrency is an ISO 4217 code; site_scan joins it as «45 ILS».
-_SHEKEL = re.compile(r"^(\d+(?:\.\d+)?)\s*(ILS)?$", re.IGNORECASE)
+_SHEKEL = re.compile(
+    r"^(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(ILS)?$", re.IGNORECASE
+)
 _PRICE_MAX = 10000
 
 # Swapped in tests; the real one fetches.
 _scan: Callable[[str], SiteScan] = scan_site
 
 
+def _site_price(price: str) -> float | None:
+    match = _SHEKEL.match(price.strip())
+    return float(match.group(1).replace(",", "")) if match else None
+
+
 def _price_ils(price: str) -> int | None:
     """«45 ILS» -> 45. A price in another currency, or none, is left out."""
-    match = _SHEKEL.match(price.strip())
-    if not match:
+    exact = _site_price(price)
+    if exact is None:
         return None
-    value = round(float(match.group(1)))
+    value = round(exact)
     return value if 1 <= value <= _PRICE_MAX else None
 
 
@@ -81,8 +88,7 @@ def _rounded_prices(products: list[dict[str, str]]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for item in products:
         saved = _price_ils(item.get("price", ""))
-        match = _SHEKEL.match(item.get("price", "").strip())
-        if saved is not None and match and float(match.group(1)) != saved:
+        if saved is not None and _site_price(item.get("price", "")) != saved:
             out.append(
                 {
                     "name": item["name"],

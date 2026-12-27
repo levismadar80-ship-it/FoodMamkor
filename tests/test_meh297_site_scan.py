@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 
 import httpx
+import time
+
 import pytest
 
 from app.services import outside_fetch
@@ -163,6 +165,35 @@ def test_a_day_that_opens_and_closes_at_once_is_closed(opens, closes, kept) -> N
     )
 
 
+@pytest.mark.parametrize(
+    ("opens", "closes", "line"),
+    [
+        ("8:00 AM", "8:00 PM", "Friday 8:00 AM-8:00 PM"),
+        ("2026-01-01T08:00:00", "2026-01-01T20:00:00", "Friday 08:00-20:00"),
+        ("08:00:00+02:00", "20:00:00+02:00", "Friday 08:00-20:00"),
+        ("0:00", "00:00", None),
+    ],
+)
+def test_an_open_day_is_not_read_as_closed(opens, closes, line) -> None:
+    spec = {"dayOfWeek": "Friday", "opens": opens, "closes": closes}
+    node = {"@type": "Bakery", "name": "מאפייה", "openingHoursSpecification": spec}
+    hours = read_html("https://example.co.il/", _ld(node)).value("opening_hours")
+    assert (hours or []) == ([line] if line else [])
+
+
+def test_a_page_of_long_hours_text_is_read_quickly() -> None:
+    """The closed-day pattern went over a long line again from every letter:
+    one page held the server for hours."""
+    node = {
+        "@type": "Bakery",
+        "name": "מאפייה",
+        "openingHours": ["a" * 60_000] * 60 + ["Sa 0:00-00:00"],
+    }
+    started = time.monotonic()
+    read_html("https://example.co.il/", _ld(node))
+    assert time.monotonic() - started < 2
+
+
 def test_a_closed_day_leaves_the_open_days_written_beside_it() -> None:
     texts = [
         "Mo-Fr 08:00-16:00, Sa 00:00-00:00",
@@ -234,7 +265,7 @@ def test_a_platforms_own_organization_node_does_not_name_the_business() -> None:
     # Shaped on nuna-rest.co.il (21/12/2026), a restaurant on QuickFood: the
     # page's only Organization node is the platform's, og:site_name is hers.
     html = (
-        '<title>נונה · הזמנות אונליין · QuickFood</title>'
+        "<title>נונה · הזמנות אונליין · QuickFood</title>"
         '<meta property="og:site_name" content="נונה">'
         + _ld({"@type": "Organization", "name": "QuickFood", "telephone": "035550000"})
     )

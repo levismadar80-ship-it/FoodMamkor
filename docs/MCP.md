@@ -500,7 +500,11 @@ The order tools answer only when ordering is switched on
   the exact arguments the token is bound to. Agorot must be whole numbers as
   sent (no `"6000"`, no `true`), and `slot_start` must carry a UTC offset,
   because a bare time would be read as UTC and reach the customer two or three
-  hours off.
+  hours off. An event or a workshop runs its own save and undoes it
+  (`services/mcp_dry_run.py`), so `after` is what the page will hold and `note`
+  names a value the save drops; a new group buy or rescue bag does the same for
+  what the save refuses. No preview asks the AI text check: a text it turns
+  away is refused at the confirm. Guard: `tests/test_owner_mcp_truthful_preview.py`.
 - **The token is checked under the move's own locks** (business, then order),
   so the order cannot change between the check and the move. A failure inside
   the move rolls back and comes back as a tool error, never a 500.

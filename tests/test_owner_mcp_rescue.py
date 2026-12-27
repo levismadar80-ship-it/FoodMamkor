@@ -97,9 +97,7 @@ def test_a_point_of_another_business_is_refused(client, db, shop, rescue_on):
     db.add(theirs)
     db.commit()
     args = _new(shop, producer_location_id=str(theirs.id))
-    preview = _ok(_call(client, token, "create_rescue_bag", args))
-    confirmed = {**args, "confirm": True, "confirm_token": preview["confirm_token"]}
-    _error(_call(client, token, "create_rescue_bag", confirmed))
+    _error(_call(client, token, "create_rescue_bag", args))  # at the preview
     assert db.query(RescueOffer).count() == 0
 
 

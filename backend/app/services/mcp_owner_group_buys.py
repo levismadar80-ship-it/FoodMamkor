@@ -34,11 +34,13 @@ from app.routers.group_buys import (
 )
 from app.schemas.group_buys_requests import GroupBuyCreate, GroupBuyStatusUpdate
 from app.services.mcp_directory import ToolInputError, site_url
+from app.services.mcp_dry_run import dry_run
 from app.services.mcp_owner_page import _READ, _require
 
 # One line per few names, so no import block repeats another owner module's.
 from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply
 from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
+from app.services.mcp_owner_page_writes import _http_message
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
 from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
 from app.services.producer_me_writes import _lock_producer_updates
@@ -190,6 +192,20 @@ def tool_create_group_buy(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         )
 
     if not _confirm_flag(arguments):
+        # Only for its refusals: a price or a deadline the save turns away.
+        dry_run(
+            db,
+            lambda tasks: create_group_buy_for(
+                db,
+                producer,
+                validated,
+                actor=user,
+                background_tasks=tasks,
+                dry_run=True,
+            ),
+            lambda _: {},
+            _http_message,
+        )
         preview = _page_preview(ctx, tool, action, args, {"running": running()}, args)
         preview["note"] = (
             "Once people join, the terms cannot change; she can only cancel "

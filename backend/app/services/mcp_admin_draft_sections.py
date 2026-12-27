@@ -40,6 +40,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.constants import EVENT_CATEGORY_KEYS
+from app.database import SessionLocal
 from app.limits import MAX_GALLERY_IMAGES
 from app.models import DeliveryArea, Event, Product
 from app.models.share_links import ShareLink
@@ -1006,8 +1007,14 @@ def _drop_late_copy(copy: Future[str]) -> None:
     """A copy that finished after the save was refused: no page holds it."""
     from app.cloudinary_utils import destroy_image
 
-    if not copy.cancelled() and copy.exception() is None:
-        destroy_image(copy.result(), context="admin MCP images (too late)")
+    if copy.cancelled() or copy.exception() is not None:
+        return
+    # Runs in the copy's own thread, so never on the request's session.
+    db = SessionLocal()
+    try:
+        destroy_image(copy.result(), context="admin MCP images (too late)", db=db)
+    finally:
+        db.close()
 
 
 def _picture_key(producer_id: uuid.UUID, url: str) -> str:

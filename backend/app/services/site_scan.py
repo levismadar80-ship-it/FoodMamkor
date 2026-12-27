@@ -259,8 +259,20 @@ def _ld_day(value: Any) -> str:
 
 # «Sa 00:00-00:00» in the site's own text, with the days written before it.
 _CLOSED_TEXT = re.compile(
-    r"[^\d;]*\b(\d{1,2}:\d{2})(?::\d{2})?\s*[-–]\s*\1(?::\d{2})?(?![\d:])"
+    r"[^\d;]*\b0?(\d{1,2}:\d{2})(?::\d{2})?\s*[-–]\s*0?\1(?::\d{2})?(?![\d:])"
 )
+
+
+# «08:00:00+02:00» and «2026-01-01T08:00» hold the clock; «8:00 AM» stays as is.
+_CLOCK = re.compile(
+    r"(?:^|T)(\d{1,2}:\d{2})(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$"
+)
+
+
+def _ld_clock(value: Any) -> str:
+    text = str(value or "").strip()[:40]
+    match = _CLOCK.search(text)
+    return match.group(1).zfill(5) if match else text[:12]
 
 
 def _ld_hours(node: dict[str, Any]) -> list[str]:
@@ -273,19 +285,20 @@ def _ld_hours(node: dict[str, Any]) -> list[str]:
     for spec in specs if isinstance(specs, list) else [specs]:
         if not isinstance(spec, dict) or not spec.get("opens"):
             continue
-        if str(spec["opens"])[:5] == str(spec.get("closes", ""))[:5]:
+        opens, closes = _ld_clock(spec["opens"]), _ld_clock(spec.get("closes"))
+        if opens == closes:
             continue
         days = spec.get("dayOfWeek")
         for day in days if isinstance(days, list) else [days]:
             if day:
-                lines.append(
-                    f"{_ld_day(day)} {str(spec['opens'])[:5]}-{str(spec.get('closes', ''))[:5]}"
-                )
+                lines.append(f"{_ld_day(day)} {opens}-{closes}")
     raw = node.get("openingHours")
-    for text in raw if isinstance(raw, list) else [raw]:
+    # Cut before the pattern runs: on a long line of letters it goes over the
+    # text again from every place in it, and the page is anyone's.
+    for text in raw[:50] if isinstance(raw, list) else [raw]:
         if not isinstance(text, str):
             continue
-        text = " ".join(_CLOSED_TEXT.sub("", text).split()).strip(" ,;")
+        text = " ".join(_CLOSED_TEXT.sub("", text[:300]).split()).strip(" ,;")
         if text:
             lines.append(text[:100])
     return lines[:21]

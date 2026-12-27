@@ -243,15 +243,17 @@ def lock_offer_publishing(db: Session) -> None:
     )
 
 
-def publish_offer(
+def publish_offer(  # noqa: PLR0913 — the save, its rules, its dry run
     db: Session,
     *,
     user: User,
     body: RescueOfferCreate,
     today: date,
     in_pilot: Callable[[str | None], bool],
+    dry_run: bool = False,
 ) -> tuple[RescueOffer, Producer]:
-    """Validate and insert today's bags at one pickup point; commits.
+    """Validate and insert today's bags at one pickup point; commits, unless
+    `dry_run` (services/mcp_dry_run.py: the caller rolls back).
 
     Returns the producer too, for the router's new-bag alert."""
     if not user.producer_id:
@@ -325,6 +327,9 @@ def publish_offer(
         **item,
     )
     db.add(offer)
+    if dry_run:
+        db.flush()
+        return offer, producer
     db.commit()
     db.refresh(offer)
     return offer, producer

@@ -33,6 +33,7 @@ from app.schemas.rescue import RescueOfferCreate
 from app.schemas.rescue_schedule import MAX_AGOROT
 from app.services.capabilities import bags_open
 from app.services.mcp_directory import ToolInputError, site_url
+from app.services.mcp_dry_run import dry_run
 from app.services.mcp_owner_page import _READ, _require
 
 # One line per few names, so no import block repeats another owner module's.
@@ -166,6 +167,15 @@ def tool_create_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
         return {"bags_listed": len(_todays_bags(ctx))}
 
     if not _confirm_flag(arguments):
+        # Only for its refusals: a pickup point with no address, a closed town.
+        dry_run(
+            db,
+            lambda tasks: create_offer_for(
+                db, ctx.session.user, validated, tasks, dry_run=True
+            ),
+            lambda _: {},
+            _http_message,
+        )
         preview = _page_preview(ctx, tool, action, args, listed(), args)
         preview["note"] = (
             "People nearby who follow rescue bags may be told; once someone "

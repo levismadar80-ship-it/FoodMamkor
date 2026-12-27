@@ -254,10 +254,12 @@ def test_a_price_with_agorot_is_reported_as_rounded(client, db, conn, monkeypatc
         product("לחמנייה", "19.90"),
         product("לחם", "45.00"),
         product("עוגה", "120"),
+        product("מגש", "1,200.50"),
     ]
     out = _scan_page(monkeypatch, client, conn, ld)
     assert out["rounded_prices"] == [
-        {"name": "לחמנייה", "site_price": "19.90 ILS", "price_min_ils": 20}
+        {"name": "לחמנייה", "site_price": "19.90 ILS", "price_min_ils": 20},
+        {"name": "מגש", "site_price": "1,200.50 ILS", "price_min_ils": 1200},
     ]
     assert "rounded_prices" in out["next_step"]
 
