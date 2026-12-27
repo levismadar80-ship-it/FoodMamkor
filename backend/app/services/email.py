@@ -91,7 +91,7 @@ _send_key: ContextVar[str | None] = ContextVar("email_send_key", default=None)
 def idempotent_send(key: str) -> Iterator[None]:
     """Every email sent inside the block carries an Idempotency-Key made of
     `key` and the payload's own hash. Whoever sends again after a failure
-    (the three queues, the cart reminder, the monthly statement) wraps the
+    within a day (the three queues, the cart reminder) wraps the
     send in it: one that timed out on our side may have left. The
     hash keeps a changed email (an order that moved since the first try)
     from being refused as a reused key: a different payload is a new key."""
