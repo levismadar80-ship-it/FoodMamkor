@@ -63,7 +63,7 @@ def account_words(locale: str) -> ModuleType:
     return import_module(f"app.services.{LANGUAGES[locale].account_texts}")
 
 
-def site_url(locale: str) -> str:
+def language_site_url(locale: str) -> str:
     """The site in this language, with no slash at its end: Hebrew pages have
     no prefix in our links."""
     return settings.frontend_url + ("" if locale == DEFAULT_LANGUAGE else f"/{locale}")
