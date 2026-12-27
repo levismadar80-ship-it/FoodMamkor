@@ -1,7 +1,7 @@
 """meh4872_search_query_city
 
 Revision ID: a9d4f7c2e6b1
-Revises: e4c8a1f7b3d9
+Revises: b581d5ac8774
 Create Date: 2026-12-27 01:00:00.000000+00:00
 
 MEH-4872. A search that found nothing says which food is missing; the city the
@@ -18,7 +18,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "a9d4f7c2e6b1"
-down_revision: Union[str, None] = "e4c8a1f7b3d9"
+down_revision: Union[str, None] = "b581d5ac8774"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
