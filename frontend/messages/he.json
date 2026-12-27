@@ -13453,7 +13453,7 @@
     "save_failed": "האפשרויות לא נשמרו. נסו שוב.",
     "price_invalid": "המחיר צריך להיות מספר בין 1 ל-10,000, למשל 45",
     "multi_buy": "{qty} ב-{price}",
-    "qty_discount": "{percent}% הנחה על {qty} יחידות ומעלה"
+    "qty_discount": "{percent}% הנחה על {qty, plural, one {יחידה אחת} two {שתי יחידות} other {# יחידות}} ומעלה"
   },
   "product_weekdays": {
     "editor_title": "ימים שהמוצר זמין",
