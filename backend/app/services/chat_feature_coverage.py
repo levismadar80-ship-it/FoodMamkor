@@ -116,4 +116,13 @@ NOT_FOR_CHAT: dict[str, str] = {
     "certificate_badges": _ON_THE_PAGE,
     # MEH-4467: the line on the page says who supervises and what is missing.
     "kashrut_supervisor": _ON_THE_PAGE,
+    # MEH-4896: live owner tools added to the registry on 27/12.
+    "menu_photo_import": _DASHBOARD,
+    "dish_options": _ON_THE_PAGE,
+    "manual_orders": _DASHBOARD,
+    "order_calendar": _DASHBOARD,
+    "orders_from_ai": _DASHBOARD,
+    "product_discounts": _ON_THE_PAGE,
+    "order_customers": _OWNER_INSIGHT,
+    "month_summary": _OWNER_INSIGHT,
 }
