@@ -39,8 +39,13 @@
 import { CHIPS_CONFIG } from "@/lib/producer-filters";
 import { homeParamFor } from "@/lib/filter-taxonomy";
 import { REVEAL_GATE_TIMEOUT_MS } from "@/lib/reveal-gate-inline";
-import { NEAR_ME_KEY, NEAR_ME_MAX_AGE_MS } from "@/lib/home-near-me";
-import { STORAGE_KEY as USER_LOCATION_KEY } from "@/lib/user-location";
+// Copies of the keys in lib/home-near-me.js and lib/user-location.js: this
+// module is read by the home page's server component, and those two import
+// React hooks, which a server component cannot load. HomeFilterGate.test.jsx
+// holds them equal.
+export const GATE_NEAR_ME_KEY = "mehamakor_home_near_me";
+export const GATE_NEAR_ME_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+export const GATE_USER_LOCATION_KEY = "user_location";
 
 export const HOME_FILTER_GATE_ATTR = "data-home-filtered";
 export const HOME_FILTER_READY_ATTR = "data-home-filter-ready";
@@ -70,7 +75,7 @@ export function scriptJson(value) {
   return JSON.stringify(value).replaceAll(/[<>/\u2028\u2029]/g, (ch) => SCRIPT_UNSAFE.get(ch) ?? ch);
 }
 
-export const HOME_FILTER_GATE_SCRIPT = `(function(){try{var p=new URLSearchParams(window.location.search),v=${scriptJson(VALUE_PARAMS)},o=${scriptJson(FLAG_PARAMS)},f=false,i;for(i=0;i<v.length;i++)if(p.get(v[i]))f=true;for(i=0;i<o.length;i++)if(p.get(o[i])==="1"||p.get(o[i])==="true")f=true;var n=false;if(!f){try{var s=window.localStorage,t=Number(s.getItem(${scriptJson(NEAR_ME_KEY)})),r=JSON.parse(s.getItem(${scriptJson(USER_LOCATION_KEY)})||"null");n=t>0&&Date.now()-t<=${NEAR_ME_MAX_AGE_MS}&&!!r&&typeof r.lat==="number"&&typeof r.lng==="number"}catch(e){}}if(!f&&!n)return;var d=document.documentElement;d.setAttribute("${HOME_FILTER_GATE_ATTR}","");if(p.get("city")||n)d.setAttribute("data-home-city-filtered","");setTimeout(function(){if(!window.__revealReady){d.removeAttribute("${HOME_FILTER_GATE_ATTR}");d.removeAttribute("data-home-city-filtered")}},${REVEAL_GATE_TIMEOUT_MS})}catch(e){}})();`;
+export const HOME_FILTER_GATE_SCRIPT = `(function(){try{var p=new URLSearchParams(window.location.search),v=${scriptJson(VALUE_PARAMS)},o=${scriptJson(FLAG_PARAMS)},f=false,i;for(i=0;i<v.length;i++)if(p.get(v[i]))f=true;for(i=0;i<o.length;i++)if(p.get(o[i])==="1"||p.get(o[i])==="true")f=true;var n=false;if(!f){try{var s=window.localStorage,t=Number(s.getItem(${scriptJson(GATE_NEAR_ME_KEY)})),r=JSON.parse(s.getItem(${scriptJson(GATE_USER_LOCATION_KEY)})||"null");n=t>0&&Date.now()-t<=${GATE_NEAR_ME_MAX_AGE_MS}&&!!r&&typeof r.lat==="number"&&typeof r.lng==="number"}catch(e){}}if(!f&&!n)return;var d=document.documentElement;d.setAttribute("${HOME_FILTER_GATE_ATTR}","");if(p.get("city")||n)d.setAttribute("data-home-city-filtered","");setTimeout(function(){if(!window.__revealReady){d.removeAttribute("${HOME_FILTER_GATE_ATTR}");d.removeAttribute("data-home-city-filtered")}},${REVEAL_GATE_TIMEOUT_MS})}catch(e){}})();`;
 
 /** Called by the home hook once the filtered list is on screen (or it gave up). */
 export function releaseHomeFilterGate({ reserveResults = false } = {}) {
