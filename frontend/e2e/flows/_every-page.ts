@@ -59,7 +59,7 @@ export async function expectLoaded(page: Page, reads: () => string[], target: st
 /** The address to open: fixed, made for this run (EXAMPLE_PAGES), or built from the first stable row of a feed. */
 export async function resolvePath(page: Page, entry: ScanEntry): Promise<string> {
   if (!entry.api || !entry.href) {
-    const address = entry.path ?? ("tag" in entry ? EXAMPLE_LINKS[entry.route] : undefined) ?? entry.route;
+    const address = entry.path ?? ("details" in entry ? EXAMPLE_LINKS[entry.route] : undefined) ?? entry.route;
     // «/c/[token]» opened as it is written shows «the link is not valid».
     expect(address, `${entry.route} has an address: a path in axe-routes.ts, or a line of backend/scripts/example_links.py`).not.toContain("[");
     return address;

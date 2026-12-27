@@ -222,7 +222,7 @@ const CHECKS = [
 for (const { name, expectOn } of CHECKS) {
   test.describe(`${name}, public pages`, () => {
     for (const entry of GUEST_PAGES) {
-      test(entry.route, { tag: entry.tag }, async ({ page }) => {
+      test(entry.route, entry.details ?? {}, async ({ page }) => {
         await expectOn(page, entry);
       });
     }
@@ -236,7 +236,7 @@ for (const { name, expectOn } of CHECKS) {
       test.use({ storageState: async ({}, use) => use(sessionOf(role)) });
 
       for (const entry of pagesOf(role)) {
-        test(entry.route, { tag: entry.tag }, async ({ page }) => {
+        test(entry.route, entry.details ?? {}, async ({ page }) => {
           await expectOn(page, entry);
           expect(new URL(page.url()).pathname, "still signed in").not.toMatch(/\/login$/);
           await keepRefreshedSession(page, role);

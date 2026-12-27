@@ -2,7 +2,7 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 import { openInfoRow } from "../_info-rows";
 import { stableCatalog } from "./_stable-catalog";
 import AxeBuilder from "@axe-core/playwright";
-import { EXAMPLE_LINKS, EXAMPLE_TAG, OWN_TEST, PREVIEW_PAGE, REDIRECTS, pagesOf, type Role, type ScanEntry } from "../axe-routes";
+import { EXAMPLE, EXAMPLE_LINKS, OWN_TEST, PREVIEW_PAGE, REDIRECTS, pagesOf, type Role, type ScanEntry } from "../axe-routes";
 import { SIGNED_IN_ROLES, keepRefreshedSession, notProvisioned, resolvePath, sessionOf } from "./_every-page";
 
 /**
@@ -260,7 +260,7 @@ test.describe("axe a11y net — public pages", () => {
     test(`an old address: ${route} opens ${to}`, ({ page }) => expectSentOn(page, from ?? route, to));
   }
   for (const entry of pagesOf("guest")) {
-    test(entry.route, { tag: entry.tag }, async ({ page }) => {
+    test(entry.route, entry.details ?? {}, async ({ page }) => {
       await expectCleanScan(page, entry, entry.route);
     });
   }
@@ -281,7 +281,7 @@ for (const role of SIGNED_IN_ROLES) {
     }
 
     for (const entry of pagesOf(role)) {
-      test(entry.route, { tag: entry.tag }, async ({ page }) => {
+      test(entry.route, entry.details ?? {}, async ({ page }) => {
         // A bounced session lands on /login, which the address check in expectCleanScan()
         // refuses; the JWT the storageState injects is the second proof
         // (REUSES: flows/25-role-reachability.spec.ts assertAuthenticated).
@@ -299,7 +299,7 @@ for (const role of SIGNED_IN_ROLES) {
 // Her password is set by backend/scripts/example_links.py, so like the pages of
 // EXAMPLE_PAGES the test is there only in a run that made the examples.
 if (Object.keys(EXAMPLE_LINKS).length > 0) {
-  test(PREVIEW_PAGE.route, { tag: EXAMPLE_TAG }, async ({ page }) => {
+  test(PREVIEW_PAGE.route, EXAMPLE, async ({ page }) => {
     const login = await page.request.post("/api/auth/login", { data: { email: PREVIEW_PAGE.as, password: process.env.DEMO_OWNER_PASSWORD } });
     expect(login.ok(), `${PREVIEW_PAGE.as} signs in`).toBe(true);
     const { access_token: token } = (await login.json()) as { access_token: string };

@@ -125,7 +125,7 @@ test.describe("every page: the focused control is on the screen, as a guest", ()
   for (const entry of GUEST_PAGES.filter((page) => !page.noControls)) {
     const myTurn = pageTurn();
 
-    test(entry.route, { tag: entry.tag }, async ({ page }) => {
+    test(entry.route, entry.details ?? {}, async ({ page }) => {
       // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
       test.skip(!myTurn(), NOT_TONIGHT);
       const { stops, hidden } = await walkBothWays(page, await resolvePath(page, entry));
@@ -145,7 +145,7 @@ for (const role of SIGNED_IN_ROLES) {
     for (const entry of pagesOf(role)) {
       const myTurn = pageTurn();
 
-      test(entry.route, { tag: entry.tag }, async ({ page }) => {
+      test(entry.route, entry.details ?? {}, async ({ page }) => {
         // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
         test.skip(!myTurn(), NOT_TONIGHT);
         const { stops, hidden } = await walkBothWays(page, await resolvePath(page, entry));
