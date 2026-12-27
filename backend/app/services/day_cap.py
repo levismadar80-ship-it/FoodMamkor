@@ -2,7 +2,7 @@
 Module:   day_cap
 Purpose:  A daily count for something a per-IP limit does not bound: a new IP
           is a new per-IP budget, so mail and storage also get one count per
-          account or for the whole site (MEH-4900).
+          account or for the whole site (MEH-4900). A refusal is logged.
 Touches:  the limiter's storage (rate_limit.py), in memory.
 Does NOT: count AI calls; that is services/ai_budget.py.
 Related:  services/resend_verify_cap.py (per account, verification mails).
@@ -29,7 +29,7 @@ def take(name: str, per_day: int, who: str = SITE) -> bool:
     per-IP limit on the route still holds.
     """
     try:
-        return bool(
+        allowed = bool(
             limiter._limiter.hit(
                 parse_limit(f"{per_day}/day"),
                 NAMESPACE,
@@ -41,3 +41,6 @@ def take(name: str, per_day: int, who: str = SITE) -> bool:
     except Exception as e:  # noqa: BLE001 — the cap is best-effort, logged
         logger.warning("[day-cap] %s counter unavailable: %s", name, e)
         return True
+    if not allowed:
+        logger.warning("[day-cap] %s is spent, %d a day", name, per_day)
+    return allowed

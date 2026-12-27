@@ -132,8 +132,10 @@ MCP_DEADLINE_SECONDS = 20.0
 # a dozen at once would hold the whole gate. Like MCP, chat has places of its
 # own and waits for one of them, never for a visitor's slot. No deadline: the
 # calls run in a thread a cancel cannot stop, and each has its own timeout.
-AI_CHAT_PATH = "/chat"  # and every route under it (/chat/owner, its photos)
-AI_CHAT_MAX_IN_FLIGHT = 5
+# Only the open chat: an owner's assistant (/chat/owner) is behind a sign-in and
+# per-business counts, and must not wait for visitors' answers.
+AI_CHAT_PATH = "/chat"
+AI_CHAT_MAX_IN_FLIGHT = 8
 AI_CHAT_MAX_WAITING = 16
 
 
@@ -301,7 +303,7 @@ class DbBulkheadMiddleware:
         app = self.app
         if _is_under(scope["path"], MCP_PATH):
             lane, app = self.mcp, self._with_deadline
-        elif _is_under(scope["path"], AI_CHAT_PATH):
+        elif scope["path"] == AI_CHAT_PATH:
             lane = self.ai_chat
         else:
             await self._admit_gated(scope, receive, send, app)

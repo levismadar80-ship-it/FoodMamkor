@@ -1842,7 +1842,7 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > no new bytes or 300 s in total; **413** «הבקשה גדולה מדי.» above 10 MB
 > (declared or received). 408 / 413 close the connection. A client that hangs
 > up before its body arrived is logged as **499** (nobody receives it). MCP and
-> the AI chat (`/chat` and under it, MEH-4900) also have a few places of their
+> the visitors' AI chat (`POST /chat`, MEH-4900) also have a few places of their
 > own; when those are full the same **503** comes back.
 
 > **MEH-2109 — RFC 9457 problem documents, on request**
@@ -3462,7 +3462,7 @@ POST /newsletter                 public — { email } → MEH-3300 double opt-in
                                  `newsletter_confirm`, exp 48 h); an address that already agreed to
                                  advertising gets no email, one with an older wording gets the
                                  confirmation (MEH-4467); same 201 answer (no enumeration)
-                                 rate-limited 5/hour per IP + 3/hour per email, 40 a day
+                                 rate-limited 5/hour per IP + 3/hour per email, 25 a day
                                  site-wide (MEH-4900: 429, the same for every address)
                                  + existing rows only: background mirror to Resend Contacts
                                    (MEH-2611 back-fill; never clears an opt-out)
@@ -3520,6 +3520,8 @@ POST /contact                    public — { name, email, message, topic? } →
                                  MEH-4467: with TURNSTILE_SECRET_KEY set, every «bots checked» route of
                                  docs/route-access-public.tsv needs a one-time token in the X-Human-Check
                                  header, else 403 {code: human_check_failed} (services/human_check.py)
+                                 + 20 mails a day; past that the message goes into the admin's
+                                 morning email (MEH-4900)
                                  + SMTP email to CONTACT_EMAIL (falls back to
                                  ADMIN_EMAIL). Fail-open: if SMTP is unconfigured
                                  or raises, the submission is still persisted.

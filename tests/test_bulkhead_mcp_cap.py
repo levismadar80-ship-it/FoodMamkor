@@ -181,19 +181,19 @@ def test_slow_chat_answers_leave_room_for_visitors():
         hang = asyncio.Event()
 
         async def app(scope, receive, send):
-            if scope["path"].startswith("/chat"):
+            if scope["path"] == "/chat":
                 await hang.wait()
             await send({"type": "http.response.start", "status": 200, "headers": []})
             await send({"type": "http.response.body", "body": b"ok"})
 
         gate = DbBulkheadMiddleware(app, limit=LIMIT, wait_seconds=0.5)
         async with _client(gate) as c:
-            paths = ("/chat", "/chat/owner") * LIMIT
+            paths = ("/chat",) * LIMIT * 2
             chats = [asyncio.create_task(c.post(p, content=b"{}")) for p in paths]
             await asyncio.sleep(0.1)
-            visitor = await c.get("/producers")
+            others = [await c.get(p) for p in ("/producers", "/chat/owner/confirm")]
             hang.set()
             await asyncio.gather(*chats)
-        return visitor
+        return others
 
-    assert asyncio.run(run()).status_code == 200
+    assert [r.status_code for r in asyncio.run(run())] == [200, 200]

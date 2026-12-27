@@ -116,6 +116,10 @@ REQUEST_PHOTOS_PER_DAY = 150
 DAILY_UPLOADS_DETAIL = api_error_detail(
     "owner_photo_daily", "הגעתם למספר התמונות היומי. אפשר להמשיך מחר."
 )
+REQUEST_PHOTOS_FULL_DETAIL = api_error_detail(
+    "request_photo_full",
+    "אי אפשר לצרף את התמונה היום. אפשר לשלוח את הבקשה בלעדיה.",
+)
 
 
 def _take_account_upload(user: User) -> None:
@@ -642,7 +646,7 @@ async def upload_request_photo(request: Request, file: UploadFile) -> dict[str, 
     except review_photos.Unreadable:
         raise HTTPException(status_code=400, detail=_REVIEW_FORMAT_DETAIL)
     if not day_cap.take("request-photo", REQUEST_PHOTOS_PER_DAY):
-        raise HTTPException(status_code=429, detail=DAILY_UPLOADS_DETAIL)
+        raise HTTPException(status_code=429, detail=REQUEST_PHOTOS_FULL_DETAIL)
     url = await _store_clean_photo(
         jpeg if jpeg is not None else contents, request_photos.REQUEST_FOLDER
     )

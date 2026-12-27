@@ -17,10 +17,12 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.config import settings
 from app.utils.clock import utc_now
 from app.services.advertising_mail import NEWSLETTER_ADVERTISING_VERSIONS
-from app.services import day_cap  # MEH-4900
+from app.services import admin_digest, day_cap  # MEH-4900
+from app.services.whatsapp_templates import flatten_wa_param
 from app.services.email_layout import button, frame, note_row
 from app.services.email import send_email
 from app.services.holiday_campaigns import campaign_unsubscribe_headers
@@ -205,10 +207,15 @@ def get_stats(request: Request, db: Session = Depends(get_db)) -> StatsOut:
 
 # MEH-4900: the mail plan is 100 a day (email_day_warning.DAILY_LIMIT), and
 # verification and password mails come out of the same 100. These two forms are
-# open to anyone, so together they stop well below it.
-NEWSLETTER_CONFIRMS_PER_DAY = 40
+# open to anyone, so together they stop below it: a confirmation can bring one
+# welcome mail, so 2 x 25 + 20 = 70 at most.
+NEWSLETTER_CONFIRMS_PER_DAY = 25
 CONTACT_MAILS_PER_DAY = 20
-NEWSLETTER_FULL_DETAIL = "לא הצלחנו לשלוח את מייל האישור. כדאי לנסות שוב מחר."
+NEWSLETTER_FULL_DETAIL = api_error_detail(
+    "newsletter_full", "לא הצלחנו לשלוח היום מייל אישור. אפשר לנסות שוב מחר."
+)
+# How much of a message past the count goes into the morning email.
+CONTACT_DIGEST_CHARS = 300
 
 # ============================================================
 # NEWSLETTER — POST /newsletter
@@ -481,12 +488,19 @@ def submit_contact(
     # committed, so no notification failure may turn a saved submission into an
     # error response.
     try:
-        # MEH-4900: the message waits in the admin's list; a day of them must
-        # not use up the mail that sign-up and passwords need.
+        # MEH-4900: a day of messages must not use up the mail that sign-up and
+        # passwords need. Past the count they come together in the admin's
+        # morning email, so each is still read.
         if day_cap.take("contact-mail", CONTACT_MAILS_PER_DAY):
             _send_contact_email(msg, label)
         else:
-            logger.error("[CONTACT EMAIL] daily count spent, id=%s is saved", msg.id)
+            admin_digest.defer(
+                admin_digest.CHECK,
+                "פנייה מהאתר: "
+                + flatten_wa_param(
+                    f"{msg.name}, {msg.email}. {msg.message}", CONTACT_DIGEST_CHARS
+                ),
+            )
     except Exception as exc:  # noqa: BLE001 — fail-open, submission already saved
         # REUSES: app/sentry.py:73 capture_background_exception — fail-open,
         # no-ops when the SDK is absent or BACKEND_SENTRY_DSN is unset, and

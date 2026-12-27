@@ -238,3 +238,18 @@ def test_a_community_suggestion_still_needs_a_city(client, db, monkeypatch):
     assert client.post(ENDPOINT, json=body).status_code == 422
     assert client.post(ENDPOINT, json={**body, "city": ""}).status_code == 422
     assert db.query(OutreachLead).count() == 0
+
+
+def test_a_full_day_says_the_request_can_go_without_the_photo(client, monkeypatch):
+    """MEH-4900: the count is everyone's, so it never says «you» sent too many."""
+    from app.routers import upload
+
+    stored = _stub_store(monkeypatch)
+    monkeypatch.setattr(upload, "REQUEST_PHOTOS_PER_DAY", 1)
+    answers = [
+        client.post(UPLOAD, files={"file": ("a.png", _png(), "image/png")})
+        for _ in range(2)
+    ]
+    assert [a.status_code for a in answers] == [200, 429]
+    assert answers[1].json()["detail"]["code"] == "request_photo_full"
+    assert len(stored) == 1
