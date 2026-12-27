@@ -50,7 +50,7 @@ async function keep(page: Page, who: string, name: string): Promise<void> {
 /** Ends with the route, so two pages with one title stay two pictures. */
 const named = (title: string, route: string) => `${title.replace(/\s+/g, " ").trim().slice(0, 50)} (${route.replaceAll("/", "·")})`;
 
-async function picture(page: Page, entry: ScanEntry, who: string): Promise<void> {
+async function expectPicture(page: Page, entry: ScanEntry, who: string): Promise<void> {
   const address = await resolvePath(page, entry);
   const reads = openReads(page);
   const res = await page.goto(address);
@@ -62,7 +62,7 @@ async function picture(page: Page, entry: ScanEntry, who: string): Promise<void>
 }
 
 test.describe("guest", () => {
-  for (const entry of GUEST_PAGES) test(entry.route, ({ page }) => picture(page, entry, WHO.guest));
+  for (const entry of GUEST_PAGES) test(entry.route, ({ page }) => expectPicture(page, entry, WHO.guest));
 });
 
 for (const role of SIGNED_IN_ROLES) {
@@ -71,7 +71,7 @@ for (const role of SIGNED_IN_ROLES) {
     for (const entry of pagesOf(role)) {
       test(entry.route, async ({ page }) => {
         expect(notProvisioned(role)).toBeNull();
-        await picture(page, entry, WHO[role]);
+        await expectPicture(page, entry, WHO[role]);
         await keepRefreshedSession(page, role);
       });
     }
@@ -83,7 +83,7 @@ test(PREVIEW_PAGE.route, async ({ page }) => {
   expect(login.ok()).toBe(true);
   const { access_token: token } = (await login.json()) as { access_token: string };
   await page.addInitScript((t) => localStorage.setItem("token", t), token);
-  await picture(page, PREVIEW_PAGE, WHO.producer);
+  await expectPicture(page, PREVIEW_PAGE, WHO.producer);
 });
 
 const home = SCREENS["owner-home"];
@@ -101,6 +101,7 @@ const STATE_NAMES: Record<string, string> = {
   vacation: "בחופשה עד תאריך",
   closed: "סגור בלי תאריך",
 };
+
 test.describe("owner's home, by state", () => {
   test.use({ storageState: async ({}, use) => use(sessionOf("producer")) });
   for (const [name, state] of Object.entries(home.states)) {
