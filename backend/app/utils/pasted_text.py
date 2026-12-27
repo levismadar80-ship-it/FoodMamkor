@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-4467 PR)
 """
 Module:   pasted_text
 Purpose:  Clean what a person typed or pasted into a search box: the invisible

@@ -9,10 +9,16 @@ from pydantic import (
     Field,
 )
 
-from app.validation_messages import BAD_DATE, invalid_value, not_in_list
+from app.validation_messages import (
+    BAD_DATE,
+    invalid_instagram,
+    invalid_value,
+    not_in_list,
+)
 from app.constants import CONTACT_METHODS
 from app.services.sanitization import sanitize_text
 from app.utils.clock import israel_today
+from app.utils.pasted_text import drop_invisible
 from app.schemas.payment_link import PREPAY_TIMINGS, payment_link
 
 # MEH-2236: the letter class behind MEH-555's "at least 3 letter characters"
@@ -589,23 +595,31 @@ _INSTAGRAM_URL_PREFIX_RE = re.compile(
 
 
 INSTAGRAM_MAX_LENGTH = 100
+# MEH-4467: Instagram's own rule for a username: letters, digits, dot and
+# underscore, up to 30. Anything else (a sentence, a link to one post) used to
+# be stored and shown as a button that leads nowhere.
+_INSTAGRAM_HANDLE_RE = re.compile(r"^[A-Za-z0-9._]{1,30}$")
+# A tab of a profile («name/reels») is still that profile.
+_INSTAGRAM_TAB_RE = re.compile(r"/(?:reels|tagged)$", re.IGNORECASE)
 
 
 def _normalize_instagram(value: str | None) -> str | None:
     if value is None:
         return None
-    stripped = value.strip()
+    stripped = drop_invisible(value).strip()
     if stripped == "":
         return None
     stripped = _INSTAGRAM_URL_PREFIX_RE.sub("", stripped)
     stripped = stripped.split("?", 1)[0].split("#", 1)[0]
-    stripped = stripped.strip("/").lstrip("@").strip()
+    stripped = _INSTAGRAM_TAB_RE.sub("", stripped.strip("/")).lstrip("@").strip()
     # MEH-4443: producers.instagram / outreach_leads.instagram are
     # String(INSTAGRAM_MAX_LENGTH). Checked after normalising, so a long pasted
     # profile URL whose handle is short still saves; a longer value used to
     # reach Postgres and fail the whole save with a 500.
     if len(stripped) > INSTAGRAM_MAX_LENGTH:
         raise ValueError("שם המשתמש באינסטגרם ארוך מדי")
+    if stripped and not _INSTAGRAM_HANDLE_RE.match(stripped):
+        raise invalid_instagram()
     return stripped or None
 
 
