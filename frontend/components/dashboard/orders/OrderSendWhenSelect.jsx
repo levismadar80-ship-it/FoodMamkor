@@ -32,7 +32,11 @@ export default function OrderSendWhenSelect({ value, onChange, who, saved = fals
     <div className="space-y-2">
       <Select
         label={t("label")}
-        aria-label={who ? `${t("label")}: ${who}` : undefined}
+        // It always holds a choice. In the add form (no `who`) it carries the
+        // form's star; a row saves on change and has no star to match. The
+        // star is aria-hidden, so the name stays the plain words either way.
+        required={!who}
+        aria-label={who ? `${t("label")}: ${who}` : t("label")}
         helperText={value === BACKUP_STEP ? t("backup_hint") : undefined}
         value={value}
         onChange={(/** @type {import("react").ChangeEvent<HTMLSelectElement>} */ e) => onChange(Number(e.target.value))}

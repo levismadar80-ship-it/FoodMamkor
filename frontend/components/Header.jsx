@@ -456,8 +456,7 @@ export default function Header() {
         data-discovery-chrome-route={pathname}
         data-home-search-header={fromHome ? "" : undefined}
         data-top-bar="always"
-        // inline-size: the bar row below asks how many rem the header is wide.
-        className="sticky top-0 z-header pointer-events-none bg-background [container-type:inline-size]"
+        className="sticky top-0 z-header pointer-events-none bg-background"
       >
         {/* Nav-shell — centers the pill. When the strip rendered above already
             provided desktop top-padding, drop the pill's md+ top padding to
@@ -471,7 +470,10 @@ export default function Header() {
           // MEH-3200 (Sapir 12/12): one hairline under the flat phone bar,
           // edge to edge (Etsy / Amazon / Wolt); 44 + 2×8 + 1 = 61px, the
           // first-paint offset the map and --chrome-top use. None from md.
-          className="relative flex flex-col items-center px-[16px] py-2 border-b border-border pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0"
+          // inline-size: the bar row below asks how many rem the bar is wide
+          // (no gutter from md, so the header's width). Here and not on the
+          // <header>: containment there is what MEH-4059 keeps off it.
+          className="relative flex flex-col items-center px-[16px] py-2 border-b border-border pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0 [container-type:inline-size]"
         >
         <nav
           aria-label={t("nav.main_label")}
@@ -514,7 +516,7 @@ export default function Header() {
             // The side columns are 1fr each (never narrower than their
             // content), so the centre stays centred; the search column has
             // min 0 and gives way first when text is enlarged (MEH-2522).
-            "md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:gap-3 lg:gap-6 md:border-b",
+            "md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:grid-flow-row-dense md:gap-3 lg:gap-6 md:border-b",
             // MEH-732 guardrail: animate background + shadow (+ the ink/border
             // cross-fade for AA legibility over the hero) — NOT padding (no
             // layout reflow on scroll) and never backdrop-filter.
@@ -632,7 +634,7 @@ export default function Header() {
           {/* Where the assistant joins it from md up, it is wider than the
               8rem the grid reserves: the column then takes the row's real width
               and the search gives way, or the button covers the search. */}
-          <div className={`flex flex-1 md:flex-none ${actionSide} md:justify-self-end md:col-start-3 md:row-start-1 min-w-0 justify-end items-center gap-[4px] md:gap-3`}>
+          <div className={`flex flex-1 md:flex-none ${actionSide} md:justify-self-end md:col-start-3 min-w-0 justify-end items-center gap-[4px] md:gap-3`}>
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -1062,8 +1064,10 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
 
 // 48rem is the narrowest header (768px) at the normal text size, so only
 // enlarged text gets here: 150% on a tablet, 200% on a computer up to 1535px.
-const BAR_ROW_IF_BIG_TEXT =
-  "[@container_(max-width:47.9rem)]:col-span-full [@container_(max-width:47.9rem)]:row-start-2";
+// Spanning all three columns it can't fit beside the logo, so it flows to the
+// next row; the account keeps column 3 of the first row by the grid's dense
+// packing (no row or order placement, MEH-2747).
+const BAR_ROW_IF_BIG_TEXT = "[@container_(max-width:47.9rem)]:col-span-full";
 
 // MEH-3080: the header's search entry looks like a field (Airbnb's header
 // pill): a bordered pill holding the brand's filled magnifier and the words
