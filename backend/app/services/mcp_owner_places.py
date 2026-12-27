@@ -308,7 +308,7 @@ def _place_effect(
     if not exact and was.get("pickup_note") not in (None, after["pickup_note"]):
         notes.append(
             "The pickup note she wrote before goes, with any group link in it. "
-            "It can be read in the dashboard."
+            "She can read it in the dashboard before she says yes."
         )
     if before and before["pickup_days"] and after["kind"] == "branch":
         notes.append("A branch has no pickup days, so they go.")
