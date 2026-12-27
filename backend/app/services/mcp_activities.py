@@ -56,6 +56,7 @@ from app.services.mcp_directory import (
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.services.producer_listing import is_business
 from app.utils.clock import israel_iso, israel_today
+from app.utils.hebrew_search import sign_spellings
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 # MEH-2109: all four hints explicit — ChatGPT app review requires readOnly,
@@ -88,8 +89,8 @@ def _like(text: str) -> str:
 
 
 def _text_match(text: str, *columns: Any) -> Any:
-    pattern = _like(text)
-    return or_(*[c.ilike(pattern, escape=LIKE_ESCAPE) for c in columns])
+    patterns = [_like(spelling) for spelling in sign_spellings(text)]
+    return or_(*[c.ilike(p, escape=LIKE_ESCAPE) for c in columns for p in patterns])
 
 
 def _owner_link(

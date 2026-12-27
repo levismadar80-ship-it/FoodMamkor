@@ -18,5 +18,9 @@ import unicodedata
 _LETTER_CATEGORIES = frozenset({"Lu", "Ll", "Lt", "Lo"})
 
 
+def is_letter(char: str) -> bool:
+    return unicodedata.category(char) in _LETTER_CATEGORIES
+
+
 def count_letters(text: str) -> int:
-    return sum(unicodedata.category(char) in _LETTER_CATEGORIES for char in text)
+    return sum(map(is_letter, text))

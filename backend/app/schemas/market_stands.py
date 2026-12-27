@@ -27,7 +27,6 @@ MAX_MARKET_STANDS_DETAIL = f"אפשר לרשום עד {MAX_MARKET_STANDS} דוכ
 MARKET_STAND_LABEL_DETAIL = "שם השוק צריך לכלול לפחות 3 אותיות"
 MARKET_STAND_CITY_DETAIL = "יש לבחור את העיר של השוק"
 MARKET_STAND_REQUIRED_DETAIL = "סימנתם «מוכרים בשוק». הוסיפו לפחות שוק אחד"
-# MEH-555 pattern: letters counted after strip.
 
 
 class MarketStandIn(BaseModel):

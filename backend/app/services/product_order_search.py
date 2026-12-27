@@ -15,10 +15,11 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from sqlalchemy import false
+from sqlalchemy import false, or_
 
 from app.market import MARKET
 from app.models.product_orders import ProductOrder
+from app.utils.hebrew_search import sign_spellings
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 SEARCH_MIN = 2
@@ -61,5 +62,12 @@ def matching_orders(query: Any, raw: str) -> Any:
         # REUSES: backend/app/utils/sql.py:20 — escape_like + LIKE_ESCAPE.
         return query.filter(ProductOrder.customer_phone.like(f"%{digits}%"))
     return query.filter(
-        ProductOrder.customer_name.ilike(f"%{escape_like(text)}%", escape=LIKE_ESCAPE)
+        or_(
+            *(
+                ProductOrder.customer_name.ilike(
+                    f"%{escape_like(spelling)}%", escape=LIKE_ESCAPE
+                )
+                for spelling in sign_spellings(text)
+            )
+        )
     )

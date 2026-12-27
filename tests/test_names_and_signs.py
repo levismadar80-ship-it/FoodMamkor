@@ -9,11 +9,18 @@ Both came from the bug lists of other shops.
 import pytest
 from pydantic import ValidationError
 
-from app.models import Product
+from app.models import Event, Product
+from app.schemas.identity_check import AccessRequestIn
 from app.schemas.product_order_buy import OrderCreateIn
+from app.services.mcp_activities import _text_match
+from app.services.search_service import dropdown_producers
 from app.utils import hebrew_search
 from app.utils.letters import count_letters
+from tests import test_meh3263_order_route as route
 from tests.conftest import make_producer
+from tests.test_meh3263_order_route import Shop, stored_order
+
+flag_on = route.flag_on
 
 # (stored, typed)
 SIGNS = [
@@ -108,3 +115,50 @@ def test_a_buyer_orders_under_her_own_name(name):
 def test_what_is_not_a_name_is_still_refused(name):
     with pytest.raises(ValidationError, match="שם"):
         _order(name)
+
+
+# --- the other searches and the other name (27/12, the review of this change) ---
+
+
+def test_the_best_match_comes_first_whichever_way_the_sign_is_typed(db):
+    for name in ("אצל ג'ינג'ר", "ג'ינג'ר הגליל", "ג'ינג'ר"):
+        make_producer(db, name=name)
+    db.commit()
+    rows = dropdown_producers(db, "ג׳ינג׳ר", 10)
+    assert [r.name for r in rows] == ["ג'ינג'ר", "ג'ינג'ר הגליל", "אצל ג'ינג'ר"]
+
+
+@pytest.mark.parametrize("stored, typed", SIGNS)
+def test_an_order_is_found_by_the_name_of_the_customer(
+    client, db, flag_on, stored, typed
+):
+    shop = Shop(db)
+    order = stored_order(db, shop, customer_name=stored)
+    stored_order(db, shop, customer_name="דנה לוי")
+    r = client.get(
+        "/producers/me/product-orders", params={"q": typed}, headers=shop.headers
+    )
+    assert [o["id"] for o in r.json()["orders"]] == [str(order.id)]
+
+
+def test_the_assistant_finds_an_event_whichever_way_its_sign_is_typed(db):
+    column = Event.title
+    text = str(
+        _text_match("ד״ר", column).compile(compile_kwargs={"literal_binds": True})
+    )
+    assert 'ד"ר' in text and "ד״ר" in text
+
+
+@pytest.mark.parametrize(
+    "name", ["Наташа Иванова", "ليلى حداد", "ד’ר דנה לוי־כהן", "José", "Jose\u0301"]
+)
+def test_a_request_for_access_carries_her_own_name(name):
+    assert AccessRequestIn(name=name, email="a@example.com").name == name
+
+
+@pytest.mark.parametrize(
+    "name", ["evil.com דנה", "http://a", "a@b", "דנה 5", "дом。рф", "א"]
+)
+def test_a_request_for_access_still_cannot_carry_a_link(name):
+    with pytest.raises(ValidationError):
+        AccessRequestIn(name=name, email="a@example.com")
