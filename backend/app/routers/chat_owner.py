@@ -51,7 +51,6 @@ from app.services import (
     owner_assistant,
     owner_assistant_tools,
     owner_assistant_turn,
-    owner_guides,
     page_filler,
 )
 from app.services.chat_intent_router import cached_text_block, log_cache_usage
@@ -333,6 +332,10 @@ def owner_chat(
     if not ai_budget.allow("fast"):
         return OwnerChatResponse(reply=lines["offline"])
     rescue_on = site_chat._rescue_knowledge() is not None
+    question = next(
+        (m["content"] for m in reversed(api_messages) if m["role"] == "user"), ""
+    )
+    answer_lang = owner_assistant.answer_language(question, body.locale)
     ctx.topics = owner_assistant.topics(rescue_on)
     prompt = owner_assistant.system_prompt(
         rescue_on=rescue_on,
@@ -343,7 +346,6 @@ def owner_chat(
     # them, so the long list is cached), then the assistant's own.
     tools = [
         *owner_assistant_tools.model_tools(),
-        owner_guides.guide_tool(rescue_on),
         owner_assistant.FILL_TOOL,
         owner_assistant.PRODUCTS_TOOL,
         owner_assistant.SHOW_TOOL,
@@ -355,12 +357,18 @@ def owner_chat(
         "system": [
             cached_text_block(prompt),
             {"type": "text", "text": ctx.facts_block},
+            {"type": "text", "text": owner_assistant.ANSWER_LANGUAGE[answer_lang]},
         ],
         "tools": tools,
     }
     try:
         response, change = owner_assistant_turn.run_turn(
-            client, turn_request, db, user, api_messages
+            client,
+            turn_request,
+            db,
+            user,
+            api_messages,
+            answer_lang=answer_lang,
         )
     except Exception as e:  # noqa: BLE001 — network/quota; the widget stays up
         logger.warning("owner chat completion failed: %s", e)
