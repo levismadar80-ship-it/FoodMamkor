@@ -21,6 +21,7 @@ import { z } from "zod";
 import api from "@/lib/api";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { QuoteOrderRouteProductOrdersQuotePostResponse } from "@/lib/generated/api.zod";
+import { fullAddress } from "@/lib/address-line"; // MEH-4467
 import { splitKey } from "@/lib/product-variants";
 import { rememberAddedOrder } from "@/lib/added-order";  // MEH-4200
 import { freeItemsBody } from "@/lib/manual-free-lines"; // MEH-4518
@@ -240,7 +241,7 @@ export function pickupPlaces(slots, points, cityLabel) {
  * @param {{
  *   producerId: string, picks: Record<string, number>, fulfilment: Fulfilment,
  *   slotStart: string, name: string, phone: string, code: string,
- *   city: string, address: string, note: string, ageDeclared: boolean,
+ *   city: string, address: string, details?: string, note: string, ageDeclared: boolean,
  *   repeatWeekly?: boolean, lineNotes?: Record<string, string>,
  *   pickupLocationId?: string, free?: import("@/lib/manual-free-lines").FreeLine[], channel?: string | null,
  * }} f
@@ -257,7 +258,7 @@ export function orderBody(f) {
     phone: f.phone.trim(),
     // MEH-3680: no code for a buyer ordering to her own verified phone.
     ...(f.code.trim() ? { code: f.code.trim() } : {}),
-    ...(delivery ? { delivery_city: f.city.trim(), delivery_address: f.address.trim() } : {}),
+    ...(delivery ? { delivery_city: f.city.trim(), delivery_address: fullAddress(f.address, f.details) } : {}),
     // MEH-4191: the point she picked, so two points open at one hour are not
     // one ambiguous slot on the server.
     ...(!delivery && f.pickupLocationId ? { pickup_location_id: f.pickupLocationId } : {}),

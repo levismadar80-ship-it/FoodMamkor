@@ -98,6 +98,9 @@ describe("deliveryNavLinks (MEH-4467)", () => {
     ["5 Herzl St (code 1234)", "5 Herzl St"],
     ["5 Herzl St, gate: 1234", "5 Herzl St"],
     ["מושב שדה יצחק, קוד 1234", "מושב שדה יצחק"],
+    ["מושב שדה יצחק, בית 3, להשאיר ליד הדלת", "מושב שדה יצחק, בית 3"],
+    ["קיבוץ דגניה, להשאיר ליד הדלת", "קיבוץ דגניה"],
+    ["שכונת נווה, הרצל 5, להשאיר ליד הדלת", "שכונת נווה, הרצל 5"],
   ])("a real street stays whole: %s", (address, street) => {
     expect(query(address)).toBe(`${street}, חיפה`);
   });

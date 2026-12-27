@@ -62,8 +62,9 @@ const STREET_EN = /^\d{1,3}[a-z]?\s+[a-z][a-z\s.'-]*/i;
 /**
  * Links to a buyer's delivery address. The form asks her for the apartment,
  * floor and entry code too: they stay on the screen for the courier, but the
- * code is not for Waze or Google. So only a street with its house number goes
- * out, and with none, only the parts that hold no digit («מושב שדה יצחק»).
+ * code is not for Waze or Google. So what goes out ends at the first street
+ * with a house number («שכונת נווה, הרצל 5»); with none, it is the first part
+ * that holds no digit («מושב שדה יצחק»).
  * @param {string | null | undefined} address
  * @param {string | null | undefined} city
  */
@@ -71,7 +72,11 @@ export function deliveryNavLinks(address, city) {
   const parts = (address || "")
     .split(/[,\n;()|]/)
     .map((part) => part.replace(CODE, "$1").replace(CODE_REST, "$1").replace(INSIDE, "$1").trim());
-  const street = parts.map((part) => (part.match(STREET) || part.match(STREET_EN))?.[0]).find(Boolean);
-  const words = parts.filter((part) => part && !/\d/.test(part));
-  return addressNavLinks(street || words.join(", "), city);
+  const out = [];
+  for (const part of parts) {
+    const street = (part.match(STREET) || part.match(STREET_EN))?.[0];
+    if (street) return addressNavLinks(...out, street, city);
+    if (part && !/\d/.test(part)) out.push(part);
+  }
+  return addressNavLinks(out[0], city);
 }
