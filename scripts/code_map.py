@@ -46,21 +46,22 @@ COMMANDS = {
     "outline": 1,
     "chain": 2,
 }
-# The tool gets these and nothing else, so no token of the session reaches it.
-PASSED_ENV = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "CODE_MAP_CACHE")
 NAMED_FILES = 5
 
 
 def cache_dir() -> Path:
-    return Path(
-        os.environ.get("CODE_MAP_CACHE")
-        or Path.home() / ".cache" / "mehamakor-code-map"
-    )
+    return Path.home() / ".cache" / "mehamakor-code-map"
 
 
 def tool_env() -> dict[str, str]:
-    env = {k: os.environ[k] for k in PASSED_ENV if k in os.environ}
-    return {**env, "GRAPHIFY_BACKEND": "none", "GRAPHIFY_QUERY_LOG_DISABLE": "1"}
+    """All the tool sees: a fixed list, so no token of the session reaches it."""
+    return {
+        "PATH": os.environ["PATH"],
+        "HOME": str(Path.home()),
+        "LANG": "C.UTF-8",
+        "GRAPHIFY_BACKEND": "none",
+        "GRAPHIFY_QUERY_LOG_DISABLE": "1",
+    }
 
 
 def git(*args: str) -> str:

@@ -3,7 +3,7 @@ Module:   test_code_map
 Purpose:  Runs the real scripts/code_map.py with a stand-in for Graphify: the map
           is built once per commit from a clean copy, no secret or AI backend
           reaches the tool, a failed build is not kept, and nothing installs itself outside a cloud session.
-Touches:  a tmp CODE_MAP_CACHE only; no network.
+Touches:  a tmp HOME only; no network.
 Related:  scripts/code_map.py · scripts/code-map-requirements.txt
 """
 
@@ -23,10 +23,10 @@ REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "scripts" / "code_map.py"
 LOCK = REPO / "scripts" / "code-map-requirements.txt"
 FAKE = """#!/bin/sh
-echo "$* backend=$GRAPHIFY_BACKEND log_off=$GRAPHIFY_QUERY_LOG_DISABLE secret=$GH_TOKEN$OPENAI_API_KEY" >> "$CODE_MAP_CACHE/calls"
+echo "$* backend=$GRAPHIFY_BACKEND log_off=$GRAPHIFY_QUERY_LOG_DISABLE secret=$GH_TOKEN$OPENAI_API_KEY" >> "$HOME/.cache/mehamakor-code-map/calls"
 [ "$1" = extract ] || exit 0
-[ -f "$CODE_MAP_CACHE/break-the-build" ] && exit 1
-[ -f "$2/scripts/shared_constants.py" ] && echo "copy" >> "$CODE_MAP_CACHE/calls"
+[ -f "$HOME/.cache/mehamakor-code-map/break-the-build" ] && exit 1
+[ -f "$2/scripts/shared_constants.py" ] && echo "copy" >> "$HOME/.cache/mehamakor-code-map/calls"
 while [ "$1" != --out ]; do shift; done
 mkdir -p "$2/graphify-out" && echo "{}" > "$2/graphify-out/graph.json"
 """
@@ -36,7 +36,7 @@ def _run(cache: Path, *args: str, **env: str) -> subprocess.CompletedProcess:
     base = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_REMOTE"}
     return subprocess.run(
         [sys.executable, str(SCRIPT), *args],
-        env={**base, "CODE_MAP_CACHE": str(cache), **env},
+        env={**base, "HOME": str(cache.parents[1]), **env},
         capture_output=True,
         text=True,
         check=False,
@@ -44,13 +44,18 @@ def _run(cache: Path, *args: str, **env: str) -> subprocess.CompletedProcess:
 
 
 @pytest.fixture
-def cache(tmp_path: Path) -> Path:
-    home = tmp_path / f"env-{hashlib.sha256(LOCK.read_bytes()).hexdigest()[:12]}"
+def empty_cache(tmp_path: Path) -> Path:
+    return tmp_path / ".cache" / "mehamakor-code-map"
+
+
+@pytest.fixture
+def cache(empty_cache: Path) -> Path:
+    home = empty_cache / f"env-{hashlib.sha256(LOCK.read_bytes()).hexdigest()[:12]}"
     (home / "bin").mkdir(parents=True)
     (home / "bin" / "graphify").write_text(FAKE)
     (home / "bin" / "graphify").chmod(0o755)
     (home / "ready").touch()
-    return tmp_path
+    return empty_cache
 
 
 def _calls(cache: Path) -> list[str]:
@@ -109,11 +114,11 @@ def test_a_map_of_another_commit_is_built_again(cache: Path):
     assert sum(c.startswith("extract") for c in _calls(cache)) == 2
 
 
-def test_nothing_installs_outside_a_cloud_session(tmp_path: Path):
-    done = _run(tmp_path, "def", "x")
+def test_nothing_installs_outside_a_cloud_session(empty_cache: Path):
+    done = _run(empty_cache, "def", "x")
     assert done.returncode == 1
     assert "only in a cloud session" in done.stderr
-    assert list(tmp_path.iterdir()) == []
+    assert not empty_cache.exists()
 
 
 @pytest.mark.parametrize(
