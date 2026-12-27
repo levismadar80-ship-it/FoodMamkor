@@ -55,5 +55,7 @@ export const ADDRESS_ROOM = 298;
  * @param {string | null | undefined} details
  */
 export function fullAddress(street, details) {
-  return [trimEnd((street || "").trim()), (details || "").trim()].filter(Boolean).join(JOIN);
+  const first = trimEnd((street || "").trim());
+  // Details with no street are not an address: the server refuses an empty one.
+  return first && [first, (details || "").trim()].filter(Boolean).join(JOIN);
 }

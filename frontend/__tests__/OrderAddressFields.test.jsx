@@ -60,5 +60,6 @@ describe("OrderAddressFields", () => {
   it("one address from both, with no comma to spare", () => {
     expect(fullAddress("הרצל 5, ", " דירה 3 ")).toBe("הרצל 5, דירה 3");
     expect(fullAddress("הרצל 5", "")).toBe("הרצל 5");
+    expect(fullAddress(" ", "דירה 3")).toBe("");
   });
 });
