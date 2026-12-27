@@ -236,8 +236,11 @@ export default function EditProducerPage() {
           Every panel stays mounted (hidden), so switching tabs keeps what was
           typed and not saved yet. The tools live in their own tab. */}
       <div ref={tabsAnchor} className="scroll-mt-[calc(var(--chrome-top,82px))]" />
-      {/* Eight sections: on a phone they wrap so none is off screen, and scroll away. */}
-      <div className="md:sticky md:top-[var(--chrome-top,82px)] z-30 -mx-4 px-4 py-2 mb-4 bg-background">
+      {/* Eight sections: on a phone they wrap so none is off screen, and scroll away.
+          The band reaches the edges of the admin content's own padding
+          (AdminLayoutClient: min(1.25rem, 6.5vw) on a phone), never past them:
+          a fixed -1rem went 8px off a phone's screen with 200% text (spec 94). */}
+      <div className="md:sticky md:top-[var(--chrome-top,82px)] z-30 -mx-[min(1.25rem,6.5vw)] px-[min(1.25rem,6.5vw)] md:-mx-4 md:px-4 py-2 mb-4 bg-background">
         <PillTabs
           label={t("producers.edit.nav_label")}
           idPrefix={TAB_PREFIX}
