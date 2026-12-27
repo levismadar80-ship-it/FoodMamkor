@@ -229,7 +229,6 @@ export function useOrderCart(producer) {
     // an admin's browser has asked again; the stash waits for that answer.
     if (!producerId || takesOrders || producer?.noindex) return;
     takeOpenOrder(); // nothing to open: only clean the address
-    if (!preview) noteUnavailable(producerId, {});
     if (takeCartLink() || takeOrderAgain(producerId)) showToast.info(t("not_taking"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [producerId, takesOrders]);

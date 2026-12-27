@@ -402,10 +402,10 @@ describe("products that can no longer be ordered", () => {
     expect(headerCount()).toBe(0);
   });
 
-  it("the page says the business takes no orders: the header counts nothing", () => {
+  it("a page that says «takes no orders» may be a cached one: it notes nothing", () => {
     saveCart(SHOP, { [BREAD]: 2 });
     renderHook(() => useOrderCart({ id: SHOP, takes_site_orders: false }), { wrapper });
-    expect(headerCount()).toBe(0);
+    expect(headerCount()).toBe(2);
   });
 
   it("a menu read that failed says nothing about the cart", async () => {
