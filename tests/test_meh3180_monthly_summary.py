@@ -261,6 +261,15 @@ def test_a_business_that_is_not_billed_gets_no_summary(db, switched_on, mail, st
     assert db.query(BillingStatement).count() == 0
 
 
+def test_a_test_business_never_gets_a_summary(db, owner, switched_on, mail):
+    db.get(Producer, owner.producer_id).is_test = True
+    db.commit()
+    book(db, owner, 2000)
+    run()
+    assert db.query(BillingStatement).count() == 0
+    assert mail["sent"] == []
+
+
 def test_days_with_no_approved_track_are_in_no_sum(client, db, owner, switched_on):
     """§4 «nochoice»: approved until 10/3 and again from 20/3. What was counted
     in between carries no commission, and does not help reach the threshold."""
