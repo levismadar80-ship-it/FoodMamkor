@@ -15,6 +15,7 @@
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
 
+import Card from "@/components/ui/Card";
 import { isolate } from "@/lib/bidi";
 
 /**
@@ -31,7 +32,7 @@ export default function PunchCard({ name, card, inList = false }) {
   const { stamps, needed, full, active } = card;
   const reward = isolate(card.reward);
   return (
-    <div className="bg-surface border border-border rounded-md p-4 space-y-2" data-testid="punch-card">
+    <Card className="space-y-2" data-testid="punch-card">
       <p className="font-semibold text-text break-words">{inList ? name : t("title", { name: isolate(name) })}</p>
       {/* The marks repeat the line under them, so a screen reader gets the count once. */}
       <p className="sr-only">{t("count", { stamps, needed })}</p>
@@ -51,6 +52,6 @@ export default function PunchCard({ name, card, inList = false }) {
         {full ? t("full", { reward }) : t("left", { count: needed - stamps, reward })}
       </p>
       {!active && !full && <p className="text-sm text-fg-muted" data-testid="punch-card-stopped">{t("stopped")}</p>}
-    </div>
+    </Card>
   );
 }

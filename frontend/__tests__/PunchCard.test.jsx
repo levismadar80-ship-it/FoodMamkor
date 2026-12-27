@@ -24,8 +24,8 @@ const { AUTH, ROUTER } = vi.hoisted(() => ({
   ROUTER: { push: () => {}, replace: () => {} },
 }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => AUTH }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
   useRouter: () => ROUTER,
   usePathname: () => "/producer/dashboard/punch-card",
 }));
@@ -119,12 +119,16 @@ describe("the settings page", () => {
     expect(screen.queryByTestId("punch-card-preview")).toBeNull();
   });
 
-  it.each([[0, null], [1, "לקוח אחד מילא"], [2, "שני לקוחות מילאו"], [5, "5 לקוחות מילאו"]])("%i gifts owed", async (gifts_owed, says) => {
+  it.each([[1, "לקוח אחד מילא"], [2, "שני לקוחות מילאו"], [5, "5 לקוחות מילאו"]])("%i gifts owed", async (gifts_owed, says) => {
     serve({ card: { ...ON, gifts_owed } });
     await openPage();
-    const line = screen.queryByTestId("punch-card-owed");
-    if (says) expect(line.textContent).toContain(says);
-    else expect(line).toBeNull();
+    expect(screen.getByTestId("punch-card-owed").textContent).toContain(says);
+  });
+
+  it("no gift owed: no line about it", async () => {
+    serve({ card: ON });
+    await openPage();
+    expect(screen.queryByTestId("punch-card-owed")).toBeNull();
   });
 
   it("a refused save says why, keeps what was typed, and shows no «saved»", async () => {
