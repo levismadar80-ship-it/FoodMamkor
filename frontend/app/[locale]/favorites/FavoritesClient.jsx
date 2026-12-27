@@ -411,7 +411,7 @@ export default function FavoritesClient() {
     return (
       <div className="border-t border-border">
         {rows.map((row) => (
-          <EventEntryRow key={row.id} entry={toEventEntry(row, tab, tList)} freeLabel={tList("free")} />
+          <EventEntryRow key={row.id} entry={toEventEntry(row, tab, tList, today)} freeLabel={tList("free")} />
         ))}
       </div>
     );
@@ -437,7 +437,7 @@ export default function FavoritesClient() {
         </SectionHeading>
         <div className="border-t border-border opacity-80">
           {items.map(({ kind, row }) => (
-            <EventEntryRow key={`${kind}:${row.id}`} entry={{ ...toEventEntry(row, kind, tList), noPlaces: false }} freeLabel={tList("free")} />
+            <EventEntryRow key={`${kind}:${row.id}`} entry={{ ...toEventEntry(row, kind, tList, today), noPlaces: false }} freeLabel={tList("free")} />
           ))}
         </div>
       </section>

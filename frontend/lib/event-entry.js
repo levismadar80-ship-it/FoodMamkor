@@ -24,13 +24,28 @@ function noPlacesLeft(row) {
   return !row.by_arrangement && row.max_participants != null && row.spots_left === 0;
 }
 
-export function toEventEntry(row, tab, t) {
+/** The row dated by its next date from `today`, or as it came with no day. @param {any} row @param {string | null} today */
+const datedFrom = (row, today) => (today ? comingDate(row, today) : row);
+
+/**
+ * @param {any} row   an /events or /experiences row
+ * @param {string} tab "events" | "experiences"
+ * @param {any} t     the list's translator
+ * @param {string | null} [today] Israel's day ("YYYY-MM-DD"). Given, a workshop
+ *   row is dated by its next date from that day on; left out, the row keeps its
+ *   own date. Never read from the clock here: under `cacheComponents` a client
+ *   component that reads the clock while a page is prerendered is dropped from
+ *   the server HTML, and /events and /experiences failed the build that way
+ *   (MEH-4467). A client caller passes useIsraelToday(), which gives the
+ *   server's render time while hydrating (lib/use-israel-today.js).
+ */
+export function toEventEntry(row, tab, t, today = null) {
   const isExp = tab === "experiences";
   // MEH-2461: an organizer-owned event names its organizer with the approved
   // «מארגן: {name}» line; a business keeps the bare business name.
   const isOrganizerEvent = !isExp && row.owner_kind === "organizer" && row.producer_name;
   // A recurring workshop shows its next coming date on every card.
-  const next = comingDate(row);
+  const next = datedFrom(row, today);
   return {
     id: row.id,
     title: row.title,

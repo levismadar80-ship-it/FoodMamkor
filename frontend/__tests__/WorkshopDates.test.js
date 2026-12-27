@@ -5,9 +5,10 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { rowsWhen } from "@/lib/event-date-filter";
+import { toEventEntry } from "@/lib/event-entry";
 
 const { cases } = JSON.parse(readFileSync(resolve(__dirname, "../../tests/fixtures/workshop_dates_cases.json"), "utf8"));
 const TODAY = "2026-03-02";
@@ -43,5 +44,29 @@ describe("date shortcuts and a workshop's dates", () => {
     const arranged = { id: "r", event_date: day(0), by_arrangement: true };
     const found = rowsWhen([weekly, oneOff, arranged], null, TODAY);
     expect(found.map((row) => [row.id, row.event_date])).toEqual([["o", day(2)], ["w", day(5)], ["r", day(0)]]);
+  });
+});
+
+// MEH-4467: toEventEntry dates a workshop row by the day it is given and never
+// reads the clock, so /events and /experiences prerender (lib/event-entry.js).
+const label = (key) => key;
+
+describe("toEventEntry and the day", () => {
+  const [PAST, NEXT, LATER] = [-7, 3, 30];
+  const workshop = { id: "w", title: "w", event_date: day(PAST), event_time: "08:00", sessions: [{ date: day(NEXT), time: "18:00" }] };
+
+  it("dates the row by its next date from the given day", () => {
+    const entry = toEventEntry(workshop, "experiences", label, TODAY);
+    expect([entry.date, entry.time]).toEqual([day(NEXT), "18:00"]);
+  });
+
+  it("keeps the row's own date when no day is given, without reading the clock", () => {
+    vi.useFakeTimers({ now: Date.parse(`${day(LATER)}T12:00:00Z`) });
+    try {
+      const entry = toEventEntry(workshop, "experiences", label);
+      expect([entry.date, entry.time]).toEqual([day(PAST), "08:00"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -366,7 +366,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               <ul className="border-t border-border">
                 {moreList.map((ev) => (
                   <li key={ev.id}>
-                    <EventEntryRow entry={toEventEntry({ ...ev, producer_name: null }, "events", t)} freeLabel={t("free")} />
+                    <EventEntryRow entry={toEventEntry({ ...ev, producer_name: null }, "events", t, today)} freeLabel={t("free")} />
                   </li>
                 ))}
               </ul>
@@ -448,6 +448,7 @@ function Byline({ event }) {
  * @param {{ cancelled: boolean, event: any, nextEvent: any }} props */
 function OverNotice({ cancelled, event, nextEvent }) {
   const t = useTranslations("events.detail");
+  const today = useIsraelToday();
   const ownerName = event.producer_name;
   return (
     <OffNotice
@@ -456,7 +457,7 @@ function OverNotice({ cancelled, event, nextEvent }) {
       linkLabel={ownerName ? t("owner_page", { name: ownerName }) : ""}
       next={nextEvent && (
         <div data-testid="event-past-next">
-          <EventEntryRow entry={toEventEntry({ ...nextEvent, producer_name: null }, "events", t)} freeLabel={t("free")} />
+          <EventEntryRow entry={toEventEntry({ ...nextEvent, producer_name: null }, "events", t, today)} freeLabel={t("free")} />
         </div>
       )}
     >

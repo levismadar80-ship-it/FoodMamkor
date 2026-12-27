@@ -7,7 +7,7 @@ import { CaretLeft, MapPin, Truck } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
 import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH-4698
-import { useNow } from "@/lib/use-israel-today";
+import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import { groupBuyDiscountPct, groupBuyFulfillment, groupBuyJoined } from "@/lib/group-buy-progress";
 import EventEntryRow, { toEventEntry } from "@/components/EventEntryRow";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -140,6 +140,7 @@ function GroupBuyRow({ gb }) {
  */
 export default function ProducerActivities({ producerId, events = [], experiences: givenExperiences, groupBuys: givenGroupBuys }) {
   const t = useTranslations("producer.detail.sections");
+  const today = useIsraelToday(); // the server's day while hydrating, never the clock (lib/event-entry.js)
   // MEH-3819: the page reads the lists (useProducerActivities) so they paint
   // with it; this component reads them itself only when it is given none.
   const given = givenExperiences !== undefined && givenGroupBuys !== undefined;
@@ -174,14 +175,14 @@ export default function ProducerActivities({ producerId, events = [], experience
 
   const entries = useMemo(() => {
     const list = [
-      ...events.map((ev) => toEventEntry(ev, "events", noT)),
-      ...experiences.map((ex) => toEventEntry(ex, "experiences", noT)),
+      ...events.map((ev) => toEventEntry(ev, "events", noT, today)),
+      ...experiences.map((ex) => toEventEntry(ex, "experiences", noT, today)),
       // MEH-3009: no owner initial either — every row here is this business's
       // own, so its letter on each photo would only repeat the page title.
       // MEH-4181: no link on the draft preview (useEventLinks).
     ].map((e) => ({ ...e, who: null, ownerInitial: "", ...(eventLinks ? {} : { href: null }) }));
     return list.sort(byDateTime);
-  }, [events, experiences, eventLinks]);
+  }, [events, experiences, eventLinks, today]);
 
   const shown = showAll ? entries : entries.slice(0, EVENTS_PREVIEW);
 

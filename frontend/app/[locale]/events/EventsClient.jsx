@@ -617,7 +617,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                     : t(isExp ? "more_experiences_heading" : "more_events_heading")}
                 </SectionHeading>
                 {serverRows.slice(0, ELSEWHERE_ROWS).map((row) => (
-                  <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} />
+                  <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t, today)} freeLabel={t("free")} />
                 ))}
               </section>
             )}
@@ -629,7 +629,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             items={events}
             kind={isExp ? "experiences" : "events"}
             renderItem={(row) => (
-              <EventEntryRow entry={toEventEntry(row, tab, t)} freeLabel={t("free")} />
+              <EventEntryRow entry={toEventEntry(row, tab, t, today)} freeLabel={t("free")} />
             )}
           />
         ) : (
@@ -649,7 +649,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 </div>
                 <div>
                   {group.items.map((row, index) => (
-                    <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} lead={groupIndex === 0 && index === 0} />
+                    <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t, today)} freeLabel={t("free")} lead={groupIndex === 0 && index === 0} />
                   ))}
                 </div>
               </section>
