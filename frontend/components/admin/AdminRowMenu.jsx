@@ -4,9 +4,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  clearBand,
   computeMenuInlineEnd,
   computeMenuTop,
   MENU_GAP_PX,
+  MENU_PAD_PX,
 } from "@/lib/panel-position";
 import { DotsThreeVertical } from "@phosphor-icons/react";
 import IconButton from "@/components/ui/IconButton";
@@ -42,6 +44,8 @@ import Pressable from "@/components/ui/Pressable";
  *           navigation with wrap, Tab closes and returns focus to the trigger);
  *           MEH-2587 (inline-axis viewport fit — the panel ran off the right
  *           edge of a phone in the stacked-card layout);
+ *           MEH-4821 (fits between the pinned bars: it opened under the cookie
+ *           notice on a low row);
  *           MEH-3260 (`touch` prop — second consumer, the public review card)
  */
 
@@ -192,10 +196,16 @@ export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
     if (!open || !coords || !menuRef.current) return;
     const { height, width } = menuRef.current.getBoundingClientRect();
     if (!height) return;
+    // MEH-4821: the cookie notice, the bottom bar and the header are drawn over
+    // the menu, so it fits between them, not in the whole window.
+    const band = clearBand();
     const next = computeMenuTop(
       { top: coords.triggerTop, bottom: coords.triggerBottom },
       height,
-      window.innerHeight,
+      band.bottom,
+      MENU_GAP_PX,
+      MENU_PAD_PX,
+      band.top,
     );
     // MEH-2587 — same fix on the inline axis: keep the whole panel on screen.
     const nextEnd = computeMenuInlineEnd(
