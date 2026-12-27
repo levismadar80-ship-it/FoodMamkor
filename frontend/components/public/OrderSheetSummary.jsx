@@ -12,14 +12,16 @@
  * Related:  components/public/OrderSheet.jsx, lib/order-sheet.js (orderByDeadline)
  * History:  MEH-4004 (creation: the breakdown, the order-by line, the after-send
  *           line, the grey-button hint); Baymard 20/12 a pickup shows its total
- *           line too, not only on the button; MEH-4857 the bar towards free delivery
+ *           line too, not only on the button; MEH-4857 the bar towards free delivery;
+ *           MEH-4467 OrderRecap (how, when and where, above the sum)
  */
 
 import { useLocale, useTranslations } from "next-intl";
 
 import MinOrderProgress from "@/components/public/MinOrderProgress"; // MEH-4857
 import { orderByDeadline } from "@/lib/order-sheet";
-import { dayLabel, hhmm, israelDay, shekelsText } from "@/lib/product-orders";
+import { isolate } from "@/lib/bidi";
+import { dayLabel, hhmm, israelDay, rangeEnds, shekelsText } from "@/lib/product-orders";
 import { useNow } from "@/lib/use-israel-today";
 
 /**
@@ -69,6 +71,24 @@ export function OrderTotals({ quote, delivery, manual = false }) {
     ) : null}
     </div>
   );
+}
+
+/**
+ * MEH-4467: what she is about to send, in one line above the sum: how, when
+ * and where. The form is long on a phone, and the day and the address she
+ * picked have scrolled away by the time she reaches the button. The words are
+ * the order page's own, so before and after sending read the same.
+ * @param {{ slot?: { start: string, end: string }, way: string, dayOnly: boolean, place: string }} props
+ *   place: the pickup point or the address; empty when there is none to name.
+ */
+export function OrderRecap({ slot, way, dayOnly, place }) {
+  const t = useTranslations("order_status");
+  const locale = useLocale();
+  if (!slot) return null;
+  const day = dayLabel(slot.start, locale);
+  const kind = way === "shipping" ? "when_shipping" : dayOnly ? "when_day" : way === "delivery" ? "when_delivery" : "when_pickup_no_address";
+  const when = t(kind, { day, ...rangeEnds(slot.start, slot.end) });
+  return <p className="mt-4 text-sm text-text [overflow-wrap:anywhere]" data-testid="order-sheet-recap">{place ? `${when} · ${isolate(place)}` : when}</p>;
 }
 
 /**

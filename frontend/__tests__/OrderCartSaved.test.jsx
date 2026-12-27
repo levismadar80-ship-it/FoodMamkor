@@ -287,15 +287,15 @@ describe("what changed in the saved cart since the last visit", () => {
   const visit = async (products) => {
     showToast.info.mockClear();
     menuRead.mockResolvedValue({ producer_id: SHOP, products });
-    const page = open();
-    await waitFor(() => expect(page.result.current.menu).not.toBeNull());
-    return page;
+    const view = open();
+    await waitFor(() => expect(view.result.current.menu).not.toBeNull());
+    return view;
   };
   const said = () => showToast.info.mock.calls.map(([text]) => text.replace(/[\u2066-\u2069]/g, ""));
   const fill = async (picks, products) => {
-    const page = await visit(products);
-    for (const [key, qty] of Object.entries(picks)) act(() => page.result.current.change(key, qty));
-    page.unmount();
+    const view = await visit(products);
+    for (const [key, qty] of Object.entries(picks)) act(() => view.result.current.change(key, qty));
+    view.unmount();
   };
 
   it("nothing changed: nothing is said", async () => {

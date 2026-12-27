@@ -51,18 +51,18 @@ import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import DialogFooter from "@/components/ui/DialogFooter";
 import OrderSheetRepeat from "@/components/public/OrderSheetRepeat";  // MEH-3933
 import OrderSheetCartReminder from "@/components/public/OrderSheetCartReminder"; // Refs MEH-4069
-import { NoDeliveryHelp, NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
+import { NameField, NoDeliveryHelp, NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
 import OrderSheetFold from "@/components/public/OrderSheetFold"; // MEH-4467
 import OrderSheetVacation from "@/components/public/OrderSheetVacation"; // MEH-4467
-import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
+import { OrderByLine, OrderRecap, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
 import CollectionNotice from "@/components/CollectionNotice"; // MEH-4467
 import { PREPAY_TIMINGS } from "@/lib/payment-info"; // MEH-4864
 import AutoConfirmNote from "@/components/public/AutoConfirmNote"; // MEH-4467
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { addressLine } from "@/lib/address-line";
 import { forgetSavedDeliveryAddress, normalizeDeliveryAddress, parseSavedDeliveryAddress, readSavedDeliveryAddressText, saveDeliveryAddress } from "@/lib/saved-delivery-address";
@@ -506,7 +506,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         {!noTimes && <>
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} />
         {!manual && menu.time_mode !== "day" && <CancelPassed deadline={deadline} />}
-        <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="order-sheet-name" />
+        <NameField value={form.name} onChange={(name) => set({ name })} />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
         {/* MEH-4293: a parcel is not repeated weekly (the server refuses it).
@@ -526,6 +526,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         )}
         </>}
       </div>
+      <OrderRecap slot={slots.find((open) => open.start === slot)} way={fulfilment} dayOnly={menu.time_mode === "day"} place={recapPlace(fulfilment, { form, places, place, onlyPlace })} />
       {!noTimes && totals}
       {/* Refund, hand-over and seller lines are about an order that can be sent. */}
       {!noTimes && <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} manual={manual} />}
@@ -630,6 +631,14 @@ function CancelPassed({ deadline }) {
   return <p className="text-sm text-text" data-testid="order-sheet-cancel-passed">{t("cancel_passed_line")}</p>;
 }
 
+/** Where the order goes, for the recap: her address, or the pickup point.
+ * @param {string} way
+ * @param {{ form: { address: string, city: string }, places: { id: string, text: string }[], place: string, onlyPlace: string | null }} from */
+function recapPlace(way, { form, places, place, onlyPlace }) {
+  if (way !== "pickup") return addressLine(form.address.trim(), form.city.trim()) ?? "";
+  return places.find((point) => point.id === place)?.text ?? onlyPlace ?? "";
+}
+
 function Disclosures({ producer, menu, deadline, locale, t, manual }) {
   const now = useNow();
   const methods = producer?.payment_info?.methods ?? [];
@@ -653,6 +662,12 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
       {/* MEH-4232: whoever hands the order over may be someone else. */}
       {!manual && <p data-testid="order-sheet-handover-line">{t("handover_line")}</p>}
       {!manual && <CollectionNotice message={t("privacy_line")} linkLabel={tp("privacy_link")} testId="order-sheet-privacy" className="!mt-1" />}
+      {/* MEH-4467: who gives the receipt, and the terms she orders under. */}
+      {!manual && (
+        <p data-testid="order-sheet-site-terms">
+          {t.rich("receipt_and_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" className="text-primary underline">{chunks}</Link> })}
+        </p>
+      )}
       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
           The city only: the street address stays private (MEH-829). MEH-4008: behind
           «פרטי המוכר»; «not a party» stays in view. MEH-3763: an empty number reaches

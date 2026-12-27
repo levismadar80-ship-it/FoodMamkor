@@ -1822,6 +1822,8 @@
         "cart_reminder_hint": "The email is an advertisement by Mehamakor: a reminder with the products you chose and a link to continue the order. The consent covers every business on the site. No more than one email a week. You can cancel in the account settings or with the link in the email.",
         "cart_reminder_error": "Your choice wasn't saved. Please try again.",
         "handover_line": "The business may pass the order details to whoever hands it over, for example to a driver.",
+        "receipt_and_terms": "The business gives you the receipt. Orders on the site follow the <terms>terms of use</terms>.",
+        "name_short": "Write a name with at least two letters.",
         "privacy_line": "Your details go to the business so it can handle the order, and we keep them too.",
         "lines_fold_open": "{count, plural, one {# product} other {# products}} in your order",
         "price_moved": "The price changed while you filled in the form. The updated total is ₪{total}. Tap again to send.",
