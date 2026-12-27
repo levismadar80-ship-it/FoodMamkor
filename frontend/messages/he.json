@@ -950,7 +950,7 @@
       "order_product_too_soon": "את «{name}» צריך להזמין לפחות {days, plural, one {יום אחד} two {יומיים} other {# ימים}} מראש. צריך לבחור מועד מאוחר יותר או להסיר אותו מההזמנה",
       "order_product_outside_hours": "«{name}» מוגש רק בין {start} ל-{end}. צריך לבחור מועד אחר או להסיר אותו מההזמנה",
       "order_product_sold_out": "«{name}» אזל ליום שנבחר. אפשר לבחור יום אחר או להסיר אותו מההזמנה",
-      "order_product_only_left": "מהמוצר «{name}» אפשר להזמין עד {left} ליום שנבחר. צריך להקטין את הכמות או לבחור יום אחר",
+      "order_product_only_left": "מ«{name}» אפשר להזמין עד {left} ליום שנבחר. צריך להקטין כמות או לבחור יום אחר",
       "order_delivery_minimum": "המינימום להזמנה במשלוח הוא {minimum} {currency}. חסרים עוד {missing} {currency}.",
       "order_duplicate_product": "אותו מוצר מופיע פעמיים בהזמנה",
       "order_name_needed": "צריך למלא שם",
