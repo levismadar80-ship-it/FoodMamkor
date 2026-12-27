@@ -5,7 +5,7 @@ Purpose:  The way out for an inbox that gets a business's order copies
           RFC 8058 one-click target of the List-Unsubscribe header.
 Touches:  producer_order_destinations.paused_at / pause_reason (`opted_out`).
 Does NOT: log anyone in, or say whether the destination exists. Does NOT
-          resume: an opt-out is final (the admin resume refuses it).
+          resume: an opt-out is final, and no route resumes a destination.
 Related:  services/order_destination_outbox.py (token, email footer) ·
           frontend/app/[locale]/unsubscribe/order-copies/ (the page) ·
           routers/producer_me_weekly_summary.py (the same shape, MEH-3212).

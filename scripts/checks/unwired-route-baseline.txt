@@ -95,10 +95,6 @@ POST	/admin/holiday-campaigns	pending-ui	MEH-4210
 PUT	/admin/holiday-campaigns/{_}	pending-ui	MEH-4210
 POST	/admin/holiday-campaigns/{_}/approve	pending-ui	MEH-4210
 POST	/admin/holiday-campaigns/{_}/cancel	pending-ui	MEH-4210
-GET	/admin/producers/{_}/order-destinations	pending-ui	MEH-4856
-POST	/admin/producers/{_}/order-destinations	pending-ui	MEH-4856
-DELETE	/admin/producers/{_}/order-destinations/{_}	pending-ui	MEH-4856
-POST	/admin/producers/{_}/order-destinations/{_}/resume	pending-ui	MEH-4856
 DELETE	/producers/me/option-groups/{_}	scanner-miss	frontend/lib/option-groups.js
 GET	/producers/me/option-groups	scanner-miss	frontend/lib/option-groups.js
 POST	/producers/me/option-groups	scanner-miss	frontend/lib/option-groups.js

@@ -439,7 +439,7 @@ EXEMPT_TABLES = {
     "product_option_links": "MEH-4572 which dish shows which add-on group — child rows of product_option_groups, set by an owner at runtime",
     "product_variants": "MEH-3617 sizes or flavours — optional per product, set by an owner at runtime; a demo product with none reads as before",
     "product_order_notifications": "MEH-3296 on-site ordering — messages an order owes, written at runtime only",
-    "producer_order_destinations": "MEH-4424 extra order destinations — added by an admin at a business's written request; a seeded row would be a real phone or inbox that receives demo orders",
+    "producer_order_destinations": "MEH-4424 extra order destinations — added by an owner at runtime, live only once the person on it confirms; a seeded row would be a real phone or inbox that receives demo orders",
     "product_order_destination_deliveries": "MEH-4424 copies of an order owed to a destination, written at runtime only (same as product_order_notifications)",
     "product_order_slot_alerts": "MEH-3216 follow-up «לעדכן אותי במייל אם יתפנה» — written only when a signed-in buyer taps the button on a full order time; a seeded row would email a real address when a demo time frees up",
     "product_restock_requests": "MEH-4000 follow-up «לעדכן אותי» — written only when a signed-in buyer taps the button on a sold-out product; a seeded row would email a real address when a demo product comes back",

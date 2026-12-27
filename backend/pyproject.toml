@@ -276,7 +276,6 @@ files = [
     "app/models/oauth.py",  # MEH-2109 owner MCP
     "app/models/order_destinations.py",  # MEH-4424
     "app/services/order_destination_outbox.py",  # MEH-4424
-    "app/routers/admin_order_destinations.py",  # MEH-4424
     "app/schemas/order_destinations.py",  # MEH-4424
     "app/services/order_destinations.py",  # MEH-4432
     "app/services/order_destination_verify.py",  # MEH-4432
