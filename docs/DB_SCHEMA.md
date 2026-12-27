@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1458 columns.
+112 tables, 1460 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -86,7 +86,7 @@
 | `producer_offers` | 11 | producers |
 | `producer_order_destinations` | 18 | producer_locations, producer_staff, producers |
 | `producer_order_feeds` | 4 | producers |
-| `producer_order_settings` | 27 | producers |
+| `producer_order_settings` | 28 | producers |
 | `producer_order_windows` | 10 | producer_locations, producers |
 | `producer_page_views` | 7 | producers |
 | `producer_posts` | 7 | producers |
@@ -109,7 +109,7 @@
 | `product_order_phone_codes` | 8 | — |
 | `product_order_repeats` | 20 | producer_locations, producers, users |
 | `product_order_slot_alerts` | 10 | producers, users |
-| `product_orders` | 58 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 59 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 10 | products |
@@ -1759,6 +1759,7 @@
 | `punch_card_started_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `punch_card_stopped_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `punch_card_off_spans` | `JSONB` | yes |  |  | business |
+| `punch_card_past_rewards` | `JSONB` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
@@ -2356,7 +2357,7 @@
 **CHECK**
 
 - `product_order_notifications_channel_check`: `channel IN ('whatsapp', 'email')`
-- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready', 'buyer_cant_come', 'day_of', 'change_accepted', 'expired', 'change_unanswered', 'change_email', 'no_show_email', 'buyer_thanks')`
+- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready', 'buyer_cant_come', 'day_of', 'change_accepted', 'expired', 'change_unanswered', 'change_email', 'no_show_email', 'buyer_thanks', 'late_email')`
 - `product_order_notifications_outcome_check`: `outcome IN ('pending', 'sent', 'failed', 'skipped')`
 
 **Indexes**
@@ -2480,6 +2481,7 @@
 | `time_coordinated` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | orders |
 | `handover_start` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `handover_end` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `late_from_start` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `note` | `TEXT` | yes |  |  | orders |
 | `gift_recipient_name` | `VARCHAR(200)` | yes |  |  | orders |
 | `gift_recipient_phone` | `VARCHAR(20)` | yes |  |  | orders |

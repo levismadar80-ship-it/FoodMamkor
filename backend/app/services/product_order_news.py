@@ -52,11 +52,13 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     # MEH-4113: handed over (or closed) before it went out — not news.
     "ready": ("ready",),
     "ready_email": ("ready",),
+    # MEH-4035: packed (or closed) before it went out: «מוכנה» is the news.
+    "late_email": ("confirmed",),
     "no_show_email": ("no_show",),  # MEH-3180: undone before it went out
     "buyer_thanks": ("handed",),  # MEH-4867
 }
 # MEH-4113: «מוכנה, מחכים לכם ב...» after the window ended misleads.
-_SLOT_BOUND = ("ready", "ready_email")
+_SLOT_BOUND = ("ready", "ready_email", "late_email")
 # MEH-4467: once the time to answer is over, the sweeper's «closed» is the news.
 _ANSWER_BOUND = ("change_proposed", "change_email")
 

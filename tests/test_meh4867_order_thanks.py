@@ -10,6 +10,7 @@ from datetime import timedelta
 import pytest
 
 from app.services import product_order_copy as copy
+from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services import product_order_privacy
 from tests import test_meh3263_order_route as route
@@ -110,7 +111,7 @@ def test_the_business_reads_the_approved_words(client, db, flag_on, monkeypatch)
     assert mail[2] == text.format(
         customer="נועה כהן",
         day=outbox._day(row_of(db, order).handed_at),
-        link=outbox.business_link(),
+        link=facts.business_link(),
     )
 
 

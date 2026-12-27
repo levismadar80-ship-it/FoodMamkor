@@ -331,6 +331,13 @@ class ProposalOut(BaseModel):
     note: str | None
 
 
+class LateFromOut(BaseModel):
+    """MEH-4035: the hand-over hour before the business said it runs late."""
+
+    start: datetime
+    end: datetime
+
+
 class _OrderOut(BaseModel):
     id: UUID
     producer_id: UUID
@@ -342,6 +349,7 @@ class _OrderOut(BaseModel):
     time_coordinated: bool = False
     handover_start: datetime | None = None
     handover_end: datetime | None = None
+    late_from: LateFromOut | None = None  # MEH-4035
     items: list[OrderLineOut]
     estimated_total_agorot: int
     final_total_agorot: int | None
@@ -550,6 +558,8 @@ class OrderHistoryEventOut(BaseModel):
     at: datetime
     # Set only on a change of the order's lines, whose status stayed.
     edit_note: str | None = None
+    # MEH-4035: that change was a later hour, not the products.
+    late: bool = False
 
 
 class OrderHistoryOut(BaseModel):

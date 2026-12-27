@@ -254,6 +254,12 @@ CLOSED_EMAIL = {
         "ההזמנה שלכם מ{business_name} ל{day} בוטלה. לא חויבתם.",
     ),
 }
+# MEH-4035: the business said it runs late (approved by Sapir 27/12/2026).
+LATE_SUBJECT = "ההזמנה שלכם מ{business_name} מתעכבת"
+LATE_BODY = (
+    "השעה החדשה: {hours}, במקום {was}. "
+    "אם השעה לא מתאימה, אפשר לפנות לבית העסק.\nלפרטי ההזמנה: {link}"
+)
 # MEH-4113: the business marked the order ready. Shopify's «Ready for pickup»
 # notification is the model: one email, when to come, the order link.
 READY_SUBJECT = "ההזמנה מ{business_name} מוכנה"

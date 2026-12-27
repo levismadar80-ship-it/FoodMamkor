@@ -127,8 +127,9 @@ def items_text(order: ProductOrder) -> str:
 
 
 def order_window(order: ProductOrder) -> tuple[datetime, datetime]:
-    # MEH-4012: a day order whose hour was agreed shows that hour.
-    if order.time_coordinated and order.handover_start is not None:
+    # MEH-4012: a day order whose hour was agreed shows that hour; MEH-4035:
+    # so does any order whose business said it runs late.
+    if order.handover_start is not None:
         end = order.handover_end or order.handover_start
         return order.handover_start, end  # type: ignore[return-value]
     return order.slot_start, order.slot_end  # type: ignore[return-value]

@@ -3,27 +3,30 @@ Module:   product_order_edit (router)
 Purpose:  PUT /producers/me/product-orders/{order_id}/lines — the business
           changes what an open order holds (26/12/2026, from Shopify's order
           edit). Owner or staff, the same access as every other order move.
-Does NOT: hold the rule: app/services/product_order_edit.py does.
+          POST …/{order_id}/late — «מתעכבים?»: a confirmed order runs late and
+          gets a later hour the same day (MEH-4035).
+Does NOT: hold the rules: app/services/product_order_edit.py and
+          app/services/product_order_late.py do.
 Related:  app/routers/product_order_business.py (the list and the moves, the
           same prefix and access), app/routers/product_order_owner_add.py
-History:  Created 26/12/2026 (Shopify ideas thread)
+History:  Created 26/12/2026 (Shopify ideas thread); MEH-4035 (late)
 """
 
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models.product_orders import ProductOrder
 from app.rate_limit import limiter
+from app.routers.product_order_business import _own_order_id
 from app.schemas.product_order_buy import BusinessOrderOut
-from app.schemas.product_order_edit import OrderEditIn
-from app.services.order_access import OrderAccess, require_order_access, visible_orders
-from app.services.product_order_actions import NOT_FOUND_DETAIL
+from app.schemas.product_order_edit import OrderEditIn, OrderLateIn
+from app.services.order_access import OrderAccess, require_order_access
 from app.services.product_order_edit import edit_order
 from app.services.product_order_guards import require_product_orders_enabled
+from app.services.product_order_late import mark_late
 from app.services.product_order_state import Actor
 from app.services.product_order_views import business_view
 
@@ -45,17 +48,28 @@ def edit_order_lines(  # noqa: PLR0913 — FastAPI's request, response and deps
     db: Session = Depends(get_db),
 ) -> Any:
     """Keep, re-count, remove and add lines; the total moves with them."""
-    # REUSES: app/routers/product_order_business.py::_own_order_id — staff see
-    # their business's open orders; anything else is the same 404.
-    own = visible_orders(
-        db.query(ProductOrder.id).filter(ProductOrder.id == order_id), access
-    ).first()
-    if own is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
-        )
+    own_id = _own_order_id(db, order_id, access)
     actor = Actor("business", access.user.id)  # type: ignore[arg-type]
-    order = edit_order(db, own[0], actor, body)
+    order = edit_order(db, own_id, actor, body)
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return business_view(db, order, owner=access.is_owner)
+
+
+@router.post("/{order_id}/late", response_model=BusinessOrderOut)
+@limiter.limit("120/hour")
+def mark_order_late(  # noqa: PLR0913 — FastAPI's request, response and deps
+    request: Request,
+    response: Response,
+    order_id: UUID,
+    body: OrderLateIn,
+    access: OrderAccess = Depends(require_order_access),
+    db: Session = Depends(get_db),
+) -> Any:
+    """A later hour on the same day; the buyer is told by email."""
+    own_id = _own_order_id(db, order_id, access)
+    actor = Actor("business", access.user.id)  # type: ignore[arg-type]
+    order = mark_late(db, own_id, actor, body.starts)
     db.commit()
     response.headers["Cache-Control"] = "no-store"
     return business_view(db, order, owner=access.is_owner)

@@ -41,7 +41,7 @@ from app.schemas.product_order_punch import (
 )
 from app.services import product_order_actions as actions
 from app.services import product_order_punch as punch
-from app.services.order_access import OrderAccess, require_order_access
+from app.services.order_access import OrderAccess, require_order_access, visible_orders
 from app.services.product_order_guards import (
     NO_BUSINESS_DETAIL,
     order_settings,
@@ -94,6 +94,18 @@ def put_my_punch_card(
     return punch.save_card(db, background_tasks, producer, user, body)
 
 
+def _serves_customer_of(db: Session, order: ProductOrder, access: OrderAccess) -> bool:
+    """MEH-4467: a branch hands the gift only to its own customers. The order
+    that filled the card may be another branch's, so an order of the same
+    customer that this helper sees is enough."""
+    if access.scope.covers_order(order):
+        return True
+    same = db.query(ProductOrder.id).filter(
+        ProductOrder.customer_phone == order.customer_phone
+    )
+    return visible_orders(same, access).first() is not None
+
+
 @orders_router.post("/{order_id}/punch-gift", response_model=PunchGiftOut)
 @limiter.limit("240/hour")
 def mark_punch_gift(  # noqa: PLR0913 — FastAPI dependencies, not arguments
@@ -117,7 +129,7 @@ def mark_punch_gift(  # noqa: PLR0913 — FastAPI dependencies, not arguments
         )
         .first()
     )
-    if order is None:
+    if order is None or not _serves_customer_of(db, order, access):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=actions.NOT_FOUND_DETAIL
         )

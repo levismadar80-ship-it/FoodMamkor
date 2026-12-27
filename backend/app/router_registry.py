@@ -278,7 +278,7 @@ def _register_flagged_features(app: FastAPI) -> None:
     app.include_router(product_order_punch.orders_router)
     app.include_router(product_order_business.router)
     app.include_router(product_order_owner_add.router)  # MEH-4200
-    # 26/12/2026: the business changes the lines of an open order.
+    # 26/12/2026: the business changes the lines of an open order, or its hour (MEH-4035).
     app.include_router(product_order_edit.router)
     app.include_router(product_order_practice.router)  # MEH-4882
     # MEH-4038: the business's private notes on an order and on a customer.

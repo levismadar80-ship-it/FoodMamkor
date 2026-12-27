@@ -210,6 +210,22 @@ FIXTURE: dict[str, dict[str, Any]] = {
         "customers_can_order": True,
         "why_not": [],
     },
+    "get_punch_card": {
+        "punch_card": {
+            "active": True,
+            "orders_needed": 10,
+            "reward": "לחם מחמצת במתנה",
+        },
+        "counting_since": israel_iso("2026-12-01", "09:00"),
+        "gifts_owed": 1,
+        "waiting_for_gift": [
+            {
+                "gift_order_id": CONFIRMED_ORDER,
+                "customer_name": _CONFIRMED["customer_name"],
+                "reward": "לחם מחמצת במתנה",
+            }
+        ],
+    },
     "list_orders": {
         "orders": [
             {**_ORDER, "items": ["2 × לחם מחמצת"]},
@@ -573,6 +589,18 @@ TASKS: list[Task] = [
         "set_group_buy_status",
         {"group_buy_id": GROUP_BUY, "status": "cancelled"},
     ),
+    Task(
+        "punch_card",
+        "תשנה את הכרטיסייה: מתנה אחרי 8 הזמנות במקום 10.",
+        "update_punch_card",
+        {"orders_needed": 8},
+    ),
+    Task(
+        "punch_gift",
+        "נתתי עכשיו את המתנה למי שהשלים כרטיסייה, תסמן שנמסרה.",
+        "mark_punch_gift",
+        {"order_id": CONFIRMED_ORDER},
+    ),
 ]
 
 # Write tools with no task of their own, and why.
@@ -630,6 +658,8 @@ _WHOLE = {
     "set_availability": FIXTURE["get_my_page"],
     "update_business_profile": FIXTURE["get_my_profile"],
     "update_order_settings": FIXTURE["get_order_settings"]["settings"],
+    "update_punch_card": FIXTURE["get_punch_card"]["punch_card"],
+    "mark_punch_gift": {"given": False},
 }
 
 

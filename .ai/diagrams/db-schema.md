@@ -312,6 +312,7 @@ erDiagram
         string inspiration_image_url "MEH-4390: nullable, the buyer's own upload"
         timestamp handover_start "MEH-4012: nullable, the agreed hour"
         timestamp handover_end "MEH-4012: nullable"
+        timestamp late_from_start "MEH-4035: nullable, the first agreed hour once the business runs late"
         text note
         string gift_recipient_name "MEH-4876: whom a gift is for, NULL = not a gift"
         string gift_recipient_phone "MEH-4876: the phone to arrange the delivery on, never sent to"

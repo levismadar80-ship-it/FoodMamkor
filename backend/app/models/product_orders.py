@@ -166,6 +166,7 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "change_email",  # to the buyer: the «change» WhatsApp could not reach her
     "no_show_email",  # to the buyer, by email: marked «לא הגיע» (MEH-3180)
     "buyer_thanks",  # to the business, by email: a private thank-you (MEH-4867)
+    "late_email",  # to the buyer, by email: the business runs late (MEH-4035)
 )
 # MEH-3180: what the buyer may say happened with her order.
 PRODUCT_ORDER_BUYER_ANSWERS = ("came", "received", "not_received", "paid_more")
@@ -610,6 +611,11 @@ class ProductOrder(OrderBuyerColumns, Base):
     )
     handover_start = Column(UtcDateTime, nullable=True)
     handover_end = Column(UtcDateTime, nullable=True)
+    # MEH-4035: the hand-over's start before the business said it runs late;
+    # NULL = never late. The new time itself is handover_start/end, on an hour
+    # order too. Written once (a second delay keeps the first), only by
+    # services/product_order_late.py.
+    late_from_start = Column(UtcDateTime, nullable=True)
     note = Column(Text, nullable=True)
     # MEH-4876: an order sent as a gift: who receives it, the phone to arrange
     # the delivery on, and a greeting. NULL name = not a gift. Nothing is ever

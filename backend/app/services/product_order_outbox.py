@@ -869,6 +869,14 @@ def _no_show_email(
     return no_show_email.write_no_show(db, order, producer, buyer, test)
 
 
+def _late_email(
+    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
+) -> _Message | str:
+    from app.services import product_order_late as late  # cycle
+
+    return late.write_late(db, order, producer, buyer, test)
+
+
 def _finish_new_order(
     db: Session, order: ProductOrder, _producer: Producer, body: str
 ) -> str:
@@ -956,6 +964,7 @@ KINDS: dict[str, Kind] = {
     "closed_email": Kind(buyer_email=_closed_email),
     "change_email": Kind(buyer_email=_change_proposal_email),
     "no_show_email": Kind(buyer_email=_no_show_email),
+    "late_email": Kind(buyer_email=_late_email),  # MEH-4035
 }
 
 

@@ -22,8 +22,8 @@ from app.services import (
     report_notifications,
     sanitization,
 )
+from app.services.email_layout import hi_line
 from app.services.group_buy_pickup_text import note_lines
-from app.services.pending_nudge import _greeting
 
 LINK = "https://example.org/x"
 
@@ -86,7 +86,7 @@ def test_contact_name():
     ],
 )
 def test_greeting_of_an_older_row(name, greeting):
-    assert _greeting(sanitization.first_name_of(name)) == greeting
+    assert hi_line(sanitization.first_name_of(name)) == greeting
 
 
 def test_repeat_emails_clean_the_customer_name():

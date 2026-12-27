@@ -783,6 +783,10 @@
       "orders_period_invalid": "Invalid period",
       "orders_export_too_many": "There are too many orders for one file. You can download one month at a time.",
       "order_payment_future_day": "The payment date cannot be after today",
+      "order_late_closed": "The time can only be updated on a confirmed order that isn't ready yet",
+      "order_late_no_hour": "No time was set for this order, so there is no time to move",
+      "order_late_not_later": "The new time has to be later than the set time",
+      "order_late_other_day": "The new time has to be on the same day",
       "order_edit_closed": "The items in this order can't be changed right now",
       "order_edit_line_gone": "The order changed in the meantime. Refresh the page and try again",
       "order_edit_empty": "Keep at least one item. You can also cancel the whole order",
@@ -10261,7 +10265,8 @@
           "who_system": "Automatic",
           "empty": "No changes on this order yet",
           "failed": "We couldn't load the history.",
-          "edited": "Items changed"
+          "edited": "Items changed",
+          "late": "Time updated"
         },
         "scope": {
           "label": "Which orders",
@@ -10359,19 +10364,28 @@
           "footnote": "Email goes only to customers with an account on the site. WhatsApp goes to everyone.",
           "failed": "We couldn't load the messages."
         },
+        "late": {
+          "button": "Running late?",
+          "title": "How late are you running?",
+          "in_15": "15 minutes",
+          "in_30": "30 minutes",
+          "in_60": "1 hour",
+          "other": "Another time",
+          "new_hour": "New time: {now} instead of {was}",
+          "save": "Update the time",
+          "message": "Hello {name}, we are running late with your order. The new time is {now} instead of {was}. Sorry for the delay. If the time doesn't suit you, you can reply here."
+        },
         "quick_replies": {
           "title": "Ready-made replies",
           "labels": {
             "ready": "Order is ready",
             "sold_out": "Something ran out",
-            "late": "Running a bit late",
             "thanks": "Thanks for ordering"
           },
           "texts": {
             "ready": "Hi {name}, your order is ready for pickup. See you soon.",
             "ready_delivery": "Hi {name}, your order is ready and on its way to you soon.",
             "sold_out": "Hi {name}, sorry, one of the items in your order ran out today. Can we talk for a moment and find something else instead?",
-            "late": "Hi {name}, we're running a bit late, your order will be ready in a few minutes. We'll let you know when you can come by.",
             "thanks": "Hi {name}, thank you for your order. We'd love to see you again."
           }
         },
@@ -13565,6 +13579,8 @@
     "requested_pickup_day": "You asked for pickup on {day}, time set with the business",
     "requested_delivery_day": "You asked for delivery on {day}, time set with the business",
     "when_day": "{day}, time set with the business",
+    "late": "The business is running late. The new time is {now} instead of {was}.",
+    "late_help": "Doesn't the time suit you? You can contact the business.",
     "proposal": "The business suggests a change",
     "accept": "Works for me",
     "cancel": "Cancel the order",

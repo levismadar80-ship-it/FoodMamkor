@@ -10,6 +10,7 @@ Related:  app/services/product_order_edit.py, app/routers/product_order_edit.py
 History:  Created 26/12/2026 (Shopify ideas thread, Sapir's go 26/12 22:23 IL)
 """
 
+from datetime import time
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -65,3 +66,12 @@ class OrderEditIn(BaseModel):
             raise ValueError("אותה שורה מופיעה פעמיים")
         _no_twin_lines(self.items)
         return self
+
+
+class OrderLateIn(BaseModel):
+    """MEH-4035 «מתעכבים?»: the new start, an Israel wall-clock hour on the
+    order's own day. The end follows: the window keeps its length."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    starts: time

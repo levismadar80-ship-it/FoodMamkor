@@ -107,6 +107,21 @@ def _agreed_hour_touches_night(local_start: datetime, local_end: datetime) -> bo
     )
 
 
+def refuse_bad_hour(
+    order: ProductOrder,
+    local_start: datetime,
+    local_end: datetime,
+    shabbat_observant: bool,
+) -> None:
+    """What any hand-over hour must meet, agreed or moved later (MEH-4035)."""
+    _refuse_bad_window(local_start, local_end)
+    if shabbat_observant and is_rest_time(local_start, local_end):
+        raise _handover_refusal(HANDOVER_REST_DETAIL)
+    has_alcohol = any(line.contains_alcohol for line in order.items)
+    if has_alcohol and _agreed_hour_touches_night(local_start, local_end):
+        raise _handover_refusal(HANDOVER_NIGHT_DETAIL)
+
+
 def handover_window(  # noqa: PLR0913 — the hour, its day, and the business's rule
     order: ProductOrder,
     starts: time | None,
@@ -132,12 +147,7 @@ def handover_window(  # noqa: PLR0913 — the hour, its day, and the business's 
         if ends is not None
         else local_start + DEFAULT_HANDOVER
     )
-    _refuse_bad_window(local_start, local_end)
-    if shabbat_observant and is_rest_time(local_start, local_end):
-        raise _handover_refusal(HANDOVER_REST_DETAIL)
-    has_alcohol = any(line.contains_alcohol for line in order.items)
-    if has_alcohol and _agreed_hour_touches_night(local_start, local_end):
-        raise _handover_refusal(HANDOVER_NIGHT_DETAIL)
+    refuse_bad_hour(order, local_start, local_end, shabbat_observant)
     return local_start.astimezone(UTC), local_end.astimezone(UTC)
 
 
