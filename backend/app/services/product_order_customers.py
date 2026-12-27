@@ -24,7 +24,7 @@ History:  MEH-3561 (creation); MEH-4038 (each row carries the business's note);
 """
 
 from collections.abc import Iterable
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from typing import Any, TypedDict
 from uuid import UUID
 
@@ -35,7 +35,7 @@ from sqlalchemy.orm import Session
 from app.models.product_order_notes import ProducerCustomerNote
 from app.models.product_orders import ProductOrder
 from app.models.utc_datetime import as_utc
-from app.utils.clock import utc_now
+from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 # MEH-3561: an order she declined, that expired unanswered, or that was
 # cancelled is not a purchase; it does not make anyone a customer.
@@ -118,6 +118,49 @@ def list_customers(db: Session, producer_id: UUID) -> list[CustomerRow]:
         }
         for phone, name, count, when, total, no_shows in rows
     ]
+
+
+def customer_numbers(db: Session, producer_id: UUID, quiet_days: int) -> dict[str, int]:
+    """How many customers, with nothing about any one of them (refs MEH-2109:
+    what an AI agent may know). A customer is what list_customers calls one.
+    «Quiet» is someone who ordered at least twice, not in the last quiet_days,
+    counted in Israel calendar days."""
+    now = utc_now()
+    quiet_since = datetime.combine(
+        israel_today() - timedelta(days=quiet_days - 1), time.min, ISRAEL_TZ
+    )
+    month = now - timedelta(days=30)
+    per_customer = (
+        db.query(
+            func.count(ProductOrder.id).label("orders"),
+            func.min(ProductOrder.created_at).label("first"),
+            func.max(ProductOrder.created_at).label("last"),
+        )
+        .filter(*_customer_orders_filter(producer_id))
+        .group_by(ProductOrder.customer_phone)
+        .subquery()
+    )
+    c = per_customer.c
+    counted = (
+        db.query(
+            func.count(),
+            func.count().filter(c.orders >= 2),
+            func.count().filter(c["last"] >= month),
+            func.count().filter(c["first"] >= month),
+            func.count().filter(c.orders >= 2, c["last"] < quiet_since),
+        )
+        .select_from(per_customer)
+        .one()
+    )
+    total, returning, recent, new, quiet = (int(n) for n in counted)
+    return {
+        "customers": total,
+        "ordered_more_than_once": returning,
+        "ordered_last_30_days": recent,
+        "first_order_last_30_days": new,
+        "came_back_last_30_days": recent - new,
+        "quiet_customers": quiet,
+    }
 
 
 def _customer_orders_filter(producer_id: UUID) -> tuple[Any, ...]:

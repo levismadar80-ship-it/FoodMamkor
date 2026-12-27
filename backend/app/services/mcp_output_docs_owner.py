@@ -1129,3 +1129,14 @@ OUTPUT_DOCS.update(
         },
     }
 )
+
+OUTPUT_DOCS["get_customer_numbers"] = {
+    "customers": "People who ordered from her, by phone number.",
+    "ordered_more_than_once": "Of them, with two orders or more.",
+    "ordered_last_30_days": "Of them, who ordered in the last 30 days.",
+    "first_order_last_30_days": "Whose first order was in the last 30 days.",
+    "came_back_last_30_days": "Who ordered in the last 30 days and also before.",
+    "quiet_customers": "Two orders or more, none in the last quiet_days.",
+    "quiet_days": "The days asked about.",
+    "dashboard_url": "Her customers list, with names, in the dashboard.",
+}
