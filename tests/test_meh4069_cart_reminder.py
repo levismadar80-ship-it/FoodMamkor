@@ -245,23 +245,26 @@ class TestWhoIsDue:
         user = _buyer(db)
         producer, products = _business(db)
         _cart(db, user, producer, products)
-        monkeypatch.setattr(svc, "_ordered_since", lambda db, cart, user: True)
+        monkeypatch.setattr(svc, "_ordered_since", lambda db, cart: True)
         assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"ordered": 1}
         assert db.query(SavedCart).count() == 0
         assert sent == []
 
     @pytest.mark.parametrize(
-        ("case", "outcome"),
+        ("case", "outcome", "carts"),
         [
-            ("signed in", "ordered"),
-            ("signed out, her verified phone", "ordered"),
-            ("signed out, her phone not verified", "sent"),
-            ("signed out, another phone", "sent"),
-            ("signed out, before the cart", "sent"),
-            ("signed out, another business", "sent"),
+            ("signed in", "ordered", 0),
+            # A phone match is a guess: no reminder, and her cart stays.
+            ("signed out, her verified phone", "ordered", 1),
+            ("signed out, her phone not verified", "sent", 1),
+            ("signed out, another phone", "sent", 1),
+            ("signed out, before the cart", "sent", 1),
+            ("signed out, another business", "sent", 1),
+            # The business typed the number: it proves nothing about her.
+            ("written down by the business", "sent", 1),
         ],
     )
-    def test_which_orders_hold_the_reminder_back(self, db, sent, case, outcome):
+    def test_which_orders_hold_the_reminder_back(self, db, sent, case, outcome, carts):
         """The page clears the account's cart only for an order sent signed
         in, so a real order row is read here, not a stand-in."""
         user = _buyer(db)
@@ -284,6 +287,7 @@ class TestWhoIsDue:
                 slot_end=WEEKDAY_NOON + timedelta(days=1, hours=1),
                 estimated_total_agorot=2000,
                 status="pending",
+                source="owner" if "by the business" in case else "site",
                 created_at=cart.created_at
                 + timedelta(hours=-1 if "before" in case else 1),
             )
@@ -291,6 +295,7 @@ class TestWhoIsDue:
         db.commit()
         assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {outcome: 1}
         assert len(sent) == (1 if outcome == "sent" else 0)
+        assert db.query(SavedCart).count() == carts
 
     def test_withdrawn_consent_no_email_and_carts_go(self, db, sent):
         user = _buyer(db)

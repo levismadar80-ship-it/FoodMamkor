@@ -272,21 +272,7 @@ def _not_reminded_lately(now: datetime) -> Any:
     )
 
 
-def _ordered_since(db: Session, cart: SavedCart, user: User) -> bool:
-    """She sent an order to this business after starting the cart: the page
-    clears the cart then, so a row left over means a missed clear. An order
-    sent signed out, to her verified phone, counts too: it cannot clear the
-    account's cart. Here a wrong match only holds a reminder back, so unlike
-    own_orders_clause it also takes orders made after she verified."""
-    hers = ProductOrder.user_id == cart.user_id
-    phone = verified_order_phone(user)
-    if phone is not None:
-        hers = or_(
-            hers,
-            and_(
-                ProductOrder.user_id.is_(None), ProductOrder.customer_phone == phone
-            ),
-        )
+def _order_since(db: Session, cart: SavedCart, hers: Any) -> bool:
     return (
         db.query(ProductOrder.id)
         .filter(
@@ -296,6 +282,29 @@ def _ordered_since(db: Session, cart: SavedCart, user: User) -> bool:
         )
         .first()
         is not None
+    )
+
+
+def _ordered_since(db: Session, cart: SavedCart) -> bool:
+    """She sent an order to this business from the account after starting the
+    cart: the page clears the cart then, so a row left over is a missed clear."""
+    return _order_since(db, cart, ProductOrder.user_id == cart.user_id)
+
+
+def _maybe_ordered_since(db: Session, cart: SavedCart, user: User) -> bool:
+    """An order sent signed out on the site, to her verified phone. A number
+    can change hands, so this only holds the reminder back and the cart stays;
+    that is why, unlike own_orders_clause, it takes orders made after she
+    verified. One a business wrote down (source='owner') proved no phone."""
+    phone = verified_order_phone(user)
+    return phone is not None and _order_since(
+        db,
+        cart,
+        and_(
+            ProductOrder.user_id.is_(None),
+            ProductOrder.source == "site",
+            ProductOrder.customer_phone == phone,
+        ),
     )
 
 
@@ -486,8 +495,10 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
     user = db.get(User, cart.user_id)
     if user is None or not user.email:
         return "taken"
-    if _ordered_since(db, cart, user):
+    ordered = _ordered_since(db, cart)
+    if ordered:
         forget(db, cart.user_id, cart.producer_id)  # type: ignore[arg-type]
+    if ordered or _maybe_ordered_since(db, cart, user):
         return "ordered"
     producer = db.get(Producer, cart.producer_id)
     if producer is None or not takes_site_orders(db, producer):
