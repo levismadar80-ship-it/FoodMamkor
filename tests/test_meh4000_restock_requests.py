@@ -156,13 +156,8 @@ def test_back_in_stock_sends_one_email_each_and_only_once(client, db, flag_on, m
     assert len(mails) == 2
 
 
-@pytest.mark.parametrize("back", [True, False])
-def test_a_catalog_sync_that_brings_it_back_sends_the_email(
-    client, db, flag_on, mails, back
-):
-    """The owner's sheet says it is in stock again: the same one email as when
-    she presses «חזר למלאי». Still out in the sheet: nothing, and she waits."""
-    shop = Shop(db)
+def _sheet(db, shop, *products) -> CatalogConnection:
+    """The business's connected sheet, with these products from it."""
     conn = CatalogConnection(
         producer_id=shop.producer.id,
         kind="sheet",
@@ -174,19 +169,92 @@ def test_a_catalog_sync_that_brings_it_back_sends_the_email(
     )
     db.add(conn)
     db.flush()
-    shop.bread.connection_id = conn.id
-    shop.bread.external_id = "bread"
+    for product in products:
+        product.connection_id = conn.id
+        product.external_id = str(product.name)
+    db.commit()
+    return conn
+
+
+def _sync(db, conn, *products, in_stock=True):
+    """One read of that sheet."""
+    items = [
+        SourceItem(
+            external_id=str(p.name), name=str(p.name), price="28", in_stock=in_stock
+        )
+        for p in products
+    ]
+    return ingest_snapshot(db, conn, items, utc_now())
+
+
+@pytest.mark.parametrize("back", [True, False])
+def test_a_catalog_sync_that_brings_it_back_sends_the_email(
+    client, db, flag_on, mails, back
+):
+    """The owner's sheet says it is in stock again: the same one email as when
+    she presses «חזר למלאי». Still out in the sheet: nothing, and she waits."""
+    shop = Shop(db)
     bread = _sold_out(db, shop)
+    conn = _sheet(db, shop, bread)
     buyer = _buyer(db)
     assert _ask(client, bread, buyer).status_code == 204
 
-    item = SourceItem(
-        external_id="bread", name=str(bread.name), price="28", in_stock=back
-    )
-    ingest_snapshot(db, conn, [item], utc_now())
+    _sync(db, conn, bread, in_stock=back)
 
     assert [to for to, _, _ in mails] == ([buyer.email] if back else [])
     assert _rows(db, bread) == (0 if back else 1)
+
+
+def test_a_failed_notice_never_fails_the_sync_and_goes_out_next_time(
+    client, db, flag_on, mails, monkeypatch
+):
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    conn = _sheet(db, shop, bread)
+    buyer = _buyer(db)
+    assert _ask(client, bread, buyer).status_code == 204
+
+    def down(*_args):
+        raise RuntimeError("the read failed")
+
+    with monkeypatch.context() as broken:
+        broken.setattr("app.services.catalog_ingest.take_due_for_producer", down)
+        run = _sync(db, conn, bread)
+    db.expire_all()
+    assert (run.error, conn.status, conn.failure_count) == (None, "active", 0)
+    assert bread.in_stock is True
+    assert mails == [] and _rows(db, bread) == 1
+
+    _sync(db, conn, bread)
+    assert [to for to, _, _ in mails] == [buyer.email]
+    assert _rows(db, bread) == 0
+
+
+def test_one_product_that_fails_keeps_its_request_and_the_other_goes_out(
+    client, db, flag_on, mails, monkeypatch
+):
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    cheese = shop.cheese
+    cheese.in_stock = False
+    conn = _sheet(db, shop, bread, cheese)
+    buyer = _buyer(db)
+    for product in (bread, cheese):
+        assert _ask(client, product, buyer).status_code == 204
+    bread_name = str(bread.name)
+    real = product_restock.enqueue_email
+
+    def bread_fails(db, kind, to, subject, *args, **kwargs):
+        if bread_name in subject:
+            raise RuntimeError("could not be written")
+        return real(db, kind, to, subject, *args, **kwargs)
+
+    with monkeypatch.context() as broken:
+        broken.setattr(product_restock, "enqueue_email", bread_fails)
+        _sync(db, conn, bread, cheese)
+    [(to, subject, _)] = mails
+    assert to == buyer.email and bread_name not in subject
+    assert (_rows(db, bread), _rows(db, cheese)) == (1, 0)
 
 
 def test_saving_while_still_out_sends_nothing(client, db, flag_on, mails):
@@ -244,7 +312,19 @@ def test_a_request_kept_while_ordering_was_off_goes_out_when_it_reopens(
     settings_now = client.get(
         "/producers/me/order-settings", headers=shop.headers
     ).json()
-    body = {k: settings_now[k] for k in settings_now if k not in ("producer_id", "alcohol_licensed", "updated_at", "created_at", "id", "slot_alerts_waiting")}
+    body = {
+        k: settings_now[k]
+        for k in settings_now
+        if k
+        not in (
+            "producer_id",
+            "alcohol_licensed",
+            "updated_at",
+            "created_at",
+            "id",
+            "slot_alerts_waiting",
+        )
+    }
     body["enabled"] = True
     res = client.put("/producers/me/order-settings", json=body, headers=shop.headers)
     assert res.status_code == 200, res.text
@@ -268,7 +348,9 @@ def test_cancel_removes_only_the_callers_request(client, db, flag_on):
     me, other = _buyer(db), _buyer(db)
     _ask(client, bread, me)
     _ask(client, bread, other)
-    res = client.delete(f"/products/{bread.id}/restock-request", headers=auth_header(me))
+    res = client.delete(
+        f"/products/{bread.id}/restock-request", headers=auth_header(me)
+    )
     assert res.status_code == 204
     assert _rows(db, bread) == 1
 

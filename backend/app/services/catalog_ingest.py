@@ -25,6 +25,7 @@ History:  MEH-4425 (creation, 08/12/2026).
 
 import hashlib
 import json
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
@@ -41,6 +42,8 @@ from app.models.catalog_sync import CatalogConnection, CatalogSyncRun
 from app.schemas.catalog import ProductCreate
 from app.services.product_restock import take_due_for_producer
 from app.services.product_import import _name_key, _parse_price, _unit
+
+log = logging.getLogger(__name__)
 
 # Product.external_id is String(200).
 EXTERNAL_ID_MAX = 200
@@ -438,8 +441,13 @@ def ingest_snapshot(
     db.commit()
     if conn.is_primary:
         # A product the source brought back is back for the buyers who asked
-        # to hear, as after any owner save (product_restock.take_due).
-        take_due_for_producer(db, conn.producer_id)
+        # to hear, as after any owner save (product_restock.take_due). The run
+        # is already saved, so a failure here is not a failed sync.
+        try:
+            take_due_for_producer(db, conn.producer_id)
+        except Exception:  # noqa: BLE001 — the requests wait for the next run
+            db.rollback()
+            log.exception("[RESTOCK] after a catalog sync")
     return run
 
 

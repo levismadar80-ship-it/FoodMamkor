@@ -20,6 +20,7 @@ History:  MEH-4000 follow-up (creation, 29/11/2026; copy under Sapir's
           by state, outbox, verified recipients only, neutral subject)
 """
 
+import logging
 from html import escape as html_escape
 from typing import Any
 
@@ -38,6 +39,8 @@ from app.services.product_order_guards import (
 )
 from app.services.product_order_menu import menu_product_clause, takes_orders
 from app.services.product_variants import has_stock
+
+log = logging.getLogger(__name__)
 
 # Open requests one account may hold (MEH-3022: nothing grows without bound).
 MAX_OPEN_RESTOCK_REQUESTS = 50
@@ -145,7 +148,9 @@ def take_due(db: Session, product: Product) -> int:
 
 def take_due_for_producer(db: Session, producer_id: Any) -> int:
     """The order settings were saved: ordering may have just reopened, so every
-    product of this business that buyers wait for gets take_due."""
+    product of this business that buyers wait for gets take_due. One that
+    fails is logged and keeps its requests for the next save or sync; the
+    others still go out."""
     waited = (
         db.query(Product)
         .join(ProductRestockRequest, ProductRestockRequest.product_id == Product.id)
@@ -153,7 +158,14 @@ def take_due_for_producer(db: Session, producer_id: Any) -> int:
         .distinct()
         .all()
     )
-    return sum(take_due(db, product) for product in waited)
+    owed = 0
+    for product in waited:
+        try:
+            owed += take_due(db, product)
+        except Exception:  # noqa: BLE001 — one product never stops the rest
+            db.rollback()
+            log.exception("[RESTOCK] one product raised")
+    return owed
 
 
 # --- The email (copy approved by Sapir 29/11, «מאשרת כל מה שתחליט») ---------
