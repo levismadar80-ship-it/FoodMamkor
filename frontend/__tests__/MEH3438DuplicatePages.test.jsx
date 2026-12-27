@@ -3,12 +3,12 @@
  * MEH3438LessTyping.test.jsx). Cells:
  *   events/new: ?from=<own id> → seeded form + copied-from line, date empty ·
  *               no ?from → the form at once, no skeleton, no line, no request.
- *   experiences list: each row links «שכפול» to new?from=<id>.
+ *   experiences list: «שכפול» in each row's ⋮ opens new?from=<id>.
  * The forms are stubbed to expose `initial`: what they do with it is their
  * seed() whitelist (EventForm.jsx / ExperienceForm.jsx), unchanged here.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -36,6 +36,7 @@ const wrap = (el) => render(<NextIntlClientProvider locale="he" messages={he} on
 
 beforeEach(() => {
   get.mockReset();
+  ROUTER.push.mockReset();
   window.history.replaceState(null, "", "/");
 });
 
@@ -66,14 +67,23 @@ describe("events/new with ?from (MEH-3438)", () => {
 });
 
 describe("experiences list «שכפול» (MEH-3438)", () => {
-  it("each row links to the create form with ?from=<id>", async () => {
+  // MEH-4821: «שכפול» is in the row's ⋮, first in it, so it has the focus when
+  // the menu opens: Enter on the ⋮ and Enter again reaches it (both are native
+  // buttons, whose Enter is the browser's own click).
+  it("the row's ⋮ opens the create form with ?from=<id>", async () => {
     get.mockResolvedValue({
       data: [{ id: "x1", title: "סיור במטע", event_date: "2099-01-01", status: "approved", is_active: true, city: "חדרה" }],
     });
     const { default: ManageExperiencesPage } = await import("@/app/[locale]/producer/dashboard/experiences/page");
     wrap(<ManageExperiencesPage />);
-    const link = await screen.findByTestId("duplicate-x1");
-    expect(link).toHaveAttribute("href", "/producer/dashboard/experiences/new?from=x1");
-    expect(link).toHaveTextContent(he.dashboard.producer.manage_experiences.action_duplicate);
+    const menuName = he.dashboard.producer.questions.menu_aria.replace("{item}", "סיור במטע");
+    fireEvent.click(await screen.findByRole("button", { name: menuName }));
+    const item = screen.getByRole("menuitem", { name: he.dashboard.producer.manage_experiences.action_duplicate });
+    expect(item).toBe(screen.getByTestId("duplicate-x1"));
+    expect(item.tagName).toBe("BUTTON");
+    expect(item).toHaveFocus();
+    expect(ROUTER.push).not.toHaveBeenCalled();
+    fireEvent.click(item);
+    expect(ROUTER.push).toHaveBeenCalledExactlyOnceWith("/producer/dashboard/experiences/new?from=x1");
   });
 });
