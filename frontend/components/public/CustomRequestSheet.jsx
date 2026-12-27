@@ -32,6 +32,7 @@ import IconButton from "@/components/ui/IconButton";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import OrderAddressFields from "@/components/public/OrderAddressFields"; // MEH-4467
+import OrderSheetAllergy from "@/components/public/OrderSheetAllergy";
 import CustomRequestPhoto from "@/components/public/CustomRequestPhoto";
 import { WayChoice } from "@/components/public/OrderSheetChoices";
 import { X } from "@phosphor-icons/react";
@@ -150,6 +151,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
         <FormPart title={t("section_what")} testId="custom-request-section-what">
           <Textarea label={t("text")} required rows={4} maxLength={CUSTOM_TEXT_MAX} value={form.text} placeholder={t("text_placeholder")} onChange={(e) => set({ text: e.target.value })} data-testid="custom-request-text" />
           <Input type="number" inputMode="numeric" label={t("guests")} required min={1} max={CUSTOM_MAX_GUESTS} value={form.guests} onChange={(e) => set({ guests: e.target.value })} className="max-w-40" data-testid="custom-request-guests" />
+          <OrderSheetAllergy producer={producer} />
           <CustomRequestPhoto signedIn={Boolean(me)} value={form.imageUrl} onChange={(imageUrl) => set({ imageUrl })} onSignIn={signInForPhoto} />
         </FormPart>
         <FormPart title={t("section_when")} testId="custom-request-section-when">

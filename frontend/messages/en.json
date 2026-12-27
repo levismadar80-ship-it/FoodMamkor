@@ -1816,6 +1816,7 @@
         "allergy": "Have an allergy? <link>Talk to the business</link> before you order.",
         "address_details": "Delivery details",
         "address_details_hint": "For example: apartment, floor, entry code, leave it by the door.",
+        "address_details_hint_parcel": "For example: apartment, floor, entry code.",
         "address_no_number": "There is no house number here. If there is one, it helps to add it.",
         "delivery_city_only": "Delivery fees and times are set by city. The full address goes to the business with the order.",
         "save_address_for_later": "Save this address in this browser for next time",

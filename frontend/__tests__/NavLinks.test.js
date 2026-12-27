@@ -108,6 +108,28 @@ describe("deliveryNavLinks (MEH-4467)", () => {
     expect(query(address)).toBe(`${street}, חיפה`);
   });
 
+  it.each([
+    ["12 הרצל", "12 הרצל"],
+    ["רחוב 29 בנובמבר 5, דירה 2", "רחוב 29 בנובמבר 5"],
+    ["ה-29 בנובמבר 5", "ה-29 בנובמבר 5"],
+    ["6092 12", "6092 12"],
+    ["רחוב 6092 בית 12", "רחוב 6092 בית 12"],
+    ["רחוב 105 בית 4 קומה 2", "רחוב 105 בית 4"],
+    ["הרצל, 12", "הרצל 12"],
+    ["הרצל, 12, קוד 1234", "הרצל 12"],
+    ["הרצל 1500", "הרצל"],
+    ["מושב נהלל 1234", "מושב נהלל"],
+  ])("a number that is a street, stands first or stands apart: %s", (address, street) => {
+    expect(query(address)).toBe(`${street}, חיפה`);
+  });
+
+  it.each([
+    ["שכונת הדר, מפתח 123", "שכונת הדר, חיפה"],
+    ["כספת 123, הרצל 5", "הרצל 5, חיפה"],
+  ])("a key or a safe is a code too: %s", (address, sent) => {
+    expect(query(address)).toBe(sent);
+  });
+
   it("nothing but a code: the city", () => {
     expect(query("קוד 1234")).toBe("חיפה");
     expect(query("קוד כניסה, 1234#")).toBe("חיפה");

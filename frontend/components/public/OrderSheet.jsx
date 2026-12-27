@@ -437,7 +437,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete="address-level2" data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
             {/* MEH-4467: said under the field it asks for. */}
             {cityFirst && !limiting && !short && openSlots.length > 0 && <p id="order-delivery-city-first" className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>}
-            <OrderAddressFields address={form.address} details={form.details} testId="order-sheet-address" describedBy={shipping ? undefined : "order-delivery-city-only"}
+            <OrderAddressFields address={form.address} details={form.details} testId="order-sheet-address" parcel={shipping} describedBy={shipping ? undefined : "order-delivery-city-only"}
               onAddress={(address) => { setSaveChoice(""); set({ address, slot: "" }); }} onDetails={(details) => { setSaveChoice(""); set({ details }); }}>
               {/* MEH-4293: a parcel's fee is the same everywhere, so the per-city note is a delivery's only. */}
               {!shipping && <p id="order-delivery-city-only" className="text-sm text-fg-muted">{t("delivery_city_only")}</p>}
