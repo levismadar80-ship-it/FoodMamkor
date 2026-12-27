@@ -121,6 +121,40 @@ describe("OrderSheet lines (MEH-4002)", () => {
     expect(within(lines()[1]).getByTestId("order-sheet-line-price")).toHaveTextContent("22.50 ₪");
   });
 
+  describe("how many units are missing for a quantity discount", () => {
+    const steps = [{ min_qty: 5, percent: 10 }, { min_qty: 10, percent: 15 }];
+    const menuWith = (id, over) => ({ ...MENU, products: MENU.products.map((p) => (p.id === id ? { ...p, left: null, ...over } : p)) });
+    const nudges = () => screen.queryAllByTestId("order-sheet-deal-nudge").map((el) => el.textContent.replaceAll("\u00A0", " "));
+
+    it.each([
+      [2, []], // less than half way
+      [3, ["עוד שתי יחידות ותקבלו 10% הנחה על כולן"]],
+      [4, ["עוד יחידה אחת ותקבלו 10% הנחה על כולן"]],
+      [5, ["עוד 5 יחידות ותקבלו 15% הנחה על כולן"]], // on to the next step
+      [10, []], // the last one is reached
+    ])("%i units, 10%% from 5 and 15%% from 10", (qty, expected) => {
+      renderSheet({ [BREAD]: qty }, { menu: menuWith(BREAD, { qty_discounts: steps }) });
+      expect(nudges()).toEqual(expected);
+    });
+
+    it.each([[1, []], [2, ["עוד יחידה אחת ותקבלו 3 ב-70 ₪"]], [3, []], [5, ["עוד יחידה אחת ותקבלו 3 ב-70 ₪"]]])("%i units, 3 for 70", (qty, expected) => {
+      renderSheet({ [BREAD]: qty }, { menu: menuWith(BREAD, { multi_buy: { qty: 3, price_agorot: 7000 } }) });
+      expect(nudges()).toEqual(expected);
+    });
+
+    it("two options of one product count together and say it once, under the last", () => {
+      const variants = MENU.products[3].variants.map((v) => ({ ...v, left: null }));
+      renderSheet({ [jam(SMALL)]: 2, [jam(BIG)]: 1 }, { menu: menuWith(JAM, { qty_discounts: steps, variants }) });
+      expect(nudges()).toHaveLength(1);
+      expect(within(lines()[1]).getByTestId("order-sheet-deal-nudge")).toBeInTheDocument();
+    });
+
+    it("says nothing when today's stock can't reach it, or with no discount", () => {
+      renderSheet({ [BREAD]: 3, [PRETZEL]: 3 }, { menu: menuWith(BREAD, { left: 4, qty_discounts: steps }) });
+      expect(nudges()).toEqual([]);
+    });
+  });
+
   it("a line the menu no longer sells says so and prints no price", () => {
     renderSheet({ [BREAD]: 1, "99000000-0000-4000-8000-000000000099": 1 });
     const gone = lines()[1];
