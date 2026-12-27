@@ -51,7 +51,7 @@ describe("percent off from a quantity", () => {
     fireEvent.click(screen.getByTestId("product-percent-add"));
     expect(screen.queryByTestId("product-percent-add")).toBeNull();
     const drops = screen.getAllByTestId("product-percent-drop");
-    expect(drops[1].querySelector("svg")).toBeTruthy();
+    expect(drops[1].innerHTML).toContain("<svg"); // an icon to see, not only a name
     fireEvent.click(drops[1]);
     expect(screen.getAllByTestId("product-percent-row")).toHaveLength(2);
   });

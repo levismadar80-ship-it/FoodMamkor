@@ -56,6 +56,20 @@ function dealable(p) {
   return hasOneFixedPrice(p) && !isWeighedUnit(p.price_unit ?? null);
 }
 
+/**
+ * Why a stored quantity price is not charged now, as a message key, or null.
+ * The server applies one only while it still holds (services/product_multi_buy.py):
+ * no sale, one fixed unit price, and a set below that many units. `applied` is
+ * what it says applies.
+ * @template {string} K
+ * @param {DealProduct} product @param {unknown} applied @param {K} stale
+ * @returns {"paused" | K | null}
+ */
+function notApplied(product, applied, stale) {
+  if (product.sale) return "paused";
+  return applied ? null : stale;
+}
+
 /** @param {{ product: DealProduct, onSaved: (product: any) => void }} props */
 export default function ProductMultiBuyField({ product, onSaved }) {
   const t = useTranslations("settings.products.multi_buy");
@@ -66,15 +80,10 @@ export default function ProductMultiBuyField({ product, onSaved }) {
     onSaved(data);
   };
   if (steps?.length) {
-    const paused = product.sale ? "paused" : product.qty_discounts ? null : "percent_stale";
-    return <SetPercent productId={product.id} steps={steps} paused={paused} onSaved={onSaved} />;
+    return <SetPercent productId={product.id} steps={steps} paused={notApplied(product, product.qty_discounts, "percent_stale")} onSaved={onSaved} />;
   }
   if (qty && price) {
-    // The server applies a deal only while it still holds (services/product_multi_buy.py
-    // deal_of): no sale, one fixed unit price, and the set below that many units.
-    // `multi_buy` is what it applies; a stored deal without it is not charged.
-    const paused = product.sale ? "paused" : product.multi_buy ? null : "stale";
-    return <SetDeal productId={product.id} qty={qty} price={price} paused={paused} onSaved={onSaved} />;
+    return <SetDeal productId={product.id} qty={qty} price={price} paused={notApplied(product, product.multi_buy, "stale")} onSaved={onSaved} />;
   }
   if (!dealable(product)) {
     return <p className="text-xs text-fg-muted" data-testid="product-multi-buy-note">{t("not_eligible")}</p>;
