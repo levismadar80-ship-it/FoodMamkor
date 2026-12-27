@@ -9129,7 +9129,7 @@
         "saved": "Saved",
         "upload_error": "Image upload failed. Please try again.",
         "save_error": "Save failed. Please try again.",
-        "guide_link": "How to shoot with your phone: the full guide →",
+        "guide_link": "How to shoot with your phone: the full guide",
         "coach": {
           "checking": "Checking your photos…",
           "title": "{count, plural, one {We checked your photo} other {We checked your photos}}",
@@ -9740,7 +9740,7 @@
         "hint": "Send it to everyone, not only to the ones sure to praise you. That keeps reviews trustworthy.",
         "cta": "Copy link",
         "cta_copied": "Copied ✓",
-        "guide_link": "How and when to ask →"
+        "guide_link": "How and when to ask"
       },
       "organizer_city": {
         "heading": "Your city",

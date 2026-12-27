@@ -29,7 +29,7 @@ import revealOnMount from "@/lib/reveal-on-mount";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
-import { Link } from "@/i18n/navigation";
+import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { PHOTO_GUIDE_PATH } from "@/lib/owner-guides";
 import { GALLERY_MAX } from "@/lib/business-text-limits";
 import { useSeen } from "@/lib/use-seen";
@@ -482,13 +482,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
       {/* 29/11/2026: the tips end in the full guide — the tip at the point of
           upload, the guide one tap away (Wolt / DoorDash / Airbnb pattern;
           Sapir chose this placement). Refs MEH-3429. */}
-      <Link
-        href={PHOTO_GUIDE_PATH}
-        data-testid="images-photo-guide-link"
-        className="mt-1 inline-flex min-h-touch items-center text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring"
-      >
-        {t("guide_link")}
-      </Link>
+      <ToolGuideLink href={PHOTO_GUIDE_PATH} label={t("guide_link")} testId="images-photo-guide-link" className="mt-1" />
 
       <OrderEntry count={images.length} buttonRef={entryRef} disabled={busy} onOpen={openOrder} />
 

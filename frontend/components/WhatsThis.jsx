@@ -23,8 +23,15 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 
-/** @param {{ content: import("react").ReactNode, label?: string, className?: string, testId?: string }} props */
-export default function WhatsThis({ content, label, className = "", testId }) {
+// Next to a text link the trigger takes that link's underline (ui/Link.jsx).
+const BESIDE_A_LINK = "font-medium decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current";
+
+/**
+ * `beside`: a link that shares the trigger's row; the panel still opens under
+ * both, full width (MEH-4821).
+ * @param {{ content: import("react").ReactNode, label?: string, className?: string, testId?: string, beside?: import("react").ReactNode }} props
+ */
+export default function WhatsThis({ content, label, className = "", testId, beside = null }) {
   const t = useTranslations("whats_this");
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -33,17 +40,22 @@ export default function WhatsThis({ content, label, className = "", testId }) {
     <div className={className}>
       {/* MEH-1115: ≥44px tap target (DESIGN.md interactive sizing minimums);
           text-sm meets the ≥14px interactive-text floor. */}
-      <Pressable
-        type="button"
-        data-testid={testId}
-        aria-label={label ? `${t("trigger")} ${label}` : undefined}
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((v) => !v)}
-        className="min-h-touch min-w-touch md:min-w-0 inline-flex items-center text-sm text-primary underline underline-offset-2 hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full transition"
-      >
-        {t("trigger")}
-      </Pressable>
+      {/* Only with a neighbour: a flex row drops the few pixels of the text
+          line, and «מה להכין» then ran into the heading above at 200% text. */}
+      <div data-testid={testId && `${testId}-row`} className={beside ? "flex flex-wrap items-center gap-x-4" : undefined}>
+        <Pressable
+          type="button"
+          data-testid={testId}
+          aria-label={label ? `${t("trigger")} ${label}` : undefined}
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((v) => !v)}
+          className={`min-h-touch min-w-touch md:min-w-0 inline-flex items-center text-sm text-primary underline hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full transition ${beside ? BESIDE_A_LINK : "underline-offset-2"}`}
+        >
+          {t("trigger")}
+        </Pressable>
+        {beside}
+      </div>
       {/* Kept mounted + hidden-toggled so aria-controls always resolves. */}
       <div
         id={panelId}

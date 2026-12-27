@@ -827,32 +827,36 @@ export default function ProducerGroupBuysPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
       {/* MEH-4467: the heading gets its own full-width row (at 390 it
-          wrapped beside the button); the create button and the guide link
-          share the row under it. */}
+          wrapped beside the button). MEH-4821: the two explanations share one
+          row under it, and the create button has its own row. */}
       <div className="mb-2">
         {/* MEH-999: entered from the Tools tab (tools/page.js:92). */}
         <BackLink href="/producer/dashboard/tools" label={t("back")} />
         <PageTitle kind="tool" className="mt-1">{t("heading")}</PageTitle>
-        {/* MEH-1115: what a group buy is, under the page heading. */}
-        <WhatsThis content={tWhat("group_buy")} testId="whats-this-group-buy" />
+        {/* MEH-1115: what a group buy is, under the page heading. Beside it,
+            MEH-4316: how to open one, in plain words (/join/group-buys). */}
+        <WhatsThis
+          content={tWhat("group_buy")}
+          testId="whats-this-group-buy"
+          beside={<ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />}
+        />
       </div>
-      {/* MEH-1655: min-h pins the row at CTA height so it doesn't shrink
-          when the button unmounts. */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 min-h-touch">
-        {/* MEH-1420: hide the header toggle in the approved empty state so the
-            EmptyState CTA is the single create entry point (mirrors MEH-1097 F14
-            in recipes/page.js:85). The button returns once a group exists, or
-            while the form is open (rendering as "close"). MEH-1655: also hidden
-            while loading (items === null) — it used to render then jump to the
-            EmptyState CTA on an empty result.
-            MEH-1709: notApproved is no longer the exception that kept a
-            *disabled* button + a separate aria-describedby hint (MEH-1350 /
-            MEH-1165). A muted control that does nothing is the only thing that
-            looks pressable on that screen (NN/g). The button is now absent
-            while unapproved, and the why-locked string moved into the
-            EmptyState description below — so the explanation still has a
-            home and nothing on screen invites a dead press. */}
-        {items !== null && !notApproved && !(items.length === 0 && !showForm) && (
+      {/* MEH-1420: hide the header toggle in the approved empty state so the
+          EmptyState CTA is the single create entry point (mirrors MEH-1097 F14
+          in recipes/page.js:85). The button returns once a group exists, or
+          while the form is open (rendering as "close"). MEH-1655: also hidden
+          while loading (items === null) — it used to render then jump to the
+          EmptyState CTA on an empty result.
+          MEH-1709: notApproved is no longer the exception that kept a
+          *disabled* button + a separate aria-describedby hint (MEH-1350 /
+          MEH-1165). A muted control that does nothing is the only thing that
+          looks pressable on that screen (NN/g). The button is now absent
+          while unapproved, and the why-locked string moved into the
+          EmptyState description below — so the explanation still has a
+          home and nothing on screen invites a dead press.
+          MEH-4821: no button, no row, so nothing leaves a blank gap. */}
+      {items !== null && !notApproved && !(items.length === 0 && !showForm) && (
+        <div className="mb-6">
           <Button
             onClick={() => setShowForm((v) => !v)}
             variant="primary" size="sm" className="w-full sm:w-auto"
@@ -860,11 +864,8 @@ export default function ProducerGroupBuysPage() {
           >
             {showForm ? t("btn_close_form") : t("form.heading")}
           </Button>
-        )}
-        {/* MEH-4316: how group buys work, in plain words (/join/group-buys).
-            MEH-4467: a plain link after the main button, not a second button. */}
-        <ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />
-      </div>
+        </div>
+      )}
 
       {/* MEH-1165: why-locked hint (availability-card idiom,
           dashboard/page.js:457-461).
@@ -877,7 +878,7 @@ export default function ProducerGroupBuysPage() {
       {notApproved && items !== null && items.length > 0 && (
         <p
           data-testid="group-buy-approval-hint"
-          className="text-xs text-fg-muted -mt-3 mb-6"
+          className="text-xs text-fg-muted mb-6"
         >
           {t("approval_required_hint")}
         </p>

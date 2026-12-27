@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { uuidFor } from "./helpers/contract-row";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 // MEH-1709 — the producer group-buys dashboard, seen by a business owner in
 // the window between registering and being approved.
@@ -163,6 +163,20 @@ describe("group-buys dashboard — gated empty state (MEH-1709)", () => {
       // The gate string has no business here.
       expect(screen.queryByText(K.gate)).toBeNull();
       expect(screen.getByText(K.emptyDescription)).toBeTruthy();
+    });
+  });
+
+  describe("MEH-4821 · the two explanations share one row under the heading", () => {
+    it.each([["no group buys", 0], ["one group buy", 1]])("%s: the guide link sits beside «מה זה?», and the panel opens under both", async (_name, count) => {
+      fixture.status = "approved";
+      fixture.groupBuys = count ? [groupBuy()] : [];
+      render(<ProducerGroupBuysPage />);
+      await screen.findByText(count ? K.openForm : K.emptyCta);
+      const row = screen.getByTestId("whats-this-group-buy-row");
+      expect(within(row).getByTestId("group-buys-guide-link")).toBeInTheDocument();
+      fireEvent.click(within(row).getByTestId("whats-this-group-buy"));
+      expect(screen.getByText("whats_this.group_buy")).toBeVisible();
+      expect(within(row).queryByText("whats_this.group_buy")).not.toBeInTheDocument();
     });
   });
 
