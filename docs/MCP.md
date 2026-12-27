@@ -475,6 +475,8 @@ asks. The public server above is untouched and stays anonymous.
 | `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand) with hours, phone, pickup days, order cutoff and pickup note; the street is never sent, and a pickup note of a place whose street is hidden is not sent either |
 | `get_customer_numbers` | `business:read` | how many customers she has, came back, are new or went quiet; numbers only, never who they are |
 | `list_my_customers` | `business:read` + the customer details switch | who ordered since 15/1/2027: name, how many orders, the day of the last one; no phone, sum or note. Not offered to the dashboard assistant |
+| `get_prep_list` | `business:read` | «מה להכין»: per day, today and six days on, how many of each product, size and add-on are ordered (confirmed / waiting), with group buys and rescue bags; counts only |
+| `get_month_summary` | `business:read` | «סיכום החודש»: orders, total, payments received by method, cost and what is left, top products; the dashboard's own report, without who paid |
 | `save_location` | `business:write` | add a place by its town, or change one; a street address and pin stay in the dashboard |
 | `delete_location` | `business:write` | delete a place, saying what goes with it (order times, alerts, surprise bags) |
 | `update_opening_hours` | `business:write` | change or clear one place's regular opening hours (the dashboard's location save, AI check of a live page included). Address, kind and the main place stay in the dashboard |
@@ -510,6 +512,8 @@ asks. The public server above is untouched and stays anonymous.
 | `edit_order_items` | `business:write` | change the products of a confirmed or ready order: a quantity, a line off (`qty` 0), a menu product or a free line added. Lines not named stay. The preview tries the change and takes it back, so `order_after` is the real result; the customer is not messaged |
 | `update_order_status` | `business:write` | one mark on one order (`action`): ready, handed (optional pickup code), paid / unpaid, no_show / undo_no_show, cancel, stop_repeat. A mark the order cannot take is refused at the preview |
 | `sold_out_for_day` | `business:write` | «נגמר» for a day: takes a product off every open order of that day through `sold_out_for_day`, and marks it out of stock. The preview lists each order and what happens to it; the token binds that list |
+| `record_payment` | `business:write` | a payment she received on an order (a deposit, the balance); in full marks it paid. No money moves. A repeated confirm answers `already_applied` and records nothing; deleting one stays on the order card |
+| `add_order` | `business:write` | an order she took by phone, through the dashboard's own form checks, born confirmed; without `slot_start` it lists the free times; a whole-day slot also needs `handover_from`, the hour agreed. One confirm makes one order. The customer's name, phone and address go in and are not in any answer; an order with alcohol stays in the dashboard |
 
 The page tools (`services/mcp_owner_page.py`, `services/mcp_owner_page_writes.py`,
 08/12/2026) run the dashboard's own saves: `update_owner_producer` (the same

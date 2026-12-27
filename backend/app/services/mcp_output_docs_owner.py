@@ -1158,3 +1158,109 @@ OUTPUT_DOCS["list_my_customers"] = {
     "orders_since": "Orders before this day are not counted here.",
     "dashboard_url": "Her full customers list, in the dashboard.",
 }
+
+_PREP_COUNTS = {
+    "confirmed": "How many are in confirmed orders, counted in price_unit.",
+    "waiting": "How many are in orders still waiting for an answer. Not agreed yet.",
+}
+
+OUTPUT_DOCS["get_prep_list"] = {
+    "today": "Today in Israel, the first day looked at. The last is six days on.",
+    "days": "One entry per day that has something to prepare.",
+    "days[].day": "The day the orders are due, Israel date.",
+    "days[].products": "One entry per product and size.",
+    "days[].products[].name": "The product, as it was named in the orders.",
+    "days[].products[].variant_name": "The size or flavour.",
+    **{f"days[].products[].{k}": v for k, v in _PREP_COUNTS.items()},
+    "days[].products[].price_unit": "What one counts: unit, kg, or 100g (5 of 100g is half a kilo).",
+    "days[].products[].limit": "The most she takes a day of this product or size.",
+    "days[].products[].product_limit": "The most she takes a day of the product, all sizes together.",
+    "days[].products[].add_ons": "Add-ons to prepare for these, in total, not per unit.",
+    "days[].products[].add_ons[].group": "The add-on group.",
+    "days[].products[].add_ons[].name": "The add-on.",
+    **{f"days[].products[].add_ons[].{k}": v for k, v in _PREP_COUNTS.items()},
+    "days[].group_buys": "Group buys picked up that day.",
+    "days[].group_buys[].title": "The group buy.",
+    "days[].group_buys[].product_name": "What is prepared.",
+    "days[].group_buys[].unit": "What one counts.",
+    "days[].group_buys[].units": "How many to prepare.",
+    "days[].group_buys[].funded": "true: the group reached its goal. false: not yet.",
+    "days[].rescue_bags": "Rescue bags offered that day.",
+    "days[].rescue_bags[].name": "The bag.",
+    "days[].rescue_bags[].bags": "How many bags she offered.",
+    "days[].rescue_bags[].reserved": "How many of them are reserved.",
+    "days[].rescue_bags[].pickup_start": "Pickup from, Israel time.",
+    "days[].rescue_bags[].pickup_end": "Pickup until, Israel time.",
+    "dashboard_url": "Her orders, in the dashboard.",
+}
+
+OUTPUT_DOCS["get_month_summary"] = {
+    "month": "The month, YYYY-MM.",
+    "orders": "Orders due that whole month, future and waiting ones too, without declined, cancelled, expired and no-show ones.",
+    "total": "What these orders come to, delivery included.",
+    "received": "Payments she recorded with a date in that month. An order marked paid with no payment recorded is not in it.",
+    "received_by_method": "The same payments by how they were paid.",
+    "received_by_method[].method": "bit, paybox, bank_transfer, cash or credit_card.",
+    "received_by_method[].payments": "How many payments.",
+    "received_by_method[].total": "Their sum.",
+    "cost": "Her cost, only of orders where she entered it. null: she entered none.",
+    "left": "What she earned after that cost, only of those orders. In Hebrew: «כמה הרווחתם אחרי עלות המוצרים», not «נשאר». null: no cost entered.",
+    "orders_without_cost": "Orders missing from cost and left because a product has no cost. Say so when it is not 0.",
+    "top_products": "Up to five products that brought the most money.",
+    "top_products[].name": "The product.",
+    "top_products[].variant_name": "The size or flavour.",
+    "top_products[].qty": "How many were ordered.",
+    "top_products[].total": "What they came to.",
+    "site_orders_by_source": "Orders customers sent on the site, by where they came from.",
+    "site_orders_by_source[].source": "The channel, e.g. qr, wa (WhatsApp), ig (Instagram), fb (Facebook); other: not known.",
+    "site_orders_by_source[].orders": "How many orders.",
+    "dashboard_url": "Her orders, in the dashboard.",
+}
+
+OUTPUT_DOCS["record_payment"] = _owner_write(
+    {
+        "will_apply": "Exactly what confirm=true will do.",
+        "will_apply.amount_agorot": "What she received, in agorot.",
+        "will_apply.method": "How it was paid.",
+        "will_apply.paid_on": "The day it was paid.",
+        "will_apply.payments_before": "Payments already on the order.",
+        "will_apply.paid_before_agorot": "Their sum, in agorot.",
+        "effect": "What is left to pay after it, or that the order is marked paid. Tell her.",
+        "amount": "This payment.",
+        "to_pay": "What the order comes to, delivery included.",
+        "paid_before": "Recorded before this payment.",
+        "already_applied": "True: this confirmation was used before; not recorded again.",
+    }
+)
+
+OUTPUT_DOCS["add_order"] = _owner_write(
+    {
+        **{
+            key: text
+            for key, text in OUTPUT_DOCS["send_order"].items()
+            if key.startswith("items")
+        },
+        "slots": "Only when slot_start was left out: the first free times.",
+        "later_slots": "How many more free times come after these.",
+        "slots[].start": "Pass as slot_start, as is.",
+        "slots[].end": "When the window ends.",
+        "slots[].fulfilment": "pickup, delivery or shipping.",
+        "slots[].pickup_point": "The pickup point; null for the main address.",
+        "slots[].pickup_location_id": "Pass as pickup_location_id with this slot.",
+        "slots[].delivery_zone": "Pass as delivery_zone_name with this slot.",
+        "slots[].alcohol_ok": "False on a night hour: no alcohol on this slot.",
+        "fulfilment": "pickup, delivery or shipping.",
+        "slot_start": "The time, Israel time.",
+        "slot_end": "Its end.",
+        "time_coordinated": "True: a day order; she agrees the hour with the customer.",
+        "handover_from": "The hour she agreed for a day order, HH:MM Israel time; null for an hour order.",
+        "place": "The pickup point or delivery zone, when there is more than one.",
+        "goods": "The products alone.",
+        "delivery_fee": "The delivery fee.",
+        "total": "Products and delivery together.",
+        "total_is_estimate": "True: weighed goods or a price range; this sum is saved as the total.",
+        "effect": "Who is told. Tell her.",
+        "already_applied": "True: this confirmation was used before; no second order was made.",
+        "dashboard_url": "Her orders, in the dashboard.",
+    }
+)

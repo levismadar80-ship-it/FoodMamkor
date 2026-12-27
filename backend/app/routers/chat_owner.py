@@ -409,7 +409,10 @@ def owner_chat_confirm(
     if is_error and payload.get("crashed"):
         logger.warning("owner chat change crashed: tool=%s", body.tool)
         return OwnerConfirmResponse(ok=False, reply=lines["change_failed"])
-    if is_error or payload.get("applied") is not True:
+    # Pressed again after a lost answer: the first press saved it. «Not saved»
+    # would have her ask again, and a second order or payment would be written.
+    already = payload.get("already_applied") is True
+    if is_error or not (payload.get("applied") is True or already):
         # Never the tool's own text: it is written for a model, in English.
         logger.info("owner chat change refused: tool=%s", body.tool)
         return OwnerConfirmResponse(ok=False, reply=lines["change_stale"])

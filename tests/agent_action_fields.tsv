@@ -93,3 +93,10 @@ PUT /producers/me/product-orders/{order_id}/lines	items	as: change_lines
 PUT /producers/me/product-orders/{order_id}/lines	free_items	as: add_free_lines
 PUT /producers/me/product-orders/{order_id}/lines	keep	no: the tool fills it with the lines nobody asked to change
 PUT /producers/me/punch-card	needed	as: orders_needed
+POST /producers/me/product-orders/manual	age_declared	no: a consent tick; an order with alcohol is added in the dashboard
+POST /producers/me/product-orders/manual	channel	no: where the site's buyer came from; an order she adds has none
+POST /producers/me/product-orders/manual	code	no: the buyer's phone code, not asked of the owner
+POST /producers/me/product-orders/manual	idempotency_key	no: the tool sets it from the confirm token
+POST /producers/me/product-orders/manual	producer_id	no: the business of the connection, never an argument
+POST /producers/me/product-orders/manual	repeat_weekly	no: the route turns it off for an order she adds
+POST /producers/me/product-orders/manual/quote	producer_id	no: the business of the connection, never an argument

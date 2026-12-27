@@ -14263,6 +14263,8 @@
         "update_order_status_undo_no_show": "Take back the did-not-come mark",
         "update_order_status_cancel": "Cancel a customer's order",
         "update_order_status_stop_repeat": "Stop a customer's weekly order",
+        "record_payment": "Record a payment on an order",
+        "add_order": "Add an order taken by phone",
         "sold_out_for_day": "Mark a product sold out and take it off that day's existing orders",
         "update_product_settings": "Update how products are ordered",
         "set_product_sizes": "Update a product's sizes or flavours",

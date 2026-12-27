@@ -119,6 +119,8 @@ REPLAY_WINDOW = timedelta(minutes=10)
 # and a business minimum have (100,000 ₪), far below the int32 column.
 MAX_ORDER_TOTAL_AGOROT = MAX_MIN_ORDER_AGOROT
 
+# MEH-2109: the price moved between an AI preview's check and the write.
+PRICE_MOVED_DETAIL = "המחיר השתנה בינתיים. צריך לבדוק את ההזמנה שוב לפני שמוסיפים אותה"
 NOT_FOUND_DETAIL = "לא נמצא"
 PHONE_BLOCKED_DETAIL = "אי אפשר לשלוח הזמנה מהמספר הזה כרגע"
 TOO_MANY_OPEN_DETAIL = (
@@ -804,6 +806,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     handover: time | None = None,
     buyer_locale: str | None = None,
     scope: OrderScope = ALL_ORDERS,
+    agreed: tuple[int, int] | None = None,
 ) -> Created:
     """Write the order and return it with the buyer's status token.
 
@@ -839,7 +842,10 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     `handover` is the hour the owner agreed for a day order she
     adds, required for one: it is born confirmed (Israel clock).
 
-    MEH-4900: `scope` is what the helper adding it may see."""
+    MEH-4900: `scope` is what the helper adding it may see.
+
+    MEH-2109: `agreed` is the (goods, delivery) price a preview showed, in
+    agorot; read here under the locks, a different price refuses the order."""
     if owner is None:
         # Checked first, so a refused owner spends no phone code.
         _refuse_own_business(body, user)
@@ -883,6 +889,8 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     subtotal = _checked_subtotal(row, lines, owner)
     fee, city, address = _delivery_fee(db, producer, row, body, subtotal)
     _refuse_changed_price(body, subtotal + fee)
+    if agreed not in (None, (subtotal, fee)):
+        raise _conflict(PRICE_MOVED_DETAIL)
     place = order_places.order_place(
         db, producer.id, slot, place_known, _city_zone(db, producer.id, body)
     )
@@ -946,8 +954,13 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     return Created(order, token, guest_proof_id=proof_id)
 
 
-def check_order(
-    db: Session, body: OrderCreateIn, user: User | None, via_app: str | None = None
+def check_order(  # noqa: PLR0913 — who would write it, as create_order
+    db: Session,
+    body: OrderCreateIn,
+    user: User | None,
+    via_app: str | None = None,
+    owner: Actor | None = None,
+    free_items: Sequence[FreeLineIn] = (),
 ) -> Checked:
     """MEH-4620: run every check create_order runs for this buyer (slot,
     Shabbat, capacity, delivery city and day, weekday, lead time, serving
@@ -960,7 +973,15 @@ def check_order(
     if body.code is not None:
         raise ValueError("check_order takes no phone code")
     try:
-        create_order(db, body, user, via_app=via_app, check_only=True)
+        create_order(
+            db,
+            body,
+            user,
+            owner=owner,
+            via_app=via_app,
+            free_items=free_items,
+            check_only=True,
+        )
     except _AllChecksPassed as passed:
         db.rollback()
         return passed.checked

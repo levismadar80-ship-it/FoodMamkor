@@ -10,7 +10,7 @@ Touches:  product_orders, their items and events, products.in_stock, only
           product_order_paid.py, product_order_repeat.py,
           product_order_sold_out.py), which queue the customer's messages.
 Does NOT: confirm, decline or change an order (services/mcp_owner_orders.py),
-          move money, record a partial payment, or show a customer's phone,
+          move money, record a partial payment (mcp_owner_payments.py), or show a customer's phone,
           address or pickup code.
 Related:  services/mcp_owner_orders.py `_run` (preview, token, locks) ·
           app/routers/product_order_business.py (the same moves) ·

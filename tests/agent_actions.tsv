@@ -78,7 +78,7 @@ GET /producers/me/order-settings	owner	tool: get_order_settings
 GET /producers/me/order-windows	owner	tool: get_order_settings
 GET /producers/me/orders-calendar	owner	no: makes a secret calendar link to her orders, shown once; she copies it herself
 GET /producers/me/orders/handover-link	owner	no: makes a secret link she hands to a helper; a person passes it on
-GET /producers/me/orders/prep	owner	todo: what to prepare, summed per product
+GET /producers/me/orders/prep	owner	tool: get_prep_list
 GET /producers/me/posts	owner	tool: list_my_updates
 GET /producers/me/product-groups	owner	tool: list_my_sections
 GET /producers/me/product-orders	owner	tool: list_orders
@@ -86,7 +86,7 @@ GET /producers/me/product-orders/board	owner	tool: list_orders — the same orde
 GET /producers/me/product-orders/customer-messages	owner	no: sample texts of the messages a customer gets, a preview screen with no data of hers
 GET /producers/me/product-orders/customers	owner	partial: get_customer_numbers, list_my_customers — phones, sums and her notes on people stay in the dashboard; names only behind the switch of the connection (Sapir 27/12)
 GET /producers/me/product-orders/export	owner	todo: orders and payments of one month or year (list_orders has neither payments nor a period)
-GET /producers/me/product-orders/month	owner	todo: orders of a month
+GET /producers/me/product-orders/month	owner	tool: get_month_summary — who paid each payment stays in the dashboard
 GET /producers/me/product-orders/{order_id}/history	owner	todo: the history of one order
 GET /producers/me/products	owner	tool: list_my_products
 GET /producers/me/products/ordering	owner	tool: get_product_settings
@@ -244,8 +244,8 @@ POST /producers/me/posts	owner	tool: publish_update — a photo is added in the 
 POST /producers/me/product-description/suggest	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
 POST /producers/me/product-groups/suggest	owner	no: an AI helper inside the dashboard form; an agent suggests sections itself
 POST /producers/me/product-orders/bulk	owner	partial: confirm_order, update_order_status — several orders in one go; each goes one by one, with its own preview
-POST /producers/me/product-orders/manual	owner	todo: add an order she took by phone
-POST /producers/me/product-orders/manual/quote	owner	todo: price an order she took by phone
+POST /producers/me/product-orders/manual	owner	tool: add_order — an order with alcohol stays in the dashboard
+POST /producers/me/product-orders/manual/quote	owner	tool: add_order
 POST /producers/me/product-orders/practice	owner	no: a practice order she sends herself to see what a customer and her own screen show
 POST /producers/me/product-orders/practice/quote	owner	no: a practice order she sends herself to see what a customer and her own screen show
 POST /producers/me/product-orders/seen	owner	no: the dashboard sends it when the owner's own screen showed the order; an agent reading the list is not her seeing it
@@ -257,7 +257,7 @@ POST /producers/me/product-orders/{order_id}/handed	owner	tool: update_order_sta
 POST /producers/me/product-orders/{order_id}/late	owner	no: she tells a customer the order is running late, with the new hours; she sends it herself from the order
 POST /producers/me/product-orders/{order_id}/no-show	owner	tool: update_order_status — action=no_show
 POST /producers/me/product-orders/{order_id}/paid	owner	tool: update_order_status — action=paid or unpaid
-POST /producers/me/product-orders/{order_id}/payments	owner	todo: record a partial payment
+POST /producers/me/product-orders/{order_id}/payments	owner	tool: record_payment
 POST /producers/me/product-orders/{order_id}/propose-change	owner	tool: propose_order_change
 POST /producers/me/product-orders/{order_id}/punch-gift	owner	tool: mark_punch_gift
 POST /producers/me/product-orders/{order_id}/ready	owner	tool: update_order_status — action=ready

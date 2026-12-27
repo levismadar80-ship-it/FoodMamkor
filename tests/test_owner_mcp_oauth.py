@@ -409,6 +409,8 @@ def test_tools_list_and_initialize_are_the_owner_server(client, db):
         "delete_location",
         "get_customer_numbers",
         "list_my_customers",
+        "get_prep_list",
+        "get_month_summary",
         "update_opening_hours",
         "list_my_events",
         "create_event",
@@ -442,6 +444,8 @@ def test_tools_list_and_initialize_are_the_owner_server(client, db):
         "edit_order_items",
         "update_order_status",
         "sold_out_for_day",
+        "record_payment",
+        "add_order",
     ]
 
 

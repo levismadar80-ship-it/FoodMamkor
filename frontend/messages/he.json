@@ -14252,6 +14252,8 @@
         "update_order_status_undo_no_show": "ביטול הסימון «לא הגיע»",
         "update_order_status_cancel": "ביטול הזמנה של לקוח",
         "update_order_status_stop_repeat": "עצירת הזמנה קבועה של לקוח",
+        "record_payment": "רישום תשלום על הזמנה",
+        "add_order": "הוספת הזמנה שהתקבלה בטלפון",
         "sold_out_for_day": "סימון מוצר כאזל, והורדתו מהזמנות שכבר התקבלו לאותו יום",
         "update_product_settings": "עדכון כללי ההזמנה של מוצרים",
         "set_product_sizes": "עדכון הגדלים או הטעמים של מוצר",
