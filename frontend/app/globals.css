@@ -653,8 +653,7 @@ html[data-offer-city] [data-offer-city-slot] {
   min-height: 3.25rem;
 }
 
-/* MEH-3887: a home URL with a filter (?city=, ?category=, a chip), or a
-   visitor who left home on «קרוב אליי». The page is
+/* MEH-3887: a home URL with a filter (?city=, ?category=, a chip). The page is
    prerendered without the query, so its HTML holds the default list; the
    filtered one arrives after hydration. lib/home-filter-gate-inline.js sets
    html[data-home-filtered] before the grid is parsed: the default list, the
