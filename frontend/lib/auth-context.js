@@ -37,6 +37,7 @@ import {
 } from "./use-user-city";
 import { forgetPersonalStorage, forgetWhoLeft, lastSignOut, leftOpen, markLeftOpen, markSignedOut } from "./browser-storage"; // MEH-4467
 import { clearOrderAgainHint } from "./order-again-hint";
+import { currentPushEndpoint } from "./push"; // MEH-4650
 import { runSignOutCleanups } from "./sign-out-cleanup";
 import { endOrderPushHere, settleOrderPushHere } from "./order-push-sign-out";
 import { setViewer } from "./viewer"; // MEH-4467
@@ -522,7 +523,9 @@ export function AuthProvider({ children }) {
   // MEH-206 — invalidate all other sessions; backend increments
   // token_version and returns a fresh token for the current device.
   const logoutAllDevices = async () => {
-    const res = await api.post("/auth/logout-all-devices");
+    // MEH-4650: the other devices stop hearing new orders; this one keeps its own.
+    const keep = await currentPushEndpoint();
+    const res = await api.post("/auth/logout-all-devices", keep ? { keep_endpoint: keep } : undefined);
     localStorage.setItem("token", res.data.access_token);
     // MEH-4467: the other devices are out already. A failed re-read of the
     // profile must not come back to the card as «it did not work».

@@ -4,7 +4,8 @@ Purpose:  MEH-4650 — tell a business about a new order by Web Push, on every
           browser its owner or order staff turned the notification on, even
           when the site is closed.
 Touches:  DB table business_push_subscriptions (read; delete a browser the push
-          service calls gone); producer_staff, users, product_orders (read). Sends through
+          service calls gone, and a user's other browsers on «sign out of all
+          devices»); producer_staff, users, product_orders (read). Sends through
           services/push.send_push_notification (fail-open, production only).
 Does NOT: decide when a new order is owed (product_order_outbox._owe_born).
           Does NOT retry: the push services keep the message for an offline
@@ -16,7 +17,8 @@ Related:  app/services/product_order_outbox.py (_handle calls push_new_order
           app/routers/business_push.py (the switch), app/models/business_push.py
 History:  MEH-4650 (creation, 17/12/2026; 25/12: the push carries how many
           orders wait, for the number on the installed app's icon);
-          MEH-4882 (27/12: push_test, a trial push to the browser in hand)
+          MEH-4882 (27/12: push_test, a trial push to the browser in hand);
+          27/12: end_push_elsewhere, for «sign out of all devices»
 """
 
 from __future__ import annotations
@@ -236,3 +238,15 @@ def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
         if outcome == PUSH_GONE:
             _forget_if_unchanged(db, device_id, producer_id, saved_user, saved_at)
     return attempted
+
+
+def end_push_elsewhere(db: Session, user: User, keep_endpoint: str | None) -> int:
+    """She signed out of every other device: none of them hears her business's
+    orders any more. The browser she did it from keeps its own (`keep_endpoint`,
+    when it sent one). Does not commit. Returns how many browsers were ended."""
+    q = db.query(BusinessPushSubscription).filter(
+        BusinessPushSubscription.user_id == user.id
+    )
+    if keep_endpoint:
+        q = q.filter(BusinessPushSubscription.endpoint != keep_endpoint)
+    return q.delete(synchronize_session=False)

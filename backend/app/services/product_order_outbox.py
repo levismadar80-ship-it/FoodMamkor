@@ -948,17 +948,6 @@ KINDS: dict[str, Kind] = {
 }
 
 
-def _nameless_details(order: ProductOrder) -> str:
-    """Items and sum for an order erased on account deletion (no phone left):
-    without them the business cannot tell which order to refund. DO NOT add
-    anything she typed here (product_order_privacy.erase_buyer_details)."""
-    if order.customer_phone:
-        return ""
-    total, unit = _to_pay(order), MARKET.currency_symbol
-    line = f"סה״כ: {shekels_text(total)} {unit}\n" if total else ""
-    return items_block(order, BUSINESS_ITEMS_HEADING) + line
-
-
 def _business_text(
     kind: str,
     order: ProductOrder,

@@ -68,6 +68,8 @@ from app.services.signup_race import (  # MEH-4104
     user_by_email,  # Refs MEH-4259: one address, any letter case
 )
 from app.services.staff_membership import end_staff_membership  # MEH-4138
+from app.services.business_push import end_push_elsewhere  # MEH-4650
+from app.schemas.business_push import LogoutAllIn  # MEH-4650
 from app.services.verify_session import (  # MEH-3087
     set_signup_marker,
     verify_email_session,
@@ -680,15 +682,19 @@ def me_out(db: Session, user: User) -> UserOut:
 def logout_all_devices(
     request: Request,
     response: Response,
+    body: LogoutAllIn | None = None,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Token:
     """Invalidate all existing sessions by incrementing token_version.
 
     Returns a new token for the current session so the caller stays
-    authenticated. All other devices receive 401 on their next request.
+    authenticated. All other devices receive 401 on their next request,
+    and none of them hears the business's new orders any more (MEH-4650):
+    only this browser's notification, named in the body, stays on.
     """
     user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]
+    end_push_elsewhere(db, user, body.keep_endpoint if body else None)
     db.commit()
     db.refresh(user)
     return Token(access_token=issue_session(response, user))

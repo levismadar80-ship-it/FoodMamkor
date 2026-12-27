@@ -4398,8 +4398,11 @@ POST   /auth/logout              public, 30/min. No body. 204, clears the refres
                                  devices stay signed in. 403 when another site started the request.
                                  (MEH-4467)
 
-POST   /auth/logout-all-devices  any logged-in user, 5/hour. No body. Increments token_version, so every
-                                 other session gets 401 on its next request. 200 → Token for this session.
+POST   /auth/logout-all-devices  any logged-in user, 5/hour. Optional body {keep_endpoint} (this browser's
+                                 push address). Increments token_version, so every other session gets 401 on
+                                 its next request, and deletes her business_push_subscriptions rows except
+                                 keep_endpoint, so the other devices hear no new orders (MEH-4650). 422 on an
+                                 unknown field. 200 → Token for this session.
 
 POST   /auth/verify-email        public, 10/min. {token}. 403 when another site started the request
                                  (app/middleware.py). Consumes the one-time token. 404 «קישור האימות לא תקין»
