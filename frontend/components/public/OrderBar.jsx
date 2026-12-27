@@ -153,7 +153,7 @@ export function ContactCircle({ producer, className = "", testId = "contact-circ
       }}
       data-testid={testId}
       data-method={method}
-      className={`tap-area ${iconLook("outline")} pointer-events-auto self-center ${className}`}
+      className={`${iconLook("beside")} pointer-events-auto ${className}`}
     >
       <Icon size={20} aria-hidden="true" />
     </ExternalLink>

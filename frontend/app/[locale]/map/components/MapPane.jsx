@@ -292,7 +292,7 @@ export default function MapPane({
           aria-expanded={legendOpen}
           look="floating"
         >
-          <SquaresFour size={16} weight="bold" className="text-text" />
+          <SquaresFour size={20} weight="bold" />
         </IconButton>
       </div>
       {/* MEH-2424: "מה רואים במפה?" — the marker key, one more circle in the
