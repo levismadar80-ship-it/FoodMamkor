@@ -69,7 +69,7 @@ _HAS_ANOTHER = (
 _Change = Callable[[Product], None]
 
 
-def _agorot(value: Any) -> int:
+def _price_agorot(value: Any) -> int:
     return agorot_from_shekels(Decimal(_shekels_arg("price_ils", value)))
 
 
@@ -82,17 +82,17 @@ def _ends_at(value: Any) -> datetime:
     return datetime.combine(day, time(23, 59), tzinfo=ISRAEL_TZ)
 
 
-def _need(arguments: dict[str, Any], names: tuple[str, ...]) -> None:
+def _require_args(arguments: dict[str, Any], names: tuple[str, ...]) -> None:
     missing = [name for name in names if name not in arguments]
     if missing:
         raise ToolInputError(f"{missing[0]} is required for this kind")
 
 
 def _sale(arguments: dict[str, Any]) -> _Change:
-    _need(arguments, ("last_day",))
+    _require_args(arguments, ("last_day",))
     data: dict[str, Any] = {"ends_at": _ends_at(arguments["last_day"])}
     if "price_ils" in arguments:
-        data["price_agorot"] = _agorot(arguments["price_ils"])
+        data["price_agorot"] = _price_agorot(arguments["price_ils"])
     if "percent" in arguments:
         data["percent"] = arguments["percent"]
     body: ProductSaleIn = _page_validated(ProductSaleIn, data)
@@ -101,11 +101,14 @@ def _sale(arguments: dict[str, Any]) -> _Change:
     )
 
 
-def _set(arguments: dict[str, Any]) -> _Change:
-    _need(arguments, ("units", "price_ils"))
+def _set_change(arguments: dict[str, Any]) -> _Change:
+    _require_args(arguments, ("units", "price_ils"))
     body: MultiBuyIn = _page_validated(
         MultiBuyIn,
-        {"qty": arguments["units"], "price_agorot": _agorot(arguments["price_ils"])},
+        {
+            "qty": arguments["units"],
+            "price_agorot": _price_agorot(arguments["price_ils"]),
+        },
     )
     return lambda product: product_multi_buy.set_deal(
         product, body.qty, body.price_agorot
@@ -113,7 +116,7 @@ def _set(arguments: dict[str, Any]) -> _Change:
 
 
 def _quantity_percent(arguments: dict[str, Any]) -> _Change:
-    _need(arguments, ("steps",))
+    _require_args(arguments, ("steps",))
     raw = arguments["steps"]
     if not isinstance(raw, list) or not all(isinstance(step, dict) for step in raw):
         raise ToolInputError("steps must be a list of {from_units, percent}")
@@ -129,7 +132,7 @@ def _quantity_percent(arguments: dict[str, Any]) -> _Change:
 
 _CHANGES: dict[str, Callable[[dict[str, Any]], _Change]] = {
     "sale": _sale,
-    "set": _set,
+    "set": _set_change,
     "quantity_percent": _quantity_percent,
 }
 
@@ -173,7 +176,7 @@ def _after(db: Session, product: Product, change: _Change) -> Any:
         trial.rollback()
 
 
-def _run(  # noqa: PLR0913 — one write's whole shape
+def _run_discount_write(  # noqa: PLR0913 — one write's whole shape
     ctx: Any,
     tool: str,
     action: str,
@@ -243,12 +246,12 @@ def tool_set_product_discount(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
     }
     action = f"Set a discount on product «{product.name}»"
     note = _SALE_NOTE if kind == "sale" else None
-    return _run(
+    return _run_discount_write(
         ctx, "set_product_discount", action, product, bound, change, arguments, note
     )
 
 
-def _take_off(product: Product) -> None:
+def _drop_discount(product: Product) -> None:
     kind = _kind_now(product)
     if kind == "sale":
         product_sale.end_sale(product)
@@ -268,13 +271,13 @@ def tool_remove_product_discount(ctx: Any, arguments: dict[str, Any]) -> dict[st
     action = f"Remove the discount from product «{product.name}»"
     note = _SALE_NOTE if kind == "sale" else None
     bound = {"product_id": str(product.id)}
-    return _run(
+    return _run_discount_write(
         ctx,
         "remove_product_discount",
         action,
         product,
         bound,
-        _take_off,
+        _drop_discount,
         arguments,
         note,
     )
