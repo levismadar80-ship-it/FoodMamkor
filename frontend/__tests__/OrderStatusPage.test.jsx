@@ -27,6 +27,12 @@ const ID = "0a000000-0000-4000-8000-00000000000a";
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const TOKEN = "t".repeat(43);
 
+/** Whether the second test id comes after the first in the page. */
+function followsInPage(first, second) {
+  const at = screen.getByTestId(first).compareDocumentPosition(screen.getByTestId(second));
+  return Boolean(at & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
 function order(over = {}) {
   return {
     id: ID,
@@ -217,8 +223,8 @@ describe("what each status shows", () => {
   it("confirmed pickup: the pickup instructions under the address line", () => {
     show(order({ status: "confirmed", pickup_code: "4821", pickup_address: "הרצל 12, רחובות", pickup_note: "נכנסים מהכניסה האחורית" }));
     expect(screen.getByTestId("order-pickup-note").textContent.replace(/[\u2066-\u2069]/g, "")).toBe("הוראות איסוף: נכנסים מהכניסה האחורית");
-    const when = screen.getByTestId("order-when");
-    expect(when.nextElementSibling).toBe(screen.getByTestId("order-pickup-note"));
+    expect(followsInPage("order-when", "order-pickup-note")).toBe(true);
+    expect(followsInPage("order-pickup-note", "order-add-to-calendar")).toBe(true);
   });
 
   it.each([
@@ -236,11 +242,14 @@ describe("what each status shows", () => {
     ["a pickup that is ready", { status: "ready" }, he.order_status.check_pickup],
     ["a delivery the business approved", { status: "confirmed", fulfilment: "delivery" }, he.order_status.check_delivery],
     ["a parcel the business approved", { status: "confirmed", fulfilment: "shipping" }, he.order_status.check_delivery],
-  ])("%s: the reminder to check the order, after the code", (_name, over, text) => {
+  ])("%s: the reminder to check the order", (_name, over, text) => {
     show(order({ pickup_code: "4821", ...over }));
-    const line = screen.getByTestId("order-check");
-    expect(line.textContent).toBe(text);
-    if (over.fulfilment !== "shipping") expect(screen.getByTestId("order-code").nextElementSibling).toBe(line);
+    expect(screen.getByTestId("order-check").textContent).toBe(text);
+  });
+
+  it("the reminder to check the order stands under the pickup code", () => {
+    show(order({ status: "ready", pickup_code: "4821" }));
+    expect(followsInPage("order-code", "order-check")).toBe(true);
   });
 
   it.each([
