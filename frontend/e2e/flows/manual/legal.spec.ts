@@ -157,8 +157,6 @@ const FOOTER_UTILITY = [
   // The help page beside «צרו קשר»: both answer «I need help» (Refs MEH-4467).
   { key: "help", href: "/help" },
   { key: "contact", href: "/contact" },
-  // The licence texts of the libraries the browser gets (Refs MEH-4467).
-  { key: "open_source", href: "/third-party-licenses.txt" },
   // «המליצו על בית עסק» (MEH-2633) left this row for the «גלו» column on
   // 13/11 (Sapir): the row is legal links, help and contact only. The count assertion
   // below is what catches a link added back here.
