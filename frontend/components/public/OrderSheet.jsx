@@ -46,6 +46,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import NoOpenTimes from "@/components/public/NoOpenTimes";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import SlowLoadingWatch from "@/components/SlowLoadingWatch";
 import OrderSheetDayConflict from "@/components/public/OrderSheetDayConflict";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import DialogFooter from "@/components/ui/DialogFooter";
@@ -520,7 +521,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         {/* Wraps when the text is enlarged (MEH-4467). */}
         <div className="flex flex-wrap gap-3">
           {!noTimes && <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-[999_1_10rem]">
-            {busy && <ButtonSpinner />}
+            {busy && <><ButtonSpinner /><SlowLoadingWatch kind="action" /></>}
             {inert ? t("preview_send") : <SendLabel text={sendLabel(quote, t, manual)} />}
           </Button>}
           <Button type="button" variant="outlined" onClick={onClose} className="flex-[1_0_auto]">{t("close")}</Button>

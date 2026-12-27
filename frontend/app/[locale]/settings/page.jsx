@@ -37,6 +37,7 @@ import OwnerPasskeyCard, { useOwnerPasskeys } from "@/components/OwnerPasskeyCar
 import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
 import ButtonSpinner from "@/components/ButtonSpinner";
+import SlowLoadingWatch from "@/components/SlowLoadingWatch";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
@@ -297,6 +298,7 @@ export function ProfileTab() {
           {uploading && (
             <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center">
               <ButtonSpinner size={24} className="text-white" />
+              <SlowLoadingWatch kind="action" />
             </div>
           )}
         </label>

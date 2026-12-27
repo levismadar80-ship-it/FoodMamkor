@@ -14,6 +14,7 @@ import { InstagramLogo, FacebookLogo, TiktokLogo, YoutubeLogo, ArrowRight, Caret
 import { useTranslations, useLocale } from "next-intl";
 import revealOnMount from "@/lib/reveal-on-mount";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import SlowLoadingWatch from "@/components/SlowLoadingWatch";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { humanCheck } from "@/lib/human-check"; // MEH-4467
@@ -433,7 +434,7 @@ export default function Footer({ year }) {
                   className="absolute end-0 bottom-0 flex h-11 w-11 items-center justify-center text-white hover:text-green-100 transition disabled:opacity-50"
                 >
                   {status === "loading" ? (
-                    <ButtonSpinner />
+                    <><ButtonSpinner /><SlowLoadingWatch kind="action" /></>
                   ) : (
                     // MEH-867: bidi-correct submit affordance — ArrowRight points
                     // forward in LTR/en; rtl:rotate-180 flips it leftward (forward
