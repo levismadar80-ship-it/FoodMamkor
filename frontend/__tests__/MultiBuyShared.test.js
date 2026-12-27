@@ -9,10 +9,10 @@ import { multiBuySavingAgorot, pickedTotalAgorot } from "@/lib/order-cart";
 const { cases } = JSON.parse(readFileSync(resolve(__dirname, "../../tests/fixtures/multi_buy_cases.json"), "utf8"));
 
 /** A line priced above the product's unit is the same product with an add-on. */
-function build({ unit, deal, steps, lines }) {
-  const options = lines
-    .filter((l) => l.unit !== unit)
-    .map((l) => ({ id: `extra${l.unit}`, name: `extra ${l.unit}`, price_agorot: l.unit - unit, in_stock: true }));
+function build({ unit, deal, steps, sizes = {}, lines }) {
+  const priceOf = (size) => (size ? (sizes[size] ?? unit) : unit);
+  const extras = new Set(lines.map((l) => l.unit - priceOf(l.size)).filter((extra) => extra > 0));
+  const options = [...extras].map((extra) => ({ id: `extra${extra}`, name: `extra ${extra}`, price_agorot: extra, in_stock: true }));
   const product = {
     id: "p1",
     in_stock: true,
@@ -20,13 +20,14 @@ function build({ unit, deal, steps, lines }) {
     price_max_agorot: unit,
     multi_buy: deal,
     qty_discounts: steps ?? null,
-    variants: [],
+    variants: Object.keys(sizes).map((size) => ({ id: size, name: size, price_agorot: priceOf(size), in_stock: true })),
     option_groups: options.length ? [{ id: "g", name: "g", min_select: 0, max_select: 1, options }] : [],
   };
   // Same-price lines share one cart key, so they become one pick of their sum.
   const picks = {};
   for (const line of lines) {
-    const key = line.unit === unit ? "p1" : `p1~~extra${line.unit}`;
+    const extra = line.unit - priceOf(line.size);
+    const key = line.size || extra ? `p1~${line.size ?? ""}${extra ? `~extra${extra}` : ""}` : "p1";
     picks[key] = (picks[key] ?? 0) + line.qty;
   }
   return { picks, products: [product] };

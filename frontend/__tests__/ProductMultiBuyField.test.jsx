@@ -137,7 +137,7 @@ describe("the owner's quantity deal", () => {
 
   it.each([
     ["a price range", { price_max: 60 }],
-    ["a size with its own price", { variants: [{ price_agorot: 3000 }] }],
+    ["an option with no exact price", { price_max: 99, variants: [{ id: "a", name: "קטנה", price_agorot: 3000 }, { id: "b", name: "גדולה", price_agorot: null }] }],
     ["no price", { price_min: null }],
   ])("%s: only the line that says why", (_, over) => {
     wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product(over)} onSaved={() => {}} />);

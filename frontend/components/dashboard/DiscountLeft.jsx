@@ -15,10 +15,11 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
-import { leftAfterDiscount } from "@/lib/discount-margin";
+import { afterPercent, leftAfterDiscount } from "@/lib/discount-margin";
 import { formatAgorot } from "@/lib/money";
 
-/** @typedef {{ regular: number, cost: number | null, onAddCost: () => void }} Margin `regular` and `cost` are of one unit, in agorot */
+/** @typedef {{ id: string, name: string, price: number }} SizePrice */
+/** @typedef {{ regular: number, cost: number | null, onAddCost: () => void, sizes?: SizePrice[] | null }} Margin `regular` and `cost` are of one unit, in agorot; `sizes` = the price of each option, when they have prices of their own */
 
 const SETTLE_MS = 500;
 
@@ -49,6 +50,28 @@ export default function DiscountLeft({ margin, after, percent }) {
   return (
     <div role="status">
       <LeftLine result={typed === after ? leftAfterDiscount(margin.regular, typed, margin.cost) : null} percent={percent} />
+    </div>
+  );
+}
+
+/**
+ * For a product whose options have prices of their own: each price after the
+ * percent. The product has one cost, so what is left of an option isn't known.
+ * @param {{ sizes: SizePrice[], cost: number | null, percent: number }} props
+ */
+export function SizesAfter({ sizes, cost, percent }) {
+  const t = useTranslations("settings.products.discount");
+  const typed = useSettled(percent);
+  return (
+    <div role="status" className="space-y-1">
+      {typed > 0 && (
+        <ul className="space-y-1 text-sm text-text" data-testid="discount-sizes">
+          {sizes.map(({ id, name, price }) => (
+            <li key={id}>{t("size_after", { name, after: formatAgorot(afterPercent(price, typed)) ?? "", before: formatAgorot(price) ?? "" })}</li>
+          ))}
+        </ul>
+      )}
+      {cost !== null && <p className="text-xs text-fg-muted" data-testid="discount-size-cost">{t("size_cost")}</p>}
     </div>
   );
 }

@@ -49,17 +49,22 @@ class SaleRefused(Exception):
         self.detail = detail
 
 
-def regular_agorot(product: Product) -> int | None:
-    """The one regular price of the product, or None when it has none, a
-    range, or a size priced on its own (v1 sells no sale on those)."""
+def own_agorot(product: Product) -> int | None:
+    """The product's own price when it is one exact number, sizes aside."""
     if product.price_min is None:
         return None
     low = agorot_from_shekels(product.price_min)  # type: ignore[arg-type]
     if product.price_max is not None and agorot_from_shekels(product.price_max) != low:  # type: ignore[arg-type]
         return None
+    return low
+
+
+def regular_agorot(product: Product) -> int | None:
+    """The one regular price of the product, or None when it has none, a
+    range, or a size priced on its own (v1 sells no sale on those)."""
     if any(v.price_agorot is not None for v in (product.variants or [])):
         return None
-    return low
+    return own_agorot(product)
 
 
 def sale_running(product: Product, now: datetime | None = None) -> bool:

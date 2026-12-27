@@ -18,7 +18,7 @@ import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
-import DiscountLeft from "@/components/dashboard/DiscountLeft";
+import DiscountLeft, { SizesAfter } from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
 import { afterPercent } from "@/lib/discount-margin";
 import { useDiscountRequest } from "@/lib/use-discount-request";
@@ -124,7 +124,9 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
       {rows.length < MAX_STEPS && (
         <Button type="button" variant="text" size="sm" onClick={add} data-testid="product-percent-add">{t("percent_add")}</Button>
       )}
-      <DiscountLeft margin={margin} after={deepest ? afterPercent(margin.regular, deepest) : null} percent={deepest} />
+      {margin.sizes
+        ? <SizesAfter sizes={margin.sizes} cost={margin.cost} percent={deepest} />
+        : <DiscountLeft margin={margin} after={deepest ? afterPercent(margin.regular, deepest) : null} percent={deepest} />}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-percent-save">{t("percent_save")}</Button>
         <Button type="button" variant="text" size="sm" disabled={busy} onClick={onClose} data-testid="product-percent-cancel">{tCommon("undo")}</Button>

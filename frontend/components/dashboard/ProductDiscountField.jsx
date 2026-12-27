@@ -34,7 +34,7 @@ import { useNow } from "@/lib/use-israel-today";
  *   price_min?: number | string | null,
  *   price_max?: number | string | null,
  *   price_unit?: string | null,
- *   variants?: { price_agorot?: number | null }[] | null,
+ *   variants?: { id: string, name: string, price_agorot?: number | null }[] | null,
  *   sale?: { price_agorot: number, regular_agorot: number, ends_at: string } | null,
  *   sale_opens_at?: string | null,
  *   multi_buy_qty?: number | null,
@@ -50,11 +50,24 @@ import { useNow } from "@/lib/use-israel-today";
 /** @param {DiscountProduct} p */
 export const hasDiscount = (p) => Boolean(p.sale || p.multi_buy_qty || p.set_qty_discounts?.length);
 
-/** One exact price and no size priced on its own. @param {DiscountProduct} p */
-function hasOneFixedPrice(p) {
-  if (p.price_min === null || p.price_min === undefined) return false;
-  if (p.price_max !== null && p.price_max !== undefined && Number(p.price_max) !== Number(p.price_min)) return false;
-  return !(p.variants || []).some((v) => typeof v.price_agorot === "number");
+/** The product's own price in agorot when it is one exact number, options aside. @param {DiscountProduct} p */
+function ownPrice(p) {
+  if (p.price_min === null || p.price_min === undefined) return null;
+  if (p.price_max !== null && p.price_max !== undefined && Number(p.price_max) !== Number(p.price_min)) return null;
+  return shekelsToAgorot(Number(p.price_min));
+}
+
+/** The price of each option when at least one has its own, else null; one with no exact price is null. @param {DiscountProduct} p */
+function optionPrices(p) {
+  const variants = p.variants || [];
+  if (!variants.some((v) => typeof v.price_agorot === "number")) return null;
+  return variants.map((v) => ({ id: v.id, name: v.name, price: v.price_agorot ?? ownPrice(p) }));
+}
+
+/** @param {DiscountProduct} p */
+function hasExactPrices(p) {
+  const options = optionPrices(p);
+  return options ? options.every((o) => o.price !== null) : ownPrice(p) !== null;
 }
 
 /** @param {unknown} raw */
@@ -95,7 +108,7 @@ export default function ProductDiscountField({ product, cost, priceEdited, onAdd
 /**
  * Why a stored quantity price is not charged now, as a message key, or null.
  * The server applies one only while it still holds (services/product_multi_buy.py):
- * no sale, one fixed unit price, and a set below that many units. `applied` is
+ * no sale, a fixed unit price (or one for each option, for a percent), and a set below that many units. `applied` is
  * what it says applies.
  * @template {string} K
  * @param {boolean} onSale @param {unknown} applied @param {K} stale
@@ -116,15 +129,20 @@ function QuantityDiscount({ product, onSale, onSaved }) {
   return <SetDeal productId={product.id} qty={qty} price={price} paused={notApplied(onSale, product.multi_buy, "stale")} onSaved={onSaved} />;
 }
 
-/** Why each choice can't be picked now, or null. @param {DiscountProduct} product */
+/** @typedef {Record<Kind, string | null>} Closed why each choice can't be picked now, or null */
+
+/** @param {DiscountProduct} product @returns {Closed} */
 function useClosed(product) {
   const t = useTranslations("settings.products.discount");
   const locale = useLocale();
   const now = useNow();
   const opens = product.sale_opens_at ? parseNaiveUtc(product.sale_opens_at) : null;
+  const weighed = isWeighedUnit(product.price_unit ?? null) ? t("weighed") : null;
+  if (optionPrices(product)) return { sale: t("one_price"), set: t("one_price"), percent: weighed };
   return {
     sale: opens && opens > now ? t("sale_wait", { date: formatDate(opens, locale, "dayMonthShort") }) : null,
-    quantity: isWeighedUnit(product.price_unit ?? null) ? t("weighed") : null,
+    set: weighed,
+    percent: weighed,
   };
 }
 
@@ -144,17 +162,19 @@ function AddDiscount({ product, cost, priceEdited, onAddCost, onSaved, onCancel 
     setOpen(false);
     onCancel();
   };
-  const margin = { regular: shekelsToAgorot(Number(product.price_min)), cost, onAddCost };
+  const sizes = /** @type {import("@/components/dashboard/DiscountLeft").SizePrice[] | null} */ (optionPrices(product)); // each has a price: `blockers`
+  const margin = { regular: ownPrice(product) ?? 0, cost, onAddCost, sizes };
   return <DiscountForm productId={product.id} margin={margin} closed={closed} onSaved={(data) => { setOpen(false); onSaved(data); }} onClose={close} />;
 }
 
 /** What stands in the way of any discount; empty when the button can open.
- * @param {DiscountProduct} product @param {boolean} priceEdited @param {{ sale: string | null, quantity: string | null }} closed @param {(key: string) => string} t
+ * @param {DiscountProduct} product @param {boolean} priceEdited @param {Closed} closed @param {(key: string) => string} t
  * @returns {string[]} */
 function blockers(product, priceEdited, closed, t) {
   if (priceEdited) return [t("price_edited")];
-  if (!hasOneFixedPrice(product)) return [t("not_eligible")];
-  return closed.sale && closed.quantity ? [closed.sale, closed.quantity] : [];
+  if (!hasExactPrices(product)) return [t("not_eligible")];
+  const { sale, set, percent } = closed;
+  return sale && set && percent ? [...new Set([sale, set, percent])] : [];
 }
 
 const FORMS = { sale: SaleForm, set: DealForm, percent: PercentForm };
@@ -162,7 +182,7 @@ const FORMS = { sale: SaleForm, set: DealForm, percent: PercentForm };
 /**
  * What the owner wants, in two groups, then that discount's short form. A
  * choice that is closed now says why.
- * @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, closed: { sale: string | null, quantity: string | null }, onSaved: (product: any) => void, onClose: () => void }} props
+ * @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, closed: Closed, onSaved: (product: any) => void, onClose: () => void }} props
  */
 function DiscountForm({ productId, margin, closed, onSaved, onClose }) {
   const t = useTranslations("settings.products.discount");
@@ -185,8 +205,8 @@ function DiscountForm({ productId, margin, closed, onSaved, onClose }) {
       </fieldset>
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm text-text">{t("goal_more")}</legend>
-        {card("set", closed.quantity)}
-        {card("percent", closed.quantity)}
+        {card("set", closed.set)}
+        {card("percent", closed.percent)}
       </fieldset>
       {Form
         ? <Form productId={productId} margin={margin} onSaved={onSaved} onClose={onClose} onBusy={setBusy} />

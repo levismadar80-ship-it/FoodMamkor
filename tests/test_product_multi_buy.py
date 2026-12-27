@@ -15,6 +15,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.models.catalog import ProductVariant
 from app.schemas.catalog import ProductOut
 from app.schemas.product_order_buy import OrderQuoteIn
 from app.services import product_multi_buy as mb
@@ -47,7 +48,10 @@ def test_the_saving_over_a_products_lines(case):
         price_min=Decimal(case["unit"]) / 100,
         price_max=None,
         price_unit="unit",
-        variants=[],
+        variants=[
+            SimpleNamespace(id=size, price_agorot=price)
+            for size, price in case.get("sizes", {}).items()
+        ],
         multi_buy_qty=case["deal"] and case["deal"]["qty"],
         multi_buy_price_agorot=case["deal"] and case["deal"]["price_agorot"],
         qty_discounts=case.get("steps"),
@@ -56,7 +60,12 @@ def test_the_saving_over_a_products_lines(case):
         sale_ends_at=None,
     )
     lines = [
-        SimpleNamespace(product_id="p", qty=ln["qty"], unit_price_agorot=ln["unit"])
+        SimpleNamespace(
+            product_id="p",
+            variant_id=ln.get("size"),
+            qty=ln["qty"],
+            unit_price_agorot=ln["unit"],
+        )
         for ln in case["lines"]
     ]
     mb.apply(lines, {"p": product})
@@ -254,7 +263,9 @@ def test_steps_pause_during_a_sale_and_come_off(client, db):
     shop.bread.sale_started_at = utc_now() - DAY
     shop.bread.sale_ends_at = utc_now() + DAY
     assert mb.public_steps(shop.bread) is None
-    assert mb.product_saving_agorot(shop.bread, 10) == 0
+    line = SimpleNamespace(product_id=shop.bread.id, variant_id=None, qty=10)
+    mb.apply([line], {shop.bread.id: shop.bread})
+    assert line.discount_agorot == 0
     db.rollback()
     res = client.delete(
         f"/producers/me/products/{shop.bread.id}/quantity-discounts",
@@ -268,7 +279,7 @@ def test_steps_refuse_a_range_and_another_owner(client, db):
     shop = Shop(db)
     res = _put_steps(client, shop, STEPS, product=shop.cheese)
     assert res.status_code == 409
-    assert res.json()["detail"] == mb.NOT_ELIGIBLE_DETAIL
+    assert res.json()["detail"] == mb.STEPS_NOT_ELIGIBLE_DETAIL
     other = make_producer(db, name="אחר")
     stranger = make_user(db, role="producer", email="stranger-qd@example.com")
     stranger.producer_id = other.id
@@ -353,3 +364,60 @@ def test_a_cart_is_priced_at_one_moment(
     shown = product_order_menu_view.menu_product(shop.bread)
     assert shown["price_min_agorot"] == unit
     assert (shown["sale"] is None) == (shown[shown_as] is not None) == saves
+
+
+def _sizes(db, shop, *prices):
+    made = [
+        ProductVariant(
+            product_id=shop.bread.id, name=name, price_agorot=price, position=n
+        )
+        for n, (name, price) in enumerate(zip(("קטנה", "גדולה"), prices, strict=True))
+    ]
+    db.add_all(made)
+    db.commit()
+    db.refresh(shop.bread)
+    return made
+
+
+def test_steps_on_sizes_cost_the_same_in_the_quote_and_the_order(
+    client, db, flag_on, sent
+):
+    """Sizes at different prices: the units of both reach the step together,
+    and 10% comes off each size's own price. No set and no sale there."""
+    shop = Shop(db)
+    small, big = _sizes(db, shop, 2000, None)  # big at the product's 28 ₪
+    assert _put(client, shop, 3, 5000).status_code == 409
+    res = _put_steps(client, shop, STEPS)
+    assert res.status_code == 200, res.text
+    assert res.json()["qty_discounts"] == STEPS
+    menu = client.get(f"/producers/{shop.id}/order-menu").json()
+    bread = next(p for p in menu["products"] if p["id"] == str(shop.bread.id))
+    assert bread["qty_discounts"] == STEPS
+    items = [
+        {"product_id": str(shop.bread.id), "variant_id": str(small.id), "qty": 3},
+        {"product_id": str(shop.bread.id), "variant_id": str(big.id), "qty": 2},
+    ]
+    quote = client.post(
+        "/product-orders/quote",
+        json={"producer_id": str(shop.id), "fulfilment": "pickup", "items": items},
+    )
+    assert quote.status_code == 200, quote.text
+    assert quote.json()["deal_saving_agorot"] == 600 + 560
+    body = valid_order_payload(
+        shop, slot_of(client, shop), code_for(client, shop, sent), items=items
+    )
+    order = client.post("/product-orders", json=body)
+    assert order.status_code == 201, order.text
+    assert [i["discount_agorot"] for i in order.json()["items"]] == [600, 560]
+    assert order.json()["estimated_total_agorot"] == 3 * 2000 + 2 * 2800 - 1160
+
+
+def test_steps_need_an_exact_price_of_every_size(client, db):
+    """A size that falls back to a price range has no exact price."""
+    shop = Shop(db)
+    shop.bread.price_max = 40
+    _small, big = _sizes(db, shop, 2000, None)
+    assert _put_steps(client, shop, STEPS).status_code == 409
+    big.price_agorot = 3500
+    db.commit()
+    assert _put_steps(client, shop, STEPS).status_code == 200

@@ -36,6 +36,38 @@ describe("percent off from a quantity", () => {
     expect(screen.getByTestId("product-discount-open")).toBeTruthy();
   });
 
+  describe("options with prices of their own", () => {
+    const variants = [{ id: "a", name: "קטנה", price_agorot: 2000 }, { id: "b", name: "גדולה", price_agorot: null }];
+    const plain = (el) => el.textContent.replace(/[\u200e\u200f\u2066-\u2069]/g, "").replace(/\u00a0/g, " ");
+
+    it("only the percent is open, and it shows each option's price after it", async () => {
+      field({ variants });
+      pick("percent");
+      expect(document.getElementById("discount-p1-sale")).toBeDisabled();
+      expect(document.getElementById("discount-p1-set")).toBeDisabled();
+      expect(screen.getAllByText(he.settings.products.discount.one_price)).toHaveLength(2);
+      const lines = [...screen.getByTestId("discount-sizes").children].map(plain);
+      expect(lines).toEqual(["קטנה: 18 ₪ במקום 20 ₪", "גדולה: 36 ₪ במקום 40 ₪"]);
+      expect(screen.queryByTestId("discount-no-cost")).toBeNull();
+      expect(screen.queryByTestId("discount-size-cost")).toBeNull();
+      type("product-percent-value", [""]);
+      await waitFor(() => expect(screen.queryByTestId("discount-sizes")).toBeNull());
+    });
+
+    it("with a cost filled: says why nothing is counted from it", () => {
+      wrap(<ProductDiscountField cost={900} onAddCost={() => {}} product={product({ price_min: null, variants: [variants[0]] })} onSaved={() => {}} />);
+      pick("percent");
+      expect(screen.getByTestId("discount-size-cost")).toBeTruthy();
+      expect(screen.queryByTestId("discount-left")).toBeNull();
+    });
+
+    it("sold by weight: no button, and both reasons", () => {
+      field({ price_unit: "kg", variants });
+      expect(screen.queryByTestId("product-discount-open")).toBeNull();
+      expect(screen.getByTestId("product-discount-note").children).toHaveLength(2);
+    });
+  });
+
   it("two steps are saved lowest first", async () => {
     const onSaved = vi.fn();
     api.put.mockResolvedValue({ data: { id: "p1" } });
