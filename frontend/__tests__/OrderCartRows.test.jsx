@@ -166,7 +166,6 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
     const { container } = render(<Page {...props} />);
     const first = screen.getAllByTestId("product-row")[0];
     const before = [...container.querySelectorAll("#section-products p")].filter(
-      // eslint-disable-next-line no-bitwise -- DOM position flags are a bitmask
       (p) => p.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(before.map((p) => p.textContent)).toEqual([]);
