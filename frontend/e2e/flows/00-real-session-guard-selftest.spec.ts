@@ -3,6 +3,7 @@ import { blockUnstubbedWrites } from "./_real-session";
 
 const ORIGIN = "https://fixture.invalid";
 const SEEN = "/api/producers/me/product-orders/seen";
+const LOCALE = "/api/users/me/locale";
 
 /** The guard's route handler, run on one made-up request. */
 async function answer(method: string, path: string) {
@@ -24,11 +25,17 @@ test("the board's own «seen» report is answered here: no failure, nothing sent
   expect(await answer("POST", SEEN)).toEqual({ fallbacks: 0, fulfilled: [{ json: { seen: 0 } }], error: "" });
 });
 
+test("the site's language, sent when a page opens, is answered here too (MEH-4467)", async () => {
+  expect(await answer("PUT", `${LOCALE}?locale=en`)).toEqual({ fallbacks: 0, fulfilled: [{ status: 204 }], error: "" });
+});
+
 test("any other write on the orders board still fails the test and is not sent on", async () => {
   for (const [method, path] of [
     ["POST", "/api/producers/me/product-orders/bulk"],
     ["POST", `${SEEN}/extra`],
     ["DELETE", SEEN],
+    ["POST", LOCALE],
+    ["PUT", "/api/users/me"],
     ["POST", "/api/auth/logout"],
   ]) {
     const got = await answer(method, path);
