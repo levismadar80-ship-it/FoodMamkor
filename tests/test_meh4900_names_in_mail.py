@@ -20,10 +20,10 @@ from app.services import (
     kashrut_text_claims,
     product_order_repeat,
     report_notifications,
+    sanitization,
 )
 from app.services.group_buy_pickup_text import note_lines
 from app.services.pending_nudge import _greeting
-from app.services.sanitization import first_name_of, plain_name
 
 LINK = "https://example.org/x"
 
@@ -39,11 +39,25 @@ LINK = "https://example.org/x"
     ],
 )
 def test_plain_name(typed, kept):
-    assert plain_name(typed) == kept
+    assert sanitization.plain_name(typed) == kept
     assert _sanitized_business_name(typed) == kept
     assert _sanitized_person_name(typed) == kept
     assert OrderCreateIn._real_name(typed) == kept
     assert CustomRequestIn._real_name(typed) == kept
+
+
+def test_a_bare_domain_is_not_a_link_in_a_persons_name():
+    typed, kept = "דנה www.example.org", "דנה www. example. org"
+    assert _sanitized_person_name(typed) == kept
+    assert OrderCreateIn._real_name(typed) == kept
+    assert CustomRequestIn._real_name(typed) == kept
+    assert _sanitized_person_name("J. R. כהן") == "J. R. כהן"
+    # a business can really be called by its site's name
+    assert _sanitized_business_name("Example.org") == "Example.org"
+
+
+def test_a_split_address_is_not_put_back_together():
+    assert "://" not in sanitization.unlinked("hthttps://tps://example.org")
 
 
 @pytest.mark.parametrize("check", [_sanitized_business_name, _sanitized_person_name])
@@ -72,12 +86,14 @@ def test_contact_name():
     ],
 )
 def test_greeting_of_an_older_row(name, greeting):
-    assert _greeting(first_name_of(name)) == greeting
+    assert _greeting(sanitization.first_name_of(name)) == greeting
 
 
 def test_repeat_emails_clean_the_customer_name():
     row = SimpleNamespace(customer_name=f"דנה\n{LINK} כהן")
     assert product_order_repeat._customer(row) == "דנה כהן"
+    row.customer_name = LINK
+    assert product_order_repeat._customer(row) == "לקוח"
 
 
 def test_digest_row_is_one_line(monkeypatch):
@@ -93,7 +109,9 @@ def test_new_business_email_keeps_one_line_per_value(monkeypatch):
     sent = []
     monkeypatch.setattr(auth_notifications.settings, "admin_email", "admin@example.com")
     monkeypatch.setattr(auth_notifications.settings, "admin_whatsapp_to", "")
-    monkeypatch.setattr(auth_notifications, "send_email", lambda *a, **k: sent.append(a))
+    monkeypatch.setattr(
+        auth_notifications, "send_email", lambda *a, **k: sent.append(a)
+    )
     auth_notifications.notify_admin_new_producer("מאפייה\nשורה", "חיפה\nשורה")
     _, subject, body = sent[0]
     assert "\n" not in subject
@@ -115,6 +133,16 @@ def test_welcome_message_has_a_daily_cap_per_phone(monkeypatch):
     ]
     assert auth_notifications.notify_producer_registered("א", "0541234901") is True
     assert len(sent) == 3
+
+
+def test_welcome_message_has_no_link_in_the_name(monkeypatch):
+    sent = []
+    monkeypatch.setattr(auth_notifications, "_producer_wa_preflight", lambda *a: True)
+    monkeypatch.setattr(
+        auth_notifications, "send_template", lambda to, t, **k: sent.append(t) or True
+    )
+    auth_notifications.notify_producer_registered("Example.org", "0541234903")
+    assert sent[0].producer_name == "Example. org"
 
 
 def test_welcome_message_is_sent_when_the_counter_is_down(monkeypatch):
@@ -140,7 +168,9 @@ def test_contact_email_shows_the_text_without_making_links(monkeypatch):
 def test_a_quoted_address_is_shown_but_is_not_a_link(monkeypatch):
     sent = []
     monkeypatch.setattr(report_notifications.settings, "admin_email", "a@example.com")
-    monkeypatch.setattr(report_notifications, "send_email", lambda *a, **k: sent.append(a))
+    monkeypatch.setattr(
+        report_notifications, "send_email", lambda *a, **k: sent.append(a)
+    )
     report_notifications.notify_admin_new_report("מאפייה", f"העתיקו מ {LINK}", 1)
     assert "example.org/x" in sent[0][2]
     assert LINK not in sent[0][2]

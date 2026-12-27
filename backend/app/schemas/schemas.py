@@ -11,7 +11,7 @@ from pydantic import (
 
 from app.validation_messages import BAD_DATE, invalid_value, not_in_list
 from app.constants import CONTACT_METHODS
-from app.services.sanitization import plain_name, sanitize_text
+from app.services.sanitization import person_name, plain_name, sanitize_text
 from app.utils.clock import israel_today
 from app.schemas.payment_link import PREPAY_TIMINGS, payment_link
 
@@ -843,7 +843,7 @@ def _sanitized_person_name(value: str) -> str:
     legitimate as a 2-letter given name ("תה"). Shared rather than copied so
     the two can never drift.
     """
-    cleaned = plain_name(sanitize_text(value, max_length=PERSON_NAME_MAX) or "")
+    cleaned = person_name(sanitize_text(value, max_length=PERSON_NAME_MAX) or "")
     if not reject_emoji(cleaned):
         raise ValueError("שם לא יכול להיות ריק")
     return cleaned

@@ -20,7 +20,7 @@ from app.schemas.password import PasswordField
 from app.schemas.product_variants import ProductVariantOut
 from app.schemas.seen import SeenMixin
 from app.services.push_endpoint import is_push_service
-from app.services.sanitization import plain_name, sanitize_text
+from app.services.sanitization import person_name, sanitize_text
 from app.validation_messages import invalid_value
 from app.schemas.schemas import (
     EMAIL_MAX_LENGTH,
@@ -439,7 +439,7 @@ class ContactIn(BaseModel):
     @field_validator("name")
     @classmethod
     def _sanitize_name(cls, v: str) -> str:
-        name = plain_name(sanitize_text(v, max_length=200) or "")
+        name = person_name(sanitize_text(v, max_length=200) or "")
         if not name:  # MEH-4900: only a web address is no name
             raise invalid_value("name has no words")
         return name

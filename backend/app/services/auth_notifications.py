@@ -34,6 +34,7 @@ from app.config import settings
 from app.rate_limit import limiter
 from app.services import admin_digest
 from app.services.email import send_email
+from app.services.sanitization import person_name
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import (
     AdminBusinessPendingV1,
@@ -131,7 +132,7 @@ def notify_producer_registered(
         # MEH-2320: v2 — v1's copy claimed "in review" before submission.
         ok = send_template(
             normalized,
-            ProducerWelcomeV3(producer_name=name),
+            ProducerWelcomeV3(producer_name=person_name(name)),
             test_cause=test_cause,
         )
     except Exception as e:  # belt-and-suspenders; send_template is fail-open

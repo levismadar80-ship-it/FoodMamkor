@@ -73,7 +73,7 @@ log = logging.getLogger(__name__)
 def _customer(repeat: ProductOrderRepeat) -> str:
     """The buyer's name for an email's text, on one line and without links
     (MEH-4900; the same rule as every other business text)."""
-    return _no_links(str(repeat.customer_name))
+    return _no_links(str(repeat.customer_name)) or "לקוח"
 
 
 SKIP_LIMIT = 3
