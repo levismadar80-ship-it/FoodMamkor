@@ -8,7 +8,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor, within } from "@testing-library/react";
-import { renderWithTopBar } from "./helpers/top-bar";
+import { renderWithTopBar as withTopBar } from "./helpers/top-bar";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
@@ -79,7 +79,7 @@ import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 import Pressable from "@/components/ui/Pressable";
 
-const render = renderWithTopBar("/", FreshSwr);
+const render = withTopBar("/", FreshSwr);
 
 const chip = (k) => document.querySelector(`[data-key="${k}"]`);
 const keysIn = (testId) => [...screen.getByTestId(testId).querySelectorAll("[data-key]")].map((b) => b.dataset.key);

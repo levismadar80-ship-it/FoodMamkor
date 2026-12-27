@@ -24,7 +24,7 @@ const HUB = '[data-testid="listing-hub-tabs"]';
 const ROW = '[role="tablist"]';
 const FRAMES = 90; // ~1.5 s at 60 fps — counted in frames, not milliseconds
 
-async function startSampler(page) {
+async function startSampler(page: Page) {
   await page.evaluate(({ frames, hub, row }) => {
     const w = window as unknown as { __hubSamples: Array<{ hub: boolean }>; __hubDone: boolean };
     w.__hubSamples = [];
@@ -45,7 +45,7 @@ async function startSampler(page) {
   }, { frames: FRAMES, hub: HUB, row: ROW });
 }
 
-async function readSamples(page) {
+async function readSamples(page: Page) {
   await page.waitForFunction(() => (window as unknown as { __hubDone: boolean }).__hubDone === true);
   return page.evaluate(() => (window as unknown as { __hubSamples: Array<{ hub: boolean }> }).__hubSamples);
 }

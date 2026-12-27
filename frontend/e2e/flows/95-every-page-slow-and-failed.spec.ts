@@ -57,9 +57,10 @@ const EXTRA = "a side block that is left out; the page's own subject is on scree
  * Page → the reads it may lose without a word, and why. A read that is not
  * here and shows no message fails, so a new read on a listed page is seen.
  */
+const PANEL_COUNTS = "the numbers of a panel that is not open; the panel asks again when it opens (lib/use-facet-counts.js)";
 const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
-  "/": [[/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER]],
-  "/producers": [[/^\/api\/categories$/, FROM_SERVER]],
+  "/": [[/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER], [/^\/api\/producers\?facets$/, PANEL_COUNTS]],
+  "/producers": [[/^\/api\/categories$/, FROM_SERVER], [/^\/api\/producers\?facets$/, PANEL_COUNTS]],
   "/producer/[id]": [
     // This address is not drawn by the server (the /[slug] page is). With one review or more the section says it failed, with a retry
     // (ReviewsSection.test.jsx «a failed read shows an error with a retry»), so this line is for a business whose own record counts none.
@@ -108,9 +109,10 @@ async function breakReads(page: Page, how: "failed" | "slow"): Promise<Reads> {
     },
   };
   await page.route("**/api/**", async (route) => {
-    const { pathname } = new URL(route.request().url());
+    const { pathname, searchParams } = new URL(route.request().url());
     if (route.request().method() !== "GET" || SESSION.test(pathname)) return route.fallback();
-    reads.seen.push(pathname);
+    // The numbers of the closed «סינון» panel are a read of their own, not the list's.
+    reads.seen.push(searchParams.has("facets") ? `${pathname}?facets` : pathname);
     if (how === "failed") {
       return route.fulfill({ status: 500, contentType: "text/plain", body: "Internal Server Error" }); // backend/app/middleware.py
     }

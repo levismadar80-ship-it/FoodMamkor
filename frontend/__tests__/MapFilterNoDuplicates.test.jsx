@@ -12,14 +12,14 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, renderHook, fireEvent, act } from "@testing-library/react";
-import { renderWithTopBar } from "./helpers/top-bar";
+import { renderWithTopBar as withTopBar } from "./helpers/top-bar";
 
 import FilterChipsBar from "@/app/[locale]/map/components/FilterChipsBar";
 import MapBottomSheet from "@/components/MapBottomSheet";
 import { useMapFilters } from "@/app/[locale]/map/state/useMapFilters";
 import { CATEGORY_CHIPS, SERVICE_CHIP_KEYS, TOGGLE_CHIPS } from "@/lib/map-chips";
 
-const render = renderWithTopBar("/map");
+const render = withTopBar("/map");
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, values) =>

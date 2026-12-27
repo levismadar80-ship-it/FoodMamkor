@@ -653,10 +653,15 @@ test.describe("manual › /map categories + city live in the URL (MEH-2049 PR 2)
     // a moment later would otherwise pass.
     await expect.poll(() => new URL(page.url()).search, { timeout: 10_000 }).toBe("");
     await expect(shellOf(page, info).getByTestId("map-card"), "the unfiltered list is drawn").toHaveCount(PRODUCERS.length, FIRST_PAINT);
-    expect(catalog.seen, "one /producers request: the unfiltered mount load").toHaveLength(1);
-    expect(catalog.seen[0].searchParams.getAll("category")).toEqual([]);
-    expect(catalog.seen[0].searchParams.get("near_city")).toBeNull();
-    expect(catalog.seen[0].searchParams.get("delivery_city")).toBeNull();
+    // The «סינון» panel asks for its numbers when the browser is idle
+    // (lib/use-facet-counts.js): a read of its own, never of a bad value either.
+    const lists = catalog.seen.filter((u) => !u.searchParams.has("facets"));
+    expect(lists, "one list request: the unfiltered mount load").toHaveLength(1);
+    for (const { searchParams } of catalog.seen) {
+      expect(searchParams.getAll("category")).toEqual([]);
+      expect(searchParams.get("near_city")).toBeNull();
+      expect(searchParams.get("delivery_city")).toBeNull();
+    }
   });
 });
 

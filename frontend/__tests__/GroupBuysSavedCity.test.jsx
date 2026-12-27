@@ -10,14 +10,14 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { renderWithTopBar } from "./helpers/top-bar";
+import { renderWithTopBar as withTopBar } from "./helpers/top-bar";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import api from "@/lib/api";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { FreshSwr } from "./helpers/fresh-swr";
 import Pressable from "@/components/ui/Pressable";
 
-const render = renderWithTopBar("/group-buys", FreshSwr);
+const render = withTopBar("/group-buys", FreshSwr);
 
 // The list ends with «פתחו קבוצת רכישה» (HostAddCta), which reads the session.
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));

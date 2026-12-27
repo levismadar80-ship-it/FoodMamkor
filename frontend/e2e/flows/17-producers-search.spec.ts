@@ -128,6 +128,11 @@ test.describe("Producers search — a failed hydration (MEH-4710)", () => {
       await route.fallback();
     });
     await page.goto("/producers", { waitUntil: "commit" });
+    // The plain form shows only once the page has given up on the app, 4 s after
+    // `load` (lib/reveal-gate-inline.js). The held scripts hold `load` too, so the
+    // test takes that step itself: the box, her text and the late app are the real ones.
+    await page.locator("html[data-app-coming]").waitFor({ state: "attached" });
+    await page.evaluate(() => document.documentElement.removeAttribute("data-app-coming"));
     const input = page.locator("#producers-search-input:visible").first();
     await expect(input).toBeVisible({ timeout: 15_000 });
     const hydratedBeforeTyping = await input.evaluate((el) =>

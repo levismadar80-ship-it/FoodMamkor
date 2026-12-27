@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
-import { renderWithTopBar } from "./helpers/top-bar";
+import { renderWithTopBar as withTopBar } from "./helpers/top-bar";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { EVENT_CATEGORIES } from "@/lib/event-categories";
 import { FreshSwr } from "./helpers/fresh-swr";
 import { requestDiscoveryLocation } from "@/lib/mobile-discovery-toolbar";
 
-const render = renderWithTopBar("/", FreshSwr);
+const render = withTopBar("/", FreshSwr);
 // MEH-3969: the add CTA (components/HostAddCta.jsx) reads the session.
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 

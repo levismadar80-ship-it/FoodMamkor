@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor, within } from "@testing-library/react";
-import { renderWithTopBar } from "./helpers/top-bar";
+import { renderWithTopBar as withTopBar } from "./helpers/top-bar";
 import ProducersClient from "@/components/ProducersClient";
 
 // MEH-1081 (MEH-1077 DISC-04): /producers gains a canonical category axis —
@@ -195,7 +195,7 @@ import api from "@/lib/api";
 import { resetCatalogSnapshot } from "./helpers/catalog-snapshot";
 import { resetCatalogSnapshotCache } from "@/lib/use-catalog-snapshot";
 
-const render = renderWithTopBar("/producers");
+const render = withTopBar("/producers");
 
 // MEH-1088 Part A: category chips with 0 approved producers are hidden once the
 // catalog is fully loaded. These tests exercise the chips, so the fixture seeds

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor, within } from "@testing-library/react";
-import { renderWithTopBar } from "./helpers/top-bar";
+import { renderWithTopBar as withTopBar } from "./helpers/top-bar";
 import ProducersClient from "@/components/ProducersClient";
 import { PRODUCERS_CHIPS_CONFIG, withChipGroups } from "@/lib/producer-filters";
 import { israelToday } from "@/lib/israel-date";
@@ -44,7 +44,7 @@ let params = {};
 // MEH-2767: the chip gate counts the unfiltered snapshot hook; see the helper.
 import { setCatalogSnapshot } from "./helpers/catalog-snapshot";
 
-const render = renderWithTopBar("/producers");
+const render = withTopBar("/producers");
 vi.mock("@/lib/use-catalog-snapshot", async () =>
   (await import("./helpers/catalog-snapshot")).catalogSnapshotMock);
 vi.mock("@/components/EnSearchNotice", () => ({ default: () => null }));

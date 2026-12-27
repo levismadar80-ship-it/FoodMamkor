@@ -337,7 +337,8 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     // The «היכרות» band asks once for itself, always at 30 km (HomeFeaturedForPlace.jsx),
     // with the same parameters as the grid's retry. A second retry would make a third «30».
     expect([...radii].sort(), "one search at 15, one widening retry at 30, and the band's own at 30").toEqual(["15", "30", "30"]);
-    const fallback = seen.producers.filter((u) => u.searchParams.has("lat") && !u.searchParams.has("radius_km"));
+    // Not the «סינון» panel's own numbers for that list (lib/use-facet-counts.js, facets=true).
+    const fallback = seen.producers.filter((u) => u.searchParams.has("lat") && !u.searchParams.has("radius_km") && !u.searchParams.has("facets"));
     expect(fallback.map((u) => u.searchParams.get("sort")), "the fallback lists everyone, nearest first").toEqual(["distance"]);
   });
 

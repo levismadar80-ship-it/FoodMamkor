@@ -191,9 +191,9 @@ describe("server-first list (MEH-2233)", () => {
     expect(renderToString(<EventsClient initialRows={empty} />)).toContain("data-offer-city-slot");
     window.history.replaceState(null, "", "/?city=%D7%97%D7%99%D7%A4%D7%94");
     api.get.mockResolvedValue({ data: [] });
-    const { container } = render(<EventsClient initialRows={empty} />, { wrapper: FreshSwr });
+    render(<EventsClient initialRows={empty} />, { wrapper: FreshSwr });
     const pill = await screen.findByTestId("events-active-city");
-    expect(container.querySelector("[data-offer-city-slot]").contains(pill)).toBe(true);
+    expect(pill.closest("[data-offer-city-slot]")).not.toBeNull();
   });
 
   it("no server rows → one client request, as before", async () => {

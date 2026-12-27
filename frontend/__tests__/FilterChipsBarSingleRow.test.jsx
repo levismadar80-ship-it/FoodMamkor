@@ -6,14 +6,14 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, within, fireEvent } from "@testing-library/react";
-import { asDesktop, renderWithTopBar } from "./helpers/top-bar";
+import { asDesktop, renderWithTopBar as withTopBar } from "./helpers/top-bar";
 
 import FilterChipsBar from "@/app/[locale]/map/components/FilterChipsBar";
 import CitySearch from "@/components/CitySearch";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import Pressable from "@/components/ui/Pressable";
 
-const render = renderWithTopBar("/map");
+const render = withTopBar("/map");
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 

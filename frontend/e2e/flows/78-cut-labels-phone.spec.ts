@@ -119,6 +119,8 @@ test.describe("no control has its words cut on a phone (MEH-4778)", () => {
   for (const path of OWNER) {
     test(`${path}`, async ({ page, baseURL }) => {
       await signInAs(page, "producer");
+      // The seeded orders on screen are reported as seen 0.8 s later (lib/use-order-seen.js).
+      await page.route("**/api/producers/me/product-orders/seen", (route) => route.fulfill({ json: {} }));
       await open(page, path, baseURL);
       await expect(page.locator(OWNER_FRAME).first(), "control: inside the owner dashboard").toBeAttached();
       await expectNoCut(page, path);

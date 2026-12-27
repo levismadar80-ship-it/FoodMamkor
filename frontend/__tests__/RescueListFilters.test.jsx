@@ -10,7 +10,7 @@
  */
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { asDesktop, renderWithTopBar } from "./helpers/top-bar";
+import { asDesktop, renderWithTopBar as withTopBar } from "./helpers/top-bar";
 
 import { HeIntl } from "./helpers/render-with-he";
 import he from "../messages/he.json";
@@ -19,7 +19,7 @@ import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { israelToday } from "@/lib/israel-date";
 import { clearUserLocation, setUserLocation } from "@/lib/user-location";
 
-const render = renderWithTopBar("/rescue", HeIntl);
+const render = withTopBar("/rescue", HeIntl);
 
 const fetchOffers = vi.fn();
 vi.mock("@/lib/rescue", async (importOriginal) => {

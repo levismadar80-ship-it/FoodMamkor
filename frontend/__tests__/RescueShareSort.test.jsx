@@ -14,14 +14,14 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { renderWithTopBar } from "./helpers/top-bar";
+import { renderWithTopBar as withTopBar } from "./helpers/top-bar";
 
 import { HeIntl } from "./helpers/render-with-he";
 import he from "../messages/he.json";
 import { israelToday } from "@/lib/israel-date";
 import { sortBags } from "@/lib/rescue-sort";
 
-const render = renderWithTopBar("/rescue", HeIntl);
+const render = withTopBar("/rescue", HeIntl);
 
 const fetchOffers = vi.fn();
 

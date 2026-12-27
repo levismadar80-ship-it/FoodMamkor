@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { pickDate, dateValue } from "./helpers/pick-date";
 import { act, screen, fireEvent, waitFor, within } from "@testing-library/react";
-import { renderWithTopBar } from "./helpers/top-bar";
+import { renderWithTopBar as withTopBar } from "./helpers/top-bar";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 import api from "@/lib/api";
 import ProducersClient from "@/components/ProducersClient";
 
-const render = renderWithTopBar("/producers");
+const render = withTopBar("/producers");
 
 // MEH-1503: the "בעיר שלי" chip on /producers must consume the saved user city
 // (localStorage user_city — seeded from the profile on login by MEH-1485)
