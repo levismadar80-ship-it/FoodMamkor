@@ -132,7 +132,7 @@ export default function BagRow({ offer, headingTag = "h3", lead = false }) {
       )}
       </>}
     >
-      <Heading className={`${OFFER_ROW_TITLE} font-headline-md text-lg font-bold text-text leading-snug line-clamp-2 [overflow-wrap:anywhere]`} data-testid="rescue-row-name">
+      <Heading className={`${OFFER_ROW_TITLE} font-headline-md text-lg [@container_offer-row_(min-width:40rem)]:text-2xl font-bold text-text leading-snug line-clamp-2 [overflow-wrap:anywhere]`} data-testid="rescue-row-name">
         {itemName || producer.name}
       </Heading>
       {/* MEH-3823: two lines, not one — a single truncated line cut the

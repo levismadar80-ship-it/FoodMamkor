@@ -124,11 +124,6 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
   );
   const loneTabDecided = tabs.length === 1 && serverDecided && !action && !toolbar;
 
-  // One 44px line, as HubShell draws it on the tabs without a toolbar here.
-  const helpLine = help ? (
-    <div className="mx-auto flex min-h-11 w-[calc(100%-2rem)] max-w-[62rem] items-center pt-1 text-sm" data-testid="hub-help">{help}</div>
-  ) : null;
-
   const isLocal = (tab) => Boolean(onSelect) && tab.local;
 
   /**
@@ -228,7 +223,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
             );
           })}
         </div>
-        {helpLine}
+        {help}
         {toolbar}
         {action ? <div className="ms-auto self-center md:self-end md:pb-2">{action}</div> : null}
       </div>

@@ -81,7 +81,7 @@ export default async function RescuePage({ params }) {
         serverSupply={{ groupBuys: groupBuysCount }}
         help={<HubFaqLink hub="rescue" variant="list" />}
       />
-      <div className={`${HUB_CONTENT_CLASS} pt-4 pb-16`}>
+      <div className={`${HUB_CONTENT_CLASS} pb-16`}>
         <RescueList />
       </div>
       {/* MEH-3737: common questions under the list, with FAQPage JSON-LD. */}

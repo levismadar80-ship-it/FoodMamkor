@@ -80,7 +80,7 @@ export default function OfferRow({
             style={background}
           />
         )}
-        <div className="col-start-1 row-span-2 py-4 md:py-5 grid justify-items-start content-start gap-0.5" data-testid={railTestId}>
+        <div className="col-start-1 row-span-2 py-4 md:py-5 grid justify-items-center text-center content-start gap-0.5" data-testid={railTestId}>
           {rail}
         </div>
         <div className={`col-start-2 pt-4 md:pt-5 ps-2 pe-3 sm:ps-3 sm:pe-4 min-w-0 ${below ? "" : "row-span-2 pb-4 md:pb-5"}`}>{children}</div>

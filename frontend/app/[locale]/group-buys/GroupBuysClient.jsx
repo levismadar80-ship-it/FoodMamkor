@@ -161,7 +161,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
         onSelectCity={(next) => { submitCity(next); setLocationOpen(false); }}
         onClearLocation={city ? () => submitCity("") : undefined} />
 
-      <div className="max-w-5xl mx-auto px-4 pt-4 pb-16">
+      <div className="max-w-5xl mx-auto px-4 pb-16">
         {/* Keep the hub's desktop controls exactly where they were. On a phone
             with the shared Header the list only summarizes the applied scope. */}
         <div className="contents">
@@ -186,7 +186,9 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
         )}
 
         {loading ? (
-          <SkeletonRows count={3} lines={3} testId="group-buys-loading" thumb="h-20 w-20 rounded-md md:h-28 md:w-28" rowClassName="py-4 md:py-5" />
+          <div className="mt-4">
+            <SkeletonRows count={3} lines={3} testId="group-buys-loading" thumb="h-20 w-20 rounded-md md:h-28 md:w-28" rowClassName="py-4 md:py-5" />
+          </div>
         ) : error ? (
           // MEH-863 F12: distinct error state with retry (not the empty state).
           <div className="text-center py-20" data-testid="group-buys-error">
@@ -211,7 +213,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="group-buys-search-empty" />
         ) : (
           <>
-          <ul className="border-t border-border" data-testid="group-buys-grid">
+          <ul className="mt-4 border-t border-border" data-testid="group-buys-grid">
             {searchResults.map((gb, index) => (
               <li key={gb.id}><GroupBuyRow gb={gb} lead={index === 0} /></li>
             ))}

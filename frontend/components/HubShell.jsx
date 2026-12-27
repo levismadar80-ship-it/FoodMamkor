@@ -44,6 +44,12 @@ import { HUB_CONTENT_CLASS } from "@/lib/hub-layout";
  * @param {{ groupBuys?: number | null, rescue?: number | null }} [props.serverSupply] passed through to ListingHubTabs (MEH-3076)
  */
 export default function HubShell({ active, title, subtitle, help = null, onSelect = null, action = null, toolbar = null, serverSupply = null }) {
+  // One element for all four tabs, so the line has one height and the list starts at one y.
+  const helpLine = help ? (
+    <div className={`${HUB_CONTENT_CLASS} text-sm`} data-testid="hub-help">
+      <div className="flex min-h-12 items-center">{help}</div>
+    </div>
+  ) : null;
   return (
     <>
       {/* Plain type on the page's own cream: the first picture on the screen is
@@ -56,16 +62,11 @@ export default function HubShell({ active, title, subtitle, help = null, onSelec
         </div>
       </header>
 
-      <ListingHubTabs active={active} onSelect={onSelect} action={action} toolbar={toolbar} help={toolbar ? help : null} serverSupply={serverSupply} />
       {/* MEH-4467 (Sapir 27/12, «למה הם לא בנויים על אותם רכיבים»): help sits
           under the tabs on every tab, so the tab row never moves with it. With
           a toolbar in the tab row, the row draws it, between the two. */}
-      {help && !toolbar ? (
-        <div className={`${HUB_CONTENT_CLASS} pt-3 text-sm`} data-testid="hub-help">
-          {/* One 44px line whatever it holds, so the list starts at one y. */}
-          <div className="flex min-h-11 items-center">{help}</div>
-        </div>
-      ) : null}
+      <ListingHubTabs active={active} onSelect={onSelect} action={action} toolbar={toolbar} help={toolbar ? helpLine : null} serverSupply={serverSupply} />
+      {toolbar ? null : helpLine}
     </>
   );
 }
