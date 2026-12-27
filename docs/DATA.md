@@ -3123,6 +3123,7 @@ POST   /admin/product-stamps/{id}/approve      admin — body {supervisor, stamp
                                                correction, ≤120, bleached, the standalone word «כשר»/kosher → 422) and the
                                                photo admin saw; the row is locked and a different stored photo → 409
                                                product_stamp_changed. pending → approved; else 404 product_stamp_not_pending.
+                                               A photo that is not a fixed upload of ours → 400 badge_approval_needs_photo.
                                                Never touches kashrut_badges / kashrut_verified_at (ADR-022). 120/hour.
 POST   /admin/product-stamps/{id}/reject       admin — pending → rejected; else 404. 120/hour.
                                                Owner side: POST/PUT /producers/me/products take packaging_supervisor

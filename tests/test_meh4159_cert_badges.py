@@ -319,9 +319,22 @@ def test_a_certificate_photo_must_be_the_owners_own_upload(client, db, code):
     assert _request(client, owner, "organic-certified").status_code == 201
 
 
-@pytest.mark.parametrize("cert_url", [None, "https://files.example.com/cert.jpg"])
+_UPLOADS = "https://res.cloudinary.com/demo/image/upload/v1/mehamakor"
+
+
+@pytest.mark.parametrize(
+    "cert_url",
+    [
+        None,
+        "https://files.example.com/cert.jpg",
+        # A new upload changes the photo behind these two.
+        f"{_UPLOADS}/avatars/user_00000000-0000-4000-8000-000000000001.jpg",
+        f"{_UPLOADS}/owner/owner_00000000-0000-4000-8000-000000000001.jpg",
+    ],
+)
 def test_a_certificate_without_our_photo_cannot_be_approved(client, db, cert_url):
-    """Requests filed before the photo had to be an upload may still wait."""
+    """Requests filed before the photo had to be an upload may still wait: the
+    admin can only reject, and the owner sends the photo again."""
     producer, admin, req = _setup(db, "organic-certified")
     req.cert_url = cert_url
     db.commit()
@@ -329,6 +342,11 @@ def test_a_certificate_without_our_photo_cannot_be_approved(client, db, cert_url
     assert r.status_code == 400, r.text
     assert r.json()["detail"]["code"] == "badge_approval_needs_photo"
     assert _public(client, producer)["cert_badges"] == []
+    # control: an old request whose photo is a real upload is approved
+    req.cert_url = f"{_UPLOADS}/kashrut/u/0123456789abcdef0123/cert.jpg"
+    db.commit()
+    r = _approve(client, admin, req, 90)
+    assert r.status_code == 200, r.text
 
 
 def test_a_waiting_request_for_a_retired_code_cannot_be_approved(client, db):

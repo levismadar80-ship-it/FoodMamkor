@@ -8,6 +8,8 @@ Cells:    new product → all three NULL · the three statuses store · any
           other status value is refused by the CHECK constraint.
 """
 
+from unittest.mock import patch
+
 import pytest
 from sqlalchemy.exc import IntegrityError
 
@@ -353,3 +355,28 @@ def test_admin_cannot_approve_a_correction_that_says_kosher(client, db):
     )
     assert r.status_code == 422, r.text
     assert db.get(Product, pid).packaging_stamp_status == "pending"
+
+
+def test_a_waiting_stamp_whose_photo_can_be_replaced_is_not_approved(client, db):
+    """MEH-4899: saved before the owner's avatar stopped counting as evidence."""
+    user, producer, pid = _pending(client, db)
+    avatar = _own_stamp(user).split("/u/")[0] + f"/avatars/user_{user.id}.jpg"
+    db.get(Product, pid).packaging_stamp_url = avatar
+    db.commit()
+    admin = make_user(db, role="admin")
+    r = client.post(
+        f"/admin/product-stamps/{pid}/approve",
+        json={**_seen(user), "stamp_url": avatar},
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 400, r.text
+    assert r.json()["detail"]["code"] == "badge_approval_needs_photo"
+    # The same photo is not read by itself either, when the body's name changes.
+    with patch("app.services.owner_page_writes.auto_review_stamp") as reads:
+        assert _put(client, user, pid, packaging_supervisor="OU").status_code == 200
+        reads.assert_not_called()
+        # control: her own upload is read
+        r = _put(client, user, pid, packaging_stamp_url=_own_stamp(user))
+        assert r.status_code == 200, r.text
+        reads.assert_called_once()
+    assert _public_product(client, producer.id, pid)["packaging_stamp"] is None

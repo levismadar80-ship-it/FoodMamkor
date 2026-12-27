@@ -143,6 +143,13 @@ def strict_upload_pid(url: object) -> str | None:
     return pid
 
 
+def fixed_upload_pid(url: object) -> str | None:
+    """strict_upload_pid, and the photo behind the address can never change.
+    What a person approves rests only on such a photo (MEH-4899)."""
+    pid = strict_upload_pid(url)
+    return None if pid is None or pid.startswith(REPLACED_IN_PLACE) else pid
+
+
 def is_own_upload(user: Any, url: object) -> bool:
     """Strict: `url` is exactly an upload of hers to OUR cloud, nothing else.
 
