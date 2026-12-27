@@ -165,7 +165,7 @@ describe("CartReminderSetting (/settings)", () => {
     vi.mocked(api.get).mockResolvedValue({ data: { on: false } });
     renderWith(<CartReminderSetting />);
     const sw = await screen.findByTestId("settings-cart-reminder-switch");
-    expect(screen.getByText(t.body)).toBeTruthy();
+    expect(screen.getByText(`${t.body} ${t.limits}`)).toBeTruthy();
     fireEvent.click(sw);
     expect(api.put).toHaveBeenCalledWith(
       `/users/me/cart-reminder?wording=${SHARED.cart_reminder_consent_versions.settings}`,

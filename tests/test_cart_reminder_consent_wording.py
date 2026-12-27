@@ -11,7 +11,8 @@ runtime compares the wording with the key.
 
 When it fails: give that source a new key in backend/app/models/saved_carts.py
 and add the new hash under it here. Never re-pin an old key. A new key asks
-every buyer again, so change the words only when they must change.
+every buyer again (unless the old one is in CART_REMINDER_STILL_HOLD, for words that ask
+for exactly the same thing), so change the words only when they must change.
 """
 
 import hashlib
@@ -25,6 +26,8 @@ from app.models.saved_carts import CART_REMINDER_CONSENT_VERSIONS
 ROOT = Path(__file__).resolve().parent.parent
 PINNED = {
     "2026-12-order-sheet-v3": "fa32fcaa31574fb05cbbf9014793f037aec8fc74e489948a509ad35fe63b1d89",
+    "2026-12-order-sheet-v4": "5df43856f7322a5af9742d6dcf742163a9da763422ede7b8d9de829a379024cc",
+    "2026-12-settings-v3": "d37223f99f6c4835b09dae3ace76889454b94714caf5b631659fa1a20f719e88",
     "2026-12-settings-v2": "df8cfd620f7d3dd028a07268fd3890578e8167c73b3e6352a3ec64cd1e748a2a",
 }
 
@@ -35,7 +38,7 @@ def _shown(source: str) -> list[str]:
         sheet = he["producer"]["detail"]["order_sheet"]
         return [sheet["cart_reminder_label"], sheet["cart_reminder_hint"]]
     setting = he["settings"]["profile"]["cart_reminder"]
-    return [setting["heading"], setting["body"]]
+    return [setting["heading"], setting["body"], setting["limits"]]
 
 
 @pytest.mark.parametrize("source", ["order_sheet", "settings"])

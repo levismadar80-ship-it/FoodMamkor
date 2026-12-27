@@ -68,7 +68,7 @@ export default function CartReminderSetting() {
           <Heading level={2} size={3} variant="sans" className="mb-1" id="cart-reminder-heading">
             {t("heading")}
           </Heading>
-          <p className="text-sm text-fg-muted">{verified ? t("body") : t("needs_verified")}</p>
+          <p className="text-sm text-fg-muted">{verified ? `${t("body")} ${t("limits")}` : t("needs_verified")}</p>
         </div>
         {data ? (
           <Switch

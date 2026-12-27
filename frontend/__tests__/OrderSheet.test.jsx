@@ -138,7 +138,8 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-seller").textContent).toContain(NOT_A_PARTY);
     // Baymard 20/12: the return policy before sending, inside the disclosures.
     const refund = screen.getByTestId("order-sheet-refund");
-    expect(refund.textContent).toBe(he.producer.detail.order_sheet.refund_line);
+    const sheet = he.producer.detail.order_sheet;
+    expect(refund.textContent).toBe(`${sheet.refund_line} ${sheet.wrong_item_line}`);
     expect(screen.getByTestId("order-sheet-disclosures").contains(refund)).toBe(true);
     expect(screen.queryByTestId("order-sheet-age")).toBeNull();
   });

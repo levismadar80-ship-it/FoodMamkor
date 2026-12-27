@@ -36,6 +36,7 @@ from app.models.models import Producer, User
 from app.models.product_orders import ProductOrder, ProductOrderItem
 from app.models.saved_carts import (
     CART_REMINDER_CONSENT_VERSIONS,
+    CART_REMINDER_STILL_HOLD,
     CartReminderConsent,
     CartReminderPastConsent,
     SavedCart,
@@ -143,7 +144,7 @@ def _consent_holds() -> Any:
     return and_(
         CartReminderConsent.withdrawn_at.is_(None),
         CartReminderConsent.consent_version.in_(
-            tuple(CART_REMINDER_CONSENT_VERSIONS.values())
+            (*CART_REMINDER_CONSENT_VERSIONS.values(), *CART_REMINDER_STILL_HOLD)
         ),
     )
 
