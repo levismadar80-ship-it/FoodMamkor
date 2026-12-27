@@ -246,6 +246,15 @@ def refuse_quantity_rule(minimum: Any, step: Any, daily_limit: Any) -> None:
         )
 
 
+def _amount(qty: int, price_unit: Any) -> int | str:
+    """The count as it reads: 3 of a «ל-100 גרם» product is «300 גרם»
+    (frontend/lib/order-basics.js weighedAmount)."""
+    if price_unit == "100g":
+        grams = qty * 100
+        return f"{grams} גרם" if grams < 1000 else f"{grams / 1000:g} ק״ג"
+    return f"{qty} ק״ג" if price_unit == "kg" else qty
+
+
 def refuse_wrong_quantity(db: Session, lines: list[ProductOrderItem]) -> None:
     """409 naming the first product ordered below its minimum or off its step.
     All its lines (sizes, flavours, add-ons) are counted together."""
@@ -268,8 +277,8 @@ def refuse_wrong_quantity(db: Session, lines: list[ProductOrderItem]) -> None:
                     "order_below_product_min",
                     "מ«{name}» אפשר להזמין לפחות {least}, ובהזמנה יש {qty}",
                     name=str(product.name),
-                    least=least,
-                    qty=qty,
+                    least=_amount(least, product.price_unit),
+                    qty=_amount(qty, product.price_unit),
                 ),
             )
         if step is not None and qty % step:
@@ -279,8 +288,8 @@ def refuse_wrong_quantity(db: Session, lines: list[ProductOrderItem]) -> None:
                     "order_off_product_step",
                     "את «{name}» מזמינים בכפולות של {step}, ובהזמנה יש {qty}",
                     name=str(product.name),
-                    step=step,
-                    qty=qty,
+                    step=_amount(step, product.price_unit),
+                    qty=_amount(qty, product.price_unit),
                 ),
             )
 

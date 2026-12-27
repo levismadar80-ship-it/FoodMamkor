@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1433 columns.
+112 tables, 1435 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -113,7 +113,7 @@
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 10 | products |
-| `products` | 49 | catalog_connections, producers |
+| `products` | 51 | catalog_connections, producers |
 | `registrations` | 18 | events, experiences |
 | `reports` | 15 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 5 | — |
@@ -2650,6 +2650,8 @@
 | `lead_days` | `SMALLINT` | yes |  |  | business |
 | `available_from` | `DATE` | yes |  |  | business |
 | `available_until` | `DATE` | yes |  |  | business |
+| `min_order_qty` | `SMALLINT` | yes |  |  | business |
+| `order_qty_step` | `SMALLINT` | yes |  |  | business |
 | `ships` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `cost_materials_agorot` | `INTEGER` | yes |  |  | business |
 | `cost_labour_agorot` | `INTEGER` | yes |  |  | business |
@@ -2673,6 +2675,9 @@
 - `products_cost_materials_agorot_check`: `cost_materials_agorot >= 0 AND cost_materials_agorot <= 1000000`
 - `products_daily_limit_check`: `daily_limit >= 1 AND daily_limit <= 999`
 - `products_lead_days_check`: `lead_days >= 1 AND lead_days <= 30`
+- `products_min_order_qty_check`: `min_order_qty >= 2 AND min_order_qty <= 99`
+- `products_min_order_qty_in_steps_check`: `min_order_qty % order_qty_step = 0`
+- `products_order_qty_step_check`: `order_qty_step >= 2 AND order_qty_step <= 99`
 - `products_packaging_stamp_status_check`: `packaging_stamp_status IN ('pending', 'approved', 'rejected')`
 - `products_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack', 'jar', 'liter', 'tray', 'pan', 'loaf', 'person')`
 - `products_season_dates_check`: `available_until >= available_from`

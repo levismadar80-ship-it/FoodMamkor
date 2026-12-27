@@ -34,11 +34,11 @@ import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { localMobile } from "@/lib/phone";  // MEH-4465
 import { dateTimeFormat } from "@/lib/intl-cache";
 import { addDays } from "@/lib/order-date";
-import { israelDay, isWeighedUnit } from "@/lib/order-basics";
+import { israelDay, isWeighedUnit, weighedAmount } from "@/lib/order-basics";
 import { sumDigits } from "@/lib/utils";
 import { withSeen } from "@/lib/use-seen";
 
-export { israelDay };
+export { israelDay, weighedAmount };
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
@@ -129,23 +129,6 @@ export function shekelsPlain(agorot) {
 
 /** «12.50» and the currency sign: shekelsText with the market's sign, for a sum outside a message. */
 export const orderSumText = (/** @type {number} */ agorot) => `${shekelsText(agorot)}\u00A0${MARKET.currencySymbol}`;
-
-const GRAMS_PER_STEP = 100;
-const GRAMS_PER_KG = 1000;
-
-/**
- * MEH-3962 (persona day, 15/12): what a weighed line's count means — 3 of a
- * «ל-100 גרם» product is 300 g, 2 of a «לק״ג» product is 2 kg. null for a
- * counted unit. Same rule as item_line_text (backend product_order_outbox.py).
- * @param {string | null | undefined} unit @param {number} qty
- * @returns {{ kg: number } | { grams: number } | null}
- */
-export function weighedAmount(unit, qty) {
-  if (unit === "kg") return { kg: qty };
-  if (unit !== "100g") return null;
-  const grams = qty * GRAMS_PER_STEP;
-  return grams < GRAMS_PER_KG ? { grams } : { kg: grams / GRAMS_PER_KG };
-}
 
 /**
  * MEH-4572 chunk E: what a decline for «אזל המלאי» can mark sold out on the

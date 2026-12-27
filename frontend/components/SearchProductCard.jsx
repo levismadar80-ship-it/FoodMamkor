@@ -28,6 +28,7 @@ import ProductThumb from "@/components/ui/ProductThumb";
 import { producerPath } from "@/lib/producer-path";
 import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { MAX_LINES, setQty } from "@/lib/order-cart";
+import { quantityRule } from "@/lib/order-quantity";
 import { showToast } from "@/lib/toast";
 import { useStoredValue } from "@/lib/use-client-store";
 import { useCityLabel } from "@/lib/place-names-context";
@@ -128,7 +129,7 @@ export default function SearchProductCard({ card, demo = false, textRow }) {
           // -mb-2: the control sits partly in the bottom padding, and never over
           // the business name (the filled counter is the full 44px).
           <div className="relative z-10 -mb-2 -me-2 ms-auto" data-testid="search-product-add">
-            <OrderStepper product={{ id: key, name: card.name, in_stock: true }} qty={qty} onChange={onChange} compact />
+            <OrderStepper product={{ id: key, name: card.name, in_stock: true }} qty={qty} onChange={onChange} rule={quantityRule(card)} compact />
           </div>
         )}
       />

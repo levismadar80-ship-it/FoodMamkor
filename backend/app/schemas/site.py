@@ -218,6 +218,9 @@ class ProductCardOut(BaseModel):
     producer_slug: str | None = None
     producer_city: str | None = None
     can_add: bool = False
+    # What its «+» moves by (product_daily_stock.py); NULL = by one.
+    min_order_qty: int | None = None
+    order_qty_step: int | None = None
 
 
 class CategoryHit(BaseModel):

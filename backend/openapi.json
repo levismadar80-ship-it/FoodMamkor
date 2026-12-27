@@ -1948,6 +1948,17 @@
             ],
             "title": "May Contain"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -1975,6 +1986,17 @@
             },
             "title": "Option Groups",
             "type": "array"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "packaging_stamp": {
             "anyOf": [
@@ -14188,6 +14210,19 @@
             ],
             "title": "May Contain"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -14208,6 +14243,19 @@
               }
             ],
             "title": "Nuts Detail"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "packaging_stamp_url": {
             "anyOf": [
@@ -14844,9 +14892,31 @@
             ],
             "title": "Lead Days"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "price_unit": {
             "enum": [
@@ -16525,6 +16595,17 @@
             ],
             "title": "Lead Days"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -16536,6 +16617,17 @@
             },
             "title": "Option Groups",
             "type": "array"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "price_is_estimate": {
             "title": "Price Is Estimate",
@@ -19609,6 +19701,17 @@
             ],
             "title": "May Contain"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -19636,6 +19739,17 @@
             },
             "title": "Option Groups",
             "type": "array"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "packaging_stamp": {
             "anyOf": [
@@ -31034,9 +31148,31 @@
             ],
             "title": "Image Url"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "price_max": {
             "anyOf": [
@@ -31289,6 +31425,19 @@
             ],
             "title": "May Contain"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -31309,6 +31458,19 @@
               }
             ],
             "title": "Nuts Detail"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "packaging_stamp_url": {
             "anyOf": [
@@ -32229,6 +32391,32 @@
             ],
             "title": "Lead Days"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
+          },
           "price_unit": {
             "anyOf": [
               {
@@ -32329,6 +32517,28 @@
               }
             ],
             "title": "Lead Days"
+          },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "price_unit": {
             "enum": [
@@ -32538,6 +32748,17 @@
             ],
             "title": "May Contain"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -32565,6 +32786,17 @@
             },
             "title": "Option Groups",
             "type": "array"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "packaging_stamp": {
             "anyOf": [
@@ -32925,6 +33157,19 @@
             ],
             "title": "May Contain"
           },
+          "min_order_qty": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Qty"
+          },
           "name": {
             "anyOf": [
               {
@@ -32958,6 +33203,19 @@
               }
             ],
             "title": "Nuts Detail"
+          },
+          "order_qty_step": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Qty Step"
           },
           "packaging_stamp_url": {
             "anyOf": [

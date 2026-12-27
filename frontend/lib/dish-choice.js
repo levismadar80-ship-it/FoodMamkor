@@ -16,6 +16,8 @@
  * History:  MEH-4572 (creation)
  */
 
+import { needsChoice } from "@/lib/product-variants";
+
 /**
  * @typedef {{ id: string, name: string, price_agorot: number, in_stock: boolean, is_default?: boolean, size_prices?: Record<string, number> }} MenuOption
  * @typedef {{ id: string, name: string, min_select: number, max_select: number, max_per_option?: number, options: MenuOption[] }} MenuGroup
@@ -34,6 +36,20 @@ export function groupsOf(orderable) {
 /** @param {any} orderable */
 export function hasOptions(orderable) {
   return groupsOf(orderable).length > 0;
+}
+
+/**
+ * MEH-4692: where a product is added to the order — the one rule the product
+ * row and the product sheet both read, so they cannot disagree again (the
+ * sheet once ended on «שאלו בוואטסאפ» while the row had «הוספה»).
+ * true  → in the sheet: a size, a flavour or an add-on has to be chosen
+ *         (ProductOrderBlock, one «הוספה» per choice); the row says «בחירה».
+ * false → the product itself, with the stepper below, in the row and at the
+ *         foot of the sheet alike.
+ * @param {any} orderable the product as the order menu has it
+ */
+export function addedInSheet(orderable) {
+  return needsChoice(orderable) || hasOptions(orderable);
 }
 
 /**

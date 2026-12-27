@@ -203,6 +203,8 @@ def product_cards(
                 "price_max": product.price_max,
                 "price_unit": product.price_unit,
                 "variants": product.variants,
+                "min_order_qty": product.min_order_qty,
+                "order_qty_step": product.order_qty_step,
                 "producer_id": product.producer_id,
                 "producer_name": producer.name if producer else "",
                 "producer_slug": producer.slug if producer else None,
