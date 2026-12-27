@@ -38,12 +38,14 @@ from app.services.product_order_menu import (
     pickup_needs_place,
 )
 from app.models.utc_datetime import as_utc
+from app.utils.clock import utc_now
 
 
 def menu_product(
     product: Product, group_hours: dict[str, dict[str, str]] | None = None
 ) -> dict[str, Any]:
-    low, high = product_sale.price_agorot_now(product)  # a running sale
+    now = utc_now()  # one moment for the price, the sale and the deal
+    low, high = product_sale.price_agorot_now(product, now)  # a running sale
     weighed = product.price_unit in WEIGHED_PRICE_UNITS
     return {
         "id": product.id,
@@ -69,8 +71,8 @@ def menu_product(
         "option_groups": product_options.dish_groups(product),  # MEH-4572
         "ships": bool(product.ships) and not product.contains_alcohol,  # MEH-4293
         # The running sale, so the menu shows «במקום X»; None otherwise.
-        "sale": product_sale.public_sale(product),
-        "multi_buy": product_multi_buy.public_deal(product),  # «3 ב-100»
+        "sale": product_sale.public_sale(product, now),
+        "multi_buy": product_multi_buy.public_deal(product, now),  # «3 ב-100»
     }
 
 

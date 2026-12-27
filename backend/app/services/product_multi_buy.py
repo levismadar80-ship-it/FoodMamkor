@@ -29,6 +29,7 @@ The rules:
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import datetime
 from typing import Any, Iterable
 
 from app.models.catalog import Product
@@ -59,10 +60,10 @@ def unit_agorot(product: Product) -> int | None:
     return product_sale.regular_agorot(product)
 
 
-def deal_of(product: Product) -> tuple[int, int] | None:
+def deal_of(product: Product, now: datetime | None = None) -> tuple[int, int] | None:
     """(how many, the price of the set) while the deal applies, else None."""
     qty, price = product.multi_buy_qty, product.multi_buy_price_agorot
-    if qty is None or price is None or product_sale.sale_running(product):
+    if qty is None or price is None or product_sale.sale_running(product, now):
         return None
     unit = unit_agorot(product)
     if unit is None or int(price) >= int(qty) * unit:
@@ -70,9 +71,9 @@ def deal_of(product: Product) -> tuple[int, int] | None:
     return int(qty), int(price)
 
 
-def public_deal(product: Product) -> dict[str, int] | None:
+def public_deal(product: Product, now: datetime | None = None) -> dict[str, int] | None:
     """What the page and the agents show: «{qty} ב-{price}»."""
-    deal = deal_of(product)
+    deal = deal_of(product, now)
     if deal is None:
         return None
     return {"qty": deal[0], "price_agorot": deal[1]}
@@ -100,8 +101,13 @@ def saving_agorot(deal: tuple[int, int], unit: int, total_qty: int) -> int:
     return (total_qty // qty) * (qty * unit - price)
 
 
-def apply(lines: Iterable[Any], products: dict[Any, Product]) -> None:
+def apply(
+    lines: Iterable[Any], products: dict[Any, Product], now: datetime | None = None
+) -> None:
     """Set discount_agorot on new order lines (rule 3).
+
+    `now` is the moment the lines were priced at: with a clock of its own, a
+    sale ending in between would give the sale price and the deal together.
 
     The saving of a product is spread over its lines in the buyer's order,
     each taking at most its own cost, so no line goes below zero."""
@@ -111,7 +117,7 @@ def apply(lines: Iterable[Any], products: dict[Any, Product]) -> None:
         by_product[line.product_id].append(line)
     for product_id, own in by_product.items():
         product = products.get(product_id)
-        deal = deal_of(product) if product is not None else None
+        deal = deal_of(product, now) if product is not None else None
         unit = unit_agorot(product) if product is not None else None
         if deal is None or unit is None:
             continue
