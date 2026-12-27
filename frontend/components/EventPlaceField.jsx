@@ -106,7 +106,7 @@ function AddressFields({ state, value, onChange, error }) {
   const t = useTranslations("sweep_tail.event_new");
   // MEH-4467: the map point, and the last whole town she had under it. A new
   // point (a suggestion, a saved place) starts from the town shown with it.
-  const townMoves = usePinTown(value);
+  const townMoves = usePinTown({ ...value, address: value.location });
   const edit = (/** @type {Partial<EventPlace>} */ patch) => {
     state.markEdited();
     onChange(patch);
@@ -127,7 +127,7 @@ function AddressFields({ state, value, onChange, error }) {
           // keystroke: only a whole known town counts, and filling in an empty
           // town (a saved point with none) keeps its point.
           onChange={(/** @type {string} */ city, /** @type {{ known?: boolean } | undefined} */ meta) => {
-            edit(townMoves(city, meta) ? { city, ...NO_PIN } : { city });
+            edit({ city, ...townMoves(city, meta) });
           }}
           placeholder={t("field_city_placeholder")}
           aria-describedby={error ? "city-error" : undefined}

@@ -22,7 +22,8 @@
  * the gate the only way a user never can.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, renderHook } from "@testing-library/react";
+import { useState } from "react";
+import { act, render, screen, fireEvent, waitFor, renderHook } from "@testing-library/react";
 import { usePinTown } from "@/lib/use-pin-town";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -168,12 +169,53 @@ describe("usePinTown — which town a map point stands under (MEH-4467)", () => 
   it("a point that arrives with its town (a filled draft, a picked address) is that town's", () => {
     const { result, rerender } = renderHook(({ place }) => usePinTown(place), { initialProps: { place: { lat: null, lng: null, city: "" } } });
     rerender({ place: { lat: 32.8, lng: 35, city: "חיפה" } });
-    expect(result.current("עכו", { known: true })).toBe(true);
+    expect(result.current("עכו", { known: true })).toEqual({ lat: null, lng: null });
   });
 
-  it("another spelling of the same town keeps the point; half a name does not count", () => {
+  it.each([
+    ["another spelling", "תל אביב - יפו", true],
+    ["its short name", "תל אביב", true],
+    ["half a name", "תל", false],
+  ])("%s of the same town keeps the point", (_what, typed, known) => {
     const { result } = renderHook(() => usePinTown({ lat: 32.08, lng: 34.78, city: "תל אביב-יפו" }));
-    expect(result.current("תל אביב - יפו", { known: true })).toBe(false);
-    expect(result.current("תל", { known: false })).toBe(false);
+    expect(result.current(typed, { known })).toBeNull();
+  });
+
+  /** A form that spreads the answer into its fields, as the three forms do. */
+  const form = (start) => {
+    const { result } = renderHook(() => {
+      const [place, setPlace] = useState(start);
+      return { place, setPlace, townMoves: usePinTown(place) };
+    });
+    const town = (city, known = true) =>
+      act(() => {
+        const point = result.current.townMoves(city, { known });
+        result.current.setPlace((p) => ({ ...p, city, ...point }));
+      });
+    return { town, place: () => result.current.place, set: (patch) => act(() => result.current.setPlace((p) => ({ ...p, ...patch }))) };
+  };
+  const MIGDAL = { lat: 32.67, lng: 35.24, city: "מגדל העמק", address: "הנמל 5" };
+
+  it("back in the point's own town the point is back, also after passing another town's name", () => {
+    const { town, place } = form(MIGDAL);
+    town("מגדל");
+    expect(place().lat).toBeNull();
+    town("מגדל ה", false);
+    town("מגדל העמק");
+    expect(place()).toEqual(MIGDAL);
+  });
+
+  it("a point does not come back to another address, or over a new point", () => {
+    const retyped = form(MIGDAL);
+    retyped.town("חיפה");
+    retyped.set({ address: "הנמל 50" });
+    retyped.town("מגדל העמק");
+    expect(retyped.place().lat).toBeNull();
+
+    const placed = form(MIGDAL);
+    placed.town("חיפה");
+    placed.set({ lat: 32.8, lng: 35 });
+    placed.town("מגדל העמק");
+    expect(placed.place().lat).toBeNull();
   });
 });

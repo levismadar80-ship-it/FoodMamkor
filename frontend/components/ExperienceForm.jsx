@@ -360,8 +360,8 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     // MEH-4467: a known town other than the one the map point was set in is
     // another place, so the point goes. CitySearch reports every keystroke:
     // only a whole known town counts, and filling an empty town keeps it.
-    const moved = townMoves(value, meta);
-    setForm((f) => (moved ? { ...f, city: value, lat: null, lng: null } : { ...f, city: value }));
+    const point = townMoves(value, meta);
+    setForm((f) => ({ ...f, city: value, ...point }));
     // Same "a field being corrected stops shouting" rule as setField — city
     // does not go through it because CitySearch reports a value, not an event.
     setFieldErrors((errs) => (errs.city ? { ...errs, city: undefined } : errs));
