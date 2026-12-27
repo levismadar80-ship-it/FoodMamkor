@@ -41,7 +41,7 @@ from app.services.rescue_emails import (
 from app.services.rescue_reads import order_timing
 from app.utils.clock import ISRAEL_TZ
 from app.services.address_line import address_line  # MEH-3959
-from app.utils.one_row import one_row
+from app.sentry import one_row
 
 logger = logging.getLogger(__name__)
 

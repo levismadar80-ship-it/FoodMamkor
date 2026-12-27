@@ -4,7 +4,7 @@ Purpose:  A daily job that closes or reminds many rows and commits once: one
           row that raises is skipped and reported, the others are done, and
           nobody gets an email about the row that was undone.
 Touches:  The test database (group buys, their participants).
-Related:  backend/app/utils/one_row.py · tests/test_meh3287_group_buy_expiry.py
+Related:  backend/app/sentry.py (`one_row`) · tests/test_meh3287_group_buy_expiry.py
           (what the jobs do when nothing fails).
 History:  Refs MEH-4467 (creation, 27/12/2026).
 """
@@ -17,7 +17,7 @@ import pytest
 
 import app.services.group_buy_expiry as expiry
 import app.services.group_buy_pickup_reminder as pickup
-import app.utils.one_row as one_row_module
+import app.sentry as one_row_module
 from app.models.models import GroupBuy, GroupBuyCommit
 from app.utils.clock import utc_now
 from tests.conftest import make_producer, make_user
