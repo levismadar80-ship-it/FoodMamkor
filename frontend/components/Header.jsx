@@ -98,6 +98,23 @@ const isWorkArea = (pathname) => isAdminRoute(pathname) || isOwnerDashboardRoute
  *  screen is a shopper's (MEH-4821). */
 const cartLinkClass = (pathname) => (hasBottomNav(pathname) || isWorkArea(pathname) ? "max-md:hidden" : "");
 
+/** @type {typeof HeaderSearchSheet | null} The sheet itself, once fetched while idle. */
+let fetchedSearchSheet = null;
+
+/**
+ * The search sheet, drawn in the same task as the tap (MEH-4467). A dynamic()
+ * component suspends on its first render even when its chunk is already here,
+ * so the field took focus after the tap ended and iPhones showed no keyboard.
+ * Chosen once per opening, so a chunk that lands late never replaces a sheet
+ * someone is typing in.
+ *
+ * @param {import("react").ComponentProps<typeof HeaderSearchSheet>} props
+ */
+function SearchSheet(props) {
+  const [Sheet] = useState(() => fetchedSearchSheet ?? HeaderSearchSheet);
+  return <Sheet {...props} />;
+}
+
 /** The phone's account button in the owner dashboard and the admin (MEH-4821). */
 function WorkAreaAccount({ user, authLoading, logout }) {
   if (user) return <HeaderAccountButton user={user} logout={logout} />;
@@ -349,7 +366,11 @@ export default function Header() {
   // it in the same task and iOS raises the keyboard on the focused field
   // (focus() outside the tap's task does not open it). No network then: a tap once online asks again.
   useEffect(() => {
-    const load = () => void optionalChunk(() => import("@/components/HeaderSearchSheet"), "HeaderSearchSheet preload")();
+    const load = () => void optionalChunk(async () => {
+      const sheet = await import("@/components/HeaderSearchSheet");
+      fetchedSearchSheet = sheet.default;
+      return sheet;
+    }, "HeaderSearchSheet preload")();
     if (typeof window.requestIdleCallback === "function") {
       const id = window.requestIdleCallback(load, { timeout: 4000 });
       return () => window.cancelIdleCallback(id);
@@ -682,7 +703,7 @@ export default function Header() {
     </header>
     {/* Rendered only once opened, so its chunk is not fetched on load. */}
     {searchOpen && (
-      <HeaderSearchSheet open fromHome={fromHome} fromMap={pathname === "/map"} fromProducers={pathname === "/producers"}
+      <SearchSheet open fromHome={fromHome} fromMap={pathname === "/map"} fromProducers={pathname === "/producers"}
         initialQuery={fromHome ? homeSearchSeed ?? mobileToolbar?.searchQuery : mobileToolbar?.searchQuery}
         onDraftChange={fromHome ? (query) => { homeSearchDraft.current = query; } : undefined}
         scopedSearch={mobileToolbar?.scopedSearch}
