@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-595 routes. admin: 182 · verified business owner: 21 · business owner: 119 · signed in: 115 · anyone (sign-in optional): 26 · anyone: 132
+608 routes. admin: 182 · verified business owner: 21 · business owner: 127 · signed in: 118 · anyone (sign-in optional): 27 · anyone: 133
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -449,6 +449,8 @@
 | POST | `/producers/me/product-orders/manual` | signed in | 60 per 1 hour |
 | POST | `/producers/me/product-orders/manual/quote` | signed in | 120 per 1 minute |
 | GET | `/producers/me/product-orders/month` | business owner | 30 per 1 minute |
+| POST | `/producers/me/product-orders/practice` | business owner | 120 per 1 hour |
+| POST | `/producers/me/product-orders/practice/quote` | business owner | 120 per 1 minute |
 | POST | `/producers/me/product-orders/seen` | signed in | 60 per 1 minute |
 | POST | `/producers/me/product-orders/sold-out` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/cancel` | signed in | 240 per 1 hour |
@@ -456,12 +458,14 @@
 | POST | `/producers/me/product-orders/{order_id}/decline` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/handed` | signed in | 240 per 1 hour |
 | GET | `/producers/me/product-orders/{order_id}/history` | signed in | 120 per 1 minute |
+| PUT | `/producers/me/product-orders/{order_id}/lines` | signed in | 120 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/no-show` | signed in | 240 per 1 hour |
 | PUT | `/producers/me/product-orders/{order_id}/owner-note` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/paid` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/payments` | signed in | 240 per 1 hour |
 | DELETE | `/producers/me/product-orders/{order_id}/payments/{payment_id}` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/propose-change` | signed in | 240 per 1 hour |
+| POST | `/producers/me/product-orders/{order_id}/punch-gift` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/ready` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/repeat/stop` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/undo-no-show` | signed in | 240 per 1 hour |
@@ -472,10 +476,18 @@
 | DELETE | `/producers/me/products/{product_id}` | business owner | 60 per 1 hour |
 | PUT | `/producers/me/products/{product_id}` | business owner | 60 per 1 hour |
 | PUT | `/producers/me/products/{product_id}/group` | business owner | 120 per 1 hour |
+| DELETE | `/producers/me/products/{product_id}/multi-buy` | business owner | 60 per 1 hour |
+| PUT | `/producers/me/products/{product_id}/multi-buy` | business owner | 60 per 1 hour |
 | PUT | `/producers/me/products/{product_id}/ordering` | business owner | 120 per 1 hour |
+| DELETE | `/producers/me/products/{product_id}/sale` | business owner | 60 per 1 hour |
+| PUT | `/producers/me/products/{product_id}/sale` | business owner | 60 per 1 hour |
+| GET | `/producers/me/punch-card` | business owner | 120 per 1 minute |
+| PUT | `/producers/me/punch-card` | business owner | 30 per 1 hour |
 | DELETE | `/producers/me/push-subscription` | signed in | 30 per 1 hour |
 | GET | `/producers/me/push-subscription` | signed in | — |
 | POST | `/producers/me/push-subscription` | signed in | 30 per 1 hour |
+| POST | `/producers/me/push-subscription/sign-out` | anyone | 30 per 1 hour |
+| POST | `/producers/me/push-subscription/test` | signed in | 5 per 1 hour |
 | GET | `/producers/me/recipes` | business owner | — |
 | POST | `/producers/me/recipes` | verified business owner | 10 per 1 hour |
 | DELETE | `/producers/me/recipes/{recipe_id}` | business owner | 60 per 1 hour |
@@ -544,6 +556,7 @@
 | POST | `/product-orders/status/cancel` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/repeat/stop` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/report` | anyone (sign-in optional) | 30 per 1 hour |
+| POST | `/product-orders/status/thank` | anyone (sign-in optional) | 30 per 1 hour |
 | PUT | `/products/{product_id}/option-groups` | signed in | 120 per 1 hour |
 | DELETE | `/products/{product_id}/restock-request` | signed in | 30 per 1 hour |
 | PUT | `/products/{product_id}/restock-request` | signed in | 30 per 1 hour |

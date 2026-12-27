@@ -1959,6 +1959,16 @@
             ],
             "title": "Min Order Qty"
           },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -2055,6 +2065,16 @@
           "price_unit": {
             "title": "Price Unit",
             "type": "string"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "source_producer": {
             "anyOf": [
@@ -4952,6 +4972,28 @@
               }
             ]
           },
+          "punch_card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnerPunchCardOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "punch_gift_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Punch Gift At"
+          },
           "repeat": {
             "anyOf": [
               {
@@ -5584,6 +5626,16 @@
               }
             ]
           },
+          "punch_card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuyerPunchCardOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "refund_note": {
             "default": false,
             "title": "Refund Note",
@@ -5695,6 +5747,40 @@
           "orders"
         ],
         "title": "BuyerOrdersOut",
+        "type": "object"
+      },
+      "BuyerPunchCardOut": {
+        "description": "«כרטיסייה ללקוחות» as the customer sees it.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "full": {
+            "title": "Full",
+            "type": "boolean"
+          },
+          "needed": {
+            "title": "Needed",
+            "type": "integer"
+          },
+          "reward": {
+            "title": "Reward",
+            "type": "string"
+          },
+          "stamps": {
+            "title": "Stamps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stamps",
+          "needed",
+          "reward",
+          "full",
+          "active"
+        ],
+        "title": "BuyerPunchCardOut",
         "type": "object"
       },
       "BuyerRefIn": {
@@ -14939,6 +15025,49 @@
         "title": "MonthTopProductOut",
         "type": "object"
       },
+      "MultiBuyIn": {
+        "additionalProperties": false,
+        "description": "Set or change the deal. The server checks it is below the regular\nprice of that many (services/product_multi_buy.py).",
+        "properties": {
+          "price_agorot": {
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Price Agorot",
+            "type": "integer"
+          },
+          "qty": {
+            "maximum": 20.0,
+            "minimum": 2.0,
+            "title": "Qty",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "qty",
+          "price_agorot"
+        ],
+        "title": "MultiBuyIn",
+        "type": "object"
+      },
+      "MultiBuyOut": {
+        "description": "«3 ב-100»: `qty` of the product cost `price_agorot` together.",
+        "properties": {
+          "price_agorot": {
+            "title": "Price Agorot",
+            "type": "integer"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "qty",
+          "price_agorot"
+        ],
+        "title": "MultiBuyOut",
+        "type": "object"
+      },
       "MyGroupBuyOut": {
         "description": "A group buy the caller joined, and her own quantity in it.",
         "properties": {
@@ -16047,6 +16176,16 @@
               }
             ]
           },
+          "punch_card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuyerPunchCardOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "refund_note": {
             "default": false,
             "title": "Refund Note",
@@ -16712,6 +16851,11 @@
             "title": "Contains Alcohol",
             "type": "boolean"
           },
+          "discount_agorot": {
+            "default": 0,
+            "title": "Discount Agorot",
+            "type": "integer"
+          },
           "id": {
             "anyOf": [
               {
@@ -17093,6 +17237,16 @@
             ],
             "title": "Min Order Qty"
           },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -17154,6 +17308,16 @@
             ],
             "title": "Price Unit",
             "type": "string"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "serve_hours": {
             "anyOf": [
@@ -17491,6 +17655,11 @@
       },
       "OrderQuoteOut": {
         "properties": {
+          "deal_saving_agorot": {
+            "default": 0,
+            "title": "Deal Saving Agorot",
+            "type": "integer"
+          },
           "delivery_fee_agorot": {
             "title": "Delivery Fee Agorot",
             "type": "integer"
@@ -19866,6 +20035,28 @@
               }
             ]
           },
+          "punch_card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnerPunchCardOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "punch_gift_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Punch Gift At"
+          },
           "repeat": {
             "anyOf": [
               {
@@ -20336,6 +20527,38 @@
             ],
             "title": "Min Order Qty"
           },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "multi_buy_price_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Multi Buy Price Agorot"
+          },
+          "multi_buy_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Multi Buy Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -20471,6 +20694,51 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sale_ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Ends At"
+          },
+          "sale_opens_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Opens At"
+          },
+          "sale_price_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Price Agorot"
+          },
           "source_producer": {
             "anyOf": [
               {
@@ -20507,6 +20775,54 @@
           "price_unit"
         ],
         "title": "OwnerProductOut",
+        "type": "object"
+      },
+      "OwnerPunchCardOut": {
+        "description": "The same card on the business's order card.",
+        "properties": {
+          "gift_order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Order Id"
+          },
+          "last_gift_order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Gift Order Id"
+          },
+          "needed": {
+            "title": "Needed",
+            "type": "integer"
+          },
+          "reward": {
+            "title": "Reward",
+            "type": "string"
+          },
+          "stamps": {
+            "title": "Stamps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stamps",
+          "needed",
+          "reward"
+        ],
+        "title": "OwnerPunchCardOut",
         "type": "object"
       },
       "OwnerVideoOut": {
@@ -31902,6 +32218,16 @@
             ],
             "title": "Min Order Qty"
           },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -31980,6 +32306,16 @@
               }
             ],
             "title": "Producer Slug"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "variants": {
             "default": [],
@@ -33533,6 +33869,16 @@
             ],
             "title": "Min Order Qty"
           },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -33630,6 +33976,16 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "source_producer": {
             "anyOf": [
               {
@@ -33666,6 +34022,54 @@
           "price_unit"
         ],
         "title": "ProductOut",
+        "type": "object"
+      },
+      "ProductSaleIn": {
+        "additionalProperties": false,
+        "description": "Open a sale, or change the running one. No prior price: the server\ntakes the product's own regular price, and a body that sends one is\nrefused (422).",
+        "properties": {
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "price_agorot": {
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Price Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "price_agorot",
+          "ends_at"
+        ],
+        "title": "ProductSaleIn",
+        "type": "object"
+      },
+      "ProductSaleOut": {
+        "description": "A running sale: the price now, the regular price it replaces, the end.",
+        "properties": {
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "price_agorot": {
+            "title": "Price Agorot",
+            "type": "integer"
+          },
+          "regular_agorot": {
+            "title": "Regular Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "price_agorot",
+          "regular_agorot",
+          "ends_at"
+        ],
+        "title": "ProductSaleOut",
         "type": "object"
       },
       "ProductSourceOut": {
@@ -34541,6 +34945,172 @@
         "title": "ProposeChangeIn",
         "type": "object"
       },
+      "PunchCardIn": {
+        "additionalProperties": false,
+        "description": "The whole card, as the settings screen saves it.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "needed": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed"
+          },
+          "reward": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward"
+          }
+        },
+        "required": [
+          "active",
+          "needed",
+          "reward"
+        ],
+        "title": "PunchCardIn",
+        "type": "object"
+      },
+      "PunchCardOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "gifts_owed": {
+            "title": "Gifts Owed",
+            "type": "integer"
+          },
+          "needed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed"
+          },
+          "reward": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "stopped_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped At"
+          }
+        },
+        "required": [
+          "active",
+          "needed",
+          "reward",
+          "started_at",
+          "stopped_at",
+          "gifts_owed"
+        ],
+        "title": "PunchCardOut",
+        "type": "object"
+      },
+      "PunchGiftIn": {
+        "additionalProperties": false,
+        "properties": {
+          "given": {
+            "default": true,
+            "title": "Given",
+            "type": "boolean"
+          }
+        },
+        "title": "PunchGiftIn",
+        "type": "object"
+      },
+      "PunchGiftOut": {
+        "description": "The mark on the order that filled the card, and the customer's card now.",
+        "properties": {
+          "already_given": {
+            "title": "Already Given",
+            "type": "boolean"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "punch_card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnerPunchCardOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "punch_gift_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Punch Gift At"
+          }
+        },
+        "required": [
+          "order_id",
+          "punch_gift_at",
+          "already_given",
+          "punch_card"
+        ],
+        "title": "PunchGiftOut",
+        "type": "object"
+      },
       "PushEndpoint": {
         "additionalProperties": false,
         "description": "Which browser: the body of DELETE.",
@@ -34582,6 +35152,36 @@
           "auth"
         ],
         "title": "PushKeys",
+        "type": "object"
+      },
+      "PushSignOut": {
+        "additionalProperties": false,
+        "description": "The body of /sign-out: which browser, and which account is leaving it\n(absent when the site never learned who she is).",
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "endpoint": {
+            "maxLength": 2048,
+            "minLength": 12,
+            "pattern": "^https://\\S+$",
+            "title": "Endpoint",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endpoint"
+        ],
+        "title": "PushSignOut",
         "type": "object"
       },
       "PushStatusOut": {
@@ -61740,6 +62340,65 @@
         ]
       }
     },
+    "/producers/me/product-orders/{order_id}/punch-gift": {
+      "post": {
+        "description": "The gift for the card this order filled was handed over (or, with\ngiven=false, the mark is taken back). `order_id` is the card's\n`gift_order_id`, not the order the customer came to collect.",
+        "operationId": "mark_punch_gift_producers_me_product_orders__order_id__punch_gift_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PunchGiftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PunchGiftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Mark Punch Gift",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/product-orders/{order_id}/ready": {
       "post": {
         "operationId": "ready_order_producers_me_product_orders__order_id__ready_post",
@@ -62197,6 +62856,112 @@
         ]
       }
     },
+    "/producers/me/products/{product_id}/multi-buy": {
+      "delete": {
+        "description": "Remove the deal. Nothing to remove is not an error.",
+        "operationId": "delete_product_multi_buy_producers_me_products__product_id__multi_buy_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Product Multi Buy",
+        "tags": [
+          "producer-management"
+        ]
+      },
+      "put": {
+        "description": "Set or change «3 ב-100»; 409 in Hebrew when\nservices/product_multi_buy.py refuses it.",
+        "operationId": "put_product_multi_buy_producers_me_products__product_id__multi_buy_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MultiBuyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Product Multi Buy",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
     "/producers/me/products/{product_id}/ordering": {
       "put": {
         "description": "Set one product's ordering fields. The lookup is scoped to the caller's\nown business, so another business's product is a 404, not a 403.",
@@ -62251,6 +63016,183 @@
           }
         ],
         "summary": "Put Product Ordering",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/products/{product_id}/sale": {
+      "delete": {
+        "description": "End the running sale now. Nothing to end is not an error.",
+        "operationId": "delete_product_sale_producers_me_products__product_id__sale_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Product Sale",
+        "tags": [
+          "producer-management"
+        ]
+      },
+      "put": {
+        "description": "Open a sale or change the running one; 409 in Hebrew when the rules\nof services/product_sale.py refuse it.",
+        "operationId": "put_product_sale_producers_me_products__product_id__sale_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductSaleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Product Sale",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/punch-card": {
+      "get": {
+        "operationId": "get_my_punch_card_producers_me_punch_card_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PunchCardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get My Punch Card",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "put": {
+        "description": "Save the card. While it is on, the number of orders may only go down.",
+        "operationId": "put_my_punch_card_producers_me_punch_card_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PunchCardIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PunchCardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put My Punch Card",
         "tags": [
           "product-orders"
         ]
@@ -62384,6 +63326,48 @@
           }
         ],
         "summary": "Save Push Subscription",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/push-subscription/sign-out": {
+      "post": {
+        "description": "She signed out on this browser: it hears no business's orders any more.\n`subscribed` = whether the account that signs out had turned it on, so the\nbrowser offers it back to her alone, never to the next person at the device.\n\nNo sign-in on purpose. The session is ending in the same moment, and its\naccess token has often expired by then. The endpoint is the proof: a\nsecret address that only this browser and the server hold, and all it can\ndo here is turn its own notification off.",
+        "operationId": "end_push_on_sign_out_producers_me_push_subscription_sign_out_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSignOut"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "End Push On Sign Out",
         "tags": [
           "product-orders"
         ]

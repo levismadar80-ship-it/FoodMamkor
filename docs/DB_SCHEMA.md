@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1434 columns.
+112 tables, 1458 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -86,7 +86,7 @@
 | `producer_offers` | 11 | producers |
 | `producer_order_destinations` | 18 | producer_locations, producer_staff, producers |
 | `producer_order_feeds` | 4 | producers |
-| `producer_order_settings` | 22 | producers |
+| `producer_order_settings` | 27 | producers |
 | `producer_order_windows` | 10 | producer_locations, producers |
 | `producer_page_views` | 7 | producers |
 | `producer_posts` | 7 | producers |
@@ -103,17 +103,17 @@
 | `product_option_links` | 5 | product_option_groups, products |
 | `product_order_destination_deliveries` | 11 | producer_order_destinations, product_orders |
 | `product_order_events` | 9 | product_orders, users |
-| `product_order_items` | 17 | product_orders, product_variants, products |
+| `product_order_items` | 18 | product_orders, product_variants, products |
 | `product_order_notifications` | 11 | product_orders |
 | `product_order_payments` | 8 | product_orders, users |
 | `product_order_phone_codes` | 8 | — |
-| `product_order_repeats` | 19 | producer_locations, producers, users |
+| `product_order_repeats` | 20 | producer_locations, producers, users |
 | `product_order_slot_alerts` | 10 | producers, users |
-| `product_orders` | 52 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 58 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 10 | products |
-| `products` | 47 | catalog_connections, producers |
+| `products` | 58 | catalog_connections, producers |
 | `registrations` | 18 | events, experiences |
 | `reports` | 15 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 5 | — |
@@ -1754,6 +1754,11 @@
 | `shipping_fee_agorot` | `INTEGER` | yes |  |  | business |
 | `shipping_free_above_agorot` | `INTEGER` | yes |  |  | business |
 | `shipping_transit_days` | `SMALLINT` | yes |  |  | business |
+| `punch_card_needed` | `SMALLINT` | yes |  |  | business |
+| `punch_card_reward` | `VARCHAR(80)` | yes |  |  | business |
+| `punch_card_started_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `punch_card_stopped_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `punch_card_off_spans` | `JSONB` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
@@ -1765,6 +1770,8 @@
 - `producer_order_settings_horizon_check`: `horizon_days >= 14 AND horizon_days <= 60`
 - `producer_order_settings_lead_time_check`: `lead_time_hours >= 0 AND lead_time_hours <= 168`
 - `producer_order_settings_min_order_check`: `min_order_agorot IS NULL OR min_order_agorot >= 0`
+- `producer_order_settings_punch_needed_check`: `punch_card_needed BETWEEN 2 AND 20`
+- `producer_order_settings_punch_whole_check`: `punch_card_started_at IS NULL OR (punch_card_needed IS NOT NULL AND punch_card_reward IS NOT NULL)`
 - `producer_order_settings_shipping_days_check`: `shipping_transit_days IS NULL OR (shipping_transit_days >= 1 AND shipping_transit_days <= 14)`
 - `producer_order_settings_shipping_money_check`: `(shipping_fee_agorot IS NULL OR shipping_fee_agorot >= 0) AND (shipping_free_above_agorot IS NULL OR shipping_free_above_agorot > 0)`
 - `producer_order_settings_slot_cap_check`: `auto_confirm_slot_cap IS NULL OR auto_confirm_slot_cap >= 1`
@@ -2311,11 +2318,13 @@
 | `note` | `VARCHAR(140)` | yes |  |  | orders |
 | `unit_materials_agorot` | `INTEGER` | yes |  |  | business |
 | `unit_labour_agorot` | `INTEGER` | yes |  |  | business |
+| `discount_agorot` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()` |  | orders |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 
 **CHECK**
 
+- `product_order_items_discount_check`: `discount_agorot >= 0`
 - `product_order_items_price_check`: `unit_price_agorot >= 0`
 - `product_order_items_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack', 'jar', 'liter', 'tray', 'pan', 'loaf', 'person')`
 - `product_order_items_qty_check`: `qty >= 1 AND qty <= 99`
@@ -2347,7 +2356,7 @@
 **CHECK**
 
 - `product_order_notifications_channel_check`: `channel IN ('whatsapp', 'email')`
-- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready', 'buyer_cant_come', 'day_of', 'change_accepted', 'expired', 'change_unanswered', 'change_email', 'no_show_email')`
+- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready', 'buyer_cant_come', 'day_of', 'change_accepted', 'expired', 'change_unanswered', 'change_email', 'no_show_email', 'buyer_thanks')`
 - `product_order_notifications_outcome_check`: `outcome IN ('pending', 'sent', 'failed', 'skipped')`
 
 **Indexes**
@@ -2403,6 +2412,7 @@
 | `delivery_city` | `VARCHAR(100)` | yes |  |  | orders |
 | `delivery_address` | `TEXT` | yes |  |  | orders |
 | `note` | `TEXT` | yes |  |  | orders |
+| `runs_out` | `VARCHAR(10)` | yes |  |  | orders |
 | `items` | `JSONB` | NOT NULL |  |  | orders |
 | `last_slot_start` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | orders |
 | `skipped_in_row` | `SMALLINT` | NOT NULL | server: `0`<br>app: `0` |  | orders |
@@ -2424,6 +2434,7 @@
 
 - `product_order_repeats_fulfilment_check`: `fulfilment IN ('pickup', 'delivery')`
 - `product_order_repeats_place_check`: `(pickup_location_id IS NULL OR fulfilment = 'pickup') AND (delivery_zone_name IS NULL OR fulfilment = 'delivery')`
+- `product_order_repeats_runs_out_check`: `runs_out IS NULL OR runs_out IN ('replace', 'ask')`
 - `product_order_repeats_skipped_check`: `skipped_in_row >= 0`
 - `product_order_repeats_state_check`: `state IN ('active', 'stopped')`
 - `product_order_repeats_stopped_by_check`: `stopped_by IS NULL OR stopped_by IN ('customer', 'business', 'system')`
@@ -2470,6 +2481,10 @@
 | `handover_start` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `handover_end` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `note` | `TEXT` | yes |  |  | orders |
+| `gift_recipient_name` | `VARCHAR(200)` | yes |  |  | orders |
+| `gift_recipient_phone` | `VARCHAR(20)` | yes |  |  | orders |
+| `gift_message` | `VARCHAR(300)` | yes |  |  | orders |
+| `runs_out` | `VARCHAR(10)` | yes |  |  | orders |
 | `estimated_total_agorot` | `INTEGER` | NOT NULL |  |  | orders |
 | `final_total_agorot` | `INTEGER` | yes |  |  | orders |
 | `delivery_fee_agorot` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | orders |
@@ -2498,6 +2513,8 @@
 | `arrival_cant_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `buyer_answer` | `VARCHAR(20)` | yes |  |  | orders |
 | `buyer_answer_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `thanked_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `punch_gift_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `source` | `VARCHAR(10)` | NOT NULL | server: `'site'`<br>app: `'site'` |  | not-personal |
 | `via_app` | `VARCHAR(200)` | yes |  |  | orders |
 | `channel` | `VARCHAR(10)` | yes |  |  | orders |
@@ -2526,11 +2543,13 @@
 - `product_orders_channel_check`: `channel IN ('qr', 'wa', 'ig', 'fb')`
 - `product_orders_custom_guests_check`: `(is_custom AND guests IS NOT NULL AND guests BETWEEN 1 AND 500) OR (NOT is_custom AND guests IS NULL)`
 - `product_orders_fulfilment_check`: `fulfilment IN ('pickup', 'delivery', 'shipping')`
+- `product_orders_gift_check`: `(gift_recipient_name IS NULL) = (gift_recipient_phone IS NULL) AND (gift_message IS NULL OR gift_recipient_name IS NOT NULL)`
 - `product_orders_handover_check`: `(handover_start IS NULL AND handover_end IS NULL) OR (handover_start IS NOT NULL AND handover_end > handover_start)`
 - `product_orders_payment_status_check`: `payment_status IN ('direct_to_business')`
 - `product_orders_pickup_code_check`: `pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'`
 - `product_orders_place_check`: `(pickup_location_id IS NULL OR fulfilment = 'pickup') AND (delivery_zone_name IS NULL OR fulfilment = 'delivery')`
 - `product_orders_prepay_timing_check`: `prepay_timing IS NULL OR prepay_timing IN ('advance', 'deposit', 'counter')`
+- `product_orders_runs_out_check`: `runs_out IS NULL OR runs_out IN ('replace', 'ask')`
 - `product_orders_slot_check`: `slot_end > slot_start`
 - `product_orders_source_check`: `source IN ('site', 'owner')`
 - `product_orders_status_check`: `status IN ('pending', 'confirmed', 'change_proposed', 'ready', 'handed', 'declined', 'cancelled', 'expired', 'no_show')`
@@ -2647,6 +2666,12 @@
 | `packaging_supervisor` | `TEXT` | yes |  |  | business |
 | `packaging_stamp_url` | `TEXT` | yes |  |  | business |
 | `packaging_stamp_status` | `VARCHAR(10)` | yes |  |  | business |
+| `sale_price_agorot` | `INTEGER` | yes |  |  | business |
+| `sale_started_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `sale_ends_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `price_changed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `multi_buy_qty` | `SMALLINT` | yes |  |  | business |
+| `multi_buy_price_agorot` | `INTEGER` | yes |  |  | business |
 | `price_unit` | `VARCHAR(10)` | NOT NULL | server: `'unit'`<br>app: `'unit'` |  | business |
 | `is_orderable` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `in_stock` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
@@ -2654,6 +2679,11 @@
 | `available_weekdays` | `SMALLINT` | yes |  |  | business |
 | `daily_limit` | `SMALLINT` | yes |  |  | business |
 | `lead_days` | `SMALLINT` | yes |  |  | business |
+| `available_from` | `DATE` | yes |  |  | business |
+| `available_until` | `DATE` | yes |  |  | business |
+| `min_order_qty` | `SMALLINT` | yes |  |  | business |
+| `order_qty_step` | `SMALLINT` | yes |  |  | business |
+| `pairs_with` | `UUID[]` | yes |  |  | business |
 | `ships` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `cost_materials_agorot` | `INTEGER` | yes |  |  | business |
 | `cost_labour_agorot` | `INTEGER` | yes |  |  | business |
@@ -2677,8 +2707,15 @@
 - `products_cost_materials_agorot_check`: `cost_materials_agorot >= 0 AND cost_materials_agorot <= 1000000`
 - `products_daily_limit_check`: `daily_limit >= 1 AND daily_limit <= 999`
 - `products_lead_days_check`: `lead_days >= 1 AND lead_days <= 30`
+- `products_min_order_qty_check`: `min_order_qty >= 2 AND min_order_qty <= 99`
+- `products_min_order_qty_in_steps_check`: `min_order_qty % order_qty_step = 0`
+- `products_multi_buy_check`: `(multi_buy_qty IS NULL AND multi_buy_price_agorot IS NULL) OR (multi_buy_qty >= 2 AND multi_buy_qty <= 20 AND multi_buy_price_agorot >= 1 AND multi_buy_price_agorot <= 1000000)`
+- `products_order_qty_step_check`: `order_qty_step >= 2 AND order_qty_step <= 99`
 - `products_packaging_stamp_status_check`: `packaging_stamp_status IN ('pending', 'approved', 'rejected')`
+- `products_pairs_with_check`: `cardinality(pairs_with) <= 3`
 - `products_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack', 'jar', 'liter', 'tray', 'pan', 'loaf', 'person')`
+- `products_sale_price_agorot_check`: `sale_price_agorot >= 0 AND sale_price_agorot <= 1000000`
+- `products_season_dates_check`: `available_until >= available_from`
 
 **Indexes**
 
