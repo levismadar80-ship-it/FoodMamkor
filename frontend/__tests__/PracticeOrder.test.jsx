@@ -9,8 +9,8 @@ const push = vi.fn();
 const replace = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/lib/use-api", () => ({ useApi: () => ({ data: null, error: null, loading: false }) }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
   useRouter: () => ({ push, replace }),
   usePathname: () => "/",
 }));
@@ -133,7 +133,7 @@ describe("the practice screen", () => {
     fireEvent.click(await screen.findByTestId("order-action-ready"));
     fireEvent.click(await screen.findByTestId("order-action-handed"));
     const dialog = await screen.findByTestId("order-handed-dialog");
-    fireEvent.submit(dialog.closest("form") ?? dialog);
+    fireEvent.submit(dialog);
 
     expect((await screen.findByTestId("practice-ending")).textContent).toBe(text.practice.done);
     expect(screen.getByTestId("practice-again").textContent).toBe(text.practice.again);
@@ -196,7 +196,7 @@ describe("the practice screen", () => {
     const dialog = await screen.findByTestId("order-handed-dialog");
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "9999" } });
     vi.mocked(api.post).mockRejectedValueOnce({ response: { status: 409, data: { detail: "הקוד לא תואם" } } });
-    fireEvent.submit(dialog.closest("form") ?? dialog.querySelector("form") ?? dialog);
+    fireEvent.submit(dialog);
     expect(await screen.findByText("הקוד לא תואם")).toBeTruthy();
     expect(screen.queryByTestId("practice-again")).toBeNull();
   });

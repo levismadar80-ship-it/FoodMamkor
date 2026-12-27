@@ -58,11 +58,11 @@ describe("OrderPreviewClient missing-step line", () => {
   it("products but no delivery hours → the hours line", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: menu({ slots: [] }) });
     page();
-    const line = await screen.findByTestId("order-preview-missing");
+    await screen.findByTestId("order-preview-missing");
+    // MEH-4467: a line of the preview band, not a second box under it.
+    const line = within(screen.getByTestId("order-preview-banner")).getByTestId("order-preview-missing");
     expect(line.getAttribute("data-step")).toBe("no_slots");
     expect(line.textContent).toContain(t.preview_no_slots);
-    // MEH-4467: a line of the preview band, not a second box under it.
-    expect(line.closest('[role="status"]')).toBe(screen.getByTestId("order-preview-banner"));
     expect(screen.getByRole("link", { name: t.preview_fix_link }).getAttribute("href")).toBe("/producer/dashboard/orders");
   });
 
