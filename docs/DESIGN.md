@@ -883,6 +883,13 @@ Concrete applications:
   `BrandLoader`. Nothing shows for the first 300–400 ms, so a fast load has no
   flash. A placeholder that replaces one already on the screen goes under
   `loader-instant`, which skips that wait. The words stay for screen readers.
+  One exception (Sapir 27/12/2026): a loader in view for more than 6 seconds
+  brings a toast, «עדיין טוען. בחיבור איטי זה יכול לקחת עוד רגע.», which leaves
+  with the loader. A pressed button that shows only its spinner says after the
+  same 6 seconds «הפעולה עדיין מתבצעת. כדאי להשאיר את הדף פתוח.». Every shared
+  loader and button does it by itself (`lib/slow-loading.js`); a hand-made
+  loader puts `watch` on one of its `SkeletonBlock`s. Strips and maps the page
+  can do without stay quiet (guard and list: `LoadingGuard`).
 - **Vacation / unavailable:** background stays cream; text = `fg-muted`. The
   vacation banner is **not** amber and **not** slate — it recedes via
   `fg-muted`, it does not recolor.

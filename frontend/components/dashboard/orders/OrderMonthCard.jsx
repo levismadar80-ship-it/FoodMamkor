@@ -131,7 +131,7 @@ function MonthBody({ shown, failed, retry }) {
       </div>
     );
   }
-  if (shown === null) return <SkeletonBlock className="h-16 w-full" data-testid="orders-month-loading" />;
+  if (shown === null) return <SkeletonBlock watch className="h-16 w-full" data-testid="orders-month-loading" />;
   // A month with only cancelled orders shows its figures: «no orders» would
   // contradict the cancelled line.
   if (shown.orders === 0 && shown.payments.length === 0 && !shown.cancelled_by_business) {

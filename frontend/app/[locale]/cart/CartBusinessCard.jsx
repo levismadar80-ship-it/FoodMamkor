@@ -186,7 +186,7 @@ export default function CartBusinessCard({ producerId, picks }) {
           // Not the «בית עסק» fallback: that is for a read that failed, and
           // while loading it looks like the business's name.
           <span aria-busy="true" className="flex-1 min-w-0 min-h-11 flex items-center gap-3" data-testid="cart-business-loading">
-            <SkeletonBlock className="block w-10 h-10 shrink-0 rounded-full" />
+            <SkeletonBlock watch className="block w-10 h-10 shrink-0 rounded-full" />
             <SkeletonBlock className="block h-5 w-1/2" />
           </span>
         ) : (
@@ -204,7 +204,7 @@ export default function CartBusinessCard({ producerId, picks }) {
 
       {isLoading ? (
         <div aria-busy="true" className="space-y-2">
-          <SkeletonBlock className="block h-5 w-3/4" />
+          <SkeletonBlock watch className="block h-5 w-3/4" />
           <SkeletonBlock className="block h-5 w-1/2" />
         </div>
       ) : retryableError ? (

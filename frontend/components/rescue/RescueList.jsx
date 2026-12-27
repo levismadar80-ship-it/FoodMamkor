@@ -290,7 +290,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         <div role="status" aria-busy="true" aria-label={t("list.loading")} data-testid="rescue-list-loading" className={`skeleton-reveal border-t border-border ${limit ? "" : "min-h-[32rem]"}`}>
           {[0, 1, 2].map((i) => (
             <div key={i} className="flex gap-3 py-4 border-b border-border">
-              <SkeletonBlock className="w-16 h-16 rounded-lg shrink-0" />
+              <SkeletonBlock watch={i === 0} className="w-16 h-16 rounded-lg shrink-0" />
               <div className="flex-1 grid gap-2 content-start">
                 <SkeletonBlock className="w-2/3 h-4 rounded" />
                 <SkeletonBlock className="w-1/2 h-3 rounded" />

@@ -14,6 +14,7 @@ import GoogleAuthButton from "@/components/GoogleAuthButton";
 import AppleAuthButton from "@/components/AppleAuthButton";
 import { oauthTermsKey } from "@/lib/oauth-terms-key";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import PasswordInput from "@/components/PasswordInput";
 import Input from "@/components/ui/Input";
 import { firstFailureMessage } from "@/lib/password-messages";
@@ -75,6 +76,7 @@ function RegisterPageFallback() {
   return (
     <div className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16">
       <ButtonSpinner />
+      <SlowLoadingWatch />
     </div>
   );
 }
@@ -293,6 +295,7 @@ function RegisterPageBody() {
     return (
       <div key="auth-wait" className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16">
         <ButtonSpinner />
+        <SlowLoadingWatch />
       </div>
     );
   }

@@ -505,7 +505,7 @@ export default function LocationsEditor({
   }
 
   if (locations === null) {
-    return <SkeletonBlock as="div" className="h-16 rounded-lg" />;
+    return <SkeletonBlock as="div" watch className="h-16 rounded-lg" />;
   }
 
   return (

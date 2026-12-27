@@ -1375,8 +1375,8 @@ One line under the rescue reserve button and the on-site sign-up button. The gro
 
 | Key | Hebrew |
 |---|---|
-| `directory.not_a_party.named` | `את העסקה עושים ישירות מול {name}. מהמקור לא המוכרת ולא צד לעסקה.` |
-| `directory.not_a_party.unnamed` | `את העסקה עושים ישירות מול בית העסק. מהמקור לא המוכרת ולא צד לעסקה.` |
+| `directory.not_a_party.named` | `העסקה היא מול {name}, לא מול מהמקור.` |
+| `directory.not_a_party.unnamed` | `העסקה היא מול בית העסק, לא מול מהמקור.` |
 
 ## Section — /join: three benefits, the tool list on /join/tools (MEH-4024, approved by Sapir verbatim 29/11)
 

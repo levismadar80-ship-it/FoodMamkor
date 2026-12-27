@@ -78,6 +78,17 @@ export const SITE_CLAIMS = {
     ],
   },
   "help.order_problem.words": { sha: "530d765446f0", noClaim: "extra search words, not shown on the page" },
+  "directory.not_a_party.named": {
+    sha: "90e9c8f8614a",
+    claims: [
+      { says: "the form names the business the deal is with", check: "vitest:__tests__/RegistrationCta.test.jsx::names the business when the page passes it" },
+      { says: "the customer pays the business, not Mehamakor", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
+    ],
+  },
+  "directory.not_a_party.unnamed": {
+    sha: "d9ff46ec27c3",
+    claims: [{ says: "the customer pays the business, not Mehamakor", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" }],
+  },
   "shopper_faq.items.how.a": {
     sha: "c78eb5ac3d8a",
     claims: [

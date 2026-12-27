@@ -1,4 +1,6 @@
 // @ts-check
+"use client";
+
 /**
  * BrandLoader — the site-wide "waiting for a whole page" indicator (MEH-2599).
  *
@@ -8,8 +10,8 @@
  * not the logo itself (Google's arc, Netflix's ring), and a spinning logo
  * reads as dated. Sapir confirmed this call on 29/10.
  *
- * Pure CSS (`.brand-loader*` rules in app/globals.css); no JS timers, so it works inside a server component (`app/[locale]/loading.js`)
- * and inside client auth gates alike.
+ * The light is pure CSS (`.brand-loader*` rules in app/globals.css). The one timer
+ * is useSlowLoading, which has the site say «עדיין טוען» after 6 s (MEH-4316).
  *
  * Rules it encodes (MEH-2599 research: NN/g "Skeleton Screens 101" and
  * "progress indicators" thresholds; big sites animate brand colour, not the
@@ -29,6 +31,7 @@
  * server component render it.
  */
 
+import { useSlowLoading } from "@/lib/slow-loading";
 import { SEED_PATH, SEED_ROTATIONS, SEEDS_LIGHT } from "@/lib/brand-seeds";
 
 // MEH-2833: the seeds come from the seed layer's one source. Same values as
@@ -71,8 +74,10 @@ function BrandMark({ size = 56, className = "" }) {
  * @param {string} [props.testId] data-testid passthrough for existing specs
  */
 export default function BrandLoader({ label, size = 56, className = "", testId }) {
+  const ref = useSlowLoading();
   return (
     <div
+      ref={ref}
       className={`brand-loader ${className}`}
       role="status"
       aria-busy="true"

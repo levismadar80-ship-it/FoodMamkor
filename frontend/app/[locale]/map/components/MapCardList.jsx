@@ -6,6 +6,7 @@ import { Leaf } from "@phosphor-icons/react";
 import BusinessListHeading from "@/components/BusinessListHeading";
 import MapProducerCard from "@/components/MapProducerCard";
 import { ArrangementHeading } from "@/components/WhenFilter";
+import { useSlowLoading } from "@/lib/slow-loading";
 import { startsArrangement } from "@/lib/date-match";
 import MapRescueRow from "./MapRescueRow"; // MEH-3824
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -76,11 +77,13 @@ export default function MapCardList({
   onRetry = null,
 }) {
   const t = useTranslations();
-  if (loading && visibleProducers.length === 0) {
+  const isFirstLoad = loading && visibleProducers.length === 0;
+  const loaderRef = useSlowLoading(isFirstLoad); // MEH-4316
+  if (isFirstLoad) {
     return (
       // REUSES: frontend/components/MapBottomSheet.jsx:25 SheetListSkeleton —
       // same geometry (h-20 bars), same role="status" + label recipe.
-      <div data-testid="sidebar-list-skeleton" role="status" aria-label={t("common.skeleton.loading_businesses")}>
+      <div ref={loaderRef} data-testid="sidebar-list-skeleton" role="status" aria-label={t("common.skeleton.loading_businesses")}>
         {[0, 1, 2, 3].map((i) => (
           <SkeletonBlock as="div" key={i} className="rounded-lg h-20 mb-3" aria-hidden="true" />
         ))}

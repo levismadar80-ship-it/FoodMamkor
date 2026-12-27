@@ -30,6 +30,7 @@ import { useEffect } from "react";
 // the default-locale page (same fix as edit/page.js:37).
 import { usePathname, Link, useRouter } from "@/i18n/navigation";
 import { NextIntlClientProvider, useTranslations, useLocale, useMessages } from "next-intl";
+import { useSlowLoading } from "@/lib/slow-loading";
 import { useDashboardTitle } from "@/lib/use-dashboard-title";
 import {
   SquaresFour,
@@ -139,8 +140,10 @@ const WRAPS_AT_BIG_TEXT = "[@container_dashboard-tabs_(max-width:17rem)]:flex-wr
  * `a11y.loading` key — no new copy).
  */
 function DashboardChromeSkeleton({ label }) {
+  const ref = useSlowLoading(); // MEH-4316
   return (
     <div
+      ref={ref}
       data-testid="dashboard-chrome-skeleton"
       data-route-loader=""
       className="bg-background"

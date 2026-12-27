@@ -74,6 +74,7 @@ import { CategoriesResponseSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
 import ListLoadError from "@/components/ui/ListLoadError";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
 import DiscoveryAppliedFilters, { AppliedFiltersNote, AppliedFiltersRow } from "@/components/DiscoveryAppliedFilters";
@@ -1422,6 +1423,7 @@ export default function ProducersClient({
                 <div className="flex justify-center py-8">
                   <span role="status" aria-label={t("discovery.loading_more_aria")} className="text-primary">
                     <ButtonSpinner size={32} />
+                    <SlowLoadingWatch />
                   </span>
                 </div>
               )}

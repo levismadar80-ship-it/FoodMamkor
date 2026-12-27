@@ -39,6 +39,7 @@ import OwnerPasskeyCard, { useOwnerPasskeys } from "@/components/OwnerPasskeyCar
 import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
 import ButtonSpinner from "@/components/ButtonSpinner";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
@@ -74,7 +75,7 @@ function SettingsSkeleton({ label }) {
     >
       <span className="sr-only">{label}</span>
       {/* h1: text-3xl line ≈ h-9, mb-6 — same slot as the real heading */}
-      <SkeletonBlock as="div" className="h-9 w-48 rounded-md mb-6" />
+      <SkeletonBlock as="div" watch className="h-9 w-48 rounded-md mb-6" />
       {/* tab bar: p-1 pill + py-2 buttons ≈ 46px, mb-6 */}
       <SkeletonBlock as="div" className="h-[46px] w-full max-w-xs rounded-full mb-6" />
       <div className="space-y-4">
@@ -306,6 +307,7 @@ export function ProfileTab() {
           {uploading && (
             <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center">
               <ButtonSpinner size={24} className="text-white" />
+              <SlowLoadingWatch kind="action" />
             </div>
           )}
         </label>

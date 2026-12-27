@@ -138,7 +138,7 @@ export default function CancelRegistrationClient({ token }) {
       // everything when the answer came (layout shift 0.105 on a phone, MEH-4467).
       <StatusPage testid="registration-cancel" icon="seed">
         <div aria-busy="true">
-          <SkeletonBlock as="div" className="h-16 w-64 rounded mx-auto mb-3" />
+          <SkeletonBlock as="div" watch className="h-16 w-64 rounded mx-auto mb-3" />
           <SkeletonBlock as="div" className="h-7 w-40 rounded mx-auto" />
           <SkeletonBlock as="div" className="h-12 rounded-full mt-8" />
           <SkeletonBlock as="div" className="h-12 rounded-full mt-3 sm:hidden" />

@@ -4,6 +4,8 @@
 import { CARD_SURFACE } from "@/components/ui/cardSurface";
 import Card from "@/components/ui/Card";
 import { useTranslations } from "next-intl";
+import { useSlowLoading } from "@/lib/slow-loading"; // MEH-4316
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 
 /**
  * Loading placeholders: the shape of what is coming, in its own size, so
@@ -35,13 +37,16 @@ const SKELETON_TONES = {
  *   tone="neutral" (default) — every text / card bar
  *   tone="brand"   bg-green-50 — map placeholders and image slots on green UI
  *   tone="page"    bg-background — the /map pane placeholder
+ * `watch` — on one block of a screen that waits: after 6 seconds in view the
+ * site says it is still loading (MEH-4316; guard: LoadingGuard).
  *
- * @param {{ as?: import("react").ElementType, tone?: "neutral"|"brand"|"page", className?: string, children?: import("react").ReactNode, [key: string]: unknown }} props
+ * @param {{ as?: import("react").ElementType, tone?: "neutral"|"brand"|"page", watch?: boolean, className?: string, children?: import("react").ReactNode, [key: string]: unknown }} props
  */
-export function SkeletonBlock({ as: Tag = "span", tone = "neutral", className = "", children, ...rest }) {
+export function SkeletonBlock({ as: Tag = "span", tone = "neutral", watch = false, className = "", children, ...rest }) {
   return (
     <Tag className={`${SKELETON_TONES[tone]} ${className}`} {...rest}>
       {children}
+      {watch && <SlowLoadingWatch />}
     </Tag>
   );
 }
@@ -87,9 +92,11 @@ export function SkeletonProducerCard() {
  */
 export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) {
   const t = useTranslations("common.skeleton");
+  const ref = useSlowLoading();
   const cards = Array.from({ length: count }).map((_, i) => <SkeletonProducerCard key={i} />);
   return (
     <div
+      ref={ref}
       className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4"
       role="status"
       aria-label={t("loading_businesses")}
@@ -117,8 +124,9 @@ export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) 
 
 /** @param {{ label?: string, className?: string, testId?: string, children?: import("react").ReactNode }} props */
 function SkeletonStatus({ label, className = "", testId, children }) {
+  const ref = useSlowLoading();
   return (
-    <div className={`skeleton-reveal ${className}`} role="status" aria-busy="true" data-testid={testId}>
+    <div ref={ref} className={`skeleton-reveal ${className}`} role="status" aria-busy="true" data-testid={testId}>
       {label ? <span className="sr-only">{label}</span> : null}
       {children}
     </div>
@@ -393,7 +401,7 @@ export function SkeletonEventDetail({ label, testId }) {
   return (
     // MEH-1957: aria-label needs a role to be permitted (axe aria-prohibited-attr).
     <div role="status" aria-busy="true" aria-label={label} data-testid={testId}>
-      <SkeletonBlock as="div" className="h-[360px]" />
+      <SkeletonBlock as="div" watch className="h-[360px]" />
       <div className="max-w-7xl mx-auto px-4 py-12">
         <SkeletonBlock className="block w-24 h-6 rounded-full mb-3" />
         <SkeletonBlock className="block w-3/4 max-w-xl h-10 rounded mb-4" />

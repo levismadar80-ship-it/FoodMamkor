@@ -30,6 +30,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import revealOnMount from "@/lib/reveal-on-mount";
 import IconButton from "@/components/ui/IconButton";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import OrderAddressFields from "@/components/public/OrderAddressFields"; // MEH-4467
 import OrderSheetAllergy from "@/components/public/OrderSheetAllergy";
@@ -179,7 +180,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
         <p className="mb-2 text-xs text-fg-muted" data-testid="custom-request-after-send">{t("after_send")}</p>
         <div className="flex flex-wrap gap-3">
           <Button type="submit" disabled={busy} data-testid="custom-request-send" className="flex-1">
-            {busy && <ButtonSpinner />}
+            {busy && <><ButtonSpinner /><SlowLoadingWatch kind="action" /></>}
             {ts("send")}
           </Button>
           <Button type="button" variant="outlined" onClick={onClose}>{ts("close")}</Button>
