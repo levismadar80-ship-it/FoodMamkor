@@ -46,7 +46,7 @@ const BASE = {
   phone: "050-1234567",
   phone_verified: true,
   owner_email_verified: true,
-  images: [{ url: "https://res.cloudinary.com/x/image/upload/a.jpg" }],
+  images: ["https://res.cloudinary.com/x/image/upload/a.jpg"],
   short_description: "תיאור קצר של בית העסק",
   description: "סיפור בית העסק, כמה משפטים אמיתיים.",
   owner_experiences_count: 0,

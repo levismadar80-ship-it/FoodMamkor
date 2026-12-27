@@ -130,7 +130,7 @@ const COMPLETE_PROFILE = {
   offers_delivery: false,
   delivery_areas: [],
   categories: [{ id: 2, name: "לחמים ואפייה" }],
-  images: [{ id: 1, url: "https://res.cloudinary.com/demo/image/upload/a.jpg" }],
+  images: ["https://res.cloudinary.com/demo/image/upload/a.jpg"],
   // opening_hours rides the PRIMARY location, not the producer, since MEH-2142
   // (lib/hours.js:177-183). Omitting it is what made the first version of this
   // fixture read `data-state-complete="false"` — caught by the precondition

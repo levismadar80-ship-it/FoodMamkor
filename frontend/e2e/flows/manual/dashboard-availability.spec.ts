@@ -65,7 +65,7 @@ const IMG = "https://res.cloudinary.com/demo/image/upload/a.jpg";
 const APPROVED = {
   id: 7, name: "מאפיית שקד", status: "approved", city: "חיפה", phone: "050-1234567", phone_verified: true,
   short_description: "מאפייה שכונתית", description: "מאפייה שכונתית קטנה בלב חיפה",
-  images: [{ id: 1, url: IMG }], products: [{ id: 1, name: "חלה" }], categories: [{ id: 2, name: "לחמים ואפייה" }],
+  images: [IMG], products: [{ id: 1, name: "חלה" }], categories: [{ id: 2, name: "לחמים ואפייה" }],
   locations: [{ id: 1, kind: "branch", is_primary: true, lat: 32.08, lng: 34.78, opening_hours: "א-ה 09:00-17:00" }],
   has_physical_location: true, offers_delivery: false, delivery_areas: [], slug: "shaked",
 };

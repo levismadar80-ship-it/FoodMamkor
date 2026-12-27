@@ -61,7 +61,7 @@ const COMPLETE = {
   id: "p1", slug: "ruach", kind: "producer", name: "מאפיית רוח השדה", city: "חיפה",
   phone: "050-1234567", phone_verified: true, owner_email_verified: true,
   short_description: "מאפייה שכונתית", description: "מאפייה שכונתית קטנה, לחמים בתנור אבן.",
-  images: [{ id: 1, url: "https://res.cloudinary.com/x/image/upload/a.jpg" }],
+  images: ["https://res.cloudinary.com/x/image/upload/a.jpg"],
   categories: [{ id: 3, name: "לחמים ואפייה" }],
   products: [{ id: 1, name: "כיכר מחמצת" }],
   has_physical_location: true,

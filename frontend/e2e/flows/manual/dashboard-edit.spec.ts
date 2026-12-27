@@ -114,7 +114,7 @@ const FILLED = {
   // five images and four categories are what MT:MEH-1158:1-2 specify, and the
   // cap is 3 + overflow — so these two numbers are the ones that make the
   // "+2" and "+1" assertions mean anything.
-  images: [1, 2, 3, 4, 5].map((n) => ({ id: n, url: IMG(n) })),
+  images: [1, 2, 3, 4, 5].map((n) => IMG(n)),
   categories: [
     { id: 1, name: "לחמים ואפייה" },
     { id: 2, name: "גבינות" },
