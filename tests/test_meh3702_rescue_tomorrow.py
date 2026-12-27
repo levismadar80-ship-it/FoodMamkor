@@ -32,12 +32,11 @@ from app.services.rescue_emails import day_word
 from app.services.rescue_reminders import (
     EVENING_REMINDER_KIND,
     REMINDER_KIND,
-    _day_start_utc,
     _israel_utc,
     queue_evening_reminders,
     queue_morning_reminders,
 )
-from app.utils.clock import utc_now
+from app.utils.clock import israel_day_start, utc_now
 from test_rescue import _offer_payload, _seed_offer, rescue_on, shop  # noqa: F401
 from app.api_errors import detail_text
 
@@ -94,7 +93,7 @@ def _morning_offer(db, location, **over):
 
 def _yesterday_evening():
     """A minute before 00:00 on the Israel clock, as naive UTC."""
-    return _day_start_utc(_today()) - timedelta(minutes=1)
+    return israel_day_start(_today()) - timedelta(minutes=1)
 
 
 class TestDayWord:
@@ -355,7 +354,7 @@ class TestMorningReminder:
         buyer = make_user(db, email="sameday@example.com")
         db.commit()
         _order(
-            db, offer, buyer, created_at=_day_start_utc(_today()) + timedelta(minutes=1)
+            db, offer, buyer, created_at=israel_day_start(_today()) + timedelta(minutes=1)
         )
 
         assert queue_morning_reminders(db, today=_today(), now=_at(_today(), 8)) == {

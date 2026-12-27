@@ -2046,6 +2046,9 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > the cancel link. Rows are stamped and committed before sending, so a rerun
 > sends nothing. A recurring workshop with listed dates reminds the sign-ups
 > of tomorrow's date (MEH-3441); one without dates is still skipped. Service: `app/services/registration_reminders.py`.
+> MEH-4467 (27/12/2026): the stamp counts only for the day it was written. A
+> reminder goes out the day before, so an item put off after its reminder is
+> reminded again on the evening before the new date.
 >
 > **MEH-3314 — the waitlist (2026-11-18).** Migration `c9f5a3b7d2e8` adds
 > `registrations.waitlist_offered_at` and `'waitlisted'` to

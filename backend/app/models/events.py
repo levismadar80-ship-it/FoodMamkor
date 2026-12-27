@@ -363,7 +363,7 @@ class Registration(UpdatedAt, Base):
     cancelled_at = Column(UtcDateTime, nullable=True)
     # MEH-3314: when this waitlisted visitor was emailed a freed spot (once).
     waitlist_offered_at = Column(UtcDateTime, nullable=True)
-    # MEH-3312: the evening-before reminder went out. NULL = not yet.
+    # MEH-3312: when the last evening-before reminder went out. NULL = never.
     reminder_sent_at = Column(UtcDateTime, nullable=True)
     # MEH-4019: this interested visitor was emailed that a date opened (once).
     interest_notified_at = Column(UtcDateTime, nullable=True)
