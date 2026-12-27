@@ -336,7 +336,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 261 | POST | `/newsletter/confirm` | `marketing.confirm_newsletter` | anonymous | `tests/test_meh2611_newsletter_resend_sync.py:46` | n/a | — | 6 |
 | 262 | POST | `/newsletter/unsubscribe` | `marketing.unsubscribe_newsletter` | anonymous (token in request) | `tests/test_meh2611_newsletter_resend_sync.py:61` | n/a | — | 4 |
 | 263 | POST | `/weekly-summary/unsubscribe` | `marketing.unsubscribe_weekly_summary` | anonymous (token in request) | `tests/test_meh3079_weekly_owner_summary.py:420` | n/a | — | 4 |
-| 264 | POST | `/contact` | `marketing.submit_contact` | anonymous | `tests/_test_api__p03.py:626` | n/a | e2e-mock `frontend/e2e/flows/94-every-page-big-text.spec.ts:185` | 6 |
+| 264 | POST | `/contact` | `marketing.submit_contact` | anonymous | `tests/_test_api__p03.py:626` | n/a | e2e-mock `frontend/e2e/flows/94-every-page-big-text.spec.ts:187` | 6 |
 | 265 | GET | `/events` | `events.list_events` | anonymous (optional auth) | `tests/_test_experiences__p02.py:520` | n/a | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:19` | 1 |
 | 266 | GET | `/events/upcoming` | `events.upcoming_events` | anonymous | `tests/test_meh1161_event_producer_gate.py:119` | n/a | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:19` | 1 |
 | 267 | GET | `/events/mine` | `events.list_my_events` | business/organizer | `tests/test_events_mine.py:46` | `tests/test_events_mine.py:69` | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:19` | 3 |
@@ -568,7 +568,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 503 | GET | `/producers/me/order-windows` | `product_order_offer.get_my_order_windows` | business/organizer | `tests/test_meh3262_order_windows.py:322` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 5 |
 | 504 | PUT | `/producers/me/order-windows` | `product_order_offer.put_my_order_windows` | business/organizer | `tests/test_delivery_one_place.py:69` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 7 |
 | 505 | GET | `/producers/me/products/ordering` | `product_order_offer.get_my_products_ordering` | business/organizer | `tests/test_daily_stock.py:265` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:136` | 5 |
-| 506 | PATCH | `/producers/me/products/ordering` | `product_order_offer.patch_products_ordering` | business/organizer | `tests/test_meh4293_shipping.py:342` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:136` | 7 |
+| 506 | PATCH | `/producers/me/products/ordering` | `product_order_offer.patch_products_ordering` | business/organizer | `tests/test_meh4293_shipping.py:352` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:136` | 7 |
 | 507 | PUT | `/producers/me/products/{product_id}/ordering` | `product_order_offer.put_product_ordering` | business/organizer | `tests/test_daily_stock.py:247` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:136` | 9 |
 | 508 | GET | `/producers/me/order-menu/preview` | `product_order_offer.get_my_order_menu_preview` | business/organizer | `tests/test_meh3746_order_menu_preview.py:64` | `tests/test_meh3746_order_menu_preview.py:116` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 3 |
 | 509 | GET | `/producers/me/orders/prep` | `product_order_offer.get_my_prep_list` | registered user | `tests/test_daily_stock.py:329` | `tests/test_daily_stock.py:556` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 2 |
@@ -581,9 +581,9 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 516 | PUT | `/producers/me/option-groups/{group_id}/products` | `product_options.set_option_group_products` | business/organizer | `tests/test_meh4572_dish_options.py:103` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 9 |
 | 517 | PUT | `/products/{product_id}/option-groups` | `product_options.set_product_option_groups` | registered user | `tests/test_meh4572_dish_options.py:46` | GAP | — | 8 |
 | 518 | PUT | `/products/{product_id}/variants` | `product_variants.put_product_variants` | registered user | `tests/test_meh3617_product_variants.py:259` | GAP | — | 8 |
-| 519 | GET | `/producers/{producer_id}/restock-requests/mine` | `product_restock.get_my_restock_requests` | registered user | `tests/test_meh4000_restock_requests.py:99` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:134` | 4 |
-| 520 | PUT | `/products/{product_id}/restock-request` | `product_restock.put_restock_request` | registered user · verified email | `tests/test_meh4000_restock_requests.py:71` | `tests/test_meh4000_restock_requests.py:136` | — | 6 |
-| 521 | DELETE | `/products/{product_id}/restock-request` | `product_restock.delete_restock_request` | registered user | `tests/test_meh4000_restock_requests.py:235` | GAP | — | 9 |
+| 519 | GET | `/producers/{producer_id}/restock-requests/mine` | `product_restock.get_my_restock_requests` | registered user | `tests/test_meh4000_restock_requests.py:102` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:134` | 4 |
+| 520 | PUT | `/products/{product_id}/restock-request` | `product_restock.put_restock_request` | registered user · verified email | `tests/test_meh4000_restock_requests.py:74` | `tests/test_meh4000_restock_requests.py:139` | — | 6 |
+| 521 | DELETE | `/products/{product_id}/restock-request` | `product_restock.delete_restock_request` | registered user | `tests/test_meh4000_restock_requests.py:271` | GAP | — | 9 |
 | 522 | PUT | `/users/me/saved-carts/{producer_id}` | `saved_carts.put_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:353` | `tests/test_meh4069_cart_reminder.py:435` | — | 6 |
 | 523 | DELETE | `/users/me/saved-carts/{producer_id}` | `saved_carts.delete_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:356` | GAP | — | 9 |
 | 524 | GET | `/users/me/cart-reminder` | `saved_carts.get_cart_reminder` | registered user | `tests/test_meh4069_cart_reminder.py:440` | GAP | — | 4 |
@@ -817,7 +817,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/join/tools` | `frontend/e2e/flows/manual/join.spec.ts:145` | `frontend/__tests__/JoinTools.test.jsx:33` | covered |
 | `/login` | `frontend/e2e/flows/09-login-console-clean.spec.ts:27` | `frontend/__tests__/NoindexPageMetadata.test.js:43` | covered |
 | `/map` | `frontend/e2e/flows/05-map-navigation.spec.ts:22` | `frontend/__tests__/SiteNamePerLocale.test.js:58` | covered |
-| `/mcp` | `frontend/e2e/flows/manual/mcp-docs.spec.ts:37` | GAP | covered |
+| `/mcp` | `frontend/e2e/flows/manual/mcp-docs.spec.ts:36` | GAP | covered |
 | `/messages` | GAP | `frontend/__tests__/MessagesRedirect.test.jsx:13` | covered |
 | `/my-group-buys` | GAP | GAP | GAP |
 | `/my-orders` | `frontend/e2e/flows/57-order-journey.spec.ts:94` | GAP | covered |
@@ -841,7 +841,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/producers` | `frontend/e2e/flows/03-view-producer-detail.spec.ts:46` | `frontend/__tests__/EntityShareMetadata.test.js:59` | covered |
 | `/producers/region/[region]` | GAP | `frontend/__tests__/CategoryLandingPage.test.jsx:49` | covered |
 | `/producers/season` | GAP | `frontend/__tests__/SeasonHubPage.test.jsx:42` | covered |
-| `/recommend` | `frontend/e2e/flows/88-focus-not-covered.spec.ts:163` | `frontend/__tests__/OwnBusinessRequest.test.jsx:9` | covered |
+| `/recommend` | `frontend/e2e/flows/88-focus-not-covered.spec.ts:182` | `frontend/__tests__/OwnBusinessRequest.test.jsx:9` | covered |
 | `/register/organizer` | GAP | `frontend/__tests__/RegisterOrganizerMeta.test.js:18` | covered |
 | `/register` | `frontend/e2e/flows/09-login-console-clean.spec.ts:147` | `frontend/__tests__/NoindexPageMetadata.test.js:44` | covered |
 | `/register/producer` | `frontend/e2e/flows/10-producer-oauth-409.spec.ts:39` | `frontend/__tests__/RegisterProducerShareMeta.test.js:18` | covered |
