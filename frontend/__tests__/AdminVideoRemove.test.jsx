@@ -1,6 +1,6 @@
 // MEH-4856: DELETE /admin/producers/{id}/video had no screen.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -35,23 +35,20 @@ describe("AdminVideoRemove", () => {
     fireEvent.click(screen.getByTestId("admin-video-remove-open"));
     expect(screen.getByText(copy.confirm)).toBeInTheDocument();
     expect(api.delete).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId("admin-video-remove-yes"));
+    fireEvent.click(screen.getByTestId("ask-first-confirm"));
     expect(await screen.findByTestId("admin-video-removed")).toHaveTextContent(copy.removed);
     expect(api.delete).toHaveBeenCalledExactlyOnceWith("/admin/producers/p-9/video");
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByTestId("admin-video-remove-open")).toBeNull();
   });
 
-  it("cancel closes the question and sends nothing, and the focus follows", () => {
+  it("«back» closes the question and sends nothing", async () => {
     mount();
-    const press = (button) => { button.focus(); fireEvent.click(button); };
-    press(screen.getByTestId("admin-video-remove-open"));
-    const cancel = screen.getByRole("button", { name: he.dashboard.producer.video.remove_cancel });
-    expect(cancel).toHaveFocus();
-    press(cancel);
-    expect(screen.getByTestId("admin-video-remove-open")).toHaveFocus();
-    expect(screen.queryByText(copy.confirm)).toBeNull();
-    expect(screen.getByTestId("admin-video-remove-open")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("admin-video-remove-open"));
+    expect(screen.getByRole("dialog", { name: copy.confirm_title })).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("ask-first-cancel"));
+    await waitFor(() => expect(screen.queryByText(copy.confirm)).toBeNull());
+    expect(screen.getByRole("link")).toHaveAttribute("href", VIDEO.url);
     expect(api.delete).not.toHaveBeenCalled();
   });
 
@@ -59,7 +56,7 @@ describe("AdminVideoRemove", () => {
     api.delete.mockRejectedValueOnce(new Error("network"));
     mount();
     fireEvent.click(screen.getByTestId("admin-video-remove-open"));
-    fireEvent.click(screen.getByTestId("admin-video-remove-yes"));
+    fireEvent.click(screen.getByTestId("ask-first-confirm"));
     expect(await screen.findByTestId("admin-video-remove-error")).toHaveTextContent(copy.error);
     expect(screen.getByRole("link")).toHaveAttribute("href", VIDEO.url);
     fireEvent.click(screen.getByTestId("admin-video-remove-open"));

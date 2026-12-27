@@ -60,7 +60,7 @@ export function giftOpeningWay(ways, { manual, asGift }) {
 }
 
 /** @param {Place} form @returns {Place} */
-const placeOf = ({ city, address, details }) => ({ city, address, details });
+const ownPlaceOf = ({ city, address, details }) => ({ city, address, details });
 
 /**
  * The form opened as a gift on `way`, or as it was when there is none. A draft
@@ -72,7 +72,7 @@ const placeOf = ({ city, address, details }) => ({ city, address, details });
  */
 export function openAsGift(form, way) {
   if (!way) return form;
-  const fresh = form.gift.on ? {} : { city: "", address: "", details: "", gift: { ...NO_GIFT, on: true }, ownPlace: placeOf(form) };
+  const fresh = form.gift.on ? {} : { city: "", address: "", details: "", gift: { ...NO_GIFT, on: true }, ownPlace: ownPlaceOf(form) };
   return { ...form, ...fresh, fulfilment: way };
 }
 
@@ -85,7 +85,7 @@ export function openAsGift(form, way) {
  */
 export function switchGift(form, next, homeCity) {
   if (next.on === form.gift.on) return { gift: next };
-  if (next.on) return { gift: next, slot: "", city: "", address: "", details: "", ownPlace: placeOf(form) };
+  if (next.on) return { gift: next, slot: "", city: "", address: "", details: "", ownPlace: ownPlaceOf(form) };
   return { gift: next, slot: "", ...(form.ownPlace ?? { city: homeCity ?? "", address: "", details: "" }), ownPlace: null };
 }
 

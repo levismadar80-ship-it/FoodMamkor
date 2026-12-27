@@ -132,8 +132,7 @@ error.api.approve_no_receiving	29
 error.api.badge_approval_needs_photo	15
 error.api.catalog_no_name_column	18
 error.api.catalog_not_public	17
-error.api.category_license_rename_blocked	31
-error.api.category_system_rename_blocked	17
+error.api.category_license_rename_blocked	27
 error.api.claim_no_phone	15
 error.api.edit_conflict	26
 error.api.email_change_needs_password	16

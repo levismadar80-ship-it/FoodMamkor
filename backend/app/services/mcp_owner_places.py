@@ -216,7 +216,7 @@ def _check_edit(ctx: Any, loc: Any, patch: dict[str, Any]) -> None:
             _reject_last_market_stand(db, loc.producer_id, loc)
 
 
-def _after(before: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
+def _place_after(before: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
     """The place as list_my_locations will show it (pickup_schedule.settle: a
     branch holds no pickup days and no cutoff)."""
     after = {**before, **patch}
@@ -341,7 +341,7 @@ def _add_location(
     others = [_place_hours(x) for x in _owner_places(db, ctx.session.producer.id)]
     # The save makes a first branch the main place by itself.
     main = body.is_primary or (not others and body.kind == "branch")
-    after = _after(
+    after = _place_after(
         {**body.model_dump(include=_FIELDS), "is_primary": main, "shows_street": False},
         {},
     )
@@ -393,7 +393,7 @@ def _edit_location(
     body: ProducerLocationUpdate = _page_validated(ProducerLocationUpdate, patch)
     clean = body.model_dump(exclude_unset=True)
     before = _place_state(loc)
-    after = _after(before, clean)
+    after = _place_after(before, clean)
     if loc.location_precision == "exact" and not _shows_features(loc):
         # The save gives such a row its town's centre, and stops the street.
         after["shows_street"] = False

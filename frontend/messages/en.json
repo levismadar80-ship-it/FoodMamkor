@@ -3447,6 +3447,7 @@
       },
       "video": {
         "label": "The video on the page now",
+        "confirm_title": "Remove the video?",
         "confirm": "The video comes off the page right away, without saving the form. If a new video is waiting for approval, it is deleted too. The business gets no message about it.",
         "removed": "The video was removed from the page.",
         "error": "We couldn't remove the video. Please try again."
