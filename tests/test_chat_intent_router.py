@@ -88,7 +88,7 @@ def test_every_public_tool_is_offered_or_left_out_with_a_reason(monkeypatch):
     # reaches the chat by itself.
     monkeypatch.setattr(chat_public_tools, "rescue_bags_enabled", lambda: True)
     monkeypatch.setattr(chat_public_tools, "rescue_cities", lambda: ["חיפה"])
-    offered = {t["name"] for t in chat_public_tools.model_tools()}
+    offered = {t["name"] for t in chat_public_tools.chat_model_tools()}
     public = {t["name"] for t in PUBLIC_SERVER.tools}
     left_out = set(chat_public_tools.NOT_IN_CHAT)
     assert left_out <= public  # no reason outlives its tool
@@ -104,7 +104,9 @@ def test_only_read_only_tools_are_ever_offered(monkeypatch):
     }
     server = replace(PUBLIC_SERVER, tools=[*PUBLIC_SERVER.tools, writer])
     monkeypatch.setattr(chat_public_tools, "PUBLIC_SERVER", server)
-    assert "write_something" not in {t["name"] for t in chat_public_tools.model_tools()}
+    assert "write_something" not in {
+        t["name"] for t in chat_public_tools.chat_model_tools()
+    }
 
 
 # ---------- the choice ----------
@@ -112,10 +114,12 @@ def test_only_read_only_tools_are_ever_offered(monkeypatch):
 
 def test_choose_offers_the_tools_and_returns_the_call():
     client = _FakeClient(_call("search_businesses", {"city": "חיפה"}))
-    found = router.choose(client, "מה יש בחיפה?", [{"name": "לחם", "slug": "bread"}])
+    found = router.choose_lookup(
+        client, "מה יש בחיפה?", [{"name": "לחם", "slug": "bread"}]
+    )
     assert found == router.Lookup("search_businesses", {"city": "חיפה"})
     sent = client.calls[0]
-    assert sent["tools"] == chat_public_tools.model_tools()
+    assert sent["tools"] == chat_public_tools.chat_model_tools()
     assert sent["tool_choice"]["disable_parallel_tool_use"] is True
     assert "לחם (bread)" in sent["system"][0]["text"]
     # The date changes daily, so it sits after the cached block.
@@ -137,7 +141,7 @@ def test_choose_offers_the_tools_and_returns_the_call():
     ],
 )
 def test_choose_falls_back_to_no_lookup(client):
-    assert router.choose(client, "שלום", []) is None
+    assert router.choose_lookup(client, "שלום", []) is None
 
 
 def test_a_call_cut_by_the_token_limit_is_not_used():
@@ -149,7 +153,7 @@ def test_a_call_cut_by_the_token_limit_is_not_used():
 
 def test_an_empty_message_never_reaches_the_model():
     client = _FakeClient(_call("get_site_stats", {}))
-    assert router.choose(client, "   ", []) is None
+    assert router.choose_lookup(client, "   ", []) is None
     assert client.calls == []
 
 
@@ -159,7 +163,7 @@ def test_an_empty_message_never_reaches_the_model():
 def test_a_search_answers_without_contact_details_or_links(db):
     make_producer(db, name="לחם לוטם", city="חיפה").phone = "0521234567"
     db.commit()
-    out = chat_public_tools.run("search_businesses", {"city": "חיפה"})
+    out = chat_public_tools.run_chat_tool("search_businesses", {"city": "חיפה"})
     assert out["total"] == 1
     assert out["results"][0]["name"] == "לחם לוטם"
     asked_for = json.dumps(out, ensure_ascii=False)
@@ -173,7 +177,7 @@ def test_a_signup_phone_of_an_event_is_left_out(db):
     _event(db, host, "שוק", registration_method="phone")
     raw = PUBLIC_SERVER.handlers["search_events"](db, {})
     assert "521234567" in json.dumps(raw)  # the control: the public tool has it
-    out = chat_public_tools.run("search_events", {})
+    out = chat_public_tools.run_chat_tool("search_events", {})
     assert out["results"][0]["title"] == "שוק"
     assert "521234567" not in json.dumps(out)
 
@@ -184,7 +188,7 @@ def test_a_list_is_short_and_total_still_counts_all(db, asked):
     for i in range(chat_public_tools.RESULTS_MAX + 2):
         _event(db, host, f"שוק {i}")
     args = {} if asked is None else {"limit": asked}
-    out = chat_public_tools.run("search_events", args)
+    out = chat_public_tools.run_chat_tool("search_events", args)
     assert len(out["results"]) == min(asked or 99, chat_public_tools.RESULTS_MAX)
     assert out["total"] == chat_public_tools.RESULTS_MAX + 2
 
@@ -192,7 +196,7 @@ def test_a_list_is_short_and_total_still_counts_all(db, asked):
 def test_a_long_answer_loses_whole_results(monkeypatch):
     rows = [{"title": "א" * 300, "n": i} for i in range(5)]
     monkeypatch.setattr(chat_public_tools, "ANSWER_MAX_CHARS", 800)
-    out = chat_public_tools._fit({"total": 5, "returned": 5, "results": rows})
+    out = chat_public_tools._fit_for_chat({"total": 5, "returned": 5, "results": rows})
     assert (out["total"], out["returned"]) == (5, 2)
     assert out["results"] == rows[:2]
 
@@ -205,16 +209,16 @@ def test_a_refused_argument_or_tool_is_an_error(db):
         ("drop_everything", {}),
     ):
         with pytest.raises(chat_public_tools.ChatToolError):
-            chat_public_tools.run(name, args)
+            chat_public_tools.run_chat_tool(name, args)
 
 
 def test_a_filter_is_text_and_not_sql(db):
     make_producer(db, name="חווה", city="חיפה")
     db.commit()
     hostile = "'; DROP TABLE producers; --"
-    out = chat_public_tools.run("search_businesses", {"query": hostile})
+    out = chat_public_tools.run_chat_tool("search_businesses", {"query": hostile})
     assert out["results"] == []
-    assert chat_public_tools.run("search_businesses", {})["total"] == 1
+    assert chat_public_tools.run_chat_tool("search_businesses", {})["total"] == 1
 
 
 @pytest.mark.parametrize(
@@ -241,7 +245,9 @@ def test_a_filter_is_text_and_not_sql(db):
     ],
 )
 def test_a_typed_contact_is_masked(typed):
-    assert chat_public_tools._without(f"להזמנות {typed} תודה") == "להזמנות … תודה"
+    assert (
+        chat_public_tools._without_contacts(f"להזמנות {typed} תודה") == "להזמנות … תודה"
+    )
 
 
 @pytest.mark.parametrize(
@@ -255,10 +261,11 @@ def test_a_typed_contact_is_masked(typed):
         "2027-01-05 08:30",
         "09:00-13:00, 80.50 ש״ח",
         "קמח 1.5 ק״ג, 0.5 ליטר",
+        "2*2500 גרם",
     ],
 )
 def test_a_date_an_hour_and_a_price_stay(kept):
-    assert chat_public_tools._without(kept) == kept
+    assert chat_public_tools._without_contacts(kept) == kept
 
 
 def test_a_lookup_cannot_write_even_after_an_inner_commit(db, monkeypatch):
@@ -280,7 +287,7 @@ def test_a_lookup_cannot_write_even_after_an_inner_commit(db, monkeypatch):
 
     monkeypatch.setitem(PUBLIC_SERVER.handlers, "search_events", _write)
     with pytest.raises(Exception, match="search_events"):
-        chat_public_tools.run("search_events", {})
+        chat_public_tools.run_chat_tool("search_events", {})
     assert seen == [["on", "5s"]]
     # The connection went back to the pool as an ordinary one.
     with chat_public_tools.engine.begin() as conn:
@@ -305,7 +312,7 @@ def test_a_text_search_logs_nothing_and_asks_no_other_model(
     logged = db.query(SearchQuery).count()
     assert logged == 1
     asked.clear()
-    out = chat_public_tools.run("search_businesses", {"query": query})
+    out = chat_public_tools.run_chat_tool("search_businesses", {"query": query})
     assert out["total"] == total
     assert asked == []
     assert db.query(SearchQuery).count() == logged
@@ -319,7 +326,7 @@ def test_contact_details_typed_into_a_text_are_left_out(db):
         "שוק",
         description="להרשמה 052-1234567 או +972 52 123 4567, a@b.co, www.b.co, 80 ש״ח",
     )
-    out = chat_public_tools.run("search_events", {})
+    out = chat_public_tools.run_chat_tool("search_events", {})
     assert out["results"][0]["description"] == "להרשמה … או …, …, … 80 ש״ח"
 
 
@@ -334,7 +341,7 @@ def test_a_visitor_is_not_counted_as_an_ai_assistant(db, monkeypatch):
         real(kind, ids)
 
     monkeypatch.setattr(agent_usage, "record_producers", _spy)
-    chat_public_tools.run("search_businesses", {})
+    chat_public_tools.run_chat_tool("search_businesses", {})
     assert seen == [agent_usage.IGNORED]
     assert agent_usage.current_family.get() is None
 

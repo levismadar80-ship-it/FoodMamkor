@@ -402,10 +402,10 @@ def _live_data_context(
         categories = all_categories(db, {})["categories"]
     finally:
         db.rollback()  # no pooled connection through a model call (MEH-2886)
-    lookup = chat_intent_router.choose(client, latest, categories)
+    lookup = chat_intent_router.choose_lookup(client, latest, categories)
     if lookup is None or not _db_query_allowed(request):
         return None
-    data = chat_public_tools.run(lookup.tool, lookup.arguments)
+    data = chat_public_tools.run_chat_tool(lookup.tool, lookup.arguments)
     # The filters go beside the data, so the answer says what was searched.
     payload = json.dumps(
         {

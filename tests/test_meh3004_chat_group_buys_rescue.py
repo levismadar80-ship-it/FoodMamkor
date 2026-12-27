@@ -72,17 +72,19 @@ def test_bags_are_looked_up_only_where_the_feature_runs(
     monkeypatch, on, towns, offered
 ):
     _pilot(monkeypatch, on, towns)
-    names = {t["name"] for t in chat.chat_public_tools.model_tools()}
+    names = {t["name"] for t in chat.chat_public_tools.chat_model_tools()}
     assert ("search_rescue_bags" in names) is offered
     if offered:
         assert "סלי הפתעה" in chat.chat_intent_router._router_prompt([])
         return
     # Off: nothing the choice reads names the feature, and a guessed filter
     # is refused.
-    assert "rescue" not in json.dumps(chat.chat_public_tools.model_tools())
+    assert "rescue" not in json.dumps(chat.chat_public_tools.chat_model_tools())
     assert "סלי הפתעה" not in chat.chat_intent_router._router_prompt([])
     with pytest.raises(chat.chat_public_tools.ChatToolError):
-        chat.chat_public_tools.run("search_businesses", {"offers": ["rescue_today"]})
+        chat.chat_public_tools.run_chat_tool(
+            "search_businesses", {"offers": ["rescue_today"]}
+        )
 
 
 def _drive_chat(monkeypatch, live):

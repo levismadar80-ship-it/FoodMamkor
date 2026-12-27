@@ -87,7 +87,7 @@ _CONTACT_IN_TEXT = re.compile(
     r"[\s./–-]{0,3}"
     r"(?:\d{3}[\s.-]?\d{2}[\s.-]?\d{2}|\d{2}[\s.-]?\d{2}[\s.-]?\d{3})(?!\d)"
     r"|(?<!\d)1[\s-]?[78]00[\s-]?\d{3}[\s-]?\d{3}(?!\d)"
-    r"|\*\d{4}\b",
+    r"|(?<!\w)\*\d{4}\b",
     re.IGNORECASE,
 )
 
@@ -107,14 +107,14 @@ def bags_on() -> bool:
     return rescue_bags_enabled() and bool(rescue_cities())
 
 
-def _offered(tool: dict[str, Any]) -> bool:
+def _offered_in_chat(tool: dict[str, Any]) -> bool:
     name = tool["name"]
     if name == _BAGS_TOOL and not bags_on():
         return False
     return name in PUBLIC_SERVER.read_only and name not in NOT_IN_CHAT
 
 
-def _schema(tool: dict[str, Any]) -> dict[str, Any]:
+def _chat_schema(tool: dict[str, Any]) -> dict[str, Any]:
     schema: dict[str, Any] = deepcopy(tool["inputSchema"])
     for key in _PAGING:
         schema["properties"].pop(key, None)
@@ -126,17 +126,17 @@ def _schema(tool: dict[str, Any]) -> dict[str, Any]:
     return schema
 
 
-def model_tools() -> list[dict[str, Any]]:
+def chat_model_tools() -> list[dict[str, Any]]:
     """The tools in the Messages API shape."""
     return [
         *(
             {
                 "name": tool["name"],
                 "description": tool["description"],
-                "input_schema": _schema(tool),
+                "input_schema": _chat_schema(tool),
             }
             for tool in PUBLIC_SERVER.tools
-            if _offered(tool)
+            if _offered_in_chat(tool)
         ),
         {
             "name": SITE_STATS,
@@ -153,17 +153,17 @@ def model_tools() -> list[dict[str, Any]]:
     ]
 
 
-def _without(value: Any) -> Any:
+def _without_contacts(value: Any) -> Any:
     if isinstance(value, dict):
-        return {k: _without(v) for k, v in value.items() if k not in _LEFT_OUT}
+        return {k: _without_contacts(v) for k, v in value.items() if k not in _LEFT_OUT}
     if isinstance(value, list):
-        return [_without(v) for v in value]
+        return [_without_contacts(v) for v in value]
     if isinstance(value, str):
         return _CONTACT_IN_TEXT.sub("…", value)
     return value
 
 
-def _fit(payload: dict[str, Any]) -> dict[str, Any]:
+def _fit_for_chat(payload: dict[str, Any]) -> dict[str, Any]:
     """Whole results only, as many as fit in ANSWER_MAX_CHARS."""
     out = dict(payload)
     while len(json.dumps(out, ensure_ascii=False, default=str)) > ANSWER_MAX_CHARS:
@@ -215,15 +215,15 @@ def _call_public(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
-def run(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+def run_chat_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     """One lookup's data for the prompt. Raises on anything unusable; the
     caller answers without live data."""
     if name == SITE_STATS:
         return chat_db_tools.get_site_stats()
     tool = next((t for t in PUBLIC_SERVER.tools if t["name"] == name), None)
-    if tool is None or not _offered(tool):
+    if tool is None or not _offered_in_chat(tool):
         raise ChatToolError("not a tool of the chat")
-    properties = _schema(tool)["properties"]
+    properties = _chat_schema(tool)["properties"]
     args = {k: v for k, v in arguments.items() if k not in _PAGING}
     if _BAGS_OFFER in (args.get("offers") or []) and not bags_on():
         raise ChatToolError(f"{name} refused its arguments")
@@ -232,4 +232,4 @@ def run(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         args["limit"] = (
             min(asked, RESULTS_MAX) if isinstance(asked, int) else RESULTS_MAX
         )
-    return _fit(_without(_call_public(name, args)))
+    return _fit_for_chat(_without_contacts(_call_public(name, args)))

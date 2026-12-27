@@ -8,7 +8,7 @@ Touches:  Anthropic (one fast-tier messages.create per routed message).
 Does NOT: run the tool (chat_public_tools.py), compose the final answer or
           rate-limit (routers/chat.py), hold canned FAQ copy (that lives in
           frontend/messages/he.json `chat.answers`, MEH-1617).
-Related:  services/chat_public_tools.py model_tools() (the only names
+Related:  services/chat_public_tools.py chat_model_tools() (the only names
           accepted) · routers/chat.py `_live_data_context` (the caller).
 History:  MEH-586 (creation); 27/12/2026, refs MEH-2109: the four hand-written
           tools gave way to the public MCP server's.
@@ -109,7 +109,7 @@ def lookup_from_response(response: Any) -> Lookup | None:
     checked against the tool's own schema when it runs."""
     if getattr(response, "stop_reason", None) == "max_tokens":
         return None  # a cut call can lack a filter the visitor asked for
-    names = {tool["name"] for tool in chat_public_tools.model_tools()}
+    names = {tool["name"] for tool in chat_public_tools.chat_model_tools()}
     for block in response.content:
         if getattr(block, "type", None) != "tool_use" or block.name not in names:
             continue
@@ -118,7 +118,7 @@ def lookup_from_response(response: Any) -> Lookup | None:
     return None
 
 
-def choose(
+def choose_lookup(
     client: Any, message: str, categories: list[dict[str, str]]
 ) -> Lookup | None:
     """One Haiku call → the lookup to make. Every failure path is None."""
@@ -136,7 +136,7 @@ def choose(
                 cached_text_block(_router_prompt(categories)),
                 {"type": "text", "text": today_line()},
             ],
-            tools=chat_public_tools.model_tools(),
+            tools=chat_public_tools.chat_model_tools(),
             tool_choice={"type": "auto", "disable_parallel_tool_use": True},
             messages=[{"role": "user", "content": message[:2000]}],
         )
@@ -151,7 +151,7 @@ __all__ = [
     "CACHE_CONTROL",
     "Lookup",
     "cached_text_block",
-    "choose",
+    "choose_lookup",
     "log_cache_usage",
     "lookup_from_response",
     "today_line",

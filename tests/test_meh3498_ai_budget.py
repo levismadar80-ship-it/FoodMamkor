@@ -177,7 +177,7 @@ def test_the_chat_intent_call_spends_its_own_unit(monkeypatch, db):
     monkeypatch.setitem(ai_budget.DAILY_LIMITS, "fast", 0)
     called = []
     monkeypatch.setattr(
-        chat.chat_intent_router, "choose", lambda *a, **k: called.append(a)
+        chat.chat_intent_router, "choose_lookup", lambda *a, **k: called.append(a)
     )
     req = Request({"type": "http", "method": "POST", "path": "/chat", "headers": [],
                    "client": ("198.51.100.7", 40000), "query_string": b""})

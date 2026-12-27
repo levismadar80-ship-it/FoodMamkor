@@ -78,7 +78,7 @@ def test_live_data_goes_after_the_breakpoint_uncached(monkeypatch):
 
 def test_classifier_system_is_cached(monkeypatch):
     calls: list[dict] = []
-    router.choose(_client(calls), "שלום", [{"name": "לחם", "slug": "bread"}])
+    router.choose_lookup(_client(calls), "שלום", [{"name": "לחם", "slug": "bread"}])
     system = calls[0]["system"]
     assert len(system) == 2  # the second is today's date
     assert "bread" in system[0]["text"]

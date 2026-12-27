@@ -62,14 +62,21 @@ def test_seeded_organizer_is_hidden_from_business_tools_but_markets_show(db):
     assert organizer.kind == "organizer" and organizer.status == "approved"
 
     # Business surfaces: the organizer does not exist.
-    assert chat_public_tools.run("search_businesses", {"city": "תל אביב"})["total"] == 1
+    assert (
+        chat_public_tools.run_chat_tool("search_businesses", {"city": "תל אביב"})[
+            "total"
+        ]
+        == 1
+    )
     stats = chat_db_tools.get_site_stats()
     assert stats["approved_producers"] == 1
     assert stats["upcoming_events"] == len(seed.MARKETS)
 
     # Events surface: both markets, soonest first, attributed to the organizer.
-    events = chat_public_tools.run("search_events", {})["results"]
+    events = chat_public_tools.run_chat_tool("search_events", {})["results"]
     assert [e["title"] for e in events] == [m["title"] for m in seed.MARKETS]
     assert {e["business"]["name"] for e in events} == {"שוק גלם"}
-    haifa = chat_public_tools.run("search_events", {"city": "חיפה"})["results"]
+    haifa = chat_public_tools.run_chat_tool("search_events", {"city": "חיפה"})[
+        "results"
+    ]
     assert [e["title"] for e in haifa] == ["שוק גלם בחיפה"]
