@@ -128,8 +128,7 @@ function reportFiveHundredToSentry(url, status) {
 // unknown slug; app/[locale]/organizers/ holds only [slug]).
 const ENTITY_404_SEGMENTS = new Set(["events", "group-buys", "experiences", "organizers"]);
 // Those whose page renders an owner/admin preview (lib/owner-preview.js).
-// /events/<id> has no preview branch, so it keeps its 404 check on ?preview=1.
-const OWNER_PREVIEW_SEGMENTS = new Set(["group-buys", "experiences", "producer"]);
+const OWNER_PREVIEW_SEGMENTS = new Set(["events", "group-buys", "experiences", "producer"]);
 
 // MEH-3024: static routes under app/[locale]/producer/ besides [id]. The
 // MEH-3024 case in MiddlewareProducerId404.test.js reads the directory and
@@ -163,10 +162,8 @@ function isPrefetch(request) {
 //
 // Owner check (the MEH-1632 trap for /producer/<id>): the backend also 404s an
 // ANONYMOUS caller for an event of a not-yet-approved business, and this fetch
-// is anonymous. That costs the owner nothing here, because the page's own
-// server fetch (events/[id]/page.js getEvent) is anonymous too and already
-// calls notFound() for her — the UI was the not-found page before this check;
-// only the status code changes from 200 to 404.
+// is anonymous. Her own way in is ?preview=1, which skips this check
+// (OWNER_PREVIEW_SEGMENTS, MEH-4316) and lets the browser ask with her token.
 // MEH-2977: the same reasoning holds for /group-buys/<id> and /experiences/<id>
 // (anonymous 404 for a non-public one; their pages' own fetch is anonymous too).
 async function entityExists(url) {

@@ -208,7 +208,8 @@ function CustomerScreens({ ctx, keys }) {
   );
 }
 
-/** Rows between hairlines: a title and its line, no box around each.
+/** Rows between hairlines: a title and its line, no box around each, and the
+ * row's own screen under it when the page has one (`owner_codes`, MEH-4316).
  * @param {{ ctx: Ctx, rows: { key: string, title: string }[], numbered?: boolean }} props */
 function GuideRows({ ctx, rows, numbered = false }) {
   const List = numbered ? "ol" : "ul";
@@ -220,6 +221,7 @@ function GuideRows({ ctx, rows, numbered = false }) {
           <div>
             <Heading level={3}>{title}</Heading>
             {ctx.body(`${key}_body`)}
+            <Screen ctx={ctx} shotKey={key} className="mt-4 max-w-xs" />
           </div>
         </li>
       ))}

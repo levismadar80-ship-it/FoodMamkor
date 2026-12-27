@@ -45,6 +45,9 @@ import { SkeletonDetail } from "@/components/Skeleton";
 import { splitBringList } from "@/lib/bring-list";
 import { findExperienceCategory, OTHER_CATEGORY } from "@/lib/event-categories";
 import RegistrationCta from "@/components/RegistrationCta";
+import ItemPreviewBar from "@/components/ItemPreviewBar";
+import { useItemPreview } from "@/lib/item-preview"; // MEH-4316
+import { PreviewModeProvider } from "@/lib/preview-mode";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Card from "@/components/ui/Card";
 import Avatar from "@/components/ui/Avatar";
@@ -90,6 +93,17 @@ function endTimeFrom(start, minutes) {
 const FEW_SPOTS = 3;
 
 /**
+ * MEH-4316: the API sends a host her own address and pin and hides both from
+ * customers (GET /experiences/{id}); a preview has to hide them the same way.
+ */
+const asCustomersSee = (/** @type {any} */ ex) =>
+  ex && { ...ex, address: null, ...(ex.location_type === "home" ? { lat: null, lng: null } : {}) };
+
+/** MEH-4316: the owner's preview shows the sign-up before the approval too. */
+const takesSignUps = (/** @type {any} */ ex, /** @type {boolean} */ isPast, /** @type {boolean} */ preview) =>
+  (ex.status === "approved" || preview) && !isPast && ex.is_active !== false;
+
+/**
  * MEH-3199: `initialExperience` is the page's own server fetch (page.js
  * getExperience), so the first HTML already carries the workshop. The client
  * still refetches with the viewer's token (owner / admin fields), and a failed
@@ -117,7 +131,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const search = useSearchParams();
   const justSubmitted = search.get("pending") === "1";
 
-  const [ex, setEx] = useState(initialExperience);
+  const [loaded, setLoaded] = useState(initialExperience);
+  const { preview, inert } = useItemPreview((user) => Boolean(user.id) && user.id === loaded?.host?.id);
+  const ex = preview ? asCustomersSee(loaded) : loaded;
   const [loading, setLoading] = useState(!initialExperience);
   const [notFound, setNotFound] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -127,7 +143,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
     if (!id) return;
     api
       .get(`/experiences/${id}`)
-      .then((r) => setEx(r.data))
+      .then((r) => setLoaded(r.data))
       // MEH-3199: a failed refetch never blanks a page the server already drew,
       // unless the answer is that the workshop is no longer public.
       .catch((error) =>
@@ -210,7 +226,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   // MEH-2991: the host's WhatsApp link comes from the one contact table
   // (lib/contact-method.js) — null for no number or a landline, which
   // WhatsApp cannot reach. MEH-2768: no recipient-less fallback.
-  const waitlistHref = hostBiz ? contactHref("whatsapp", { phone: hostBiz.producer_phone }, waitText) : null;
+  const waitlistHref = contactHref("whatsapp", { phone: ex.host?.producer_phone }, waitText);
 
   // MEH-2549: the event page's structure (MEH-2548) in the experience's
   // gold — cover + date tile, host byline, one details card with share +
@@ -258,7 +274,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const fewLeft = !isPast && !isCancelled && !isFull && ex.max_participants != null && ex.spots_left != null && ex.spots_left <= FEW_SPOTS;
   // A host-cancelled experience drops from the feed but its link still opens;
   // it must not offer sign-up or a waitlist.
-  const showCta = isApproved && !isPast && ex.is_active !== false;
+  const showCta = takesSignUps(ex, isPast, preview);
   // A minimum of 1 opens on any sign-up, so there is nothing to say (and
   // «ב-1 נרשמים» would read wrong).
   const showMin = ex.min_participants != null && ex.min_participants > 1 && !isPast;
@@ -284,6 +300,8 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
     "flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-3 rounded-full border border-primary text-primary text-sm font-semibold hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary";
 
   return (
+    <PreviewModeProvider active={inert}>
+    {preview && <ItemPreviewBar kind="experiences" />}
     <div className="pb-12" data-testid="experience-detail">
       {/* MEH-2992: one shared masthead (was a byte-identical copy per page).
           MEH-2989: no date tile on the cover — the date row carries it. */}
@@ -503,7 +521,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 </div>
               </div>
             )}
-            {isApproved && (
+            {(isApproved || showCta) && (
               <div className="border-t border-border p-4 space-y-3" data-chat-hide={showCta ? "" : undefined}>
                 {/* MEH-4821: the mark moves the phone's chat button aside for
                     the sign-up. MEH-2768: the CTA follows the host's «איך נרשמים?» choice.
@@ -515,7 +533,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     itemId={ex.id}
                     title={ex.title}
                     method={ex.registration_method}
-                    phone={hostBiz?.producer_phone}
+                    phone={ex.host?.producer_phone}
                     producerId={hostBiz?.producer_id}
                     producerName={hostName}
                     url={ex.registration_url}
@@ -534,7 +552,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     ].filter(Boolean).join(" · ")}
                   />
                 )}
-                {/* MEH-2549: share + add-to-calendar, as on the event page. */}
+                {/* MEH-2549: share + add-to-calendar, as on the event page.
+                    Not before the approval: the link opens for nobody else. */}
+                {isApproved && !preview && (
                 <div className="flex flex-wrap gap-3" data-testid="experience-actions">
                   <ShareButton
                     variant="outline"
@@ -556,6 +576,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     </Pressable>
                   )}
                 </div>
+                )}
               </div>
             )}
           </div>
@@ -601,5 +622,6 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
         </div>
       </div>
     </div>
+    </PreviewModeProvider>
   );
 }
