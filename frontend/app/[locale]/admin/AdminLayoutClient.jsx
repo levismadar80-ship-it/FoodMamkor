@@ -365,7 +365,7 @@ function AdminShell({ children }) {
           aria-haspopup="dialog"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpenOn(pathname)}
-          className="shrink-0 flex items-center min-h-touch gap-2 px-3 rounded-sm border border-border text-sm text-text focus-ring"
+          className="shrink-0 flex items-center min-h-touch gap-2 px-3 rounded-full border border-border text-sm text-text focus-ring"
         >
           <List size={18} aria-hidden="true" />
           {t("layout.menu")}

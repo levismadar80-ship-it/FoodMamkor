@@ -158,6 +158,16 @@ export default async function OrganizerPage(props) {
   // carries the same value in the HTML and after hydration.
   const pageUrl = buildAlternates(`/organizers/${rawSlug}`, locale).canonical;
   const jsonLd = buildOrganizerJsonLd(organizer, locale);
+  const shareButton = (
+    <ShareButton
+      variant="overlay"
+      subject="organizer"
+      url={pageUrl}
+      title={organizer.name}
+      description={organizer.short_description || organizer.description}
+      city={organizer.city}
+    />
+  );
 
   return (
     <>
@@ -192,14 +202,7 @@ export default async function OrganizerPage(props) {
             {/* MEH-3018: share, where the recipe and business pages put it: the
                 white circle in the cover's inline-END corner (MEH-2671). */}
             <div className="absolute top-3 end-3 md:top-9 md:end-7 z-10">
-              <ShareButton
-                variant="overlay"
-                subject="organizer"
-                url={pageUrl}
-                title={organizer.name}
-                description={organizer.short_description || organizer.description}
-                city={organizer.city}
-              />
+              {shareButton}
             </div>
             {/* MEH-3341: every photo the organizer uploaded, through the
                 business page's Lightbox: a pill in the cover's bottom inline-END
@@ -235,14 +238,7 @@ export default async function OrganizerPage(props) {
               />
             )}
             <div className="ms-auto">
-              <ShareButton
-                variant="overlay"
-                subject="organizer"
-                url={pageUrl}
-                title={organizer.name}
-                description={organizer.short_description || organizer.description}
-                city={organizer.city}
-              />
+              {shareButton}
             </div>
           </div>
         )}

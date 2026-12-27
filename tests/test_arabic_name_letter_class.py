@@ -104,7 +104,7 @@ def test_admin_create_accepts_an_arabic_business_name(client, db):
     admin = make_user(db, role="admin")
     res = client.post(
         "/admin/producers",
-        json={"name": "مزرعة الشمس"},
+        json={"name": "مزرعة الشمس", "by_arrangement": True},
         headers=auth_header(admin),
     )
     assert res.status_code == 201, res.text

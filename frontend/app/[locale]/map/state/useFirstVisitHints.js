@@ -1,7 +1,8 @@
 // @ts-check
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { PEEK } from "@/components/MapBottomSheet";
+import { useDismiss } from "@/lib/use-dismiss";
 
 /**
  * Self-contained shell-UX state for /map. NO cross-hook inputs —
@@ -65,18 +66,7 @@ export function useFirstVisitHints() {
   // Legend click-outside dismiss. MEH-1010: "inside" = inside ANY mounted
   // legend instance (the hidden one can't receive events anyway) — map
   // canvas / anywhere else still closes the panel.
-  useEffect(() => {
-    if (!legendOpen) return;
-    const onClick = (e) => {
-      let inside = false;
-      for (const n of legendNodesRef.current) {
-        if (n.isConnected && n.contains(e.target)) { inside = true; break; }
-      }
-      if (!inside) setLegendOpen(false);
-    };
-    document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
-  }, [legendOpen]);
+  useDismiss(legendOpen, [legendNodesRef], () => setLegendOpen(false), { escape: false });
 
   return {
     legendOpen,

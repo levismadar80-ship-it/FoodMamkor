@@ -21,6 +21,7 @@ import { useEffect, useState } from "react";
 import api from "@/lib/api";
 import { MY_ORDERS_CHANGED_EVENT, MY_ORDERS_NAV_CACHE_KEY } from "@/lib/my-orders-nav-cache";
 import { HasAnyOrdersUsersMeOrdersAnyGetResponse } from "@/lib/generated/api.zod";
+import { readGateCache, writeGateCache } from "@/lib/nav-gate-cache";
 
 const CACHE_KEY = MY_ORDERS_NAV_CACHE_KEY;
 const TTL_MS = 30 * 60 * 1000; // cleared by clearMyOrdersNavGate when it moves
@@ -30,24 +31,8 @@ const PROBE_CONFIG = { skipAuthRefresh: true };
 
 /** @param {string} uid */
 function readCache(uid) {
-  try {
-    // eslint-disable-next-line no-restricted-syntax -- nav-link cache, read in a layout effect before the first paint (MEH-2965)
-    const parsed = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
-    if (parsed?.uid !== uid || typeof parsed?.on !== "boolean") return null;
-    if (Date.now() - parsed.at > TTL_MS) return null;
-    return parsed.on;
-  } catch {
-    return null;
-  }
-}
-
-/** @param {string} uid @param {boolean} on */
-function writeCache(uid, on) {
-  try {
-    sessionStorage.setItem(CACHE_KEY, JSON.stringify({ uid, on, at: Date.now() }));
-  } catch {
-    // Caching is an optimisation.
-  }
+  const cached = readGateCache(CACHE_KEY, TTL_MS);
+  return cached?.uid === uid && typeof cached.on === "boolean" ? cached.on : null;
 }
 
 // One request per page load and person, however many menus mount (Header +
@@ -95,7 +80,7 @@ function load(uid) {
         const parsed = HasAnyOrdersUsersMeOrdersAnyGetResponse.safeParse(r?.data);
         if (!parsed.success) return null;
         const on = parsed.data.any;
-        if (asked === generation) writeCache(uid, on);
+        if (asked === generation) writeGateCache(CACHE_KEY, { uid, on });
         return on;
       })
       .catch((err) => {
@@ -104,7 +89,7 @@ function load(uid) {
         // this mount does not retry. Fail-closed on purpose; the next page
         // load asks again.
         if (err?.response?.status === 404) {
-          if (asked === generation) writeCache(uid, false);
+          if (asked === generation) writeGateCache(CACHE_KEY, { uid, on: false });
           return false;
         }
         return null;

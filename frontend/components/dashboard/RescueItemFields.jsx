@@ -26,6 +26,7 @@ import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import serverConstants from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import { MARKET } from "@/lib/site-region";
 
 // The closed list is the server's (RESCUE_REASONS), never retyped here.
 const RESCUE_REASONS = /** @type {string[]} */ (serverConstants.rescue_reasons);
@@ -134,6 +135,7 @@ export default function RescueItemFields({ value, onChange }) {
           {!fromList && (
             <Input
               label={t("regular_price")}
+              startAdornment={MARKET.currencySymbol}
               type="number"
               inputMode="decimal"
               min={0}

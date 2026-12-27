@@ -7,7 +7,8 @@
  *   - a naive deadline is read as UTC whatever the runtime's time zone.
  */
 import { describe, it, expect } from "vitest";
-import { buildGroupBuyJsonLd, isGroupBuyLive } from "@/lib/seo";
+import { buildGroupBuyJsonLd } from "@/lib/seo";
+import { groupBuyJoinState, isGroupBuyLive } from "@/lib/group-buy-join";
 
 const NOW = new Date("2026-10-28T12:00:00Z");
 const BASE = {
@@ -45,6 +46,29 @@ describe("group-buy Offer facts", () => {
   it("fulfilled or cancelled → OutOfStock", () => {
     expect(offerOf({ ...BASE, status: "fulfilled" }).availability).toBe("https://schema.org/OutOfStock");
     expect(offerOf({ ...BASE, status: "cancelled" }).availability).toBe("https://schema.org/OutOfStock");
+  });
+
+  // MEH-4467: the page refuses a join here, so the offer must not say InStock.
+  it("the last unit is taken → SoldOut; the business stopped joins → OutOfStock", () => {
+    expect(offerOf({ ...BASE, units_left: 0 }).availability).toBe("https://schema.org/SoldOut");
+    expect(offerOf({ ...BASE, joins_closed: true }).availability).toBe("https://schema.org/OutOfStock");
+  });
+
+  it.each([
+    ["open", {}],
+    ["open", { units_left: 1, joins_closed: false }],
+    ["full", { commits_count: 9, outside_participants: 1 }],
+    ["full", { units_left: 0 }],
+    ["closed", { joins_closed: true, units_left: 0 }],
+    ["ended", { joins_closed: true, deadline: "2026-10-28T11:30:00" }],
+    ["ended", { status: "cancelled" }],
+    ["ended", { deadline: null }],
+  ])("join state %s for %o", (state, facts) => {
+    expect(groupBuyJoinState({ ...BASE, ...facts }, NOW)).toBe(state);
+  });
+
+  it("a full or closed group stays live, so its page stays in the sitemap", () => {
+    expect(isGroupBuyLive({ ...BASE, units_left: 0, joins_closed: true }, NOW)).toBe(true);
   });
 
   it("a naive deadline is UTC: 11:30 UTC is already past at 12:00 UTC", () => {

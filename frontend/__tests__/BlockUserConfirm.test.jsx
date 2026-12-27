@@ -84,16 +84,18 @@ describe("BlockUserConfirm (MEH-3375)", () => {
   it("a failed read says so and keeps the block out of reach", async () => {
     const { onConfirm } = renderWith("fail");
     expect(await screen.findByText(/לא הצלחנו לבדוק אם יש הזמנות פתוחות/)).toBeTruthy();
-    expect(submit().disabled).toBe(true);
-    fireEvent.click(submit());
+    // «נסו שוב» stands in its place (MEH-4467), so there is no block to press.
+    expect(screen.queryByTestId("block-confirm-submit")).toBeNull();
+    fireEvent.click(screen.getByTestId("block-confirm-retry"));
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it("a reply of an unexpected shape counts as a failed read", async () => {
     const { onConfirm } = renderWith({ business_name: "מאפיית הגליל", open_bookings: "two", own_orders: 0, own_repeats: 0 });
     expect(await screen.findByText(/לא הצלחנו לבדוק אם יש הזמנות פתוחות/)).toBeTruthy();
-    expect(submit().disabled).toBe(true);
-    fireEvent.click(submit());
+    // «נסו שוב» stands in its place (MEH-4467), so there is no block to press.
+    expect(screen.queryByTestId("block-confirm-submit")).toBeNull();
+    fireEvent.click(screen.getByTestId("block-confirm-retry"));
     expect(onConfirm).not.toHaveBeenCalled();
   });
 

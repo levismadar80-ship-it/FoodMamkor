@@ -1317,6 +1317,7 @@ class TestDeletingAPointWithReservedBags:
         other = ProducerLocation(
             producer_id=shop["producer"].id, kind="pickup", city="חיפה", label="נקודה שנייה"
         )
+        shop["producer"].by_arrangement = True  # MEH-4467: a way stays
         db.add(other)
         db.commit()
         url = f"/producers/me/locations/{other.id}"

@@ -37,6 +37,7 @@ vi.mock("next/link", () => ({
   default: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  BookOpenText: (p) => <span {...p} />,
   ChatText: (p) => <span {...p} />,
   CheckCircle: (p) => <span {...p} />,
   ClipboardText: (p) => <span {...p} />,

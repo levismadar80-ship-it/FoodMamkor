@@ -13,6 +13,8 @@
  * Sends early when: the screen closes, the tab is hidden or closed (a delete
  *           that was confirmed must not be lost), or the caller awaits flush()
  *           before a write that must not meet the row on the server.
+ *           For a removal the server can take back, use lib/offer-undo.js: it
+ *           removes at once and «ביטול» sends it back.
  * Related:  components/ProductsSection.jsx, lib/toast.js (action.onClick),
  *           __tests__/ProductDeleteUndo.test.jsx.
  *

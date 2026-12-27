@@ -12,7 +12,7 @@ from app.api_errors import detail_text
 
 
 def _owner(db):
-    producer = make_producer(db, name="נקודות האיסוף של סנדרה")
+    producer = make_producer(db, name="נקודות האיסוף של סנדרה", by_arrangement=True)
     user = make_user(db, role="producer")
     user.producer_id = producer.id
     db.commit()

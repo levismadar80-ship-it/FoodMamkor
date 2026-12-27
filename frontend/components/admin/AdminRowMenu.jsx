@@ -11,6 +11,7 @@ import {
 import { DotsThreeVertical } from "@phosphor-icons/react";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
+import { useDismiss } from "@/lib/use-dismiss";
 
 /**
  * Module:   AdminRowMenu
@@ -149,33 +150,19 @@ export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
   // The panel is now portaled OUTSIDE wrapRef, so the outside-click test must
   // also exempt menuRef — otherwise a mousedown on a menuitem would read as
   // "outside" and close the menu before the item's click fires.
+  useDismiss(open, [wrapRef, menuRef], (why) => {
+    setOpen(false);
+    if (why === "escape") triggerRef.current?.focus();
+  });
   useEffect(() => {
     if (!open) return undefined;
-    const handleClick = (e) => {
-      if (
-        !wrapRef.current?.contains(e.target) &&
-        !menuRef.current?.contains(e.target)
-      ) {
-        setOpen(false);
-      }
-    };
-    const handleKey = (e) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
     // Close on scroll/resize — the panel is `fixed` from a one-time rect, so
     // any scroll (incl. the table's overflow-x-auto container, hence capture)
     // would drift it. Closing is the simplest correct behavior (per spec).
     const handleReflow = () => setOpen(false);
-    document.addEventListener("mousedown", handleClick);
-    window.addEventListener("keydown", handleKey);
     window.addEventListener("scroll", handleReflow, true);
     window.addEventListener("resize", handleReflow);
     return () => {
-      document.removeEventListener("mousedown", handleClick);
-      window.removeEventListener("keydown", handleKey);
       window.removeEventListener("scroll", handleReflow, true);
       window.removeEventListener("resize", handleReflow);
     };

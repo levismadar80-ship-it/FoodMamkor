@@ -30,10 +30,10 @@ business page already shows. Card: MEH-2109.
 | `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `free_delivery` (bool, MEH-4074), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset` or `cursor` (MEH-4548: the `GET /producers` cursor, pinned to the moment of page 1; not both), and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `next_offset`, `next_cursor`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification, image, **lat / lng** (the point the site's map shows; null without one)). A `query` no word matches falls back to meaning (MEH-4369), then to search phrases from Haiku (MEH-4341, 500 a day site-wide), the same chain as `/producers?q=` |
 | `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), delivery fees and per-town details, order hours, payment, places, up to 30 products with price, diet marks, allergens (null = not declared, [] = none), ingredients, days and sizes (`backend/app/services/mcp_business_out.py`) |
 | `list_categories` | — | every category's name and slug |
-| `search_events` | `query`, `city`, `category` (שוק / קטיף / טעימות / אחר), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, **lat / lng** (the event's own point; null without one), the business and its page |
-| `search_experiences` | `query`, `city`, `category` (the experience categories), `limit` | approved upcoming or recurring experiences of a live business: title, **url**, date (none when «בתיאום מראש»), time, duration, recurring schedule, upcoming dates, price per person, `price_on_request`, places left, the business |
-| `search_group_buys` | `query`, `city`, `limit` | open group buys before their deadline: title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business |
-| `search_rescue_bags` | `city` (the pickup town), `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, **lat / lng** (pickup point, only when the business marked it exact; else null), typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
+| `search_events` | `query` (title, kind, town, place, description, business name), `city`, `category` or `categories` (שוק / קטיף / טעימות / אחר), `business` (a slug), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, **lat / lng** (the event's own point; null without one), the business and its page |
+| `search_experiences` | `query` (title, kind, town, description, business name), `city`, `category` or `categories`, `business`, `from_date`, `to_date`, `limit` | approved upcoming or recurring experiences of a live business: title, **url**, date (none when «בתיאום מראש»), time, duration, recurring schedule, upcoming dates, price per person, `price_on_request`, places left, the business; with a date range, a recurring workshop is found by each of its coming dates, and «בתיאום מראש» has no date |
+| `search_group_buys` | `query` (title, product, town, description, business, pickup town), `city`, `status` (the site's three tabs: open, funded, fulfilled; default open), `business`, `limit` | group buys of the asked status (open ones before their deadline): title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business; each row has its status and whether joining is closed |
+| `search_rescue_bags` | `city` (the pickup town), `query`, `day` (today / tomorrow), `diet` (kosher = verified certificate, vegan), `bag_type` (meal, bakery, deli, produce), `sort` (time, cheap, rating), `business`, `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, **lat / lng** (pickup point, only when the business marked it exact; else null), typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
 | `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
 | `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), add-on groups of a dish (`option_groups`: name, how many to pick, each option with its **id**, price and price per size, MEH-4572), stock, lead days, serving hours of a dish's menu group (`serve_hours`, start and end on the Israel clock: the dish takes only a time that starts inside them, MEH-4572; none for a business that agrees the hour later); the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, and what is left); **custom_request_days_ahead** (a number when the business takes personal requests on its page, MEH-4390, which need no open time; this server cannot send one yet); the facts sending refuses on (MEH-4620): **day_orders** (the latest hour a same-day order is taken), **lead_time_hours**, **made_on_days** (weekdays a product is made), **contains_alcohol** per product and **alcohol_ok** (whether the business may sell it to her). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
 | `quote_order` | `slug`, `items[]` (`product_id`, optional `variant_id`, optional `option_ids` — one id per unit, ≤ 40, MEH-4572 — `qty`), `fulfilment` (`pickup` / `delivery`), `delivery_city` (required for delivery) | goods, delivery fee and total in shekels, add-ons included, and whether the total is an estimate (a weighed product). `cart_url`: the business page with this cart filled (`?cart=<product>[~<variant>]:<qty>,…`, read by `frontend/lib/order-link.js`), where the buyer picks the time and sends. Refuses in Hebrew what the order route would refuse: a product gone or out of stock, a dish whose add-on picks break a group's rule, below the minimum, a city outside the delivery zones (`services/product_order_quote.py`, the same function `POST /product-orders/quote` runs) |
@@ -330,13 +330,28 @@ Rate limits match larger remote MCP servers, which limit per user or token
 before tool dispatch (Buildkite 50/min per user; MongoDB Atlas 500/min per user
 and 2,000/min per IP): ours are per connection and per IP.
 
+## The listing pages' filters
+
+`backend/app/listing_filters.py` is the one list of the filters of `/events`,
+`/experiences`, `/group-buys` and `/rescue`. The site reads it
+(`frontend/lib/server-constants.json`), the tools are held to it
+(`backend/app/services/mcp_listing_args.py`,
+`tests/test_meh2109_mcp_activity_parity.py`), and
+`frontend/__tests__/ListingFilters.test.js` fails, when not on the list: a bag
+chip or sort, a date shortcut, a group-buy status chip, a new group in the
+events panel, a filter read from the address of `/events` or `/group-buys`, and
+a new searchable page. A filter drawn in some other new way is not caught
+there; add it to the list by hand (a new parameter of a list route is caught).
+
 ## In the browser (WebMCP) and discovery
 
 - **WebMCP.** Every page registers one tool, `search_businesses`, on
   `document.modelContext` (or the early-preview `navigator.modelContext`), so
   an agent running in the visitor's browser can search without scraping. It
   calls this server (`/api/mcp`) and returns the server's JSON text (Chrome's
-  documented return is a string); a tool error throws.
+  documented return is a string); a tool error throws. Its arguments are the
+  server's own `search_businesses` schema, copied into
+  `frontend/lib/webmcp-search-tool.json` and held equal by a test.
   A browser without WebMCP does nothing. Code:
   `frontend/components/WebMcpTools.jsx`, mounted once in
   `frontend/app/[locale]/layout.js`.
@@ -697,11 +712,11 @@ no business.
 | | |
 |---|---|
 | Switch | env `MCP_CUSTOMER_ENABLED`, off unless set. Off: 404 on the routes, a customer `resource` is `invalid_target`, existing customer tokens are refused, and a customer connection is deleted when its app next refreshes or exchanges a code (one not touched while off works again when the switch returns). The consent page has its customer variant (step 4: `/oauth/authorize` words a customer audience as her orders and lets an account with no business approve, `frontend/__tests__/OAuthAuthorizePage.test.jsx`). Her order tools (step 3) hold what the page promises: nothing is sent, cancelled or answered before she confirms in the chat (preview, then confirm, as on the owner server) |
-| Scopes | `orders:read`, `orders:write` (owner scopes are refused here, and the reverse) |
+| Scopes | `orders:read`, `orders:write`, `signups:write` (owner scopes are refused here, and the reverse) |
 | Who may connect | any signed-in account. A verified phone is asked for when an order is sent, not at connect |
 | Connections | one per customer × app, at most 10 per customer (least recently used goes) |
 | Crossing | an owner's token answers 401 here and a customer's token answers 401 on `/mcp/owner`, also for a customer who owns a business (`tests/test_meh2109_customer_server.py`) |
-| Tools | the public catalog tools, and her order tools (below) |
+| Tools | the public catalog tools, her order tools, and sign-ups and bags (below) |
 
 Her order tools (`backend/app/services/mcp_customer_orders.py`,
 `tests/test_meh2109_customer_order_tools.py`). The customer is the
@@ -742,6 +757,34 @@ connection's account; no tool takes a user, a name or a phone.
   business approves today.
 - **What the app does not get:** her masked phone and the seller's id number
   (both on the site).
+
+Sign-ups and surprise bags (`backend/app/services/mcp_customer_signups.py`,
+`tests/test_meh2109_customer_signups.py`). All three need `signups:write`, a
+scope of its own, so a connection she approved for orders cannot book a place;
+it is told to connect again. All three need a verified email.
+
+| Tool | Does |
+|---|---|
+| `sign_up_for_event` | the site's event sign-up (`sign_up_for_event` in `routers/registrations.py`): capacity, waitlist, emails |
+| `sign_up_for_experience` | the same for a workshop; one with dates answers with the dates to choose from, one «בתיאום מראש» records her interest |
+| `reserve_rescue_bag` | `services/rescue_writes.reserve`: every check the site's reserve runs; the answer carries her pickup code |
+
+- **Name, phone and email from her account**, never an argument, and the
+  preview shows what the business will receive.
+- **The site's robot check (Turnstile) is not run here.** Her connected
+  account and her yes stand in for it, with 3 sign-ups an hour and 10 a day to
+  one address (the site's numbers, counted apart from the site's own limit).
+- **No cancel link in an answer.** A registration's cancel token is in her
+  email only.
+- **A repeated confirm books nothing twice**, also after she cancels: the token
+  covers her earlier sign-ups or reservations of the item. A waitlisted
+  customer takes a freed place with a new preview.
+- A bag preview runs every check reserving runs (`refuse_reservation`), and
+  says whether the business asks for payment first. The business sees the
+  pickup code only.
+- There is no cancel tool for a sign-up or a bag; she cancels from the email
+  or «ההזמנות שלי».
+- The assistant's name is not stored on a sign-up or a bag (no column).
 | Ends | the same as an owner connection except the business check: revoke, block, password change, sign out everywhere; the switch suspends it (see Switch) |
 
 ## Token budget: rules for every tool (Topaz 19/12/2026)

@@ -34,6 +34,7 @@ from joserfc.jwk import OctKey
 from app.config import settings
 from app.models.utc_datetime import as_utc
 from app.services.hebrew_calendar import is_rest_day
+from app.services.email_link_token import one_click_headers
 from app.utils.clock import israel_today
 
 # The categories a business can stop, modelled on Google Business Profile's
@@ -155,11 +156,7 @@ def stop_footer(
     query = urlencode({"token": token, "kind": kind})
     label = HOST_PAGE_TIPS_LINE if host_page and kind == TIPS else STOP_LINE[kind]
     line = f"{label}: {base}{UNSUBSCRIBE_PATH}?{query}"
-    headers = {
-        "List-Unsubscribe": f"<{base}/api{ONE_CLICK_PATH}?{urlencode({'token': token})}>",
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-    }
-    return line, headers
+    return line, one_click_headers(ONE_CLICK_PATH, token)
 
 
 def rest_day_today(today: date | None = None) -> bool:

@@ -9,6 +9,19 @@ import { useTrackRouteLeaves } from "@/lib/route-memory";
 import { trackHomeMapHistory } from "@/lib/home-return-position";
 import { restoreScrollTo } from "@/lib/restore-scroll";
 
+/** More than the pixel a browser may round a scroll position by. */
+const MOVED_PX = 2;
+
+/**
+ * Is a wheel glide running while the page is no longer where the glide left it?
+ * Then the router, a restored position or a button moved it, and the glide has
+ * to end there. Lenis carried on to its old target instead: a business opened
+ * while the wheel was gliding opened at the bottom of its page.
+ * @param {import("lenis").default} lenis
+ */
+const movedByOthers = (lenis) =>
+  lenis.isScrolling === "smooth" && Math.abs(window.scrollY - lenis.animatedScroll) > MOVED_PX;
+
 /**
  * SmoothScrollProvider (docs/archive/WORLD_CLASS_V2.md #1)
  *
@@ -39,6 +52,11 @@ export default function SmoothScrollProvider({ children }) {
     let rafId;
     /** @type {import("lenis").default | undefined} */
     let lenis;
+    // A click also ends the glide, before its handler runs: a smooth scroll the
+    // handler starts («back to top», a section tab) moves a pixel or so in its
+    // first frame, and a running glide cancelled it there.
+    const endGlide = () => { if (lenis?.isScrolling === "smooth") lenis.reset(); };
+    window.addEventListener("click", endGlide, { capture: true });
     import("lenis").then(({ default: Lenis }) => {
       if (cancelled) return;
       lenis = new Lenis({
@@ -51,6 +69,7 @@ export default function SmoothScrollProvider({ children }) {
         allowNestedScroll: true,
       });
       const raf = (/** @type {number} */ time) => {
+        if (lenis && movedByOthers(lenis)) lenis.reset();
         lenis?.raf(time);
         rafId = requestAnimationFrame(raf);
       };
@@ -62,6 +81,7 @@ export default function SmoothScrollProvider({ children }) {
 
     return () => {
       cancelled = true;
+      window.removeEventListener("click", endGlide, { capture: true });
       if (rafId !== undefined) cancelAnimationFrame(rafId);
       lenis?.destroy();
     };

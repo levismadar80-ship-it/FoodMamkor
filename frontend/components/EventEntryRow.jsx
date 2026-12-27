@@ -268,6 +268,12 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
                 {eventCategoryLabel(tEvents, entry.category, isExp ? "experience" : "event", locale)}
               </span>
             )}
+            {/* MEH-4467: said on the row, before she opens the page to sign up. */}
+            {entry.noPlaces && (
+              <span className="text-xs font-bold text-text" data-testid="event-row-full">
+                {tEvents("no_places")}
+              </span>
+            )}
             {/* MEH-2804 / ADR-039: ONE price token for free and paid — a
                 display numeral (Frank Ruhl bold, upright), so «כניסה חופשית»
                 reads as an offer and not as the weakest thing on the card.

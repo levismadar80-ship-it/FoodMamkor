@@ -6,7 +6,7 @@
  */
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import Input from "@/components/ui/Input";
+import FieldAction from "@/components/ui/FieldAction";
 import Button from "@/components/ui/Button";
 
 export default function OfferScopedSearch({ initialQuery, label, placeholder, onCommit, searchSite }) {
@@ -18,13 +18,11 @@ export default function OfferScopedSearch({ initialQuery, label, placeholder, on
       event.preventDefault();
       onCommit(query.trim());
     }}>
-      <Input id={id} label={label} value={query} onChange={(event) => setQuery(event.target.value)} data-autofocus
+      <FieldAction id={id} label={label} action={t("submit")} value={query} onChange={(event) => setQuery(event.target.value)} clear={{ label: t("clear"), onClear: () => setQuery("") }} data-autofocus
         type="search" enterKeyHint="search" maxLength={120} /* under the server search cap (q max_length=200, routers/search.py) */ placeholder={placeholder}
-        helperText={t("scope_hint")} />
-      <div className="flex flex-wrap gap-x-3">
-        <Button type="submit">{t("submit")}</Button>
-        <Button variant="text" className="underline underline-offset-4" onClick={() => searchSite(query.trim())}>{t("site_wide")}</Button>
-      </div>
+        aria-describedby={`${id}-hint`} />
+      <p id={`${id}-hint`} className="text-xs text-fg-muted">{t("scope_hint")}</p>
+      <Button variant="text" className="-ms-5 underline underline-offset-4" onClick={() => searchSite(query.trim())}>{t("site_wide")}</Button>
     </form>
   );
 }

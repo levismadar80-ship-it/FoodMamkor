@@ -170,8 +170,8 @@ def _restock_subject(product: str, business: str) -> str:
 
 def _restock_body(product: str, business: str, link: str) -> str:
     return (
-        f"{product} שוב במלאי אצל {business}, ואפשר להזמין שוב מהדף של העסק.\n\n"
-        f"[לדף של {business}]\n{link}\n\n"
+        f"אפשר להזמין את {product} בעמוד של בית העסק.\n\n"
+        f"[לעמוד של {business}]\n{link}\n\n"
         "המייל נשלח פעם אחת בלבד, לפי בקשה לעדכון על המוצר הזה.\n\n"
         "צוות מהמקור"
     )
@@ -183,8 +183,8 @@ def _restock_html(product: str, business: str, link: str) -> str:
     small = 'style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;"'
     return frame(
         f"{p} שוב במלאי אצל {b}",
-        f"<p {para}>{p} שוב במלאי אצל {b}, ואפשר להזמין שוב מהדף של העסק.</p>",
-        button(link, f"לדף של {business}")
+        f"<p {para}>אפשר להזמין את {p} בעמוד של בית העסק.</p>",
+        button(link, f"לעמוד של {business}")
         + note_row(
             f"<p {small}>המייל נשלח פעם אחת בלבד, לפי בקשה לעדכון על המוצר הזה.</p>"
         ),

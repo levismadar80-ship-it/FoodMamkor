@@ -48,3 +48,53 @@ export function splitSiteLinks(text) {
   if (last < String(text ?? "").length) parts.push({ type: "text", value: text.slice(last) });
   return parts;
 }
+
+const LETTER = /[\u0590-\u05FFA-Za-z0-9]/;
+
+/**
+ * Where `name` stands as a whole name, from `from` on; -1 when it does not. A
+ * Hebrew prefix may come before a name of two words or more («במשק כהן»). One
+ * word must stand alone: a workshop called «לחם» is not the «לחם» of «הלחם».
+ * @param {string} text
+ * @param {string} name
+ * @param {number} from
+ */
+function nameAt(text, name, from) {
+  for (let at = text.indexOf(name, from); at !== -1; at = text.indexOf(name, at + 1)) {
+    if (LETTER.test(text[at + name.length] ?? "")) continue;
+    let start = at;
+    while (start > 0 && LETTER.test(text[start - 1])) start -= 1;
+    const prefix = text.slice(start, at);
+    if (!prefix || (name.includes(" ") && /^[והבלכמש]{1,3}$/.test(prefix))) return at;
+  }
+  return -1;
+}
+
+/**
+ * The names the server found for an answer, each as a link to its page. The
+ * longest name wins where two start together («משק כהן ובניו» over «משק כהן»).
+ * An address that is not a path of ours is dropped.
+ * @param {string} text
+ * @param {Array<{ text: string, href: string }>} links
+ * @returns {Array<{ type: "text", value: string } | { type: "link", href: string, label: string }>}
+ */
+export function splitNamedLinks(text, links) {
+  const named = links.filter((l) => l.text && /^\/(?!\/)/.test(l.href)).sort((a, b) => b.text.length - a.text.length);
+  /** @type {Array<{ type: "text", value: string } | { type: "link", href: string, label: string }>} */
+  const parts = [];
+  let from = 0;
+  while (from < text.length) {
+    let at = text.length;
+    /** @type {{ text: string, href: string } | null} */
+    let next = null;
+    for (const link of named) {
+      const found = nameAt(text, link.text, from);
+      if (found !== -1 && found < at) [at, next] = [found, link];
+    }
+    if (at > from) parts.push({ type: "text", value: text.slice(from, at) });
+    if (!next) break;
+    parts.push({ type: "link", href: next.href, label: next.text });
+    from = at + next.text.length;
+  }
+  return parts;
+}

@@ -108,7 +108,7 @@ test.describe("Rejected → resubmit loop (MEH-2210)", () => {
       // producer can reach `rejected` from here. Reject itself guards draft
       // only, so approved → rejected is a legal admin decision.
       const putRes = await adminCtx.put(`/api/admin/producers/${producerId}`, {
-        data: { images: [TEST_IMAGE], has_physical_location: true, lat: LAT, lng: LNG },
+        data: { images: [TEST_IMAGE], has_physical_location: true, by_arrangement: true, lat: LAT, lng: LNG },
       });
       expect(putRes.ok(), `admin update failed (${putRes.status()}): ${await putRes.text()}`).toBeTruthy();
       const approveRes = await adminCtx.post(`/api/admin/producers/${producerId}/approve`);

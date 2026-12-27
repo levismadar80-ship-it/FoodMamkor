@@ -1,11 +1,11 @@
 /**
  * MEH-4410 (Sapir 07/12, decision card): «שאלות נפוצות» and the AI
- * assistant's box are one question block on the business page — the FAQ
- * section, then the box right under it. Every cell of (FAQ 0 / 1+) ×
+ * assistant are one question block on the business page; since 26/12 one box,
+ * the assistant its last row. Every cell of (FAQ 0 / 1+) ×
  * (assistant shown / hidden), plus the FAQ's «עוד שאלות» closed and open.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import BusinessQuestions from "@/app/[locale]/producer/[id]/components/BusinessQuestions";
@@ -34,22 +34,44 @@ const renderBlock = (producer, { preview = false } = {}) => {
   );
 };
 
+/** The rows of the questions' box, top to bottom. */
+const rowsInOrder = () =>
+  within(screen.getByTestId("question-chips"))
+    .getAllByTestId(/^(quick-answer|question-link|more-questions|business-chat-prompt)$/)
+    .map((el) => el.dataset.testid);
+
 describe("one question block: «שאלות נפוצות» then the assistant (MEH-4410)", () => {
-  it("FAQ + assistant: the FAQ section, then the box as its next sibling", () => {
+  it("FAQ + assistant: one box, the assistant its last row", () => {
     const { container } = renderBlock(WITH_FAQ);
     const faq = container.querySelector("#section-faq");
-    const box = screen.getByTestId("business-chat-prompt");
-    expect(faq).not.toBeNull();
-    expect(faq.nextElementSibling).toBe(box);
+    const row = screen.getByTestId("business-chat-prompt");
+    expect(faq).toContainElement(row);
+    expect(rowsInOrder()).toEqual(["quick-answer", "question-link", "business-chat-prompt"]);
+    expect(container.children).toHaveLength(1);
     expect(screen.getByRole("heading", { name: he.whatsapp.question_chips.common_questions })).toBeInTheDocument();
-    // Joined, not 8 apart: the sibling rule tightens the gap.
-    expect(box.className).toContain("[#section-faq+&]:mt-4");
+    // A row, not a second framed card; at lg+ the side column has the assistant.
+    expect(row.className).not.toMatch(/(^| )border( |$)/);
+    expect(row.className).toContain("lg:hidden");
+  });
+
+  // DESIGN.md «Question rows»: whatever its source, a question that opens to
+  // its answer is a FaqRow in the one FaqList, and one that leaves for WhatsApp
+  // stands after all of them.
+  it("every question is a row of the one box: answers first, then WhatsApp", () => {
+    renderBlock({
+      ...WITH_FAQ,
+      custom_questions: ["ש1"],
+      faqs: [{ id: 7, question: "יש חניה?", answer: "כן" }],
+    });
+    // No delivery data: the delivery question leaves for WhatsApp too.
+    expect(rowsInOrder()).toEqual(["quick-answer", "quick-answer", "question-link", "more-questions", "business-chat-prompt"]);
+    screen.getAllByTestId("quick-answer").forEach((q) => expect(q.tagName).toBe("DETAILS"));
   });
 
   it("assistant only (no FAQ question left): just the box, as before", () => {
     const { container } = renderBlock(NO_FAQ);
     expect(container.querySelector("#section-faq")).toBeNull();
-    expect(screen.getByTestId("business-chat-prompt")).toBeInTheDocument();
+    expect(screen.getByTestId("business-chat-prompt").className).toMatch(/(^| )border( |$)/);
     expect(container.children).toHaveLength(1);
   });
 
@@ -70,16 +92,16 @@ describe("one question block: «שאלות נפוצות» then the assistant (ME
     expect(container.children).toHaveLength(0);
   });
 
-  it("many FAQ questions, «עוד שאלות» closed then open: the box stays right under the section", () => {
-    const many = { ...WITH_FAQ, custom_questions: ["ש1", "ש2", "ש3", "ש4"] };
-    const { container } = renderBlock(many);
-    const faq = container.querySelector("#section-faq");
-    const box = screen.getByTestId("business-chat-prompt");
-    const more = screen.getByTestId("more-questions");
-    const closedCount = faq.querySelectorAll("li").length;
-    expect(faq.nextElementSibling).toBe(box);
-    fireEvent.click(more);
-    expect(faq.querySelectorAll("li").length).toBeGreaterThan(closedCount);
-    expect(faq.nextElementSibling).toBe(box);
+  it("many FAQ questions, «עוד שאלות» closed then open: the assistant stays last", () => {
+    renderBlock({ ...WITH_FAQ, custom_questions: ["ש1", "ש2", "ש3", "ש4"] });
+    const links = () => screen.getAllByTestId("question-link").length;
+    const last = () => rowsInOrder().at(-1);
+    const closedCount = links();
+    expect(last()).toBe("business-chat-prompt");
+    fireEvent.click(screen.getByTestId("more-questions"));
+    expect(links()).toBeGreaterThan(closedCount);
+    // The rows it opened follow the button, so the next Tab reaches them.
+    expect(rowsInOrder().indexOf("more-questions")).toBe(3);
+    expect(last()).toBe("business-chat-prompt");
   });
 });

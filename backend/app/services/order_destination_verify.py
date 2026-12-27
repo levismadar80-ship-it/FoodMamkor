@@ -47,12 +47,12 @@ CODE_TEXT = "קוד אישור לקבלת הזמנות ממהמקור: {code}"
 # The person who confirms is often not the owner who typed the address, so they
 # are told what is kept about them (Privacy Protection Law s.11; MEH-4467).
 PRIVACY_LINE = (
-    "מהמקור שומרת את הכתובת הזאת, שם אם בית העסק הוסיף אותו, "
+    "מהמקור שומרת את הכתובת הזאת, את שם הנמען, אם בית העסק הוסיף אותו, "
     "ורישום של ההזמנות שנשלחו אליה. "
     "מדיניות הפרטיות: {privacy_url}"
 )
 PRIVACY_LINE_PHONE = (
-    "מהמקור שומרת את המספר הזה, שם אם בית העסק הוסיף אותו, "
+    "מהמקור שומרת את המספר הזה, את שם הנמען, אם בית העסק הוסיף אותו, "
     "ורישום של ההזמנות שנשלחו אליו. "
     "מדיניות הפרטיות: {privacy_url}"
 )

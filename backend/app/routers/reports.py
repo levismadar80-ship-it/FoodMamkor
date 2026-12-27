@@ -22,7 +22,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404
 from app.api_errors import api_error_detail
 from app.auth import get_current_user, require_admin
 from app.database import get_db
@@ -55,9 +55,7 @@ def report_producer(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-322
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, producer_id)
 
     # Check if user already reported this producer
     existing = (

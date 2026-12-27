@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+state	הסרה שאפשר להחזיר: כפתור ביטול, בכל האתר	walk	2	passed	2026-12-26	41f68306	project-files:next-train/messages-after-action/MERGE-NOTES.md		כל קוד האתר נסרק באותה בדיקה. בדפדפן, טלפון ומחשב: לב בכרטיס, מועדפים, מסלול במפה, קבוצת מוצרים. תאריך פתיחה ולב של אורחים: טלפון בלבד

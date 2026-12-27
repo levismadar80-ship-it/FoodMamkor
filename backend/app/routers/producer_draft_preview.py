@@ -54,7 +54,7 @@ from app.schemas.registration import (
     DraftConsentPublishOut,
     DraftPreviewLinkOut,
 )
-from app.routers.events import _serialize_many
+from app.services.event_views import _serialize_many
 from app.schemas.schemas import EventOut, KashrutCertRef, ProducerDetailOut
 from app.services import indexnow
 from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327

@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	מסכי ניהול, לקוח, חיוב, קבלות וסלי הפתעה: כפתורים, כותרות ושדות באותו מראה (normalize, extract)	look	2	passed	2026-12-26	c150f29bcf	project-files:next-train/one-button-shape/README.md		64 מסכים, 390 ו-1280, נתוני דמה. לא נראה באייפון אמיתי

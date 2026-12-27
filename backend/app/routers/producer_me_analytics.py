@@ -14,14 +14,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from sqlalchemy import func
 from sqlalchemy.orm import Session
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404
 from app.auth import require_producer
 from app.database import get_db
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 from app.models import (
     DeliveryWaitlistEntry,
     Favorite,
-    Producer,
     ProducerPageView,
     ProducerWhatsAppClick,
     User,
@@ -249,9 +248,7 @@ def producer_analytics(
       - pickup_hosts: [{email, city}] waitlist visitors who offered to host a
         pickup point for THIS business (MEH-2673), newest first, max 50
     """
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id)
 
     pid = cast(UUID, producer.id)
 

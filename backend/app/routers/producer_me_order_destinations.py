@@ -23,20 +23,23 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.auth import require_producer, require_verified_producer
 from app.database import get_db
-from app.models import Producer, User
+from app.models import User
 from app.models.order_destinations import ProducerOrderDestination
 from app.rate_limit import get_real_client_ip, limiter
 from app.schemas.order_destinations import (
+    OrderDestinationChange,
     OrderDestinationCreate,
     OrderDestinationOut,
     OrderDestinationSampleOut,
     OrderDestinationStarted,
     OrderDestinationVerifyIn,
 )
+from app.services.order_destination_outbox import change_step
+from app.services.order_scope import change_scope
 from app.services import order_destination_outbox as outbox
 from app.services import order_destination_verify as verify
 from app.services import order_destinations as destinations
-from app.services.order_destinations import BUSINESS_NOT_FOUND_DETAIL
+from app.services.producer_queries import get_producer_or_404
 from app.utils.clock import utc_now
 
 router = APIRouter(prefix="/producers/me", tags=["order-destinations"])
@@ -80,20 +83,6 @@ def _verified_owner(
     return user
 
 
-def _my_business(user: User, db: Session) -> Producer:
-    # The row comes from the caller's own token, so there is no other
-    # business to reach. Its own name: producer_me_weekly_summary's twin
-    # answers a 404 with a bare string, this one with the structured detail.
-    producer = (
-        db.query(Producer).filter(Producer.id == user.producer_id).first()
-        if user.producer_id
-        else None
-    )
-    if producer is None:
-        raise HTTPException(status_code=404, detail=BUSINESS_NOT_FOUND_DETAIL)
-    return producer
-
-
 def _started_out(
     dest: ProducerOrderDestination, started: verify.Started
 ) -> OrderDestinationStarted:
@@ -112,7 +101,9 @@ def list_my_order_destinations(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> list[ProducerOrderDestination]:
-    return destinations.list_live(db, cast(UUID, _my_business(user, db).id))
+    return destinations.list_live(
+        db, cast(UUID, get_producer_or_404(db, user.producer_id).id)
+    )
 
 
 @router.post(
@@ -129,7 +120,7 @@ def add_my_order_destination(
     user: User = Depends(_verified_owner),
     db: Session = Depends(get_db),
 ) -> OrderDestinationStarted:
-    producer = _my_business(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     dest = destinations.create(db, producer, data, verified_at=None)
     return _started_out(dest, verify.start(db, producer, dest, utc_now()))
 
@@ -148,7 +139,7 @@ def resend_my_order_destination_code(
     user: User = Depends(_verified_owner),
     db: Session = Depends(get_db),
 ) -> OrderDestinationStarted:
-    producer = _my_business(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     dest = destinations.get_live(db, cast(UUID, producer.id), destination_id)
     if dest.verified_at is not None:
         raise HTTPException(status_code=409, detail=ALREADY_VERIFIED_DETAIL)
@@ -176,13 +167,40 @@ def send_my_order_destination_sample(
     user: User = Depends(_verified_owner),
     db: Session = Depends(get_db),
 ) -> OrderDestinationSampleOut:
-    producer = _my_business(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     dest = destinations.get_live(db, cast(UUID, producer.id), destination_id)
     if outbox.sample_unavailable(db, dest) is not None:
         raise HTTPException(status_code=409, detail=SAMPLE_UNAVAILABLE_DETAIL)
     return OrderDestinationSampleOut(
         sent=outbox.send_sample(db, producer, dest) == "sent"
     )
+
+
+@router.patch(
+    "/order-destinations/{destination_id}", response_model=OrderDestinationOut
+)
+@limiter.limit("60/hour")
+def change_my_order_destination(
+    request: Request,
+    destination_id: UUID,
+    data: OrderDestinationChange,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> ProducerOrderDestination:
+    """MEH-4467: which orders the address gets from now on, and whether at once
+    or as a backup. The address itself never changes here, so its confirmation
+    stands."""
+    producer = get_producer_or_404(db, user.producer_id)
+    producer_id = cast(UUID, producer.id)
+    dest = destinations.get_live(db, producer_id, destination_id)
+    if dest.pause_reason == "opted_out":
+        raise HTTPException(status_code=409, detail=destinations.OPTED_OUT_DETAIL)
+    change_scope(db, producer_id, dest, data)
+    if data.step is not None:
+        change_step(db, dest, data.step, utc_now())
+    db.commit()
+    db.refresh(dest)
+    return dest
 
 
 @router.delete("/order-destinations/{destination_id}", status_code=204)
@@ -193,7 +211,7 @@ def remove_my_order_destination(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Response:
-    producer = _my_business(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     dest = destinations.get_live(db, cast(UUID, producer.id), destination_id)
     destinations.remove_destination(db, dest, utc_now())
     return Response(status_code=204)

@@ -130,7 +130,7 @@ def test_no_token_gets_a_401_naming_the_customer_metadata(client, customer_on):
     assert resp.status_code == 401
     header = resp.headers["www-authenticate"]
     assert "/.well-known/oauth-protected-resource/api/mcp/customer" in header
-    assert 'scope="orders:read orders:write"' in header
+    assert 'scope="orders:read orders:write signups:write"' in header
     prm = client.get("/.well-known/oauth-protected-resource/api/mcp/customer").json()
     assert prm["resource"] == oauth_server.resource_url(oauth_server.CUSTOMER)
 

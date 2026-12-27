@@ -254,7 +254,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
           {drafts?.map((d) => (
             <li key={d.id} className="flex items-center gap-3 py-2">
               <span className="flex-1 min-w-0">
-                <span className="block truncate">{d.name}</span>
+                <span className="block truncate own-direction">{d.name}</span>
                 {d.group_id && groupNames[d.group_id] && (
                   <span className="block truncate text-xs text-fg-muted" data-testid="draft-group">
                     {t("draft_group", { name: groupNames[d.group_id] })}

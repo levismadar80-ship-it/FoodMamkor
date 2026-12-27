@@ -12,7 +12,7 @@ import { usePathname } from "@/i18n/navigation";
 // and this FAB gate share one owner (no keep-in-sync drift).
 import { isAdminRoute, isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
 import { isProducerDetail } from "@/lib/producer-route";
-import { useChatRequested } from "@/lib/business-chat";
+import { assistantInHeaderOnly, useChatRequested } from "@/lib/business-chat";
 import { useHydrated, useMediaQuery } from "@/lib/use-client-store";
 
 // Client boundary so `ssr: false` is valid: the root layout is a Server
@@ -36,9 +36,7 @@ const ChatWidget = dynamic(optionalChunk(() => import("@/components/ChatWidget")
 // overlapped the first card of the canonical 2-col favorites grid.
 /** The pages with no corner button; the comments beside each return say why. @param {string} pathname */
 const hasNoLauncher = (pathname) =>
-  isMap(pathname) || isProducerDetail(pathname) || pathname === "/favorites" || hasNoChat(pathname);
-/** @param {string} pathname */
-const isMap = (pathname) => pathname === "/map" || pathname.startsWith("/map/");
+  assistantInHeaderOnly(pathname) || isProducerDetail(pathname) || hasNoChat(pathname);
 /** @param {string} pathname */
 const hasNoChat = (pathname) => isAdminRoute(pathname) || isOwnerDashboardRoute(pathname);
 
@@ -70,19 +68,16 @@ export default function ChatWidgetLazy() {
   // controls 1000) loses to the FAB's 9999, so no reshuffle inside the map
   // can win — the widget simply doesn't render on /map (all locales, mobile
   // + desktop). Industry pattern: Intercom's hide_default_launcher per-page
-  // setting. MEH-4821: the panel itself is mounted, without the floating
-  // button, because the header's assistant button works here on a phone.
-  if (isMap(pathname)) return <ChatWidget launcher={false} />;
+  // setting. MEH-1203: /favorites is the same: at the canonical 2-col grid the
+  // corner sits over the first card. MEH-4821: the panel itself is mounted,
+  // without the floating button, because the header's assistant button works
+  // on both pages, at every width.
+  if (assistantInHeaderOnly(pathname)) return <ChatWidget launcher={false} />;
   // MEH-3489: the business page mounts the widget WITHOUT a launcher — the
   // floating button stays off (MEH-1168); a button inside the page opens the
   // panel for that business (BusinessChatPrompt). Keyed by path, so the
   // conversation about one business never carries to another page.
   if (isProducerDetail(pathname)) return <ChatWidget key={`business:${pathname}`} launcher={false} />;
-  // MEH-1203: /favorites is the third page where the FAB does damage — at the
-  // canonical 2-col grid the launcher's bottom-END corner (insetInlineEnd,
-  // z-9999) sits over the first card. Same pathname-gate pattern as /map and
-  // /producer/[id] above; the widget stays mounted everywhere else.
-  if (pathname === "/favorites") return <ChatWidget launcher={false} />;
   // MEH-2359: the consumer chat FAB has no job on the admin backoffice and
   // its bottom-END corner sat over the row-action column of the approvals
   // table. Same pathname gate as above.

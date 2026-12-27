@@ -1,18 +1,19 @@
 """
 Module:   chat_intent_router
 Purpose:  Decide, per user message, whether the site chat should answer from
-          live data (one of four bounded DB tools) or from the fixed
+          live data (one of the bounded lookups) or from the fixed
           system-prompt knowledge. One cheap Haiku call with a structured-
           output schema; anything unexpected resolves to "freeform".
 Touches:  Anthropic (one fast-tier messages.create per routed message).
-Does NOT: run SQL (chat_db_tools.py), compose the final answer or rate-limit
+Does NOT: run SQL (chat_db_tools.py, chat_search_tools.py), compose the final answer or rate-limit
           (routers/chat.py), hold canned FAQ copy — that lives in
           frontend/messages/he.json `chat.answers` (MEH-1617) and the fixed
           knowledge is already inside routers/chat.py SYSTEM_PROMPT, so the
           spec's `hardcoded_faq` route collapses into `freeform` here
           (MEH-586 decision 4).
 Related:  app/config.py:264 ai_fast_request_kwargs(json_schema=...) (MEH-2351);
-          services/chat_db_tools.py TOOL_NAMES (the only names accepted).
+          services/chat_db_tools.py + chat_search_tools.py TOOL_NAMES (the only
+          names accepted).
 History:  MEH-586 (creation).
 """
 
@@ -24,9 +25,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.config import ai_fast_request_kwargs
-from app.services.chat_db_tools import TOOL_NAMES
+from app.services import chat_search_tools
+from app.services.chat_db_tools import TOOL_NAMES as DB_TOOL_NAMES
 
 logger = logging.getLogger(__name__)
+
+#: Every tool the classifier may pick: counts and events, then the lookups.
+TOOL_NAMES = (*DB_TOOL_NAMES, *chat_search_tools.TOOL_NAMES)
 
 ROUTE_DB = "db_query"
 ROUTE_FREEFORM = "freeform"
@@ -36,7 +41,7 @@ ROUTES = (ROUTE_DB, ROUTE_FREEFORM)
 NO_TOOL = "none"
 
 #: Output budget for the classifier: a short JSON object, nothing else.
-MAX_CLASSIFY_TOKENS = 120
+MAX_CLASSIFY_TOKENS = 200
 
 #: Seconds — total, single attempt — before the classifier gives up and the
 #: message goes freeform.
@@ -50,6 +55,8 @@ class RouteDecision:
     route: str = ROUTE_FREEFORM
     tool: str | None = None
     params: dict[str, Any] = field(default_factory=dict)
+    #: Asked about other businesses than the one the conversation is about.
+    others: bool = False
 
 
 FREEFORM = RouteDecision()
@@ -71,8 +78,22 @@ ROUTE_SCHEMA: dict[str, Any] = {
         "city": {"anyOf": [{"type": "string"}, {"type": "null"}]},
         "category_slug": {"anyOf": [{"type": "string"}, {"type": "null"}]},
         "limit": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+        "query": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "need": {"type": "string", "enum": [*chat_search_tools.NEEDS, NO_TOOL]},
+        "delivery": {"type": "boolean"},
+        "others": {"type": "boolean"},
     },
-    "required": ["route", "tool", "city", "category_slug", "limit"],
+    "required": [
+        "route",
+        "tool",
+        "city",
+        "category_slug",
+        "limit",
+        "query",
+        "need",
+        "delivery",
+        "others",
+    ],
     "additionalProperties": False,
 }
 
@@ -115,17 +136,36 @@ def _classifier_prompt(categories: list[dict[str, str]]) -> str:
         "the JSON object described by the schema.\n"
         "route=db_query when the question needs CURRENT site data: how many "
         "businesses exist (overall or in a city), which businesses of a "
-        "category exist (optionally in a city), site statistics, or upcoming "
-        "markets/events (optionally in a city). route=freeform for everything "
-        "else: how the site works, registration, approval, contact, pricing, "
-        "group buys (קבוצות רכישה), surprise / rescue bags (סלי הפתעה), "
+        "category exist (optionally in a city), who sells a product, who "
+        "delivers to a city, who has a diet mark or a kashrut certificate, "
+        "which group buys are open now, which workshops / tours / tastings "
+        "there are, site statistics, or upcoming markets/events (optionally in "
+        "a city). route=freeform for everything else: how the site works, "
+        "and how to join, cancel or pay for something, "
+        "group buys (קבוצות רכישה) and workshops as a subject (what they are, "
+        "how they work), "
+        "registration, approval, contact, pricing, surprise / rescue "
+        "bags (סלי הפתעה), a question about one business already named, "
         "greetings, or anything unrelated.\n"
         "Tools: count_producers_in_city(city) · "
         "list_producers_by_category(category_slug, city?) · get_site_stats() · "
-        "list_upcoming_events(city?).\n"
+        "list_upcoming_events(city?) · "
+        "find_businesses(query?, city?, need?, delivery?) · "
+        "list_open_group_buys(query?, city?) · list_experiences(query?, city?).\n"
+        "Use list_producers_by_category only when the question names a whole "
+        "category and nothing else; a product, a diet, kashrut or delivery is "
+        "find_businesses.\n"
+        "query: only the food or the activity asked about, one to three Hebrew "
+        "words («חלה», «גבינת עיזים», «סדנת לחם»), never a whole sentence, a "
+        "person's name or a phone number; else null. need: the diet or kosher "
+        "mark asked for, else none. delivery: true only when the user asks "
+        "about delivery. others: true only when the user asks for other or more "
+        "businesses, or for what the whole site has («מי עוד», «עוד מקום», "
+        "«אצל מישהו אחר», «באתר»).\n"
         f"Known category slugs (pick the slug, never invent one): {cats}.\n"
         "city: the city exactly as the user wrote it in Hebrew, else null. "
-        "Set tool=none and all parameters null when route=freeform."
+        "When route=freeform: tool=none, need=none, delivery=false, "
+        "others=false, the rest null."
     )
 
 
@@ -154,6 +194,8 @@ def decision_from_parsed(
         not slug or (known_slugs is not None and slug not in known_slugs)
     ):
         return FREEFORM
+    if tool in chat_search_tools.TOOL_NAMES:
+        return _search_decision(tool, parsed, city)
     params: dict[str, Any] = {}
     if city:
         params["city"] = city
@@ -162,6 +204,29 @@ def decision_from_parsed(
     if limit:
         params["limit"] = limit
     return RouteDecision(route=ROUTE_DB, tool=tool, params=params)
+
+
+def _search_decision(
+    tool: str, parsed: dict[str, Any], city: str | None
+) -> RouteDecision:
+    """The lookups of chat_search_tools. find_businesses with nothing asked
+    would list the whole site, so it is freeform."""
+    params: dict[str, Any] = {
+        "query": _stripped_or_none(parsed.get("query")),
+        "city": city,
+    }
+    if tool == "find_businesses":
+        need = parsed.get("need")
+        params["need"] = need if need in chat_search_tools.NEEDS else None
+        params["delivery"] = parsed.get("delivery") is True
+        if not any(params.values()):
+            return FREEFORM
+    return RouteDecision(
+        route=ROUTE_DB,
+        tool=tool,
+        params={k: v for k, v in params.items() if v},
+        others=parsed.get("others") is True,
+    )
 
 
 def classify(
@@ -193,6 +258,7 @@ def classify(
 __all__ = [
     "CACHE_CONTROL",
     "FREEFORM",
+    "TOOL_NAMES",
     "ROUTE_DB",
     "ROUTE_FREEFORM",
     "ROUTE_SCHEMA",

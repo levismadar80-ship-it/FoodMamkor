@@ -45,6 +45,8 @@ import Pressable from "@/components/ui/Pressable";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { typedDir } from "@/lib/typed-dir";
+import OptionalMark from "@/components/ui/OptionalMark";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 const WRONG_PASSWORD = 403;
 
@@ -312,6 +314,7 @@ export function ProfileTab() {
       </div>
 
       <form onSubmit={handleSubmit} data-chat-hide="" className="space-y-4">
+        <RequiredNote />
         {/* MEH-1145 Wave E3: plain labeled field → ui/Input (canon; text-align
             via className, dir via ...rest — both pass through unchanged). */}
         <Input
@@ -327,7 +330,7 @@ export function ProfileTab() {
         />
         <div>
           <label htmlFor="profile-city" className="block text-sm font-medium mb-1">
-            {t("field_city_label")} <span className="text-fg-muted font-normal">{tCommon("optional_suffix")}</span>
+            {t("field_city_label")} <OptionalMark />
           </label>
           <CitySearch
             id="profile-city"
@@ -372,7 +375,7 @@ export function ProfileTab() {
           label={
             <>
               {t("field_phone_label")}{" "}
-              <span className="text-fg-muted font-normal">{tCommon("optional_suffix")}</span>
+              <OptionalMark />
             </>
           }
           helperText={t("field_phone_hint")}
@@ -559,6 +562,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
       </div>
 
       {open && <form noValidate onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <RequiredNote />
         {/* Current password */}
         <PasswordField
           id="sec-current"

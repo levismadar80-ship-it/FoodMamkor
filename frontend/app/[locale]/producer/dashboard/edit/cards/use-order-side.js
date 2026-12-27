@@ -10,13 +10,15 @@
  *           copy of the card only GET /admin/producers/{id}/orders-on-behalf.
  * Does NOT: show anything to a business that does not take orders on the site
  *           (null), or a parcel on the admin's copy: only the hours' days.
+ *           A read that failed is not «does not take orders»: `failed` + `retry`.
  * Related:  components/dashboard/orders/ShippingSettings.jsx ·
  *           lib/order-delivery-terms.js.
  * History:  Refs MEH-4467 (creation).
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import api from "@/lib/api";
+import { isRefusal } from "@/lib/errors";
 import { GetOrdersOnBehalfAdminProducersProducerIdOrdersOnBehalfGetResponse as OnBehalfSchema } from "@/lib/generated/api.zod";
 import { withSeen } from "@/lib/use-seen";
 import { deliveryHourDays, onePrice, pageTerms, parcelPage, shippingBody, shippingForm } from "@/lib/order-delivery-terms";
@@ -57,20 +59,29 @@ export function useOrderSide(saveUrl, form, saved) {
   const [settings, setSettings] = useState(/** @type {any} */ (null));
   const [hours, setHours] = useState(/** @type {ReturnType<typeof deliveryHourDays> | null} */ (null));
   const [parcel, setParcel] = useState(/** @type {any} */ (null));
-  useEffect(() => {
-    let live = true;
-    readOrders(saveUrl)
+  const [failed, setFailed] = useState(false);
+  const latest = useRef(0); // an answer to an older read, or after leaving, is dropped
+  const load = useCallback(() => {
+    const ticket = ++latest.current;
+    return readOrders(saveUrl)
       .then((read) => {
-        if (!live || !read) return;
+        if (ticket !== latest.current) return;
+        setFailed(false);
+        if (!read) return;
         setSettings(read.settings);
         setHours(deliveryHourDays(read.windows));
       })
-      .catch(() => {}); // the card works without it, as before
-    return () => {
-      live = false;
-    };
+      // A server «no» is not hers to retry; the rest of the card works either way.
+      .catch((err) => ticket === latest.current && setFailed(!isRefusal(err)));
   }, [saveUrl]);
+  useEffect(() => {
+    load();
+    return () => {
+      latest.current += 1;
+    };
+  }, [load]);
 
+  if (failed) return { failed, retry: load, shown: false, dirty: false, save: async () => {} };
   if (!hours) return null;
   // A zone renamed in this save carries its hours to the new name.
   const refreshHours = async () => {

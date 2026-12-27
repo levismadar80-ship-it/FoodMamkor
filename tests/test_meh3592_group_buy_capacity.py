@@ -9,7 +9,9 @@ group turned visitors away with nothing, and the business never heard of a
 join after the goal.
 """
 
+import json
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 
@@ -352,3 +354,37 @@ def test_cap_bounds(client, db):
     assert client.patch(f"/group-buys/{gb.id}/settings", json={"max_units": 0}, headers=h).status_code == 422
     assert client.patch(f"/group-buys/{gb.id}/settings", json={"max_participants": 1}, headers=h).status_code == 422
 
+
+# --- the browser's answer is the server's -----------------------------------
+
+# The same cases lib/group-buy-join.js is tested with (OrderRulesShared.test.jsx).
+JOIN_CASES = json.loads(
+    (Path(__file__).parent / "fixtures" / "group_buy_join_cases.json").read_text(encoding="utf-8")
+)["cases"]
+REFUSED_AS = {
+    "full": {"group_buy_full"},
+    "closed": {"group_buy_joining_paused"},
+    "ended": {"group_buy_not_open", "group_buy_deadline_passed"},
+}
+
+
+@pytest.mark.parametrize("case", JOIN_CASES, ids=[c["name"] for c in JOIN_CASES])
+def test_a_join_is_taken_or_refused_as_the_page_says(client, db, mail, case):
+    gb, _ = _group(
+        db,
+        status=case["status"],
+        deadline=utc_now() + timedelta(hours=case["hours"]),
+        max_participants=case["max_people"],
+        max_units=case["max_units"],
+    )
+    gb.outside_participants, gb.outside_units = case["outside"]
+    gb.joins_closed_at = utc_now() if case["closed"] else None
+    db.commit()
+    for i in range(case["joined"]):
+        _member(db, gb, f"in{i}@example.com")
+    r = _join(client, gb, make_user(db, email="new@example.com"))
+    if case["state"] == "open":
+        assert r.status_code == 201, r.text
+    else:
+        assert r.status_code == 400
+        assert r.json()["detail"]["code"] in REFUSED_AS[case["state"]]
