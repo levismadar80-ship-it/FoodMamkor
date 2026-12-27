@@ -488,18 +488,25 @@ def _page_link(producer: Producer | None, locale: str) -> str:
     return f"{settings.frontend_url}/{locale}/{producer.slug or producer.id}"
 
 
+def _weeks(words: ModuleType, count: int) -> str:
+    """«שבועיים», «3 שבועות»."""
+    return str(words.WEEKS_TWO if count == 2 else words.WEEKS.format(count=count))
+
+
 def _warning(words: ModuleType, left: int) -> str:
     if left > 1:
-        return str(words.REPEAT_WARNING.format(weeks=words.weeks(left)))
+        return str(words.REPEAT_WARNING.format(weeks=_weeks(words, left)))
     return str(words.REPEAT_LAST_WARNING)
 
 
 def _why_skipped(words: ModuleType, reason: str) -> str:
     """`reason` is a Hebrew sentence of the order form. The one a buyer can act
-    on has words in every language."""
+    on has words in every language; any other is shown in Hebrew only."""
     if reason == _NOT_TAKING_REASON:
         return str(words.REPEAT_NOT_TAKING)
-    return str(words.other_reason(reason))
+    if words is hebrew:
+        return f"הסיבה: {reason}"
+    return str(words.REPEAT_OTHER_REASON)
 
 
 def _mail_skipped(
@@ -550,7 +557,7 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
     test = _is_test(db, producer)
     if by == "system":
         # A week the business declined or let expire counts too, so not «נוצרה».
-        why = f"היא לא יצאה לפועל {hebrew.weeks(SKIP_LIMIT)} ברצף"
+        why = f"היא לא יצאה לפועל {_weeks(hebrew, SKIP_LIMIT)} ברצף"
         subject = "הזמנה קבועה נעצרה"
         enqueue_email(
             db,
@@ -571,7 +578,7 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             lambda words, link: (
                 words.REPEAT_STOPPED_SUBJECT.format(business_name=name),
                 words.REPEAT_STOPPED_BY_SITE.format(
-                    business_name=name, weeks=words.weeks(SKIP_LIMIT), link=link
+                    business_name=name, weeks=_weeks(words, SKIP_LIMIT), link=link
                 ),
             ),
         )

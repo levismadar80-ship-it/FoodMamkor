@@ -568,7 +568,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | 503 | GET | `/producers/me/order-windows` | `product_order_offer.get_my_order_windows` | business/organizer | `tests/test_meh3262_order_windows.py:322` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 5 |
 | 504 | PUT | `/producers/me/order-windows` | `product_order_offer.put_my_order_windows` | business/organizer | `tests/test_delivery_one_place.py:69` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 7 |
 | 505 | GET | `/producers/me/products/ordering` | `product_order_offer.get_my_products_ordering` | business/organizer | `tests/test_daily_stock.py:265` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:136` | 5 |
-| 506 | PATCH | `/producers/me/products/ordering` | `product_order_offer.patch_products_ordering` | business/organizer | `tests/test_meh4293_shipping.py:342` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:136` | 7 |
+| 506 | PATCH | `/producers/me/products/ordering` | `product_order_offer.patch_products_ordering` | business/organizer | `tests/test_meh4293_shipping.py:352` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:136` | 7 |
 | 507 | PUT | `/producers/me/products/{product_id}/ordering` | `product_order_offer.put_product_ordering` | business/organizer | `tests/test_daily_stock.py:247` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:136` | 9 |
 | 508 | GET | `/producers/me/order-menu/preview` | `product_order_offer.get_my_order_menu_preview` | business/organizer | `tests/test_meh3746_order_menu_preview.py:64` | `tests/test_meh3746_order_menu_preview.py:116` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 3 |
 | 509 | GET | `/producers/me/orders/prep` | `product_order_offer.get_my_prep_list` | registered user | `tests/test_daily_stock.py:329` | `tests/test_daily_stock.py:556` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 2 |
@@ -610,7 +610,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | 545 | GET | `/producers/me/product-orders/board` | `product_order_business.order_board` | registered user | weak `tests/_test_meh3263_order_route__p01.py:100` (no success asserted) | `tests/test_meh4518_order_board.py:118` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 4 |
 | 546 | GET | `/producers/me/product-orders/customers` | `product_order_business.list_business_customers` | business/organizer | `tests/test_customer_no_shows.py:86` | `tests/test_meh3561_order_customers.py:126` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 3 |
 | 547 | GET | `/producers/me/product-orders/{order_id}/history` | `product_order_business.get_order_history` | registered user | `tests/test_order_history.py:47` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 4 |
-| 548 | GET | `/producers/me/product-orders/customer-messages` | `product_order_business.list_customer_messages` | business/organizer | `tests/test_order_customer_messages.py:30` | `tests/test_order_customer_messages.py:118` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 3 |
+| 548 | GET | `/producers/me/product-orders/customer-messages` | `product_order_business.list_customer_messages` | business/organizer | `tests/test_order_customer_messages.py:31` | `tests/test_order_customer_messages.py:119` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 3 |
 | 549 | POST | `/producers/me/product-orders/bulk` | `product_order_business.bulk_action` | registered user | `tests/test_meh4296_bulk_orders.py:28` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 6 |
 | 550 | POST | `/producers/me/product-orders/seen` | `product_order_business.mark_seen` | registered user | `tests/test_meh4858_order_seen.py:27` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 6 |
 | 551 | POST | `/producers/me/product-orders/{order_id}/confirm` | `product_order_business.confirm_order` | registered user | `tests/_test_meh3263_order_route__p01.py:999` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 8 |
@@ -817,7 +817,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/join/tools` | `frontend/e2e/flows/manual/join.spec.ts:145` | `frontend/__tests__/JoinTools.test.jsx:33` | covered |
 | `/login` | `frontend/e2e/flows/09-login-console-clean.spec.ts:27` | `frontend/__tests__/NoindexPageMetadata.test.js:43` | covered |
 | `/map` | `frontend/e2e/flows/05-map-navigation.spec.ts:22` | `frontend/__tests__/SiteNamePerLocale.test.js:58` | covered |
-| `/mcp` | `frontend/e2e/flows/manual/mcp-docs.spec.ts:37` | GAP | covered |
+| `/mcp` | `frontend/e2e/flows/manual/mcp-docs.spec.ts:36` | GAP | covered |
 | `/messages` | GAP | `frontend/__tests__/MessagesRedirect.test.jsx:13` | covered |
 | `/my-group-buys` | GAP | GAP | GAP |
 | `/my-orders` | `frontend/e2e/flows/57-order-journey.spec.ts:94` | GAP | covered |

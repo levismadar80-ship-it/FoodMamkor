@@ -322,6 +322,8 @@ NO_SHOW_BODY = (
 
 TIMES_TWICE = "פעמיים"  # Hebrew has a word for «twice», and so has English
 TIMES = "{count} פעמים"
+WEEKS_TWO = "שבועיים"
+WEEKS = "{count} שבועות"
 
 
 # This module itself, as the default of `words`: a buyer who ordered in English
@@ -333,16 +335,6 @@ def town(name: str) -> str:
     """A town as the reader's language writes it: the seller's, or a pickup
     place that is only a town."""
     return name
-
-
-def other_reason(reason: str) -> str:
-    """Why a week was skipped, when it is a sentence of the order form."""
-    return f"הסיבה: {reason}"
-
-
-def weeks(count: int) -> str:
-    """«שבועיים», «3 שבועות»."""
-    return "שבועיים" if count == 2 else f"{count} שבועות"
 
 
 def no_show_text(  # noqa: PLR0913 — the five facts the email states, + the language

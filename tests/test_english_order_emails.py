@@ -287,7 +287,8 @@ def test_no_buyer_text_is_missing(locale):
     names = {n for n in vars(hebrew) if re.fullmatch(r"[A-Z][A-Z_]+", n)}
     twin = words_in(locale)
     assert names - set(vars(twin)) == not_the_buyers
-    for name in ("town", "weeks", "other_reason", "paid_refund_line"):
+    assert not HEBREW.search(twin.REPEAT_OTHER_REASON)  # Hebrew shows the reason
+    for name in ("town", "paid_refund_line"):
         assert inspect.isfunction(getattr(twin, name)), name
         assert callable(getattr(hebrew, name)), name
     for name in names - not_the_buyers:
@@ -296,7 +297,9 @@ def test_no_buyer_text_is_missing(locale):
         if isinstance(ours, dict):
             assert set(ours) == set(theirs), name
         # The same facts are filled in: a missing one is dropped silently.
-        fields = [set(re.findall(r"\{(\w+)[:}]", str(value))) for value in (ours, theirs)]
+        fields = [
+            set(re.findall(r"\{(\w+)[:}]", str(value))) for value in (ours, theirs)
+        ]
         assert fields[0] == fields[1], name
 
 

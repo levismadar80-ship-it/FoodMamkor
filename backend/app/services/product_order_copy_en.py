@@ -163,6 +163,8 @@ REVIEW_REQUEST_BODY = (
 
 TIMES_TWICE = "twice"
 TIMES = "{count} times"
+WEEKS_TWO = "2 weeks"
+WEEKS = "{count} weeks"
 NO_SHOW_SUBJECT = (
     "The business marked that you didn't come for your order from {business_name}"
 )
@@ -203,6 +205,8 @@ REPEAT_SKIPPED_BODY = (
     "You can order yourself on the business's page.\nBusiness page: {link}"
 )
 REPEAT_NOT_TAKING = "The business is not taking orders on the site right now."
+# Instead of the site's reason, which is a Hebrew sentence of the order form.
+REPEAT_OTHER_REASON = "What can be ordered now is on the business's page."
 REPEAT_WARNING = (
     "If the order doesn't go through for another {weeks} in a row, the weekly order "
     "will stop."
@@ -231,13 +235,3 @@ REPEAT_STOPPED_BY_BLOCK = (
 def paid_refund_line(business_name: str) -> str:
     """As prepay_copy.buyer_refund_line says it in Hebrew."""
     return _REFUND_LINE.format(name=" ".join(business_name.split()))
-
-
-def other_reason(_reason: str) -> str:
-    """The site's reason is a Hebrew sentence of the order form, so it is not
-    copied into an English email; the page shows what can be ordered."""
-    return "What can be ordered now is on the business's page."
-
-
-def weeks(count: int) -> str:
-    return "1 week" if count == 1 else f"{count} weeks"

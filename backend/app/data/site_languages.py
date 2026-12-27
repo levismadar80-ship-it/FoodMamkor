@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-4467)
 """
 Module:   site_languages
 Purpose:  The one list of the languages an email to a buyer can be written in,
@@ -13,6 +14,8 @@ To add a language: write its texts file (every name of product_order_copy_en),
 add ONE entry here, and tests/test_english_order_emails.py checks the new file
 as it does the English one. No migration, and no change where emails are sent.
 The site's own pages in it are a separate step: frontend/i18n/routing.js.
+With a third language, dates, day names and plural forms move to Babel (the
+BSD-licensed library; Sapir, 27/12/2026). Hebrew and English do not need it.
 
 Related:  app/services/email_layout.py, email_branding.py, buyer_language.py
 History:  MEH-4467 (creation; Sapir 27/12/2026: «אם גם יהיה עוד שפות»)
