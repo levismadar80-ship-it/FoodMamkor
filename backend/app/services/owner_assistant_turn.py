@@ -74,18 +74,20 @@ def _results(
     return out, change
 
 
-def run_turn(
+def run_turn(  # noqa: PLR0913 — the label is her language's, from the router
     client: Any,
     request: dict[str, Any],
     db: Session,
     user: User,
     messages: list[dict[str, Any]],
+    answer_lang: str = "he",
 ) -> tuple[Any, tools.PendingChange | None]:
     """The last model response and the change waiting for her button.
     `request` is every messages.create argument but `messages`."""
     convo = list(messages)
     change: tools.PendingChange | None = None
     ctx: OwnerContext | None = None
+    guide_paths: list[str] = []
     response = client.messages.create(**request, messages=convo)
     for _ in range(MAX_ROUNDS):
         uses = _owner_tool_uses(response)
@@ -98,6 +100,13 @@ def run_turn(
                     break
                 ctx = tools.dashboard_context(db, user, producer)
             results, change = _results(ctx, uses, change)
+            # Only a guide that was read: the loop can stop before the tools run.
+            guide_paths += [
+                path
+                for use in uses
+                if use.name == owner_guides.GUIDE_TOOL_NAME
+                and (path := owner_guides.guide_path(use.input))
+            ]
         finally:
             # Nothing is written on a preview; give the connection back before
             # the next model call (the MEH-2886 pattern in database.py).
@@ -115,4 +124,20 @@ def run_turn(
             break
     if change is not None:
         logger.info("owner chat change previewed: tool=%s", change.tool)
+    _end_with_guide(response, guide_paths, owner_guides.LINK_LABEL[answer_lang])
     return response, change
+
+
+def _end_with_guide(response: Any, paths: list[str], label: str) -> None:
+    """An answer written from a guide ends with its link (owner_guides): the
+    guides the model named with a tag, or read with the tool. The tags never
+    reach her."""
+    texts = [b for b in getattr(response, "content", None) or [] if b.type == "text"]
+    found = list(paths)
+    for block in texts:
+        block.text, named = owner_guides.take_tags(block.text)
+        found += named
+    if found and texts:
+        last = texts[-1]
+        if not any(p in b.text for b in texts for p in found):
+            last.text = owner_guides.with_guide_link(last.text, found, label)
