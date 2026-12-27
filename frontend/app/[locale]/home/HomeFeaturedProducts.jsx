@@ -22,7 +22,7 @@ import { productNumericPrice } from "@/lib/product-price";
 import { variantPrice } from "@/lib/product-variants";
 import { priceLabelText } from "@/lib/utils";
 
-const THUMB_PX = 120;
+const THUMB_PX = 128;
 
 /** @param {{ product: any, href: string, wide?: boolean }} props */
 function ProductTile({ product, href, wide = false }) {
@@ -37,7 +37,7 @@ function ProductTile({ product, href, wide = false }) {
           src={product.image_url}
           name={product.name}
           px={THUMB_PX}
-          className={wide ? "w-28 md:w-32 shrink-0 aspect-square" : "w-full aspect-square"}
+          className={wide ? "w-[min(8rem,35%)] shrink-0 aspect-square" : "w-full aspect-square"}
           decorative
         />
         <span className={`flex flex-1 flex-col gap-0.5 ${wide ? "justify-center p-3 md:p-4" : "p-2"}`}>
@@ -62,6 +62,8 @@ function ProductTile({ product, href, wide = false }) {
  * place is held for a row that may not come.
  * 1 product: one wide row, photo beside name and price, across the column
  * (27/12/2026, Sapir: a lone small tile left an empty two thirds).
+ * The photo is capped at 35% of the row: at 200% text on a small phone a
+ * fixed width left no room for the name.
  * 2 products: two columns. 3: three columns.
  * @param {{ href?: string, products?: Array<any> }} props
  */

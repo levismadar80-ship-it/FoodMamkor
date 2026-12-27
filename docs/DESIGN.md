@@ -1309,8 +1309,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   (WCAG 1.3.2 / 2.4.3). Guards: `__tests__/VisualOrderGuard.test.js` (static)
   and the 375 ↔ 1440 parity row in `e2e/flows/manual/home-01.spec.ts`.
 - **Featured business ("היכרות")** = the page's one strong colour moment: a
-  full-bleed `bg-primary` band, `text-background`. h2 "היכרות" with a short
-  `gold-on-dark` rule above it; photo 7/12 columns at 4:3 (`IMAGE_RATIOS.featured`),
+  full-bleed `bg-primary` band, `text-background`. h2 "היכרות" with no
+  rule above it (Sapir 27/12/2026); photo 7/12 columns at 4:3 (`IMAGE_RATIOS.featured`),
   16:9 on a phone so the name, products and button share one screen with it;
   the business's logo (`logo_url`) as a 64px round badge over the photo's
   lower start corner, gone when there is none or it fails to load;
@@ -1319,9 +1319,10 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   4.04:1, under AA for small text) → one 14px line on how to get the food
   (delivery, the pickup city, or both; no line when the business set neither)
   → the name in Frank Ruhl black 38/60px (`keep-all`) → the
-  business's `short_description` as a quote with a `gold-on-dark`
-  `border-s-2` → three of its products with a photo (photo, name, price, each
-  opening the business page; `home/HomeFeaturedProducts.jsx`; the server reads
+  business's `short_description` as plain large text, no
+  side bar → up to three of its products with a photo (one is a wide row, two
+  share it, three take three columns; photo, name, price, each opening the
+  business page; `home/HomeFeaturedProducts.jsx`; the server reads
   them with the page, `lib/featured-products-ssr.js`, so the band has its final
   height from the first paint, and a business picked for the visitor's place
   is shown only together with its products; no row when none has a photo) → "להכיר את {name}" as a filled cream pill (`Button` variant
