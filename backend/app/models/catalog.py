@@ -138,7 +138,7 @@ class Product(CreatedAt, UpdatedAt, Base):
     packaging_supervisor = Column(Text, nullable=True)
     packaging_stamp_url = Column(Text, nullable=True)
     packaging_stamp_status = Column(String(10), nullable=True)
-    # Sale price «במקום X ₪» (Sapir 26/12/2026, revision f6a2c8e4b1d7). The
+    # Sale price «במקום X» (Sapir 26/12/2026, revision f6a2c8e4b1d7). The
     # prior price is the regular price above, never a typed one; the rules
     # (30 days at the regular price, at most 30 days of sale) live in
     # app/services/product_sale.py, which also sets price_changed_at.

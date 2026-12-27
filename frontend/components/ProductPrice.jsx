@@ -16,6 +16,7 @@ import StruckPrice from "@/components/ui/StruckPrice";
 import { formatAgorot } from "@/lib/money";
 import { productNumericPrice, productUnitLabel } from "@/lib/product-price";
 import { variantPrice } from "@/lib/product-variants";
+import { useNow } from "@/lib/use-israel-today";
 import { formatPriceRange } from "@/lib/utils";
 
 /**
@@ -24,9 +25,10 @@ import { formatPriceRange } from "@/lib/utils";
 export default function ProductPrice({ product }) {
   const tUnit = useTranslations("price_unit");
   const t = useTranslations("product_variants");
+  const now = useNow();
   // A page cached before the sale ended still carries it: past its end the
   // order is charged the regular price, so the page shows that one too.
-  const sale = product.sale && Date.parse(String(product.sale.ends_at)) > Date.now() ? product.sale : null;
+  const sale = product.sale && Date.parse(String(product.sale.ends_at)) > now.getTime() ? product.sale : null;
   // A sale exists only where no size has its own price, so it wins over «מ-».
   const variant = sale ? null : variantPrice(product);
   const own = variant ? formatPriceRange(variant.shekels, variant.shekels) : productNumericPrice(product);

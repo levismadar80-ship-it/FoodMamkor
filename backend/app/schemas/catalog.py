@@ -1226,7 +1226,7 @@ class ProductOut(BaseModel):
     packaging_stamp: PackagingStampOut | None = Field(
         None, validation_alias="public_packaging_stamp"
     )
-    # A running sale «במקום X ₪», read from Product.public_sale; None otherwise.
+    # A running sale «במקום X», read from Product.public_sale; None otherwise.
     sale: ProductSaleOut | None = Field(None, validation_alias="public_sale")
 
     model_config = {"from_attributes": True}

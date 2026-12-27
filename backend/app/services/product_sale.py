@@ -1,6 +1,6 @@
 """
 Module:   product_sale
-Purpose:  A sale price on a product, «במקום X ₪», where X is always a price
+Purpose:  A sale price on a product, «במקום X», where X is always a price
           the product really had: the one place that says whether a sale
           runs, what a unit costs now, and whether a new sale may open.
 Rules:    (Sapir 26/12/2026; Consumer Protection Law §15, the Commissioner's
@@ -41,7 +41,7 @@ NOT_ELIGIBLE_DETAIL = (
 NOT_LOWER_DETAIL = "מחיר המבצע צריך להיות נמוך מהמחיר הרגיל"
 ENDS_DETAIL = "מבצע נמשך 30 יום לכל היותר"
 TOO_SOON_DETAIL = (
-    "אפשר לפתוח מבצע אחרי 30 יום במחיר הרגיל, כדי שהמחיר «במקום» יהיה המחיר האמיתי"
+    "אפשר לפתוח מבצע אחרי 30 יום במחיר הרגיל, כדי שהמחיר הרגיל שמוצג ליד המבצע יהיה אמיתי"
 )
 
 
@@ -64,7 +64,7 @@ def regular_agorot(product: Product) -> int | None:
     return low
 
 
-def is_running(product: Product, now: datetime | None = None) -> bool:
+def sale_running(product: Product, now: datetime | None = None) -> bool:
     """A sale runs now: a price, started, not ended, and still below the
     regular price (a stale row never charges more or shows a false «במקום»)."""
     now = now or utc_now()
@@ -81,7 +81,7 @@ def is_running(product: Product, now: datetime | None = None) -> bool:
 def price_agorot_now(product: Product, now: datetime | None = None) -> tuple[int, int]:
     """(low, high) in agorot as an order is priced right now: the sale price
     while a sale runs, else the product's own price_min / price_max."""
-    if is_running(product, now):
+    if sale_running(product, now):
         price = int(product.sale_price_agorot)
         return price, price
     low = agorot_from_shekels(product.price_min)  # type: ignore[arg-type]
@@ -117,7 +117,7 @@ def opens_at(product: Product) -> datetime | None:
 def public_sale(product: Product, now: datetime | None = None) -> dict[str, Any] | None:
     """What the page shows while a sale runs: the price, the prior price and
     the end. None otherwise."""
-    if not is_running(product, now):
+    if not sale_running(product, now):
         return None
     return {
         "price_agorot": int(product.sale_price_agorot),
@@ -136,7 +136,7 @@ def set_sale(
         raise SaleRefused(NOT_ELIGIBLE_DETAIL)
     if not 0 < price_agorot < regular:
         raise SaleRefused(NOT_LOWER_DETAIL)
-    running = is_running(product, now)
+    running = sale_running(product, now)
     started = product.sale_started_at if running else now
     if ends_at <= now or ends_at > started + timedelta(days=MAX_SALE_DAYS):
         raise SaleRefused(ENDS_DETAIL)

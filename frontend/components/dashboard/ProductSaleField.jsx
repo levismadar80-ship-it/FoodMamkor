@@ -83,7 +83,9 @@ export default function ProductSaleField({ product, onSaved }) {
   const now = useNow();
   /** @param {string} iso */
   const day = (iso) => formatDate(parseNaiveUtc(iso), locale, "dayMonthShort");
-  if (product.sale) {
+  // A form left open past the end: the server already charges the regular
+  // price, so the running line goes and the wait line takes its place.
+  if (product.sale && parseNaiveUtc(product.sale.ends_at) > now) {
     return <RunningSale productId={product.id} sale={product.sale} until={day(product.sale.ends_at)} onSaved={onSaved} />;
   }
   const opens = product.sale_opens_at ? parseNaiveUtc(product.sale_opens_at) : null;

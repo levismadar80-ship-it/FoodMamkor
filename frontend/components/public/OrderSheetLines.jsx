@@ -122,12 +122,12 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
 }
 
 /**
- * A sale line's regular price: «במקום X ₪», add-ons included as in the price
+ * A sale line's regular price: «במקום X», add-ons included as in the price
  * beside it. Nothing when the product is not on sale.
  * @param {{ line: NonNullable<ReturnType<typeof pickedLine>> }} props
  */
 function LineWas({ line }) {
-  const t = useTranslations("producer.detail.order_sheet");
+  const t = useTranslations("product_variants");
   const { sale } = /** @type {any} */ (line.product);
   if (!sale) return null;
   const was = sale.regular_agorot + line.unitAgorot - sale.price_agorot;
@@ -135,7 +135,7 @@ function LineWas({ line }) {
     <>
       {" "}
       <span className="text-fg-muted" data-testid="order-sheet-line-was">
-        {t.rich("line_was", {
+        {t.rich("instead", {
           price: formatAgorot(was) ?? "",
           was: (chunks) => <StruckPrice decorative={false} className="numeric">{chunks}</StruckPrice>,
         })}

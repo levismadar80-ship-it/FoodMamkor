@@ -1708,7 +1708,6 @@
         "max_each": "עד {count} מכל מוצר"
       },
       "order_sheet": {
-        "line_was": "במקום <was>{price}</was>",
         "lines_fold": "{count, plural, one {מוצר אחד} two {שני מוצרים} other {# מוצרים}}: {names}",
         "free_line": {
           "open": "הוספת פריט שלא בתפריט",
@@ -10722,7 +10721,7 @@
         "wait": "אפשר לפתוח מבצע מ-{date}, אחרי 30 יום במחיר הרגיל",
         "open": "להוסיף מחיר מבצע",
         "price_label": "מחיר המבצע ב-₪",
-        "until_label": "עד תאריך",
+        "until_label": "תאריך סיום",
         "helper": "המחיר הרגיל יופיע לידו, עם קו עליו",
         "save": "לשמור מבצע",
         "price_invalid": "צריך לכתוב מחיר במספר, למשל 22",
