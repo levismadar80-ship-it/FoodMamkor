@@ -395,7 +395,7 @@ export default function RecommendClient() {
             {canGetUpdate && (
               <div className="mt-4">
                 <Checkbox
-                  className="flex items-center gap-2 text-sm text-text"
+                  className="flex items-center gap-2"
                   checked={form.wants_update}
                   onChange={(e) => setForm({ ...form, wants_update: e.target.checked })}
                   data-testid="recommend-wants-update"

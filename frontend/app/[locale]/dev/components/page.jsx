@@ -37,7 +37,7 @@ const LINK_VARIANTS = ["default", "muted", "accent", "nav"];
 function Section({ title, children }) {
   return (
     <section className="flex flex-col gap-4 border-b border-border pb-10">
-      <Heading level={2} variant="sans" className="text-headline-md">
+      <Heading level={2} variant="sans">
         {title}
       </Heading>
       {children}

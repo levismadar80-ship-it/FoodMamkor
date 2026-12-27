@@ -129,7 +129,7 @@ function LocationDetails({ producer, holdMap }) {
   return (
     <>
       {visitNote && (
-        <FactLine icon={Clock} data-testid={visitNote.testid} className="text-sm text-fg-muted mb-3">
+        <FactLine icon={Clock} data-testid={visitNote.testid} className="mb-3">
           {t(`producer.detail.sections.${visitNote.key}`)}
         </FactLine>
       )}
@@ -201,7 +201,7 @@ export default function BusinessInfo({ producer }) {
               {row.action}
             </div>
             {row.summary && (
-              <FactLine icon={ICONS[row.key]} className="mb-3 text-sm text-fg-muted">{row.summary}</FactLine>
+              <FactLine icon={ICONS[row.key]} className="mb-3">{row.summary}</FactLine>
             )}
             {row.details}
           </div>

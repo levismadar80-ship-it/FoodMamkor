@@ -130,15 +130,17 @@ export default function StickyContactBar({
       {takesSiteOrdersFirst(producer) && (
         <div className="flex w-full gap-3">
           <ContactCircle producer={producer} className={isBarVisible ? PILL_SHADOW : ""} testId="sticky-site-order-contact" />
-          <Button
-            variant="primary"
-            size="lg"
-            className={`pointer-events-auto flex-1 ${isBarVisible ? PILL_SHADOW : ""}`}
-            onClick={scrollToProducts}
-            data-testid="sticky-site-order-cta"
-          >
-            {t("producer.detail.order_cart.cta")}
-          </Button>
+          <div className={`flex flex-1 rounded-full ${isBarVisible ? PILL_SHADOW : ""}`}>
+            <Button
+              variant="primary"
+              size="lg"
+              className="pointer-events-auto flex-1"
+              onClick={scrollToProducts}
+              data-testid="sticky-site-order-cta"
+            >
+              {t("producer.detail.order_cart.cta")}
+            </Button>
+          </div>
         </div>
       )}
       {/* Primary CTA */}

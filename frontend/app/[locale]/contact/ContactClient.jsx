@@ -282,7 +282,7 @@ export default function ContactClient() {
             />
 
             {status === "error" && (
-              <InlineMessage as="div" variant="box" className="rounded-md p-3">
+              <InlineMessage as="div" variant="box" className="p-3">
                 <p>{errorMsg}</p>
                 <ExternalLink
                   href={mailtoHref}

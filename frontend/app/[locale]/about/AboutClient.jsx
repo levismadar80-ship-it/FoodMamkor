@@ -163,7 +163,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
           <Link
             href="/map"
             data-testid="about-hero-cta"
-            className="mt-6 inline-flex items-center gap-2 min-h-[48px] px-6 py-3 bg-primary text-white rounded-full font-body-md font-semibold text-base hover:bg-primary-dark transition-colors focus-ring"
+            className={`${buttonLook("primary", "lg")} mt-6`}
           >
             {t("hero.cta_map")}
             <ArrowLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
@@ -239,7 +239,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
           the founder on this page (MEH-1130, «face-not-focal»). */}
       <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background pt-8 pb-4 md:py-14 scroll-mt-24">
         <div className="read-lines max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base md:text-lg text-text/90 leading-relaxed space-y-3.5 md:space-y-5">
-          <SectionHeading size="content" data-testid="about-story-h2" className="leading-tight">
+          <SectionHeading size="content" data-testid="about-story-h2">
             {t("story.greeting")}
           </SectionHeading>
           <p>{t("story.p1")}</p>
@@ -263,7 +263,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
           The pull-quote is this section's heading (MEH-2211). */}
       <FadeInSection as="section" data-testid="about-comparison" {...REVEAL_PRESET} className="bg-background pt-5 pb-9 md:py-14 scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4 md:px-12">
-          <SectionHeading size="content" className="leading-tight mb-4">
+          <SectionHeading size="content" className="mb-4">
             {t("parallax.quote")}
           </SectionHeading>
           {/* 05/11 (Sapir, option A): a two-column table replaced the gold-dot
@@ -337,7 +337,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
           SHOW_VERIFICATION still gates the verified seal. */}
       <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background-alt py-9 md:py-14 scroll-mt-24">
         <div className="read-lines max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base text-text/90 leading-relaxed space-y-5">
-          <SectionHeading size="content" className="leading-tight">
+          <SectionHeading size="content">
             {t("values.heading")}
           </SectionHeading>
           <p>{t("values.intro")}</p>
@@ -434,7 +434,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
         <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background py-9 md:py-14 scroll-mt-24">
           <div className="max-w-3xl mx-auto px-4 md:px-12 text-center">
             <div className="border-y border-border py-12 md:py-14">
-              <SectionHeading className="leading-tight max-w-[18ch] mx-auto">
+              <SectionHeading className="max-w-[18ch] mx-auto">
                 {t("testimonials.heading")}
               </SectionHeading>
               <p className="font-body-md text-fg-muted text-base md:text-lg mt-4 max-w-[42ch] mx-auto">
@@ -472,13 +472,13 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
             {t("cta.explore")}
             <ArrowLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
           </Link>
-          <SectionHeading size="content" className="mt-7 text-background leading-snug">{t("cta.heading")}</SectionHeading>
+          <SectionHeading size="content" tone="onDark" className="mt-7">{t("cta.heading")}</SectionHeading>
           <div className="mt-1 flex flex-wrap gap-x-5">
             <CloseLink href="/join" testId="about-close-join-link">{t("cta.register")}</CloseLink>
             <CloseLink href="/about/for-businesses" testId="about-biz-strip">{tAbout("biz_strip")}</CloseLink>
           </div>
           <div id="contact" data-chat-hide="" className="mt-5 scroll-mt-24">
-            <SectionHeading size="content" className="text-background leading-snug">{t("contact.heading")}</SectionHeading>
+            <SectionHeading size="content" tone="onDark">{t("contact.heading")}</SectionHeading>
             <div className="mt-1 flex flex-wrap gap-x-5">
               <CloseLink href="/contact" testId="about-contact-link">{tNav("contact")}</CloseLink>
               <CloseLink href="/recommend" testId="about-close-recommend-link">{tNav("recommend")}</CloseLink>

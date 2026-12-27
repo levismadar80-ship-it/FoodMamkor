@@ -188,7 +188,7 @@ export default async function FaqForBusinessesPage({ params }) {
         <div className="flex flex-col gap-12 md:gap-16">
           {BUSINESS_FAQ_CATEGORIES.map((cat) => (
             <section key={cat.key} className="grid gap-x-12 gap-y-4 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
-              <SectionHeading size="content" className="text-primary md:pt-4">
+              <SectionHeading size="content" tone="primary" className="md:pt-4">
                 {t(`categories.${cat.key}`)}
               </SectionHeading>
               <FaqList as="ul">

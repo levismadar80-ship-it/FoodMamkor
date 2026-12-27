@@ -15,8 +15,8 @@ const BASE = "inline-flex shrink-0 items-center justify-center rounded-full tran
 const LOOKS = {
   // On the page itself: call, WhatsApp, navigate, fewer / more.
   outline: "h-11 w-11 border border-border bg-surface text-primary hover:bg-green-50",
-  // Over a map or over the page while it scrolls.
-  floating: "h-11 w-11 border border-border bg-surface text-primary shadow-lg hover:bg-green-50",
+  // Over a map or over the page while it scrolls. Green while its panel is open.
+  floating: "h-11 w-11 border border-border bg-surface text-primary shadow-lg hover:bg-green-50 aria-expanded:border-primary aria-expanded:bg-primary aria-expanded:text-white",
   // The one action of a row: send.
   solid: "h-8 w-8 border border-transparent bg-primary text-white hover:bg-primary-dark",
   // Over a photo that fills the screen.

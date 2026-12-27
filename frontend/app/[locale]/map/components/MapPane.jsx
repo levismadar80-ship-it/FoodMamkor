@@ -175,10 +175,10 @@ export default function MapPane({
             </div>
           )}
           {showSearchArea && (
-          <div className="pointer-events-auto">
-            <Pressable type="button" data-testid="map-search-this-area" onClick={(e) => { e.stopPropagation(); onSearchThisArea(); }} className="bg-surface-floating border border-border rounded-full px-5 py-2.5 text-sm font-medium hover:bg-green-50 transition flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-primary">
+          <div className="pointer-events-auto rounded-full shadow-lg">
+            <Button variant="onDark" size="sm" data-testid="map-search-this-area" onClick={(e) => { e.stopPropagation(); onSearchThisArea(); }}>
                 {t("map.pane.search_this_area")}
-              </Pressable>
+              </Button>
           </div>
           )}
         </div>
@@ -216,20 +216,20 @@ export default function MapPane({
           `dir` and re-collide with the legend in /en (LTR). The map-controls z
           tier + bottom-24 unchanged; the right corner has no growable chrome, so
           no measured offset is needed (the opposite-corner move removes it). */}
-      <Pressable
-        type="button"
+      <IconButton
         onClick={onGpsClick}
         disabled={gpsLoading}
         data-testid="map-gps-button"
-        aria-label={t("map.pane.aria.center_on_me")}
+        label={t("map.pane.aria.center_on_me")}
+        look="floating"
         // eslint-disable-next-line no-restricted-syntax -- rtl-ok: geographic map control; physical right keeps it opposite the physical-left legend in every locale
-        className="hidden lg:flex absolute bottom-24 right-4 w-11 h-11 rounded-full bg-surface-floating border border-border shadow-lg items-center justify-center text-primary hover:bg-green-50 transition-colors z-map-controls focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
+        className="hidden lg:flex absolute bottom-24 right-4 z-map-controls"
       >
         {gpsLoading
           ? <ButtonSpinner size={20} />
           : <LocateMeIcon size={20} weight="bold" aria-hidden="true" />
         }
-      </Pressable>
+      </IconButton>
 
       {/* Collapsible category legend — desktop only (mobile reads identity off the photo markers). */}
       {/* MEH-979: lg:block (not md:block) — the mobile shell is lg:hidden (MapClient.jsx:336),
@@ -290,7 +290,7 @@ export default function MapPane({
           data-testid="map-legend-toggle"
           label={t("map.pane.aria.categories")}
           aria-expanded={legendOpen}
-          className="w-8 h-8 rounded-full bg-surface-floating border border-border flex items-center justify-center hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary"
+          look="floating"
         >
           <SquaresFour size={16} weight="bold" className="text-text" />
         </IconButton>

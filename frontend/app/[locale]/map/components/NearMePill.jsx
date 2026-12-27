@@ -57,11 +57,9 @@ export default function NearMePill({ onClick }) {
         transitionTimingFunction: "cubic-bezier(0.32,0.72,0,1), ease",
       }}
       // MEH-1194: circular icon button in the map's bottom-END corner — same
-      // token set as the desktop GPS circle (MapPane.jsx: w-11 h-11 rounded-full
-      // bg-background border, hover, focus ring), Crosshair glyph, no text label.
-      // transition-colors is intentionally omitted: the inline style block above
-      // already animates background-color (alongside `bottom`), so the Tailwind
-      // utility would be overridden anyway.
+      // look as the desktop GPS circle (MapPane.jsx), Crosshair glyph, no text
+      // label. The inline style block above animates background-color (alongside
+      // `bottom`) and overrides the look's own transition.
       // MEH-3119: on a short screen (≤600px tall: old small phones, a phone on
       // its side) the picked-business card leaves no map strip for this
       // button to ride into, so it steps aside until the card is closed. The
@@ -69,7 +67,8 @@ export default function NearMePill({ onClick }) {
       // MEH-4622: it also steps aside while «מה רואים במפה?» is open. Both are
       // map-controls (1000) and this one is later in the DOM, so it sat on top
       // of the panel's rows (Sapir 11/12, IMG_1380).
-      className="lg:hidden absolute end-4 z-map-controls w-11 h-11 rounded-full bg-background border border-border flex items-center justify-center text-primary hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary [@media(max-height:600px)]:group-data-[pick=on]/mapshell:hidden group-has-[[data-map-key-panel]]/mapshell:hidden"
+      look="floating"
+      className="lg:hidden absolute end-4 z-map-controls [@media(max-height:600px)]:group-data-[pick=on]/mapshell:hidden group-has-[[data-map-key-panel]]/mapshell:hidden"
     >
       <LocateMeIcon size={20} weight="bold" aria-hidden="true" />
     </IconButton>

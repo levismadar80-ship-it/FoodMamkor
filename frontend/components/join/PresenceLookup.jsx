@@ -24,7 +24,7 @@ export default function PresenceLookup({ label, cta, icon, href, value, onValue,
       onSubmit={(e) => { e.preventDefault(); window.open(href, "_blank", "noopener"); }}
       className="mb-6 space-y-3" data-testid={testIds.box}
     >
-      <Input label={label} value={value} onChange={(e) => onValue(e.target.value)} className="text-base" autoComplete="off" data-testid={testIds.field} />
+      <Input label={label} value={value} onChange={(e) => onValue(e.target.value)} autoComplete="off" data-testid={testIds.field} />
       <ExternalLink href={href} newTab className="inline-flex min-h-touch items-center gap-2 rounded font-medium text-primary underline underline-offset-4 hover:text-primary-dark focus-ring" data-testid={testIds.open}>
         {icon}
         {cta}

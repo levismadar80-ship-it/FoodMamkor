@@ -69,7 +69,7 @@ function staticClass(attr) {
   return null;
 }
 
-export function offShapeActions(src, seen = { actions: 0 }, quiet = []) {
+export function offShapeActions(src, seen = { styled: 0 }, quiet = []) {
   const ast = parse(src, { sourceType: "module", plugins: ["jsx"] });
   const hits = [];
   traverse(ast, {
@@ -78,9 +78,9 @@ export function offShapeActions(src, seen = { actions: 0 }, quiet = []) {
       if (!ELEMENTS.has(n)) return;
       const attr = p.node.attributes.find((a) => a.type === "JSXAttribute" && a.name.name === "className");
       const cls = staticClass(attr);
+      if (cls) seen.styled++;
       if (cls && !actionRecipe(cls) && quietOffShape(cls)) quiet.push(`${n}@${p.node.loc.start.line}`);
       if (!cls || !actionRecipe(cls)) return;
-      seen.actions++;
       if (!/(?:^|\s)rounded-full(?:\s|$)/.test(cls)) hits.push(`${n}@${p.node.loc.start.line}`);
     },
   });
@@ -157,7 +157,7 @@ describe("MEH-3058 — actions are pills on every element", () => {
     const files = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d)));
     expect(files.length, "corpus control").toBeGreaterThan(200);
     const offenders = [];
-    const seen = { actions: 0 };
+    const seen = { styled: 0 };
     for (const f of files) {
       const rel = path.relative(ROOT, f).split(path.sep).join("/");
       const hits = offShapeActions(fs.readFileSync(f, "utf8"), seen);
@@ -166,12 +166,9 @@ describe("MEH-3058 — actions are pills on every element", () => {
       if (hits.length < allowed) offenders.push(`${rel}: ratchet is stale — lower ALLOWED to ${hits.length}`);
     }
     expect(offenders).toEqual([]);
-    // control: the walker really sees action-styled elements (all pills now).
-    // 12 on 23/12: links that take buttonLook() carry no static recipe to count.
-    // 11 on 24/12: the «sent» screens moved to ui/DoneMessage, which uses it.
-    // 10 on 25/12: the same move, on top of one more link that takes buttonLook().
-    // Then the admin «שינויים» buttons became <Button>: 9.
-    // 26/12: seven owner links and buttons moved to buttonLook() / <Button>: 6.
-    expect(seen.actions, "corpus control").toBeGreaterThan(5);
+    // control: the walker really reads these elements. It counts every styled one:
+    // hand-drawn actions, which it counted before, keep moving to <Button> and
+    // buttonLook() (12 on 23/12, 1 on 27/12), so their number is not a control.
+    expect(seen.styled, "corpus control").toBeGreaterThan(100);
   }, 60_000);
 });

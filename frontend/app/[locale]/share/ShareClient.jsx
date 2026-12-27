@@ -37,7 +37,7 @@ export default function ShareClient({ line = false }) {
       data-testid="recommend-share"
       className="mt-12 border-t border-border pt-8 scroll-mt-24"
     >
-      <SectionHeading id="share-heading" size="content" className="text-primary-dark">
+      <SectionHeading id="share-heading" size="content" tone="primary">
         {t("h1")}
       </SectionHeading>
       <p className="mt-2 text-base leading-relaxed text-fg-muted">{t("intro")}</p>
