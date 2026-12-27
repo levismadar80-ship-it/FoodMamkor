@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { hydrated } from "../_hydrated";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 
@@ -26,7 +27,10 @@ async function fromFooter(page: Page, hash: string) {
   const link = page.locator(`footer[data-site-footer] a[href$="/mcp${hash}"]`).first();
   if (!(await link.isVisible())) {
     const groupId = await link.evaluate((el) => el.closest('[id^="footer-group"]')?.id);
-    await page.locator(`button[aria-controls="${groupId}"]`).click();
+    const group = page.locator(`button[aria-controls="${groupId}"]`);
+    // Before React has the button, a press opens nothing and the link stays hidden.
+    await hydrated(group, "footer group button");
+    await group.click();
   }
   await link.click();
 }
