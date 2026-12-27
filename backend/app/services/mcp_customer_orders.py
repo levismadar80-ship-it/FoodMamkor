@@ -557,19 +557,21 @@ def tool_send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     if not _confirming(arguments):
         return _send_preview(ctx, cart)
     token = arguments.get("confirm_token")
-    # Re-quoted now: a token covers the price she saw, not today's price.
-    quote = _quote(ctx, cart)
-    if not _customer_token_ok(ctx, _send_subject(cart, quote), token):
-        raise ToolInputError(_STALE)
     # The same token gives the same key: a retried confirm replays the order
     # (product_order_create._replayed) instead of sending a second one.
     key = uuid.uuid5(_KEY_NAMESPACE, f"{ctx.session.grant.id}:{token}")
     # MEH-4620: the site replays a key for 10 minutes (REPLAY_WINDOW) and a
     # token lives 15; a retry in between got a 409 and the assistant sent
     # the order again. An order this key already made for her is the answer.
+    # Looked up before the re-quote: a price changed or a product gone since
+    # the order went out must not turn a retry into «not sent» (review 27/12).
     earlier = _sent_with(ctx, key)
     if earlier is not None:
         return _sent_answer(ctx, earlier, already_sent=True)
+    # Re-quoted now: a token covers the price she saw, not today's price.
+    quote = _quote(ctx, cart)
+    if not _customer_token_ok(ctx, _send_subject(cart, quote), token):
+        raise ToolInputError(_STALE)
     # MEH-2109 (staging run 13/12): a repeated confirm used to answer exactly
     # like the first one, so the assistant told her «sent» twice. create_order
     # says whether it replayed, decided under its phone lock: a pre-check here

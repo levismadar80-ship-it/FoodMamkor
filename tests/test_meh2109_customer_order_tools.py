@@ -377,6 +377,25 @@ def test_a_price_change_after_the_requote_still_refuses_the_order(
     assert _count(db, me) == 0
 
 
+def test_a_retry_after_the_price_changed_says_already_sent(client, db, on):
+    """Review 27/12: the order went out, its answer was lost, then the price
+    changed. The retry used to say «does not match», and the assistant would
+    send it again."""
+    me = _buyer(db)
+    shop = _shop(db)
+    token = _connect(client, me)
+    cart = _cart(client, shop)
+    preview = _ok(_call(client, token, "send_order", cart))
+    yes = {**cart, "confirm": True, "confirm_token": preview["confirm_token"]}
+    sent = _ok(_call(client, token, "send_order", yes))
+    shop.bread.price_min = shop.bread.price_max = 280
+    db.commit()
+    again = _ok(_call(client, token, "send_order", yes))
+    assert again["already_sent"] is True
+    assert again["order"]["id"] == sent["order"]["id"]
+    assert _count(db, me) == 1
+
+
 def test_a_cancel_token_dies_when_the_order_changes(client, db, on):
     me = _buyer(db)
     order = stored_order(db, _shop(db), user_id=me.id)
