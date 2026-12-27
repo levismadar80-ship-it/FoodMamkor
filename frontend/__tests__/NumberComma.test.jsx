@@ -17,6 +17,7 @@ import he from "@/messages/he.json";
 const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
 let selected = false;
 let typedBefore = "";
+let typedIn = null;
 
 /** What the browser does with one insertion that nobody stopped. */
 function insert(field, text) {
@@ -27,6 +28,7 @@ function insert(field, text) {
 }
 
 function give(field, data) {
+  typedIn = field;
   const event = new InputEvent("beforeinput", { bubbles: true, cancelable: true, data });
   field.dispatchEvent(event);
   // Chromium: a comma that reaches the field is dropped.
@@ -37,7 +39,7 @@ beforeEach(() => {
   selected = false;
   typedBefore = "";
   document.execCommand = (_name, _ui, text) => {
-    insert(document.activeElement, text);
+    insert(typedIn, text);
     return true;
   };
   HTMLInputElement.prototype.select = function select() { selected = true; };
@@ -98,8 +100,9 @@ describe("a number the browser cannot read", () => {
     render(
       <form onSubmit={onSubmit} noValidate>
         <Input type="number" aria-label="price" />
-        <button>save</button>
+        <Button type="submit">save</Button>
       </form>,
+      intl,
     );
     const field = screen.getByLabelText("price");
     Object.defineProperty(field, "validity", { value: { badInput } });
