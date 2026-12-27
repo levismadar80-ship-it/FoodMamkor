@@ -58,6 +58,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
 import { FILTER_TRIGGER_CLASS, DISCOVERY_SWITCH, DISCOVERY_SWITCH_TAB } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
+import { cityMatchKey } from "@/lib/order-delivery-days";
 import { releaseOfferCityGate } from "@/lib/offer-city-gate-inline";
 
 // MEH-134: S10 "The Almanac" visual port. Events API + filter logic +
@@ -254,10 +255,10 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // MEH-4239 (26/12): while a town's own list loads, the server's whole list
   // already says which of its rows are in that town, so the chips and the
   // «סינון» sheet are right from their first frame instead of losing choices
-  // when the answer lands. No row found (a town spelled otherwise, a server
-  // list that never came) = unknown, and the sheet waits for the answer.
+  // when the answer lands. No row found (or a server list that never came) =
+  // unknown, and the sheet waits for the answer.
   const serverTownRows = useMemo(() => {
-    const inTown = (serverRows ?? []).filter((row) => !city || row.city === city);
+    const inTown = (serverRows ?? []).filter((row) => !city || cityMatchKey(row.city) === cityMatchKey(city));
     return inTown.length > 0 ? inTown : null;
   }, [serverRows, city]);
   const townRows = busy ? serverTownRows : null;
