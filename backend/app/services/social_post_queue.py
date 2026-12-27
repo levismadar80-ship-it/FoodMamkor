@@ -96,7 +96,8 @@ def build_caption(producer: Producer) -> str:
     )
     lines = [head]
     # MEH-2572: a post stays up after a certificate ends, so it never says it.
-    short = (strip_kashrut_claims(producer.short_description) or "").strip()
+    typed: str | None = producer.short_description  # type: ignore[assignment]
+    short = (strip_kashrut_claims(typed) or "").strip()
     if short:
         lines.append(short)
     lines.append("העמוד המלא, עם כל הפרטים ודרכי הקשר:")
