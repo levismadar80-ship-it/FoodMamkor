@@ -10878,6 +10878,7 @@
         "cost_calc_result_materials": "{unit, select, kg {כל קילו עולה} g100 {כל 100 גרם עולים} other {כל יחידה עולה}} לכם {materials} ₪ בחומרי גלם ואריזה",
         "cost_calc_result_labour": "{unit, select, kg {כל קילו עולה} g100 {כל 100 גרם עולים} other {כל יחידה עולה}} לכם {labour} ₪ בעבודה",
         "cost_calc_need": "כדי לחשב, צריך למלא כמה עולים חומרי הגלם וכמה יוצא מהכנה אחת",
+        "cost_calc_too_high": "יוצא יותר מ-{max, number} ₪. כדאי לבדוק את המספרים שמילאתם",
         "cost_calc_use": "למלא את המספרים האלה בשדות",
         "cost_calc_close": "סגירה",
         "cost_calc_full": "למחשבון המלא, שעוזר גם לקבוע מחיר מכירה",

@@ -70,45 +70,57 @@ export function unitCostFromAnswers(answers, priceUnit) {
   const { units, ingredients, packaging, minutes, hourlyRate } = answers;
   const per = priceUnit === "100g" ? HUNDRED_GRAMS_IN_KILO : 1;
   // Two calls, so a rounding remainder never moves between materials and work.
-  const partOf = (/** @type {Record<string, string>} */ part) => {
-    const result = computeUnitPrice({ ...COST_ONLY, units, ...part });
-    return result && Math.round((result.price / per) * AGOROT) / AGOROT;
-  };
+  // `per` goes in before the formula, which rounds once.
+  const partOf = (/** @type {Record<string, unknown>} */ part) =>
+    computeUnitPrice({ ...COST_ONLY, units: parseCostInput(units) * per, ...part })?.price ?? null;
   return {
-    materials: answered(ingredients) ? partOf({ ingredients, packaging }) : null,
+    materials: answered(ingredients) ? partOf({ ingredients, packaging: parseCostInput(packaging) / per }) : null,
     labour: answered(minutes) && answered(hourlyRate) ? partOf({ minutes, hourlyRate }) : null,
   };
 }
 
-/** Which of the three result sentences fits.
- * @param {{ materials: number | null, labour: number | null } | null} cost */
-function resultKey(cost) {
+/** More than a cost field takes, so it is never written over what she typed.
+ * @param {{ materials: number | null, labour: number | null } | null} cost @param {number} max */
+const overCap = (cost, max) => Math.max(cost?.materials ?? 0, cost?.labour ?? 0) > max;
+
+/** Which result sentence fits.
+ * @param {{ materials: number | null, labour: number | null } | null} cost @param {number} max */
+function resultKey(cost, max) {
+  if (overCap(cost, max)) return "cost_calc_too_high";
   if (cost?.materials != null) return cost.labour != null ? "cost_calc_result" : "cost_calc_result_materials";
   return cost?.labour != null ? "cost_calc_result_labour" : "cost_calc_need";
 }
 
 /** The first answer to fix or fill, for a press that has nothing to use yet.
  * @param {Record<string, string>} answers */
-const firstGap = (answers) =>
-  FIELDS.find(({ name }) => unreadable(answers[name]))?.name ?? (answered(answers.ingredients) ? "units" : "ingredients");
+function firstGap(answers) {
+  const wrong = FIELDS.find(({ name }) => unreadable(answers[name]));
+  if (wrong) return wrong.name;
+  // The yield alone is missing when either part has its own answers; a cost over the cap is mostly a wrong yield too.
+  const partReady = answered(answers.ingredients) || (answered(answers.minutes) && answered(answers.hourlyRate));
+  return partReady ? "units" : "ingredients";
+}
 
 /**
- * @param {{ priceUnit?: string | null, set: (patch: Record<string, any>) => void, tForm: (k: string, v?: Record<string, any>) => string }} props
+ * @param {{ priceUnit?: string | null, max: number, set: (patch: Record<string, any>) => void, tForm: (k: string, v?: Record<string, any>) => string }} props
  */
-export default function CostCalculator({ priceUnit, set, tForm }) {
+export default function CostCalculator({ priceUnit, max, set, tForm }) {
   const tErr = useTranslations("settings.products.errors");
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [answers, setAnswers] = useState(/** @type {Record<string, string>} */ ({}));
-  const cost = unitCostFromAnswers(answers, priceUnit);
+  const [stored, setStored] = useState(/** @type {Record<string, string>} */ ({}));
   const byWeight = priceUnit === "kg" || priceUnit === "100g";
+  // «10» units is not 10 kilos: an answer asked by weight is kept apart, so a changed price unit asks again.
+  const keyOf = (/** @type {{ name: string, weighed?: boolean }} */ f) => (byWeight && f.weighed ? `${f.name}_kg` : f.name);
+  const answers = Object.fromEntries(FIELDS.map((f) => [f.name, stored[keyOf(f)] ?? ""]));
+  const cost = unitCostFromAnswers(answers, priceUnit);
   const focus = (/** @type {string} */ part) => document.getElementById(`${id}-${part}`)?.focus();
   // The button that opened it takes the focus back, or a keyboard is left nowhere.
   const close = () => { setOpen(false); focus("toggle"); };
 
   // Never grey: a press before there is a cost goes to the first answer it needs.
   const applyCost = () => {
-    if (cost?.materials == null && cost?.labour == null) return focus(firstGap(answers));
+    if ((cost?.materials == null && cost?.labour == null) || overCap(cost, max)) return focus(firstGap(answers));
     // A part with no answer leaves its field as it was.
     set({
       ...(cost.materials != null && { cost_materials: fieldText(cost.materials) }),
@@ -131,8 +143,9 @@ export default function CostCalculator({ priceUnit, set, tForm }) {
         {tForm("cost_calc_open")}
       </Button>
       {open && (
-        <div id={`${id}-panel`} data-testid="cost-calc" className="space-y-2 rounded-lg border border-border bg-surface-muted p-3">
-          {FIELDS.map(({ name, money, helper, weighed }) => {
+        <div id={`${id}-panel`} data-testid="cost-calc" className="space-y-4 rounded-lg border border-border bg-surface-muted p-3">
+          {FIELDS.map((item) => {
+            const { name, money, helper, weighed } = item;
             const copy = `${byWeight && weighed ? "cost_calc_fields_kg" : "cost_calc_fields"}.${name}`;
             return (
               <Input
@@ -145,14 +158,17 @@ export default function CostCalculator({ priceUnit, set, tForm }) {
                 helperText={helper ? tForm(`${copy}.helper`) : undefined}
                 error={unreadable(answers[name]) ? tErr(money ? "cost_invalid" : "number_invalid") : undefined}
                 startAdornment={money ? MARKET.currencySymbol : undefined}
-                value={answers[name] ?? ""}
+                autoComplete="off"
+                value={answers[name]}
                 onKeyDown={onKeyDown}
-                onChange={(event) => setAnswers((prev) => ({ ...prev, [name]: event.target.value }))}
+                onChange={(event) => setStored((prev) => ({ ...prev, [keyOf(item)]: event.target.value }))}
               />
             );
           })}
           <p className="font-body-sm text-sm text-text-primary" data-testid="cost-calc-result" aria-live="polite">
-            {tForm(resultKey(cost), {
+            {/* null = an answer is not a number, and its own field says so. */}
+            {cost && tForm(resultKey(cost, max), {
+              max,
               unit: UNIT_WORD[priceUnit ?? ""] ?? "other",
               materials: fieldText(cost?.materials ?? 0),
               labour: fieldText(cost?.labour ?? 0),
@@ -166,7 +182,7 @@ export default function CostCalculator({ priceUnit, set, tForm }) {
               {tForm("cost_calc_close")}
             </Button>
           </ActionRow>
-          <LocaleLink href={CALCULATOR_HREF} target="_blank" className="font-body-sm text-sm text-primary underline" data-testid="product-cost-calculator-link">
+          <LocaleLink href={CALCULATOR_HREF} target="_blank" className="inline-flex min-h-11 items-center font-body-sm text-sm text-primary underline hover:text-primary-dark" data-testid="product-cost-calculator-link">
             {tForm("cost_calc_full")}
           </LocaleLink>
         </div>

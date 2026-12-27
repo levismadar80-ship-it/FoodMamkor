@@ -52,6 +52,8 @@ describe("unitCostFromAnswers", () => {
     ["a rounding remainder stays in its part", { ingredients: "0", units: "200", minutes: "67", hourlyRate: "60", packaging: "0.335" }, null, { materials: 0.34, labour: 0.34 }],
     ["per kilo", { ...BATCH, units: "2.5", packaging: "" }, "kg", { materials: 36, labour: 20 }],
     ["per 100 g: a tenth of a kilo", { ...BATCH, units: "2.5", packaging: "" }, "100g", { materials: 3.6, labour: 2 }],
+    ["per 100 g rounds once", { ingredients: "10.46", units: "10" }, "100g", { materials: 0.1, labour: null }],
+    ["per 100 g: packaging is per kilo too", { ingredients: "36", units: "1", packaging: "4" }, "100g", { materials: 4, labour: null }],
   ])("%s", (_name, answers, unit, want) => expect(unitCostFromAnswers(answers, unit)).toEqual(want));
 });
 
@@ -97,6 +99,36 @@ describe("CostCalculator in the product form", () => {
     fireEvent.click(screen.getByText(F.cost_calc_use));
     expect(field("units")).toHaveFocus();
     expect(costOf("materials").value).toBe("18");
+    expect(result()).toBe(""); // the field says what is wrong; the line does not ask for what is already filled
+  });
+
+  it("a cost over what the field takes is not written", async () => {
+    await openCalculator();
+    fireEvent.change(costOf("materials"), { target: { value: "18" } });
+    fill({ ingredients: "50000", units: "1" });
+    expect(result()).toBe("יוצא יותר מ-10,000 ₪. כדאי לבדוק את המספרים שמילאתם");
+    fireEvent.click(screen.getByText(F.cost_calc_use));
+    expect(costOf("materials").value).toBe("18");
+    expect(field("units")).toHaveFocus();
+  });
+
+  it("work alone gives its cost, and asks only for the yield", async () => {
+    await openCalculator();
+    fill({ minutes: "60", hourlyRate: "50" });
+    fireEvent.click(screen.getByText(F.cost_calc_use));
+    expect(field("units")).toHaveFocus();
+    type("units", "10");
+    expect(result()).toBe("כל יחידה עולה לכם 5 ₪ בעבודה");
+  });
+
+  it("a changed price unit does not read a count of units as kilos", async () => {
+    await openCalculator();
+    fill(BATCH);
+    fireEvent.change(document.getElementById("new-product-price-unit"), { target: { value: "100g" } });
+    await waitFor(() => expect(screen.getByLabelText(F.cost_calc_fields_kg.units.label)).toHaveValue(""));
+    expect(result()).toBe(F.cost_calc_need);
+    fill({ units: "2.5" });
+    expect(result()).toBe("כל 100 גרם עולים לכם 3.60 ₪ בחומרי גלם ואריזה, ו-2 ₪ בעבודה");
   });
 
   it("Enter uses the numbers and does not save the product", async () => {

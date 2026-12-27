@@ -83,7 +83,7 @@ export default function ProductCostFields({ idPrefix, form, set, tForm }) {
       <p className="font-body-sm text-xs text-text-secondary">{tForm("cost_help")}</p>
       <CostInput idPrefix={idPrefix} name="cost_materials" value={form.cost_materials} error={errors.cost_materials} set={set} tForm={tForm} />
       <CostInput idPrefix={idPrefix} name="cost_labour" value={form.cost_labour} error={errors.cost_labour} set={set} tForm={tForm} />
-      <CostCalculator priceUnit={form.price_unit} set={set} tForm={tForm} />
+      <CostCalculator priceUnit={form.price_unit} max={MAX_SHEKELS} set={set} tForm={tForm} />
     </fieldset>
   );
 }

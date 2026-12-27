@@ -10884,6 +10884,7 @@
         "cost_calc_result_materials": "{unit, select, kg {Each kilo costs} g100 {Every 100 g costs} other {Each unit costs}} you ₪{materials} in ingredients and packaging",
         "cost_calc_result_labour": "{unit, select, kg {Each kilo costs} g100 {Every 100 g costs} other {Each unit costs}} you ₪{labour} in work",
         "cost_calc_need": "To calculate, fill in what the ingredients cost and how much one batch makes",
+        "cost_calc_too_high": "That comes to more than ₪{max, number}. Check the numbers you filled in",
         "cost_calc_use": "Fill these numbers in the fields",
         "cost_calc_close": "Close",
         "cost_calc_full": "To the full calculator, which also helps you set a selling price",
