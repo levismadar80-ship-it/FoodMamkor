@@ -298,6 +298,8 @@ These are the cross-cutting rules:
   «מהמקור · תמונות לפרסום» (`1-FicIttLCpAoYIWX0HD8NOejivgRg2Vc`), one
   subfolder per post. Reels need a cover frame.
 - **Never open another ad account (24/11).**
+- **Real footage only:** every Mehamakor screen in social content is filmed from
+  the running site, never drawn: rule 4 of `mehamakor-voice-reel`. No check.
 - **Logo:** the five-petal mark from `frontend/public/` only; the old
   grocery-bag "MEHA MEKOR" logo is obsolete.
 - **Copy:** generic plural «שלכם» on business surfaces (BRAND §9, ADR-037);
