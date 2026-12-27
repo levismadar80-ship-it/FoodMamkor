@@ -81,12 +81,13 @@ def test_an_empty_value_still_clears_the_field(client, db, conn):
 @pytest.mark.parametrize("slug", ["admin", "מאפייה"])
 def test_an_address_the_save_refuses_is_refused_at_the_preview(client, db, conn, slug):
     draft = _draft(db)
-    _err(
-        _call(
-            client, conn["token"], DRAFT, {"business_id": str(draft.id), "slug": slug}
-        )
-    )
-    _err(_call(client, conn["token"], CREATE, {"name": "עסק חדש לגמרי", "slug": slug}))
+    before = draft.slug
+    edit = {"business_id": str(draft.id), "slug": slug}
+    assert _err(_call(client, conn["token"], DRAFT, edit))
+    new = {"name": "עסק חדש לגמרי", "slug": slug}
+    assert _err(_call(client, conn["token"], CREATE, new))
+    db.expire_all()
+    assert [p.slug for p in db.query(Producer).all()] == [before]
 
 
 def test_a_taken_address_shows_the_one_that_will_be_saved(client, db, conn):
