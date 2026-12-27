@@ -69,13 +69,13 @@ describe("ProductMultiBuyField", () => {
     expect(api.put).toHaveBeenCalledWith(`/producers/me/products/${ID}/multi-buy`, { qty: 3, price_agorot: 10000 });
   });
 
-  it.each([["1", "100"], ["21", "100"], ["2.5", "100"], ["3", ""], ["3", "abc"]])("qty «%s», price «%s»: nothing is sent", (qty, price) => {
+  it.each([["1", "100", "qty_invalid"], ["21", "100", "qty_invalid"], ["2.5", "100", "qty_invalid"], ["3", "", "invalid"], ["3", "abc", "invalid"]])("qty «%s», price «%s»: nothing is sent", (qty, price, key) => {
     wrap(<ProductMultiBuyField product={product()} onSaved={() => {}} />);
     fireEvent.click(screen.getByTestId("product-multi-buy-open"));
     fireEvent.change(screen.getByTestId("product-multi-buy-qty-input"), { target: { value: qty } });
     fireEvent.change(screen.getByTestId("product-multi-buy-price-input"), { target: { value: price } });
     fireEvent.click(screen.getByTestId("product-multi-buy-save"));
-    expect(screen.getByText(t.invalid)).toBeTruthy();
+    expect(screen.getByText(t[key])).toBeTruthy();
     expect(api.put).not.toHaveBeenCalled();
   });
 

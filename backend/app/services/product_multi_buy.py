@@ -62,7 +62,7 @@ def unit_agorot(product: Product) -> int | None:
 def deal_of(product: Product) -> tuple[int, int] | None:
     """(how many, the price of the set) while the deal applies, else None."""
     qty, price = product.multi_buy_qty, product.multi_buy_price_agorot
-    if qty is None or price is None or product_sale.is_running(product):
+    if qty is None or price is None or product_sale.sale_running(product):
         return None
     unit = unit_agorot(product)
     if unit is None or int(price) >= int(qty) * unit:

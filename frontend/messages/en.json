@@ -11052,15 +11052,13 @@
         "suggested": "Maybe made by:"
       },
       "multi_buy": {
-        "running": "{qty} for {price}",
-        "remove": "Remove",
+        "remove": "Remove the quantity price",
         "paused": "Not applied while the sale is on",
         "open": "Add a quantity price",
-        "qty_label": "Quantity",
+        "qty_label": "Number of units",
         "price_label": "Price for the whole quantity in ₪",
         "helper": "For example 3 for 100: every 3 units in one order will cost ₪100",
-        "save": "Save",
-        "cancel": "Cancel",
+        "save": "Save quantity price",
         "not_eligible": "A quantity price is only for a product with one fixed price per unit",
         "qty_invalid": "A quantity from 2 to 20",
         "invalid": "Write a number, for example 100",

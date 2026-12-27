@@ -6,7 +6,7 @@
  *           direction, so the sign sits where it does in every price (24/12/2026).
  *           While a sale runs (`product.sale`): the sale price, then the
  *           regular one struck through with «במקום».
- *           With a quantity deal (`product.multi_buy`): «3 ב-100 ₪» under it.
+ *           With a quantity deal (`product.multi_buy`): «3 ב-100» under it.
  * Does NOT: render a free-text `price_range` label — callers keep that path.
  * Related:  frontend/lib/product-price.js (productNumericPrice, productUnitLabel).
  * History:  MEH-2936 (creation); MEH-3617 (with variants: one shows its

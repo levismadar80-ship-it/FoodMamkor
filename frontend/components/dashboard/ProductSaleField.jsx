@@ -47,7 +47,7 @@ const LAST_DAY_AHEAD = 29;
  */
 
 /** One exact price and no size priced on its own. @param {SaleProduct} p */
-function eligible(p) {
+export function hasOneFixedPrice(p) {
   if (p.price_min === null || p.price_min === undefined) return false;
   if (p.price_max !== null && p.price_max !== undefined && Number(p.price_max) !== Number(p.price_min)) return false;
   return !(p.variants || []).some((v) => typeof v.price_agorot === "number");
@@ -89,7 +89,7 @@ export default function ProductSaleField({ product, onSaved }) {
     return <RunningSale productId={product.id} sale={product.sale} until={day(product.sale.ends_at)} onSaved={onSaved} />;
   }
   const opens = product.sale_opens_at ? parseNaiveUtc(product.sale_opens_at) : null;
-  const note = !eligible(product) ? t("not_eligible") : opens && opens > now ? t("wait", { date: day(String(product.sale_opens_at)) }) : null;
+  const note = !hasOneFixedPrice(product) ? t("not_eligible") : opens && opens > now ? t("wait", { date: day(String(product.sale_opens_at)) }) : null;
   if (note) return <p className="text-xs text-fg-muted" data-testid="product-sale-note">{note}</p>;
   return <SaleForm productId={product.id} onSaved={onSaved} />;
 }

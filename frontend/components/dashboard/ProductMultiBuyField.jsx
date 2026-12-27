@@ -25,6 +25,7 @@ import { detailToMessage } from "@/lib/errors";
 import { formatAgorot } from "@/lib/money";
 import { isWeighedUnit } from "@/lib/order-basics";
 import { agorotFromInput } from "@/lib/product-orders";
+import { hasOneFixedPrice } from "@/components/dashboard/ProductSaleField";
 
 const MAX_SHEKELS = 10_000; // the server's cap for the price of a set
 const MIN_QTY = 2;
@@ -45,10 +46,8 @@ const DEFAULT_QTY = "3";
  */
 
 /** One exact price per unit, and no size priced on its own. @param {DealProduct} p */
-function eligible(p) {
-  if (p.price_min === null || p.price_min === undefined || isWeighedUnit(p.price_unit ?? null)) return false;
-  if (p.price_max !== null && p.price_max !== undefined && Number(p.price_max) !== Number(p.price_min)) return false;
-  return !(p.variants || []).some((v) => typeof v.price_agorot === "number");
+function dealable(p) {
+  return hasOneFixedPrice(p) && !isWeighedUnit(p.price_unit ?? null);
 }
 
 /** @param {{ product: DealProduct, onSaved: (product: any) => void }} props */
@@ -58,7 +57,7 @@ export default function ProductMultiBuyField({ product, onSaved }) {
   if (qty && price) {
     return <SetDeal productId={product.id} qty={qty} price={price} paused={Boolean(product.sale)} onSaved={onSaved} />;
   }
-  if (!eligible(product)) {
+  if (!dealable(product)) {
     return <p className="text-xs text-fg-muted" data-testid="product-multi-buy-note">{t("not_eligible")}</p>;
   }
   return <DealForm productId={product.id} onSaved={onSaved} />;
@@ -67,6 +66,7 @@ export default function ProductMultiBuyField({ product, onSaved }) {
 /** @param {{ productId: string, qty: number, price: number, paused: boolean, onSaved: (product: any) => void }} props */
 function SetDeal({ productId, qty, price, paused, onSaved }) {
   const t = useTranslations("settings.products.multi_buy");
+  const tPrice = useTranslations("product_variants");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const remove = async () => {
@@ -84,7 +84,7 @@ function SetDeal({ productId, qty, price, paused, onSaved }) {
   return (
     <div className="space-y-1" data-testid="product-multi-buy-set">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm text-text">{t("running", { qty, price: formatAgorot(price) ?? "" })}</p>
+        <p className="text-sm text-text">{tPrice("multi_buy", { qty, price: formatAgorot(price) ?? "" })}</p>
         <Button type="button" variant="text" size="sm" busy={busy} onClick={remove} data-testid="product-multi-buy-remove">{t("remove")}</Button>
       </div>
       {paused && <p className="text-xs text-fg-muted" data-testid="product-multi-buy-paused">{t("paused")}</p>}
@@ -127,6 +127,7 @@ function useDealForm(productId, onSaved) {
 /** @param {{ productId: string, onSaved: (product: any) => void }} props */
 function DealForm({ productId, onSaved }) {
   const t = useTranslations("settings.products.multi_buy");
+  const tCommon = useTranslations("common");
   const [open, setOpen] = useState(false);
   const { qty, setQty, price, setPrice, busy, error, setError, save } = useDealForm(productId, onSaved);
   // Enter saves the deal, not the product form around it.
@@ -151,8 +152,8 @@ function DealForm({ productId, onSaved }) {
       <Input size="sm" inputMode="decimal" label={t("price_label")} value={price} helperText={t("helper")} onKeyDown={onEnter}
         onChange={(e) => setPrice(e.target.value)} data-testid="product-multi-buy-price-input" />
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" busy={busy} onClick={save} data-testid="product-multi-buy-save">{t("save")}</Button>
-        <Button type="button" variant="text" size="sm" onClick={close} data-testid="product-multi-buy-cancel">{t("cancel")}</Button>
+        <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-multi-buy-save">{t("save")}</Button>
+        <Button type="button" variant="text" size="sm" onClick={close} data-testid="product-multi-buy-cancel">{tCommon("undo")}</Button>
       </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>
