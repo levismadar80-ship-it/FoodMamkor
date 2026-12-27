@@ -51,6 +51,8 @@ import { ORDER_AND_PRICE_CLAIMS } from "./ledger-orders-pricing";
 import { PROCESS_CLAIMS } from "./ledger-process";
 import { VERIFIED_BADGE_CLAIMS } from "./ledger-verified-badge";
 
+const CARD_FIELD = /autocomplete=["'{]+cc-|card[-_]?number|\bcvv\b/i;
+
 export const SITE_CLAIMS = {
   ...COMPARE_CLAIMS,
   ...FEATURE_CLAIMS,
@@ -84,10 +86,10 @@ export const SITE_CLAIMS = {
   },
   "shopper_faq.items.payment_request.q": { sha: "eb9d2b1799a8", noClaim: "a question; its answer carries the claims" },
   "shopper_faq.items.payment_request.a": {
-    sha: "598a50994569",
+    sha: "00c9e004b0c9",
     claims: [
       { says: "a buyer pays the business: an order is never marked paid on the site", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
-      { says: "no form on the site asks for a card number", check: () => sourceFilesWith(/autoComplete=["'{]+cc-/).length === 0 },
+      { says: "no form on the site asks for a card number", check: () => CARD_FIELD.test('autoComplete="cc-number"') && CARD_FIELD.test('name="cardNumber"') && sourceFilesWith(CARD_FIELD).length === 0 },
       { says: "a business page has a way to contact it", check: () => CONTACT_METHODS.some((c) => Boolean(contactHref(c.key, SAMPLE))) },
       { says: "«ספרו גם לנו» leads to the contact page", check: () => customerHelp()[0].topics.find((x) => x.id === "shoppers.payment_request").link.href === "/contact" && existsSync(path.join(FRONTEND, "app/[locale]/contact/page.js")) },
     ],
