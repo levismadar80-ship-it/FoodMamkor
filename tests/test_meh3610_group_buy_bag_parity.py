@@ -295,12 +295,12 @@ def test_a_delivery_only_group_shows_and_mails_no_branch(client, db):
     db.expire_all()
     assert client.get(f"/group-buys/{gb.id}").json()["pickup_location"] is None
     gb = db.get(GroupBuy, gb.id)
-    assert "איפה:" not in pickup_text(gb)
+    assert "איפה:" not in pickup_text(gb)["he"]
     # The control: the same group with a pickup note names the branch.
     gb.pickup_note = "איסוף מהסניף"
     db.commit()
     db.expire_all()
-    assert "איפה: הסניף בכרמל" in pickup_text(db.get(GroupBuy, gb.id))
+    assert "איפה: הסניף בכרמל" in pickup_text(db.get(GroupBuy, gb.id))["he"]
 
 
 def test_a_branch_label_with_newlines_stays_one_line(db):

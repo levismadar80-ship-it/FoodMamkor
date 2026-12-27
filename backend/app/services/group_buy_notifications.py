@@ -71,9 +71,12 @@ def _send_email(
     send_email(to_email, subject, body, test_cause=test_cause, **opts)
 
 
-def _tell_participant(to: str, subject: str, body: str, **opts: Any) -> None:
+def _tell_participant(
+    to: str, subject: str, body: str, *, test_cause: bool, **opts: Any
+) -> None:
     """A letter to one participant, framed in her language (booking_copy*.py)."""
-    _send_email(to, subject, body, **language_frame(to, subject, body), **opts)
+    frame = language_frame(to, subject, body)
+    _send_email(to, subject, body, test_cause=test_cause, **frame, **opts)
 
 
 def _group_buy_url(group_buy_id: str, locale: str) -> str:

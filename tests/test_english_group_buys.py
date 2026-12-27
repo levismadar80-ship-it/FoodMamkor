@@ -270,7 +270,10 @@ def test_the_business_still_reads_hebrew(client, db, group, mails):
 def test_the_pickup_point_and_its_note_reach_her_in_english(client, db, group, mails):
     gb, owner = group
     point = ProducerLocation(
-        producer_id=gb.producer_id, address="10 Prophets St", city="חיפה"
+        producer_id=gb.producer_id,
+        kind="branch",
+        address="10 Prophets St",
+        city="חיפה",
     )
     db.add(point)
     db.flush()
