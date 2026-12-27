@@ -9870,7 +9870,10 @@
           "custom_expires": "If you don't send a price by {when}, the request is cancelled.",
           "custom_no_price": "Waiting for your price",
           "slot_shipping": "Nationwide shipping: the parcel goes out on {day}",
-          "proposed": "You offered: {offered}"
+          "proposed": "You offered: {offered}",
+          "foot_pay": "Payment",
+          "foot_messages": "Messages",
+          "foot_more": "More"
         },
         "status": {
           "pending": "New",

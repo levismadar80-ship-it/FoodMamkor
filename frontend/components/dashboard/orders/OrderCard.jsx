@@ -27,8 +27,9 @@
  */
 
 import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
-import { Clock, PencilSimple, Phone, WhatsappLogo } from "@phosphor-icons/react";
+import { CaretDown, Clock, PencilSimple, Phone, WhatsappLogo } from "@phosphor-icons/react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -51,7 +52,7 @@ import OrderHistory from "./OrderHistory";  // MEH-4033
 import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
 import { saveOrderNote } from "@/lib/owner-notes";
 import ExternalLink from "@/components/ui/ExternalLink";
-import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
+import OrderPaidControl, { hasPayment } from "./OrderPaidControl";  // MEH-3962
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
@@ -362,12 +363,11 @@ function OrderHead({ order, hideStatus }) {
 const ROUND_ICON =
   "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-primary focus-ring";
 
-/** MEH-4518: phone and WhatsApp as two round icons, then the number. @param {{ order: any }} props */
-function ContactRow({ order }) {
+/** Phone and WhatsApp as two round icons, beside the next step. @param {{ order: any }} props */
+function ContactIcons({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
-  if (!order.customer_phone) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <span className="flex gap-2">
       <ExternalLink href={telHref(`+${order.customer_phone}`) || undefined} className={ROUND_ICON} aria-label={t("phone")} data-testid="order-phone">
         <Phone size={20} aria-hidden="true" />
       </ExternalLink>
@@ -380,8 +380,7 @@ function ContactRow({ order }) {
         <WhatsappLogo size={20} aria-hidden="true" />
         <span className="sr-only">{t("whatsapp")}</span>
       </ExternalLink>
-      <span dir="ltr" className="text-sm text-fg-muted">{localPhone(order.customer_phone)}</span>
-    </div>
+    </span>
   );
 }
 
@@ -392,28 +391,80 @@ function ContactRow({ order }) {
 const FOOT_BUTTON = "flex-1 !rounded-none !px-1 text-center font-semibold aria-expanded:bg-background-alt";
 
 /**
- * MEH-4518: the three things she opens now and then, as one bar at the foot
- * of the card; one panel open at a time, under the bar.
- * @param {{ order: any, onChanged: (order: any) => void }} props
+ * One cell of the footer bar: what it opens is under the bar.
+ * @param {{ open: boolean, panelId: string, onToggle: () => void, testId: string, children: import("react").ReactNode }} props
  */
-function CardFooter({ order, onChanged }) {
-  const tReplies = useTranslations("dashboard.producer.orders.quick_replies");
+function FootCell({ open, panelId, onToggle, testId, children }) {
+  return (
+    <div className="flex flex-1">
+      <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={open} aria-controls={panelId} onClick={onToggle} data-testid={testId}>
+        {children}
+        <CaretDown size={14} className={open ? "rotate-180" : ""} aria-hidden="true" />
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * «עוד»: the other ways an order can go, the internal note, the weekly
+ * repeat and the history; cancelling last.
+ * @param {{ order: any, onChanged: (order: any) => void, onNote: () => void, noteId: string, noteOpen: boolean }} props
+ */
+function MorePanel({ order, onChanged, onNote, noteId, noteOpen }) {
   const tNote = useTranslations("dashboard.producer.orders.owner_note");
   const tHistory = useTranslations("dashboard.producer.orders.history");
+  const historyId = useId();
+  const [history, setHistory] = useState(false);
+  return (
+    <div className="flex flex-col items-start [&>*]:max-w-full">
+      <OrderActions part="rest" order={order} onChanged={onChanged} />
+      {!order.owner_note && (
+        <Button variant="text" size="sm" aria-expanded={noteOpen} aria-controls={noteId} onClick={onNote} data-testid="owner-note-add">{tNote("order_title")}</Button>
+      )}
+      <Button variant="text" size="sm" aria-expanded={history} aria-controls={historyId} onClick={() => setHistory(!history)} data-testid="order-history">
+        {tHistory("title")}
+      </Button>
+      <div className="w-full px-3"><OrderHistory key={historyKey(order)} orderId={order.id} open={history} panelId={historyId} /></div>
+      <OrderRepeatControl order={order} onChanged={onChanged} />
+      <OrderActions part="cancel" order={order} onChanged={onChanged} />
+    </div>
+  );
+}
+
+/**
+ * MEH-4518, regrouped 26/12 (Sapir: too many buttons at once): everything but
+ * the next step, under three words; one panel open at a time.
+ * @param {{ order: any, onChanged: (order: any) => void, payLink?: string | null }} props
+ */
+function CardFooter({ order, onChanged, payLink }) {
+  const t = useTranslations("dashboard.producer.orders.card");
   const base = useId();
-  const [panel, setPanel] = useState(/** @type {"replies" | "note" | "history" | null} */ (null));
-  const toggle = (/** @type {"replies" | "note" | "history"} */ key) => setPanel(panel === key ? null : key);
-  const hasNote = Boolean(order.owner_note);
-  const ids = { replies: `${base}-replies`, note: `${base}-note`, history: `${base}-history` };
+  const [panel, setPanel] = useState(/** @type {"pay" | "messages" | "more" | null} */ (null));
+  const [noteOpen, setNoteOpen] = useState(false);
+  // The note opens above the bar, away from the tap: the cursor goes to it,
+  // and back to the bar when it closes (its own button may be gone by then).
+  const noteBox = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const bar = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const toggleNote = (/** @type {boolean} */ next) => {
+    flushSync(() => setNoteOpen(next));
+    if (next) noteBox.current?.querySelector("textarea")?.focus();
+    else bar.current?.lastElementChild?.querySelector("button")?.focus();
+  };
+  const ids = { pay: `${base}-pay`, messages: `${base}-messages`, more: `${base}-more`, note: `${base}-note` };
+  const cell = (/** @type {"pay" | "messages" | "more"} */ key) => ({
+    open: panel === key,
+    panelId: ids[key],
+    onToggle: () => setPanel(panel === key ? null : key),
+  });
   return (
     <>
-      {/* MEH-4038: a saved note stays in view; the bar opens it for editing. */}
-      <div id={ids.note} className="empty:hidden">
+      {/* MEH-4038: a saved note stays in view, with its own «עריכה». */}
+      <div ref={noteBox} id={ids.note} className="empty:hidden">
         <OwnerNoteField
           kind="order"
           note={order.owner_note ?? null}
-          open={panel === "note"}
-          onOpenChange={(open) => setPanel(open ? "note" : null)}
+          open={noteOpen}
+          onOpenChange={toggleNote}
           onSave={async (text) => {
             const updated = await saveOrderNote(order.id, text);
             onChanged(updated);
@@ -421,33 +472,22 @@ function CardFooter({ order, onChanged }) {
           }}
         />
       </div>
-      <div className="-mx-4 -mb-4 border-t border-border">
-        <div className="flex flex-wrap [&>*+*]:border-s [&>*+*]:border-border" data-testid="order-card-footer">
-          {order.customer_phone && (
-            <div className="flex flex-1">
-              <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={panel === "replies"} aria-controls={ids.replies}
-                onClick={() => toggle("replies")} data-testid="order-quick-replies-toggle">
-                {tReplies("title")}
-              </Button>
-            </div>
-          )}
-          <div className="flex flex-1">
-            <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={panel === "note"} aria-controls={ids.note}
-              onClick={() => toggle("note")} data-testid={hasNote ? "order-note-toggle" : "owner-note-add"}>
-              {tNote("order_title")}
-            </Button>
-          </div>
-          <div className="flex flex-1" data-testid="order-history">
-            <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={panel === "history"} aria-controls={ids.history}
-              onClick={() => toggle("history")}>
-              {tHistory("short")}
-            </Button>
-          </div>
+      {/* !: the card's space-y sets this margin to 0 otherwise, and a gap shows under the bar. */}
+      <div className="-mx-4 !-mb-4 border-t border-border">
+        <div className="flex flex-wrap [&>*+*]:border-s [&>*+*]:border-border" ref={bar} data-testid="order-card-footer">
+          {hasPayment(order) && <FootCell {...cell("pay")} testId="order-pay-toggle">{t("foot_pay")}</FootCell>}
+          {order.customer_phone && <FootCell {...cell("messages")} testId="order-quick-replies-toggle">{t("foot_messages")}</FootCell>}
+          <FootCell {...cell("more")} testId="order-more-toggle">{t("foot_more")}</FootCell>
         </div>
-        {/* MEH-4035 / MEH-4033: the panels, under the bar that opens them. */}
-        <div className={`px-4 ${panel === "replies" || panel === "history" ? "pb-3" : ""}`}>
-          <OrderQuickReplies order={order} open={panel === "replies"} panelId={ids.replies} />
-          <OrderHistory key={historyKey(order)} orderId={order.id} open={panel === "history"} panelId={ids.history} />
+        <div id={ids.pay} hidden={panel !== "pay"} className="px-4 py-3">
+          <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
+        </div>
+        <div className={panel === "messages" ? "px-4 pb-3" : ""}>
+          <OrderQuickReplies order={order} open={panel === "messages"} panelId={ids.messages} />
+          {panel === "messages" && <p dir="ltr" className="text-end text-sm text-fg-muted">{localPhone(order.customer_phone)}</p>}
+        </div>
+        <div id={ids.more} hidden={panel !== "more"} className="px-1 py-2">
+          <MorePanel order={order} onChanged={onChanged} noteId={ids.note} noteOpen={noteOpen} onNote={() => toggleNote(!noteOpen)} />
         </div>
       </div>
     </>
@@ -483,18 +523,12 @@ export default function OrderCard({ order, onChanged, payLink = null, inWaiting 
           {t(order.is_custom ? "custom_expires" : "expires", { when: `${dayLabel(order.expires_at, locale)}, ${hhmm(order.expires_at)}` })}
         </p>
       )}
-      {/* Design pass 10/12 (arrange): what the order is, above; what she does
-          with it, below a hairline, in tighter steps, so the card reads as
-          two groups and not ten equal rows. An order with nothing to do
-          (ended, no phone) renders no hairline. */}
-      <div className="space-y-2 border-t border-border pt-3 empty:hidden" data-testid="order-card-do">
-        {/* The next step first, the money after it. */}
-        <OrderActions order={order} onChanged={onChanged} inWaiting={inWaiting} />
-        <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
-        <OrderRepeatControl order={order} onChanged={onChanged} />
-        <ContactRow order={order} />
-      </div>
-      <CardFooter order={order} onChanged={onChanged} />
+      {/* The one next step and the way to reach the customer, in one row. An
+          order with nothing to do and no phone has no row. */}
+      <OrderActions part="next" order={order} onChanged={onChanged} inWaiting={inWaiting}>
+        {order.customer_phone ? <ContactIcons order={order} /> : null}
+      </OrderActions>
+      <CardFooter order={order} onChanged={onChanged} payLink={payLink} />
     </Card>
   );
 }

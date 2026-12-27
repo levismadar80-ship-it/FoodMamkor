@@ -44,6 +44,7 @@ test.describe("order card actions (MEH-4518)", () => {
 
       // The private note: none, then written, then still there after a reload.
       const note = `להכין קופסה ${stamp}`;
+      await card.getByTestId("order-more-toggle").click();
       await card.getByTestId("owner-note-add").click();
       await card.getByTestId("owner-note-input").fill(note);
       await card.getByTestId("owner-note-save").click();
@@ -51,6 +52,7 @@ test.describe("order card actions (MEH-4518)", () => {
 
       // Paid: the badge goes, the undo brings it back, paid again.
       await expect(card.getByTestId("order-unpaid-badge")).toHaveCount(1);
+      await card.getByTestId("order-pay-toggle").click();
       await card.getByTestId("order-paid-mark").click();
       await expect(card.getByTestId("order-paid")).toBeVisible();
       await expect(card.getByTestId("order-unpaid-badge")).toHaveCount(0);
@@ -64,7 +66,8 @@ test.describe("order card actions (MEH-4518)", () => {
       await expect(card).toHaveAttribute("data-status", "ready");
 
       // The history names the step just taken.
-      await card.getByTestId("order-history").getByRole("button").click();
+      await card.getByTestId("order-more-toggle").click();
+      await card.getByTestId("order-history").click();
       await expect(card.getByTestId("order-history-rows")).toContainText("מוכנה לאיסוף", { timeout: 15_000 });
 
       // Handed over: it leaves the confirmed tab for the done tab.
@@ -74,6 +77,7 @@ test.describe("order card actions (MEH-4518)", () => {
 
       // The second order: cancelled, also to the done tab.
       const other = cardOf(board, dropped);
+      await other.getByTestId("order-more-toggle").click();
       await other.getByTestId("order-action-cancel").click();
       await submitDialog(board, "order-cancel-dialog");
       await expect(other).toHaveCount(0);
@@ -88,6 +92,7 @@ test.describe("order card actions (MEH-4518)", () => {
       // The note and the paid mark came back from the server with it.
       const done = cardOf(board, kept);
       await expect(done.getByTestId("owner-note-text")).toContainText(note);
+      await done.getByTestId("order-pay-toggle").click();
       await expect(done.getByTestId("order-paid")).toBeVisible();
       await expect(done.getByTestId("order-unpaid-badge")).toHaveCount(0);
     } finally {

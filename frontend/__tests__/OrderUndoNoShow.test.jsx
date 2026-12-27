@@ -2,7 +2,7 @@
 // MEH-4770: a «הלקוח לא הגיע» marked by mistake can be undone from the card.
 // Rendered with the real he.json.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -38,7 +38,7 @@ afterEach(() => vi.useRealTimers());
 describe("undo a mistaken no-show (MEH-4770)", () => {
   it("is the only button on a no-show order", () => {
     show();
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["לבטל את הסימון «לא הגיע»"]);
+    expect(within(screen.getByTestId("order-actions")).getAllByRole("button").map((b) => b.textContent)).toEqual(["לבטל את הסימון «לא הגיע»"]);
   });
 
   it.each(["pending", "change_proposed", "confirmed", "ready", "handed", "declined", "cancelled", "expired"])(

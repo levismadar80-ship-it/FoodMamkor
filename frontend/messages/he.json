@@ -9864,7 +9864,10 @@
           "custom_expires": "אם לא תשלחו מחיר עד {when}, הבקשה תתבטל.",
           "custom_no_price": "מחכה למחיר שלכם",
           "slot_shipping": "משלוח לכל הארץ: החבילה יוצאת ב{day}",
-          "proposed": "הצעתם: {offered}"
+          "proposed": "הצעתם: {offered}",
+          "foot_pay": "תשלום",
+          "foot_messages": "הודעות",
+          "foot_more": "עוד"
         },
         "status": {
           "pending": "חדשה",
