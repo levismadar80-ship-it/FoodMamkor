@@ -68,6 +68,7 @@ from app.services.mcp_owner_page_writes import (
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.services.owner_products import own_product_or_404
 from app.services.producer_me_writes import _lock_producer_updates
+from app.services.product_options import _size_key
 from app.services.product_setup_writes import apply_ordering, replace_variants
 from app.utils.weekdays import days_of, mask_of
 
@@ -106,18 +107,13 @@ def _refusals() -> Iterator[None]:
         raise ToolInputError(_http_message(exc)) from None
 
 
-def _size_key(name: Any) -> str:
-    """As product_options matches a size's name."""
-    return " ".join(str(name or "").split()).casefold()
-
-
-def _ils(agorot: Any) -> str | None:
+def _price_ils_text(agorot: Any) -> str | None:
     if agorot is None:
         return None
     return format((Decimal(int(agorot)) / 100).normalize(), "f")
 
 
-def _agorot(arg: str, value: Any) -> int:
+def _agorot_arg(arg: str, value: Any) -> int:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ToolInputError(f"{arg} must be a number of shekels")
     amount = Decimal(str(value))
@@ -126,7 +122,7 @@ def _agorot(arg: str, value: Any) -> int:
     return int((amount * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
-def _rows(arguments: dict[str, Any], name: str, allowed: set[str]) -> list[Any]:
+def _object_rows(arguments: dict[str, Any], name: str, allowed: set[str]) -> list[Any]:
     raw = arguments.get(name)
     if not isinstance(raw, list) or not all(isinstance(r, dict) for r in raw):
         raise ToolInputError(f"{name} must be a list of objects")
@@ -147,11 +143,11 @@ def _match_all(
     for by_id in (True, False):
         for i, row in enumerate(rows):
             if (row.get(id_key) is not None) is by_id:
-                found[i] = _match(row, id_key, current, used)
+                found[i] = _known_row(row, id_key, current, used)
     return [found[i] for i in range(len(rows))]
 
 
-def _match(
+def _known_row(
     row: dict[str, Any], id_key: str, current: list[dict[str, Any]], used: set[str]
 ) -> dict[str, Any]:
     """The existing size or add-on a row means: by its id, else by the same
@@ -182,7 +178,7 @@ def _own_product(ctx: Any, arguments: dict[str, Any]) -> Product:
         raise ToolInputError("No product with that id on this page.") from None
 
 
-def _check_names(
+def _ai_check_new_names(
     ctx: Any, tool: str, before: list[str], after: list[str], kind: str
 ) -> BackgroundTasks:
     """New names are public text: the dashboard's own AI check (MEH-4242),
@@ -211,7 +207,7 @@ def _check_names(
 # ------------------------------------------------------ views
 
 
-def _settings_view(product: Product) -> dict[str, Any]:
+def _ordering_view(product: Product) -> dict[str, Any]:
     mask = product.available_weekdays
     return {
         "can_order": bool(product.is_orderable),
@@ -227,7 +223,7 @@ def _sizes_view(product: Product) -> list[dict[str, Any]]:
         {
             "size_id": str(v.id),
             "name": v.name,
-            "price_ils": _ils(v.price_agorot),
+            "price_ils": _price_ils_text(v.price_agorot),
             "in_stock": bool(v.in_stock),
             "per_day": v.daily_limit,
         }
@@ -247,11 +243,11 @@ def _group_view(group: dict[str, Any], names: dict[str, str]) -> dict[str, Any]:
             {
                 "option_id": o["id"],
                 "name": o["name"],
-                "price_ils": _ils(o["price_agorot"]),
+                "price_ils": _price_ils_text(o["price_agorot"]),
                 "in_stock": o["in_stock"],
                 "is_default": o["is_default"],
                 "size_prices": [
-                    {"size": size, "price_ils": _ils(price)}
+                    {"size": size, "price_ils": _price_ils_text(price)}
                     for size, price in o["size_prices"].items()
                 ],
             }
@@ -263,7 +259,7 @@ def _group_view(group: dict[str, Any], names: dict[str, str]) -> dict[str, Any]:
     }
 
 
-def _product_names(db: Session, producer_id: Any) -> dict[str, str]:
+def _product_names_by_id(db: Session, producer_id: Any) -> dict[str, str]:
     rows = db.query(Product.id, Product.name).filter(Product.producer_id == producer_id)
     return {str(row.id): row.name for row in rows}
 
@@ -279,7 +275,7 @@ def tool_get_product_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
     return {
         "product_id": str(product.id),
         "name": product.name,
-        **_settings_view(product),
+        **_ordering_view(product),
         "sizes": _sizes_view(product),
         "addon_groups": [
             {"group_id": g["id"], "name": g["name"]}
@@ -297,7 +293,7 @@ def tool_list_addon_groups(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     producer_id = ctx.session.producer.id
     groups = product_options.list_groups(ctx.db, producer_id)
     page = groups[offset : offset + _GROUPS_PAGE]
-    names = _product_names(ctx.db, producer_id) if page else {}
+    names = _product_names_by_id(ctx.db, producer_id) if page else {}
     return {
         "addon_groups": [_group_view(g, names) for g in page],
         "total": len(groups),
@@ -367,7 +363,9 @@ def _own_products(ctx: Any, ids: list[UUID], lock: bool) -> list[Product]:
     return list(rows)
 
 
-def _refuse_impossible(products: list[Product], fields: dict[str, Any]) -> None:
+def _refuse_impossible_settings(
+    products: list[Product], fields: dict[str, Any]
+) -> None:
     """What the dashboard would skip in silence is said here instead."""
     if fields.get("is_orderable"):
         bare = [f"«{p.name}»" for p in products if p.price_min is None]
@@ -404,7 +402,7 @@ def tool_update_product_settings(ctx: Any, arguments: dict[str, Any]) -> dict[st
 
     def view(products: list[Product], change: dict[str, Any]) -> dict[str, Any]:
         after = {
-            k: _settings_view(Product(**{_SETTING_FIELDS[k]: v}))[k]
+            k: _ordering_view(Product(**{_SETTING_FIELDS[k]: v}))[k]
             for k, v in change.items()
         }
         return {
@@ -412,7 +410,7 @@ def tool_update_product_settings(ctx: Any, arguments: dict[str, Any]) -> dict[st
                 {
                     "product_id": str(p.id),
                     "name": p.name,
-                    **{k: _settings_view(p)[k] for k in shown},
+                    **{k: _ordering_view(p)[k] for k in shown},
                     **after,
                 }
                 for p in products
@@ -421,7 +419,7 @@ def tool_update_product_settings(ctx: Any, arguments: dict[str, Any]) -> dict[st
 
     def bound(products: list[Product]) -> list[Any]:
         return [
-            [str(p.id), _settings_view(p), p.price_min is None, p.contains_alcohol]
+            [str(p.id), _ordering_view(p), p.price_min is None, p.contains_alcohol]
             for p in products
         ]
 
@@ -429,7 +427,7 @@ def tool_update_product_settings(ctx: Any, arguments: dict[str, Any]) -> dict[st
     products = _own_products(ctx, ids, lock=confirming)
     action = f"Change {', '.join(shown)} of {len(products)} product(s)"
     if not confirming:
-        _refuse_impossible(products, fields)
+        _refuse_impossible_settings(products, fields)
         preview = _page_preview(
             ctx,
             tool,
@@ -476,7 +474,7 @@ def _sizes_body(
     """The whole list as the dashboard sends it, and each size's own limit. A
     field left out of a size she already has keeps its value."""
     allowed = {"size_id", "name", "price_ils", "in_stock", "per_day", "clear"}
-    rows = _rows(arguments, "sizes", allowed)
+    rows = _object_rows(arguments, "sizes", allowed)
     items: list[dict[str, Any]] = []
     limits: list[int | None] = []
     for row, known in zip(rows, _match_all(rows, "size_id", current)):
@@ -487,7 +485,7 @@ def _sizes_body(
         if price is not None:
             # A price she already has is the view's own text («18.5»).
             sent = price if "price_ils" in row else float(str(price))
-            price = _agorot("price_ils", sent)
+            price = _agorot_arg("price_ils", sent)
         items.append(
             {
                 "id": known.get("size_id"),
@@ -544,7 +542,7 @@ def tool_set_product_sizes(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
             {
                 "size_id": str(v.id) if v.id else None,
                 "name": v.name,
-                "price_ils": _ils(v.price_agorot),
+                "price_ils": _price_ils_text(v.price_agorot),
                 "in_stock": v.in_stock,
                 "per_day": limit,
             }
@@ -569,7 +567,7 @@ def tool_set_product_sizes(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     if not _page_token_ok(ctx, tool, args, before, token):
         db.rollback()
         raise _stale()
-    checked = _check_names(
+    checked = _ai_check_new_names(
         ctx,
         tool,
         [s["name"] for s in before],
@@ -647,7 +645,7 @@ def _size_prices(rows: Any) -> dict[str, int]:
         isinstance(r, dict) and set(r) == {"size", "price_ils"} for r in rows
     ):
         raise ToolInputError("size_prices must be a list of {size, price_ils}")
-    return {str(r["size"]): _agorot("size_prices", r["price_ils"]) for r in rows}
+    return {str(r["size"]): _agorot_arg("size_prices", r["price_ils"]) for r in rows}
 
 
 def _group_body(
@@ -659,7 +657,7 @@ def _group_body(
     data.update({k: arguments[k] for k in _GROUP_FIELDS if k in arguments})
     if "options" in arguments:
         current = [{**o, "option_id": o["id"]} for o in (now or {}).get("options", [])]
-        rows = _rows(arguments, "options", _OPTION_FIELDS)
+        rows = _object_rows(arguments, "options", _OPTION_FIELDS)
         options = []
         for row, known in zip(rows, _match_all(rows, "option_id", current)):
             option = {k: v for k, v in known.items() if k != "option_id"}
@@ -668,7 +666,7 @@ def _group_body(
                 if key in row:
                     option[key] = row[key]
             if "price_ils" in row:
-                option["price_agorot"] = _agorot("price_ils", row["price_ils"])
+                option["price_agorot"] = _agorot_arg("price_ils", row["price_ils"])
             if "size_prices" in row:
                 option["size_prices"] = _size_prices(row["size_prices"])
             options.append(option)
@@ -739,7 +737,7 @@ def tool_save_addon_group(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         if not isinstance(raw, list) or len(raw) > MAX_PRODUCTS:
             raise ToolInputError(f"product_ids must be a list of up to {MAX_PRODUCTS}")
         product_ids = [_product_id({"product_id": pid}) for pid in raw]
-    names = _product_names(db, producer.id)
+    names = _product_names_by_id(db, producer.id)
     tool = "save_addon_group"
 
     def plan(now: dict[str, Any] | None) -> tuple[ProductOptionGroupIn, Any, Any]:
@@ -793,7 +791,7 @@ def tool_save_addon_group(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     if not _page_token_ok(ctx, tool, args, bound, token):
         db.rollback()
         raise _stale()
-    checked = _check_names(
+    checked = _ai_check_new_names(
         ctx,
         tool,
         product_options.option_names([now]) if now else [],
@@ -885,7 +883,7 @@ def tool_delete_addon_group(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
     group = _group(ctx, _uuid_arg(arguments, "group_id"))
     before = _group_view(
         product_options.owner_dict(db, group),
-        _product_names(db, ctx.session.producer.id),
+        _product_names_by_id(db, ctx.session.producer.id),
     )
     args = {"group_id": str(group.id)}
     tool = "delete_addon_group"

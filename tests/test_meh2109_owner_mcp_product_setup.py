@@ -154,6 +154,8 @@ def test_sizes_are_added_changed_and_removed(setup):
 )
 def test_a_wrong_size_list_is_refused_at_the_preview(setup, sizes):
     _error(setup.call("set_product_sizes", {"product_id": setup.pid, "sizes": sizes}))
+    setup.db.expire_all()
+    assert setup.db.query(ProductVariant).count() == 0
 
 
 # --- add-on groups
