@@ -1,7 +1,7 @@
 """product_orders keeps the customer's private thank-you (MEH-4867)
 
 Revision ID: c7d2a9e4f1b6
-Revises: e4c8a1f7b3d9
+Revises: b581d5ac8774
 Create Date: 2026-12-26 19:00:00.000000+00:00
 
 One column on product_orders: `thanked_at`, when the customer tapped «לשלוח
@@ -29,7 +29,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "c7d2a9e4f1b6"
-down_revision: Union[str, None] = "e4c8a1f7b3d9"
+down_revision: Union[str, None] = "b581d5ac8774"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

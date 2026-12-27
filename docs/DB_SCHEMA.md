@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1431 columns.
+112 tables, 1432 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -109,7 +109,7 @@
 | `product_order_phone_codes` | 8 | — |
 | `product_order_repeats` | 19 | producer_locations, producers, users |
 | `product_order_slot_alerts` | 10 | producers, users |
-| `product_orders` | 51 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 53 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 10 | products |
@@ -2473,6 +2473,7 @@
 | `age_declared` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | orders |
 | `expires_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `confirmed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `seen_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `handed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `closed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `status_token_hash` | `CHAR(64)` | yes |  |  | orders |

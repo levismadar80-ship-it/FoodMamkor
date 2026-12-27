@@ -104,6 +104,11 @@ def test_every_route_is_404_while_the_flag_is_off(client, db):
             json={"action": "confirm", "order_ids": [str(order.id)]},
             headers=shop.headers,
         ),
+        client.post(  # MEH-4858
+            "/producers/me/product-orders/seen",
+            json={"order_ids": [str(order.id)]},
+            headers=shop.headers,
+        ),
         client.post(  # MEH-4296
             "/producers/me/product-orders/sold-out",
             json={"product_id": str(uuid.uuid4()), "day": "2030-01-01"},
