@@ -93,7 +93,7 @@ describe("the language of an account email", () => {
 
   it("leaves a read and any other request alone", async () => {
     at("/en");
-    await api.get("/users/me");
+    await api.get("/auth/me");
     await api.post("/auth/login", {});
     expect(went.map((config) => config.params)).toEqual([undefined, undefined]);
   });
