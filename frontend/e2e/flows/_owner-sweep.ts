@@ -104,11 +104,15 @@ export function watchFailedReads(page: Page, origin: string): string[] {
 }
 
 const PREVIEW = "/producer/dashboard/preview";
+// MEH-4882: a practice order lives only in the tab that sent it, so the page
+// opened by its address has none and goes back to the form that sends one.
+const PRACTICE = "/producer/dashboard/orders/practice";
+const ORDER_PREVIEW = "/producer/dashboard/orders/preview";
 
 /**
  * Where a dashboard page ends for the owner signed in on `page`, and whether
- * that is inside the owner frame. Only the preview moves on its own
- * (PreviewClient.jsx): an organizer goes to /producer/dashboard, an approved
+ * that is inside the owner frame. The practice order moves to the order
+ * preview; the page preview moves too (PreviewClient.jsx): an organizer goes to /producer/dashboard, an approved
  * business to her public page (/producer/{id}, which redirects to /{slug}),
  * and a business still awaiting approval stays. The owner is read from the
  * API in her own browser, so the spec does not assume the seed's status: the
@@ -116,6 +120,7 @@ const PREVIEW = "/producer/dashboard/preview";
  * its path check ran before the redirect (MEH-4503).
  */
 async function expectedLanding(page: Page, route: string): Promise<{ path: string; inFrame: boolean }> {
+  if (route === PRACTICE) return { path: ORDER_PREVIEW, inFrame: true };
   if (route !== PREVIEW) return { path: route, inFrame: true };
   // The preview may be leaving while this runs (router.replace lands about a
   // second after «settled», measured 15/12), and a page that navigates drops
