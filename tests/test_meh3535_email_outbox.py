@@ -13,7 +13,7 @@ import re
 import signal
 import threading
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -24,7 +24,7 @@ from app import startup, worker
 from app.config import settings
 from app.database import SessionLocal
 from app.models.email_outbox import EMAIL_OUTBOX_OUTCOMES, EmailOutbox
-from app.services import retention_purge
+from app.services import owner_tomorrow_email, rescue_reminders, retention_purge
 from app.utils.clock import utc_now
 from conftest import auth_header, make_producer, make_user
 from app.models.models import Registration
@@ -211,6 +211,42 @@ def test_a_stale_backlog_is_dropped_not_sent(db, provider):
     row = _rows(db, id=row.id)[0]
     assert (row.outcome, row.last_error) == ("skipped", "stale")
     assert provider["to"] == []
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        owner_tomorrow_email.KIND,
+        rescue_reminders.REMINDER_KIND,
+        rescue_reminders.EVENING_REMINDER_KIND,
+    ],
+)
+def test_an_email_that_says_today_or_tomorrow_is_dropped_after_its_day(
+    db, provider, kind
+):
+    outbox.enqueue_email(db, kind, "her@example.com", "מחר אצלכם", "גוף")
+    db.commit()
+    row = _rows(db, kind=kind)[0]
+    # 12:00 Israel: the same day three hours on, then the next day.
+    noon = datetime(2027, 1, 5, 10, 0, tzinfo=timezone.utc)
+    row.created_at = row.send_after = noon
+    db.commit()
+    outbox.dispatch_due(db, now=noon + timedelta(days=1))
+    row = _rows(db, kind=kind)[0]
+    assert (row.outcome, row.last_error) == ("skipped", "stale")
+    assert provider["to"] == []
+
+
+def test_a_day_bound_email_still_goes_later_the_same_day(db, provider):
+    kind = owner_tomorrow_email.KIND
+    outbox.enqueue_email(db, kind, "her@example.com", "מחר אצלכם", "גוף")
+    db.commit()
+    row = _rows(db, kind=kind)[0]
+    noon = datetime(2027, 1, 5, 10, 0, tzinfo=timezone.utc)
+    row.created_at = row.send_after = noon
+    db.commit()
+    outbox.dispatch_due(db, now=noon + timedelta(hours=11))  # 23:00 Israel
+    assert provider["to"] == ["her@example.com"]
 
 
 def test_a_rolled_back_cause_queues_nothing(db, provider):

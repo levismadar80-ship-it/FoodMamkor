@@ -9,7 +9,7 @@ Touches:  producers.delivery_zones (JSONB), delivery_areas (zone_name,
           free_delivery_above).
 Does NOT: validate (schemas/catalog.py DeliveryZoneIn + check_zones), or
           replace the city list (services/producer_me_writes.py _sync_delivery_areas,
-          services/admin_producer_writes.py _write_delivery_areas run first).
+          which the owner's save and the admin's edit both call).
 Related:  services/product_order_delivery.py (reads the copied threshold),
           services/listing_delivery_filters.py _delivery_day_condition (reads
           delivery_days).

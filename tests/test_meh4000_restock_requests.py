@@ -14,6 +14,7 @@ when ordering reopens; only a verified address can ask.
 """
 
 import uuid
+from datetime import timedelta
 
 import pytest
 
@@ -23,6 +24,7 @@ from app.models.email_outbox import EmailOutbox
 from app.models.product_restock import ProductRestockRequest
 from app.models.product_orders import ProducerOrderSettings
 from app.services import product_restock
+from app.services.availability_validation import israel_today
 from _test_meh3263_order_route__common import Shop
 from tests.conftest import auth_header, make_user
 from app.api_errors import detail_text
@@ -263,3 +265,60 @@ def test_the_cap_holds_at_fifty_open_requests(client, db, flag_on):
     res = _ask(client, bread, buyer)
     assert res.status_code == 409
     assert "50" in detail_text(res.json()["detail"])
+
+
+def _on_vacation(db, shop, days):
+    shop.producer.availability_state = "on_vacation"
+    shop.producer.vacation_until = (
+        None if days is None else israel_today() + timedelta(days=days)
+    )
+    db.commit()
+
+
+@pytest.mark.parametrize("days", [None, 90], ids=["no-return-date", "no-date-to-order"])
+def test_no_email_while_a_vacation_leaves_nothing_to_order(
+    client, db, flag_on, mails, days
+):
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    assert _ask(client, bread, _buyer(db)).status_code == 204
+    _on_vacation(db, shop, days)
+    assert _owner_sets(client, shop, bread, in_stock=True).status_code == 200
+    product_restock.take_due_all(db)
+    assert len(mails) == 0
+    assert _rows(db, bread) == 1
+
+
+def test_a_vacation_with_dates_to_order_after_it_does_not_hold_the_email(
+    client, db, flag_on, mails
+):
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    assert _ask(client, bread, _buyer(db)).status_code == 204
+    _on_vacation(db, shop, 2)
+    assert _owner_sets(client, shop, bread, in_stock=True).status_code == 200
+    assert len(mails) == 1
+
+
+@pytest.mark.parametrize("ends", ["owner", "date"])
+def test_the_held_email_goes_when_the_vacation_ends(client, db, flag_on, mails, ends):
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    assert _ask(client, bread, _buyer(db)).status_code == 204
+    _on_vacation(db, shop, None)
+    assert _owner_sets(client, shop, bread, in_stock=True).status_code == 200
+    if ends == "owner":
+        res = client.post(
+            "/producers/me/availability-state",
+            json={"state": "accepting_orders"},
+            headers=shop.headers,
+        )
+        assert res.status_code == 200, res.text
+    else:
+        _on_vacation(db, shop, -1)
+    db.expire_all()  # the tick opens its own session
+    # The order tick: nobody saved the product again.
+    assert product_restock.take_due_all(db) == 1
+    assert len(mails) == 1
+    assert _rows(db, bread) == 0
+    assert product_restock.take_due_all(db) == 0

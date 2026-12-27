@@ -13,7 +13,8 @@ Related:  app/models/product_restock.py, app/routers/product_restock.py,
           app/routers/product_order_offer.put_product_ordering and
           app/routers/product_variants.put_product_variants and
           app/routers/product_orders.put_my_order_settings (the writes that
-          can bring a product back)
+          can bring a product back), app/startup.py (the order tick runs
+          take_due_all)
 History:  MEH-4000 follow-up (creation, 29/11/2026; copy under Sapir's
           «מאשרת כל מה שתחליט», 29/11 19:10); rule-5a review 30/11 (decide
           by state, outbox, verified recipients only, neutral subject)
@@ -35,8 +36,13 @@ from app.services.product_order_guards import (
     order_settings,
     product_orders_enabled,
 )
-from app.services.product_order_menu import menu_product_clause, takes_orders
+from app.services.product_order_menu import (
+    menu_product_clause,
+    on_break_with_no_dates,
+    takes_orders,
+)
 from app.services.product_variants import has_stock
+from app.utils.clock import utc_now
 
 # Open requests one account may hold (MEH-3022: nothing grows without bound).
 MAX_OPEN_RESTOCK_REQUESTS = 50
@@ -110,6 +116,10 @@ def take_due(db: Session, product: Product) -> int:
     so two racing saves cannot both send it. Returns how many were owed."""
     if not has_stock(product) or not on_open_menu(db, product):
         return 0
+    producer = db.get(Producer, product.producer_id)
+    # A vacation with nothing to order: the requests wait for take_due_all.
+    if producer is not None and on_break_with_no_dates(db, producer, utc_now()):
+        return 0
     taken = db.execute(
         delete(ProductRestockRequest)
         .where(ProductRestockRequest.product_id == product.id)
@@ -118,7 +128,6 @@ def take_due(db: Session, product: Product) -> int:
     if not taken:
         db.rollback()
         return 0
-    producer = db.get(Producer, product.producer_id)
     business = str(producer.name) if producer is not None else ""
     test_cause = bool(getattr(producer, "is_test", False))
     users = db.query(User).filter(User.id.in_([uid for (uid,) in taken])).all()
@@ -153,6 +162,16 @@ def take_due_for_producer(db: Session, producer_id: Any) -> int:
         .all()
     )
     return sum(take_due(db, product) for product in waited)
+
+
+def take_due_all(db: Session) -> int:
+    """The order tick: take_due for every product somebody waits for. A
+    vacation can end with no owner save (its date passes), or by a save that
+    touches no product."""
+    waited = db.query(Product).filter(
+        Product.id.in_(db.query(ProductRestockRequest.product_id))
+    )
+    return sum(take_due(db, product) for product in waited.all())
 
 
 # --- The email (copy approved by Sapir 29/11, «מאשרת כל מה שתחליט») ---------

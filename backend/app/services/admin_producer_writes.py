@@ -31,7 +31,6 @@ from app.schemas.schemas import (
     ProducerAdminOut,
     ProducerAdminUpdate,
 )
-from app.services import delivery_zones  # MEH-3484
 from app.services import indexnow  # MEH-2852
 from app.services import product_lead_days  # MEH-4145
 from app.services import product_order_shipping  # Refs MEH-4467
@@ -54,7 +53,8 @@ from app.services.phone_reverify import reset_verification_if_phone_changed  # g
 from app.services.producer_approval import _ensure_unique_slug, _guard_supplied_slug
 from app.services.producer_me_writes import (  # MEH-3475
     _apply_delivery_cities,
-    _apply_delivery_rows,
+    _sync_delivery_areas,
+    fire_new_city_alerts,
     reconcile_secondary_phone,  # MEH-3339
 )
 from app.services.producer_queries import (
@@ -81,20 +81,6 @@ def _apply_categories(db: Session, producer: Producer, category_ids: list[int]) 
     # MEH-1297: payload order = stored order (position 0 = primary).
     for pos, cid in enumerate(category_ids):
         db.add(ProducerCategory(producer_id=producer.id, category_id=cid, position=pos))
-
-
-def _write_delivery_areas(
-    db: Session,
-    producer: Producer,
-    rows: list[dict[str, Any]] | None,
-    cities: list[str] | None,
-) -> None:
-    """MEH-3475: structured rows (the DeliveryCard shape) win over the flat
-    city list (ProducerForm), the same precedence as the owner PUT."""
-    if rows is not None:
-        _apply_delivery_rows(db, producer, rows)
-    elif cities is not None:
-        _apply_delivery_cities(db, producer, cities)
 
 
 def _apply_recommended_pick(producer: Producer, payload: dict[str, Any]) -> None:
@@ -466,10 +452,11 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
 
     if category_ids is not None:
         _apply_categories(db, producer, category_ids)
-    zone_before = delivery_zones.memberships(db, producer)  # MEH-3484
-    _write_delivery_areas(db, producer, delivery_rows, delivery_area_cities)
-    if any(x is not None for x in (zones_sent, delivery_rows, delivery_area_cities)):
-        delivery_zones.sync(db, producer, zones_sent, zone_before)
+    # MEH-3475 / MEH-3484: the owner's own writer (rows over the flat list,
+    # then zones); it returns the cities that are new.
+    new_cities = _sync_delivery_areas(
+        db, producer, delivery_rows, delivery_area_cities, zones_sent
+    )
 
     # MEH-2059 (MEH-1938 chunk 4b): the admin EDIT half of the dual-write.
     # Gated on the payload rather than on the resulting values, because
@@ -490,6 +477,7 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     db.refresh(producer)
     # MEH-3258: a category write can move competitor conflicts (no-op on None).
     recompute_after_categories_changed(db, producer.id, category_ids)
+    fire_new_city_alerts(background_tasks, db, producer, new_cities)
 
     # MEH-375: post-commit cleanup. Helper handles set diff + dedup +
     # fail-open per-URL destroy.
