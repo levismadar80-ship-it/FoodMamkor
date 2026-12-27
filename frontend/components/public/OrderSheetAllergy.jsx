@@ -3,7 +3,7 @@
 
 /**
  * Module:   OrderSheetAllergy
- * Purpose:  One line in the order sheet for someone with a severe allergy:
+ * Purpose:  One line in the order sheet for someone with an allergy:
  *           talk to the business before ordering. The words are a link to a
  *           channel that reaches a person, so she need not close the sheet.
  * Does NOT: say what a product contains (ProductSheet does); show for an order
@@ -23,7 +23,8 @@ import { waGreeting } from "@/lib/wa-greeting";
 // A website or an order form is not a place to ask, so it is skipped. With a
 // site as the main channel the number may be a landline: a call before WhatsApp.
 const TALK = ["phone", "whatsapp", "email", "instagram", "facebook"];
-const NEW_TAB = new Set(["instagram", "facebook"]);
+// These replace the page, and what she typed in the form would go with it.
+const NEW_TAB = new Set(["whatsapp", "instagram", "facebook"]);
 
 /** @param {any} producer @returns {string | undefined} */
 function talkMethod(producer) {

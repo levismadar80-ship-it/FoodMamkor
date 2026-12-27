@@ -8,7 +8,8 @@
  *           MiniMap, DeliveryBlock PickupRow do) or decide when to show them.
  * History:  MEH-2592 C (Google beside Waze) · MEH-2548 (address links for
  *           events) · MEH-2994 (three copies → this module; URLs unchanged) ·
- *           MEH-4784 (one link through several stops).
+ *           MEH-4784 (one link through several stops) · MEH-4467 (a buyer's
+ *           flat, floor and door code stay out of the link).
  */
 
 /** Links to a lat/lng point, or null when either coordinate is missing/NaN. */
@@ -45,4 +46,24 @@ export function addressNavLinks(...parts) {
     waze: `https://waze.com/ul?q=${e}&navigate=yes`,
     google: `https://www.google.com/maps/search/?api=1&query=${e}`,
   };
+}
+
+// The door code first, to the end of its part: «קוד כניסה 12 34#».
+const DOOR_CODE = /(?:^|\s)(?:[וה]?קוד|code|entry code)(?=[\s:]|$).*/i;
+const INSIDE = /(?:^|\s)(?:ו?דירה|ו?קומה|ו?כניסה|apartment|apt|flat|floor|entrance)[\s:.]+\S+/gi;
+
+/**
+ * Links to a buyer's delivery address. The form asks her for the apartment,
+ * floor and entry code too: they stay on the screen for the courier, but a map
+ * cannot use them and the code is not for Waze or Google, so they are cut.
+ * @param {string | null | undefined} address
+ * @param {string | null | undefined} city
+ */
+export function deliveryNavLinks(address, city) {
+  const street = (address || "")
+    .split(/[,\n;]/)
+    .map((part) => part.replace(DOOR_CODE, "").replace(INSIDE, "").trim())
+    .filter(Boolean)
+    .join(", ");
+  return addressNavLinks(street, city);
 }

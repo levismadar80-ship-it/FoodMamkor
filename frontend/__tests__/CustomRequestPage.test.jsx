@@ -71,6 +71,11 @@ describe("the custom request form", () => {
     auth.value = null;
   });
 
+  it("MEH-4467: the address field says to add the apartment, floor and entry code", () => {
+    render(wrap(<CustomRequestSheet producer={producer()} leadDays={LEAD} ways={["delivery"]} onClose={() => {}} />));
+    expect(screen.getByTestId("custom-request-address")).toHaveAccessibleDescription(he.producer.detail.order_sheet.address_hint);
+  });
+
   /** @param {Record<string, string>} values */
   const fill = (values) => {
     for (const [id, value] of Object.entries(values)) {

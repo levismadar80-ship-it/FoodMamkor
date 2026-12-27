@@ -1,4 +1,4 @@
-/** MEH-4467: someone with a severe allergy is told to talk to the business before ordering. */
+/** MEH-4467: someone with an allergy is told to talk to the business before ordering. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -25,7 +25,7 @@ describe("OrderSheetAllergy", () => {
 
   it("says it in full, and the words open the business's own channel", () => {
     show({ primary_contact_method: "whatsapp", phone: "0521234567" });
-    expect(screen.getByTestId("order-sheet-allergy").textContent).toBe("יש אלרגיה חמורה? דברו עם בית העסק לפני שמזמינים.");
+    expect(screen.getByTestId("order-sheet-allergy").textContent).toBe("יש אלרגיה? דברו עם בית העסק לפני שמזמינים.");
     expect(link().getAttribute("href")).toContain("972521234567");
     fireEvent.click(link());
     expect(trackPrimaryCtaClick).toHaveBeenCalledWith("p1", "whatsapp");
@@ -36,9 +36,17 @@ describe("OrderSheetAllergy", () => {
     expect(link().getAttribute("href")).toBe("tel:046701234");
   });
 
-  it("Instagram opens in a new tab, so the order stays open", () => {
-    show({ primary_contact_method: "instagram", instagram: "bakery" });
+  it.each([
+    ["whatsapp", { phone: "0521234567" }],
+    ["instagram", { instagram: "bakery" }],
+  ])("%s opens in a new tab, so what she typed stays", (method, fields) => {
+    show({ primary_contact_method: method, ...fields });
     expect(link().getAttribute("target")).toBe("_blank");
+  });
+
+  it("a landline with WhatsApp as the default channel: a call", () => {
+    show({ phone: "04-6701234" });
+    expect(link().getAttribute("href")).toBe("tel:046701234");
   });
 
   it("only a website: the line stays, with no link", () => {
@@ -55,6 +63,6 @@ describe("OrderSheetAllergy", () => {
 
   it("in English", () => {
     show({ phone: "0521234567" }, { locale: "en" });
-    expect(screen.getByTestId("order-sheet-allergy").textContent).toBe("Severe allergy? Talk to the business before you order.");
+    expect(screen.getByTestId("order-sheet-allergy").textContent).toBe("Have an allergy? Talk to the business before you order.");
   });
 });

@@ -26,7 +26,7 @@ import Link from "@/components/ui/Link";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import { telHref } from "@/lib/contact-method";
 import { addressLine } from "@/lib/address-line";
-import { addressNavLinks } from "@/lib/nav-links";
+import { deliveryNavLinks } from "@/lib/nav-links";
 import { isOwed } from "@/lib/order-paid";
 import { dayLabel, estimateKind, handoverOf, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
@@ -40,7 +40,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 /** @param {{ order: any }} props */
 function DeliveryWhere({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
-  const links = addressNavLinks(order.delivery_address, order.delivery_city);
+  const links = deliveryNavLinks(order.delivery_address, order.delivery_city);
   return (
     <>
       <p className="text-sm text-text" data-testid="order-day-address">

@@ -71,7 +71,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(t.title);
   });
 
-  it("MEH-4467: a severe allergy is said under the products, before how to receive the order", () => {
+  it("MEH-4467: the allergy line is said under the products, before how to receive the order", () => {
     renderSheet();
     const line = screen.getByTestId("order-sheet-allergy");
     expect(line.compareDocumentPosition(screen.getAllByTestId(/^order-sheet-fulfilment/)[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

@@ -4,7 +4,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { coordsNavLinks, addressNavLinks } from "@/lib/nav-links";
+import { coordsNavLinks, addressNavLinks, deliveryNavLinks } from "@/lib/nav-links";
 import { addressNavLinks as reexported } from "@/lib/event-when";
 
 describe("coordsNavLinks", () => {
@@ -57,5 +57,27 @@ describe("one builder (guard)", () => {
       .filter((f) => /waze\.com\/ul|google\.com\/maps\/(dir|search)/.test(fs.readFileSync(f, "utf8")))
       .map((f) => path.relative(ROOT, f));
     expect(offenders, "build nav links with lib/nav-links.js").toEqual([]);
+  });
+});
+
+describe("deliveryNavLinks (MEH-4467)", () => {
+  const query = (address) => new URL(deliveryNavLinks(address, "חיפה").google).searchParams.get("query");
+
+  it.each([
+    ["הרצל 5, דירה 3, קומה 2, קוד 1234#"],
+    ["הרצל 5 דירה 3 קומה 2 קוד כניסה: 12 34"],
+    ["דירה 3, הרצל 5, כניסה ב, וקוד 1234"],
+    ["הרצל 5, apt 3, floor 2, entry code 1234"],
+  ])("only the street and the city leave the site: %s", (address) => {
+    expect(query(address)).toBe("הרצל 5, חיפה");
+  });
+
+  it("an address with none of these is unchanged, a street that only starts alike too", () => {
+    expect(query("שדרות הקומות 7")).toBe("שדרות הקומות 7, חיפה");
+    expect(query("דרך יפו 12, בניין 4")).toBe("דרך יפו 12, בניין 4, חיפה");
+  });
+
+  it("nothing but a code: the city", () => {
+    expect(query("קוד 1234")).toBe("חיפה");
   });
 });
