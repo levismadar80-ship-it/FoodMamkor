@@ -66,10 +66,11 @@ const STREET = /^\p{L}[\p{L}\s"'׳״.-]*?\d{1,3}[א-ת]?(?![\p{L}\d#*])/u;
 const STREET_EN = /^\d{1,3}[a-z]?\s+[a-z][a-z\s.'-]*/i;
 
 // A street that is itself a number: «רחוב 29 בנובמבר 5», «6092 12», «רחוב 105 בית 4».
-const STREET_OPENING = /(?:(?:רחוב|רח['׳])\s+)?(?:ה-?)?/.source;
-const MONTH_OR_HOUSE = /(?:(?:ב(?:ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)|בית)\s+)?/.source;
+// One space between words: deliveryNavLinks has already joined runs of them.
+const STREET_OPENING = /(?:רחוב\s|רח['׳]\s)?(?:ה-|ה)?/.source;
+const MONTH_OR_HOUSE = /(?:(?:ב(?:ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)|בית)\s)?/.source;
 const HOUSE = /\d{1,3}[א-ת]?(?![\p{L}\d#*])/u.source;
-const STREET_NUMBERED = new RegExp(`^${STREET_OPENING}\\d{1,4}\\s+${MONTH_OR_HOUSE}${HOUSE}`, "u");
+const STREET_NUMBERED = new RegExp(`^${STREET_OPENING}\\d{1,4}\\s${MONTH_OR_HOUSE}${HOUSE}`, "u");
 // The house number first: «12 הרצל».
 const STREET_NUMBER_FIRST = /^\d{1,3}[א-ת]?\s+[א-ת][\p{L}\s"'׳״.-]*/u;
 const HOUSE_NUMBER = /^\d{1,3}[א-ת]?$/u;
@@ -105,7 +106,7 @@ const numberAfterStreet = ([first = "", second, ...rest]) =>
 export function deliveryNavLinks(address, city) {
   const parts = (address || "")
     .split(/[,\n;()|]/)
-    .map((part) => withoutCode(withoutCode(part, CODE), CODE_REST).replace(INSIDE, "$1").trim());
+    .map((part) => withoutCode(withoutCode(part, CODE), CODE_REST).replace(INSIDE, "$1").replace(/\s+/g, " ").trim());
   const kept = parts.filter((part) => streetOf(part) || nameOf(part) || HOUSE_NUMBER.test(part));
   const [first, ...rest] = numberAfterStreet(kept);
   if (first === undefined) return addressNavLinks(city);
