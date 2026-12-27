@@ -102,7 +102,12 @@ export default function OrderProgress({ status, fulfilment, seen = false, dotRef
               data-testid={`order-progress-icon-${key}`}
               data-icon={icon}
             >
-              <Icon size={16} weight={done || current ? "fill" : "regular"} />
+              {/* The plane points the way the steps run: left in Hebrew, as in
+                  BusinessChatPrompt. On a wrapper, since the sent flower pops
+                  the svg's own transform (lib/save-bloom.js). */}
+              <span className={icon === "PaperPlaneTilt" ? "flex rtl:-scale-x-100" : "flex"}>
+                <Icon size={16} weight={done || current ? "fill" : "regular"} />
+              </span>
             </span>
             <span className={`text-compact ${current ? "font-semibold text-text" : done ? "text-text" : "text-fg-muted"}`}>
               {key === "sent" ? t("sent") : tStatus(key)}

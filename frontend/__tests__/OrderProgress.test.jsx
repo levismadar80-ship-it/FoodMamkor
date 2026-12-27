@@ -91,6 +91,9 @@ describe("OrderProgress", () => {
     const filled = circles.map((c) => c.className.includes("bg-primary"));
     const at = status === "handed" ? circles.length - 1 : 1;
     expect(filled).toEqual(circles.map((_, i) => i <= at));
+    // the ring marks «here» on a step not yet passed; a handed order has none
+    const ringed = circles.map((c) => c.className.includes("ring-4"));
+    expect(ringed).toEqual(circles.map((_, i) => status !== "handed" && i === at));
   });
 
   // MEH-4858: the business's board showed it while it waits.

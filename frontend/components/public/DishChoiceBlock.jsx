@@ -236,13 +236,13 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
               <Plus size={16} weight="bold" aria-hidden="true" />
             </IconButton>
           </span>
-          {/* !px-3: «נשארה בחירה אחת · 30 ₪» fits one line on a 375 phone
+          {/* !px-3: the one-pick label with a 2-digit price fits one line on a 375 phone
               (218px of text, 207px inside the default padding). */}
           <Button className="flex-1 !px-3" onClick={add} data-testid="dish-add">
             {/* While a required pick is missing the button says how many are
                 left, beside the price, and stays tappable: a tap still moves
                 to the first missing group (DoorDash, 27/12). One inline span,
-                so a narrow phone wraps the words and «· 30 ₪» moves whole. */}
+                so a narrow phone wraps the words and the price moves whole with its sign. */}
             {left > 0 ? (
               <span>
                 {t("left", { count: left })}{" "}
