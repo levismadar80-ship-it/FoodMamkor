@@ -11418,7 +11418,9 @@
       "apply_bags": "{count, plural, one {Show 1 bag} other {Show # bags}}",
       "clear": "Clear all",
       "group_offers": "What's on at the businesses",
-      "group_supervisor": "Who supervises"
+      "group_supervisor": "Supervised by a badatz or a rabbi",
+      "show_more": "Show more",
+      "show_less": "Show less"
     }
   },
   "whats_this": {

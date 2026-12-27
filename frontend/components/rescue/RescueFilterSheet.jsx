@@ -24,7 +24,7 @@ import {
   Cheese,
   ForkKnife,
 } from "@phosphor-icons/react";
-import FilterOption from "@/components/FilterOption";
+import FilterOption, { FilterOptionList } from "@/components/FilterOption";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import ListLoadError from "@/components/ui/ListLoadError";
 import PillChoice from "@/components/ui/PillChoice";
@@ -118,12 +118,12 @@ export default function RescueFilterSheet({ counts, active, resultCount, onChang
 
         {diets.length > 0 && (
           <FilterSheetSection title={t("group_diet")}>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.5rem,49%_-_0.25rem)),1fr))] gap-2">
+            <FilterOptionList>
               {diets.map((key) => (
                 <FilterOption key={key} label={label(key)} active={active.has(key)} onToggle={() => toggle(key)}
                   testId={`rescue-filters-${key}`} describedBy={key === "kosher" ? "rescue-kosher-note" : undefined} />
               ))}
-            </div>
+            </FilterOptionList>
             {diets.includes("kosher") && (
               <p id="rescue-kosher-note" className="text-xs text-fg-muted">{t("kosher_note")}</p>
             )}

@@ -69,15 +69,44 @@ describe("FilterSheet (MEH-1075)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("folds «מי משגיח» to one row, open when one of its choices is on, and keeps it open when that choice goes off (MEH-4467)", () => {
-    const { unmount } = renderSheet();
-    expect(screen.getByTestId("filter-fold-supervisor").open).toBe(false);
-    expect(screen.queryByTestId("filter-fold-diet")).toBeNull();
-    unmount();
-    const { props, rerender } = renderSheet({ chipState: { supervisor_landa: true } });
-    expect(screen.getByTestId("filter-fold-supervisor").open).toBe(true);
+  // Sapir 28/12: the bodies are in sight, and their line is behind an ⓘ. It
+  // comes back by itself once a body is picked, for it is about that choice.
+  it("the supervising bodies are open; their line opens by the ⓘ, and by itself while one is on (MEH-4467)", () => {
+    const { props, rerender } = renderSheet();
+    const note = document.getElementById("filter-supervisor-note");
+    const landa = screen.getByTestId("chip-supervisor_landa");
+    expect(landa).toBeVisible();
+    expect(note).not.toBeVisible();
+    expect(landa.getAttribute("aria-describedby").split(" ")).toContain("filter-supervisor-note");
+    fireEvent.click(screen.getByTestId("filter-supervisor-note-info"));
+    expect(note).toBeVisible();
+    fireEvent.click(screen.getByTestId("filter-supervisor-note-info"));
+    expect(note).not.toBeVisible();
+    rerender(<FilterSheet {...props} chipState={{ supervisor_landa: true }} />);
+    expect(note).toBeVisible();
+    expect(screen.queryByTestId("filter-supervisor-note-info")).toBeNull();
     rerender(<FilterSheet {...props} chipState={{}} />);
-    expect(screen.getByTestId("filter-fold-supervisor").open).toBe(true);
+    expect(note).not.toBeVisible();
+  });
+
+  it("a long topic opens on its first four; the rest by «הצגת עוד», and one that is on is always in sight", () => {
+    renderSheet({ chipState: { supervisor_tzohar: true } });
+    const seen = () => [...screen.getByTestId("filter-group-supervisor").querySelectorAll("[role=switch]")].filter((el) => !el.closest("[hidden]")).length;
+    const all = TOGGLE_CHIPS.filter((c) => c.key.startsWith("supervisor_")).length;
+    expect(all).toBeGreaterThan(5);
+    expect(seen()).toBe(5); // four, and the one that is on
+    expect(screen.getByTestId("chip-supervisor_tzohar")).toBeVisible();
+    fireEvent.click(screen.getByTestId("filter-more-supervisor"));
+    expect(seen()).toBe(all);
+    fireEvent.click(screen.getByTestId("filter-more-supervisor"));
+    expect(seen()).toBe(5);
+    expect(screen.queryByTestId("filter-more-diet")).toBeNull();
+  });
+
+  it("no supervising body: no heading and no line", () => {
+    renderSheet({ chips: TOGGLE_CHIPS.filter((c) => c.group !== "supervisor") });
+    expect(screen.queryByText("filters.sheet.group_supervisor")).toBeNull();
+    expect(document.getElementById("filter-supervisor-note")).toBeNull();
   });
 
   it("renders title, the 3 group headers, and every toggle as role=switch when open", () => {
@@ -151,6 +180,8 @@ describe("FilterSheet (MEH-1075)", () => {
       "פתוח בשבת", // MEH-4475
       "פתוחים להזמנות עכשיו",
     ];
+    // The long topics show their first choices; open them, to read every one.
+    for (const more of screen.getAllByTestId(/^filter-more-/)) fireEvent.click(more);
     for (const label of LABELS) {
       expect(screen.getByRole("switch", { name: label })).toHaveAttribute(
         "aria-checked",
@@ -497,24 +528,13 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
     for (const key of REFINEMENTS) expect(screen.queryByTestId(`chip-${key}`)).toBeNull();
   });
 
-  it("kosher takes the whole row, so its refinements leave no hole beside it", () => {
-    renderSheet();
-    expect(screen.getByTestId("chip-cell-kosher")).toHaveClass("col-span-full");
-    expect(screen.getByTestId("chip-cell-grass_fed")).not.toHaveClass("col-span-full");
-  });
-
-  // Alone, in a pair, and around the full-row «כשרות»: no row has an empty half.
-  it.each([
-    [["kosher"], ["kosher"]],
-    [["verified", "kosher"], ["verified", "kosher"]],
-    [["verified", "kosher", "grass_fed"], ["verified", "kosher", "grass_fed"]],
-    [["site_orders"], ["site_orders"]],
-    [["has_delivery", "pickup_points"], []],
-    [["has_delivery", "pickup_points", "site_orders"], ["site_orders"]],
-  ])("with %j on the panel, the full rows are %j", (keys, wide) => {
-    const refinements = TOGGLE_CHIPS.filter((c) => keys.includes(FILTER_AXES[c.key]?.parent));
-    renderSheet({ chips: [...keys.map((key) => TOGGLE_CHIPS.find((c) => c.key === key)), ...refinements] });
-    expect(keys.filter((key) => screen.getByTestId(`chip-cell-${key}`).classList.contains("col-span-full"))).toEqual(wide);
+  // Sapir 28/12: one alone, a pair or many, with refinements or without, every
+  // option is the same full row of one list.
+  it.each([[["kosher"]], [["verified", "kosher"]], [["verified", "kosher", "grass_fed"]]])("%j are like rows of one list", (keys) => {
+    renderSheet({ chips: keys.map((key) => TOGGLE_CHIPS.find((c) => c.key === key)) });
+    const rows = [...screen.getByTestId("filter-group-quality").children];
+    expect(rows).toHaveLength(keys.length);
+    expect(new Set(rows.map((row) => row.firstElementChild.className)).size).toBe(1);
   });
 
   it("open: with kosher on, the four render inside one group under it, none checked", () => {
@@ -548,23 +568,21 @@ describe("diet filters with gated options", () => {
     expect(screen.queryByText("filters.sheet.group_diet")).not.toBeInTheDocument();
   });
 
-  it("one option alone is the same selection button, filled when on", () => {
+  it("one option alone is the same row, ticked when on", () => {
     const { props } = renderSheet({ chips: gated("vegan"), chipState: { vegan: true } });
     const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
-    expect(vegan).toHaveClass("w-full", "bg-primary");
+    expect(vegan.querySelector("svg")).not.toBeNull();
     expect(vegan).toHaveAccessibleDescription("filters.sheet.diet_scope");
     expect(vegan).toHaveAttribute("aria-checked", "true");
     fireEvent.click(vegan);
     expect(props.onToggleChip).toHaveBeenCalledWith("vegan");
   });
 
-  it("retains the compact grid when there are several options", () => {
+  it("several options stand in one list, unticked", () => {
     renderSheet({ chips: gated("vegan", "gluten_free") });
     const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
-    const grid = screen.getByTestId("filter-diet-any-grid");
-    // Two columns, one when the text is enlarged (max(5.5rem, half a row)).
-    expect(grid.className).toContain("repeat(auto-fill,minmax(min(100%,max(5.5rem,49%");
-    expect(grid).toContainElement(vegan);
+    expect(screen.getByTestId("filter-diet-any-list").children).toHaveLength(2);
+    expect(vegan.querySelector("svg")).toBeNull();
     expect(vegan).toHaveAttribute("aria-checked", "false");
   });
 });

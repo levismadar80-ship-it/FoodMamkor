@@ -2,7 +2,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { DISCOVERY_FILTER_ANCHOR_ID } from "@/lib/discovery-filter-anchor";
 import { useTranslations } from "next-intl";
@@ -10,17 +10,18 @@ import { X } from "@phosphor-icons/react";
 
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
 import { FILTER_AXES } from "@/lib/filter-taxonomy";
-import { chipIcon } from "@/lib/chip-icons";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { SupervisorFilterNote } from "@/components/KashrutSupervision";
-import FilterOption from "@/components/FilterOption";
+import FilterOption, { FilterOptionList } from "@/components/FilterOption";
 import { facetCountFor, useHoldChoices } from "@/lib/use-facet-counts";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import Pressable from "@/components/ui/Pressable";
+import ShowMore from "@/components/ui/ShowMore";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
+import { toggleInSet } from "@/lib/toggle-in-set";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
 import { keepTabInside, tabStops } from "@/lib/tab-stops";
@@ -73,6 +74,9 @@ import { scrollBehavior } from "@/lib/reduced-motion";
  *           strong heading per topic (FilterSheetSection).
  *           23/12 (Sapir): the explanations are behind an ⓘ again, opened in
  *           place under the option (FilterOption), not in a bubble.
+ *           28/12 (Sapir): rows with a box instead of pills in two columns, and
+ *           «השגחה של בד״ץ או רב» open, its line behind an ⓘ, instead of a
+ *           folded «מי משגיח».
  */
 
 // Sheet section order per spec: תזונה · מקור ואיכות · שירות ואמון.
@@ -90,7 +94,8 @@ import { scrollBehavior } from "@/lib/reduced-motion";
 // options read as a long form. «מתי?» opens the panel (the date, open on
 // Saturday, open for orders now), and how to order and how to receive are one
 // topic, «איך מזמינים ומקבלים».
-// MEH-4467: «מי משגיח» is a topic of its own, never part of a kosher one.
+// MEH-4467: the supervising bodies are a topic of their own, never under a kosher
+// heading: some have no rabbinate certificate (lib/filter-taxonomy.js).
 const GROUP_ORDER = ["when", "service", "diet", "cuisine", "quality", "supervisor", "offers"];
 // MEH-4237: a heading over a single row says nothing the row does not, so the
 // event/workshop switches (`happenings`) render inside the offers group under
@@ -180,24 +185,10 @@ const PANEL_MIN_HEIGHT = 240;
 // The pinned bar between the header and the panel, with the gap under it.
 const PANEL_BAR_HEIGHT = 62;
 
-// Two columns; one when the text is enlarged, so a word does not break in the
-// middle. A full row is `col-span-full`: a span of 2 would bring a second column back.
-const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.5rem,49%_-_0.25rem)),1fr))] items-start gap-2";
-
-/**
- * Does option `at` fill both columns? One with refinements does, and so does
- * one with no neighbour in its row: half a row stayed empty beside it while
- * its own label broke in two.
- * @template T
- * @param {T[]} options @param {number} at @param {(option: T) => boolean} isWide
- */
-function takesRow(options, at, isWide) {
-  if (isWide(options[at])) return true;
-  let before = 0;
-  while (at - before > 0 && !isWide(options[at - before - 1])) before += 1;
-  const next = options[at + 1];
-  return before % 2 === 0 && (next === undefined || isWide(next));
-}
+// A long topic (ten supervising bodies, the cuisines) opens on its first
+// choices, so the panel stays short; «הצגת עוד» stands under them.
+const LONG_TOPIC = 5;
+const FIRST_CHOICES = 4;
 
 /** The apply button's sentence per list. */
 const APPLY_KEY = {
@@ -272,6 +263,8 @@ export default function FilterSheet({
     return desktop ? all.filter((el) => !el.hasAttribute("data-phone-only")) : all;
   };
 
+  // The long topics the visitor opened with «הצגת עוד».
+  const [opened, setOpened] = useState(() => new Set());
   const choices = useHoldChoices(Boolean(open), optionCountsSettled);
   const holdChoices = choices === "hold";
   // Gave up waiting: every choice, and no late numbers that would drop some.
@@ -413,10 +406,10 @@ export default function FilterSheet({
 
   const phoneHasAreaPicker = separatePhoneFulfillment && window.matchMedia(`(max-width: ${phoneBelow - 1}px)`).matches;
 
-  // Every choice in the panel is the same selection button (MEH-3080, 22/12):
-  // a pill, with an ⓘ at its end when it carries an explaining line.
-  const renderOption = (chip, { note = null, describedBy = undefined } = {}) => (
-    <FilterOption key={chip.key} label={chip.label} {...countProps(chip.key)} icon={chipIcon(chip.key)} active={!!chipState[chip.key]}
+  // Every choice in the panel is the same row (MEH-3080, 22/12), with an ⓘ
+  // after its words when it carries an explaining line.
+  const renderOption = (chip, { note = null, describedBy = undefined, inset = false, hidden = false } = {}) => (
+    <FilterOption key={chip.key} label={chip.label} {...countProps(chip.key)} inset={inset} hidden={hidden} active={!!chipState[chip.key]}
       onToggle={() => onToggleChip(chip.key)} testId={`chip-${chip.key}`}
       note={note} noteId={`chip-subtext-${chip.key}`} noteLabel={t("filters.sheet.info_aria", { label: chip.label })}
       describedBy={describedBy} />
@@ -516,52 +509,52 @@ export default function FilterSheet({
           const dietAnyProduct =
             group === "diet" ? groupChips.filter((chip) => chip.scope === "any-product") : [];
           const rest = groupChips.filter((chip) => !dietAnyProduct.includes(chip));
+          const isLong = rest.length > LONG_TOPIC;
           return (
           <FilterSheetSection
             key={group}
             title={t(`filters.sheet.group_${group}`)}
-            // Up to ten bodies, so the panel stays short (spec 76): one row until tapped.
-            fold={group === "supervisor"}
-            startOpen={groupChips.some((chip) => chipState[chip.key])}
-            testId={`filter-fold-${group}`}
+            info={group === "supervisor" ? {
+              id: "filter-supervisor-note",
+              label: t("filters.sheet.info_aria", { label: t("filters.sheet.group_supervisor") }),
+              note: <SupervisorFilterNote />,
+              shown: groupChips.some((chip) => chipState[chip.key]),
+            } : null}
           >
             {extra}
-            {group === "supervisor" && <SupervisorFilterNote id="filter-supervisor-note" />}
             {/* MEH-2169 / MEH-1508: the scope line is said once for the
                 any-product pills and stands above them only. A business-scope
                 diet pill (none ships today, MEH-2677) carries its own line. */}
             {dietAnyProduct.length > 0 && (
               <div className="space-y-2">
                 <p id="filter-diet-scope" className="m-0 text-xs text-fg-muted">{t("filters.sheet.diet_scope")}</p>
-                <div className={GRID} data-testid="filter-diet-any-grid">
+                <FilterOptionList data-testid="filter-diet-any-list">
                   {dietAnyProduct.map((chip) => renderOption(chip, { describedBy: "filter-diet-scope" }))}
-                </div>
+                </FilterOptionList>
               </div>
             )}
-            {rest.length > 0 && <div className={GRID} data-testid={`filter-group-${group}`}>
+            {rest.length > 0 && <FilterOptionList data-testid={`filter-group-${group}`}>
               {rest.map((chip, at) => {
                 // MEH-4379: the refinements of a picked option («מהדרין ומעלה»
                 // under «כשרות מאומתת»), only while it is on.
-                const refinements = refinementsOf(chip);
-                const children = chipState[chip.key] ? refinements.map(withChipCopy) : [];
-                // An option with refinements takes the row, so its own open
-                // under it; one left alone above such a row takes its row too.
-                const fullRow = takesRow(rest, at, (c) => refinementsOf(c).length > 0);
+                const children = chipState[chip.key] ? refinementsOf(chip).map(withChipCopy) : [];
                 return (
                   <Fragment key={chip.key}>
-                    <div data-testid={`chip-cell-${chip.key}`} className={`min-w-0 ${fullRow ? "col-span-full" : ""}`}>
-                      {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy), describedBy: group === "supervisor" ? "filter-supervisor-note" : undefined })}
-                    </div>
+                    {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy), describedBy: group === "supervisor" ? "filter-supervisor-note" : undefined, hidden: isLong && !opened.has(group) && at >= FIRST_CHOICES && !chipState[chip.key] })}
                     {children.length > 0 && (
-                      <div role="group" aria-label={chip.label} data-testid={`chip-children-${chip.key}`}
-                        className={`col-span-full ps-4 ${GRID}`}>
-                        {children.map((c) => renderOption(c))}
+                      <div role="group" aria-label={chip.label} data-testid={`chip-children-${chip.key}`} className="divide-y divide-border">
+                        {children.map((c) => renderOption(c, { inset: true }))}
                       </div>
                     )}
                   </Fragment>
                 );
               })}
-            </div>}
+            </FilterOptionList>}
+            {isLong && (
+              <ShowMore size="inline" expanded={opened.has(group)} data-testid={`filter-more-${group}`}
+                label={t(opened.has(group) ? "filters.sheet.show_less" : "filters.sheet.show_more")}
+                onClick={() => setOpened((before) => toggleInSet(before, group))} />
+            )}
             {group === "service" && serviceExtra}
           </FilterSheetSection>
           );
