@@ -136,8 +136,7 @@ function gpuProcesses() {
 }
 
 async function reportNoFrames(r: object): Promise<void> {
-  const display = process.env.DISPLAY ?? null;
-  const body = JSON.stringify({ ...r, display, gpu: gpuProcesses(), at: new Date().toISOString() }, null, 2);
+  const body = JSON.stringify({ ...r, gpu: gpuProcesses(), at: new Date().toISOString() }, null, 2);
   await test.info().attach("no-animation-frames", { body, contentType: "application/json" });
   test.info().annotations.push({ type: "compositor-stall", description: "0 animation frames during layoutSettled" });
 }
