@@ -309,7 +309,7 @@ checklist (base `/adversarial-review` otherwise); a variant is not a separate ru
 `-types` (models / schemas / `lib/schemas.js` / alembic) · `-errors`
 (services / routers / background tasks / `try`/`except` in side effects) ·
 `-coverage` (helper extraction, central component, new endpoint or component) ·
-`-size` (any central component).
+`-size` (any central component) · `-money`.
 
 ---
 
