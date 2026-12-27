@@ -13,7 +13,7 @@ from datetime import timedelta
 
 import pytest
 
-import app.services.experience_writes as writes
+import app.routers.experiences as writes
 from _test_experiences__common import _make_experience, _make_host
 from app.services.moderation_common import approved
 from app.utils.clock import israel_today

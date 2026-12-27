@@ -645,7 +645,9 @@ def _needs_review(ex: Experience, before: dict[str, Any], fields: set[str]) -> b
     rejected returns to her queue on any content field: a new price can be the
     very fix she asked for."""
     if ex.status == "approved":
-        return any((getattr(ex, f) or "") != (before[f] or "") for f in _REVIEWED_FIELDS)
+        return any(
+            (getattr(ex, f) or "") != (before[f] or "") for f in _REVIEWED_FIELDS
+        )
     return ex.status in ("changes_requested", "rejected") and bool(fields)
 
 
