@@ -148,9 +148,55 @@ def test_products_move_to_a_section_and_out_of_it(s):
 
 def test_products_go_first_and_the_rest_keep_their_order(s):
     _, done = _do(s, "arrange_products", {"product_ids": [s.ids[2]], "to_top": True})
-    assert done["order"] == ["ריבה", "חלה", "עוגה"]
+    assert done["order"] == ["חלה", "ריבה", "עוגה"]  # the bread's section is first
     s.db.expire_all()
     assert [s.db.get(Product, uuid.UUID(i)).position for i in s.ids] == [1, 2, 0]
+
+
+def test_first_means_first_in_its_own_section(s):
+    """The page goes section by section, the products in none last."""
+    args = {"product_ids": [s.ids[2], s.ids[1]], "to_top": True}
+    preview, done = _do(s, "arrange_products", args)
+    assert preview["before"]["order"] == ["חלה", "עוגה", "ריבה"]
+    assert preview["after"]["order"] == done["order"] == ["חלה", "ריבה", "עוגה"]
+    assert "in its own section" in preview["effect"]
+
+
+def test_until_she_sets_an_order_photos_come_first(s):
+    rows = [s.db.get(Product, uuid.UUID(i)) for i in s.ids]
+    for row in rows:
+        row.position = row.group_id = None
+    rows[2].image_url = "https://res.cloudinary.com/x/image/upload/a.jpg"
+    s.db.commit()
+    preview = _ok(
+        s.call("arrange_products", {"product_ids": [s.ids[1]], "to_top": True})
+    )
+    assert preview["before"]["order"] == ["ריבה", "חלה", "עוגה"]
+    assert preview["after"]["order"] == ["עוגה", "ריבה", "חלה"]
+
+
+def test_the_serving_hours_of_a_section_are_told_and_bound(s):
+    producer = s.shop.producer
+    morning = {"start": "07:00", "end": "12:00"}
+    producer.product_groups = [
+        {"id": "b", "name": "לחמים"},
+        {"id": "c", "name": "עוגות", "hours": morning},
+    ]
+    s.db.commit()
+    args = {"product_ids": s.ids[:1], "section_id": "c"}
+    sent = _yes(s, "arrange_products", args)
+    assert "07:00 to 12:00" in _ok(s.call("arrange_products", args))["effect"]
+    producer.product_groups = [
+        {"id": "b", "name": "לחמים"},
+        {"id": "c", "name": "עוגות", "hours": {**morning, "end": "10:00"}},
+    ]
+    s.db.commit()
+    assert "does not match" in _error(s.call("arrange_products", sent))
+    _do(s, "arrange_products", args)
+    out = _ok(s.call("arrange_products", {**args, "section_id": "b"}))
+    assert "no longer limit" in out["effect"]
+    gone = _ok(s.call("save_sections", {"sections": [BREADS], "remove": ["c"]}))
+    assert "serving hours of «עוגות»" in gone["effect"]
 
 
 def test_a_product_added_after_the_preview_needs_a_new_yes(s):
@@ -215,7 +261,30 @@ def test_the_week_is_replaced_and_read_back(s):
     assert preview["effect"].startswith("1 of the times")
     assert [w.weekday for w in _windows_of(s)] == [0]
     empty = _ok(s.call("set_order_times", {"times": []}))
-    assert "cannot send an order" in empty["effect"]
+    assert "no weekly times left" in empty["effect"]
+
+
+def test_a_place_that_leaves_the_shared_times_is_named(s):
+    """Nothing is removed, and still this point loses the shared Sunday."""
+    point = _point(s, s.shop.producer.id)
+    _do(s, "set_order_times", {"times": [SUNDAY]})
+    friday = {**SUNDAY, "day": "friday", "location_id": point}
+    out = _ok(s.call("set_order_times", {"times": [SUNDAY, friday]}))
+    assert "«הדוכן, חיפה» will have only the times set for it" in out["effect"]
+    assert "gone" not in out["effect"]
+
+
+def test_the_delivery_days_the_page_will_show_are_told(s):
+    producer = s.shop.producer
+    producer.offers_delivery = True
+    producer.delivery_zones = [
+        {"name": "צפון", "cities": ["חיפה"], "delivery_days": ["שני"]}
+    ]
+    s.db.commit()
+    zone = {**SUNDAY, "fulfilment": "delivery", "zone_name": "צפון"}
+    preview, _ = _do(s, "set_order_times", {"times": [zone]})
+    assert "delivery days for «צפון»: ראשון." in preview["effect"]
+    assert _saved(s).delivery_zones[0]["delivery_days"] == ["ראשון"]
 
 
 def test_a_wrong_week_is_refused(s):
@@ -275,7 +344,9 @@ def pesach(s, monkeypatch):
 def test_the_holiday_days_are_answered_once(pesach, choice, ranges):
     s = pesach
     days = _ok(s.call("get_my_page", {}))["holiday_days_not_set"]
-    assert days
+    assert {d["holiday"] for d in days} <= set(holiday_hours.HOLIDAY_NAMES.values())
+    preview = _ok(s.call("answer_holiday_hours", {"choice": choice}))
+    assert {len(d["ranges"]) for d in preview["after"]["days"]} == {ranges}
     sent = _yes(s, "answer_holiday_hours", {"choice": choice})
     done = _ok(s.call("answer_holiday_hours", sent))
     assert done["days_set"] == len(days)
@@ -283,6 +354,21 @@ def test_the_holiday_days_are_answered_once(pesach, choice, ranges):
     assert {len(saved[d["date"]]["ranges"]) for d in days} == {ranges}
     assert _ok(s.call("get_my_page", {})).get("holiday_days_not_set") in ([], None)
     assert "No coming holiday" in _error(s.call("answer_holiday_hours", sent))
+
+
+def test_an_as_usual_date_sent_back_as_it_is_stays_as_usual(pesach):
+    s = pesach
+    sent = _yes(s, "answer_holiday_hours", {"choice": "as_usual"})
+    _ok(s.call("answer_holiday_hours", sent))
+    dates = _ok(s.call("get_my_page", {}))["special_hours"]
+    sent = [{k: v for k, v in d.items() if v} for d in dates]
+    first = {"date": sent[0]["date"], "ranges": [{"open": "10:00", "close": "11:00"}]}
+    _do(s, "update_page_details", {"special_hours": [first, *sent[1:]]})
+    saved = _saved(s).special_hours
+    assert [bool(saved[d["date"]].get("as_usual")) for d in sent] == [
+        False,
+        *[True] * (len(sent) - 1),
+    ]
 
 
 def test_hours_changed_after_the_preview_need_a_new_yes(pesach):

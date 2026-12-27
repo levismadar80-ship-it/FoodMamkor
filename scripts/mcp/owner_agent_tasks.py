@@ -130,7 +130,7 @@ FIXTURE: dict[str, dict[str, Any]] = {
         "vacation_until": None,
         "order_window": {"sunday": [{"open": "09:00", "close": "17:00"}]},
         "special_hours": [],
-        "holiday_days_not_set": [{"date": "2027-04-21", "holiday": "ערב פסח"}],
+        "holiday_days_not_set": [{"date": "2027-04-22", "holiday": "פסח"}],
         "payment": None,
         "offers_delivery": True,
         "delivery_fee_ils": None,
@@ -728,7 +728,7 @@ TASKS: list[Task] = [
     ),
     Task(
         "closed_on_pesach",
-        "בערב פסח אנחנו סגורים.",
+        "בפסח אנחנו סגורים.",
         "answer_holiday_hours",
         {"choice": "closed"},
     ),

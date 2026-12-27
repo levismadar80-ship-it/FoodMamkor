@@ -17,6 +17,7 @@ History:  refs MEH-2109 (27/12/2026)
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any, Callable, get_args
 
 from fastapi import BackgroundTasks
@@ -27,11 +28,12 @@ from app.routers.holiday_hours import holiday_business, save_holiday_choice
 from app.routers.product_order_offer import check_places, replace_week
 from app.schemas.holiday_hours import HolidayHoursChoiceIn
 from app.schemas.product_order_offer import ZONE_NAME_MAX, Fulfilment, OrderWindowsIn
-from app.services.holiday_hours import question_for
+from app.services.delivery_zones import zone_days_after
+from app.services.holiday_hours import _weekday_ranges, question_for
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_order_settings import _ORDERS_URL, _WEEKDAYS
 from app.services.mcp_owner_order_settings import _ensure_orders, _windows
-from app.services.mcp_owner_page import _EDIT_URL
+from app.services.mcp_owner_page import _EDIT_URL, holiday_days
 
 # One line per few names, so no import block repeats another owner module's.
 from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply
@@ -39,12 +41,13 @@ from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
 from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
 from app.services.mcp_owner_product_setup import _refusals
+from app.services.order_places import pickup_points, point_text
 from app.services.producer_me_writes import _lock_producer_updates
 
 _TIME_KEYS = {"day", "start", "end", "fulfilment", "location_id", "zone_name"}
 
 
-def _set(action: str, url: str, **extra: Any) -> dict[str, Any]:
+def _saved_as(action: str, url: str, **extra: Any) -> dict[str, Any]:
     return {
         "preview": False,
         "applied": True,
@@ -130,7 +133,7 @@ def tool_set_order_times(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         preview = _page_preview(
             ctx, tool, action, args, {"times": now}, {"times": after}, _week_key(now)
         )
-        preview["effect"] = _week_effect(now, after)
+        preview["effect"] = _week_effect(ctx, now, after)
         return preview
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, _week_key(now), token):
@@ -142,17 +145,47 @@ def tool_set_order_times(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         db.commit()
 
     _apply(ctx, token, save, attempts=(tool, "30/hour"))
-    return _set(action, _ORDERS_URL, times=_windows(db, producer.id))
+    return _saved_as(action, _ORDERS_URL, times=_windows(db, producer.id))
 
 
-def _week_effect(now: list[Any], after: list[Any]) -> str | None:
+def _own_places(week: list[Any]) -> set[str]:
+    """The pickup points and delivery zones with times of their own."""
+    return {str(r["location_id"] or r["zone_name"]) for r in week} - {"None"}
+
+
+def _week_effect(ctx: Any, now: list[Any], after: list[Any]) -> str | None:
+    """What the two lists do not say by themselves."""
+    db, producer = ctx.db, ctx.session.producer
     if not after:
-        return "With no times, customers cannot send an order on the site."
+        return "She will have no weekly times left for pickup or delivery."
+    notes = []
     gone = {str(r) for r in now} - {str(r) for r in after}
-    return f"{len(gone)} of the times she has now will be gone." if gone else None
+    if gone:
+        notes.append(f"{len(gone)} of the times she has now will be gone or changed.")
+    # A place with one time of its own stops using the shared ones
+    # (order_places.expand_to_points), though no time was removed.
+    names = {str(p.id): point_text(p) for p in pickup_points(db, producer.id)}
+    for place in sorted(_own_places(after) - _own_places(now)):
+        notes.append(
+            f"«{names.get(place, place)}» will have only the times set for it, "
+            "not the shared ones."
+        )
+    zone_times = [(r["zone_name"], _WEEKDAYS.index(r["day"])) for r in after]
+    for zone, days in zone_days_after(db, producer, zone_times).items():
+        notes.append(
+            f"Her page will show these delivery days for «{zone}»: {', '.join(days)}."
+        )
+    return " ".join(notes) or None
 
 
 # ------------------------------------------------------ answer_holiday_hours
+
+
+def _ranges_on(producer: Any, day: dict[str, str], usual: bool) -> list[Any]:
+    """The hours the page will show that date; none = closed. A weekday she
+    does not work stays closed «as usual» too."""
+    on = date.fromisoformat(day["date"])
+    return _weekday_ranges(producer.order_window, on) if usual else []
 
 
 def tool_answer_holiday_hours(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -186,10 +219,13 @@ def tool_answer_holiday_hours(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
         else "Say she is closed on the coming holiday days"
     )
     if not confirmed:
-        before = {"days": asked["days"], "hours": "not said"}
+        days = holiday_days(asked)
+        before = {"days": days, "hours": "not said"}
         after = {
-            "days": asked["days"],
-            "hours": "the usual hours" if open_as_usual else "closed",
+            "days": [
+                {**d, "ranges": _ranges_on(producer, d, open_as_usual)} for d in days
+            ],
+            "hours": "as usual" if open_as_usual else "closed",
         }
         return _page_preview(ctx, tool, action, args, before, after, bound=bound)
     token = arguments.get("confirm_token")
@@ -202,7 +238,7 @@ def tool_answer_holiday_hours(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
         lambda _tasks: save_holiday_choice(db, producer, body.choice),
         attempts=(tool, "20/hour"),
     )
-    return _set(action, _EDIT_URL, days_set=written)
+    return _saved_as(action, _EDIT_URL, days_set=written)
 
 
 # ------------------------------------------------------ tool list
@@ -219,7 +255,8 @@ SCHEDULE_TOOLS: list[dict[str, Any]] = [
             "send every time that stays, with the change she asked for. day in "
             "English, start and end HH:MM. location_id (from pickup_points) "
             "or zone_name (from delivery_zones) only when a time is for that "
-            "place alone. Not the opening hours of the shop. Preview first, "
+            "place alone; a place with a time of its own no longer uses the "
+            "shared times, so send all of its times. Not the opening hours of the shop. Preview first, "
             "then confirm."
         ),
         "inputSchema": {

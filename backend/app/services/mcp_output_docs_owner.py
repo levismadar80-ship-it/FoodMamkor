@@ -178,6 +178,12 @@ OWNER_PAGE_DOCS.update(
 OUTPUT_DOCS.update(OWNER_PAGE_DOCS)
 
 # 13/12/2026: the ordering settings (services/mcp_owner_order_settings.py).
+_POINT_TIME = (
+    "The one pickup point it is for; null = every point with no times of its own."
+)
+_ZONE_TIME = (
+    "The one delivery zone it is for; null = every zone with no times of its own."
+)
 _ORDER_SETTINGS: Docs = {
     "enabled": "Customers can order on the site when the rest allows it.",
     "business_id_number": "Her business or ID number (9 digits), shown on the order form; null if none.",
@@ -418,8 +424,8 @@ OUTPUT_DOCS.update(
             "hand_over_times[].start": "Start, HH:MM, Israel time.",
             "hand_over_times[].end": "End, HH:MM, Israel time.",
             "hand_over_times[].fulfilment": "pickup or delivery.",
-            "hand_over_times[].location_id": "The one pickup point it is for; null = all.",
-            "hand_over_times[].zone_name": "The one delivery zone it is for; null = all.",
+            "hand_over_times[].location_id": _POINT_TIME,
+            "hand_over_times[].zone_name": _ZONE_TIME,
             "pickup_points": "Her pickup points, for location_id in set_order_times.",
             "pickup_points[].location_id": "The point.",
             "pickup_points[].label": "Its name (Hebrew); null = none.",
@@ -967,13 +973,16 @@ _ORDER_TIME: Docs = {
     "start": "Start, HH:MM, Israel time.",
     "end": "End, HH:MM, Israel time.",
     "fulfilment": "pickup or delivery.",
-    "location_id": "The one pickup point it is for; null = all.",
-    "zone_name": "The one delivery zone it is for; null = all.",
+    "location_id": _POINT_TIME,
+    "zone_name": _ZONE_TIME,
 }
 _HOLIDAY: Docs = {
     "days": "The holiday days it answers for.",
     "days[].date": "The date, YYYY-MM-DD.",
     "days[].holiday": "The holiday (Hebrew).",
+    "days[].ranges": "The hours the page will show; empty = closed. Only in after.",
+    "days[].ranges[].open": "Opens, HH:MM.",
+    "days[].ranges[].close": "Closes, HH:MM.",
     "hours": "What the page says of those days.",
 }
 OUTPUT_DOCS.update(
@@ -1005,11 +1014,12 @@ OUTPUT_DOCS.update(
             **_CONTENT_STATES,
             "will_apply.product_ids": "The products it moves.",
             "will_apply.section_id": "The section they go to; null = none.",
-            "will_apply.to_top": "True: they go first on the page.",
+            **_SETUP_EFFECT,
+            "will_apply.to_top": "True: they go first, each in its own section.",
             "before.products": "The products now.",
             "after.products": "The products once moved.",
             **_both("products[].", _MOVED),
-            "before.order": "Every product's name in the order now.",
+            "before.order": "Every product's name in the page's order now.",
             "after.order": "Every product's name in the new order.",
             "products": "The products as moved.",
             **_under("products[].", _MOVED),

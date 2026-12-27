@@ -73,6 +73,8 @@ describe("a change the assistant prepared", () => {
     ["save_faq", { faq_id: "a" }, "save_faq_still_right"],
     ["set_page_video", { url: "https://youtu.be/x" }, "set_page_video"],
     ["set_page_video", { remove: true }, "set_page_video_remove"],
+    ["save_sections", { sections: [], remove: [] }, "save_sections"],
+    ["save_sections", { sections: [], remove: ["b"] }, "save_sections_remove"],
     ["arrange_products", { product_ids: ["a"], section_id: "s" }, "arrange_products_section"],
     ["arrange_products", { product_ids: ["a"], no_section: true }, "arrange_products_none"],
     ["arrange_products", { product_ids: ["a"], to_top: true }, "arrange_products_top"],

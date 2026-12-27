@@ -48,8 +48,9 @@ _SECTION_KEYS = {"section_id", "name", "served_from", "served_until", "all_day"}
 
 
 def _page_products(ctx: Any) -> list[Any]:
-    """Her products on the page, in the page's order."""
-    return list(
+    """Her products in the order the page starts from: hers, and until she
+    sets one, those with a photo first (frontend/lib/product-display-order.js)."""
+    rows = list(
         ctx.db.query(Product)
         .filter(
             Product.producer_id == ctx.session.producer.id,
@@ -59,8 +60,20 @@ def _page_products(ctx: Any) -> list[Any]:
         .order_by(
             Product.position.asc().nullslast(), Product.name.asc(), Product.id.asc()
         )
+        # Read again after the lock: a session may hold them from before it.
+        .populate_existing()
         .all()
     )
+    if all(p.position is None for p in rows):
+        rows.sort(key=lambda p: not p.image_url)
+    return rows
+
+
+def _as_shown(ctx: Any, rows: list[Any]) -> list[Any]:
+    """`rows` as the page lays them out: section by section, then the
+    products in none."""
+    rank = {s["section_id"]: i for i, s in enumerate(_sections_now(ctx))}
+    return sorted(rows, key=lambda p: rank.get(p.group_id, len(rank)))
 
 
 def _section_view(group: dict[str, Any]) -> dict[str, Any]:
@@ -158,6 +171,17 @@ def _sections_after(
     return after
 
 
+def _removal_effect(now: list[dict[str, Any]], removed: set[str]) -> str | None:
+    if not removed:
+        return None
+    text = "The products of a removed section stay on the page, in no section."
+    timed = [s for s in now if s["section_id"] in removed and s["served_from"]]
+    if timed:
+        names = ", ".join(f"«{s['name']}»" for s in timed)
+        text += f" The serving hours of {names} go too."
+    return text
+
+
 def tool_save_sections(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known_page_args(arguments, {"sections", "remove"})
     _require_write(ctx)
@@ -182,11 +206,7 @@ def tool_save_sections(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         preview = _page_preview(
             ctx, tool, action, args, {"sections": now}, {"sections": after}
         )
-        preview["effect"] = (
-            "The products of a removed section stay on the page, in no section."
-            if removed
-            else None
-        )
+        preview["effect"] = _removal_effect(now, removed)
         return preview
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, {"sections": now}, token):
@@ -237,7 +257,7 @@ def _wanted_products(ctx: Any, arguments: dict[str, Any]) -> list[UUID]:
     return ids
 
 
-def _target(arguments: dict[str, Any]) -> str:
+def _where_to(arguments: dict[str, Any]) -> str:
     """What to do with the products: a section's id, "none" or "top"."""
     section = arguments.get("section_id")
     asked = [section is not None]
@@ -258,7 +278,7 @@ def tool_arrange_products(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     _require_write(ctx)
     db: Session = ctx.db
     producer = ctx.session.producer
-    target = _target(arguments)
+    target = _where_to(arguments)
     confirmed = _confirm_flag(arguments)
     if confirmed:
         _lock_producer_updates(db, producer.id)
@@ -274,26 +294,35 @@ def _products_to_top(
 ) -> dict[str, Any]:
     tool = "arrange_products"
     rows = _page_products(ctx)
-    names = {p.id: p.name for p in rows}
+    by_id = {p.id: p for p in rows}
     now = [p.id for p in rows]
     chosen = set(ids)
     after = [*ids, *(i for i in now if i not in chosen)]
     args = {"product_ids": [str(i) for i in ids], "to_top": True}
-    action = "Put these products first on her page, in this order"
+    action = "Put these products first, in this order"
+    was = [p.id for p in _as_shown(ctx, rows)]
+    shown = [p.id for p in _as_shown(ctx, [by_id[i] for i in after])]
+    bound = [[str(i), by_id[i].group_id] for i in [*was, *now]]
     if not confirmed:
-        if after == now:
+        if shown == was:
             raise ToolInputError("Nothing to change: they are already first.")
-        return _page_preview(
+        preview = _page_preview(
             ctx,
             tool,
             action,
             args,
-            {"order": [names[i] for i in now]},
-            {"order": [names[i] for i in after]},
-            bound=[str(i) for i in now],
+            {"order": [by_id[i].name for i in was]},
+            {"order": [by_id[i].name for i in shown]},
+            bound=bound,
         )
+        preview["effect"] = (
+            None
+            if shown[: len(ids)] == ids
+            else "The page goes section by section, so each is first in its own section."
+        )
+        return preview
     token = arguments.get("confirm_token")
-    if not _page_token_ok(ctx, tool, args, [str(i) for i in now], token):
+    if not _page_token_ok(ctx, tool, args, bound, token):
         ctx.db.rollback()
         raise _stale()
     producer_id = ctx.session.producer.id
@@ -304,7 +333,7 @@ def _products_to_top(
             ctx.db, producer_id, after, include_drafts=False
         ),
     )
-    return _arranged(action, order=[p.name for p in saved])
+    return _arranged(action, order=[p.name for p in _as_shown(ctx, saved)])
 
 
 def _products_to_section(
@@ -312,7 +341,8 @@ def _products_to_section(
 ) -> dict[str, Any]:
     tool = "arrange_products"
     producer = ctx.session.producer
-    names = {s["section_id"]: s["name"] for s in _sections_now(ctx)}
+    sections = {s["section_id"]: s for s in _sections_now(ctx)}
+    names = {i: s["name"] for i, s in sections.items()}
     group_id = None if target == "none" else target
     if group_id is not None and group_id not in names:
         raise ToolInputError("section_id must be an id from list_my_sections")
@@ -338,12 +368,19 @@ def _products_to_section(
         }
 
     before = shown(lambda p: names.get(p.group_id))
-    bound = [into, [[str(i), rows[i].group_id] for i in ids]]
+    left = {rows[i].group_id for i in ids} - {group_id}
+    # The serving hours are bound too: they decide when it can be ordered.
+    bound = [
+        sections.get(group_id),
+        [[str(i), rows[i].group_id, sections.get(rows[i].group_id)] for i in ids],
+    ]
     if not confirmed:
         after = shown(lambda _p: into)
         if after == before:
             raise ToolInputError("Nothing to change: they are already there.")
-        return _page_preview(ctx, tool, action, args, before, after, bound=bound)
+        preview = _page_preview(ctx, tool, action, args, before, after, bound=bound)
+        preview["effect"] = _hours_effect(sections, group_id, left)
+        return preview
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, bound, token):
         ctx.db.rollback()
@@ -357,6 +394,20 @@ def _products_to_section(
         ),
     )
     return _arranged(action, **shown(lambda _p: into))
+
+
+def _hours_effect(
+    sections: dict[Any, dict[str, Any]], into: str | None, left: set[Any]
+) -> str | None:
+    """A section's serving hours limit when its products can be ordered
+    (services/product_group_hours.py), which its name alone does not say."""
+    target = sections.get(into) or {}
+    if target.get("served_from"):
+        hours = f"{target['served_from']} to {target['served_until']}"
+        return f"This section is served from {hours}, so they can be ordered only then."
+    if any(sections[i]["served_from"] for i in left if i in sections):
+        return "The serving hours of the section they leave no longer limit them."
+    return None
 
 
 # ------------------------------------------------------ tool list
@@ -430,8 +481,9 @@ SECTION_TOOLS: list[dict[str, Any]] = [
         "description": (
             "Do one thing with product_ids (from list_my_sections): move them "
             "to a section (section_id), take them out of their section "
-            "(no_section=true), or put them first on the page in the order "
-            "given (to_top=true; the rest follow as they are now, so send all "
+            "(no_section=true), or put them first in the order given "
+            "(to_top=true; the page goes section by section, so each is first in "
+            "its own section; the rest follow as they are now, so send all "
             "of them to set the whole order). Preview first, then confirm."
         ),
         "inputSchema": {
