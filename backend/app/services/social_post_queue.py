@@ -36,6 +36,7 @@ from app.services.business_owner import owner_account
 from app.services.business_identity import instagram_key
 from app.services.hebrew_calendar import is_rest_day
 from app.services.image_ownership import fixed_upload_pid
+from app.services.kashrut_claim_words import strip_kashrut_claims  # MEH-2572
 from app.utils.clock import ISRAEL_TZ, israel_today
 from app.models.utc_datetime import as_utc
 
@@ -94,7 +95,9 @@ def build_caption(producer: Producer) -> str:
         else f"בית עסק חדש במהמקור: {name}"
     )
     lines = [head]
-    short = (producer.short_description or "").strip()
+    # MEH-2572: a post stays up after a certificate ends, so it never says it.
+    typed: str | None = producer.short_description  # type: ignore[assignment]
+    short = (strip_kashrut_claims(typed) or "").strip()
     if short:
         lines.append(short)
     lines.append("העמוד המלא, עם כל הפרטים ודרכי הקשר:")

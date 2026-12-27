@@ -42,6 +42,7 @@ from app.models.models import (
     RescueOrder,
     RescueTypicalItems,
 )
+from app.services.kashrut_claim_words import public_text  # MEH-2572
 from app.services.listing_delivery_filters import _city_matches
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_listing import not_test_producer  # MEH-2952
@@ -438,8 +439,8 @@ def offer_detail(
     out["lat"], out["lng"] = _exact_pin(location)
     # MEH-3593: the point's own; withheld with the pin on an approximate point.
     out["pickup_note"] = location.pickup_note if exact else None
-    out["producer"]["short_description"] = (
-        producer.short_description or ""
+    out["producer"]["short_description"] = (  # MEH-2572: the kashrut gate
+        public_text(producer, producer.short_description) or ""
     ).strip() or None
     link = prepay_link(producer.payment_info)  # MEH-3895
     out["producer"]["prepay_link"] = link

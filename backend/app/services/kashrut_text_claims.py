@@ -6,21 +6,19 @@ Purpose:  The morning digest's line about a live business whose own text says
           and again if the words change or a certificate it later gets lapses.
 Touches:  reads producers; writes one admin_settings row (REPORTED_KEY),
           committed by the digest.
-Does NOT: change or hide a business's text, or judge the claim: the admin
-          reads it and decides. Does NOT read product names or descriptions.
+Does NOT: change the stored text. The site already holds the sentence
+          back (kashrut_claim_words.py); this line tells the admin, who asks
+          for a certificate or edits the text. Does NOT read product names or descriptions.
           Does NOT look at the badge, which lapses by itself
           (kashrut_status.py, lapsed_documents.py).
 Related:  services/lapsed_documents.py (the same digest shape) ·
-          services/bio_generator.py (_CLAIM_RE, the same words in text the
-          model writes, where a doubt drops the sentence)
-History:  MEH-2572 (creation, 23/12/2026)
+          services/kashrut_claim_words.py (the words, and the public gate)
+History:  MEH-2572 (creation, 23/12/2026; 27/12 the words moved out)
 """
 
 from __future__ import annotations
 
 import hashlib
-import re
-from collections.abc import Iterable
 from datetime import datetime
 
 from sqlalchemy.orm import Session
@@ -28,6 +26,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import Producer
 from app.models.utc_datetime import as_utc
+from app.services.kashrut_claim_words import CLAIM_RE, claimed_kashrut
 from app.services.nightly_reported import read_reported, stage_reported
 from app.services.sanitization import unlinked
 from app.services.producer_listing import is_business
@@ -36,45 +35,10 @@ from app.utils.clock import utc_now
 REPORTED_KEY = "kashrut_text_claims_reported"
 QUOTE_MAX = 60
 # Internal copy, to the admin only.
-LINE = "{business}: בעמוד כתוב «{quote}», ואין אצלנו תעודת כשרות בתוקף. לעדכון: {link}"
-
-# Whole words with the usual prefixes, so «כשרון» and «מוכשרת» are not claims.
-# «הכשרה» is training, so כשרה does not take ה.
-_KOSHER = (
-    r"(?<![א-ת])ו?ש?(?:(?:בה|[הבלמ])?כשר(?:ים|ות)?|[הבלמ]?מהדרין|[בלמ]?כשרה)(?![א-ת])"
-    r"|\bkosher\b"
+LINE = (
+    "{business}: בטקסט של בית העסק כתוב «{quote}», ואין אצלנו תעודת כשרות בתוקף, "
+    "אז המשפט לא מוצג באתר. לעדכון: {link}"
 )
-_SUPERVISED = (
-    r"(?<![א-ת])ו?(?:[הבלמ]?בד[\"״”“']?ץ|גלאט|(?:ב|ה)?השגחה(?!\s+(?:וטרינר|הורי|רפואי))|"
-    r"(?:ב|ה)?השגחת\s+ה?רב|(?<!רחוב )(?<!רח' )[הבלמ]?רבנות)(?![א-ת])"
-)
-_CLAIM_RE = re.compile(f"{_KOSHER}|{_SUPERVISED}", re.IGNORECASE)
-# «לא כשר», «אין לנו תעודת כשרות», «כשרות: אין». Only words that belong to such a
-# phrase may stand between, so «ללא גלוטן וכשר» is still a claim. «לא כשר לפסח»
-# and «לא רק כשר» are not denials.
-_DENIAL_RE = re.compile(
-    r"(?<![א-ת])ו?(?:לא|בלי|ללא|אין|אינו|אינה|אינם|איננו|טרם)\s+"
-    r"(?:(?:לנו|לי|לעסק|עדיין|עוד|מחזיק(?:ה|ים)?|קיבלנו|ב?תעודת|השגחת|תחת)\s+){0,4}"
-    f"(?:{_KOSHER}|{_SUPERVISED})(?!\\s+לפסח)"
-    r"|כשרות\s*[:–-]\s*(?:אין|לא|ללא)(?![א-ת])"
-    r"|\b(?:not|non)[\s-]+kosher\b",
-    re.IGNORECASE,
-)
-_SENTENCE_RE = re.compile(r"[.!?]\s+|\n+")
-
-
-def claimed_kashrut(texts: Iterable[str | None]) -> str | None:
-    """The first sentence that says the business is kosher, or None. A denial
-    covers what follows it («הבשר לא כשר: השחיטה כשרה»), not what came before
-    («העוגות כשרות, הלחם לא כשר» is a claim). A doubt is a claim: the
-    cost is one line the admin reads once."""
-    for text in texts:
-        for sentence in _SENTENCE_RE.split(text or ""):
-            denial = _DENIAL_RE.search(sentence)
-            said = sentence[: denial.start()] if denial else sentence
-            if _CLAIM_RE.search(said):
-                return sentence.strip().rstrip(".")
-    return None
 
 
 def claim_lines(db: Session, *, now: datetime | None = None) -> list[str]:
@@ -115,7 +79,7 @@ def _quote_around_claim(sentence: str) -> str:
     """At most about QUOTE_MAX characters, always with the claim inside."""
     if len(sentence) <= QUOTE_MAX:
         return sentence
-    claim = _CLAIM_RE.search(sentence)
+    claim = CLAIM_RE.search(sentence)
     end = max(claim.end() if claim else 0, QUOTE_MAX)
     start = max(0, end - QUOTE_MAX)
     before = "…" if start else ""
