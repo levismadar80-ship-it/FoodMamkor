@@ -11014,6 +11014,7 @@
         "image_autosave_failed": "The image uploaded but isn't saved yet. Click Save to retry",
         "top_product_failed": "We couldn't update your top product. Please try again"
       },
+      "import_cta": "Import products",
       "load_retry_cta": "Try again",
       "empty": {
         "title": "Add your first product",

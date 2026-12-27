@@ -26,7 +26,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { Package, Pencil, Plus, Star, Trash, X } from "@phosphor-icons/react";
+import { CaretDown, Package, Plus, Star, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import useImageUpload from "@/lib/image-upload";
 import { detailToMessage } from "@/lib/errors";
@@ -49,7 +49,8 @@ import Heading from "@/components/ui/Heading";
 import { Link } from "@/i18n/navigation";
 import InlineMessage from "@/components/ui/InlineMessage";
 import revealOnMount from "@/lib/reveal-on-mount";
-import MenuImport from "@/components/MenuImport";
+import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4821
+import MenuImport, { STRIP_UNTIL } from "@/components/MenuImport";
 import { clearPendingImport, usePendingImport } from "@/lib/signup-import"; // MEH-297
 import CatalogSync from "@/components/CatalogSync";
 import ProductOrganizer from "@/components/ProductOrganizer";
@@ -186,6 +187,8 @@ export default function ProductsSection({
   const tForm = useTranslations("settings.products.form");
   const tErr = useTranslations("settings.products.errors");
   const tCommon = useTranslations("a11y");
+  const tNav = useTranslations("dashboard.producer.nav"); // «עריכה»
+  const tQ = useTranslations("dashboard.producer.questions"); // «אפשרויות עבור: …»
   const tPrice = useTranslations("product_price"); // MEH-2924
   const locale = useLocale();
   const today = useIsraelToday();
@@ -201,6 +204,9 @@ export default function ProductsSection({
   const [cameFromSignup, setCameFromSignup] = useState(false);
   if (signupRows && !cameFromSignup) setCameFromSignup(true);
   const [adding, setAdding] = useState(false);
+  // MEH-4821: past the first products the ways to import are closed until asked for.
+  const [importOpen, setImportOpen] = useState(false);
+  const manyProducts = (products?.length ?? 0) > STRIP_UNTIL;
   const [justAddedId, setJustAddedId] = useState(/** @type {unknown} */ (null));
   const [form, setForm] = useState({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null, available_from: null, available_until: null });
   const [saving, setSaving] = useState(false);
@@ -595,22 +601,28 @@ export default function ProductsSection({
             while empty — show it only once products exist (or restores after the
             first add). Empty state → the EmptyState CTA is the single button. */}
         {!adding && products?.length > 0 && (
-          // The one filled action here; the ways to import are outlined (Sapir 23/12/2026).
-          <Button type="submit" size="sm" leadingIcon={<Plus size={14} />}
-            // On a phone it fills the row, as the import buttons under it do.
-            className={embedded ? "w-full sm:w-auto" : ""}
-            onClick={() => { setAdding(true); setError(""); setFormErrors({}); }}
-          >
-            {t("add_cta")}
-          </Button>
+          <ActionRow className="w-full sm:w-fit">
+            {/* The one filled action here; the ways to import are outlined (Sapir 23/12/2026). */}
+            <Button type="submit" size="sm" leadingIcon={<Plus size={14} />}
+              onClick={() => { setAdding(true); setError(""); setFormErrors({}); }}
+            >
+              {t("add_cta")}
+            </Button>
+            {manyProducts && editingId === null && (
+              // MEH-4821: the four ways to import wait behind one button (Sapir 26/12/2026).
+              <Button type="button" variant="outlined" size="sm" data-testid="products-import-toggle"
+                aria-expanded={importOpen} aria-controls="products-import"
+                onClick={() => setImportOpen((o) => !o)}
+              >
+                {t("import_cta")}
+                <CaretDown size={14} weight="bold" aria-hidden="true" className={`transition-transform ${importOpen ? "rotate-180" : ""}`} />
+              </Button>
+            )}
+          </ActionRow>
         )}
       </div>
 
-      {/* MEH-1597: card-level "where it appears" line. The MEH-1539 standard
-          allows one per card when it covers every field, which it does here —
-          name, description and price all surface in the same public list. */}
-      <p className="text-xs text-fg-muted mb-3">{t("where")}</p>
-
+      <div id="products-import">
       {/* MEH-3430: «העלאת תפריט» — a strip at 0–2 products, a button at 3+.
           Steps aside while a product form is open; a review in progress stays. */}
       {products && !loadError && (
@@ -622,6 +634,7 @@ export default function ProductsSection({
           key={cameFromSignup ? "signup" : "own"}
           productCount={products.length}
           hidden={adding || editingId !== null}
+          folded={manyProducts && !importOpen}
           initialRows={signupRows}
           initialSource={signupImport?.source ?? null}
           initialReadInfo={signupImport?.readInfo ?? null}
@@ -638,10 +651,17 @@ export default function ProductsSection({
       {products && !loadError && (
         <CatalogSync
           hidden={adding || editingId !== null}
+          folded={manyProducts && !importOpen}
           beforeWrite={undoDelete.flush}
           onSynced={() => setReloadKey((k) => k + 1)}
         />
       )}
+      </div>
+
+      {/* MEH-1597: card-level "where it appears" line. The MEH-1539 standard
+          allows one per card when it covers every field, which it does here —
+          name, description and price all surface in the same public list. */}
+      <p className="text-xs text-fg-muted mb-3">{t("where")}</p>
 
       {/* MEH-2094: the toggle's own guidance line (MEH-1539 principle 4 — a
           dashboard field states what it is AND where it appears). With zero
@@ -835,10 +855,10 @@ export default function ProductsSection({
               // MEH-2094: the marked row is distinguishable AT REST (ring +
               // tinted fill), not only on hover — a hover-only cue is invisible
               // on touch, which is the primary surface here.
-              className={`flex items-center gap-3 p-3 rounded-md ${
+              className={`relative flex flex-wrap items-center gap-3 p-3 rounded-md transition-colors ${
                 isTopProduct(product)
-                  ? "bg-primary/5 ring-2 ring-primary"
-                  : "bg-green-50"
+                  ? "bg-primary/5 ring-2 ring-primary hover:bg-primary/10"
+                  : "bg-green-50 hover:bg-green-100"
               }`}
             >
               {product.image_url && failedThumbs[product.id] !== product.image_url ? (
@@ -862,8 +882,15 @@ export default function ProductsSection({
                   <Package size={20} className="text-fg-muted/60" aria-hidden="true" />
                 </div>
               )}
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm text-text truncate own-direction">{product.name}</p>
+              <div className="flex-1 min-w-16">
+                {/* MEH-4821: a tap anywhere on the row edits; the star and the ⋮ sit above it. */}
+                <Pressable
+                  onClick={() => startEdit(product)}
+                  aria-label={t("card.edit_aria_template", { name: product.name })}
+                  className="block max-w-full text-start font-medium text-sm text-text truncate own-direction focus:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
+                >
+                  {product.name}
+                </Pressable>
                 {isTopProduct(product) && (
                   <p className="text-xs font-medium text-primary">{t("card.top_product_badge")}</p>
                 )}
@@ -925,20 +952,14 @@ export default function ProductsSection({
                   />
                 </Pressable>
               )}
-              <Pressable type="submit"
-                onClick={() => startEdit(product)}
-                aria-label={t("card.edit_aria_template", { name: product.name })}
-                className="tap-area p-1.5 rounded-full text-fg-muted hover:text-primary hover:bg-primary/5 transition"
-              >
-                <Pencil size={16} aria-hidden="true" />
-              </Pressable>
-              <Pressable type="submit"
-                onClick={() => { setError(""); setConfirmDelete({ id: product.id, name: product.name }); }}
-                aria-label={t("card.delete_aria_template", { name: product.name })}
-                className="tap-area p-1.5 rounded-full text-fg-muted hover:text-error hover:bg-danger-50 transition disabled:opacity-50"
-              >
-                <Trash size={16} aria-hidden="true" />
-              </Pressable>
+              <AdminRowMenu
+                touch
+                ariaLabel={tQ("menu_aria", { item: product.name })}
+                items={[
+                  { key: "edit", label: tNav("edit"), onSelect: () => startEdit(product) },
+                  { key: "delete", label: t("delete_confirm.confirm"), tone: "danger", onSelect: () => { setError(""); setConfirmDelete({ id: product.id, name: product.name }); } },
+                ]}
+              />
             </div>
           )
         ))}
