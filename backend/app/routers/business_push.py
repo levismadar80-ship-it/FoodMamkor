@@ -2,21 +2,22 @@
 Module:   business_push
 Purpose:  MEH-4650 — the switch on the owner's orders page: save, read and
           remove the browser that should hear a new order by Web Push.
-Touches:  DB table business_push_subscriptions. No outbound message.
+Touches:  DB table business_push_subscriptions. One outbound push: /test, to
+          the browser that asked.
 Does NOT: take a business id from the request: every route works on the
           caller's own business (the owner, or active order staff, as
-          services/order_access.require_order_access decides). Does NOT send
-          (services/business_push.py does, from the order outbox).
+          services/order_access.require_order_access decides). Does NOT
+          announce an order (services/business_push.py does, from the outbox).
 Related:  app/services/order_access.py:83 (require_order_access),
           app/limits.py (MAX_PUSH_DEVICES), frontend/components/dashboard/orders/OrdersPushRow.jsx
-History:  MEH-4650 (creation, 17/12/2026)
+History:  MEH-4650 (creation, 17/12/2026); MEH-4882 (27/12: /test)
 """
 
 import hashlib
 import re
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -32,7 +33,7 @@ from app.schemas.business_push import (
     PushStatusOut,
     PushSubscriptionIn,
 )
-from app.services.business_push import eligible_subscriptions
+from app.services.business_push import eligible_subscriptions, push_test
 from app.services.order_access import OrderAccess, require_order_access
 
 router = APIRouter(
@@ -43,6 +44,9 @@ router = APIRouter(
 
 # A phone turns it on once; a few more for a reinstall or a second browser.
 _WRITE_LIMIT = "30/hour"
+# Each one shows a notification: enough to fix a setting and try again.
+_TEST_LIMIT = "5/hour"
+TEST_FAILED_DETAIL = "לא הצלחנו לשלוח התראת ניסיון. נסו שוב."
 
 
 def _find_by_endpoint(db: Session, endpoint: str) -> BusinessPushSubscription | None:
@@ -166,4 +170,22 @@ def remove_push_subscription(
         BusinessPushSubscription.producer_id == access.producer_id,
     ).delete(synchronize_session=False)
     db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/test", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit(_TEST_LIMIT)
+def send_test_push(
+    request: Request,
+    body: PushEndpoint,
+    access: OrderAccess = Depends(require_order_access),
+    db: Session = Depends(get_db),
+) -> Response:
+    """«שליחת התראת ניסיון למכשיר הזה»: one push to this browser. Another
+    business's browser gets the same answer as a failed send, so it does not
+    say whether the endpoint exists. No order, email or WhatsApp."""
+    if not push_test(db, access.producer_id, body.endpoint):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=TEST_FAILED_DETAIL
+        )
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -10304,6 +10304,10 @@
         "push_toggle": "Notify me about a new order, even when you don’t have the site open. Works only on this device.",
         "push_unavailable": "This browser does not support notifications. On iPhone: add the site to the Home Screen and open it from the new icon.",
         "push_save_error": "Could not save the setting. Try again.",
+        "push_test": "Send a test notification to this device",
+        "push_test_sent": "Sent. Not there within a minute? Check in the device settings that notifications from the browser are on.",
+        "push_test_failed": "Could not send a test notification. Try again.",
+        "push_test_limited": "You sent several test notifications. You can try again in an hour.",
         "waiting": {
           "answer_by": "Answer by {when}",
           "show_all": "All waiting orders ({count})"

@@ -6,7 +6,8 @@
  * Purpose:  MEH-4650 — «התראה על הזמנה חדשה, גם כשהאתר סגור»: one switch that makes
  *           this browser (phone or computer) hear the business's new orders
  *           by Web Push, even when the site is closed.
- * Touches:  GET|POST|DELETE /producers/me/push-subscription · the browser's
+ *           Under it, while on: a trial push to this device (MEH-4882).
+ * Touches:  GET|POST|DELETE /producers/me/push-subscription (POST /test) · the browser's
  *           service worker /sw.js and its PushManager (lib/push.js).
  * Does NOT: unsubscribe the browser from the push service when turned off.
  *           The browser holds one subscription for the whole site, which the
@@ -16,7 +17,7 @@
  *           opens the orders page it names.
  * Related:  backend/app/routers/business_push.py, lib/push.js,
  *           components/AlertPrefsPanel.jsx (the consumer side of the same SW)
- * History:  MEH-4650 (creation, 17/12/2026)
+ * History:  MEH-4650 (creation, 17/12/2026); MEH-4882 (27/12: the trial push)
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -76,6 +77,37 @@ async function turnOff() {
   if (sub) await api.delete("/producers/me/push-subscription", { data: { endpoint: sub.endpoint } });
   // No push will update the number on the app icon from here on.
   setPushOffHere(true);
+}
+
+const TOO_MANY = 429;
+
+/**
+ * «שליחת התראת ניסיון למכשיר הזה»: what the last trial came to, in words. The
+ * switch is read again after a failure: a browser the push service no longer
+ * knows is removed on the server, and the switch must not stay on.
+ * @param {() => void} readAgain
+ */
+function useTestPush(readAgain) {
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState(/** @type {"sent" | "failed" | "limited" | null} */ (null));
+  const send = async () => {
+    if (sending) return;
+    setSending(true);
+    setResult(null);
+    try {
+      const sub = await currentSubscription();
+      if (!sub) throw new Error("No push subscription in this browser");
+      await api.post("/producers/me/push-subscription/test", { endpoint: sub.endpoint });
+      setResult("sent");
+    } catch (error) {
+      const limited = /** @type {any} */ (error)?.response?.status === TOO_MANY;
+      setResult(limited ? "limited" : "failed");
+      if (!limited) readAgain();
+    } finally {
+      setSending(false);
+    }
+  };
+  return { sending, result, send };
 }
 
 /** The switch's state: on, busy, why it cannot be turned on, a failed save. */
@@ -145,6 +177,7 @@ export default function OrdersPushRow() {
   const t = useTranslations("dashboard.producer.orders");
   const tRoot = useTranslations();
   const { on, busy, unavailable, failed, readFailed, retryRead, toggle } = usePushSwitch();
+  const test = useTestPush(retryRead);
 
   const reading = on === null && !unavailable && !readFailed;
   const iosTab = useIosBrowserTab();
@@ -168,6 +201,16 @@ export default function OrdersPushRow() {
           {t("push_toggle")}
         </span>
       </div>
+      {on === true && (
+        <Button variant="text" size="sm" onClick={test.send} disabled={test.sending || busy} data-testid="orders-push-test">
+          {t("push_test")}
+        </Button>
+      )}
+      {test.result && (on !== false || test.result === "failed") && (
+        <InlineMessage tone={test.result === "sent" ? "success" : "error"} data-testid="orders-push-test-result">
+          {t(`push_test_${test.result}`)}
+        </InlineMessage>
+      )}
       {unavailable && (
         <p className="text-sm text-fg-muted" data-testid="orders-push-unavailable">
           {t("push_unavailable")}

@@ -60858,6 +60858,46 @@
         ]
       }
     },
+    "/producers/me/push-subscription/test": {
+      "post": {
+        "description": "«שליחת התראת ניסיון למכשיר הזה»: one push to this browser. Another\nbusiness's browser gets the same answer as a failed send, so it does not\nsay whether the endpoint exists. No order, email or WhatsApp.",
+        "operationId": "send_test_push_producers_me_push_subscription_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushEndpoint"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Send Test Push",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/recipes": {
       "get": {
         "operationId": "list_my_recipes_producers_me_recipes_get",
