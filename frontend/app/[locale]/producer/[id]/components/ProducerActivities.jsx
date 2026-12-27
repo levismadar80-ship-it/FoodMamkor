@@ -200,7 +200,7 @@ export default function ProducerActivities({ producerId, events = [], experience
             ))}
           </div>
           {entries.length > EVENTS_PREVIEW && !showAll && (
-            // MEH-3052: the shared ShowMore (block).
+            // MEH-3052: the shared ShowMore.
             <ShowMore
               onClick={() => setShowAll(true)}
               label={t("events.show_all_count", { count: entries.length })}

@@ -76,7 +76,7 @@
  */
 
 import { Fragment, useMemo, useState } from "react";
-import { CalendarCheck, CaretDown, Clock, Storefront } from "@phosphor-icons/react";
+import { CalendarCheck, Clock, Storefront } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import HoursText from "@/components/HoursText";
 import { parseHours, resolveStoreHours, sameWeeklyHours } from "@/lib/hours";
@@ -92,7 +92,7 @@ import {
 } from "@/lib/order-window-status";
 import { formatDate } from "@/lib/format-date";
 import { useMountMoment } from "@/lib/use-client-store";
-import Pressable from "@/components/ui/Pressable";
+import ShowMore from "@/components/ui/ShowMore";
 import Heading from "@/components/ui/Heading";
 import { extraHoursOf, extraOpenAt } from "@/lib/extra-hours";
 import { useNow } from "@/lib/use-israel-today";
@@ -288,26 +288,14 @@ export function OrderWindowScheduleBlock({
             stays as the fast answer; this is the precise one. */}
         {hasMergedRows && (
           <>
-            <Pressable
-              type="button"
+            <ShowMore
+              size="inline"
               onClick={() => setExpanded((v) => !v)}
-              aria-expanded={expanded}
+              expanded={expanded}
               aria-controls={tid("week")}
               data-testid={tid("week-toggle")}
-              data-show-more="inline"
-              // min-h-touch: measured at 41px with py-2.5 alone
-              // (qa-meh1917-order-window.mjs P6 [deleted probe, docs/media-archive.md]), which is under the tap target.
-              // The floor is explicit rather than tuned via padding so a future
-              // font-size change cannot quietly drop it back under.
-              className="flex min-h-touch w-full items-center justify-start gap-1 py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              {expanded ? t("hide_week") : t("show_week")}
-              <CaretDown
-                size={12}
-                aria-hidden="true"
-                className={`transition-transform ${expanded ? "rotate-180" : ""}`}
-              />
-            </Pressable>
+              label={expanded ? t("hide_week") : t("show_week")}
+            />
 
             {expanded && (
               <div
@@ -535,18 +523,14 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
       </table>
       </div>
       {hasMergedRows && (
-        <Pressable
-          type="button"
+        <ShowMore
+          size="inline"
           onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
+          expanded={expanded}
           aria-controls="hours-table-rows"
           data-testid="hours-table-week-toggle"
-          data-show-more="inline"
-          className="flex min-h-touch w-full items-center justify-start gap-1 py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          {expanded ? tWindow("hide_week") : tWindow("show_week")}
-          <CaretDown size={12} aria-hidden="true" className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
-        </Pressable>
+          label={expanded ? tWindow("hide_week") : tWindow("show_week")}
+        />
       )}
     </div>
   );
