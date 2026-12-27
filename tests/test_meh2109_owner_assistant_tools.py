@@ -415,6 +415,40 @@ def test_an_unknown_guide_adds_no_link(db, monkeypatch):
     assert _ask(db, user, "שאלה").reply == "אין מדריך כזה"
 
 
+def test_a_guide_tag_becomes_its_link_and_never_reaches_her(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("צלמו ליד חלון.\n[מדריך: product_photography]")]])
+    reply = _ask(db, user, "איך לצלם?").reply
+    assert "[מדריך" not in reply
+    assert reply.endswith(
+        "המדריך המלא: /about/for-businesses/guides/product-photography"
+    )
+
+
+def test_a_tag_that_names_no_guide_is_dropped_without_a_link(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("תשובה.\n[מדריך: nope]")]])
+    assert _ask(db, user, "שאלה").reply == "תשובה."
+
+
+def test_the_guides_are_in_the_cached_prompt_and_no_tool_is_needed(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("שלום")]])
+    _ask(db, user, "מה קורה להזמנה אם לא עניתי עליה?")
+    system = calls[0]["system"]
+    assert "/join/orders" in system[0]["text"] and "24 שעות" in system[0]["text"]
+    assert "read_guide" not in [t["name"] for t in calls[0]["tools"]]
+    assert system[-1]["text"].startswith("שפת התשובה: עברית")
+
+
+def test_a_hebrew_question_on_the_english_site_is_answered_in_hebrew(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("תשובה.\n[מדריך: getting_paid]")]])
+    reply = _ask(db, user, "איך לקוחות משלמים לי?", locale="en").reply
+    assert calls[0]["system"][-1]["text"].startswith("שפת התשובה: עברית")
+    assert reply.endswith("המדריך המלא: /about/for-businesses/guides/getting-paid")
+
+
 def test_an_answer_with_no_guide_gets_no_link(db, monkeypatch):
     user, _ = _owner(db)
     _scripted(monkeypatch, [[_text("שלום")]])
