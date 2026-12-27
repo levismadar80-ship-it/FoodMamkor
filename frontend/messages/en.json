@@ -10884,6 +10884,25 @@
         "cost_calc_use": "Use these numbers",
         "cost_calc_close": "Close",
         "cost_calc_full": "The full calculator, which also suggests a price",
+        "cost_calc_fields": {
+          "ingredients": {
+            "label": "What the ingredients cost for one batch"
+          },
+          "units": {
+            "label": "How many units one batch makes",
+            "helper": "Count what you sell: 20 cookies, 40 packs of cheese, 12 dozen eggs."
+          },
+          "minutes": {
+            "label": "Minutes of work for one batch"
+          },
+          "hourlyRate": {
+            "label": "Hourly wage",
+            "helper": "What you would pay someone to do the work for you. Your own time costs money too."
+          },
+          "packaging": {
+            "label": "Packaging per unit"
+          }
+        },
         "stamp_label": "Supervision on the package (optional)",
         "stamp_help": "Is a supervising body printed on the package? Write its name as printed and upload a photo of the stamp. The kashrut details appear on the product after a check.",
         "stamp_placeholder": "e.g.: Badatz Chabad community, Bat Hefer",

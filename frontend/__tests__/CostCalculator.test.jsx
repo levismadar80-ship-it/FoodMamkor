@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import en from "../messages/en.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
 import { unitCostFromAnswers } from "@/components/dashboard/CostCalculator";
@@ -45,11 +46,21 @@ describe("unitCostFromAnswers", () => {
 });
 
 describe("CostCalculator in the product form", () => {
+  it("asks in the guide's words, in both languages", () => {
+    for (const messages of [he, en]) {
+      const guide = messages.guides.pricing_calculator.fields;
+      for (const [name, copy] of Object.entries(messages.settings.products.form.cost_calc_fields)) {
+        expect(guide[name]).toMatchObject(copy);
+      }
+    }
+  });
+
   it("opens in place, asks for the yield first, and fills both cost fields", async () => {
     await openAddForm();
     expect(screen.queryByTestId("cost-calc")).toBeNull();
     fireEvent.click(screen.getByText(F.cost_calc_open));
     expect(screen.getByTestId("cost-calc-result").textContent).toBe(F.cost_calc_need_units);
+    for (const { label } of Object.values(F.cost_calc_fields)) expect(screen.getByLabelText(label)).toBeInTheDocument();
     fireEvent.click(screen.getByText(F.cost_calc_use));
     expect(document.activeElement).toBe(screen.getByTestId("cost-calc-units"));
 

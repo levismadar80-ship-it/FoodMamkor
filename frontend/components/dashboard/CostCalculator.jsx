@@ -13,22 +13,31 @@
  *           stay while the form is open, so closing the panel loses nothing.
  * Related:  lib/pricing-calculator.js computeUnitPrice (the one formula),
  *           components/dashboard/ProductCostFields.jsx (mount + fields),
- *           messages pricing_calculator.fields (the guide's labels, reused).
+ *           messages guides.pricing_calculator.fields: the guide's wording. The
+ *           dashboard does not ship `guides` (server-only), so cost_calc_fields
+ *           repeats it and CostCalculator.test.jsx holds the two together.
  * History:  MEH-4896 (creation, 27/12/2026).
  */
 
 import { useId, useState } from "react";
-import { useTranslations } from "next-intl";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { computeUnitPrice } from "@/lib/pricing-calculator"; // REUSES: the guide's pricing formula
 import { shekelsPlain } from "@/lib/product-orders"; // REUSES: how the cost fields write an amount
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import { MARKET } from "@/lib/site-region";
 
 const CALCULATOR_HREF = "/about/for-businesses/guides/product-pricing";
 const AGOROT = 100;
-const FIELDS = /** @type {const} */ (["ingredients", "units", "minutes", "hourlyRate", "packaging"]);
+/** @type {{ name: string, money?: boolean, helper?: boolean }[]} */
+const FIELDS = [
+  { name: "ingredients", money: true },
+  { name: "units", helper: true },
+  { name: "minutes" },
+  { name: "hourlyRate", money: true, helper: true },
+  { name: "packaging", money: true },
+];
 
 /** A shekel amount as the cost fields write it («5», «10.50»).
  * @param {number} shekels */
@@ -51,7 +60,6 @@ export function unitCostFromAnswers(answers) {
  * @param {{ set: (patch: Record<string, any>) => void, tForm: (k: string, v?: Record<string, any>) => string }} props
  */
 export default function CostCalculator({ set, tForm }) {
-  const tCalc = useTranslations("pricing_calculator.fields");
   const id = useId();
   const [open, setOpen] = useState(false);
   const [answers, setAnswers] = useState(/** @type {Record<string, string>} */ ({}));
@@ -81,14 +89,16 @@ export default function CostCalculator({ set, tForm }) {
 
   return (
     <div data-testid="cost-calc" className="space-y-2 rounded-lg border border-border bg-surface-muted p-3">
-      {FIELDS.map((name) => (
+      {FIELDS.map(({ name, money, helper }) => (
         <Input
           key={name}
           id={`${id}-${name}`}
           data-testid={`cost-calc-${name}`}
           size="sm"
           inputMode="decimal"
-          label={tCalc(`${name}.label`)}
+          label={tForm(`cost_calc_fields.${name}.label`)}
+          helperText={helper ? tForm(`cost_calc_fields.${name}.helper`) : undefined}
+          startAdornment={money ? MARKET.currencySymbol : undefined}
           value={answers[name] ?? ""}
           onChange={(event) => setAnswers((prev) => ({ ...prev, [name]: event.target.value }))}
         />
