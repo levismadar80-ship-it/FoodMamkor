@@ -129,7 +129,7 @@ RESTING_DETAIL = "ההזמנות נפתחות שוב במוצאי שבת"
 TOO_LARGE_DETAIL = "ההזמנה גדולה מדי להזמנה באתר. צריך לפנות ישירות לבית העסק"
 PRICE_CHANGED_DETAIL = api_error_detail(
     "order_price_changed",
-    "המחיר השתנה בינתיים, וההזמנה לא נשלחה. צריך לבדוק את הסכום החדש ולשלוח שוב",
+    "המחיר השתנה וההזמנה לא נשלחה. בדקו את הסכום ושלחו שוב",
 )
 # MEH-3691: the copy lives with the one check (services/own_business.py).
 OWN_BUSINESS_DETAIL = own_business.OWN_BUSINESS_DETAIL
