@@ -99,4 +99,4 @@ def _forget_where_the_money_goes(db: Session, producer_id: object) -> None:
         kept = {k: v for k, v in info.items() if k in ("methods", "timing")}
         kept["note"] = None
         said = kept.get("methods") or kept.get("timing")
-        producer.payment_info = kept if said else None  # type: ignore[assignment]
+        producer.payment_info = kept if said else None
