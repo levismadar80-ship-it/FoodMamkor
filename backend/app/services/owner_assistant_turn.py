@@ -92,12 +92,6 @@ def run_turn(
         uses = _owner_tool_uses(response)
         if not uses or _has_other_tool(response) or not ai_budget.allow("fast"):
             break
-        guide_paths += [
-            path
-            for use in uses
-            if use.name == owner_guides.GUIDE_TOOL_NAME
-            and (path := owner_guides.guide_path(use.input))
-        ]
         try:
             if ctx is None:
                 producer = owner_assistant.load_owner_business(db, user)
@@ -105,6 +99,13 @@ def run_turn(
                     break
                 ctx = tools.dashboard_context(db, user, producer)
             results, change = _results(ctx, uses, change)
+            # Only a guide that was read: the loop can stop before the tools run.
+            guide_paths += [
+                path
+                for use in uses
+                if use.name == owner_guides.GUIDE_TOOL_NAME
+                and (path := owner_guides.guide_path(use.input))
+            ]
         finally:
             # Nothing is written on a preview; give the connection back before
             # the next model call (the MEH-2886 pattern in database.py).
