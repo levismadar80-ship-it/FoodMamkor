@@ -36,12 +36,12 @@ from app.services.product_order_copy import (
     NEW_ORDER_OPENING_BY,
     NEW_ORDER_SUBJECT,
     NEW_ORDER_SUMMARY,
+    FULFILMENT as _FULFILMENT,
     ORDER_NEWS,
     WAITING_SUBJECT,
     _no_links,  # noqa: PLC2701
 )
 from app.services.product_order_facts import (
-    _FULFILMENT,
     _day,
     _delivery_address_line,
     _ends,

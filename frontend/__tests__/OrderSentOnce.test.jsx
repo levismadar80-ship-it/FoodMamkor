@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
+import en from "@/messages/en.json";
 import he from "@/messages/he.json";
 
 const { push, auth } = vi.hoisted(() => ({
@@ -148,6 +149,42 @@ describe("an order whose answer got lost", () => {
     await waitFor(() => expect(sends("/product-orders/custom")).toHaveLength(2));
     const [one, two] = sends("/product-orders/custom");
     expect(two.idempotency_key).toBe(one.idempotency_key);
+  });
+});
+
+describe("the site she orders on", () => {
+  // Her order emails come in this language, so a form that forgets to say it sends Hebrew ones.
+  const forms = {
+    "/product-orders": () => <OrderSheet producer={{ id: PRODUCER }} menu={MENU} picks={{ [BREAD]: 1 }} onClose={() => {}} />,
+    "/product-orders/custom": () => (
+      <CustomRequestSheet
+        producer={{ id: PRODUCER, name: "Bakery" }}
+        leadDays={2}
+        ways={["pickup"]}
+        // eslint-disable-next-line no-restricted-syntax -- a test body, never painted by the server
+        draft={{ day: addDays(israelToday(), 5), guests: "10", text: "Birthday cake", fulfilment: "pickup" }}
+        onClose={() => {}}
+      />
+    ),
+  };
+
+  it.each([
+    ["/product-orders", "en", { params: { locale: "en" } }],
+    ["/product-orders", "he", {}],
+    ["/product-orders/custom", "en", { params: { locale: "en" } }],
+    ["/product-orders/custom", "he", {}],
+  ])("%s on /%s is sent with %j", async (form, locale, options) => {
+    answers = [SENT];
+    render(
+      <NextIntlClientProvider locale={locale} messages={locale === "en" ? en : he} timeZone="Asia/Jerusalem">
+        {forms[form]()}
+      </NextIntlClientProvider>,
+    );
+    if (form === "/product-orders") await send();
+    else fireEvent.submit(screen.getByTestId("custom-request-sheet"));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const orders = vi.mocked(api.post).mock.calls.filter(([to]) => to === form);
+    expect(orders.map(([, , sentWith]) => sentWith)).toEqual([options]);
   });
 });
 

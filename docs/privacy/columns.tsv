@@ -1290,6 +1290,7 @@ product_orders.late_from_start	orders	an order from a business (its hour before 
 oauth_grants.audience	not-personal	which MCP server a connection opens, owner or customer (MEH-2109); a fixed value, nothing about a person
 oauth_grants.updated_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
 oauth_grants.customer_details_since	technical	when a business owner let one connected AI app see customer details (names, order notes, the customer list); empty = not allowed; deleted with the connection (refs MEH-2109)
+product_orders.buyer_locale	orders	the language of the site she ordered on (such as en), so that her order emails come in it; part of her order record (MEH-4467)
 product_orders.channel	orders	the link a buyer's site order came through (QR, WhatsApp, Instagram, Facebook), part of her order record (MEH-4575)
 product_orders.punch_gift_at	orders	an order from a business (when the punch card gift was handed over)
 product_orders.via_app	orders	the AI app (e.g. Claude) a buyer sent her order through, part of her order record (MEH-2109)

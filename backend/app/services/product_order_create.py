@@ -781,6 +781,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     device: str | None = None,
     practice: bool = False,
     handover: time | None = None,
+    buyer_locale: str | None = None,
 ) -> Created:
     """Write the order and return it with the buyer's status token.
 
@@ -906,6 +907,8 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         via_app=via_app,
         # MEH-4575: the buyer's way in; an order the business typed has none.
         channel=None if owner else body.channel,
+        # MEH-4467: an order the business typed has no buyer's site.
+        buyer_locale=None if owner else buyer_locale,
     )
     _insert_order(db, order)
     record_created(db, order, owner or _creator(user, repeat_id))

@@ -19,6 +19,7 @@
 import { z } from "zod";
 
 import api from "@/lib/api";
+import { buyerLocaleOptions } from "@/lib/buyer-locale"; // MEH-4467
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { QuoteOrderRouteProductOrdersQuotePostResponse } from "@/lib/generated/api.zod";
 import { fullAddress } from "@/lib/address-line"; // MEH-4467
@@ -340,9 +341,10 @@ export async function addOwnerOrder(body) {
  * Sends the order and returns where its status page is: `/order/{id}#t=…`.
  * The token rides in the hash, so it never reaches a server log.
  * @param {ReturnType<typeof orderBody>} body
+ * @param {string} [locale] the page's language, for her emails (MEH-4467)
  */
-export async function sendOrder(body) {
-  const { data } = await api.post("/product-orders", body);
+export async function sendOrder(body, locale) {
+  const { data } = await api.post("/product-orders", body, buyerLocaleOptions(locale));
   const sent = SentOrder.parse(data);
   clearMyOrdersNavGate(); // MEH-3698: «ההזמנות שלי» now has something
   return `/order/${sent.id}#t=${encodeURIComponent(sent.status_token)}`;
