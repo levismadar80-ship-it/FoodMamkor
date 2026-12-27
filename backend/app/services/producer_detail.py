@@ -65,9 +65,10 @@ def producer_by_slug_or_raise(db: Session, slug: str) -> Producer:
     """The public business at `slug`; 410 for a deleted one, 404 otherwise."""
     producer = (
         _detail_query(db)
-        # MEH-2459 · MEH-2952 chunk 3: a seeded test row is served here — its
-        # direct URL is the golden-path run's — and the answer says noindex.
-        .filter(Producer.slug == slug, is_business(include_test=True))
+        # A hidden test business is 404 here too: this read carries no account,
+        # and its page shows the owner's phone (refs MEH-4467, Sapir's card
+        # 26/12/2026). An admin opens it by id, producer_by_id_for_viewer.
+        .filter(Producer.slug == slug, is_business())
         .first()
     )
     if not producer:
@@ -115,8 +116,8 @@ def producer_by_id_for_viewer(
     # MEH-2459 — an organizer is never a public business either: same
     # owner/admin carve-out, same 404 for everyone else (its public face is
     # /organizers/{slug}, chunk 3).
-    # MEH-2952: and a seeded test row (is_test) — same carve-out. Its public
-    # face is by-slug (chunk 3, noindex); this UUID route stays closed.
+    # MEH-2952: and a seeded test row (is_test) — same carve-out; it has no
+    # public face at all.
     if not is_business_row(producer):
         is_admin = getattr(viewer, "role", None) == "admin"
         is_owner = viewer is not None and viewer.producer_id == producer.id

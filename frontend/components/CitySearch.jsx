@@ -12,6 +12,7 @@ import { collator } from "@/lib/intl-cache";
 import { useUserCityInRender } from "@/lib/use-user-city";
 import { useCityLabel } from "@/lib/place-names-context";
 import { typedDir } from "@/lib/typed-dir";
+import { useDismiss } from "@/lib/use-dismiss";
 
 /**
  * CitySearch — autocomplete input for Israeli cities.
@@ -283,13 +284,7 @@ export default function CitySearch({
   }, [knownKeys, value, onKnownChange]);
 
   // Close on outside click
-  useEffect(() => {
-    const handler = (e) => {
-      if (!containerRef.current?.contains(e.target)) setIsOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+  useDismiss(isOpen, [containerRef], () => setIsOpen(false), { escape: false });
 
   const { listOpen, handleArrow, inputProps, optionProps } = useCombobox({
     listId: `${id}-listbox`,

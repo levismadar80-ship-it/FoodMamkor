@@ -12,7 +12,8 @@
  * History:  MEH-3511 (extracted from PickupScheduleField, MEH-3512).
  */
 import { useTranslations } from "next-intl";
-import { DELIVERY_DAYS } from "@/lib/delivery-days";
+import { useNamesLocale } from "@/lib/place-names-context";
+import { DELIVERY_DAYS, deliveryDayText } from "@/lib/delivery-days";
 import Select from "@/components/ui/Select";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 
@@ -26,6 +27,7 @@ const STACKED_WHEN_ENLARGED =
  */
 export default function OrderCutoffPicker({ day, time, hint, testid, onChange }) {
   const t = useTranslations("settings.locations.form");
+  const namesLocale = useNamesLocale();
   const half = Boolean(day) !== Boolean(time);
   return (
     <fieldset className="[container:cutoff/inline-size] min-w-0">
@@ -43,7 +45,7 @@ export default function OrderCutoffPicker({ day, time, hint, testid, onChange })
           <option value="">{t("pickup_cutoff_none")}</option>
           {DELIVERY_DAYS.map((d) => (
             <option key={d} value={d}>
-              {d}
+              {deliveryDayText(d, namesLocale)}
             </option>
           ))}
         </Select>

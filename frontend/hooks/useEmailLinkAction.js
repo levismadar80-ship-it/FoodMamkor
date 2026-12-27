@@ -15,7 +15,8 @@
  *           app/[locale]/holiday-hours/confirm/HolidayHoursConfirmClient.jsx.
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useDropToken } from "@/lib/use-drop-token";
 
 /** @typedef {"ask" | "sending" | "done" | "dead" | "refused" | "retry"} Status */
 
@@ -35,13 +36,7 @@ export default function useEmailLinkAction(request, hasToken) {
   const [status, setStatus] = useState(/** @type {Status} */ (hasToken ? "ask" : "dead"));
   const [result, setResult] = useState(/** @type {any} */ (null));
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
-    if (!url.searchParams.has("token")) return;
-    url.searchParams.delete("token");
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-  }, []);
+  useDropToken();
 
   const send = () => {
     setStatus("sending");

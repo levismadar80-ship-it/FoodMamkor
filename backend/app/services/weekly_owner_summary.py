@@ -55,26 +55,23 @@ from datetime import time as dtime
 from datetime import timedelta, timezone
 from html import escape as html_escape
 from typing import Any
-from urllib.parse import urlencode
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from joserfc import jwt as jose_jwt
-from joserfc.errors import JoseError
-from joserfc.jwk import OctKey
-from sqlalchemy import or_, update
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from app.market import MARKET  # MEH-4444
 from app.config import settings
 from app.models import Producer
 from app.services.business_owner import verified_owner
-from app.services.send_stamp import send_stamp
+from app.services.send_stamp import unclaim_stamp, claim_stamp
 from app.services.email import send_email
 from app.services import owner_email_prefs as prefs
 from app.services.email_layout import button_table, frame
 from app.services.producer_insights import WeeklyNumbers, weekly_numbers
 from app.services.page_payoffs import product_photo_counts
+from app.services.email_link_token import sign_link, read_link, one_click_headers
 
 logger = logging.getLogger(__name__)
 
@@ -125,17 +122,6 @@ UNSUBSCRIBE_PATH = "/unsubscribe/weekly"
 ONE_CLICK_PATH = "/weekly-summary/unsubscribe/one-click"
 
 
-def unsubscribe_headers(base: str, token: str) -> dict[str, str]:
-    """MEH-3212: List-Unsubscribe + RFC 8058 one-click, so a mail client can
-    offer its own «unsubscribe» button. The URL only acts on a POST; a GET of
-    it lands on the same page as the link in the body."""
-    query = urlencode({"token": token})
-    return {
-        "List-Unsubscribe": f"<{base}/api{ONE_CLICK_PATH}?{query}>",
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-    }
-
-
 def summary_enabled() -> bool:
     """The send gate. Default False: merging this sends nothing.
 
@@ -158,28 +144,14 @@ def summary_enabled() -> bool:
 UNSUBSCRIBE_SCOPE = "weekly_summary_unsubscribe"
 
 
-def _key() -> OctKey:
-    return OctKey.import_key(settings.secret_key.encode())
-
-
 def create_unsubscribe_token(producer_id: UUID) -> str:
-    payload = {"sub": str(producer_id), "scope": UNSUBSCRIBE_SCOPE}
-    token: str = jose_jwt.encode({"alg": settings.algorithm}, payload, _key())
-    return token
+    return sign_link(UNSUBSCRIBE_SCOPE, str(producer_id))
 
 
 def decode_unsubscribe_token(token: str) -> UUID | None:
     """The producer id of a valid token, else None. Never raises."""
-    try:
-        claims: Any = jose_jwt.decode(
-            token, _key(), algorithms=[settings.algorithm]
-        ).claims
-    except (JoseError, ValueError):
-        return None
-    if claims.get("scope") != UNSUBSCRIBE_SCOPE:
-        return None
-    sub = claims.get("sub")
-    if not isinstance(sub, str):
+    sub = read_link(UNSUBSCRIBE_SCOPE, token)
+    if sub is None:
         return None
     try:
         return UUID(sub)
@@ -372,12 +344,20 @@ class _Candidate:
     sent_at: Any
 
 
+def _still_due(now: datetime) -> Any:
+    """Wants the summary, and has not had one in the last 6 days."""
+    sent = Producer.weekly_summary_sent_at
+    return and_(
+        Producer.weekly_summary_opt_out.is_(False),
+        or_(sent.is_(None), sent < now - RESEND_AFTER),
+    )
+
+
 def _candidates(db: Session, now: datetime) -> list[_Candidate]:
     # Notifications audit 10/12: a Sunday that is a festival (Pesach, Shavuot,
     # Sukkot) skips the week; the numbers are in the dashboard meanwhile.
     if prefs.rest_day_today(now.astimezone(FIRE_TZ).date()):
         return []
-    cutoff = now - RESEND_AFTER
     rows: list[Any] = (
         db.query(
             Producer.id,
@@ -387,11 +367,7 @@ def _candidates(db: Session, now: datetime) -> list[_Candidate]:
         )
         .filter(
             _is_business(),
-            Producer.weekly_summary_opt_out.is_(False),
-            or_(
-                Producer.weekly_summary_sent_at.is_(None),
-                Producer.weekly_summary_sent_at < cutoff,
-            ),
+            _still_due(now),
         )
         .order_by(Producer.id)
         .all()
@@ -403,46 +379,11 @@ def _candidates(db: Session, now: datetime) -> list[_Candidate]:
 
 
 def _claim(db: Session, producer_id: Any, now: datetime) -> bool:
-    """Atomically stamp the row for THIS run; True only for the winner.
-
-    The WHERE re-checks opt-out and the 6-day window inside the UPDATE, so a
-    second run that selected the same candidate before the first committed
-    gets zero rows back (Postgres re-evaluates the WHERE on the row the first
-    run updated). Committed at once so the other run can see it.
-    """
-    cutoff = now - RESEND_AFTER
-    stmt = (
-        update(Producer)
-        .where(
-            Producer.id == producer_id,
-            Producer.weekly_summary_opt_out.is_(False),
-            or_(
-                Producer.weekly_summary_sent_at.is_(None),
-                Producer.weekly_summary_sent_at < cutoff,
-            ),
-        )
-        .values(**send_stamp(weekly_summary_sent_at=now))  # MEH-4455: holds updated_at
-        .returning(Producer.id)
-        .execution_options(synchronize_session=False)
-    )
-    won = db.execute(stmt).first() is not None
-    db.commit()
-    return won
+    return claim_stamp(db, producer_id, _still_due(now), weekly_summary_sent_at=now)
 
 
 def _unclaim(db: Session, producer_id: Any, now: datetime, previous: Any) -> None:
-    """Put the previous stamp back — only if it is still this run's claim."""
-    db.execute(
-        update(Producer)
-        .where(
-            Producer.id == producer_id,
-            Producer.weekly_summary_sent_at == now,
-        )
-        # MEH-4455: send_stamp holds updated_at.
-        .values(**send_stamp(weekly_summary_sent_at=previous))
-        .execution_options(synchronize_session=False)
-    )
-    db.commit()
+    unclaim_stamp(db, producer_id, "weekly_summary_sent_at", now, previous)
 
 
 def send_weekly_summaries(db: Session, now: datetime | None = None) -> dict[str, int]:
@@ -518,7 +459,7 @@ def send_weekly_summaries(db: Session, now: datetime | None = None) -> dict[str,
                 plain,
                 html=html,
                 test_cause=cand.test_business or owner_is_test,
-                headers=unsubscribe_headers(base, token),
+                headers=one_click_headers(ONE_CLICK_PATH, token),
                 kind="weekly_summary",
             )
             counters["sent"] += 1

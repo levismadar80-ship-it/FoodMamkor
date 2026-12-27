@@ -34,7 +34,6 @@ import { useTranslations } from "next-intl";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
-import Pressable from "@/components/ui/Pressable";
 
 // The completion group. EVERY other preset key — `not_eligible` and any key
 // the backend grows later — falls to the terminal group. Fail-closed on
@@ -181,9 +180,9 @@ function DecisionForm({ presets, presetsError, onRetryPresets, value, setValue, 
       <>
         <ListLoadError inline className="mb-4" message={t("producers.reject.presets_error")} onRetry={onRetryPresets} testId="decision-presets-error" />
         <div className="flex gap-2 justify-end">
-          <Pressable type="button" onClick={onClose} className="min-h-touch md:min-h-0 px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50">
+          <Button type="button" onClick={onClose} variant="outlined" size="sm">
             {t("common.cancel")}
-          </Pressable>
+          </Button>
         </div>
       </>
     );

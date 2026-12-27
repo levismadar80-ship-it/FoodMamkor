@@ -117,6 +117,23 @@ beforeEach(() => {
   fixture.gb = {};
 });
 
+// #8046 (CLS 0.113 at 1280): the server reads the business with the group, so
+// the map is in the first frame and nothing under it moves after load.
+describe("the business read on the server", () => {
+  it("draws the map in the first render and reads the business no second time", () => {
+    render(<GroupBuyDetailClient id="gb-1" initialGroupBuy={GB} initialProducer={producer()} />);
+    expect(screen.getByTestId("mini-map")).toBeTruthy();
+    expect(get).not.toHaveBeenCalledWith("/producers/p-1");
+  });
+
+  it("a server body that fails validation falls back to the page's own read", async () => {
+    render(<GroupBuyDetailClient id="gb-1" initialGroupBuy={GB} initialProducer={producer({ delivery_areas: "חדרה" })} />);
+    expect(screen.queryByTestId("mini-map")).toBeNull();
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/producers/p-1"));
+    expect(await screen.findByTestId("mini-map")).toBeTruthy();
+  });
+});
+
 // The «מאת {name}» link itself is MEH-2472's (GroupBuyFields.test.jsx); these
 // cover the business fetch that feeds the map.
 describe("the business fetch", () => {

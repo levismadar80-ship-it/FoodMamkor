@@ -58,7 +58,9 @@ describe("a change that looks material", () => {
 
   it("a new terms version", () => {
     const constants = readFileSync(join(__dirname, "../../backend/app/constants.py"), "utf8");
-    expect(constants.match(/^TERMS_VERSION: str = "(.+)"/m)?.[1], DECIDE).toBe("2026-12v12");
+    // 2026-12v13 (assistant-signups, §12): no notice. Sapir 26/12: no users on
+    // the site yet; once it grows, a change like this is announced.
+    expect(constants.match(/^TERMS_VERSION: str = "(.+)"/m)?.[1], DECIDE).toBe("2026-12v13");
   });
 
   it("a new company or a new kind of data in the privacy policy", () => {

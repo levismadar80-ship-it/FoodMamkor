@@ -45,6 +45,7 @@ async function heroTop(page: Page) {
 }
 
 test.beforeEach(async ({ page }, testInfo) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move
   test.skip(testInfo.project.name !== "mobile", "phone header only; one project is enough");
   await page.setViewportSize(PHONE);
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));

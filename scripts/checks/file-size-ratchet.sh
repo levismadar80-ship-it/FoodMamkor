@@ -76,6 +76,16 @@ check() {
   return $fail
 }
 
+# stale_rows — baseline lines whose file is gone or fits LIMIT again (MEH-4467)
+stale_rows() {
+  local base f
+  while read -r base f; do
+    case "$base" in "" | \#*) continue ;; esac
+    if [ -f "$f" ] && [ "$(wc -l <"$f" | tr -d ' ')" -gt "$LIMIT" ]; then continue; fi
+    echo "$BASELINE:1: $f is gone or under $LIMIT lines, delete its line"
+  done <"$BASELINE"
+}
+
 # growth <base> — the source files over GROWTH_OVER that HEAD makes longer by
 # more than GROWTH_MAX. A file with no copy in the base (new or renamed) is
 # judged by LIMIT alone.
@@ -110,6 +120,9 @@ if [ "${1:-}" = "--self-test" ]; then
   BASELINE="$tmp/baseline.txt"; echo "1500 $tmp/big.py" >"$BASELINE"
   out="$(echo "$tmp/big.py" | check)" || { echo "self-test FAIL: baselined growth failed instead of warning"; exit 1; }
   grep -q '^WARNING: ' <<<"$out" || { echo "self-test FAIL: baselined growth printed no WARNING"; exit 1; }
+  [ -z "$(stale_rows)" ] || { echo "self-test FAIL: a file still over the limit was called stale"; exit 1; }
+  echo "1600 $tmp/small.py" >>"$BASELINE"; echo "1600 $tmp/gone.py" >>"$BASELINE"
+  [ "$(stale_rows | wc -l)" -eq 2 ] || { echo "self-test FAIL: a shrunk and a deleted file were not both called stale"; exit 1; }
   # growth: a real little repo, so the git calls are the ones CI makes
   (
     cd "$tmp"; git init -q r; cd r; mkdir -p x
@@ -147,6 +160,8 @@ for root in tests/ frontend/__tests__/ frontend/e2e/ scripts/ backend/scripts/; 
 done
 bad=0
 printf '%s\n%s\n' "$files" "$tfiles" | check || bad=1
+old="$(stale_rows)"
+[ -z "$old" ] || { printf '%s\n' "$old"; bad=1; }
 
 self="$REPO_ROOT/scripts/checks/file-size-ratchet.sh"
 "$self" --self-test >/dev/null || { "$self" --self-test; echo "file-size-ratchet: its own self-test failed, so a clean result would mean nothing"; exit 1; }

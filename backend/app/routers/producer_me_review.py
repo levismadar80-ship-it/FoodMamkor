@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from typing import Any
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404, business_not_found
 from app.api_errors import api_error_detail
 from app.auth import require_producer
 from app.config import settings
@@ -166,9 +166,7 @@ def send_phone_otp(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id)
     if not producer.phone:
         raise HTTPException(status_code=400, detail="לא נמצא מספר טלפון בפרופיל")
     if producer.phone_verified:
@@ -213,9 +211,7 @@ def confirm_phone_otp(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id)
     if producer.phone_verified:
         return {"detail": "הטלפון כבר מאומת"}
 
@@ -334,9 +330,7 @@ def request_kashrut_badge(
                 "badge_request_photo_required", "צריך לצרף צילום של התעודה"
             ),
         )
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id)
 
     waiting = [
         name
@@ -472,9 +466,7 @@ def get_review_invite_link(
     custom slug, else `{frontend_url}/producer/{id}?rt=<token>` — both are
     the live public routes (frontend/app/[locale]/p/[slug], .../producer/[id]).
     """
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id)
     if producer.status != "approved":
         raise HTTPException(
             status_code=403,
@@ -533,14 +525,7 @@ def request_producer_review(
     # from the same owner at count=2 both read 2 and both write 3, and the
     # business gets a 4th lifetime resubmission. FOR UPDATE serialises them on
     # the producer row for the length of this request (released at commit).
-    producer = (
-        db.query(Producer)
-        .filter(Producer.id == user.producer_id)
-        .with_for_update()
-        .first()
-    )
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id, lock=True)
     # MEH-2210: `rejected` is the second admitted status — the resubmit loop.
     # Fail-closed (MEH-1587 pattern): explicit membership, every other status
     # (draft / approved / inactive / anything unknown) stays 409.
@@ -662,9 +647,7 @@ def submit_for_review(
     not required — Google precedent). Both remain enforced where they belong;
     see submission_gate.py's "Does NOT" header.
     """
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id)
 
     if producer.status != "draft":
         raise HTTPException(

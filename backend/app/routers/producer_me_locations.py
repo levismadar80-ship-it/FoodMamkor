@@ -8,7 +8,8 @@ Does NOT:  Call a geocoder (it only fills the city centroid when a point is
 Split out of producer_me.py (MEH-3266); the code is moved verbatim.
 """
 
-from typing import Any
+from collections.abc import Callable
+from typing import Any, cast
 from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
@@ -18,6 +19,10 @@ from app.database import get_db
 from app.services import pickup_schedule  # MEH-3512
 from app.services import approved_edit_moderation  # MEH-4242
 from app.services.city_centroid import city_centroid, follow_town  # MEH-2480
+from app.services.producer_approval import (  # MEH-4467
+    assert_still_says_how,
+    live_and_says_how,
+)
 from app.services.same_town_label import reject_same_city_without_label
 from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit  # MEH-3625
 from app.rate_limit import limiter
@@ -34,6 +39,8 @@ from app.routers.producer_me import (
     PRIMARY_MUST_BE_BRANCH_DETAIL,
     _fire_sensitive_edit,
 )
+from app.services.order_scope import forget_point
+from app.services.producer_queries import clear_other_primaries
 
 log = logging.getLogger(__name__)
 
@@ -182,13 +189,6 @@ def _fill_centroid_when_unpinned(db: Session, loc: ProducerLocation) -> None:
         return
     loc.lat, loc.lng = centroid
     loc.location_precision = "approximate"
-
-
-def _clear_other_primaries(db: Session, producer_id: UUID, keep_id: UUID) -> None:
-    db.query(ProducerLocation).filter(
-        ProducerLocation.producer_id == producer_id,
-        ProducerLocation.id != keep_id,
-    ).update({ProducerLocation.is_primary: False})
 
 
 def _sync_producer_city_from_primary(db: Session, producer_id: UUID) -> None:
@@ -381,14 +381,11 @@ def _check_location_text(
     )
 
 
-@router.get("/locations", response_model=list[ProducerLocationOwnerOut])
-def list_my_locations(
-    user: User = Depends(require_producer),
-    db: Session = Depends(get_db),
-) -> list[ProducerLocationOwnerOut] | list[ProducerLocation]:
+def locations_of(db: Session, producer_id: UUID) -> list[ProducerLocation]:
+    """Every location of one business, the primary first."""
     return (
         db.query(ProducerLocation)
-        .filter(ProducerLocation.producer_id == user.producer_id)
+        .filter(ProducerLocation.producer_id == producer_id)
         .order_by(
             ProducerLocation.is_primary.desc(),
             ProducerLocation.created_at.asc(),
@@ -397,28 +394,23 @@ def list_my_locations(
     )
 
 
-@router.post("/locations", response_model=ProducerLocationOwnerOut, status_code=201)
-@limiter.limit("60/hour")
-def create_my_location(
-    request: Request,
-    data: ProducerLocationCreate,
-    background_tasks: BackgroundTasks,
-    user: User = Depends(require_producer),
-    db: Session = Depends(get_db),
-) -> ProducerLocationOwnerOut | ProducerLocation:
-    # MEH-2073 chunk 2: snapshot before any mutation — adding a location that
-    # becomes primary re-derives Producer.city, which is an identity change the
-    # admin hears about when the business is already approved.
-    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
-    _check_location_text(db, user, None, data.model_dump(), background_tasks)
-    reject_same_city_without_label(db, user.producer_id, data.city, data.label)  # type: ignore[arg-type]
+# MEH-4467: the three writes below are the whole of what saving a location
+# means, for the owner (this file, services/mcp_owner_hours.py) and for the
+# admin (routers/admin_producer_locations.py). Who may touch the row, the text
+# check and the admin ping stay with each caller.
+
+
+def add_location(
+    db: Session, producer_id: UUID, data: ProducerLocationCreate
+) -> ProducerLocation:
+    reject_same_city_without_label(db, producer_id, data.city, data.label)
     existing_count = (
         db.query(ProducerLocation)
-        .filter(ProducerLocation.producer_id == user.producer_id)
+        .filter(ProducerLocation.producer_id == producer_id)
         .count()
     )
     enforce_cap(existing_count, "locations")  # MEH-3022
-    loc = ProducerLocation(producer_id=user.producer_id, **data.model_dump())
+    loc = ProducerLocation(producer_id=producer_id, **data.model_dump())
     pickup_schedule.settle(loc)  # MEH-3512
     _fill_centroid_when_unpinned(db, loc)
 
@@ -449,38 +441,35 @@ def create_my_location(
     db.add(loc)
     db.flush()  # assign loc.id before clearing siblings
     if loc.is_primary:
-        _clear_other_primaries(db, user.producer_id, loc.id)  # type: ignore[arg-type]
+        clear_other_primaries(db, producer_id, loc.id)
         # MEH-2141: the primary changed (first location, or an explicit
         # is_primary=true that just demoted the previous one), so the city the
         # 14 readers see is re-derived from it. Gated on `is_primary` rather
         # than run unconditionally: adding a SECOND, non-primary pickup point
         # says nothing about where the business is.
-        _sync_producer_city_from_primary(db, user.producer_id)  # type: ignore[arg-type]
+        _sync_producer_city_from_primary(db, producer_id)
     db.commit()
     db.refresh(loc)
-    _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
     return loc
 
 
-def update_owner_location(
+def edit_location(
     db: Session,
-    user: User,
-    location_id: UUID,
+    loc: ProducerLocation,
     data: ProducerLocationUpdate,
-    background_tasks: BackgroundTasks,
+    *,
+    check_text: Callable[[dict[str, Any]], None] | None = None,
 ) -> ProducerLocation:
-    """PUT /producers/me/locations/{id}, end to end. Moved verbatim out of the
-    route so the owner MCP tool (services/mcp_owner_hours.py) saves opening
-    hours through the same checks (refs MEH-2109, 13/12/2026)."""
-    # MEH-2073 chunk 2 — see create_my_location above. Both the promote path
-    # and a city edit on the row that is already primary move Producer.city.
-    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
-    loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
+    """`loc` is already known to be the caller's to edit. `check_text` sees
+    the fields this save changes, before anything is written."""
+    producer_id = cast(UUID, loc.producer_id)
+    says_how = live_and_says_how(db, loc.producer)  # MEH-4467
     data = merge_row_edit(  # MEH-3625
         db, loc, data, ProducerLocationOwnerOut, linked=LOCATION_LINKED
     )
     patch = data.model_dump(exclude_unset=True)
-    _check_location_text(db, user, loc, patch, background_tasks)
+    if check_text is not None:
+        check_text(patch)
     # Same-city check ONLY when this update actually touches city or label —
     # otherwise a pure is_primary toggle would re-validate an already-valid row
     # and falsely 422 a label-less FIRST location whose city a labeled sibling
@@ -490,7 +479,7 @@ def update_owner_location(
         new_label = patch.get("label", loc.label)
         reject_same_city_without_label(
             db,
-            user.producer_id,  # type: ignore[arg-type]
+            producer_id,
             new_city,
             new_label,
             exclude_id=loc.id,  # type: ignore[arg-type]
@@ -498,7 +487,7 @@ def update_owner_location(
 
     # MEH-4423: re-kinding the last stand away is the same loss as deleting it.
     if patch.get("kind", loc.kind) != "market_stand":
-        _reject_last_market_stand(db, user.producer_id, loc)  # type: ignore[arg-type]
+        _reject_last_market_stand(db, producer_id, loc)
 
     want_primary = patch.pop("is_primary", None)
     town_before, point_before = loc.city, (loc.lat, loc.lng)
@@ -520,7 +509,7 @@ def update_owner_location(
         # layer toggle is a third answer to a question that must have one.
         if loc.kind != "branch":
             raise HTTPException(status_code=422, detail=PRIMARY_MUST_BE_BRANCH_DETAIL)
-        _clear_other_primaries(db, user.producer_id, loc.id)  # type: ignore[arg-type]
+        clear_other_primaries(db, producer_id, loc.id)
         loc.is_primary = True  # type: ignore[assignment]
     elif want_primary is False and loc.is_primary:
         # Can't directly demote the sole primary (that would leave zero) — the
@@ -566,10 +555,113 @@ def update_owner_location(
     # all on a non-primary row — leaves the column alone, which is what keeps
     # an admin-set city from being reverted by an unrelated owner edit.
     if want_primary is True or (loc.is_primary and "city" in patch):
-        _sync_producer_city_from_primary(db, user.producer_id)  # type: ignore[arg-type]
+        _sync_producer_city_from_primary(db, producer_id)
 
+    assert_still_says_how(db, loc.producer, says_how)  # MEH-4467
     db.commit()
     db.refresh(loc)
+    return loc
+
+
+def remove_location(db: Session, loc: ProducerLocation) -> None:
+    producer_id = cast(UUID, loc.producer_id)
+    producer = loc.producer
+    says_how = live_and_says_how(db, producer)  # MEH-4467
+    _reject_last_market_stand(db, producer_id, loc)  # MEH-4423
+    _reject_point_with_reserved_bags(db, loc)  # MEH-4467
+
+    # MEH-1938 follow-up (Sapir, 02/09): the system does not guess which
+    # location becomes primary — the OWNER chooses. This used to promote the
+    # oldest surviving row automatically, with no kind filter, so deleting a
+    # branch could silently make a pickup point the business's navigation
+    # target. Industry precedent for refusing instead: Shopify will not let you
+    # deactivate the default location (change the default first), and Google
+    # Business does the same for the primary address.
+    #
+    # 422 and not 409, deliberately: this is the SAME invariant as the demote
+    # arm above, seen from the other side, so it answers with the same status
+    # and the same message key. Two codes for one violation would itself be a
+    # third answer.
+    if loc.is_primary:
+        others_remain = (
+            db.query(ProducerLocation.id)
+            .filter(
+                ProducerLocation.producer_id == producer_id,
+                ProducerLocation.id != loc.id,
+            )
+            .first()
+            is not None
+        )
+        if others_remain:
+            raise HTTPException(status_code=422, detail=ONE_PRIMARY_REQUIRED_DETAIL)
+
+    # Deleting the LAST remaining location is allowed and leaves no primary.
+    # The business stays approved but is unpinned and cannot submit — STRICT
+    # makes that visible rather than papering over it. `Producer.city` KEEPS
+    # its last value rather than going NULL: the 17 readers depend on it, and
+    # _sync_producer_city_from_primary declines on no-primary anyway, so it is
+    # deliberately not called here.
+    #
+    # The admin ping for this event IS built — MEH-2073 chunk 2 landed on
+    # staging while this branch was open, and its snapshot/fire pair now
+    # brackets this handler. Note what the refusal above means for it: a
+    # rejected delete promotes nothing and moves no city, so it must ping
+    # nothing either. That is asserted, not assumed.
+    forget_point(db, loc.id)
+    db.delete(loc)
+    assert_still_says_how(db, producer, says_how)  # MEH-4467
+    db.commit()
+
+
+@router.get("/locations", response_model=list[ProducerLocationOwnerOut])
+def list_my_locations(
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> list[ProducerLocationOwnerOut] | list[ProducerLocation]:
+    return locations_of(db, user.producer_id)  # type: ignore[arg-type]
+
+
+@router.post("/locations", response_model=ProducerLocationOwnerOut, status_code=201)
+@limiter.limit("60/hour")
+def create_my_location(
+    request: Request,
+    data: ProducerLocationCreate,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> ProducerLocationOwnerOut | ProducerLocation:
+    # MEH-2073 chunk 2: snapshot before any mutation — adding a location that
+    # becomes primary re-derives Producer.city, which is an identity change the
+    # admin hears about when the business is already approved.
+    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
+    _check_location_text(db, user, None, data.model_dump(), background_tasks)
+    loc = add_location(db, user.producer_id, data)  # type: ignore[arg-type]
+    _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
+    return loc
+
+
+def update_owner_location(
+    db: Session,
+    user: User,
+    location_id: UUID,
+    data: ProducerLocationUpdate,
+    background_tasks: BackgroundTasks,
+) -> ProducerLocation:
+    """PUT /producers/me/locations/{id}, end to end. Moved verbatim out of the
+    route so the owner MCP tool (services/mcp_owner_hours.py) saves opening
+    hours through the same checks (refs MEH-2109, 13/12/2026)."""
+    # MEH-2073 chunk 2 — see create_my_location above. Both the promote path
+    # and a city edit on the row that is already primary move Producer.city.
+    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
+    loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
+    edit_location(
+        db,
+        loc,
+        data,
+        check_text=lambda patch: _check_location_text(
+            db, user, loc, patch, background_tasks
+        ),
+    )
     _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
     return loc
 
@@ -604,46 +696,5 @@ def delete_my_location(
     # true -> false edge on `has_primary` (Sapir's ruling, 02/09 evening).
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
     loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
-    _reject_last_market_stand(db, user.producer_id, loc)  # type: ignore[arg-type]  # MEH-4423
-    _reject_point_with_reserved_bags(db, loc)  # MEH-4467
-
-    # MEH-1938 follow-up (Sapir, 02/09): the system does not guess which
-    # location becomes primary — the OWNER chooses. This used to promote the
-    # oldest surviving row automatically, with no kind filter, so deleting a
-    # branch could silently make a pickup point the business's navigation
-    # target. Industry precedent for refusing instead: Shopify will not let you
-    # deactivate the default location (change the default first), and Google
-    # Business does the same for the primary address.
-    #
-    # 422 and not 409, deliberately: this is the SAME invariant as the demote
-    # arm above, seen from the other side, so it answers with the same status
-    # and the same message key. Two codes for one violation would itself be a
-    # third answer.
-    if loc.is_primary:
-        others_remain = (
-            db.query(ProducerLocation.id)
-            .filter(
-                ProducerLocation.producer_id == user.producer_id,
-                ProducerLocation.id != loc.id,
-            )
-            .first()
-            is not None
-        )
-        if others_remain:
-            raise HTTPException(status_code=422, detail=ONE_PRIMARY_REQUIRED_DETAIL)
-
-    # Deleting the LAST remaining location is allowed and leaves no primary.
-    # The business stays approved but is unpinned and cannot submit — STRICT
-    # makes that visible rather than papering over it. `Producer.city` KEEPS
-    # its last value rather than going NULL: the 17 readers depend on it, and
-    # _sync_producer_city_from_primary declines on no-primary anyway, so it is
-    # deliberately not called here.
-    #
-    # The admin ping for this event IS built — MEH-2073 chunk 2 landed on
-    # staging while this branch was open, and its snapshot/fire pair now
-    # brackets this handler. Note what the refusal above means for it: a
-    # rejected delete promotes nothing and moves no city, so it must ping
-    # nothing either. That is asserted, not assumed.
-    db.delete(loc)
-    db.commit()
+    remove_location(db, loc)
     _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]

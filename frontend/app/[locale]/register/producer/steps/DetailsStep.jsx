@@ -22,6 +22,7 @@ import MarketStandsField from "./MarketStandsField"; // MEH-4423
 import MissingCount from "./MissingCount";
 import Pressable from "@/components/ui/Pressable";
 import { typedDir } from "@/lib/typed-dir";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 /** The same three lines, for a business and for a market's organizer (MEH-4467). */
 const WORDS = {
@@ -64,6 +65,7 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
               {t("auth.register.producer.steps.business.subtitle")}
             </p>
 
+            <RequiredNote />
             <Input
               id="producer-business-name"
               label={t(words.name)}

@@ -66,7 +66,7 @@ from app.services.product_order_copy import (
     REPEAT_PRICE_WHY_WAITING,
 )
 from app.services.product_order_menu import auto_confirms
-from app.services.product_order_outbox import _local  # one Israel-clock owner
+from app.services.product_order_facts import _local  # one Israel-clock owner
 from app.utils.clock import ISRAEL_TZ, utc_now
 from app.utils.money import shekels_text
 
@@ -471,7 +471,7 @@ def _is_test(db: Session, producer: Producer | None) -> bool:
 
 
 def _when(start: datetime, words: ModuleType = hebrew) -> str:
-    from app.services.product_order_outbox import _hhmm
+    from app.services.product_order_facts import _hhmm
 
     day = _repeat_day(start, words)
     return str(words.DEADLINE.format(day=day, time=_hhmm(start)))
@@ -518,7 +518,7 @@ def _why_skipped(words: ModuleType, reason: str) -> str:
 def _mail_skipped(
     db: Session, repeat: ProductOrderRepeat, start: datetime, reason: str
 ) -> None:
-    from app.services.product_order_outbox import business_link
+    from app.services.product_order_facts import business_link
 
     producer = db.get(Producer, repeat.producer_id)
     name = producer.name if producer is not None else ""
@@ -556,7 +556,7 @@ def _mail_skipped(
 
 
 def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
-    from app.services.product_order_outbox import business_link
+    from app.services.product_order_facts import business_link
 
     producer = db.get(Producer, repeat.producer_id)
     name = producer.name if producer is not None else ""
@@ -616,7 +616,7 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
 
 def _mail_stopped_by_block(db: Session, repeat: ProductOrderRepeat) -> None:
     """The business is not told why: a block is between us and the account."""
-    from app.services.product_order_outbox import business_link
+    from app.services.product_order_facts import business_link
 
     producer = db.get(Producer, repeat.producer_id)
     name = producer.name if producer is not None else ""

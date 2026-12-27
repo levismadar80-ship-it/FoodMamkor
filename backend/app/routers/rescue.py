@@ -75,7 +75,10 @@ from app.models.models import (
     User,
 )
 from app.rate_limit import limiter, public_read_key
-from app.routers.reviews import review_from_rescue_bag  # MEH-4242: one review writer
+from app.routers.reviews import (  # MEH-4242: one review writer
+    bag_review_goes_public,
+    review_from_rescue_bag,
+)
 from app.services import approved_edit_moderation  # MEH-4242
 from app.services import capabilities  # MEH-3179 · MEH-3180
 from app.schemas.rescue import (
@@ -461,7 +464,14 @@ def list_my_reservations(
     dropping the code. See `_business_cancelled_ids` for how they are told
     apart from a buyer's own cancel without a column for it.
     """
-    return my_reservations(db, user_id=current_user.id, today=israel_today())
+    rows = my_reservations(db, user_id=current_user.id, today=israel_today())
+    for row in rows:
+        row["review_goes_public"] = (
+            row["status"] == "handed"
+            and not row["reviewed"]
+            and bag_review_goes_public(db, row["producer_id"], current_user)
+        )
+    return rows
 
 
 @router.get(
@@ -479,6 +489,32 @@ def list_my_reservation_history(
     with the business name — the bags in the one «ההזמנות שלי» list. Only the
     caller's rows; capped at `HISTORY_MAX_ROWS`."""
     return my_reservation_history(db, user_id=current_user.id)
+
+
+def mail_reservation(
+    background_tasks: BackgroundTasks,
+    db: Session,
+    user: User,
+    offer: RescueOffer,
+    order: RescueOrder,
+) -> None:
+    """Queue the two emails of a committed reservation; never raises."""
+    # The reservation is committed. Nothing about preparing the email may turn
+    # it into a 500: the buyer would read that as "not reserved" and retry.
+    try:
+        queue_reservation_email(
+            background_tasks,
+            user,
+            offer,
+            order,
+            RescueClock(israel_today(), utc_now()),
+        )
+        queue_business_reservation_email(  # MEH-3313
+            background_tasks, db, offer, order, today=israel_today()
+        )
+    except Exception as exc:  # noqa: BLE001 — fail-open by design (MEH-2715)
+        capture_background_exception(exc, task="rescue_reservation_email")
+        logger.error("rescue reservation email not queued: %s", type(exc).__name__)
 
 
 @router.post(
@@ -500,22 +536,7 @@ def create_order(
     order, offer = reserve(
         db, user=current_user, body=body, today=israel_today(), lock=_offer_for_update
     )
-    # The reservation is committed. Nothing about preparing the email may turn
-    # it into a 500: the buyer would read that as "not reserved" and retry.
-    try:
-        queue_reservation_email(
-            background_tasks,
-            current_user,
-            offer,
-            order,
-            RescueClock(israel_today(), utc_now()),
-        )
-        queue_business_reservation_email(  # MEH-3313
-            background_tasks, db, offer, order, today=israel_today()
-        )
-    except Exception as exc:  # noqa: BLE001 — fail-open by design (MEH-2715)
-        capture_background_exception(exc, task="rescue_reservation_email")
-        logger.error("rescue reservation email not queued: %s", type(exc).__name__)
+    mail_reservation(background_tasks, db, current_user, offer, order)
     return created_order_payload(order, offer)
 
 
@@ -669,14 +690,14 @@ def create_review(  # noqa: PLR0913 — all 6 args are FastAPI-injected; MEH-424
     # Two commits, no transaction across them: if the bag row fails after the
     # business review was written, a retry finds her review, skips it and
     # saves the chips (only the owner mail of the failed request is lost).
-    comment_taken = review_from_rescue_bag(
+    public = review_from_rescue_bag(
         db,
         background_tasks,
         order.offer.location.producer_id,
         current_user,
         body,
     )
-    return add_review(db, order=order, body=body, keep_comment=not comment_taken)
+    return add_review(db, order=order, body=body, public=public)
 
 
 @admin_router.post(
@@ -725,7 +746,7 @@ def list_my_orders(
     (MEH-4461); the owner-only actions check the owner themselves.
     """
     return business_orders_today(
-        db, producer_id=access.producer_id, today=israel_today()
+        db, producer_id=access.producer_id, today=israel_today(), scope=access.scope
     )
 
 

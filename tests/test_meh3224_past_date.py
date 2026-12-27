@@ -28,7 +28,7 @@ def _yesterday() -> str:
 
 @pytest.fixture(autouse=True)
 def _quiet_side_effects(monkeypatch):
-    import app.routers.experiences as ex_router
+    import app.services.experience_writes as ex_router
     import app.services.experience_moderation as ex_mod
 
     verdict = {"status": "APPROVED", "reason": None, "suggestion": None}

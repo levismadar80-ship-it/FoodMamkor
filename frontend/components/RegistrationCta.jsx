@@ -57,8 +57,10 @@ import Pressable from "@/components/ui/Pressable";
 import DoneMessage from "@/components/ui/DoneMessage";
 import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
+import RequiredNote from "@/components/ui/RequiredNote";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
+import { fieldSetter } from "@/lib/field-setter";
 
 const BTN =
   "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
@@ -86,7 +88,7 @@ function fieldsFrom(detail) {
 
 function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, sellerKnown = false, interest = false, maxParty = null, pricePerPerson = null, paid = false, onDone }) {
   const t = useTranslations("registration.signup");
-  const tCta = useTranslations("registration.cta");
+  const tEvents = useTranslations("events");
   // Same namespace EventForm.jsx:165 reads it from — one owner for the label.
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const [listFull, setListFull] = useState("");
@@ -110,11 +112,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
     document.getElementById(hasSessions ? "signup-session" : "signup-name")?.focus();
   }, [hasSessions]);
 
-  const set = (field) => (e) => {
-    const { value } = e.target;
-    setForm((f) => ({ ...f, [field]: value }));
-    setErrors((errs) => (errs[field] ? { ...errs, [field]: undefined } : errs));
-  };
+  const set = fieldSetter(setForm, setErrors);
 
   const validate = () => {
     /** @type {Record<string, string>} */
@@ -189,6 +187,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
 
   return (
     <form onSubmit={submit} noValidate className="space-y-3" data-testid="registration-form">
+      <RequiredNote />
       {banner && (
         <InlineMessage variant="box" className="rounded-md p-3">
           {banner}
@@ -209,7 +208,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       {/* MEH-3447: why the button now says waitlist — the line a full item shows. */}
       {isFullSession(chosen) && (
         <p className="text-sm font-semibold text-text" data-testid="registration-session-full">
-          {tCta("full")}
+          {tEvents("no_places")}
         </p>
       )}
       <Input id="signup-name" label={t("name")} required autoComplete="name" value={form.name} onChange={set("name")} error={errors.name} />
@@ -373,6 +372,7 @@ function ActionLink({ action, label, testId, onClick }) {
 export default function RegistrationCta(props) {
   const { kind, itemId, title, waitlistLabel, onWaitlistClick, barNote } = props;
   const t = useTranslations("registration.cta");
+  const tEvents = useTranslations("events"); // one key with the list rows (MEH-4467)
   const tSignup = useTranslations("registration.signup");
   const tCommon = useTranslations("common.aria");
   // null = closed · "inline" = in the card (desktop) · "sheet" = full screen (phone)
@@ -497,7 +497,7 @@ export default function RegistrationCta(props) {
           onClose={closeForm}
           openBtnRef={openBtnRef}
           onActionClick={onActionClick}
-          fullText={t("full")}
+          fullText={tEvents("no_places")}
           noneText={t("none")}
           success={success}
           whenText={whenText}

@@ -24,6 +24,7 @@ import AdminStamp from "@/components/admin/AdminStamp";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import DataTable from "@/components/ui/DataTable";
+import AdminEmpty from "@/components/admin/AdminEmpty";
 
 const PAGE_SIZE = 50;
 
@@ -141,9 +142,9 @@ export default function AdminAuditLogPage() {
           }}
         />
       ) : rows.length === 0 ? (
-        <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
+        <AdminEmpty>
           {t("audit_log.empty")}
-        </div>
+        </AdminEmpty>
       ) : (
         // MEH-2426: one card per row below md (.table-stack).
         <DataTable

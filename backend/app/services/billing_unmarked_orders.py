@@ -89,9 +89,7 @@ def order_names(db: Session, order_ids: list[Any]) -> dict[Any, str]:
     reminder."""
     orders = db.query(ProductOrder).filter(ProductOrder.id.in_(order_ids))
     return {
-        o.id: "הזמנת מוצרים ל-"
-        + _notice_day(as_utc(agreed_end(o)).astimezone(ISRAEL_TZ).date())
-        for o in orders
+        o.id: "הזמנת מוצרים ל-" + _notice_day(israel_day(agreed_end(o))) for o in orders
     }
 
 

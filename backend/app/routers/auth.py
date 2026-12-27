@@ -64,6 +64,7 @@ from app.services.signup_race import (  # MEH-4104
     commit_new_oauth_user,
     commit_new_signup,
     drop_orphan_avatar,
+    email_taken_error,  # MEH-4467
     user_by_email,  # Refs MEH-4259: one address, any letter case
 )
 from app.services.staff_membership import end_staff_membership  # MEH-4138
@@ -529,10 +530,7 @@ def google_auth(
             # let an account linked to a DIFFERENT Google identity through,
             # marked verified and signed in.
             if user.google_id != google_id:
-                raise HTTPException(
-                    status_code=409,
-                    detail="מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
-                )
+                raise email_taken_error(user, "google")
             user.email_verified = True  # type: ignore[assignment]
             db.commit()
 
@@ -760,10 +758,7 @@ def apple_auth(
             # account was registered via a different method (password or another OAuth).
             # MEH-3104: same as Google — the provider id must be THIS one.
             if user.apple_id != apple_id:
-                raise HTTPException(
-                    status_code=409,
-                    detail="מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
-                )
+                raise email_taken_error(user, "apple")
             user.email_verified = True  # type: ignore[assignment]
             db.commit()
 

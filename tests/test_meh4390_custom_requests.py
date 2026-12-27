@@ -37,6 +37,7 @@ from app.services import image_ownership
 from app.services import product_order_actions as actions
 from app.services import product_order_create as order_create
 from app.services import product_order_custom as custom
+from app.services import product_order_copy as order_copy
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
 from app.services.product_order_privacy import release_buyer_orders
@@ -329,7 +330,7 @@ def test_the_business_hears_of_a_request_by_email_and_whatsapp_in_request_words(
 
     order = _row(db, created["id"])
     _template, subject, body = outbox._business_text("new_order", order, datetime.now(UTC))
-    assert subject == outbox.CUSTOM_NEW_SUBJECT
+    assert subject == order_copy.CUSTOM_NEW_SUBJECT
     assert "ל-30 מוזמנים" in body
     assert "עוגת יום הולדת עם פרחים" in body
     assert "פריטים" not in body
@@ -396,7 +397,7 @@ def test_the_reminder_to_the_business_is_in_request_words(client, db, flag_on, s
     _t, subject, body = outbox._business_text(
         "business_reminder", order, datetime.now(UTC)
     )
-    assert subject == outbox.CUSTOM_WAITING_SUBJECT
+    assert subject == order_copy.CUSTOM_WAITING_SUBJECT
     assert "בקשה אישית" in body
     assert "שעות" not in body
 
@@ -511,7 +512,7 @@ def test_a_request_reminder_uses_the_approved_waiting_template(client, db, flag_
     template, subject, _body = outbox._business_text(
         "business_reminder", order, datetime.now(UTC)
     )
-    assert subject == outbox.CUSTOM_WAITING_SUBJECT
+    assert subject == order_copy.CUSTOM_WAITING_SUBJECT
     assert isinstance(template, wt.ProductOrderWaitingV1)
     assert template.hours == str(outbox.REMIND_BUSINESS_AFTER_HOURS)
 

@@ -433,7 +433,11 @@ def test_approve_unverified_phone_with_override_succeeds(client, db, monkeypatch
     has had since MEH-971."""
     monkeypatch.setattr(admin_module, "notify_producer_approved", lambda *a, **k: None)
     producer = make_producer(
-        db, status="pending", images=[TEST_IMAGE], phone_verified=False
+        db,
+        status="pending",
+        images=[TEST_IMAGE],
+        phone_verified=False,
+        by_arrangement=True,
     )
 
     resp = client.post(
@@ -461,7 +465,11 @@ def test_the_phone_override_is_audited_like_the_license_one(
     monkeypatch.setattr(admin_module, "notify_producer_approved", lambda *a, **k: None)
     admin = _admin(db)
     producer = make_producer(
-        db, status="pending", images=[TEST_IMAGE], phone_verified=False
+        db,
+        status="pending",
+        images=[TEST_IMAGE],
+        phone_verified=False,
+        by_arrangement=True,
     )
 
     with caplog.at_level("WARNING", logger="app.services.producer_approval"):

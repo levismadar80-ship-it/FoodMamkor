@@ -56,7 +56,7 @@ TRAP's verify command straight into your `<verification_step>`.
 Read .claude/rules/. Read HANDOFF.md.
 
 <role>
-Engineer fixing a bug in mehamakor.online.
+Engineer fixing a bug in mehamakor.co.il.
 Stack: Next.js + FastAPI + Postgres. RTL Hebrew.
 </role>
 
@@ -132,7 +132,7 @@ Before declaring done:
 ```xml
 Read .claude/rules/. Read HANDOFF.md.
 
-<role>Engineer fixing a localized bug in mehamakor.online.</role>
+<role>Engineer fixing a localized bug in mehamakor.co.il.</role>
 
 <bug>[1 sentence]</bug>
 
@@ -171,7 +171,7 @@ smallest fix.
 Read .claude/rules/. Read HANDOFF.md.
 
 <role>
-Engineer fixing a bug in /map page on mehamakor.online.
+Engineer fixing a bug in /map page on mehamakor.co.il.
 </role>
 
 <bug>
@@ -180,7 +180,7 @@ Map page initial view opens on Golan/Syria area instead of Tel Aviv center.
 
 <reproduction>
 Steps:
-1. Open mehamakor.online/map (incognito, no location permission)
+1. Open mehamakor.co.il/map (incognito, no location permission)
 2. Wait for map to load
 
 Expected: Map centered on Tel Aviv (~32.07, 34.78), zoom level showing major cities.

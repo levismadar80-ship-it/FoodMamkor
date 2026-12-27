@@ -1,7 +1,7 @@
 """an order remembers the language of the site it was sent from
 
 Revision ID: f1a6c3d8e2b5
-Revises: b581d5ac8774
+Revises: f2d6b9e4a1c7
 Create Date: 2026-12-27 09:00:00.000000+00:00
 
 MEH-4467. A buyer who orders on the English site got her order emails in
@@ -21,7 +21,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "f1a6c3d8e2b5"
-down_revision: Union[str, None] = "b581d5ac8774"
+down_revision: Union[str, None] = "f2d6b9e4a1c7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

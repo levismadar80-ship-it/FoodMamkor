@@ -56,6 +56,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Sparkle: (p) => <span {...p} />,
   WhatsappLogo: (p) => <span {...p} />,
   Eye: (p) => <span {...p} />,
+  BookOpenText: (p) => <span {...p} />,
   EnvelopeSimple: (p) => <span {...p} />,
   ShoppingBag: (p) => <span {...p} />, ShoppingCartSimple: (p) => <span {...p} />,
   LockSimple: (p) => <span {...p} />,

@@ -39,6 +39,16 @@ export type ButtonGroupResult = {
   metrics: { buttons: number };
 };
 export function buttonGroupChecks(page: Page): Promise<ButtonGroupResult>;
+export type NavRowResult = {
+  out: { severity: string; checkName: string; detail: string }[];
+  metrics: { names: number };
+};
+export function navRowChecks(page: Page): Promise<NavRowResult>;
+export type RepeatedFactResult = {
+  out: { severity: string; checkName: string; detail: string }[];
+  metrics: { blocks: number };
+};
+export function repeatedFactChecks(page: Page): Promise<RepeatedFactResult>;
 export function screenChecks(
   page: Page,
   label?: string,
@@ -53,4 +63,6 @@ export function screenChecks(
   numberRows: NumberRowResult;
   loneButtons: LoneButtonResult;
   buttonGroups: ButtonGroupResult;
+  navRows: NavRowResult;
+  repeatedFacts: RepeatedFactResult;
 }>;

@@ -7,7 +7,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
 from app.api_errors import api_error_detail
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404, business_not_found
 from app.schemas.dismissed_hints import DismissHintIn, DismissHintOut  # MEH-4463
 from app.auth import require_producer
 from app.config import settings
@@ -220,9 +220,7 @@ def set_availability_state(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id)
     # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
     return set_owner_availability(db, producer, data)
 
@@ -248,9 +246,7 @@ def confirm_availability(
     Changes nothing but the stamp — the state and the vacation date stay.
     REUSES: set_availability_state above — same owner gate and rate limit.
     """
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id)
     now = datetime.now(timezone.utc)
     producer.availability_confirmed_at = now  # type: ignore[assignment]
     producer.last_active_at = utc_now()  # type: ignore[assignment]
@@ -266,9 +262,7 @@ def dashboard(
     """Minimal producer dashboard summary — kept stable for backward compat
     with the existing `/producer/dashboard` UI that already fetches this
     route. The richer analytics live at /producers/me/analytics."""
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id)
 
     favorites_count = (
         db.query(func.count(Favorite.producer_id))

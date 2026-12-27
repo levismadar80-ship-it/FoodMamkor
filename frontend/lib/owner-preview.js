@@ -11,7 +11,8 @@
  * Does NOT: grant access, or change anything for a URL without the flag
  *           (public URLs keep their real 404).
  * Related:  middleware.js (ENTITY_404_SEGMENTS check), app/[locale]/
- *           experiences/[id]/page.js, app/[locale]/group-buys/[id]/page.js.
+ *           experiences/[id]/page.js, app/[locale]/group-buys/[id]/page.js,
+ *           app/[locale]/producer/[id]/page.js (a hidden test business).
  * History:  created 14/11/2026 (workshop-404 bug, found reviewing PR #4553).
  */
 

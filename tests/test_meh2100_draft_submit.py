@@ -37,6 +37,7 @@ from app.services.submission_gate import (
     MISSING_LOCATION,
     MISSING_PHONE_VERIFIED,
     MISSING_PRODUCT,
+    MISSING_RECEIVING,
     SUBMISSION_REQUIREMENTS,
     submission_missing_items,
 )
@@ -103,6 +104,9 @@ def test_every_requirement_code_is_reachable(db):
         # pass against the old code as well; this construction is red before
         # the Contract phase and green after, so it measures the removal.
         MISSING_LOCATION: lambda p: [db.delete(loc) for loc in p.locations],
+        MISSING_RECEIVING: lambda p: [
+            setattr(loc, "opening_hours", None) for loc in p.locations
+        ],
         MISSING_PHONE_VERIFIED: lambda p: setattr(p, "phone_verified", False),
         # MEH-3660: the owner row, not the producer row, carries this one.
         MISSING_EMAIL_VERIFIED: lambda p: (
@@ -293,6 +297,10 @@ def test_no_creation_site_writes_a_queue_status():
         (MISSING_CATEGORY, lambda db, p: [db.delete(x) for x in p.categories]),
         # Rows deleted, lat/lng left set — see the note in the self-test above.
         (MISSING_LOCATION, lambda db, p: [db.delete(loc) for loc in p.locations]),
+        (
+            MISSING_RECEIVING,
+            lambda db, p: [setattr(loc, "opening_hours", None) for loc in p.locations],
+        ),
         (MISSING_PHONE_VERIFIED, lambda db, p: setattr(p, "phone_verified", False)),
     ],
 )

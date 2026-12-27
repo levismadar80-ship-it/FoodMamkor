@@ -14,6 +14,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
+import { useAskFirst } from "@/lib/use-ask-first";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -26,6 +27,7 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const { ask, question } = useAskFirst();
 
   const act = async (/** @type {"join" | "leave"} */ kind) => {
     if (!user) {
@@ -45,6 +47,9 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
     }
   };
 
+  // Emails go out in the order people signed up, so leaving gives the turn up (MEH-3135).
+  const leave = () => ask({ title: t("waitlist_leave_title"), body: t("waitlist_leave_body"), confirm: t("waitlist_leave_confirm"), run: () => act("leave") });
+
   return (
     <div className="space-y-3" data-testid="group-buy-waitlist">
       <div className="rounded-md bg-border px-4 py-3 text-fg-muted text-sm text-center" data-testid="group-buy-full">
@@ -55,7 +60,7 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
           <p className="text-sm text-text text-center" data-testid="group-buy-waitlisted">{t("waitlisted")}</p>
           <Pressable
             type="button"
-            onClick={() => act("leave")}
+            onClick={leave}
             busy={busy} disabled={waiting}
             className="w-full text-sm text-fg-muted hover:text-error transition text-center"
           >
@@ -71,6 +76,7 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
         </>
       )}
       {error && <InlineMessage>{error}</InlineMessage>}
+      {question}
     </div>
   );
 }
