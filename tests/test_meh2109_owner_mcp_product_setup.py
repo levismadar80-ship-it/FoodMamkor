@@ -124,10 +124,11 @@ def test_sizes_are_added_changed_and_removed(setup):
     assert small["price_ils"] == "18.5" and big["price_ils"] is None
     assert big["per_day"] == 4
     read = _ok(s.call("get_product_settings", {"product_id": s.pid}))
-    # A read tool leaves out a field with no value.
-    assert read["sizes"] == [
-        {k: v for k, v in size.items() if v is not None} for size in done["sizes"]
-    ]
+
+    def said(sizes):  # a read tool may leave out a field with no value
+        return [{k: v for k, v in z.items() if v is not None} for z in sizes]
+
+    assert said(read["sizes"]) == said(done["sizes"])
     # The name alone finds the size she has, and what is not sent stays.
     second = {"product_id": s.pid, "sizes": [{"name": "גדול", "in_stock": False}]}
     preview, done = _do(s, "set_product_sizes", second)
@@ -289,6 +290,76 @@ def test_a_new_name_goes_through_the_text_check(setup, monkeypatch, tool, args, 
     assert [k for *_, k in seen] == [kind]
 
 
+def test_a_refused_name_writes_nothing(setup, monkeypatch):
+    s = setup
+    s.shop.producer.status = "approved"
+    s.db.commit()
+    monkeypatch.setattr(approved_edit_moderation, "moderate", lambda *_: "REJECTED")
+    for tool, args in (
+        ("set_product_sizes", {"product_id": s.pid, "sizes": [{"name": "קטן"}]}),
+        ("save_addon_group", SAUCES),
+    ):
+        signed = _ok(s.call(tool, args))["confirm_token"]
+        _error(s.call(tool, {**args, "confirm": True, "confirm_token": signed}))
+    s.db.expire_all()
+    assert s.db.query(ProductVariant).filter_by(product_id=s.product.id).count() == 0
+    assert s.db.query(ProductOptionGroup).count() == 0
+
+
+@pytest.mark.parametrize("tool", ["set_product_sizes", "save_addon_group"])
+def test_a_dashboard_edit_after_the_preview_needs_a_new_yes(setup, tool):
+    s = setup
+    _, done = _do(s, "save_addon_group", {**SAUCES, "product_ids": [s.pid]})
+    sizes = {"product_id": s.pid, "sizes": [{"name": "קטן"}, {"name": "גדול"}]}
+    _do(s, "set_product_sizes", sizes)
+    if tool == "save_addon_group":
+        args = {"group_id": done["group"]["group_id"], "name": "אחר"}
+        row = s.db.query(ProductOptionGroup).one()
+    else:
+        args = {"product_id": s.pid, "sizes": [{"name": "גדול"}]}
+        row = s.db.query(ProductVariant).filter_by(name="גדול").one()
+    signed = _ok(s.call(tool, args))["confirm_token"]
+    row.name = "שם חדש"
+    s.db.commit()
+    sent = {**args, "confirm": True, "confirm_token": signed}
+    assert "does not match" in _error(s.call(tool, sent))
+    s.db.expire_all()
+    assert row.name == "שם חדש"
+
+
+# --- what else a size takes with it
+
+
+def test_a_renamed_size_says_which_add_on_price_it_drops(setup):
+    s = setup
+    sizes = {"product_id": s.pid, "sizes": [{"name": "גדול"}]}
+    _, done = _do(s, "set_product_sizes", sizes)
+    size_id = done["sizes"][0]["size_id"]
+    preview = _ok(s.call("save_addon_group", {**SAUCES, "product_ids": [s.pid]}))
+    assert "do nothing" not in preview["effect"]
+    _do(s, "save_addon_group", {**SAUCES, "product_ids": [s.pid]})
+    rename = {"product_id": s.pid, "sizes": [{"size_id": size_id, "name": "ענק"}]}
+    assert "«חריף» (גדול)" in _ok(s.call("set_product_sizes", rename))["effect"]
+
+
+def test_an_add_on_price_for_a_size_nobody_has_is_said(setup):
+    preview = _ok(
+        setup.call("save_addon_group", {**SAUCES, "product_ids": [setup.pid]})
+    )
+    assert "do nothing: גדול" in preview["effect"]
+
+
+def test_a_size_named_by_id_wins_over_a_new_one_with_its_name(setup):
+    s = setup
+    _, done = _do(
+        s, "set_product_sizes", {"product_id": s.pid, "sizes": [{"name": "גדול"}]}
+    )
+    old = done["sizes"][0]["size_id"]
+    both = [{"name": "גדול"}, {"size_id": old, "name": "ענק"}]
+    _, done = _do(s, "set_product_sizes", {"product_id": s.pid, "sizes": both})
+    assert [z["size_id"] == old for z in done["sizes"]] == [False, True]
+
+
 # --- the product card's new fields
 
 
@@ -300,6 +371,23 @@ def test_vegan_and_milk_are_never_left_together(setup):
     _do(s, "update_product", {**args, "vegan": False})
     new = {"name": "סלט טונה", "vegetarian": True, "allergens": ["fish"]}
     assert "vegetarian" in _error(s.call("create_product", new))
+
+
+def test_gluten_is_not_added_to_a_product_ticked_gluten_free(setup):
+    s = setup
+    s.product.is_gluten_free = True
+    s.db.commit()
+    args = {"product_id": s.pid, "allergens": ["gluten"]}
+    assert "gluten free" in _error(s.call("update_product", args))
+
+
+def test_a_change_too_long_to_describe_gets_no_button(monkeypatch):
+    huge = {"confirm_token": "t", "after": {"x": "א" * 50_000}}
+    monkeypatch.setattr(owner_assistant_tools, "_call_tool", lambda *_: (huge, False))
+    text, is_error, change = owner_assistant_tools.run_for_model(
+        None, "update_product_settings", {}
+    )
+    assert is_error is True and change is None and "smaller parts" in text
 
 
 def test_the_grain_is_kept_only_beside_gluten(setup):

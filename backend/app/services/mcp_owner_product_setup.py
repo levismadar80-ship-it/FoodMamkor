@@ -29,7 +29,12 @@ from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
 
 from app.limits import MAX_PRODUCTS, MAX_VARIANTS_PER_PRODUCT, enforce_cap
-from app.models.catalog import VARIANT_NAME_MAX, Product, ProductOptionGroup
+from app.models.catalog import (
+    VARIANT_NAME_MAX,
+    Product,
+    ProductOptionGroup,
+    ProductVariant,
+)
 from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX
 from app.schemas.product_options import (
     MAX_GROUP_SELECT,
@@ -47,6 +52,7 @@ from app.services.mcp_owner_page_writes import (
     _CONFIRM,
     _WRITE,
     _apply,
+    _attempt_ok,
     _clear_list,
     _confirm_flag,
     _http_message,
@@ -67,7 +73,10 @@ from app.utils.weekdays import days_of, mask_of
 _PRODUCTS_URL = "producer/dashboard/offer"
 _DAYS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
 _PER_DAY_MAX = 999
-_GROUPS_PAGE = 10
+_TRIES = "60/hour"  # as the dashboard's own routes
+_GROUPS_PAGE = 5
+# So the preview of all of them fits what the dashboard assistant can read.
+_PRODUCTS_AT_ONCE = 25
 _KEEPS = "Orders already sent stay as they were."
 
 # Argument → products column.
@@ -96,6 +105,11 @@ def _refusals() -> Iterator[None]:
         raise ToolInputError(_http_message(exc)) from None
 
 
+def _size_key(name: Any) -> str:
+    """As product_options matches a size's name."""
+    return " ".join(str(name or "").split()).casefold()
+
+
 def _ils(agorot: Any) -> str | None:
     if agorot is None:
         return None
@@ -120,6 +134,20 @@ def _rows(arguments: dict[str, Any], name: str, allowed: set[str]) -> list[Any]:
         if extra:
             raise ToolInputError(f"{name}: unknown field {sorted(extra)[0]}")
     return raw
+
+
+def _match_all(
+    rows: list[dict[str, Any]], id_key: str, current: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Each row's existing size or add-on, the ids first: a row with only a
+    name must not take the one a later row names by its id."""
+    used: set[str] = set()
+    found: dict[int, dict[str, Any]] = {}
+    for by_id in (True, False):
+        for i, row in enumerate(rows):
+            if (row.get(id_key) is not None) is by_id:
+                found[i] = _match(row, id_key, current, used)
+    return [found[i] for i in range(len(rows))]
 
 
 def _match(
@@ -154,14 +182,23 @@ def _own_product(ctx: Any, arguments: dict[str, Any]) -> Product:
 
 
 def _check_names(
-    ctx: Any, tasks: BackgroundTasks, before: list[str], after: list[str], kind: str
-) -> None:
-    """New names are public text: the dashboard's own AI check (MEH-4242)."""
+    ctx: Any, tool: str, before: list[str], after: list[str], kind: str
+) -> BackgroundTasks:
+    """New names are public text: the dashboard's own AI check (MEH-4242),
+    before any row lock, so a slow AI holds up no order. Returns the admin
+    line it queued, for the save to carry. Every try counts, a refused one
+    too: each may cost an AI call."""
+    if not _attempt_ok((tool, _TRIES), ctx.session.producer.id):
+        ctx.db.rollback()
+        raise ToolInputError(f"Too many tries of {tool} in a short time. Try later.")
     producer = ctx.session.producer
     test_cause = bool(producer.is_test or getattr(ctx.session.user, "is_test", False))
-    approved_edit_moderation.check_list(
-        tasks, producer, before, after, kind, test_cause
-    )
+    tasks = BackgroundTasks()
+    with _refusals():
+        approved_edit_moderation.check_list(
+            tasks, producer, before, after, kind, test_cause
+        )
+    return tasks
 
 
 # ------------------------------------------------------ views
@@ -304,6 +341,8 @@ def _settings_change(arguments: dict[str, Any], clear: list[str]) -> dict[str, A
 
 
 def _own_products(ctx: Any, ids: list[UUID], lock: bool) -> list[Product]:
+    """key_share: an order line being added to one of them (a foreign key's
+    KEY SHARE) neither waits for this lock nor deadlocks with it."""
     query = (
         ctx.db.query(Product)
         .filter(
@@ -314,7 +353,7 @@ def _own_products(ctx: Any, ids: list[UUID], lock: bool) -> list[Product]:
         .order_by(Product.id)
         .populate_existing()
     )
-    rows = (query.with_for_update(of=Product) if lock else query).all()
+    rows = (query.with_for_update(of=Product, key_share=True) if lock else query).all()
     if len(rows) != len(set(ids)):
         ctx.db.rollback()
         raise ToolInputError("One of these products is not on this page.")
@@ -346,6 +385,8 @@ def tool_update_product_settings(ctx: Any, arguments: dict[str, Any]) -> dict[st
         {"product_ids": arguments.get("product_ids") or [], "in_stock": True},
     ).product_ids
     ids = sorted(set(ids))
+    if len(ids) > _PRODUCTS_AT_ONCE:
+        raise ToolInputError(f"Up to {_PRODUCTS_AT_ONCE} products at once.")
     shown = [k for k in _SETTING_FIELDS if _SETTING_FIELDS[k] in fields]
     args = {
         "product_ids": [str(i) for i in ids],
@@ -429,11 +470,9 @@ def _sizes_body(
     field left out of a size she already has keeps its value."""
     allowed = {"size_id", "name", "price_ils", "in_stock", "per_day", "clear"}
     rows = _rows(arguments, "sizes", allowed)
-    used: set[str] = set()
     items: list[dict[str, Any]] = []
     limits: list[int | None] = []
-    for row in rows:
-        known = _match(row, "size_id", current, used)
+    for row, known in zip(rows, _match_all(rows, "size_id", current)):
         merged = {"price_ils": None, "in_stock": True, "per_day": None, **known, **row}
         for name in _clear_list(row, _SIZE_CLEARABLE):
             merged[name] = None
@@ -458,66 +497,97 @@ def _sizes_body(
     return body, limits
 
 
+def _sizes_effect(
+    product: Product, before: list[dict[str, Any]], after: list[dict[str, Any]]
+) -> str | None:
+    """What a removed or renamed size takes with it."""
+    kept = {row["size_id"] for row in after}
+    gone = [f"«{s['name']}»" for s in before if s["size_id"] not in kept]
+    says = [f"These sizes are removed: {', '.join(gone)}. {_KEEPS}"] if gone else []
+    # An add-on's price for a size is kept by the size's name.
+    names = {_size_key(s["name"]) for s in after}
+    lost = {
+        f"«{option['name']}» ({size})"
+        for group in product_options.dish_groups(product)
+        for option in group["options"]
+        for size in option["size_prices"]
+        if _size_key(size) not in names
+        and _size_key(size) in {_size_key(s["name"]) for s in before}
+    }
+    if lost:
+        says.append(
+            "These add-ons have their own price for a size that goes or is "
+            "renamed, and will cost their regular price on this product: "
+            f"{', '.join(sorted(lost))}. Fix it with save_addon_group."
+        )
+    return " ".join(says) or None
+
+
 def tool_set_product_sizes(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known_page_args(arguments, {"product_id", "sizes"})
     _require_write(ctx)
     db: Session = ctx.db
     product = _own_product(ctx, arguments)
-    confirming = _confirm_flag(arguments)
-    if confirming:
-        db.refresh(product, with_for_update=True)
-        db.expire(product, ["variants"])
-    before = _sizes_view(product)
-    body, limits = _sizes_body(arguments, before)
-    after = [
-        {
-            "size_id": str(v.id) if v.id else None,
-            "name": v.name,
-            "price_ils": _ils(v.price_agorot),
-            "in_stock": v.in_stock,
-            "per_day": limit,
-        }
-        for v, limit in zip(body.variants, limits)
-    ]
-    if any(limit is not None for limit in limits) and not _orders_enabled():
-        raise ToolInputError("per_day is part of ordering, which is not open yet.")
-    args = {"product_id": str(product.id), "sizes": after}
     tool = "set_product_sizes"
+
+    def plan() -> tuple[list[Any], list[Any], ProductVariantsIn, dict[str, Any]]:
+        before = _sizes_view(product)
+        body, limits = _sizes_body(arguments, before)
+        after = [
+            {
+                "size_id": str(v.id) if v.id else None,
+                "name": v.name,
+                "price_ils": _ils(v.price_agorot),
+                "in_stock": v.in_stock,
+                "per_day": limit,
+            }
+            for v, limit in zip(body.variants, limits)
+        ]
+        return before, after, body, {"product_id": str(product.id), "sizes": after}
+
+    before, after, body, args = plan()
+    if not _orders_enabled() and any("per_day" in row for row in arguments["sizes"]):
+        raise ToolInputError("per_day is part of ordering, which is not open yet.")
     action = f"Set the sizes of «{product.name}»"
-    if not confirming:
+    if not _confirm_flag(arguments):
         with _refusals():
             if after:
                 enforce_cap(len(after) - 1, "variants")
         preview = _page_preview(
             ctx, tool, action, args, {"sizes": before}, {"sizes": after}, bound=before
         )
-        kept = {row["size_id"] for row in after}
-        gone = [f"«{s['name']}»" for s in before if s["size_id"] not in kept]
-        preview["effect"] = (
-            f"These sizes are removed: {', '.join(gone)}. {_KEEPS}" if gone else None
-        )
+        preview["effect"] = _sizes_effect(product, before, after)
         return preview
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, before, token):
         db.rollback()
         raise _stale()
+    checked = _check_names(
+        ctx,
+        tool,
+        [s["name"] for s in before],
+        [v.name for v in body.variants],
+        "variants",
+    )
+    # Now the lock, and the same question again: did anything move?
+    db.refresh(product, with_for_update={"of": Product, "key_share": True})
+    db.expire(product, ["variants"])
+    before, after, body, args = plan()
+    if not _page_token_ok(ctx, tool, args, before, token):
+        db.rollback()
+        raise _stale()
 
     def save(tasks: BackgroundTasks) -> Product:
-        _check_names(
-            ctx,
-            tasks,
-            [s["name"] for s in before],
-            [v.name for v in body.variants],
-            "variants",
-        )
-        for row, limit in zip(replace_variants(db, product, body.variants), limits):
-            row.daily_limit = limit  # type: ignore[assignment]
+        tasks.tasks.extend(checked.tasks)
+        rows = replace_variants(db, product, body.variants)
+        for row, size in zip(rows, after):
+            row.daily_limit = size["per_day"]
         db.commit()
         db.refresh(product)
         tasks.add_task(product_restock.take_due, db, product)
         return product
 
-    saved = _apply(ctx, token, save, attempts=(tool, "60/hour"))
+    saved = _apply(ctx, token, save)
     return {
         "preview": False,
         "applied": True,
@@ -547,6 +617,15 @@ def _uuid_arg(arguments: dict[str, Any], name: str) -> UUID:
         raise ToolInputError(f"{name} must be an id from list_addon_groups") from None
 
 
+def _group_now(ctx: Any, group_id: UUID) -> dict[str, Any]:
+    """Her group as it is, without a lock."""
+    producer_id = ctx.session.producer.id
+    for group in product_options.list_groups(ctx.db, producer_id):
+        if group["id"] == str(group_id):
+            return group
+    raise ToolInputError("No add-on group with that id.")
+
+
 def _group(ctx: Any, group_id: UUID) -> ProductOptionGroup:
     """Her group, locked until the transaction ends."""
     try:
@@ -573,10 +652,9 @@ def _group_body(
     data.update({k: arguments[k] for k in _GROUP_FIELDS if k in arguments})
     if "options" in arguments:
         current = [{**o, "option_id": o["id"]} for o in (now or {}).get("options", [])]
-        used: set[str] = set()
+        rows = _rows(arguments, "options", _OPTION_FIELDS)
         options = []
-        for row in _rows(arguments, "options", _OPTION_FIELDS):
-            known = _match(row, "option_id", current, used)
+        for row, known in zip(rows, _match_all(rows, "option_id", current)):
             option = {k: v for k, v in known.items() if k != "option_id"}
             option["name"] = row.get("name", known.get("name"))
             for key in ("in_stock", "is_default"):
@@ -612,21 +690,42 @@ def _write_group(
     return product_options.owner_dict(db, group)
 
 
+def _group_effect(db: Session, after: dict[str, Any]) -> str:
+    """Where the group shows, and a price for a size no product of it has."""
+    count = len(after["products"])
+    says = [
+        f"It shows on {count} product(s). {_KEEPS}"
+        if count
+        else "No product uses this group yet, so customers do not see it."
+    ]
+    priced = {
+        row["size"] for option in after["options"] for row in option["size_prices"]
+    }
+    if priced and count:
+        rows = db.query(ProductVariant.name).filter(
+            ProductVariant.product_id.in_(
+                [UUID(p["product_id"]) for p in after["products"]]
+            )
+        )
+        have = {_size_key(row.name) for row in rows}
+        unknown = sorted(size for size in priced if _size_key(size) not in have)
+        if unknown:
+            says.append(
+                "No product of it has these sizes, so their prices do nothing: "
+                f"{', '.join(unknown)}."
+            )
+    return " ".join(says)
+
+
 def tool_save_addon_group(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known_page_args(arguments, {*_GROUP_FIELDS, "group_id", "options", "product_ids"})
     _require_write(ctx)
     db: Session = ctx.db
     producer = ctx.session.producer
-    if not set(arguments) & {*_GROUP_FIELDS, "options", "product_ids"}:
+    sent = sorted(set(arguments) & {*_GROUP_FIELDS, "options", "product_ids"})
+    if not sent:
         raise ToolInputError("Nothing to change: give at least one field.")
-    group = None
-    now = None
-    if "group_id" in arguments:
-        group = _group(ctx, _uuid_arg(arguments, "group_id"))
-        now = product_options.owner_dict(db, group)
-    elif _confirm_flag(arguments):
-        _lock_producer_updates(db, producer.id)  # one new group per token
-    body = _group_body(arguments, now)
+    group_id = _uuid_arg(arguments, "group_id") if "group_id" in arguments else None
     product_ids: list[UUID] | None = None
     if "product_ids" in arguments:
         raw = arguments["product_ids"]
@@ -634,60 +733,80 @@ def tool_save_addon_group(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
             raise ToolInputError(f"product_ids must be a list of up to {MAX_PRODUCTS}")
         product_ids = [_product_id({"product_id": pid}) for pid in raw]
     names = _product_names(db, producer.id)
-    before = _group_view(now, names) if now else None
-    args = {
-        "group_id": str(group.id) if group else None,
-        "group": body.model_dump(mode="json", exclude={"seen"}),
-        "product_ids": sorted(map(str, product_ids))
-        if product_ids is not None
-        else None,
-    }
-    bound = (
-        before
-        if before
-        else db.query(ProductOptionGroup)
-        .filter(ProductOptionGroup.producer_id == producer.id)
-        .count()
-    )
     tool = "save_addon_group"
-    action = f"{'Change' if group else 'Add'} the add-on group «{body.name}»"
+
+    def plan(now: dict[str, Any] | None) -> tuple[ProductOptionGroupIn, Any, Any]:
+        """The group to save, what the token signs, and what it was."""
+        body = _group_body(arguments, now)
+        args = {
+            "group_id": str(group_id) if group_id else None,
+            "group": body.model_dump(mode="json"),
+            "product_ids": sorted(map(str, product_ids or []))
+            if product_ids is not None
+            else None,
+        }
+        if now is not None:
+            return body, args, _group_view(now, names)
+        # A new group: the token is good for the number of groups she has now.
+        groups = db.query(ProductOptionGroup).filter(
+            ProductOptionGroup.producer_id == producer.id
+        )
+        return body, args, groups.count()
+
+    now = _group_now(ctx, group_id) if group_id else None
+    body, args, bound = plan(now)
+    action = f"{'Change' if now else 'Add'} the add-on group «{body.name}»"
     if not _confirm_flag(arguments):
+        before = bound if now else None
         # The save itself, undone: the preview is exactly what it would leave,
         # and what the dashboard refuses is refused here.
         attempt = db.begin_nested()
         try:
             with _refusals():
+                group = _group(ctx, group_id) if group_id else None
                 after = _group_view(_write_group(ctx, group, body, product_ids), names)
         finally:
-            attempt.rollback()
+            if attempt.is_active:
+                attempt.rollback()
             db.expire_all()
         kept = {o["option_id"] for o in (before or {}).get("options", [])}
         for option in after["options"]:
             if option["option_id"] not in kept:
                 option["option_id"] = None  # it gets its id when saved
-        if group is None:
+        if now is None:
             after["group_id"] = None
         preview = _page_preview(
             ctx, tool, action, args, {"group": before}, {"group": after}, bound=bound
         )
-        preview["will_apply"] = {"group": after}
-        preview["effect"] = (
-            "It changes on every product listed under products. " + _KEEPS
-        )
+        # `after` shows it whole; three copies of a long group would not fit.
+        preview["will_apply"] = {"group_id": args["group_id"], "changes": sent}
+        preview["effect"] = _group_effect(db, after)
         return preview
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, bound, token):
         db.rollback()
         raise _stale()
+    checked = _check_names(
+        ctx,
+        tool,
+        product_options.option_names([now]) if now else [],
+        product_options.group_in_names(body),
+        "option_groups",
+    )
+    # Now the lock, and the same question again: did anything move?
+    group = None
+    if group_id:
+        group = _group(ctx, group_id)
+        now = product_options.owner_dict(db, group)
+    else:
+        _lock_producer_updates(db, producer.id)
+    body, args, bound = plan(now)
+    if not _page_token_ok(ctx, tool, args, bound, token):
+        db.rollback()
+        raise _stale()
 
     def save(tasks: BackgroundTasks) -> dict[str, Any]:
-        _check_names(
-            ctx,
-            tasks,
-            product_options.option_names([now]) if now else [],
-            product_options.group_in_names(body),
-            "option_groups",
-        )
+        tasks.tasks.extend(checked.tasks)
         try:
             saved = _write_group(ctx, group, body, product_ids)
         except product_options.OptionRefused as refused:
@@ -695,7 +814,7 @@ def tool_save_addon_group(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         db.commit()
         return saved
 
-    saved = _apply(ctx, token, save, attempts=(tool, "60/hour"))
+    saved = _apply(ctx, token, save)
     return {
         "preview": False,
         "applied": True,
@@ -833,7 +952,7 @@ PRODUCT_SETUP_TOOLS: list[dict[str, Any]] = [
                 "product_ids": {
                     "type": "array",
                     "minItems": 1,
-                    "maxItems": MAX_PRODUCTS,
+                    "maxItems": _PRODUCTS_AT_ONCE,
                     "items": _ID,
                 },
                 "can_order": {
@@ -923,7 +1042,7 @@ PRODUCT_SETUP_TOOLS: list[dict[str, Any]] = [
             "product_id",
             "sizes",
         ),
-        "annotations": _WRITE,
+        "annotations": {**_WRITE, "destructiveHint": True},
     },
     {
         "name": "list_addon_groups",
@@ -1015,7 +1134,7 @@ PRODUCT_SETUP_TOOLS: list[dict[str, Any]] = [
                 **_CONFIRM,
             }
         ),
-        "annotations": _WRITE,
+        "annotations": {**_WRITE, "destructiveHint": True},
     },
     {
         "name": "set_addon_stock",

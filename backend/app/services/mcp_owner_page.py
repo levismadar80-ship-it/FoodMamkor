@@ -133,6 +133,7 @@ def _product_view(product: Product) -> dict[str, Any]:
         "nuts_detail": product.nuts_detail,
         "vegan": bool(product.is_vegan),
         "vegetarian": bool(product.is_vegetarian),
+        "gluten_free": bool(product.is_gluten_free),
     }
 
 

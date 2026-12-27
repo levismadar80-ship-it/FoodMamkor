@@ -437,7 +437,7 @@ asks. The public server above is untouched and stays anonymous.
 | `update_product_settings` | `business:write` | the same limits, for one or many products at once. A product with no price is not opened for ordering and alcohol is not shipped: both are refused at the preview |
 | `set_product_sizes` | `business:write` | a product's whole list of sizes, through `replace_variants` (the dashboard's own save) and the AI check of new names. A size sent without its id is matched by name; a field left out of a size she has stays |
 | `list_addon_groups` | `business:read` | her add-on groups with options, prices, ids and the products that use each |
-| `save_addon_group` | `business:write` | add or change a group through `services/product_options.py`, and choose which products use it. The preview runs the save inside a savepoint and undoes it, so it shows exactly what will be left |
+| `save_addon_group` | `business:write` | add or change a group through `services/product_options.py`, and choose which products use it. Its AI check runs before the lock. The preview runs the save inside a savepoint and undoes it, so it shows exactly what will be left |
 | `set_addon_stock` | `business:write` | one add-on ran out, or is back, on every product that uses its group |
 | `delete_addon_group` | `business:write` | delete a group for good; orders already sent keep their copy |
 | `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand), each with its regular opening hours |

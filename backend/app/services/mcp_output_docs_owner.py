@@ -57,6 +57,7 @@ _PRODUCT_FIELDS: Docs = {
     "nuts_detail": "Which nuts, beside the tree_nuts code.",
     "vegan": "True when she stated it is vegan.",
     "vegetarian": "True when she stated it is vegetarian.",
+    "gluten_free": "True when she ticked gluten free in the dashboard; only there.",
 }
 OWNER_PAGE_DOCS: dict[str, Docs] = {
     "get_my_page": {
@@ -804,8 +805,8 @@ OUTPUT_DOCS.update(
             **_PAGE_WRITE_ENVELOPE,
             **_SETUP_STATES,
             **_SETUP_EFFECT,
-            "will_apply.group": "The whole group it will save.",
-            **_under("will_apply.group.", _ADDON_GROUP),
+            "will_apply.group_id": "The group; null = a new one.",
+            "will_apply.changes": "The fields that were sent; after shows the result.",
             "before.group": "The group now; null = a new one.",
             "after.group": "The group once saved.",
             **_both("group.", _ADDON_GROUP),

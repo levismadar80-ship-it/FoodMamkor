@@ -193,7 +193,11 @@ def run_for_model(
                 if k not in ("confirm_token", "next_step")
             },
         }
-    return _fit(_without_customer_text(payload)), is_error, change
+    text = _fit(_without_customer_text(payload))
+    if change is not None and text == _TOO_LONG:
+        # The model could not describe it, so she must not get a button for it.
+        return _TOO_LONG_CHANGE, True, None
+    return text, is_error, change
 
 
 # Privacy (PR 6979 review, 21/12): the dashboard chat has no connect-and-consent
@@ -224,6 +228,12 @@ def _without_customer_text(value: Any, key: str | None = None) -> Any:
     return value
 
 
+_TOO_LONG = json.dumps({"truncated": True, "error": "The result is too long to show."})
+_TOO_LONG_CHANGE = json.dumps(
+    {"error": "This change is too long to show her. Do it in smaller parts."}
+)
+
+
 def _fit(payload: dict[str, Any]) -> str:
     """The result as JSON text under RESULT_MAX that still parses: the longest
     list loses its tail items until it fits, and `truncated` says so. A cut
@@ -233,10 +243,7 @@ def _fit(payload: dict[str, Any]) -> str:
     while len(text) > RESULT_MAX:
         lists = [k for k, v in shrunk.items() if isinstance(v, list) and len(v) > 1]
         if not lists:
-            return json.dumps(
-                {"truncated": True, "error": "The result is too long to show."},
-                ensure_ascii=False,
-            )
+            return _TOO_LONG
         longest = max(
             lists,
             key=lambda k: len(json.dumps(shrunk[k], ensure_ascii=False, default=str)),

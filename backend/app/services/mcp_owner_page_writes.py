@@ -658,6 +658,11 @@ def _refuse_diet_conflict(view: dict[str, Any]) -> None:
                 f"The product would be marked {mark} and also contain "
                 f"{', '.join(clash)}. Ask the owner which is right, then send both."
             )
+    if view.get("gluten_free") and "gluten" in contains:
+        raise ToolInputError(
+            "The product is marked gluten free, so it cannot also contain "
+            "gluten. If it does, she first removes the mark in the dashboard."
+        )
 
 
 def _product_after(
