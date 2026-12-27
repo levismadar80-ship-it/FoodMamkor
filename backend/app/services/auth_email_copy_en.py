@@ -19,8 +19,8 @@ COPY_THE_LINK = "If the button doesn't work, copy this link into your browser:"
 
 RESET_SUBJECT = "Reset your Mehamakor password"
 RESET_ASKED = "We got a request to reset the password of your Mehamakor account."
-RESET_LINK = "To reset it, open this link. It works for one hour."
-RESET_PRESS = "To reset it, press the button. The link works for one hour."
+RESET_LINK = "To choose a new password, open this link. It works for one hour."
+RESET_PRESS = "To choose a new password, press the button. The link works for one hour."
 RESET_BUTTON = "Reset password"
 RESET_NOT_YOU = (
     "If you didn't ask for this, you can ignore this email. Your account is safe."
@@ -67,8 +67,8 @@ TRIED_PROVIDER_BODY = (
 DELETED_SUBJECT = "Your Mehamakor account was deleted"
 DELETED_BODY = (
     "{greeting}\n\n"
-    "Your Mehamakor account was deleted.\n"
-    "The account, favorites, products and ratings were deleted for good. "
+    "Your Mehamakor account was deleted for good, "
+    "along with your favorites, products and reviews. "
     "A registration for an event or a workshop is kept for up to 30 days after its date. "
     "Orders you placed stay with the business, without your name, phone and address. "
     "Billing records are kept as the law requires, without personal details.\n\n"

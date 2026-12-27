@@ -43,6 +43,7 @@ from app.models.product_orders import (
     ProductOrder,
     ProductOrderItem,
 )
+from app.services.order_scope import ALL_ORDERS, OrderScope
 from app.services import product_order_actions as actions
 from app.services.product_daily_stock import _utc_bounds, israel_day
 from app.services.product_order_state import Actor
@@ -65,11 +66,11 @@ class SoldOutResult:
 
 
 def _orders_with(
-    db: Session, producer_id: Any, product_id: Any, day: date
+    db: Session, producer_id: Any, product_id: Any, day: date, scope: OrderScope
 ) -> list[Any]:
     """Ids of this business's open orders on `day` that hold the product."""
     lo, hi = _utc_bounds(day, day)
-    rows = (
+    rows = scope.narrow(
         db.query(ProductOrder.id, ProductOrder.slot_start)
         .join(ProductOrderItem, ProductOrderItem.order_id == ProductOrder.id)
         .filter(
@@ -82,8 +83,7 @@ def _orders_with(
         .distinct()
         # Locks are taken in id order, as every other locker of many orders.
         .order_by(ProductOrder.id)
-        .all()
-    )
+    ).all()
     return [oid for oid, start in rows if israel_day(start) == day]
 
 
@@ -138,6 +138,7 @@ def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs
     day: date,
     actor: Actor,
     mark_product: bool,
+    scope: OrderScope = ALL_ORDERS,
 ) -> SoldOutResult:
     """Take the product off every open order of `day`. Each order runs in its
     own savepoint, so a refusal leaves only that order as it was."""
@@ -158,7 +159,7 @@ def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs
         )
     name = str(product.name)
     out = SoldOutResult()
-    for order_id in _orders_with(db, producer_id, product_id, day):
+    for order_id in _orders_with(db, producer_id, product_id, day, scope):
         try:
             with db.begin_nested():
                 verdict = _sold_out_one(db, order_id, product_id, name, actor)

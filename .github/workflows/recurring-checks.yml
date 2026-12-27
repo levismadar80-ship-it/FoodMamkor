@@ -420,7 +420,7 @@ jobs:
     name: AI readers golden set (staging)
     # Real owner texts through staging's own AI routes, as the demo owner
     # (scripts/ai_golden/run.py --staging, MEH-4554). Staging pays the model
-    # calls with its own key: about 6 short calls a week. No new secret.
+    # calls with its own key: about 40 short calls a week. No new secret.
     if: github.event.schedule == '13 8 * * 0' || inputs.job == 'ai_golden'
     runs-on: ubuntu-latest
     timeout-minutes: 10

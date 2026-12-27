@@ -19,8 +19,7 @@
  * @typedef {{ data: Uint8ClampedArray, width: number, height: number }} Pixels
  * @typedef {{ x: number, y: number, w: number, h: number }} Box
  * @typedef {"bars" | "light" | "blurry" | "small"} PhotoIssue
- * @typedef {{ issues: PhotoIssue[], bars: Box | null, curve: Uint8ClampedArray,
- *   sharpness: number }} PhotoReport
+ * @typedef {{ issues: PhotoIssue[], bars: Box | null, curve: Uint8ClampedArray }} PhotoReport
  */
 
 /** Google Business Profile asks for 720 px; under it a photo looks soft on a phone. */
@@ -124,7 +123,7 @@ function edgeBand(img, isRow, fromEnd) {
  * @param {Pixels} img
  * @returns {Box | null}
  */
-function findBars(img) {
+export function findBars(img) {
   /** @param {boolean} isRow */
   const pair = (isRow) => {
     const a = edgeBand(img, isRow, false);
@@ -206,7 +205,7 @@ export function analyzePhoto(work, original) {
   if (change / gray.length >= MIN_LIGHT_CHANGE) issues.push("light");
   if (sharpness < MIN_SHARPNESS) issues.push("blurry");
   if (Math.round(shortSide) < MIN_SHORT_SIDE) issues.push("small");
-  return { issues, bars, curve, sharpness };
+  return { issues, bars, curve };
 }
 
 /** What `enhancePhoto` can do something about. The rest needs a new photo. */

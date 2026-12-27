@@ -62,10 +62,11 @@ vi.mock("next-intl", () => {
     "admin.users.actions.block": "חסום",
     "admin.users.actions.unblock": "בטל חסימה",
     "admin.users.actions.menu_aria": "פעולות נוספות",
-    "admin.users.pagination.page_size": "שורות בעמוד",
-    "admin.users.pagination.prev": "הקודם",
-    "admin.users.pagination.next": "הבא",
-    "admin.users.pagination.page_of": "עמוד {page} מתוך {total}",
+    "common.pagination.per_page_label": "הצגה לעמוד",
+    "common.pagination.per_page_aria": "פריטים לעמוד",
+    "common.pagination.prev": "הקודם",
+    "common.pagination.next": "הבא",
+    "common.pagination.page_aria": "עמוד {page}",
     "admin.common.search": "חיפוש",
     "admin.common.cancel": "ביטול",
     "admin.common.loading_f": "בטעינה…",
@@ -84,6 +85,12 @@ vi.mock("next-intl", () => {
   };
 });
 
+// «עמוד 2 מתוך 3», read off the shared pager: the marked page and the last number.
+const pager = () => {
+  const pages = [...screen.getByTestId("pagination").querySelectorAll("button[aria-label^='עמוד']")];
+  const now = pages.find((b) => b.getAttribute("aria-current") === "page");
+  return `${now?.textContent}/${pages.at(-1).textContent}`;
+};
 const rowCount = () => screen.getAllByText(/^user\d+@example\.com$/).length;
 
 describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
@@ -102,7 +109,7 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
     expect(rowCount()).toBe(25);
     expect(screen.getByText("user1@example.com")).toBeInTheDocument();
     expect(screen.queryByText("user26@example.com")).not.toBeInTheDocument();
-    expect(screen.getByText("עמוד 1 מתוך 3")).toBeInTheDocument();
+    expect(pager()).toBe("1/3");
     expect(screen.getByText("הקודם")).toBeDisabled();
     expect(screen.getByText("הבא")).not.toBeDisabled();
     // header count shows the full total, not the page slice
@@ -114,20 +121,20 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
     fireEvent.click(screen.getByText("הבא"));
     expect(screen.getByText("user26@example.com")).toBeInTheDocument();
     expect(screen.queryByText("user1@example.com")).not.toBeInTheDocument();
-    expect(screen.getByText("עמוד 2 מתוך 3")).toBeInTheDocument();
+    expect(pager()).toBe("2/3");
     fireEvent.click(screen.getByText("הבא"));
-    expect(screen.getByText("עמוד 3 מתוך 3")).toBeInTheDocument();
+    expect(pager()).toBe("3/3");
     expect(rowCount()).toBe(10); // 60 - 50
     expect(screen.getByText("הבא")).toBeDisabled();
     fireEvent.click(screen.getByText("הקודם"));
-    expect(screen.getByText("עמוד 2 מתוך 3")).toBeInTheDocument();
+    expect(pager()).toBe("2/3");
   });
 
   it("page-size change re-slices and resets to page 1", async () => {
     await renderPage();
     fireEvent.click(screen.getByText("הבא")); // page 2
     fireEvent.change(screen.getByDisplayValue("25"), { target: { value: "50" } });
-    expect(screen.getByText("עמוד 1 מתוך 2")).toBeInTheDocument();
+    expect(pager()).toBe("1/2");
     expect(rowCount()).toBe(50);
   });
 
@@ -177,9 +184,9 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
   it("role filter change refetches and resets to page 1", async () => {
     await renderPage();
     fireEvent.click(screen.getByText("הבא")); // page 2
-    expect(screen.getByText("עמוד 2 מתוך 3")).toBeInTheDocument();
+    expect(pager()).toBe("2/3");
     fireEvent.change(screen.getByDisplayValue("כל התפקידים"), { target: { value: "consumer" } });
-    expect(await screen.findByText("עמוד 1 מתוך 3")).toBeInTheDocument();
+    await waitFor(() => expect(pager()).toBe("1/3"));
     expect(screen.getByText("user1@example.com")).toBeInTheDocument();
   });
 
@@ -187,14 +194,14 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
     await renderPage();
     fireEvent.click(screen.getByText("הבא")); // page 2
     fireEvent.keyDown(screen.getByPlaceholderText("חיפוש..."), { key: "Enter" });
-    expect(await screen.findByText("עמוד 1 מתוך 3")).toBeInTheDocument();
+    await waitFor(() => expect(pager()).toBe("1/3"));
   });
 
   it("single-page result set renders controls with both bounds disabled", async () => {
     apiMock.get.mockImplementation(() => Promise.resolve({ data: USERS.slice(0, 5) }));
     await renderPage();
     expect(rowCount()).toBe(5);
-    expect(screen.getByText("עמוד 1 מתוך 1")).toBeInTheDocument();
+    expect(pager()).toBe("1/1");
     expect(screen.getByText("הקודם")).toBeDisabled();
     expect(screen.getByText("הבא")).toBeDisabled();
   });

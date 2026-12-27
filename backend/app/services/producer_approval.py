@@ -19,9 +19,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.services.producer_queries import business_not_found
+from app.api_errors import api_error_detail
 from app.models import Producer
+from app.models.product_orders import ProducerOrderSettings
 from app.services import retired_slugs  # MEH-2528
 from app.services.license_validation import categories_require_license
+from app.services.product_order_menu import home_pickup_clause
+from app.services.submission_gate import declares_receiving
 from app.slug_utils import (
     LATIN_SLUG_MAX,
     cap_slug,
@@ -296,6 +300,67 @@ class ApprovalOverrides(NamedTuple):
     slug: str | None = None
 
 
+NO_RECEIVING = api_error_detail(
+    "approve_no_receiving",
+    "אי אפשר לפרסם חנות שלא כתוב בה איך מקבלים את הסחורה. "
+    "צריך אחד מאלה: שעות פתיחה, «בתיאום מראש», נקודת איסוף, דוכן בשוק, "
+    "אזורי משלוח או נקודת מכירה בעסק אחר.",
+)
+
+
+def _collected_at_home(db: Session, producer: Producer) -> bool:
+    """MEH-4786's third way to collect: site orders picked up at the main
+    address. Asked here and not in the submit gate: a draft takes no orders
+    yet, a paused business coming back to the site may."""
+    return (
+        db.query(ProducerOrderSettings.producer_id)
+        .filter(ProducerOrderSettings.producer_id == producer.id, home_pickup_clause())
+        .first()
+        is not None
+    )
+
+
+def says_how_received(db: Session, producer: Producer) -> bool:
+    """MEH-4467: what a page needs on its way to the site, for approval and for
+    an accepted owner invite (invite_gate.content_gaps)."""
+    return declares_receiving(producer) or _collected_at_home(db, producer)
+
+
+RECEIVING_REQUIRED = api_error_detail(
+    "receiving_required",
+    "השינוי לא נשמר. בחנות שכבר באתר צריכה להישאר לפחות דרך אחת לקבל מכם: "
+    "שעות פתיחה, בתיאום מראש, נקודת איסוף, דוכן בשוק, חנויות שמוכרות או אזורי משלוח.",
+)
+
+
+def live_and_says_how(db: Session, producer: Producer) -> bool:
+    """MEH-4467: asked BEFORE a save, for assert_still_says_how after it. False
+    for a page that is not on the site, and for one that went live without the
+    answer: both may go on saving anything."""
+    return bool(producer.status == "approved") and says_how_received(db, producer)
+
+
+def assert_still_says_how(db: Session, producer: Producer, before: bool) -> None:
+    """A save on a live page may change the way customers receive the goods, not
+    remove the last one. Called right before the commit; the raise drops the
+    whole save. Every route that writes the page's hours, delivery, stores or
+    places calls the pair (test_meh4467_receiving_kept)."""
+    if not before:
+        return
+    db.flush()
+    db.expire(producer, ["locations", "delivery_areas", "products"])
+    if not says_how_received(db, producer):
+        raise HTTPException(status_code=422, detail=RECEIVING_REQUIRED)
+
+
+def commit_still_saying_how(db: Session, producer: Producer, before: bool) -> None:
+    """assert_still_says_how, then the save: the end of a page edit by its owner
+    or the admin (MEH-4467)."""
+    assert_still_says_how(db, producer, before)
+    db.commit()
+    db.refresh(producer)
+
+
 def _assert_approvable(
     db: Session, producer: Producer, overrides: ApprovalOverrides, admin_id: UUID
 ) -> None:
@@ -362,6 +427,13 @@ def _assert_approvable(
             producer.id,
             admin_id,
         )
+
+    # MEH-4467 (Sapir 26/12/2026): no page goes live without saying how customers
+    # get the goods. No override on purpose: the answer is one field away, and
+    # «בתיאום מראש» is one of the answers. A page that is already live is never
+    # taken down by this; it is asked here only on its way (back) to the site.
+    if not says_how_received(db, producer):
+        raise HTTPException(status_code=422, detail=NO_RECEIVING)
 
     # MEH-2121: the WhatsApp number is the channel every customer contact runs
     # through, so approving an unverified one publishes a page whose only CTA

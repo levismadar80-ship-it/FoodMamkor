@@ -11,12 +11,12 @@ from __future__ import annotations
 import inspect
 from types import SimpleNamespace
 
-from conftest import make_producer, make_user
-
 from app.config import settings
 from app.routers import chat, chat_owner
 from app.schemas.owner_chat import OwnerChatRequest, OwnerConfirmRequest
 from app.services import owner_assistant_tools as tools
+from app.services import owner_guides
+from conftest import make_producer, make_user
 
 NEW_SHORT = "לחם מחמצת שנאפה הבוקר"
 
@@ -241,9 +241,8 @@ def test_a_change_with_no_words_shows_no_button(db, monkeypatch):
 
 def test_an_oversized_arguments_body_is_refused_before_any_tool_runs(db):
     import pytest
-    from pydantic import ValidationError
-
     from app.schemas.owner_chat import ARGUMENTS_MAX_BYTES, OwnerConfirmRequest
+    from pydantic import ValidationError
 
     ok = {"short_description": "x" * 100}
     OwnerConfirmRequest(tool="update_business_profile", arguments=ok, confirm_token="t")
@@ -349,3 +348,44 @@ def test_line_and_owner_notes_are_hidden_but_a_proposal_note_is_kept():
     assert out["owner_note"] == tools._HIDDEN
     assert out["proposal"]["note"] == "אפשר בשעה 10"
     assert out["customer_name"] is None
+
+
+# --- the owner guides (Sapir 26/12) ---
+
+
+def test_the_model_answers_from_a_guide(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(
+        monkeypatch,
+        [[_use("read_guide", {"guide": "getting_paid"})], [_text("תשובה לפי המדריך")]],
+    )
+    out = _ask(db, user, "איך לקוחות משלמים לי?")
+    assert out.reply == "תשובה לפי המדריך"
+    result = _tool_results(calls[1])[0]
+    assert result["is_error"] is False
+    assert "/about/for-businesses/guides/getting-paid" in result["content"]
+    assert "ביט" in result["content"]
+
+
+def test_an_unknown_guide_is_an_error_and_not_a_crash(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(
+        monkeypatch, [[_use("read_guide", {"guide": "nope"})], [_text("אין מדריך כזה")]]
+    )
+    assert _ask(db, user, "שאלה").reply == "אין מדריך כזה"
+    assert _tool_results(calls[1])[0]["is_error"] is True
+
+
+def test_the_surprise_bags_guide_is_offered_only_while_bags_are_on():
+    def keys(on):
+        return owner_guides.guide_tool(on)["input_schema"]["properties"]["guide"]["enum"]
+
+    assert "rescue" in keys(True)
+    assert "rescue" not in keys(False)
+    assert {"getting_paid", "orders", "delivery_days"} <= set(keys(False))
+
+
+def test_no_guide_is_cut_on_its_way_to_the_model():
+    for key in owner_guides.guide_tool(True)["input_schema"]["properties"]["guide"]["enum"]:
+        text, is_error = owner_guides.read_guide({"guide": key})
+        assert not is_error and len(text) < tools.RESULT_MAX

@@ -24,6 +24,7 @@ import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import Pressable from "@/components/ui/Pressable";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import { buttonLook } from "@/components/ui/button-look";
 
 export const ORDERS_INTRO_KEY = "mehamakor.orders_intro_closed";
 const ORDERS_HREF = "/producer/dashboard/orders";
@@ -93,7 +94,7 @@ export default function OrdersIntroCard({ fallback = null, settings }) {
           href={ORDERS_HREF}
           onClick={close}
           data-testid="orders-intro-cta"
-          className="min-h-touch w-full sm:w-auto inline-flex items-center justify-center rounded-full px-4 bg-primary text-background text-sm font-medium hover:bg-primary-dark transition focus-ring"
+          className={`${buttonLook("primary", "sm")} w-full sm:w-auto`}
         >
           {t("cta")}
         </Link>

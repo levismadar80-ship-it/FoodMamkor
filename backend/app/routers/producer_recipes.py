@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.limits import enforce_cap
 from app.auth import require_producer, require_verified_producer
 from app.database import get_db
+from app.services.offer_supply import public_recipes_query, published_recipe
 from app.services.producer_listing import is_business  # MEH-2459
 from app.models import Producer, ProducerRecipe, Product, User
 from app.rate_limit import limiter, public_read_key
@@ -500,8 +501,7 @@ def _published_recipe(
         .filter(
             ProducerRecipe.id == recipe_id,
             ProducerRecipe.producer_id == producer_id,
-            ProducerRecipe.published.is_(True),
-            ProducerRecipe.moderation_status == "approved",
+            *published_recipe(),
         )
         .first()
     )
@@ -562,14 +562,11 @@ def list_in_season_recipes(
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
     rows = (
-        db.query(ProducerRecipe, Producer.slug, Producer.name)
-        .join(Producer, ProducerRecipe.producer_id == Producer.id)
+        public_recipes_query(db)
+        .add_columns(Producer.slug, Producer.name)
         .filter(
-            is_business(),
             Producer.slug.isnot(None),
             in_season_now_clause(),  # MEH-4406: mark OR calendar season
-            ProducerRecipe.published.is_(True),
-            ProducerRecipe.moderation_status == "approved",
         )
         .order_by(ProducerRecipe.created_at.desc())
         .limit(SEASONAL_RECIPES_LIMIT)
@@ -607,8 +604,7 @@ def list_public_recipes(
         .options(joinedload(ProducerRecipe.products))
         .filter(
             ProducerRecipe.producer_id == producer.id,
-            ProducerRecipe.published.is_(True),
-            ProducerRecipe.moderation_status == "approved",
+            *published_recipe(),
         )
         .order_by(ProducerRecipe.created_at.desc())
         .all()

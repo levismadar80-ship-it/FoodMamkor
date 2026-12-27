@@ -12,6 +12,7 @@
 import { Link } from "@/i18n/navigation";
 import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import CityName from "@/components/i18n/CityName";
 import { CalendarPlus } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useOwnerList } from "@/lib/use-owner-list";
@@ -37,6 +38,7 @@ import { deleteMayMail, eventPast, splitOwnerEvents } from "@/lib/owner-lists";
 import useRevealRow from "@/lib/reveal-row";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { useUndoRows } from "@/lib/use-undo-rows";
+import { buttonLook } from "@/components/ui/button-look";
 
 // MEH-3753: the not-live note above the events list, per producer status.
 const NOT_LIVE_NOTE_KEY = {
@@ -154,7 +156,7 @@ export default function ManageEventsPage() {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <Heading level={2} size={4} className="truncate">{ev.title}</Heading>
+            <Heading level={2} size={4} className="line-clamp-2 break-words">{ev.title}</Heading>
             {past ? (
               <StatePill tone="neutral">{t("badge_past")}</StatePill>
             ) : (
@@ -165,7 +167,7 @@ export default function ManageEventsPage() {
           </div>
           <p className="text-xs text-fg-muted mt-1">
             {formatEventDate(ev.event_date, locale, { day: "numeric", month: "long", year: "numeric" })}
-            {ev.city ? ` · ${ev.city}` : ""}
+            {ev.city ? <> · <CityName city={ev.city} /></> : ""}
           </p>
         </div>
         <ManageRowActions
@@ -212,7 +214,7 @@ export default function ManageEventsPage() {
         Array.isArray(items) && items.length > 0 ? (
           <Link
             href="/producer/dashboard/events/new"
-            className="inline-flex items-center gap-1.5 bg-primary text-white px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-primary-dark transition"
+            className={buttonLook("primary", "sm")}
           >
             <CalendarPlus size={18} weight="bold" aria-hidden="true" />
             {t("create_cta")}

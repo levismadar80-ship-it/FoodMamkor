@@ -25,7 +25,7 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | Reader address is gender-neutral (plural, verbal noun, impersonal) | [ADR-037](./decisions/ADR-037-neutral-reader-address.md), [BRAND.md §9](./BRAND.md) | Partly: `scripts/checks/brand-lexicon-guard.sh` rules `slash-gender`, `feminine-address`. Feminine imperatives are not checked |
 | No slash or dot gender forms (`מסכים/ה`, `ספר/י`) | BRAND.md §9, ADR-037 | `brand-lexicon-guard.sh` `slash-gender` |
 | CTA / button voice: plural imperative | [ADR-014](./decisions/ADR-014-voice-rules-hebrew-hybrid.md) | Not enforced |
-| «בית עסק» / «בעלת עסק», never «יצרן» | BRAND.md §7, ADR-024, §2 below | `brand-lexicon-guard.sh` `yatzran` |
+| «בית עסק» / «בעלת עסק», never «יצרן» | BRAND.md §7, ADR-024, §2 below | `brand-lexicon-guard.sh` `yatzran`; «עסק» alone on the screens a customer chooses on: `CopyVariantsGuard.test.js` |
 | What a business gets here: «חנות אונליין במהמקור» in a first offer, «החנות שלכם» after it, «העמוד שלכם» for workshop hosts and market organizers | BRAND.md §11, [ADR-049](./decisions/ADR-049-owner-gets-a-site.md) | `owner-word-guard.sh`, `retired-wording-guard.sh` |
 | Not a marketplace; no home-cooking framing; not a periodical | BRAND.md §3 + §7 | `brand-lexicon-guard.sh` `marketplace`, `home-cooking`, `periodical` |
 | «קבוצת רכישה» is the feature's name | BRAND.md §7 (MEH-2827) | `brand-lexicon-guard.sh` `group-buy-term` |
@@ -252,6 +252,12 @@ Sapir, after the AI-assistants card repeated «מה הוא יכול לעשות»
   `frontend/lib/distinct-text.js`).
 - **One sentence says one thing.** «כדאי לוודא ישירות מול בית העסק» after
   «בית העסק מצהיר…» says «בית העסק» twice; «כדאי לשאול אותם ישירות» does not.
+- **A closed row's line leaves when its details are in view.** The line sums up
+  what is hidden; on a desktop the details are always open, so «ל־3 יישובים»
+  stood over «לכל אזורי המשלוח (3 יישובים)» (Sapir 26/12). Pass the closed line
+  as `closedSummary` of `ui/InfoDisclosureRow.jsx`, and leave in `summary` only
+  what the details do not say. Rendered check: `repeatedFactChecks` in
+  `frontend/e2e/_screen-checks.mjs` (a number with its noun, phone and desktop).
 - Labels next to their own field are not repeats: «איסוף או משלוח» beside each
   order's field is how a form reads.
 

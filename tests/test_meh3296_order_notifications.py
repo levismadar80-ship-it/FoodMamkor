@@ -21,6 +21,7 @@ from app.models.product_orders import (
     ProductOrderNotification,
 )
 from app.services import hebrew_calendar as cal
+from app.services import product_order_copy as order_copy
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
@@ -437,7 +438,9 @@ def test_the_business_gets_the_approved_new_order_text_by_email(db, monkeypatch)
     outbox.dispatch_due(db)
     to, subject, body, _ = wire.mail[0]
     assert to == shop.owner.email
-    assert subject.startswith(f"{shop.producer.name}: {outbox.NEW_ORDER_SUBJECT} · ")
+    assert subject.startswith(
+        f"{shop.producer.name}: {order_copy.NEW_ORDER_SUBJECT} · "
+    )
     assert "₪" in subject  # email-structure doc 13/12: the sum in the inbox line
     assert body.startswith("הזמנה חדשה ממהמקור מחכה לאישור שלכם")
     assert "\nלקוח: דנה לוי\nטלפון: " in body and "\nלתשלום: " in body
@@ -618,10 +621,10 @@ def test_an_auto_confirmed_order_is_not_announced_as_waiting(db, monkeypatch):
     assert wire.wa == []
     _, subject, body, _ = wire.mail[0]
     assert subject.startswith(
-        f"{shop.producer.name}: {outbox.NEW_ORDER_AUTO_SUBJECT} · "
+        f"{shop.producer.name}: {order_copy.NEW_ORDER_AUTO_SUBJECT} · "
     )
     assert "לאישור" not in body and "לפרטי ההזמנה: " in body
-    assert body.startswith(outbox.NEW_ORDER_AUTO_OPENING)
+    assert body.startswith(order_copy.NEW_ORDER_AUTO_OPENING)
 
 
 def test_a_business_typing_the_deletion_note_still_tells_the_buyer(db):

@@ -65,12 +65,12 @@ export default function AdminPaged({ paging, showRange = true, className = "", c
 
 /**
  * @template T
- * @param {{ rows: T[], resetKey?: string, showRange?: boolean, className?: string, children: (rows: T[]) => import("react").ReactNode }} props
+ * @param {{ rows: T[], resetKey?: string, className?: string, children: (rows: T[]) => import("react").ReactNode }} props
  */
-export function AdminPagedList({ rows, resetKey, showRange, className, children }) {
+export function AdminPagedList({ rows, resetKey, className, children }) {
   const paging = usePaged(rows, resetKey);
   return (
-    <AdminPaged paging={paging} showRange={showRange} className={className}>
+    <AdminPaged paging={paging} className={className}>
       {children(paging.rows)}
     </AdminPaged>
   );

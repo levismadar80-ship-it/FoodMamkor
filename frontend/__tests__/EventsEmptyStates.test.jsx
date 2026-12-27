@@ -1,9 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
+import { act, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
+import { withTopBar } from "./helpers/top-bar";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { EVENT_CATEGORIES } from "@/lib/event-categories";
 import { FreshSwr } from "./helpers/fresh-swr";
 import { requestDiscoveryLocation } from "@/lib/mobile-discovery-toolbar";
+
+const show = withTopBar("/", FreshSwr);
 // MEH-3969: the add CTA (components/HostAddCta.jsx) reads the session.
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
@@ -78,7 +81,7 @@ vi.mock("@phosphor-icons/react", () => {
     [
       "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank",
       "CalendarX", "Faders", "CookingPot", "ChalkboardTeacher", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
-      "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck", "UsersThree",
+      "Plus", "Rows", "Storefront", "CaretDown", "MagnifyingGlass", "MapPin", "Package", "PersonSimpleWalk", "Truck", "UsersThree",
       "X",
     ].map((name) => [name, Stub]),
   );
@@ -102,10 +105,6 @@ vi.mock("@/components/LocationModal", () => ({
   default: ({ open, currentCity, onSelectCity }) => (
     <input data-testid="city-input" data-open={String(open)} value={currentCity} onChange={(e) => onSelectCity(e.target.value)} />
   ),
-}));
-vi.mock("@/components/DiscoveryEntryRow", () => ({
-  // eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site
-  default: ({ testId }) => <button type="button" data-testid={testId} data-filter-control="city" />,
 }));
 vi.mock("@/components/CitySearch", () => ({
   default: ({ value, onChange, label, id }) => (
@@ -186,7 +185,7 @@ const setUrl = (url) => window.history.replaceState(null, "", url);
 // MEH-2245: the tab is the route — /experiences mounts the same component
 // with initialTab="experiences" — so the helper takes the prop, not ?tab=.
 const mount = async (initialTab = "events") => {
-  render(<EventsClient initialTab={initialTab} />, { wrapper: FreshSwr });
+  show(<EventsClient initialTab={initialTab} />);
   await waitFor(() => {
     expect(screen.queryByRole("status")).toBeNull();
   });
@@ -293,7 +292,7 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       // Only a town is picked, so the line names it.
       expect(screen.getByText("events.list.no_events_in_city")).toBeInTheDocument();
       // the trap this ticket exists to prevent: filters must NOT be hidden here
-      expect(filterControlCount()).toBeGreaterThan(0);
+      expect(screen.getByTestId("header-bar-location")).toBeInTheDocument();
       expect(screen.getByTestId("city-input")).toHaveValue(CITY);
       // absence: this is not the editorial empty state
       expect(screen.queryByTestId("events-empty-dataset")).toBeNull();
@@ -304,7 +303,7 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       filteredRows = [];
       params = { city: CITY };
       setUrl(`/events?city=${CITY}`);
-      render(<EventsClient initialRows={{ events: [row(1), row(2), row(3), row(4)] }} />, { wrapper: FreshSwr });
+      show(<EventsClient initialRows={{ events: [row(1), row(2), row(3), row(4)] }} />);
       const elsewhere = await screen.findByTestId("events-elsewhere");
       const links = within(elsewhere).getAllByRole("link").map((link) => link.getAttribute("href"));
       expect(links).toContainEqual(expect.stringContaining("/events/"));
@@ -326,7 +325,7 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       expect(screen.getByTestId("city-input")).toHaveValue("");
       expect(screen.getByText("event 1")).toBeInTheDocument();
       expect(screen.getByText("event 2")).toBeInTheDocument();
-      expect(filterControlCount()).toBeGreaterThan(0);
+      expect(screen.getByTestId("header-bar-location")).toBeInTheDocument();
     });
 
     it("same for a category chip (the other filter axis)", async () => {
@@ -341,7 +340,7 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       await waitFor(() => {
         expect(screen.getByTestId("events-no-results")).toBeInTheDocument();
       });
-      expect(filterControlCount()).toBeGreaterThan(0);
+      expect(screen.getByTestId("header-bar-location")).toBeInTheDocument();
       expect(screen.queryByTestId("events-empty-dataset")).toBeNull();
     });
   });
@@ -355,8 +354,9 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       expect(screen.queryByTestId("events-no-results")).toBeNull();
       // MEH-3124: one row = one category, and a lone category chip filters
       // nothing; MEH-3128: its date is in none of the three shortcuts — so
-      // only the city search is drawn.
-      expect(filterControlCount()).toBe(1);
+      // the page draws none; the city is in the header's bar.
+      expect(filterControlCount()).toBe(0);
+      expect(screen.getByTestId("header-bar-location")).toBeInTheDocument();
       expect(screen.getByText("event 1")).toBeInTheDocument();
     });
 
@@ -366,7 +366,7 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
 
       expect(screen.queryByTestId("events-empty-dataset")).toBeNull();
       expect(screen.queryByTestId("events-no-results")).toBeNull();
-      expect(filterControlCount()).toBe(2);
+      expect(filterControlCount()).toBe(1);
       expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(3);
     });
 
@@ -379,7 +379,7 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
 
       expect(screen.queryByTestId("events-empty-dataset")).toBeNull();
       expect(screen.queryByTestId("events-no-results")).toBeNull();
-      expect(filterControlCount()).toBe(2);
+      expect(filterControlCount()).toBe(1);
       expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(2);
     });
   });
@@ -491,7 +491,7 @@ describe("the feed hides the phone chat launcher only while it holds rows", () =
 
   it("the loading skeletons hide it, so it does not show and then vanish", async () => {
     unfilteredRows = [row(1)];
-    render(<EventsClient initialTab="events" />, { wrapper: FreshSwr });
+    show(<EventsClient initialTab="events" />);
     expect(feed().hasAttribute("data-chat-hide")).toBe(true);
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(feed().hasAttribute("data-chat-hide")).toBe(true);

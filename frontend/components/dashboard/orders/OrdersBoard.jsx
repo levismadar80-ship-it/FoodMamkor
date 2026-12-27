@@ -76,7 +76,7 @@ function ListTabs({ lists, current, onPick }) {
           data-testid={`orders-tab-${key}`}
           onClick={() => onPick(key)}
           onKeyDown={onKeyDown}
-          className={`flex-auto min-w-14 min-h-touch px-1.5 text-sm leading-tight font-medium border-b-2 focus-ring ${
+          className={`flex-auto min-w-min min-h-touch px-1.5 text-sm leading-tight font-medium border-b-2 focus-ring ${
             current === key ? "border-primary text-primary" : "border-transparent text-fg-muted"
           }`}
         >

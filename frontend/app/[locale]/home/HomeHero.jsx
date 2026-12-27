@@ -12,7 +12,7 @@ import { Link } from "@/i18n/navigation";
 import { useCityLabel } from "@/lib/place-names-context";
 import AssistantButton from "@/components/AssistantButton";
 import { HERO_IMAGE, HERO_PHONE_IMAGE } from "@/lib/home-hero-image";
-import { HOME_FILTER_ANCHOR_ID } from "@/lib/home-filter-anchor";
+import { DISCOVERY_FILTER_ANCHOR_ID } from "@/lib/discovery-filter-anchor";
 
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
 // HomeGreetingBeforePaint.test.jsx holds the two lists equal.
@@ -390,8 +390,8 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           searchTestId="home-search-entry-desktop"
           searchLabel={t("home.search.sr_label")}
           filterTestId="home-filters-button" />
-        {/* Where the grid's «סינון» panel opens from lg up (HomeProducersGrid). */}
-        <div id={HOME_FILTER_ANCHOR_ID} className="absolute inset-x-0 bottom-0" />
+        {/* Where the grid's «סינון» panel opens from lg up (FilterSheet). */}
+        <div id={DISCOVERY_FILTER_ANCHOR_ID} className="absolute inset-x-0 bottom-0" />
       </div>
     </div>
     </>

@@ -171,7 +171,7 @@ test.describe("Publish → approve → visible (MEH-216 critical path)", () => {
 
       // ── 4) Admin attaches the MEH-799 required image + physical location ─
       const putRes = await adminCtx.put(`/api/admin/producers/${producerId}`, {
-        data: { images: [TEST_IMAGE], has_physical_location: true, lat: LAT, lng: LNG },
+        data: { images: [TEST_IMAGE], has_physical_location: true, by_arrangement: true, lat: LAT, lng: LNG },
       });
       expect(
         putRes.ok(),

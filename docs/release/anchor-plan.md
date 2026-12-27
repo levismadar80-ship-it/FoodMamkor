@@ -254,13 +254,13 @@ The server default fills existing rows with `false` (on PostgreSQL 11+ a constan
 | 2 | search (hero search, autocomplete) | search router | pytest |
 | 3 | map (markers, clusters, mini-map) | map/producers-geo endpoint | pytest |
 | 4 | sitemap | `frontend/app/sitemap.js` reads the same filtered endpoint | vitest on the sitemap builder + pytest on the endpoint |
-| 5 | JSON-LD (business page, WebSite/ItemList) | the business page omits it, and the page is `noindex` for a test business | vitest |
+| 5 | JSON-LD (business page, WebSite/ItemList) | a test business has no public page (404) | vitest |
 | 6 | IndexNow | `services/indexnow.py` skips any URL of a test business | pytest (no ping scheduled) |
 | 7 | emails / WhatsApp to real recipients | the send layer (`email.send_email`, `whatsapp.send_*`): for anything triggered by a test business or a test user, only `@example.com` addresses or `OTP_TEST_NUMBERS` go out; the rest is dropped and logged | pytest with the send layer recorded |
 | 8 | counts | the «N בתי עסק» counter, admin analytics, follower and alert fan-out, ratings aggregates, footer «only while they have items» gates | pytest per counter |
 | 9 | group buys / events / experiences / rescue / recipes lists that belong to a test business | the same filter, through the owner join | pytest per list |
 
-**Not excluded on purpose:** the test business's own dashboard, its direct URL for the golden-path run (`noindex`), and the admin views, where test rows get a marker. Its copy goes to Sapir for approval with the PR.
+**Not excluded on purpose:** the test business's own dashboard, its page by id for a signed-in admin (`/producer/<id>?preview=1`; its short address is 404), and the admin views, where test rows get a marker. Its copy goes to Sapir for approval with the PR.
 
 *Unverified, Phase 0 of C:* whether Resend accepts or drops sends to `example.com`.
 

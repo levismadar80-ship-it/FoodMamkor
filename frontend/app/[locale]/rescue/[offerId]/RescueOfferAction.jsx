@@ -169,7 +169,7 @@ function ReservedBag({ offer, order, busy, errorKey, reviewed, onReviewed, onCan
       </RescueConfirmation>
       <RescueErrorLine errorKey={errorKey} />
       {/* The review only once the business marked it handed (409 before). */}
-      {order.status === "handed" && !reviewed && <RescueReview orderId={order.id} onDone={onReviewed} />}
+      {order.status === "handed" && !reviewed && <RescueReview orderId={order.id} goesPublic={order.review_goes_public} onDone={onReviewed} />}
       {reviewed && (
         <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-review-thanks">{t("review.thanks")}</p>
       )}

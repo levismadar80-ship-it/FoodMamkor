@@ -27,6 +27,7 @@ import { z } from "zod";
 
 import api from "@/lib/api";
 import { initialGateState, settleTo, useServerNavSupply } from "@/lib/nav-supply-context";
+import { readGateCache, writeGateCache } from "@/lib/nav-gate-cache";
 
 // REUSES: lib/rescue.js rescueBagsEnabled() — read inline so the footer (on
 // every page) does not pull lib/rescue.js and its generated schemas into the
@@ -51,26 +52,9 @@ const ListSchema = z.array(z.unknown());
 // plain effect on the server (where React 18 warns about layout effects).
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-function readCache(key, ttlMs) {
-  try {
-    // eslint-disable-next-line no-restricted-syntax -- nav-link cache, read in a layout effect before the first paint (MEH-2965)
-    const raw = sessionStorage.getItem(key);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (typeof parsed?.any !== "boolean" || typeof parsed?.at !== "number") return null;
-    if (Date.now() - parsed.at > ttlMs) return null;
-    return parsed.any;
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(key, any) {
-  try {
-    sessionStorage.setItem(key, JSON.stringify({ any, at: Date.now() }));
-  } catch {
-    // Caching is an optimisation. Failing to cache is not failing.
-  }
+function readCache(gate) {
+  const any = readGateCache(gate.cacheKey, gate.ttlMs)?.any;
+  return typeof any === "boolean" ? any : null;
 }
 
 // MEH-3125: once a hub's link has been shown in this page's lifetime it stays
@@ -103,7 +87,7 @@ function loadAny(gate) {
           const parsed = ListSchema.safeParse(res?.data);
           if (!parsed.success) return null; // stays hidden
           const any = parsed.data.length > 0;
-          writeCache(gate.cacheKey, any);
+          writeGateCache(gate.cacheKey, { any });
           return any;
         })
         // Deliberately silent — a hidden nav link is not a user-facing error.
@@ -172,7 +156,7 @@ export function useHubNavGateState(hub) {
       return undefined;
     }
 
-    const cached = readCache(gate.cacheKey, gate.ttlMs);
+    const cached = readCache(gate);
     if (cached !== null) {
       if (cached) seenThisVisit.add(gate.cacheKey);
       setState(settleTo(cached));
