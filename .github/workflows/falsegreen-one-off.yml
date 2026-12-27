@@ -1,0 +1,46 @@
+# One run of falsegreen (MIT) over every test, asked for by Sapir 27/12/2026
+# (MEH-4467). It runs on this branch only and is not meant to be merged.
+# The tool reads source and prints findings. It gets no secret, and the scan
+# itself runs in a container with no network and a read-only copy of the repo.
+name: Falsegreen one-off
+
+"on":
+  push:
+    branches: [feature/meh-4467-falsegreen-run]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Falsegreen scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the two tools, pinned, without running their install scripts
+        run: |
+          mkdir -p "$RUNNER_TEMP/tools/js" "$RUNNER_TEMP/out"
+          echo "falsegreen==0.9.2 --hash=sha256:fa0f98cd8c38728da4a731fc4f649e222e668e93b34c99c7d5da2f5792464d6a" > "$RUNNER_TEMP/req.txt"
+          python3 -m pip install --quiet --no-deps --only-binary :all: --require-hashes --target "$RUNNER_TEMP/tools/py" -r "$RUNNER_TEMP/req.txt"
+          npm install --prefix "$RUNNER_TEMP/tools/js" --ignore-scripts --no-audit --no-fund "falsegreen-js@0.7.0"
+      - name: Python tests, no network
+        run: |
+          docker run --rm --network none -v "$PWD:/src:ro" -v "$RUNNER_TEMP/tools:/tools:ro" -w /src -e PYTHONPATH=/tools/py python:3.13-slim \
+            sh -c 'python -m falsegreen tests/ --json || true' > "$RUNNER_TEMP/out/python.json"
+      - name: JavaScript tests, no network
+        run: |
+          docker run --rm --network none -v "$PWD:/src:ro" -v "$RUNNER_TEMP/tools:/tools:ro" -w /src node:22-slim \
+            sh -c '/tools/js/node_modules/.bin/falsegreen-js frontend/__tests__ frontend/e2e --json || true' > "$RUNNER_TEMP/out/js.json"
+      - name: Summary
+        run: |
+          wc -c "$RUNNER_TEMP"/out/*
+          head -c 1500 "$RUNNER_TEMP/out/python.json"
+          head -c 1500 "$RUNNER_TEMP/out/js.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: falsegreen
+          path: ${{ runner.temp }}/out
+          retention-days: 7
