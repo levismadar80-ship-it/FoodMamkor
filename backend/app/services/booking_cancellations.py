@@ -64,6 +64,7 @@ from app.services.product_order_actions import (  # MEH-3768
     count_unaccepted_orders,
     release_unaccepted_orders,
 )
+from app.services.buyer_language import CustomerEmail
 from app.services.rescue_emails import send_delisted_cancel_email
 from app.utils.clock import israel_now, israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
@@ -341,17 +342,17 @@ def _cancel_live_bags(
 
     # email -> could she have paid ahead (any of her reservations)
     emails: dict[str, bool] = {}
-    for email, order in (
-        db.query(User.email, RescueOrder)
+    for email, locale, order in (
+        db.query(User.email, User.locale, RescueOrder)
         .join(RescueOrder, RescueOrder.user_id == User.id)
         .filter(RescueOrder.offer_id.in_(offer_ids), RescueOrder.status == "reserved")
         # The business's own users are told by the owner email instead.
         .filter(_not_own(producer))
     ):
         if email:
-            emails[email] = emails.get(email, False) or bag_may_have_paid(
-                order, producer
-            )
+            emails[CustomerEmail(email, locale)] = emails.get(
+                email, False
+            ) or bag_may_have_paid(order, producer)
     # MEH-3897: reservations the business marked paid, read under the same
     # lock before the cancel — each one's owners get the refund email.
     paid: list[RescueOrder] = (

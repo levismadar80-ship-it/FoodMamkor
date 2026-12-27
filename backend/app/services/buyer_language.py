@@ -11,7 +11,7 @@ Related:  app/data/site_languages.py (the list), product_order_copy.py and
           product_order_repeat.py, product_order_no_show_email.py,
           auth_emails.py and auth_email_copy*.py (the account),
           notice_copy*.py (back in stock, a freed time, a cart, a block),
-          booking_copy*.py (group buys)
+          booking_copy*.py (group buys, surprise bags)
 History:  MEH-4467 (creation)
 """
 
@@ -81,7 +81,7 @@ def notice_words(locale: str) -> ModuleType:
 
 
 def booking_words(locale: str) -> ModuleType:
-    """The texts about a group buy, in a language in LANGUAGES."""
+    """The texts about a group buy or a surprise bag, in a language in LANGUAGES."""
     return import_module(f"app.services.{LANGUAGES[locale].booking_texts}")
 
 

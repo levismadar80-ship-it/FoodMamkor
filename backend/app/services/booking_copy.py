@@ -2,16 +2,19 @@
 """
 Module:   booking_copy
 Purpose:  The Hebrew of the emails a customer gets about a group buy she
-          joined: joined, goal reached or lost, cancelled, final price, pickup,
-          a freed place, a no-show.
+          joined (joined, goal reached or lost, cancelled, final price, pickup,
+          a freed place, a no-show) and about a surprise bag (reserved,
+          reminder, cancelled, a no-show).
 Touches:  nothing.
 Does NOT: hold a business's text. The sentences moved here word for word from
           group_buy_notifications.py, group_buy_goal_flap.py,
-          group_buy_pickup_text.py and group_buy_no_show.py.
+          group_buy_pickup_text.py, group_buy_no_show.py, rescue_emails.py,
+          rescue_no_show.py and prepay_copy.py.
           DO NOT put a participant list, a phone or an email into a text
           (MEH-1651, the privacy contract in group_buy_notifications.py).
 Related:  booking_copy_en.py (the English, under the same names),
-          buyer_language.py, tests/test_english_group_buys.py
+          buyer_language.py, tests/test_english_group_buys.py,
+          tests/test_english_rescue_bags.py
 History:  MEH-4467 (creation)
 """
 
@@ -21,9 +24,11 @@ from app.services.prepay_copy import OFF_SITE_CONTACT
 __all__ = ["DATED_DAYS", "OFF_SITE_CONTACT"]
 
 GREETING = "שלום,"
-_END = "בברכה,\nצוות מהמקור"
+TEAM = "צוות מהמקור"
+_END = f"בברכה,\n{TEAM}"
 
-BUSINESS_PAGE = "לדף של {name}: {url}\n"
+PAGE_OF = "לדף של {name}: {url}"
+BUSINESS_PAGE = PAGE_OF + "\n"
 OTHER_GROUPS = "לקבוצות רכישה פתוחות: {url}\n\n"
 ASK_BUSINESS = "לשאלות צרו קשר עם {business}."
 
@@ -143,3 +148,75 @@ GROUP_NO_SHOW_RULE = (
 )
 # One sentence, its middle a link in the HTML part.
 MISTAKE = ("אם זו טעות, ", "כתבו לנו", " ונבדוק")
+
+# --- a surprise bag -----------------------------------------------------------
+# The day of a pickup, inside a sentence.
+TODAY = "היום"
+TOMORROW = "מחר"
+AT_HOUR = "{day} ב-{time}"
+
+BAG_RESERVED_SUBJECT = "שמרנו לכם סל ב{business}"
+BAG_TODAY_SUBJECT = "היום אוספים את הסל ב{business}"
+BAG_TOMORROW_SUBJECT = "מחר אוספים את הסל ב{business}"
+BAG_CODE = "הקוד שלכם:"
+BAG_SAY_AND_PAY = "אומרים אותו באיסוף ומשלמים {price}."
+BAG_PICKUP = "איסוף {day} {start}–{end}"
+# MEH-4337: the email states until when a booking can be cancelled; it does
+# not invite it («לא תוכלו להגיע? אפשר לבטל»).
+BAG_CANCEL_UNTIL = "אפשר לבטל בחינם עד {at}."
+BAG_CANCEL_LINK = "ביטול השריון"
+
+# Paid ahead through the business's own link: the bag page's lines
+# (messages/he.json «prepay»), so the email and the page say the same.
+BAG_ASK_ADVANCE = "בית העסק מבקש לשלם מראש {price}."
+BAG_ASK_DEPOSIT = "הסל עולה {price}. בית העסק מבקש מקדמה."
+BAG_PAY_BUTTON = "לתשלום"
+BAG_PAY_VIA = (
+    "התשלום עובר ישירות לבית העסק, דרך {host}. "
+    "בהערה לתשלום כתבו את הקוד {code}, כדי שבית העסק ידע של מי התשלום."
+)
+BAG_AT_PICKUP_ADVANCE = "באיסוף אומרים את הקוד ומקבלים את הסל."
+BAG_AT_PICKUP_DEPOSIT = "באיסוף אומרים את הקוד ומשלמים את היתרה."
+# The bag page's «paid_confirmed», «paid_deposit_confirmed» and «pay_rest».
+BAG_PAID = "בית העסק אישר שהתשלום התקבל, ובאיסוף רק אומרים את הקוד."
+BAG_DEPOSIT_PAID = (
+    "בית העסק אישר שהמקדמה התקבלה. הסל עולה {price}. "
+    "באיסוף אומרים את הקוד ומשלמים את היתרה."
+)
+BAG_MAYBE_PAID = (
+    "באיסוף אומרים את הקוד. הסל עולה {price}. אם כבר שילמתם, משלמים רק מה שנשאר."
+)
+
+BAG_YOU_CANCELLED_SUBJECT = "השריון ב{business} בוטל"
+BAG_YOU_CANCELLED = (
+    "ביטלנו את השריון שלכם לסל ב{business}. הקוד כבר לא בתוקף ואין צורך להגיע."
+)
+BAG_YOU_CANCELLED_THANKS = "תודה שביטלתם בזמן, ככה הסל יגיע למישהו אחר."
+
+BAG_CANCELLED_SUBJECT = "הסל ב{business} בוטל"
+BAG_CANCELLED_TODAY = (
+    "בית העסק {business} ביטל את סל ההפתעה של היום, ולכן גם השריון שלכם בוטל."
+)
+BAG_CANCELLED_TOMORROW = (
+    "בית העסק {business} ביטל את סל ההפתעה של מחר, ולכן גם השריון שלכם בוטל."
+)
+BAG_DELISTED = "בית העסק {business} כבר לא מופיע במהמקור, ולכן השריון שלכם לסל בוטל."
+BAG_NOTHING_TO_PAY = "אין צורך להגיע ואין מה לשלם."
+BAG_NO_NEED_TO_COME = "אין צורך להגיע."
+BAG_SORRY = "מצטערים. אולי יש סל אחר באזור:"
+BAG_OTHERS = "לסלים של היום"
+
+BAG_NO_SHOW_SUBJECT = "הסל ב{business} לא נאסף"
+BAG_NO_SHOW_MARKED = (
+    "בית העסק {business} סימן שהסל ששריינתם ל{day} לא נאסף בזמן האיסוף."
+)
+BAG_NO_SHOW_BLOCKED = (
+    "זו אי-ההגעה השנייה ב-30 הימים האחרונים, ולכן כרגע אי אפשר לשריין סלים חדשים."
+)
+BAG_NO_SHOW_PAST = "שתי אי-הגעות בתוך 30 יום חוסמות שריון של סלים חדשים."
+# MEH-4337: states the rule, does not invite a cancel.
+BAG_NO_SHOW_RULE = (
+    "שתי אי-הגעות בתוך 30 יום חוסמות שריון של סלים חדשים. "
+    "ביטול עד השעה שכתובה במייל השריון לא נחשב אי-הגעה."
+)
+BAG_NO_SHOW_AGAIN = "אפשר יהיה לשריין שוב מ{day}."

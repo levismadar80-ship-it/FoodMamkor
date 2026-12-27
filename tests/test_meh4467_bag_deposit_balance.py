@@ -11,7 +11,8 @@ paid ahead read the whole price again.
 import pytest
 
 from app.models.models import RescueOrder
-from app.services.rescue_emails import PAID_LINE, render_reservation_email
+from app.services.booking_copy import BAG_PAID
+from app.services.rescue_emails import render_reservation_email
 from app.services.rescue_reminders import _reminder_card
 from app.utils.clock import utc_now
 from tests.conftest import auth_header
@@ -67,14 +68,14 @@ def test_a_paid_deposit_is_reminded_of_the_balance(db, bag, then):
         assert "המקדמה התקבלה" in text
         assert REST in text
         assert "15" in text  # the bag's price: the deposit's size is not ours
-        assert PAID_LINE not in text and "לתשלום" not in text
+        assert BAG_PAID not in text and "לתשלום" not in text
 
 
 @pytest.mark.parametrize("then", [None, NO_LINK, DEPOSIT])
 def test_a_bag_paid_in_full_still_only_says_the_code(db, bag, then):
     oid, _buyer = bag(ADVANCE, paid=True, then=then)
     for text in _reminder(db, oid):
-        assert PAID_LINE in text and "יתרה" not in text and "משלמים" not in text
+        assert BAG_PAID in text and "יתרה" not in text and "משלמים" not in text
 
 
 @pytest.mark.parametrize("info", [ADVANCE, DEPOSIT])

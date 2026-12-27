@@ -21,9 +21,11 @@ __all__ = ["DATED_DAYS"]
 OFF_SITE_CONTACT = f"Can't reach them? Write to us: contact@{MARKET.site_domain}"
 
 GREETING = "Hello,"
-_END = "The Mehamakor team"
+TEAM = "The Mehamakor team"
+_END = TEAM
 
-BUSINESS_PAGE = "{name}'s page: {url}\n"
+PAGE_OF = "{name}'s page: {url}"
+BUSINESS_PAGE = PAGE_OF + "\n"
 OTHER_GROUPS = "Open group buys: {url}\n\n"
 ASK_BUSINESS = "Questions? Contact {business}."
 
@@ -145,3 +147,81 @@ GROUP_NO_SHOW_RULE = (
     "Leaving a group before its deadline doesn't count as a no-show."
 )
 MISTAKE = ("If this is a mistake, ", "write to us", " and we'll check")
+
+# --- a surprise bag -----------------------------------------------------------
+TODAY = "today"
+TOMORROW = "tomorrow"
+AT_HOUR = "{day} at {time}"
+
+BAG_RESERVED_SUBJECT = "Your bag from {business} is reserved"
+BAG_TODAY_SUBJECT = "Pick up your bag from {business} today"
+BAG_TOMORROW_SUBJECT = "Pick up your bag from {business} tomorrow"
+BAG_CODE = "Your code:"
+BAG_SAY_AND_PAY = "Say it at pickup and pay {price}."
+BAG_PICKUP = "Pickup {day} {start}–{end}"
+BAG_CANCEL_UNTIL = "Free cancellation until {at}."
+BAG_CANCEL_LINK = "Cancel the reservation"
+
+BAG_ASK_ADVANCE = "The business asks you to pay {price} in advance."
+BAG_ASK_DEPOSIT = "The bag costs {price}. The business asks for a deposit."
+BAG_PAY_BUTTON = "Pay"
+BAG_PAY_VIA = (
+    "Payment goes straight to the business, via {host}. "
+    "In the payment note, write the code {code} so the business knows who paid."
+)
+BAG_AT_PICKUP_ADVANCE = "At pickup, say the code and take your bag."
+BAG_AT_PICKUP_DEPOSIT = "At pickup, say the code and pay the rest."
+BAG_PAID = (
+    "The business confirmed your payment arrived, so at pickup you only say the code."
+)
+BAG_DEPOSIT_PAID = (
+    "The business confirmed your deposit arrived. The bag costs {price}. "
+    "At pickup, say the code and pay the rest."
+)
+BAG_MAYBE_PAID = (
+    "At pickup, say the code. The bag costs {price}. "
+    "If you already paid, pay only what is left."
+)
+
+BAG_YOU_CANCELLED_SUBJECT = "Your reservation at {business} is cancelled"
+BAG_YOU_CANCELLED = (
+    "We cancelled your bag reservation at {business}. The code is no longer valid "
+    "and there is no need to come."
+)
+BAG_YOU_CANCELLED_THANKS = (
+    "Thank you for cancelling in time, so the bag can go to someone else."
+)
+
+BAG_CANCELLED_SUBJECT = "The bag from {business} is cancelled"
+BAG_CANCELLED_TODAY = (
+    "The business {business} cancelled today's surprise bag, so your reservation "
+    "was cancelled too."
+)
+BAG_CANCELLED_TOMORROW = (
+    "The business {business} cancelled tomorrow's surprise bag, so your reservation "
+    "was cancelled too."
+)
+BAG_DELISTED = (
+    "The business {business} is no longer listed on Mehamakor, so your bag "
+    "reservation was cancelled."
+)
+BAG_NOTHING_TO_PAY = "There is no need to come and nothing to pay."
+BAG_NO_NEED_TO_COME = "There is no need to come."
+BAG_SORRY = "We're sorry. There may be another bag near you:"
+BAG_OTHERS = "Today's bags"
+
+BAG_NO_SHOW_SUBJECT = "Your bag from {business} wasn't picked up"
+BAG_NO_SHOW_MARKED = (
+    "The business {business} marked the bag you reserved for {day} as not picked up "
+    "during pickup hours."
+)
+BAG_NO_SHOW_BLOCKED = (
+    "This is the second no-show in the last 30 days, so right now you can't reserve "
+    "new bags."
+)
+BAG_NO_SHOW_PAST = "Two no-shows within 30 days block you from reserving new bags."
+BAG_NO_SHOW_RULE = (
+    "Two no-shows within 30 days block you from reserving new bags. "
+    "Cancelling by the time shown in the reservation email doesn't count as a no-show."
+)
+BAG_NO_SHOW_AGAIN = "You can reserve again from {day}."

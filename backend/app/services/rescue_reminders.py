@@ -31,6 +31,7 @@ from sqlalchemy.orm import Query, Session, selectinload
 
 from app.models.email_outbox import EmailOutbox
 from app.models.models import ProducerLocation, RescueOffer, RescueOrder
+from app.services.buyer_language import booking_words, user_language, words_in
 from app.services.email_outbox import enqueue_email
 from app.services.prepay_copy import prepay_from_info
 from app.services.rescue_emails import (
@@ -114,7 +115,7 @@ def _due_evening_orders(
     )
 
 
-def _reminder_card(order: RescueOrder, now: datetime) -> ReservationEmail:
+def _reminder_card(order: RescueOrder, now: datetime, locale: str) -> ReservationEmail:
     offer = order.offer
     location = offer.location
     prepay = prepay_from_info(location.producer.payment_info)  # MEH-3897
@@ -129,7 +130,7 @@ def _reminder_card(order: RescueOrder, now: datetime) -> ReservationEmail:
         total_agorot=offer.price_agorot * order.qty,
         pickup_from=israel_hhmm(offer.pickup_start),
         pickup_until=israel_hhmm(offer.pickup_end),
-        address=address_line(location.address, location.city),
+        address=words_in(locale).town(address_line(location.address, location.city)),
         cancel_until=(
             israel_hhmm(offer.cancel_until) if offer.cancel_until > now else None
         ),
@@ -137,6 +138,7 @@ def _reminder_card(order: RescueOrder, now: datetime) -> ReservationEmail:
         prepay=prepay,
         paid=order.paid_at is not None,  # MEH-3897 «סמן כשולם»
         timing=timing,
+        locale=locale,
     )
 
 
@@ -160,7 +162,7 @@ def _already_ran(db: Session, kind: str, today: date) -> bool:
 
 
 def _queue(
-    db: Session, kind: str, due: list[RescueOrder], now: datetime, subject_start: str
+    db: Session, kind: str, due: list[RescueOrder], now: datetime, subject_name: str
 ) -> int:
     queued = 0
     for order in due:
@@ -173,11 +175,11 @@ def _queue(
             or location.producer is None
         ):
             continue
-        card = _reminder_card(order, now)
+        locale = user_language(user)
+        card = _reminder_card(order, now, locale)
         name = " ".join(card.producer_name.split())
-        subject, body, html = render_reservation_email(
-            card, subject=f"{subject_start}{name}"
-        )
+        title = getattr(booking_words(locale), subject_name).format(business=name)
+        subject, body, html = render_reservation_email(card, subject=title)
         # MEH-2952: a test business or a test buyer queues nothing.
         test_cause = bool(location.producer.is_test or user.is_test)
         enqueue_email(
@@ -200,7 +202,7 @@ def queue_morning_reminders(
         db.commit()
         return {"due": 0, "queued": 0, "already_ran": 1}
     due = _due_orders(db, today, now)
-    queued = _queue(db, REMINDER_KIND, due, now, "היום אוספים את הסל ב")
+    queued = _queue(db, REMINDER_KIND, due, now, "BAG_TODAY_SUBJECT")
     db.commit()
     return {"due": len(due), "queued": queued}
 
@@ -214,6 +216,6 @@ def queue_evening_reminders(
         db.commit()
         return {"due": 0, "queued": 0, "already_ran": 1}
     due = _due_evening_orders(db, today + timedelta(days=1), now)
-    queued = _queue(db, EVENING_REMINDER_KIND, due, now, "מחר אוספים את הסל ב")
+    queued = _queue(db, EVENING_REMINDER_KIND, due, now, "BAG_TOMORROW_SUBJECT")
     db.commit()
     return {"due": len(due), "queued": queued}
