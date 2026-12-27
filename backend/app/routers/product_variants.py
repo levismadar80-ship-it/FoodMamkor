@@ -143,7 +143,7 @@ def put_product_variants(  # noqa: PLR0913 — FastAPI-injected parameters
     that named a deleted variant keep their copied name (SET NULL)."""
     _check_new_names(db, user, product_id, body, background_tasks)
     product = _writable_product(db, user, product_id)
-    owner = user.role == "producer"
+    owner = bool(user.role == "producer")
     if body.seen:  # MEH-3625: `_writable_product` holds the row
         db.refresh(product)
         body = merge_with_newer(
