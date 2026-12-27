@@ -248,19 +248,32 @@ def test_the_email_names_both_hours(client, db, flag_on):
     assert "השעה החדשה: 10:30–11:30, במקום 10:00–11:00." in captured["body"]
 
 
-def test_a_block_still_reaches_an_order_whose_first_hour_passed(client, db, flag_on):
+@pytest.mark.parametrize(
+    "slot, agreed, reached",
+    [
+        ((-2, -1), (1, 2), True),  # late: the new hour is still ahead
+        ((-4, 8), (-3, -2), True),  # a day order: its day is not over
+        ((-2, -1), None, False),
+        ((1, 2), None, True),
+    ],
+)
+def test_a_block_reaches_every_order_that_is_not_over(
+    client, db, flag_on, slot, agreed, reached
+):
     from app.services.blocked_customer_orders import _open_orders_query
 
     shop, buyer = Shop(db), _buyer(db)
     now = as_utc(utc_now())
-    order = _order(
-        db,
-        shop,
-        user_id=buyer.id,
-        slot_start=now - timedelta(hours=2),
-        slot_end=now - timedelta(hours=1),
-        late_from_start=now - timedelta(hours=2),
-        handover_start=now + timedelta(hours=1),
-        handover_end=now + timedelta(hours=2),
-    )
-    assert [o.id for o in _open_orders_query(db, buyer)] == [order.id]
+    start, end = (now + timedelta(hours=h) for h in slot)
+    over = {}
+    if agreed:
+        over = dict(
+            zip(
+                ("handover_start", "handover_end"),
+                (now + timedelta(hours=h) for h in agreed),
+                strict=True,
+            )
+        )
+    order = _order(db, shop, user_id=buyer.id, slot_start=start, slot_end=end, **over)
+    found = [o.id for o in _open_orders_query(db, buyer)]
+    assert found == ([order.id] if reached else [])
