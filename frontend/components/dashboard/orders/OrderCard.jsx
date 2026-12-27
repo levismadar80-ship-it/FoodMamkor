@@ -28,7 +28,7 @@
 
 import { useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Clock, Phone, WhatsappLogo } from "@phosphor-icons/react";
+import { Clock, PencilSimple, Phone, WhatsappLogo } from "@phosphor-icons/react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -40,10 +40,12 @@ import OrderQuickReplies from "@/components/dashboard/orders/OrderQuickReplies";
 import { telHref } from "@/lib/contact-method";
 import { addressLine } from "@/lib/address-line";
 import { dayLabel, estimateKind, handoverOf, hhmm, localPhone, nothingOwed, totalKey, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
-import { orderLineName } from "@/lib/product-variants";  // MEH-3617
-import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
+import { canEditLines } from "@/lib/order-edit";  // Refs MEH-3962
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import OrderActions from "./OrderActions";
+import OrderEditDialog from "./OrderEditDialog";
+import OrderEditResult from "./OrderEditResult";
+import useLineText from "./use-line-text";
 import OrderRepeatControl from "./OrderRepeatControl";  // MEH-3933
 import OrderHistory from "./OrderHistory";  // MEH-4033
 import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
@@ -89,11 +91,31 @@ function CustomRequestLines({ order }) {
   );
 }
 
-/** @param {{ order: any }} props */
-function OrderLines({ order }) {
+/**
+ * What was ordered, and on an order that was taken on the way to change it,
+ * with what the last change did under it.
+ * @param {{ order: any, onChanged: (order: any) => void }} props
+ */
+function OrderLines({ order, onChanged }) {
+  const [editing, setEditing] = useState(false);
+  const [before, setBefore] = useState(/** @type {any} */ (null));
   if (order.is_custom) return <CustomRequestLines order={order} />;
-  return <ItemLines order={order} />;
+  const done = (/** @type {any} */ updated) => {
+    setEditing(false);
+    setBefore(order);
+    onChanged(updated);
+  };
+  return (
+    <>
+      <ItemLines order={order} onEdit={canEditLines(order) ? () => setEditing(true) : undefined} />
+      {before && <OrderEditResult before={before} order={order} onClose={() => setBefore(null)} />}
+      {editing && <OrderEditDialog order={order} onClose={() => setEditing(false)} onDone={done} />}
+    </>
+  );
 }
+
+/** The history is read once per open card, so an edit or a new status reads it again. @param {any} order */
+const historyKey = (order) => [order.status, order.final_total_agorot, ...order.items.map((/** @type {any} */ l) => `${l.id}:${l.qty}`)].join();
 
 /**
  * MEH-4518: the photo of the first line whose product has one (https only).
@@ -106,23 +128,18 @@ export function firstLinePhoto(items) {
   return line ? line.image_url : null;
 }
 
-/** One line as text: a weight for a weighed product, «2 × name» for a counted one. */
-export function useLineText() {
-  const t = useTranslations("dashboard.producer.orders.card");
-  const weighed = useWeighedLine();
-  return (/** @type {any} */ line) => {
-    const name = isolate(orderLineName(line));
-    return weighed({ ...line, name }) ?? t("line", { qty: line.qty, name });
-  };
-}
-
-/** @param {{ order: any }} props */
-function ItemLines({ order }) {
+/**
+ * `onEdit`: «לשנות» in the block's corner, on the thing it changes.
+ * @param {{ order: any, onEdit?: () => void }} props
+ */
+function ItemLines({ order, onEdit }) {
+  const tEdit = useTranslations("dashboard.producer.orders.edit");
   const lineText = useLineText();
   const tStatus = useTranslations("order_status");  // MEH-4073: one «הערה: {note}» key for business and buyer
   const photo = firstLinePhoto(order.items);
   return (
-    <div className="flex items-start gap-3 rounded-lg bg-background-alt p-3">
+    // Wraps, so with enlarged text «לשנות» goes under the list instead of squeezing it.
+    <div className="flex flex-wrap items-start gap-3 rounded-lg bg-background-alt p-3">
       {photo && (
         <ImageWithFallback
           src={photo}
@@ -134,7 +151,7 @@ function ItemLines({ order }) {
           data-testid="order-line-photo"
         />
       )}
-      <ul className="min-w-0 flex-1 text-sm text-text space-y-0.5" data-testid="order-lines">
+      <ul className="min-w-0 flex-1 basis-24 text-sm text-text space-y-0.5" data-testid="order-lines">
         {order.items.map((line, index) => (
           <li key={`${line.name}-${index}`}>
             {lineText(line)}
@@ -142,6 +159,12 @@ function ItemLines({ order }) {
           </li>
         ))}
       </ul>
+      {onEdit && (
+        <Button variant="text" size="sm" className="-me-2 -mt-2 ms-auto shrink-0 self-start !px-2" onClick={onEdit}
+          aria-label={tEdit("button_label")} leadingIcon={<PencilSimple size={16} aria-hidden="true" />} data-testid="order-edit-open">
+          {tEdit("button")}
+        </Button>
+      )}
     </div>
   );
 }
@@ -424,7 +447,7 @@ function CardFooter({ order, onChanged }) {
         {/* MEH-4035 / MEH-4033: the panels, under the bar that opens them. */}
         <div className={`px-4 ${panel === "replies" || panel === "history" ? "pb-3" : ""}`}>
           <OrderQuickReplies order={order} open={panel === "replies"} panelId={ids.replies} />
-          <OrderHistory orderId={order.id} open={panel === "history"} panelId={ids.history} />
+          <OrderHistory key={historyKey(order)} orderId={order.id} open={panel === "history"} panelId={ids.history} />
         </div>
       </div>
     </>
@@ -450,7 +473,7 @@ export default function OrderCard({ order, onChanged, payLink = null, inWaiting 
       {...(inWaiting ? { tabIndex: -1, "data-open": "" } : {})}
     >
       <OrderHead order={order} hideStatus={inWaiting} />
-      <OrderLines order={order} />
+      <OrderLines order={order} onChanged={onChanged} />
       <OrderFacts order={order} />
       {order.status === "change_proposed" && (
         <Proposed order={order} />

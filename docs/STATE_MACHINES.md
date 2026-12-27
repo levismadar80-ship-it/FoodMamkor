@@ -33,6 +33,7 @@ when the line has moved.
   pending → confirmed (`confirm_order`), pending → declined
   (`decline_order`), pending → change_proposed (`propose_order_change`). Each needs a
   preview and a confirm token first; no new state or transition.
+  `edit_order_items` changes an order's lines and never its status.
   The customer MCP server (`services/mcp_customer_orders.py`,
   `POST /mcp/customer`, MEH-2109 step 3) makes the buyer's moves through the
   same functions as the site: it creates an order (`send_order` →
@@ -87,6 +88,10 @@ when the line has moved.
   product moves pending → declined or confirmed / ready → cancelled through
   `business_simple_move`, with the note «אזל המלאי של …». Orders that keep
   other lines keep their status (a line and the total change, no event row).
+  Order edit (26/12/2026): `PUT /producers/me/product-orders/{order_id}/lines`
+  changes the lines of a `confirmed` / `ready` order and never its
+  status; it writes one event row whose `from_status` equals `to_status`, with
+  the change in `note` (`backend/app/services/product_order_edit.py`).
   Paid mark (MEH-3962): `product_orders.paid_at`, a timestamp beside the
   status, not a status, and no event row. The business or its staff set it on
   a `confirmed` / `ready` / `handed` / `no_show` order and clear it on any

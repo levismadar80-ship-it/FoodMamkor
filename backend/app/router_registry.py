@@ -95,6 +95,7 @@ from app.routers import (
     form_fill,
     product_order_business,
     product_order_owner_add,
+    product_order_edit,
     product_order_notes,
     product_order_month_report,
     product_order_feed,
@@ -271,6 +272,8 @@ def _register_flagged_features(app: FastAPI) -> None:
     app.include_router(product_order_buyer.router)
     app.include_router(product_order_business.router)
     app.include_router(product_order_owner_add.router)  # MEH-4200
+    # 26/12/2026: the business changes the lines of an open order.
+    app.include_router(product_order_edit.router)
     # MEH-4038: the business's private notes on an order and on a customer.
     app.include_router(product_order_notes.router)
     # MEH-4650: the owner's «new order» Web Push switch. Same flag.

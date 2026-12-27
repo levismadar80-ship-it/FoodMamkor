@@ -90,6 +90,10 @@ BUYER_ROUTES: dict[tuple[str, str], str] = {
         "/producers/me/product-orders/manual/quote",
     ): "the owner adds an order she took",
     (
+        "PUT",
+        "/producers/me/product-orders/{order_id}/lines",
+    ): "the owner changes the products of an order she took on",
+    (
         "POST",
         "/producers/me/product-orders/sold-out",
     ): "the owner takes a sold-out product off her own orders",  # MEH-4296

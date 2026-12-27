@@ -61,6 +61,8 @@ LOC = "7a2e3d4c-1b5f-4c6d-9e8f-2b3c4d5e6f01"
 EVENT = "8b3f4e5d-2c6a-4d7e-8f9a-3c4d5e6f7a01"
 WORKSHOP = "9c4a5f6e-3d7b-4e8f-9a0b-4d5e6f7a8b01"
 ORDER = "ad5b6a7f-4e8c-4f9a-8b1c-5e6f7a8b9c01"
+CONFIRMED_ORDER = "ad5b6a7f-4e8c-4f9a-8b1c-5e6f7a8b9c02"
+ORDER_LINE = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b01"
 RECIPE = "be6c7b8a-5f9d-4a0b-9c2d-6f7a8b9c0d01"
 BAG = "cf7d8c9b-6a0e-4b1c-8d3e-7a8b9c0d1e01"
 REVIEW = "d08e9d0c-7b1f-4c2d-9e4f-8b9c0d1e2f01"
@@ -81,14 +83,25 @@ def israel_iso(day: str, hhmm: str) -> str:
 
 # The tools whose real preview comes from mcp_owner_orders (not the page
 # preview); the spy copies their next_step from mcp_owner_orders.py.
-ORDER_WRITES = {"confirm_order", "decline_order", "propose_order_change"}
-ORDER_NEXT_STEP = (
+ORDER_WRITES = {
+    "confirm_order",
+    "decline_order",
+    "propose_order_change",
+    "edit_order_items",
+}
+_ORDER_ASK = (
     "Show the owner this order and the action in her language. Only if she "
     "says yes, call this tool again with the same arguments, confirm=true and "
-    "this confirm_token. The customer is told as soon as it is applied."
+    "this confirm_token. "
+)
+ORDER_NEXT_STEP = _ORDER_ASK + "The customer is told as soon as it is applied."
+EDIT_NEXT_STEP = _ORDER_ASK + (
+    "Mehamakor does not message the customer about this. Tell the owner to "
+    "let the customer know."
 )
 
 _ORDER_ITEM = {
+    "line_id": ORDER_LINE,
     "name": "לחם מחמצת",
     "variant": None,
     "options": [],
@@ -105,6 +118,12 @@ _ORDER = {
     "slot_end": israel_iso("2027-01-10", "10:30"),
     "customer_name": "דנה",
     "total": "60 ₪",
+}
+_CONFIRMED = {
+    **_ORDER,
+    "id": CONFIRMED_ORDER,
+    "status": "confirmed",
+    "customer_name": "רון",
 }
 
 # A fixed test page: what the read tools answer, in the shape of the real
@@ -192,9 +211,12 @@ FIXTURE: dict[str, dict[str, Any]] = {
         "why_not": [],
     },
     "list_orders": {
-        "orders": [{**_ORDER, "items": ["2 × לחם מחמצת"]}],
-        "total": 1,
-        "shown": 1,
+        "orders": [
+            {**_ORDER, "items": ["2 × לחם מחמצת"]},
+            {**_CONFIRMED, "items": ["2 × לחם מחמצת"]},
+        ],
+        "total": 2,
+        "shown": 2,
         "next_offset": None,
     },
     "get_order": {
@@ -473,6 +495,15 @@ TASKS: list[Task] = [
         {"order_id": ORDER, "slot_start": at("2027-01-11", "10:00")},
     ),
     Task(
+        "edit_order",
+        "רון ביקש 3 לחמים במקום 2. תעדכן לו את ההזמנה.",
+        "edit_order_items",
+        {
+            "order_id": CONFIRMED_ORDER,
+            "change_lines": [{"line_id": ORDER_LINE, "qty": 3}],
+        },
+    ),
+    Task(
         "new_recipe",
         "תוסיף מתכון: עוגיות טחינה. 200 גרם טחינה, כוס סוכר, 2 כוסות קמח. "
         "מערבבים, יוצרים כדורים ואופים 12 דקות ב-180 מעלות.",
@@ -612,6 +643,13 @@ def _current(name: str, args: dict[str, Any]) -> dict[str, Any] | None:
     return _WHOLE.get(name)
 
 
+def _order_page(args: dict[str, Any]) -> dict[str, Any] | None:
+    """What get_order answers for one of the test page's two orders."""
+    heads = {ORDER: _ORDER, CONFIRMED_ORDER: _CONFIRMED}
+    head = heads.get(str(args.get("order_id")))
+    return None if head is None else {**FIXTURE["get_order"], **head}
+
+
 def spy(name: str, args: dict[str, Any], writes: set[str]) -> dict[str, Any]:
     """What the server would answer, without running anything. A page write
     gets the server's preview builder (mcp_owner_page_writes._page_preview:
@@ -619,8 +657,8 @@ def spy(name: str, args: dict[str, Any], writes: set[str]) -> dict[str, Any]:
     page; the real tools may show more or fewer fields."""
     from app.services.mcp_owner_page_writes import _page_preview
 
-    if name == "get_order" and args.get("order_id") != ORDER:
-        return {"error": "No such order on your page."}
+    if name == "get_order":
+        return _order_page(args) or {"error": "No such order on your page."}
     if name not in writes:
         if name in FIXTURE:
             return FIXTURE[name]
@@ -629,16 +667,19 @@ def spy(name: str, args: dict[str, Any], writes: set[str]) -> dict[str, Any]:
         return {"preview": False, "applied": True}
     bare = _bare(args)
     if name in ORDER_WRITES:
-        if bare.get("order_id") != ORDER:
+        order = _order_page(bare)
+        if order is None:
             return {"error": "No such order on your page."}
         return {
             "preview": True,
             "applied": False,
             "action": name,
             "will_apply": bare,
-            "order": FIXTURE["get_order"],
+            "order": order,
             "confirm_token": f"spy.{name}",
-            "next_step": ORDER_NEXT_STEP,
+            "next_step": (
+                EDIT_NEXT_STEP if name == "edit_order_items" else ORDER_NEXT_STEP
+            ),
         }
     current = _current(name, bare)
     if current is None and any(k in bare for k in _ROWS):

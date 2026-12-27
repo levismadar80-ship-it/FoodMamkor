@@ -121,6 +121,7 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         "handover_end": _aware(order.handover_end),  # type: ignore[arg-type]
         "items": [
             {
+                "id": line.id,  # 26/12: the line «עריכת ההזמנה» keeps
                 "product_id": line.product_id,  # MEH-3764
                 "variant_id": line.variant_id,
                 "name": line.name,

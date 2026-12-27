@@ -82,6 +82,11 @@ OWNER_PAGE_DOCS: dict[str, Docs] = {
     "list_my_products": {
         "products": "Her products, in the order shown on the page.",
         **_under("products[].", _PRODUCT_FIELDS),
+        "products[].sizes": "Its sizes or flavours; empty when it has none.",
+        "products[].sizes[].variant_id": "The size's id, for edit_order_items.",
+        "products[].sizes[].name": "The size or flavour (Hebrew).",
+        "products[].sizes[].price_agorot": "Its price in agorot; null = the product's own price.",
+        "products[].sizes[].in_stock": "False = this size is out of stock.",
         "total": "How many in all.",
         "shown": "How many are in this answer.",
         "next_offset": NEXT_OFFSET_DOC,

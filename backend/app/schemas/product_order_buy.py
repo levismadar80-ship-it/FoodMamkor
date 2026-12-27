@@ -295,6 +295,8 @@ class BuyerReportIn(BuyerRefIn):
 
 
 class OrderLineOut(BaseModel):
+    # 26/12/2026: the line's id, which «עריכת ההזמנה» names to keep it.
+    id: UUID | None = None
     # MEH-3764: what «להזמין שוב» puts back in the cart. Null once the product
     # (or variant) was deleted — the line is then shown but cannot be re-added.
     product_id: UUID | None = None
@@ -510,6 +512,8 @@ class OrderHistoryEventOut(BaseModel):
     actor: str
     actor_name: str | None
     at: datetime
+    # Set only on a change of the order's lines, whose status stayed.
+    edit_note: str | None = None
 
 
 class OrderHistoryOut(BaseModel):
