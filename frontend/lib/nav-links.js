@@ -48,22 +48,29 @@ export function addressNavLinks(...parts) {
   };
 }
 
-// The door code first, to the end of its part: «קוד כניסה 12 34#».
-const DOOR_CODE = /(?:^|\s)(?:[וה]?קוד|code|entry code)(?=[\s:]|$).*/i;
-const INSIDE = /(?:^|\s)(?:ו?דירה|ו?קומה|ו?כניסה|apartment|apt|flat|floor|entrance)[\s:.]+\S+/gi;
+// A door code: its word, up to two words between («קוד לבניין 123»), the code.
+const CODE_WORD = "[והב]?(?:קודן|קוד|אינטרקום|entry code|code|gate|intercom)";
+const CODE = new RegExp(`(^|[^\\p{L}])${CODE_WORD}(?:\\s+\\p{L}+){0,2}?(?:[\\s:.#*-]*[a-z]*\\d[a-z\\d#*]*)+`, "giu");
+const CODE_ONLY = new RegExp(`(^|[^\\p{L}])${CODE_WORD}(?!\\p{L})`, "iu");
+const INSIDE = /(^|[^\p{L}])(?:ו?דירה|ו?קומה|ו?כניסה|ו?בניין|apartment|apt|flat|floor|entrance|building)[\s:.]+\S+/giu;
+// «הרצל 5א», «29 בנובמבר 5», "5 Herzl St". Never a number of four digits or one
+// with # or *: that is a code written with no word before it.
+const STREET = /^(?:\d{1,3}\s+)?\p{L}[\p{L}\s"'׳״.-]*?\s*\d{1,3}[א-ת]?(?![\p{L}\d#*])/u;
+const STREET_EN = /^\d{1,3}[a-z]?\s+[a-z][a-z\s.'-]*/i;
 
 /**
  * Links to a buyer's delivery address. The form asks her for the apartment,
- * floor and entry code too: they stay on the screen for the courier, but a map
- * cannot use them and the code is not for Waze or Google, so they are cut.
+ * floor and entry code too: they stay on the screen for the courier, but the
+ * code is not for Waze or Google. So only a street with its house number goes
+ * out, and with none, only the parts that hold no digit («מושב שדה יצחק»).
  * @param {string | null | undefined} address
  * @param {string | null | undefined} city
  */
 export function deliveryNavLinks(address, city) {
-  const street = (address || "")
-    .split(/[,\n;]/)
-    .map((part) => part.replace(DOOR_CODE, "").replace(INSIDE, "").trim())
-    .filter(Boolean)
-    .join(", ");
-  return addressNavLinks(street, city);
+  const parts = (address || "")
+    .split(/[,\n;()|]/)
+    .map((part) => part.replace(CODE, "$1").replace(INSIDE, "$1").trim());
+  const street = parts.map((part) => (part.match(STREET) || part.match(STREET_EN))?.[0]).find(Boolean);
+  const words = parts.filter((part) => part && !/\d/.test(part) && !CODE_ONLY.test(part));
+  return addressNavLinks(street || words.join(", "), city);
 }
