@@ -13464,6 +13464,7 @@
   },
   "product_variants": {
     "instead": "Was <was>{price}</was>",
+    "sale_until": "On sale until {date}",
     "from": "From ",
     "choose": "Choose",
     "chosen": "{count, plural, one {One chosen} other {# chosen}}",

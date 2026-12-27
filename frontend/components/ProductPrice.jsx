@@ -5,7 +5,7 @@
  *           «80 ש״ח לבקבוק». The price has its own span and no forced
  *           direction, so the sign sits where it does in every price (24/12/2026).
  *           While a sale runs (`product.sale`): the sale price, then the
- *           regular one struck through with «במקום».
+ *           regular one struck through with «במקום», and its last day under them.
  *           With a quantity deal (`product.multi_buy`): «3 ב-100» under it;
  *           with percent steps (`product.qty_discounts`), a line for each.
  * Does NOT: render a free-text `price_range` label — callers keep that path.
@@ -13,8 +13,9 @@
  * History:  MEH-2936 (creation); MEH-3617 (with variants: one shows its
  *           price, several that differ «מ-20₪», the lowest in stock).
  */
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import WasPrice from "@/components/WasPrice";
+import { formatDate } from "@/lib/format-date";
 import { formatAgorot } from "@/lib/money";
 import { productNumericPrice, productUnitLabel } from "@/lib/product-price";
 import { runningSale, saleFrom, variantPrice } from "@/lib/product-variants";
@@ -27,6 +28,7 @@ import { formatPriceRange } from "@/lib/utils";
 export default function ProductPrice({ product }) {
   const tUnit = useTranslations("price_unit");
   const t = useTranslations("product_variants");
+  const locale = useLocale();
   const now = useNow();
   const sale = runningSale(product, now);
   // The sale carries the price to show: of the cheapest size when it is a
@@ -47,6 +49,10 @@ export default function ProductPrice({ product }) {
           {" "}
           {/* Relative, so it stays smaller than the sale price in a text-xs row. */}
           <WasPrice agorot={sale.regular_agorot} className="text-[0.875em]" testId="product-price-sale" />
+          {" "}
+          <span className="block text-sm font-normal text-fg-muted" data-testid="product-price-sale-until">
+            {t("sale_until", { date: formatDate(sale.ends_at, locale, "dayMonthShort") })}
+          </span>
         </>
       )}
       {deal && (

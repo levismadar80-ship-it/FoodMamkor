@@ -15,7 +15,7 @@ import { salePriceAfter } from "@/lib/discount-margin";
 import { pickDiscount } from "./helpers/discount-choice";
 
 const ID = "0a000000-0000-4000-8000-00000000000a";
-const SALE = { price_agorot: 2200, regular_agorot: 2800, ends_at: new Date(Date.now() + 3 * 86_400_000).toISOString() };
+const SALE = { price_agorot: 2200, regular_agorot: 2800, ends_at: "2026-12-29T21:59:00Z" };
 const product = (over = {}) => ({ id: ID, price_min: 28, price_max: null, price_unit: "unit", variants: [], sale: null, sale_opens_at: null, ...over });
 const wrap = (node) => render(<NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{node}</NextIntlClientProvider>);
 const text = (el) => el.textContent.replaceAll("\u00A0", " ");
@@ -31,12 +31,18 @@ afterEach(() => vi.useRealTimers());
 describe("ProductPrice with a sale", () => {
   it("shows the sale price and the regular one struck, with «במקום»", () => {
     const { container } = wrap(<ProductPrice product={product({ sale: SALE })} />);
-    expect(text(container)).toBe("22 ₪ במקום 28 ₪");
+    expect(text(container)).toBe("22 ₪ במקום 28 ₪ המבצע עד 29.12");
     const sale = screen.getByTestId("product-price-sale");
     // Only the regular price is struck; the word «במקום» is not.
     const struck = within(sale).getByText(/28/);
     expect(struck.tagName).toBe("S");
     expect(struck).not.toHaveAttribute("aria-hidden");
+  });
+
+  it("the last day is the day in Israel, not in UTC", () => {
+    // 00:30 on 30.12 in Israel is still 29.12 in UTC.
+    wrap(<ProductPrice product={product({ sale: { ...SALE, ends_at: "2026-12-29T22:30:00Z" } })} />);
+    expect(screen.getByTestId("product-price-sale-until")).toHaveTextContent("המבצע עד 30.12");
   });
 
   it("a sale past its end (a page cached before it ended) shows the regular price", () => {
