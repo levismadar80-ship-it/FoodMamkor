@@ -1,7 +1,7 @@
 """
 Module:   seed_demo_producers
 Purpose:  Reproducible demo-seed pack for STAGING (MEH-1300): delete every
-          existing TEST business, then insert 10 realistic fictional local
+          existing TEST business, then insert the realistic fictional local
           businesses with Cloudinary hero images, magazine-voice descriptions,
           real geo, a spread of ratings, and kashrut badges — so the card
           design can be judged on real-looking data.
@@ -120,7 +120,7 @@ REVIEW_BODIES = [
 ]
 
 # ============================================================================
-# THE 10 DEMO BUSINESSES.
+# THE DEMO BUSINESSES. The two thinnest gave way to seed_type_demos.py (MEH-4878).
 # Fields per business:
 #   slug, name, contact_name, category (looked up by name), city, address,
 #   lat, lng, phone, short_description (magazine voice, feminine, 6-10 words),
@@ -246,50 +246,6 @@ DEMO_BUSINESSES = [
         "verified": False,
         "review_stars": [5, 5, 5, 4, 5, 5],  # 6 → 4.8
         "image": "https://images.unsplash.com/photo-1587049352846-4a222e784d38",
-    },
-    {
-        "slug": "hagina-rotem",
-        "name": "הגינה של רותם",
-        "contact_name": "רותם לביא",
-        "category": "ירקות",
-        "city": "פרדס חנה-כרכור",
-        "address": "רחוב הדקל 9, פרדס חנה",
-        "lat": 32.4744,
-        "lng": 34.9722,
-        "phone": "050-0000015",
-        "short_description": "ירקות העונה מהגינה, נקטפים בבוקר ההזמנה.",
-        "description": (
-            "חלקה קטנה שמגדלת ירקות עונה בשיטות טבעיות. קוטפות בבוקר, "
-            "אורזות בצהריים, ומחלקות עוד באותו יום. מה שיש בשדה — זה מה "
-            "שיש בארגז, ובדיוק בעונה הנכונה."
-        ),
-        "kosher": None,
-        "kashrut": None,
-        "verified": False,
-        "review_stars": [4, 5, 4],  # 3 → 4.3
-        "image": "https://images.unsplash.com/photo-1542838132-92c53300491e",
-    },
-    {
-        "slug": "kvushim-savta-miriam",
-        "name": "הכבושים של סבתא מרים",
-        "contact_name": "מרים אלקיים",
-        "category": "מותססים וכבושים",
-        "city": "זכרון יעקב",
-        "address": "המייסדים 20, זכרון יעקב",
-        "lat": 32.5722,
-        "lng": 34.9522,
-        "phone": "050-0000016",
-        "short_description": "כרוב כבוש וקימצ'י במלח ים, בהתססה איטית וסבלנית.",
-        "description": (
-            "מתכונים שעברו שלושה דורות. אנחנו כובשות ירקות עונה במלח ים "
-            "בלבד ונותנות להם להתסיס לאט בצנצנות זכוכית — בלי חומץ ובלי "
-            "חומרים משמרים. כל מנה חיה, פריכה ומלאת חיידקים טובים."
-        ),
-        "kosher": None,
-        "kashrut": None,
-        "verified": False,
-        "review_stars": [5, 4],  # 2 → 4.5
-        "image": "https://images.unsplash.com/photo-1589621316382-008455b857cd",
     },
     {
         "slug": "meshek-harel-bakar",
@@ -859,7 +815,7 @@ def _seed_one(db, biz: dict, confirm: bool) -> tuple[str, bool]:
         phone=biz["phone"],
         # MEH-2189: the channel is now per-fixture. `.get` with the historical
         # literal as the default is deliberate — every DEMO_BUSINESSES row above
-        # omits this key, so all ten keep the exact value this line used to
+        # omits this key, so each keeps the exact value this line used to
         # hardcode. Only the ARCHETYPE_BUSINESSES rows set it.
         primary_contact_method=biz.get("primary_contact_method", "whatsapp"),
         # The backing field each non-whatsapp method reads
