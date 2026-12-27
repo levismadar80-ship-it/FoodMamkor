@@ -11,8 +11,9 @@
  * History:  MEH-3703 (the helpers, taken out of RescueScheduleForm.jsx) ·
  *           MEH-4480 (groups, one form for several points).
  */
-import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
+import { agorotToShekels } from "@/lib/money";
 import { addDays } from "@/lib/order-date";
+import { agorotFromInput } from "@/lib/product-orders";
 import { RESCUE_MAX_QTY, RESCUE_SKIP_DAYS_AHEAD } from "@/lib/rescue";
 
 /**
@@ -90,18 +91,18 @@ export function draftOf(schedule) {
 
 /** What the fields say, as a save body. @param {Draft} draft @param {boolean} paused */
 export function draftBody(draft, paused) {
-  const price = Number(draft.price);
-  const worth = Number(draft.worth);
+  const price = agorotFromInput(draft.price) ?? 0; // draftProblem already refused an empty or unreadable one
+  const worth = agorotFromInput(draft.worth) || 0;
   return {
     weekdays: draft.weekdays,
     pickup_start: draft.pickup_start,
     pickup_end: draft.pickup_end,
     cancel_minutes: Number(draft.cancel_minutes),
     qty: Number(draft.qty),
-    price_agorot: shekelsToAgorot(price),
+    price_agorot: price,
     // Buyers see a worth only above the price (worthAgorot), so one at or
     // below it is cleared rather than stored (as on the publish form).
-    value_min_agorot: worth > price ? shekelsToAgorot(worth) : null,
+    value_min_agorot: worth > price ? worth : null,
     value_max_agorot: null,
     paused,
     day_hours: dayHoursBody(draft.day_hours, draft.weekdays),
@@ -122,7 +123,8 @@ function lineProblem(d) {
  */
 export function draftProblem(draft) {
   if (draft.weekdays === 0) return { key: "none_picked" };
-  if (draft.price === "" || !(Number(draft.price) >= 0)) return { key: "bad_price" };
+  const price = agorotFromInput(draft.price);
+  if (price === null || Number.isNaN(price)) return { key: "bad_price" };
   const main = lineProblem(draft);
   if (main) return { key: main };
   for (const d of draft.day_hours.filter((x) => (draft.weekdays & x.weekday) !== 0)) {
