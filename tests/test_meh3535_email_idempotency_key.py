@@ -96,9 +96,46 @@ def test_a_changed_email_on_the_same_row_is_a_new_key(calls):
         email_service.send_email_result("her@mehamakor.co.il", "נושא", "ביום ראשון")
         email_service.send_email_result("her@mehamakor.co.il", "נושא", "ביום ראשון")
         email_service.send_email_result("her@mehamakor.co.il", "נושא", "ביום שני")
+        email_service.send_email_result("him@mehamakor.co.il", "נושא", "ביום ראשון")
     keys = [_key(c) for c in calls.calls]
     assert keys[0] == keys[1]
-    assert keys[2] != keys[0]
+    assert len({keys[0], keys[2], keys[3]}) == 3
+
+
+def _two_tries(db, calls, first_error, hours):
+    """One queued email: a first try that raises, a second `hours` later."""
+    outbox.enqueue_email(db, "probe", "her@mehamakor.co.il", "נושא", "גוף")
+    db.commit()
+    calls.script = [first_error]
+    now = utc_now()
+    outbox.dispatch_due(db, now=now)
+    outbox.dispatch_due(db, now=now + timedelta(hours=hours))
+    db.expire_all()
+    return db.query(EmailOutbox).one(), [_key(c) for c in calls.calls]
+
+
+def test_resend_still_busy_with_the_first_try_is_tried_again(db, calls):
+    # 409 concurrent_idempotent_requests: the first try is still on its way.
+    # The row waits and asks again with the same key, it is not given up.
+    busy = resend.exceptions.ResendError(
+        code=409,
+        error_type="concurrent_idempotent_requests",
+        message="in progress",
+        suggested_action="retry later",
+    )
+    row, keys = _two_tries(db, calls, busy, hours=1)
+    assert row.outcome == "sent"
+    assert len(keys) == 2
+    assert keys[0] == keys[1] is not None
+
+
+def test_the_limit_a_retry_after_a_day_can_be_a_second_email(db, calls):
+    # Resend forgets a key after 24 hours and a row lives two days
+    # (STALE_AFTER). The email is still sent then: one that came twice is
+    # better than one that never came. This pins the limit, not a promise.
+    row, keys = _two_tries(db, calls, TimeoutError("read timed out"), hours=25)
+    assert row.outcome == "sent"
+    assert len(keys) == 2
 
 
 def test_an_email_outside_a_queue_carries_no_key(calls):
