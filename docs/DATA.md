@@ -4168,6 +4168,9 @@ POST /upload/product-image/{product_id}  admin — MEH-3456: the admin uploads o
 > **Production only (MEH-4878).** Staging and production share one Cloudinary
 > cloud and one R2 bucket, and that check reads only its own database. Outside
 > production `destroy_image` deletes nothing and the sweep refuses `--apply`.
+> Photos removed on staging therefore stay stored, account deletion included.
+> Uploads with a fixed name (`user_<id>`, `owner_<id>`, `<id>/story-card`)
+> overwrite: never give a staging row the id of a production row.
 >
 > **Only your own photos (MEH-3247 part 2).** `POST /upload/image` stores into
 > `mehamakor/u/<owner_key>/` and `POST /upload/kashrut-cert` into

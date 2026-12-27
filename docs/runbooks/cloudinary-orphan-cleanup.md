@@ -46,7 +46,7 @@ Operational logs go to stderr (INFO/ERROR level). Capture separately with:
 
 ### Apply mode (destructive)
 
-Production only (MEH-4878): staging and production share one Cloudinary cloud, so against staging's database every live photo looks like an orphan. Outside production `--apply` exits 1 before it lists anything. In the production container this needs nothing extra. The dry run works everywhere, but on staging its orphan list means nothing.
+Production only (MEH-4878): staging and production share one Cloudinary cloud, so against staging's database every live photo looks like an orphan. Outside production `--apply` exits 1 before it lists anything. Run it inside the production container, not from a local terminal: the refusal reads the environment's name, not which database is connected, so do not set `ENV=production` by hand to get past it. The dry run works everywhere, but on staging its orphan list means nothing.
 
 Only after a clean dry-run with no abort conditions:
 
