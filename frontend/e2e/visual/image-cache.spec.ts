@@ -2,13 +2,13 @@ import { test, expect, type Page } from "@playwright/test";
 import { isCloudinaryUrl, R2_IMAGE_HOST } from "../../lib/cloudinary";
 import {
   ATTEMPTS,
-  HERO_URLS,
   clearImageCache,
   imageRouteStats,
   serveImagesFromCache,
   warmImages,
   type ImageFetcher,
 } from "./image-cache";
+import { HERO_URLS } from "./hero-urls";
 
 /**
  * The VRT image cache (image-cache.ts) answers both image hosts from memory.
