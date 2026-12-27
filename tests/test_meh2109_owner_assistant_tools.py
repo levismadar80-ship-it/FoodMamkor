@@ -50,6 +50,12 @@ def _scripted(monkeypatch, rounds):
                 calls.append(kwargs)
                 return SimpleNamespace(content=queue.pop(0) if queue else [])
 
+        def with_options(self, **options):
+            def create(**kwargs):  # the call is recorded with its own options
+                return self.messages.create(**options, **kwargs)
+
+            return SimpleNamespace(messages=SimpleNamespace(create=create))
+
     monkeypatch.setattr(chat, "_get_client", lambda: _Client())
     monkeypatch.setattr(chat, "_global_chat_allowed", lambda: True)
     return calls
@@ -459,6 +465,8 @@ def test_an_answer_with_no_tag_is_asked_for_it_once(db, monkeypatch):
     # Same system and tools, so the cached prompt is read and not paid again.
     assert calls[1]["system"] == calls[0]["system"]
     assert calls[1]["tools"] == calls[0]["tools"]
+    # Her answer is ready: the tag gets one short attempt.
+    assert (calls[1]["max_retries"], calls[1]["timeout"]) == (0, 5.0)
     assert len(calls) == 2
 
 
@@ -524,12 +532,46 @@ def test_an_english_question_on_the_hebrew_site_is_answered_in_english(db, monke
 
 
 @pytest.mark.parametrize(
-    "tag", ["[מדריך: product-photography]", "[מדריך: orders, rescue]", "[מדריך: pro"]
+    "tag",
+    [
+        "[מדריך: product-photography]",
+        "[מדריך: orders, rescue]",
+        "[מדריך: pro",
+        "[Guide: pro",
+    ],
 )
 def test_a_broken_or_cut_tag_never_reaches_her(db, monkeypatch, tag):
     user, _ = _owner(db)
     _scripted(monkeypatch, [[_text(f"תשובה.\n{tag}")]])
     assert _ask(db, user, "שאלה").reply == "תשובה."
+
+
+def test_a_capitalized_english_tag_is_a_tag(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("Add costs.\n[Guide: product_pricing]")]])
+    assert _ask(db, user, "How do I price jam?").reply == (
+        "Add costs.\n\nThe full guide: /about/for-businesses/guides/product-pricing"
+    )
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("stop", ["client", "budget"])
+@pytest.mark.parametrize(
+    ("question", "locale", "language"),
+    [("How do I price jam?", "he", "en"), ("איך מתמחרים ריבה?", "en", "he")],
+)
+def test_the_offline_line_is_in_her_questions_language(
+    db, monkeypatch, stop, question, locale, language
+):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [])
+    if stop == "client":
+        monkeypatch.setattr(chat, "_get_client", lambda: None)
+    else:
+        monkeypatch.setattr(chat_owner.ai_budget, "allow", lambda _tier: False)
+    reply = _ask(db, user, question, locale=locale).reply
+    assert reply == chat_owner.LINES[language]["offline"]
+    assert calls == []
 
 
 def test_a_tab_a_guide_names_carries_its_path():

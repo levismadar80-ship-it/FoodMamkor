@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 from app.models import User
 from app.services import ai_budget, owner_assistant, owner_guides
 from app.services import owner_assistant_tools as tools
+from app.services.chat_intent_router import log_cache_usage
 from app.services.mcp_owner_tools import OwnerContext
 
 logger = logging.getLogger(__name__)
@@ -138,6 +139,8 @@ def run_turn(  # noqa: PLR0913 — the label is her language's, from the router
 
 # The answer is written; only its tag is missing. Room for the tag alone.
 _TAG_TOKENS = 40
+# A good answer is waiting: a slow tag is worth less than the answer now.
+_TAG_TIMEOUT_S = 5.0
 _TAG_QUESTION = (
     "חסרה השורה האחרונה של התשובה. כתבי רק אותה: [מדריך: key] של המדריך "
     "שהתשובה נמצאת בו, או [מדריך: none]."
@@ -165,7 +168,9 @@ def _ask_for_tag(
     ):
         return []
     try:
-        named = client.messages.create(
+        # One attempt: the shared client retries, which would double the wait.
+        bounded = client.with_options(max_retries=0, timeout=_TAG_TIMEOUT_S)
+        named = bounded.messages.create(
             **{**request, "max_tokens": _TAG_TOKENS, "tool_choice": {"type": "none"}},
             messages=[
                 *convo,
@@ -176,6 +181,7 @@ def _ask_for_tag(
     except Exception as e:  # noqa: BLE001 — the answer is ready; only the link is lost
         logger.warning("owner chat guide tag failed: %s", e)
         return []
+    log_cache_usage("chat_owner_tag", named)
     said = " ".join(b.text for b in named.content if b.type == "text")
     return owner_guides.take_tags(said, rescue_on)[1]
 

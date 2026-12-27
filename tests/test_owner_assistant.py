@@ -51,6 +51,9 @@ def _stub(monkeypatch, content=None):
                 calls.append(kwargs)
                 return SimpleNamespace(content=blocks)
 
+        def with_options(self, **_options):
+            return self
+
     monkeypatch.setattr(chat, "_get_client", lambda: _Client())
     monkeypatch.setattr(chat, "_global_chat_allowed", lambda: True)
     return calls

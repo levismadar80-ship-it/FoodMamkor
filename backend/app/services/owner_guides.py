@@ -82,10 +82,12 @@ def read_guide(arguments: Any, rescue_on: bool) -> tuple[str, bool]:
 
 LINK_LABEL = {"he": "המדריך המלא:", "en": "The full guide:"}
 # The tag the model ends an answer with when a guide answered it: «[מדריך: key]».
-_TAG = re.compile(r"\[\s*(?:מדריך|guide)\s*:\s*([A-Za-z_]+)\s*\]")
+_TAG = re.compile(r"\[\s*(?:מדריך|guide)\s*:\s*([A-Za-z_]+)\s*\]", re.IGNORECASE)
 # Anything that looks like the tag goes, also a misspelt one, two keys in one,
 # or one cut by the token limit at the end: it is never words for her.
-_TAG_LIKE = re.compile(r"\[\s*(?:מדריך|guide)\s*:[^\]\n]*(?:\]|$)", re.MULTILINE)
+_TAG_LIKE = re.compile(
+    r"\[\s*(?:מדריך|guide)\s*:[^\]\n]*(?:\]|$)", re.IGNORECASE | re.MULTILINE
+)
 
 
 def _offered_guides(rescue_on: bool) -> list[dict[str, str]]:
