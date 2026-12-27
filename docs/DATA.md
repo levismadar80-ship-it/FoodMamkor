@@ -1841,7 +1841,9 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > before the request may run: **408** «הבקשה הגיעה לאט מדי…» after 15 s with
 > no new bytes or 300 s in total; **413** «הבקשה גדולה מדי.» above 10 MB
 > (declared or received). 408 / 413 close the connection. A client that hangs
-> up before its body arrived is logged as **499** (nobody receives it).
+> up before its body arrived is logged as **499** (nobody receives it). MCP and
+> the AI chat (`/chat` and under it, MEH-4900) also have a few places of their
+> own; when those are full the same **503** comes back.
 
 > **MEH-2109 — RFC 9457 problem documents, on request**
 > (`backend/app/problem_details.py`). A client that sends
@@ -3460,7 +3462,8 @@ POST /newsletter                 public — { email } → MEH-3300 double opt-in
                                  `newsletter_confirm`, exp 48 h); an address that already agreed to
                                  advertising gets no email, one with an older wording gets the
                                  confirmation (MEH-4467); same 201 answer (no enumeration)
-                                 rate-limited 5/hour per IP + 3/hour per email
+                                 rate-limited 5/hour per IP + 3/hour per email, 40 a day
+                                 site-wide (MEH-4900: 429, the same for every address)
                                  + existing rows only: background mirror to Resend Contacts
                                    (MEH-2611 back-fill; never clears an opt-out)
 POST /newsletter/confirm         public — { token } → inserts newsletter_subscribers with consented_at + consent_version (MEH-4210; idempotent, a second click keeps the first; a row with a wording older than «פרסומת» takes the new one and keeps the older in `earlier_*`, MEH-4467),
@@ -4130,11 +4133,12 @@ fails if phone, email, contact name, address or WhatsApp group reach the prompt.
 ### Upload (`app/routers/upload.py`)
 
 ```
-POST /upload/review-photo        auth — MEH-3034, 15/hour per IP: same size cap + magic bytes as /upload/image; re-encoded to JPEG with no EXIF/GPS (Pillow; HEIC → Cloudinary format=jpg); AI check before storing (REJECTED → 422 «אי אפשר לפרסם את התמונה הזו. אפשר לבחור תמונה אחרת.», nothing kept; no verdict → stored); folder mehamakor/u/<owner_key>/reviews → {url}
-POST /upload/request-photo      public — MEH-4399, 10/hour per IP: a photo for a sample-page request (/recommend?mine=1), before the request is sent. Same size cap + magic bytes + EXIF/GPS strip as /upload/review-photo; no AI check (only the admin sees it); fresh UUID in mehamakor/requests → {url}. Not freed by the orphan sweep (its depth filter skips the folder) nor when the lead is deleted.
+POST /upload/review-photo        auth — MEH-3034, 15/hour per IP: same size cap + magic bytes as /upload/image; re-encoded to JPEG with no EXIF/GPS (Pillow; HEIC → Cloudinary format=jpg); a daily count per account shared with /upload/image and /upload/kashrut-cert (200, MEH-4900 → 429 `owner_photo_daily`); AI check before storing (REJECTED → 422 «אי אפשר לפרסם את התמונה הזו. אפשר לבחור תמונה אחרת.», nothing kept; no verdict → stored); folder mehamakor/u/<owner_key>/reviews → {url}
+POST /upload/request-photo      public — MEH-4399, 10/hour per IP, 150 a day site-wide (MEH-4900): a photo for a sample-page request (/recommend?mine=1), before the request is sent. Same size cap + magic bytes + EXIF/GPS strip as /upload/review-photo; no AI check (only the admin sees it); fresh UUID in mehamakor/requests → {url}. Not freed by the orphan sweep (its depth filter skips the folder) nor when the lead is deleted.
 POST /upload/image               auth — Cloudinary direct upload with magic-byte validation
                                  (no gallery cap here: the gallery cap is MAX_GALLERY_IMAGES = 20 on
-                                 PUT /producers/me `images`, the same for owner and admin — MEH-4229)
+                                 PUT /producers/me `images`, the same for owner and admin — MEH-4229);
+                                 200 a day per account, admins exempt (MEH-4900)
                                  40/hour per IP (MEH-4229, was 20); an admin is exempt from that bucket and has her own,
                                  200/hour per admin user (MEH-3906: admin threads share one browser IP)
 POST /upload/owner-photo         auth+producer — MEH-1335 owner photo; no freemium gate, square crop,

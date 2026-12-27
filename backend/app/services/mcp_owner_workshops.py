@@ -256,6 +256,7 @@ def tool_update_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         lambda tasks: update_experience_row(
             db, ex, edit, actor=actor, background_tasks=tasks
         ),
+        attempts=(name, "60/hour"),
     )
     return {
         "preview": False,
@@ -306,6 +307,7 @@ def tool_create_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         lambda tasks: submit_experience_for(
             db, host, new, actor=host, background_tasks=tasks
         ),
+        attempts=(name, "10/hour"),
     )
     row = db.get(Experience, made["id"])
     return {

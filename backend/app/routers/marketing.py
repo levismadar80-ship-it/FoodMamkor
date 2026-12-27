@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.utils.clock import utc_now
 from app.services.advertising_mail import NEWSLETTER_ADVERTISING_VERSIONS
+from app.services import day_cap  # MEH-4900
 from app.services.email_layout import button, frame, note_row
 from app.services.email import send_email
 from app.services.holiday_campaigns import campaign_unsubscribe_headers
@@ -202,6 +203,13 @@ def get_stats(request: Request, db: Session = Depends(get_db)) -> StatsOut:
     )
 
 
+# MEH-4900: the mail plan is 100 a day (email_day_warning.DAILY_LIMIT), and
+# verification and password mails come out of the same 100. These two forms are
+# open to anyone, so together they stop well below it.
+NEWSLETTER_CONFIRMS_PER_DAY = 40
+CONTACT_MAILS_PER_DAY = 20
+NEWSLETTER_FULL_DETAIL = "לא הצלחנו לשלוח את מייל האישור. כדאי לנסות שוב מחר."
+
 # ============================================================
 # NEWSLETTER — POST /newsletter
 # ============================================================
@@ -227,6 +235,9 @@ def subscribe_newsletter(
     subscribed.
     """
     require_human(request, "newsletter")  # MEH-4467
+    # MEH-4900: before the lookup, so a full day answers every address alike.
+    if not day_cap.take("newsletter-confirm", NEWSLETTER_CONFIRMS_PER_DAY):
+        raise HTTPException(status_code=429, detail=NEWSLETTER_FULL_DETAIL)
     email = canonical_email(data.email)
     existing = (
         db.query(NewsletterSubscriber)
@@ -470,7 +481,12 @@ def submit_contact(
     # committed, so no notification failure may turn a saved submission into an
     # error response.
     try:
-        _send_contact_email(msg, label)
+        # MEH-4900: the message waits in the admin's list; a day of them must
+        # not use up the mail that sign-up and passwords need.
+        if day_cap.take("contact-mail", CONTACT_MAILS_PER_DAY):
+            _send_contact_email(msg, label)
+        else:
+            logger.error("[CONTACT EMAIL] daily count spent, id=%s is saved", msg.id)
     except Exception as exc:  # noqa: BLE001 — fail-open, submission already saved
         # REUSES: app/sentry.py:73 capture_background_exception — fail-open,
         # no-ops when the SDK is absent or BACKEND_SENTRY_DSN is unset, and

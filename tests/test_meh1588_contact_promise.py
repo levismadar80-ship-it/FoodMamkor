@@ -17,6 +17,7 @@ monkeypatched at its module surface (the same technique
 tests/test_onboarding_followup.py uses for send_email), so no Resend HTTP call
 is attempted from the test process.
 """
+
 from __future__ import annotations
 
 import logging
@@ -159,3 +160,18 @@ def test_fail_open_holds_for_any_exception_type(client, monkeypatch, raiser):
     monkeypatch.setattr(marketing, "_send_contact_email", boom)
 
     assert client.post("/contact", json=_payload()).status_code == 200
+
+
+def test_past_the_daily_count_the_message_is_kept_and_not_mailed(
+    client, db, monkeypatch
+):
+    """MEH-4900: the open form shares the mail plan with password mails."""
+    mailed = []
+    monkeypatch.setattr(marketing, "_send_contact_email", lambda *a: mailed.append(a))
+    monkeypatch.setattr(marketing, "CONTACT_MAILS_PER_DAY", 1)
+    for _ in range(2):
+        res = client.post("/contact", json=_payload())
+        assert res.status_code == 200
+        assert detail_text(res.json()["detail"]) == EXPECTED_DETAIL
+    assert len(mailed) == 1
+    assert db.query(marketing.ContactMessage).count() == 2
