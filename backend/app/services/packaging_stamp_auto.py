@@ -29,7 +29,7 @@ from uuid import UUID
 
 from sqlalchemy import String, cast, select
 
-from app.services import admin_audit, admin_digest
+from app.services import admin_audit, admin_digest, ai_budget
 from app.services.kashrut_cert_reader import fetch_cert_image, read_certificate
 
 log = logging.getLogger(__name__)
@@ -39,6 +39,9 @@ _FILLER = re.compile(r"^(בהשגחת|בהשגחה|השגחת|כשרות|תעו�
 _MARKS = re.compile(r"[\"'״׳`.,:;()\-–־]")
 # Shorter than this, «contains» says nothing («בד» is in many names).
 MIN_NAME_LETTERS = 4
+# Reads a day for the whole site, out of the «menu» tier (200) that the menu
+# reader and the admin's own certificate reading use too (MEH-4900).
+READS_PER_DAY = 60
 # The end of the admin's reject route (routers/admin_product_stamps.py), as the
 # admin log writes it.
 REJECT_ROUTE = "/product-stamps/{product_id}/reject"
@@ -58,17 +61,18 @@ def normalize_body(name: str | None) -> str:
 
 
 def bodies_match(typed: str | None, printed: str | None) -> bool:
-    """The owner's body and the printed one are the same body: equal after
-    normalize_body, or one holds the other whole (e.g. «בד״ץ העדה החרדית
-    ירושלים» and «בד"ץ העדה החרדית»), the shorter at least 4 letters."""
+    """The owner's body is the printed one: equal after normalize_body, or the
+    printed name holds the typed one whole (typed «בד"ץ העדה החרדית», printed
+    «בד״ץ העדה החרדית ירושלים»), the typed one at least 4 letters. Never the
+    other way: a typed name that says more than the stamp waits for the admin,
+    because the page shows what was typed (MEH-4900)."""
     a, b = normalize_body(typed), normalize_body(printed)
     if not a or not b:
         return False
     if a == b:
         return True
-    short, long_ = sorted((a, b), key=len)
-    letters = len(short.replace(" ", ""))
-    return letters >= MIN_NAME_LETTERS and f" {short} " in f" {long_} "
+    letters = len(a.replace(" ", ""))
+    return letters >= MIN_NAME_LETTERS and f" {a} " in f" {b} "
 
 
 def full_match(reading: dict[str, Any] | None, typed_body: str | None) -> bool:
@@ -101,7 +105,9 @@ def _admin_rejected_before(db: Any, product_id: UUID) -> bool:
     )
 
 
-def auto_review_stamp(product_id: UUID, stamp_url: str, supervisor: str) -> bool:
+def auto_review_stamp(
+    product_id: UUID, stamp_url: str, supervisor: str, product_name: str
+) -> bool:
     """Background task queued after an owner save that left the stamp
     'pending'. Returns True when it approved. Never raises."""
     from app.config import settings
@@ -110,6 +116,8 @@ def auto_review_stamp(product_id: UUID, stamp_url: str, supervisor: str) -> bool
 
     if not settings.anthropic_api_key:
         return False  # nothing can read it: the admin reviews, as before
+    if not ai_budget.allow_share("stamp-auto", READS_PER_DAY):
+        return False
     try:
         image = fetch_cert_image(stamp_url)
         reading = read_certificate(image, "") if image is not None else None
@@ -119,8 +127,8 @@ def auto_review_stamp(product_id: UUID, stamp_url: str, supervisor: str) -> bool
         try:
             if _admin_rejected_before(db, product_id):
                 return False
-            # Only the exact photo and name that were read, still waiting:
-            # an owner edit in the meantime sent a new one to review.
+            # Only the exact photo, body and product that were sent to review,
+            # still waiting: an owner edit in the meantime needs a new look.
             updated = (
                 db.query(Product)
                 .filter(
@@ -128,6 +136,7 @@ def auto_review_stamp(product_id: UUID, stamp_url: str, supervisor: str) -> bool
                     Product.packaging_stamp_status == "pending",
                     Product.packaging_stamp_url == stamp_url,
                     Product.packaging_supervisor == supervisor,
+                    Product.name == product_name,
                 )
                 .update(
                     {"packaging_stamp_status": "approved"}, synchronize_session=False

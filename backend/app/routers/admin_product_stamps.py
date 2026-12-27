@@ -101,12 +101,15 @@ def approve_product_stamp(
 ) -> AdminPackagingStampRow:
     product = _pending_or_404(db, product_id)
     # MEH-4254: approve the photo admin looked at, never one swapped in after.
-    if product.packaging_stamp_url != body.stamp_url:
+    if (
+        product.packaging_stamp_url != body.stamp_url
+        or product.name != body.product_name
+    ):
         raise HTTPException(
             status_code=409,
             detail=api_error_detail(
                 "product_stamp_changed",
-                "בית העסק החליף את הצילום בינתיים. טענו את הדף מחדש ובדקו שוב.",
+                "בית העסק שינה את פרטי המוצר בינתיים. טענו את הדף מחדש ובדקו שוב.",
             ),
         )
     product.packaging_supervisor = body.supervisor  # type: ignore[assignment]

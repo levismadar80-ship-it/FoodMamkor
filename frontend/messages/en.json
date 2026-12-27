@@ -797,7 +797,7 @@
       "custom_request_proposal_total": "A custom request needs a price",
       "owner_consent_required": "Tick the box confirming the business agreed in writing",
       "product_source_self": "This product already belongs to this business",
-      "product_stamp_changed": "The business replaced the photo meanwhile. Reload the page and check again.",
+      "product_stamp_changed": "The business changed the product details meanwhile. Reload the page and check again.",
       "product_stamp_not_pending": "This stamp is no longer waiting for review. Reload the page.",
       "product_source_not_live": "The business you picked is not on the site",
       "merge_same_page": "A page cannot be merged with itself",

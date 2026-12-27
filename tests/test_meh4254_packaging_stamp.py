@@ -229,7 +229,11 @@ def _pending(client, db):
 
 def _seen(user, supervisor=BODY):
     """The approve body: what admin looked at (schema-valid, rule 6)."""
-    return {"supervisor": supervisor, "stamp_url": _own_stamp(user)}
+    return {
+        "supervisor": supervisor,
+        "stamp_url": _own_stamp(user),
+        "product_name": "לחם מחמצת כוסמין",  # what _create saves
+    }
 
 
 def test_admin_lists_only_pending_stamps(client, db):
@@ -377,6 +381,31 @@ def test_approve_refuses_a_photo_swapped_after_admin_looked(client, db):
     db.expire_all()
     assert db.get(Product, pid).packaging_stamp_status == "pending"
     assert _public_product(client, producer.id, pid)["packaging_stamp"] is None
+
+
+def test_approve_refuses_a_product_renamed_after_admin_looked(client, db):
+    """MEH-4900: the list was loaded, the owner saved a new name, then the
+    admin pressed approve. An old open page, which sends no name, reloads too."""
+    user, producer, pid = _pending(client, db)
+    seen = _seen(user)
+    assert _put(client, user, pid, name="נקניקיות").status_code == 200
+    admin = make_user(db, role="admin")
+
+    def approve(body):
+        return client.post(
+            f"/admin/product-stamps/{pid}/approve",
+            json=body,
+            headers=auth_header(admin),
+        )
+
+    no_name = {k: v for k, v in seen.items() if k != "product_name"}
+    for body in (seen, no_name):
+        r = approve(body)
+        assert r.status_code == 409, r.text
+        assert r.json()["detail"]["code"] == "product_stamp_changed"
+    assert _public_product(client, producer.id, pid)["packaging_stamp"] is None
+    # control: after a reload she approves what is there now
+    assert approve({**seen, "product_name": "נקניקיות"}).status_code == 200
 
 
 @pytest.mark.parametrize(
