@@ -23,7 +23,7 @@ import OrderStepper from "@/components/public/OrderStepper";
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import { lineKey, pickedOf, variantsOf } from "@/lib/product-variants";
 import { addedInSheet } from "@/lib/dish-choice"; // MEH-4572
-import { ANY_QUANTITY, quantityRule } from "@/lib/order-quantity";
+import { ANY_QUANTITY, quantityRule, tooFewLeft } from "@/lib/order-quantity";
 import { useManualOrder } from "@/lib/preview-mode";
 
 /**
@@ -68,6 +68,12 @@ export default function RowOrderControl({ orderable, picks, onChange, onChoose, 
   }
   if (!orderable.in_stock) return soldOut;
   const chosen = pickedOf(picks, orderable.id);
+  // Too few left for the least one order takes: no choice that ends in a cart
+  // she cannot send. The stepper's own words for it.
+  const rule = manual ? ANY_QUANTITY : quantityRule(orderable);
+  if (chosen === 0 && rule.least > 1 && tooFewLeft(orderable, rule)) {
+    return <OrderStepper product={orderable} qty={0} onChange={onChange} rule={rule} onPhoto={onPhoto} />;
+  }
   if (onPhoto) {
     return (
       <span className="flex items-center gap-1.5">

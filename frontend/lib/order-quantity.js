@@ -41,6 +41,14 @@ export function stepperRule(product) {
   return addedInSheet(product) ? ANY_QUANTITY : quantityRule(product);
 }
 
+/**
+ * Fewer left on every offered day than one order may take: sold out for her.
+ * @param {any} product @param {QuantityRule} rule
+ */
+export function tooFewLeft(product, { least }) {
+  return typeof product?.left === "number" && product.left < least;
+}
+
 /** The next amount up that fits the rule. @param {number} qty @param {QuantityRule} rule */
 export function nextUp(qty, { least, step }) {
   return qty < least ? least : (Math.floor(qty / step) + 1) * step;

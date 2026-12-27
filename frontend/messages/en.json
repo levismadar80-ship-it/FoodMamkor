@@ -783,7 +783,7 @@
       "order_below_product_min": "The least you can order of “{name}” is {least}, and this order has {qty}",
       "order_off_product_step": "“{name}” is ordered in multiples of {step}, and this order has {qty}",
       "product_min_not_in_steps": "The minimum must be a multiple of {step}, for example {example}",
-      "product_min_above_daily": "You can’t ask for at least {least} when only {limit} can be ordered per day",
+      "product_min_above_daily": "The order minimum, {least}, is more than can be ordered in a day, {limit}",
       "product_price_max_below_min": "«Price to» must be equal to or higher than «Price from»",
       "product_price_max_needs_min": "«Price to» needs «Price from» too",
       "rejection_other_needs_reason": "Write the rejection reason when «Other» is selected",

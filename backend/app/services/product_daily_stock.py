@@ -33,6 +33,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.models.catalog import Product, ProductVariant
 from app.models.product_orders import (
+    PRODUCT_ORDER_MAX_QTY_PER_ITEM,
     PRODUCT_ORDER_OPEN_STATUSES,
     ProductOrder,
     ProductOrderItem,
@@ -219,10 +220,43 @@ def smallest_order(product: Any) -> int:
     return int(product.min_order_qty or product.order_qty_step or 1)
 
 
-def refuse_quantity_rule(minimum: Any, step: Any, daily_limit: Any) -> None:
+QUANTITY_RULE_FIELDS = ("min_order_qty", "order_qty_step", "daily_limit")
+
+
+def _most_a_day(
+    product: Any, daily_limit: Any, size_limits: dict[Any, int | None]
+) -> int | None:
+    """What can be ordered in a day: the product's own limit, or less when
+    every size has one. `size_limits` are the ones about to be saved."""
+    sizes = [size_limits.get(v.id, v.daily_limit) for v in product.variants]
+    tops = [] if daily_limit is None else [int(daily_limit)]
+    if sizes and None not in sizes:
+        tops.append(sum(int(limit) for limit in sizes))
+    return min(tops, default=None)
+
+
+def _nearest_minimum(minimum: int, step: int) -> int:
+    """A whole number of steps to offer: the next one up, or the one below it
+    when that is past what one order line takes."""
+    up = step * (minimum // step + 1)
+    return (
+        up if up <= PRODUCT_ORDER_MAX_QTY_PER_ITEM else step * max(1, minimum // step)
+    )
+
+
+def refuse_quantity_rule(
+    product: Any,
+    change: dict[str, Any],
+    size_limits: dict[Any, int | None] | None = None,
+) -> None:
     """422 for a rule nobody could order by: a minimum that is not a whole
-    number of steps, or one above what the business makes in a day. Called
-    with the row as it will be, by every route that writes one of the three."""
+    number of steps, or one above what the business makes in a day. Checks the
+    row as it will be, and only when `change` touches the rule or the limits."""
+    if not size_limits and not any(name in change for name in QUANTITY_RULE_FIELDS):
+        return
+    minimum, step, daily_limit = (
+        change.get(name, getattr(product, name)) for name in QUANTITY_RULE_FIELDS
+    )
     if minimum is not None and step is not None and int(minimum) % int(step):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -230,23 +264,25 @@ def refuse_quantity_rule(minimum: Any, step: Any, daily_limit: Any) -> None:
                 "product_min_not_in_steps",
                 "המינימום צריך להתחלק ב-{step}, למשל {example}",
                 step=int(step),
-                example=int(step) * (int(minimum) // int(step) + 1),
+                example=_nearest_minimum(int(minimum), int(step)),
             ),
         )
     least = int(minimum or step or 1)
-    if daily_limit is not None and least > int(daily_limit):
+    most = _most_a_day(product, daily_limit, size_limits or {})
+    # With no rule there is nothing to refuse: a limit of 0 is not ours.
+    if least > 1 and most is not None and least > most:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=api_error_detail(
                 "product_min_above_daily",
-                "אי אפשר לבקש לפחות {least} כשאפשר להזמין רק {limit} ביום",
+                "המינימום להזמנה, {least}, גדול ממה שאפשר להזמין ביום, {limit}",
                 least=least,
-                limit=int(daily_limit),
+                limit=most,
             ),
         )
 
 
-def _amount(qty: int, price_unit: Any) -> int | str:
+def _quantity_words(qty: int, price_unit: Any) -> int | str:
     """The count as it reads: 3 of a «ל-100 גרם» product is «300 גרם»
     (frontend/lib/order-basics.js weighedAmount)."""
     if price_unit == "100g":
@@ -275,10 +311,10 @@ def refuse_wrong_quantity(db: Session, lines: list[ProductOrderItem]) -> None:
                 status_code=status.HTTP_409_CONFLICT,
                 detail=api_error_detail(
                     "order_below_product_min",
-                    "מ«{name}» אפשר להזמין לפחות {least}, ובהזמנה יש {qty}",
+                    "את «{name}» מזמינים לפחות {least}, ובהזמנה יש {qty}",
                     name=str(product.name),
-                    least=_amount(least, product.price_unit),
-                    qty=_amount(qty, product.price_unit),
+                    least=_quantity_words(least, product.price_unit),
+                    qty=_quantity_words(qty, product.price_unit),
                 ),
             )
         if step is not None and qty % step:
@@ -288,8 +324,8 @@ def refuse_wrong_quantity(db: Session, lines: list[ProductOrderItem]) -> None:
                     "order_off_product_step",
                     "את «{name}» מזמינים בכפולות של {step}, ובהזמנה יש {qty}",
                     name=str(product.name),
-                    step=_amount(step, product.price_unit),
-                    qty=_amount(qty, product.price_unit),
+                    step=_quantity_words(step, product.price_unit),
+                    qty=_quantity_words(qty, product.price_unit),
                 ),
             )
 

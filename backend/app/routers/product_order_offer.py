@@ -355,10 +355,7 @@ def put_product_ordering(
     # MEH-2936: exclude_unset — an omitted price_unit keeps the stored one.
     fields = body.model_dump(exclude_unset=True)
     product_daily_stock.refuse_quantity_rule(
-        *(
-            fields.get(name, getattr(product, name))
-            for name in ("min_order_qty", "order_qty_step", "daily_limit")
-        )
+        product, fields, {v.id: v.daily_limit for v in body.variant_limits or []}
     )
     _set_variant_limits(product, body)
     fields.pop("variant_limits", None)

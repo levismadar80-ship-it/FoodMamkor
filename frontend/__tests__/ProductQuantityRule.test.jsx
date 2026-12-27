@@ -17,10 +17,12 @@ import OrderProductsCard from "@/components/dashboard/orders/OrderProductsCard";
 import OrderSheetLines from "@/components/public/OrderSheetLines";
 import OrderStepper from "@/components/public/OrderStepper";
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine";
+import ProductVariantsBlock from "@/components/public/ProductVariantsBlock";
 import RowOrderControl from "@/components/public/RowOrderControl";
 import api from "@/lib/api";
 import { nextDown, nextUp, quantityMiss, quantityRule, stepperRule } from "@/lib/order-quantity";
 import { PreviewModeProvider } from "@/lib/preview-mode";
+import { lineKey } from "@/lib/product-variants";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const V1 = "33333333-3333-4333-8333-333333333333";
@@ -74,7 +76,7 @@ describe("the buyer's buttons", () => {
     expect(add).toHaveBeenCalledWith(ID, 12);
     document.body.innerHTML = "";
     const move = stepper(12);
-    fireEvent.click(screen.getByRole("button", { name: "עוד 6: עוגייה" }));
+    fireEvent.click(screen.getByRole("button", { name: "להוסיף 6: עוגייה" }));
     fireEvent.click(screen.getByRole("button", { name: "הסרה מהעגלה: עוגייה" }));
     expect(move.mock.calls).toEqual([[ID, 18], [ID, 0]]);
   });
@@ -82,6 +84,25 @@ describe("the buyer's buttons", () => {
   it("with fewer left than the least it reads as sold out", () => {
     stepper(0, { left: 11 });
     expect(screen.getByTestId("order-sold-out").textContent).toBe("אזל לימים הקרובים");
+  });
+
+  it("a product chosen in its sheet reads as sold out too, until some is picked", () => {
+    const sized = cookie({ min_order_qty: 6, left: 5, variants: [{ id: "a", name: "קטן", price_agorot: 500, in_stock: true }, { id: "b", name: "גדול", price_agorot: 900, in_stock: true }] });
+    const row = (picks) => wrap(<RowOrderControl orderable={sized} picks={picks} onChange={vi.fn()} onChoose={vi.fn()} />);
+    row({});
+    expect(screen.getByTestId("order-sold-out").textContent).toBe("אזל לימים הקרובים");
+    expect(screen.queryByTestId("order-choose")).toBeNull();
+    document.body.innerHTML = "";
+    row({ [lineKey(ID, "a")]: 2 });
+    expect(screen.getByTestId("order-choose")).toBeTruthy();
+    // The same in the product's own sheet.
+    document.body.innerHTML = "";
+    const sheet = (picks) => wrap(<ProductVariantsBlock product={sized} orderable={sized} picks={picks} onChange={vi.fn()} />);
+    sheet({});
+    expect(screen.queryByTestId("order-add")).toBeNull();
+    document.body.innerHTML = "";
+    sheet({ [lineKey(ID, "a")]: 2 });
+    expect(screen.getByTestId("order-add")).toBeTruthy();
   });
 
   it("a + that has no room for a whole step says how many are left", () => {
@@ -112,7 +133,7 @@ describe("the words", () => {
   });
 
   it.each([
-    [4, "מ«עוגייה» אפשר להזמין לפחות 12, ובהזמנה יש 4"],
+    [4, "את «עוגייה» מזמינים לפחות 12, ובהזמנה יש 4"],
     [15, "את «עוגייה» מזמינים בכפולות של 6, ובהזמנה יש 15"],
     [18, null],
   ])("on the cart line with %i", (qty, text) => {

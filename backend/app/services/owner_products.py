@@ -141,12 +141,7 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
                 "product_season_order", "תאריך הסיום לא יכול להיות לפני תאריך ההתחלה"
             ),
         )
-    refuse_quantity_rule(
-        *(
-            payload.get(name, getattr(product, name))
-            for name in ("min_order_qty", "order_qty_step", "daily_limit")
-        )
-    )
+    refuse_quantity_rule(product, payload)
     # MEH-4425: a person's edit of a synced product wins over the source.
     mark_owner_edits(product, payload)
     for field, value in payload.items():

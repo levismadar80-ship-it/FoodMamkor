@@ -162,12 +162,38 @@ def test_a_rule_nobody_could_order_by_is_refused(client, db, flag_on):  # noqa: 
     above = _put(client, shop, daily_limit=8)
     assert above.status_code == 422
     assert above.json()["detail"]["code"] == "product_min_above_daily"
+    # A minimum far off its step: the example is still one the field takes.
+    far = _put(client, shop, min_order_qty=60, order_qty_step=50)
+    assert far.json()["detail"]["params"] == {"step": 50, "example": 50}
     # A step alone is also the least one order can take.
     assert _put(client, shop, min_order_qty=None, daily_limit=5).status_code == 422
     for bad in (0, 1, 100):
         assert _put(client, shop, min_order_qty=bad).status_code == 422
     db.expire_all()
     assert (shop.bread.min_order_qty, shop.bread.daily_limit) == (12, None)
+
+
+def test_sizes_that_add_up_to_less_than_the_minimum_are_refused(client, db, flag_on):  # noqa: F811
+    shop = Shop(db)
+    sizes = [
+        ProductVariant(product_id=shop.bread.id, name=name, position=n)
+        for n, name in enumerate(("קטן", "גדול"))
+    ]
+    db.add_all(sizes)
+    _rule(db, shop.bread, 6)
+
+    def limits(*values):
+        return [
+            {"id": str(v.id), "daily_limit": n}
+            for v, n in zip(sizes, values, strict=True)
+        ]
+
+    low = _put(client, shop, variant_limits=limits(2, 3))
+    assert low.status_code == 422
+    assert low.json()["detail"]["params"] == {"least": 6, "limit": 5}
+    # One size with no limit, or enough over the two, can be ordered.
+    assert _put(client, shop, variant_limits=limits(2, None)).status_code == 200
+    assert _put(client, shop, variant_limits=limits(3, 3)).status_code == 200
 
 
 def test_the_product_form_checks_the_same_rule(client, db):
