@@ -37,7 +37,7 @@ export function giftProblem(gift) {
   return giftPhoneOk(gift.phone) ? null : "phone";
 }
 
-/** Whether a gift can't be sent yet; `say` gets the message key, under `producer.detail.order_sheet`. @param {GiftForm | null} gift @param {(key: string) => void} say */
+/** Whether a gift can't be sent yet; `say` gets the order sheet's message key. @param {GiftForm | null} gift @param {(key: string) => void} say */
 export function giftRefused(gift, say) {
   const field = gift && giftProblem(gift);
   if (field) say(`gift.${field}_bad`);

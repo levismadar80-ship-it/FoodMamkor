@@ -308,6 +308,7 @@ erDiagram
         boolean age_declared
         timestamp expires_at
         timestamp confirmed_at
+        timestamptz seen_at "nullable — MEH-4858: the owner/staff board first showed it while pending"
         timestamp handed_at
         timestamp closed_at
         timestamp arrival_confirmed_at "15/12: buyer tapped «אני מגיע/ה לאסוף»"
