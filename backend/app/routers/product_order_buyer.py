@@ -138,19 +138,25 @@ def send_order_phone_code(
         )
     code = phone_codes.issue_code(db, phone, fixed_code=test_code)
     if test_code is None:
-        _send_whatsapp_otp(
-            f"+{phone}",
-            code,
-            # MEH-2952: takes_orders() refuses a test business to everyone but
-            # an admin, whose own code does go out; the flag is passed so the
-            # send layer holds this site too.
-            test_cause=bool(
-                producer is not None
-                and producer.is_test
-                and not is_test_run(producer, user)
-            ),
-            language=known_language(locale),
+        # MEH-2952: takes_orders() refuses a test business to everyone but
+        # an admin, whose own code does go out; the flag is passed so the
+        # send layer holds this site too.
+        test_cause = bool(
+            producer is not None
+            and producer.is_test
+            and not is_test_run(producer, user)
         )
+        try:
+            _send_whatsapp_otp(
+                f"+{phone}",
+                code,
+                test_cause=test_cause,
+                language=known_language(locale),
+            )
+        except HTTPException:
+            # As issue_claim_code: an outage must not use up her codes.
+            phone_codes.forget_code(db, phone, code)
+            raise
     else:
         log.warning(
             "product orders: OTP test mode, fixed code issued, WhatsApp "
