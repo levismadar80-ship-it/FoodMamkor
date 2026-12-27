@@ -9,7 +9,7 @@ import api from "@/lib/api";
 import he from "@/messages/he.json";
 import ProductDiscountField from "@/components/dashboard/ProductDiscountField";
 import ProductPrice from "@/components/ProductPrice";
-import { pickDiscount } from "./helpers/discount-choice";
+import { discountChoice, pickDiscount } from "./helpers/discount-choice";
 
 const t = he.settings.products.multi_buy;
 const STEPS = [{ min_qty: 5, percent: 10 }, { min_qty: 10, percent: 15 }];
@@ -37,9 +37,9 @@ describe("percent off from a quantity", () => {
 
     it("only the percent is open, and it shows each option's price after it", async () => {
       field({ variants });
-      pick("percent");
-      expect(document.getElementById("discount-p1-sale")).toBeDisabled();
-      expect(document.getElementById("discount-p1-set")).toBeDisabled();
+      pickDiscount("percent");
+      expect(discountChoice("sale")).toBeDisabled();
+      expect(discountChoice("set")).toBeDisabled();
       expect(screen.getAllByText(he.settings.products.discount.one_price)).toHaveLength(2);
       const lines = [...screen.getByTestId("discount-sizes").children].map(plain);
       expect(lines).toEqual(["קטנה: 18 ₪ במקום 20 ₪", "גדולה: 36 ₪ במקום 40 ₪"]);
@@ -51,7 +51,7 @@ describe("percent off from a quantity", () => {
 
     it("with a cost filled: says why nothing is counted from it", () => {
       wrap(<ProductDiscountField cost={900} onAddCost={() => {}} product={product({ price_min: null, variants: [variants[0]] })} onSaved={() => {}} />);
-      pick("percent");
+      pickDiscount("percent");
       expect(screen.getByTestId("discount-size-cost")).toBeTruthy();
       expect(screen.queryByTestId("discount-left")).toBeNull();
     });
