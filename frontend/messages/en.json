@@ -10792,6 +10792,7 @@
         "upload_failed_fallback": "Upload error. Please try again",
         "name_required": "Product name is required",
         "cost_invalid": "Enter an amount in shekels, e.g. 12.50",
+        "number_invalid": "Enter a number, e.g. 12",
         "price_required": "When you fill «up to», fill «from» too",
         "price_min_too_low": "Price must be at least 1 ₪",
         "price_too_high": "Price can't exceed 10,000 ₪",
@@ -10879,11 +10880,22 @@
         "cost_labour_label": "Your work",
         "cost_labour_placeholder": "e.g. 25",
         "cost_calc_open": "Work out what it costs me",
-        "cost_calc_result": "One unit costs you ₪{materials} in materials and packaging, and ₪{labour} in work",
-        "cost_calc_need_units": "To work it out, fill in how many units one batch makes",
-        "cost_calc_use": "Use these numbers",
+        "cost_calc_result": "{unit, select, kg {Each kilo costs} g100 {Every 100 g costs} other {Each unit costs}} you ₪{materials} in ingredients and packaging, and ₪{labour} in work",
+        "cost_calc_result_materials": "{unit, select, kg {Each kilo costs} g100 {Every 100 g costs} other {Each unit costs}} you ₪{materials} in ingredients and packaging",
+        "cost_calc_result_labour": "{unit, select, kg {Each kilo costs} g100 {Every 100 g costs} other {Each unit costs}} you ₪{labour} in work",
+        "cost_calc_need": "To calculate, fill in what the ingredients cost and how much one batch makes",
+        "cost_calc_use": "Fill these numbers in the fields",
         "cost_calc_close": "Close",
-        "cost_calc_full": "The full calculator, which also suggests a price",
+        "cost_calc_full": "To the full calculator, which also helps you set a selling price",
+        "cost_calc_fields_kg": {
+          "units": {
+            "label": "How many kilos one batch makes",
+            "helper": "Weigh what you sell: 2.5 kilos of jam, 4 kilos of cheese."
+          },
+          "packaging": {
+            "label": "Packaging per kilo"
+          }
+        },
         "cost_calc_fields": {
           "ingredients": {
             "label": "What the ingredients cost for one batch"

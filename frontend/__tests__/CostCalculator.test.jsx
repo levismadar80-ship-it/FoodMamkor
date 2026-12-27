@@ -1,9 +1,9 @@
 // MEH-4896 — «לחשב כמה זה עולה לי» beside the product form's cost fields:
-// closed it is one button; open it asks five questions, says what is missing
-// while the batch yield is blank, and «להשתמש במספרים האלה» fills both cost
-// fields of the form and closes.
+// five questions in place that fill both cost fields. An answer that is
+// missing or not a number never writes 0 over what she typed, Enter does not
+// save the product, and a product priced by weight is asked in kilos.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -19,9 +19,14 @@ vi.mock("@/lib/api", () => ({
 
 const P = he.settings.products;
 const F = P.form;
-const type = (testId, value) => fireEvent.change(screen.getByTestId(testId), { target: { value } });
+const BATCH = { ingredients: "90", units: "10", minutes: "60", hourlyRate: "50", packaging: "1.5" };
+const field = (name) => screen.getByTestId(`cost-calc-${name}`);
+const type = (name, value) => fireEvent.change(field(name), { target: { value } });
+const fill = (answers) => Object.entries(answers).forEach(([name, value]) => type(name, value));
+const result = () => screen.getByTestId("cost-calc-result").textContent;
+const costOf = (name) => document.getElementById(`new-product-cost-${name}`);
 
-async function openAddForm() {
+async function openCalculator() {
   api.get.mockResolvedValue({ data: [] });
   render(
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
@@ -29,77 +34,94 @@ async function openAddForm() {
     </NextIntlClientProvider>,
   );
   fireEvent.click(await screen.findByText(P.empty.cta));
+  fireEvent.change(document.getElementById("new-product-name"), { target: { value: "עוגת גבינה" } });
   openMoreDetails();
+  fireEvent.click(screen.getByText(F.cost_calc_open));
 }
 
 beforeEach(() => vi.clearAllMocks());
 
 describe("unitCostFromAnswers", () => {
-  it("splits one unit into materials with packaging, and work", () => {
-    expect(unitCostFromAnswers({ ingredients: "90", units: "10", minutes: "60", hourlyRate: "50", packaging: "1.5" }))
-      .toEqual({ materials: 10.5, labour: 5 });
-  });
-
-  it("is null until the batch yield is filled", () => {
-    expect(unitCostFromAnswers({ ingredients: "90" })).toBeNull();
-  });
+  it.each([
+    ["both parts", BATCH, null, { materials: 10.5, labour: 5 }],
+    ["comma decimals", { ...BATCH, packaging: "1,5" }, null, { materials: 10.5, labour: 5 }],
+    ["no wage: work is unknown, not 0", { ...BATCH, hourlyRate: "" }, null, { materials: 10.5, labour: null }],
+    ["packaging alone is not the materials", { units: "10", packaging: "1.5" }, null, { materials: null, labour: null }],
+    ["no yield", { ...BATCH, units: "" }, null, { materials: null, labour: null }],
+    ["an answer that is not a number", { ...BATCH, ingredients: "90 ₪" }, null, null],
+    ["a rounding remainder stays in its part", { ingredients: "0", units: "200", minutes: "67", hourlyRate: "60", packaging: "0.335" }, null, { materials: 0.34, labour: 0.34 }],
+    ["per kilo", { ...BATCH, units: "2.5", packaging: "" }, "kg", { materials: 36, labour: 20 }],
+    ["per 100 g: a tenth of a kilo", { ...BATCH, units: "2.5", packaging: "" }, "100g", { materials: 3.6, labour: 2 }],
+  ])("%s", (_name, answers, unit, want) => expect(unitCostFromAnswers(answers, unit)).toEqual(want));
 });
 
 describe("CostCalculator in the product form", () => {
   it("asks in the guide's words, in both languages", () => {
-    for (const messages of [he, en]) {
-      const guide = messages.guides.pricing_calculator.fields;
-      for (const [name, copy] of Object.entries(messages.settings.products.form.cost_calc_fields)) {
-        expect(guide[name]).toMatchObject(copy);
-      }
+    for (const { guides, settings } of [he, en]) {
+      expect(guides.pricing_calculator.fields).toMatchObject(settings.products.form.cost_calc_fields);
+      expect(guides.pricing_calculator.fields_kg).toMatchObject(settings.products.form.cost_calc_fields_kg);
     }
   });
 
-  it("opens in place, asks for the yield first, and fills both cost fields", async () => {
-    await openAddForm();
-    expect(screen.queryByTestId("cost-calc")).toBeNull();
-    fireEvent.click(screen.getByText(F.cost_calc_open));
-    expect(screen.getByTestId("cost-calc-result").textContent).toBe(F.cost_calc_need_units);
+  it("opens in place, says what is missing, and fills both cost fields", async () => {
+    await openCalculator();
     for (const { label } of Object.values(F.cost_calc_fields)) expect(screen.getByLabelText(label)).toBeInTheDocument();
+    expect(result()).toBe(F.cost_calc_need);
     fireEvent.click(screen.getByText(F.cost_calc_use));
-    expect(document.activeElement).toBe(screen.getByTestId("cost-calc-units"));
+    expect(field("ingredients")).toHaveFocus();
 
-    type("cost-calc-ingredients", "90");
-    type("cost-calc-units", "10");
-    type("cost-calc-minutes", "60");
-    type("cost-calc-hourlyRate", "50");
-    type("cost-calc-packaging", "1.5");
-    expect(screen.getByTestId("cost-calc-result").textContent)
-      .toBe(F.cost_calc_result.replace("{materials}", "10.50").replace("{labour}", "5"));
-
+    fill(BATCH);
+    expect(result()).toBe("כל יחידה עולה לכם 10.50 ₪ בחומרי גלם ואריזה, ו-5 ₪ בעבודה");
     fireEvent.click(screen.getByText(F.cost_calc_use));
     expect(screen.queryByTestId("cost-calc")).toBeNull();
-    expect(document.getElementById("new-product-cost-materials").value).toBe("10.50");
-    expect(document.getElementById("new-product-cost-labour").value).toBe("5");
+    expect(screen.getByTestId("cost-calc-open")).toHaveFocus();
+    expect(costOf("materials").value).toBe("10.50");
+    expect(costOf("labour").value).toBe("5");
   });
 
-  it("a part with no answer leaves its field as it was, never 0", async () => {
-    await openAddForm();
-    fireEvent.change(document.getElementById("new-product-cost-labour"), { target: { value: "7" } });
-    fireEvent.click(screen.getByText(F.cost_calc_open));
-    type("cost-calc-units", "4");
+  it("a part with no answer leaves its field as it was", async () => {
+    await openCalculator();
+    fireEvent.change(costOf("labour"), { target: { value: "7" } });
+    fill({ ingredients: "20", units: "4" });
+    expect(result()).toBe("כל יחידה עולה לכם 5 ₪ בחומרי גלם ואריזה");
     fireEvent.click(screen.getByText(F.cost_calc_use));
-    expect(document.activeElement).toBe(screen.getByTestId("cost-calc-ingredients"));
-    type("cost-calc-ingredients", "20");
-    fireEvent.click(screen.getByText(F.cost_calc_use));
-    expect(document.getElementById("new-product-cost-materials").value).toBe("5");
-    expect(document.getElementById("new-product-cost-labour").value).toBe("7");
+    expect(costOf("materials").value).toBe("5");
+    expect(costOf("labour").value).toBe("7");
   });
 
-  it("closing leaves the cost fields as they were, and the answers for the next opening", async () => {
-    await openAddForm();
-    fireEvent.click(screen.getByText(F.cost_calc_open));
-    type("cost-calc-units", "4");
-    type("cost-calc-ingredients", "20");
+  it("an answer that is not a number says so and changes nothing", async () => {
+    await openCalculator();
+    fireEvent.change(costOf("materials"), { target: { value: "18" } });
+    fill({ ...BATCH, units: "עשר" });
+    expect(screen.getByText(P.errors.number_invalid)).toBeInTheDocument();
+    fireEvent.click(screen.getByText(F.cost_calc_use));
+    expect(field("units")).toHaveFocus();
+    expect(costOf("materials").value).toBe("18");
+  });
+
+  it("Enter uses the numbers and does not save the product", async () => {
+    await openCalculator();
+    fill(BATCH);
+    expect(fireEvent.keyDown(field("packaging"), { key: "Enter" })).toBe(false); // default prevented: no form submit
+    expect(costOf("materials").value).toBe("10.50");
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("a product priced per kilo is asked in kilos", async () => {
+    await openCalculator();
+    fireEvent.change(document.getElementById("new-product-price-unit"), { target: { value: "kg" } });
+    await waitFor(() => expect(screen.getByLabelText(F.cost_calc_fields_kg.units.label)).toBeInTheDocument());
+    fill({ ingredients: "90", units: "2.5" });
+    expect(result()).toBe("כל קילו עולה לכם 36 ₪ בחומרי גלם ואריזה");
+  });
+
+  it("closing changes nothing and keeps the answers for the next opening", async () => {
+    await openCalculator();
+    fill({ ingredients: "20", units: "4" });
     fireEvent.click(screen.getByText(F.cost_calc_close));
     expect(screen.queryByTestId("cost-calc")).toBeNull();
-    expect(document.getElementById("new-product-cost-materials").value).toBe("");
+    expect(costOf("materials").value).toBe("");
     fireEvent.click(screen.getByText(F.cost_calc_open));
-    expect(screen.getByTestId("cost-calc-ingredients").value).toBe("20");
+    expect(field("ingredients").value).toBe("20");
   });
 });
