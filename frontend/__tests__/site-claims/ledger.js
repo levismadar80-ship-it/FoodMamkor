@@ -49,8 +49,17 @@ import { JOIN_WORKSHOPS_CLAIMS } from "./ledger-join-workshops";
 import { ORDER_AND_PRICE_CLAIMS } from "./ledger-orders-pricing";
 import { PROCESS_CLAIMS } from "./ledger-process";
 import { VERIFIED_BADGE_CLAIMS } from "./ledger-verified-badge";
+import { WHATS_ON_FAQ_CLAIMS } from "./ledger-whats-on-faq";
 
 export const SITE_CLAIMS = {
+  ...WHATS_ON_FAQ_CLAIMS,
+  "rescue.faq.items.buy.a": {
+    sha: "d5c5c6c14eeb",
+    claims: [
+      { says: "reserving on the site gives a code", check: "pytest:tests/test_rescue.py::TestReserve::test_happy_path_returns_a_four_digit_code_and_decrements_stock" },
+      { says: "the buyer gets the code and the pickup hours", check: "pytest:tests/test_rescue.py::TestReserveEmail::test_a_reservation_emails_the_buyer_their_code_price_and_cutoff" },
+    ],
+  },
   ...COMPARE_CLAIMS,
   ...FEATURE_CLAIMS,
   ...ORDER_AND_PRICE_CLAIMS,

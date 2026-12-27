@@ -29,6 +29,8 @@ import { HUB_FAQ } from "@/lib/hub-faq";
 const HUBS = [
   { name: "groupBuys", cat: (m) => m.group_buys.faq },
   { name: "rescue", cat: (m) => m.rescue.faq },
+  { name: "events", cat: (m) => m.events_faq },
+  { name: "experiences", cat: (m) => m.experiences_faq },
   // MEH-4406: the shopper FAQ on /about.
   { name: "shoppers", cat: (m) => m.shopper_faq },
 ];

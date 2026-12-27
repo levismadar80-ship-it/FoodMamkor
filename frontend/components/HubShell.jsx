@@ -56,10 +56,11 @@ export default function HubShell({ active, title, subtitle, help = null, onSelec
         </div>
       </header>
 
-      <ListingHubTabs active={active} onSelect={onSelect} action={action} toolbar={toolbar} serverSupply={serverSupply} />
+      <ListingHubTabs active={active} onSelect={onSelect} action={action} toolbar={toolbar} help={toolbar ? help : null} serverSupply={serverSupply} />
       {/* MEH-4467 (Sapir 27/12, «למה הם לא בנויים על אותם רכיבים»): help sits
-          under the tabs on every tab, so the tab row never moves with it. */}
-      {help ? (
+          under the tabs on every tab, so the tab row never moves with it. With
+          a toolbar in the tab row, the row draws it, between the two. */}
+      {help && !toolbar ? (
         <div className={`${HUB_CONTENT_CLASS} pt-3 text-sm`} data-testid="hub-help">
           {/* One 44px line whatever it holds, so the list starts at one y. */}
           <div className="flex min-h-11 items-center">{help}</div>

@@ -29,7 +29,10 @@ vi.mock("@/i18n/navigation", () => ({
     </a>
   ),
 }));
-vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => ({ user: { id: "u1" } }) }));
+vi.mock("@/lib/auth-context", () => ({
+  useOptionalAuth: () => ({ user: { id: "u1" } }),
+  useAuth: () => ({ user: null, loading: false }), // the heart of the row
+}));
 vi.mock("@/lib/rescue", async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, rescueBagsEnabled: () => true, fetchOffers: (...a) => fetchOffers(...a) };

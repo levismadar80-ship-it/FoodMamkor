@@ -2147,6 +2147,7 @@
       "empty_subtitle": "When businesses open group buys, you'll find them here."
     },
     "card": {
+      "until_label": "Until",
       "funded_banner": "Price unlocked!",
       "by_producer": "by {name}",
       "unit_prefix": "/ {unit}",
@@ -11348,6 +11349,7 @@
       "apply_no_count": "Show results",
       "apply_events": "{count, plural, one {Show # event} other {Show # events}}",
       "apply_experiences": "{count, plural, one {Show # experience} other {Show # experiences}}",
+      "apply_bags": "{count, plural, one {Show 1 bag} other {Show # bags}}",
       "apply_group_buys": "{count, plural, one {Show # group buy} other {Show # group buys}}",
       "clear": "Clear all",
       "group_offers": "What's on at the businesses",
@@ -11696,7 +11698,7 @@
   "rescue": {
     "page": {
       "title": "Surprise bags",
-      "lead": "Today's surplus from local businesses, at a reduced price.",
+      "lead": "Today's surplus from local businesses, at a reduced price",
       "description": "Mehamakor rescue bags: today's surplus from local businesses at a reduced price."
     },
     "home": {
@@ -11714,7 +11716,6 @@
       "empty_title": "No rescue bags yet today",
       "empty_title_city": "No rescue bags in {city} yet today",
       "empty_subtitle": "Worth checking again this afternoon",
-      "count": "{count, plural, one {one bag} other {# bags}}",
       "sort_label": "Sort",
       "sort_time": "By pickup time",
       "sort_cheap": "Cheapest",
@@ -11731,8 +11732,7 @@
         "hours_from": "After {from}",
         "group_diet": "Kosher & diet",
         "group_type": "Bag type",
-        "kosher_note": "«Kosher» shows only businesses whose kashrut certificate we checked.",
-        "apply": "{count, plural, one {Show 1 bag} other {Show # bags}}"
+        "kosher_note": "«Kosher» shows only businesses whose kashrut certificate we checked."
       }
     },
     "row": {
@@ -12018,6 +12018,10 @@
     },
     "faq": {
       "items": {
+        "buy": {
+          "q": "How do I buy a surprise bag?",
+          "a": "Reserve a bag here and get a code. Come to the business during pickup hours, say the code and take the bag."
+        },
         "contents": {
           "q": "What's in the bag?",
           "a": "Whatever is left that day, so it changes. The bag's page says what it usually holds."
@@ -13719,8 +13723,56 @@
     "business_line": "Repeats every {day} at {time}. Next week's order is made after this week's time.",
     "failed": "We couldn't stop it. Please try again."
   },
+  "events_faq": {
+    "items": {
+      "signup": {
+        "q": "How do I sign up for an event?",
+        "a": "On the event's page, with the sign-up button. For some events you fill in a form here, and for others you sign up on WhatsApp, by phone or on another site. If no sign-up is needed, the page says so."
+      },
+      "pay": {
+        "q": "How do I pay?",
+        "a": "You arrange payment directly with the event's organizer."
+      },
+      "cancel": {
+        "q": "How do I cancel my sign-up?",
+        "a": "Signed up with the form here? The cancel link is in the confirmation email. Signed up another way? Contact the event's organizer."
+      },
+      "full": {
+        "q": "What if it's full?",
+        "a": "When sign-up is with the form here, you can join the waiting list. If a place opens, we email you a link to sign up. For other events, contact the organizer."
+      },
+      "called_off": {
+        "q": "What if the event is cancelled?",
+        "a": "If you signed up with the form here, we email you."
+      }
+    }
+  },
+  "experiences_faq": {
+    "items": {
+      "signup": {
+        "q": "How do I sign up for an experience?",
+        "a": "On the experience's page, with the sign-up button. Sometimes you fill in a form here, and sometimes you sign up on WhatsApp, by phone or on another site."
+      },
+      "arranged": {
+        "q": "What does «Date by arrangement» mean?",
+        "a": "No date is set yet. Get in touch with the button on the experience's page, and the business arranges a date with you."
+      },
+      "pay": {
+        "q": "How do I pay?",
+        "a": "You arrange payment directly with the business."
+      },
+      "cancel": {
+        "q": "How do I cancel my sign-up?",
+        "a": "Signed up with the form here? The cancel link is in the confirmation email. Signed up another way? Contact the business."
+      },
+      "full": {
+        "q": "What if it's full?",
+        "a": "When sign-up is with the form here, you can join the waiting list. If a place opens, we email you a link to sign up. For other experiences, contact the business."
+      }
+    }
+  },
   "hub_faq": {
-    "list_link": "Frequently asked questions",
+    "list_link": "How does it work?",
     "detail_groupBuys": "More questions: cancelling, pickup, payment",
     "detail_rescue": "More questions: what's inside, cancelling, pickup"
   },

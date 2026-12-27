@@ -37,7 +37,9 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Field look + label shell behind those three (don't use directly in a page) | `ui/field.jsx` | — |
 | Business card photo + action layer (heart over the photo) | `ui/BusinessCardMedia.jsx` | `BusinessActionIcons` |
 | The business heart outline / filled glyph on cards | `ui/BusinessHeartGlyph.jsx` | `FavoritesBellLabel`, `TapTargets44` |
-| Photo slot of a list row for offers (cover or thumbnail size) | `ui/OfferListMedia.jsx` | — |
+| A row of an offer list (bags, group buys): rail, words, photo, the business's heart; events and workshops: `EventEntryRow.jsx` | `ui/OfferRow.jsx` | `GroupBuyLook`, `RescueBagLogo` |
+| Photo slot of that row (cover or thumbnail size) | `ui/OfferListMedia.jsx` | — |
+| The heading between groups of rows in a hub list (a month of events, a day of bags), with room for a link on its end side | `ui/ListDivider.jsx` | — |
 | The look of a chip in a discovery bar (category, service, city, «סינון») | `ui/discovery-chip.js` | — |
 | The box of a discovery card (business, group buy, offer): white on cream, 20px radius, no border; not the /map card | `ui/cardSurface.js` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
@@ -127,7 +129,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | «שאלות נפוצות» under a hub list, with FAQPage JSON-LD | `HubFaq.jsx` (questions per list: `lib/hub-faq.js`) | `HubFaq` |
 | One question that opens to its answer (native `<details>`, no JSON-LD), on every question list; always inside its `FaqList` (one box, a line between questions); `asHeading` on a page whose sections are h2 | `FaqRow.jsx` | `HubFaq`; ESLint `design-system/no-html-details` |
 | One closed row that opens on a tap (native `<details>`): `look="list"` between lines, `"card"` a box, `"inline"` inside a card, `"strip"` one small centred line | `ui/DisclosureRow.jsx` | `DisclosureRow` |
-| A link to that «שאלות נפוצות», above the list or on an offer page | `HubFaqLink.jsx` | `HubFaqLink` |
+| A link to that «שאלות נפוצות»: «איך זה עובד?» in the hub's help line (`HubShell` `help`), or on an offer page | `HubFaqLink.jsx` | `HubFaqLink` |
 | Print a date | `lib/format-date.js` | `DateFormatGuard` + ESLint `structural/date-format-owner` |
 | Where a page sits on the site: the trail «בית › …» on a computer (the current page is for screen readers only; nothing on a phone, no «→ חזרה» button) | `Breadcrumb.jsx` | `Breadcrumb` |
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
@@ -139,7 +141,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | One titled group inside a filter sheet | `FilterSheetSection.jsx` | — |
 | One on/off choice inside a filter sheet (never a switch), with an ⓘ that opens its explanation in place when it has one | `FilterOption.jsx` | `SwitchGuard` |
 | Search inside one kind of offer (events, group buys) | `OfferScopedSearch.jsx` | — |
-| The favourite heart on a card | `CardHeart.jsx` | — |
+| The favourite heart of a business, on its card or on an offer row (`variant="row"`) | `CardHeart.jsx` | — |
 | The full category list as a dialog | `CategoryDirectoryDialog.jsx` | — |
 | Body scroll lock shared by every sheet and modal (counted, so two open sheets release once) | `lib/scroll-lock.js` | — |
 | City / address field; another field with suggestions gets its arrows and screen-reader wiring from `lib/use-combobox.js` | `CitySearch.jsx` · `AddressSearch.jsx` | ESLint `no-restricted-syntax`, `one-owner-per-job` (`combobox`) |

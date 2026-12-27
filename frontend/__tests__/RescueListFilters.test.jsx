@@ -18,6 +18,8 @@ import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { israelToday } from "@/lib/israel-date";
 
 const fetchOffers = vi.fn();
+// The heart of the row (CardHeart) reads the session.
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("@/lib/rescue", async (importOriginal) => {
   const actual = await importOriginal();
   return {

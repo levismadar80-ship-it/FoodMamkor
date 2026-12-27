@@ -62,13 +62,14 @@ export const HUB_TABS = Object.freeze([
  *   number decides that tab before the first paint (null / absent = unknown,
  *   the client gate decides after paint as before).
  * @param {React.ReactNode} [props.toolbar] Optional responsive local toolbar; it stays outside the tablist.
+ * @param {React.ReactNode} [props.help] the hub's help line (HubShell), drawn under the tabs and above the toolbar, as on the tabs whose toolbar is outside this row
  * @param {React.ReactNode} [props.action] the page's own trailing affordance
  *   (no page passes one since the design pass of 09/12 moved «הוסיפו
  *   אירוע» to the end of the /events list). One element: it sits beside the tabs from md and
  *   wraps below them when the row runs out of width, rather than being a
  *   second copy per breakpoint (frontend.md § One control, one element).
  */
-export default function ListingHubTabs({ active, onSelect = null, action = null, toolbar = null, serverSupply = null }) {
+export default function ListingHubTabs({ active, onSelect = null, action = null, toolbar = null, help = null, serverSupply = null }) {
   const t = useTranslations("events.list");
   const intent = useIntentPrefetch();
   // Each gate owns one endpoint, starts from the server's answer (MEH-4060)
@@ -126,6 +127,11 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
   // the toolbar drops a line and pushes the list 52px down (MEH-4821).
   const toolbarBeside = Boolean(toolbar) && tabs.length <= 2 && otherGroupDecided;
   const loneTabDecided = tabs.length === 1 && serverDecided && !action && !toolbar;
+
+  // One 44px line, as HubShell draws it on the tabs without a toolbar here.
+  const helpLine = help ? (
+    <div className={`flex w-full min-h-11 items-center pt-1 text-sm${toolbarBeside ? " max-md:col-span-2" : ""}`} data-testid="hub-help">{help}</div>
+  ) : null;
 
   const isLocal = (tab) => Boolean(onSelect) && tab.local;
 
@@ -221,7 +227,10 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
             );
           })}
         </div>
+        {/* Beside two tabs the toolbar shares their line, so help comes after it. */}
+        {toolbarBeside ? null : helpLine}
         {toolbar}
+        {toolbarBeside ? helpLine : null}
         {action ? <div className="ms-auto self-center md:self-end md:pb-2">{action}</div> : null}
       </div>
     </div>

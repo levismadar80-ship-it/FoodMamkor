@@ -6,7 +6,7 @@
  * at every width; photo / no photo.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import api from "@/lib/api";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
@@ -100,15 +100,26 @@ describe("group-buy card", () => {
   it("is one link to the group, with the business photo and the discount badge", async () => {
     const [card] = await renderList([GB]);
     expect(card.getAttribute("href")).toBe("/group-buys/gb-1");
-    expect(screen.getByTestId("gb-img").getAttribute("src")).toBe(GB.producer_image_url);
+    expect(screen.getByTestId("group-buy-card-image").style.backgroundImage).toContain(GB.producer_image_url);
     expect(screen.getByTestId("group-buy-discount").textContent).toBe("-28%");
   });
 
   it("no photo → the cart tile; a photo that fails → the cart tile", async () => {
+    // The photo is a CSS background; useImageLoads asks the browser for it first.
+    const made = [];
+    vi.stubGlobal("Image", class { constructor() { made.push(this); } });
     await renderList([{ ...GB, producer_image_url: null }, { ...GB, id: "gb-2" }]);
     expect(screen.getAllByTestId("group-buy-image-missing")).toHaveLength(1);
-    fireEvent.error(screen.getByTestId("gb-img"));
+    act(() => made.forEach((image) => image.onerror?.()));
     expect(screen.getAllByTestId("group-buy-image-missing")).toHaveLength(2);
+    vi.unstubAllGlobals();
+  });
+
+  it("each row carries the heart of its business, outside the link", async () => {
+    const [row] = await renderList([GB]);
+    const heart = screen.getByTestId("card-heart");
+    expect(heart.getAttribute("aria-label")).toContain(GB.producer_name);
+    expect(row.contains(heart)).toBe(false);
   });
 
   it("no saving → no badge", async () => {

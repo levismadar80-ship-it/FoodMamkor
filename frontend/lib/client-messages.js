@@ -119,6 +119,7 @@ export const ROUTE_NAMESPACES = {
     "favorites",
     "filters",
     "home", // DiscoveryEntryRow (MEH-3080)
+    "hub_faq",
     "map",
     "product_price",
     "price_unit",

@@ -7,12 +7,15 @@
  *
  * Shown red against the old row (PR body): no rating rendered.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
 import BagRow from "@/components/rescue/BagRow";
+
+// The heart of the row (CardHeart) reads the session.
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
 const HOUR = 3_600_000;
 

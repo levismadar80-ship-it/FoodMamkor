@@ -21,6 +21,7 @@ import FilterSheetSection from "@/components/FilterSheetSection";
 import PillChoice from "@/components/ui/PillChoice";
 import SortSelect from "@/components/ui/SortSelect";
 import Button from "@/components/ui/Button";
+import ListDivider from "@/components/ui/ListDivider";
 import ListLoadError from "@/components/ui/ListLoadError";
 import RescueFilterSheet, { useRescueFilterLabel } from "@/components/rescue/RescueFilterSheet";
 import { filterBags, filterCounts } from "@/lib/rescue-filters";
@@ -162,6 +163,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       ].filter((g) => g.rows.length > 0)
     : [{ key: null, rows: today }];
   const rowTag = heading ? "h3" : "h2";
+  const dayRowTag = heading ? "h4" : "h3"; // a row under a day's heading
 
   const [locationOpen, setLocationOpen] = useState(false);
   const closeLocation = useCallback(() => setLocationOpen(false), []);
@@ -360,25 +362,20 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
           {groups.map((group, groupIndex) => (
             <div key={group.key || "all"} data-testid={group.key ? `rescue-list-group-${group.key}` : undefined}>
               {group.key && (
-                <p className="font-headline-md text-base font-bold text-text mb-2" data-testid="rescue-list-day">
-                  {/* The same «היום» / «מחר» the events list shows. */}
+                // The same «היום» / «מחר» the events list shows, under the same heading as its months.
+                <ListDivider as={rowTag} testId="rescue-list-day">
                   {tHub(group.key === "tomorrow" ? "when_tomorrow" : "when_today")}
-                </p>
+                </ListDivider>
               )}
-              <ul className="border-t border-border" data-testid="rescue-list-rows">
+              <ul className={group.key ? "" : "border-t border-border"} data-testid="rescue-list-rows">
                 {group.rows.map((offer, index) => (
                   <li key={offer.id}>
-                    <BagRow offer={offer} headingTag={rowTag} lead={groupIndex === 0 && index === 0} />
+                    <BagRow offer={offer} headingTag={group.key ? dayRowTag : rowTag} lead={groupIndex === 0 && index === 0} />
                   </li>
                 ))}
               </ul>
             </div>
           ))}
-          {/* The count line distinguishes "one bag" from "nine" without a
-              second list render — the 0/1/many axis of the 5-state matrix. */}
-          <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-list-count">
-            {t("list.count", { count: shown.length })}
-          </p>
         </>
       )}
     </section>

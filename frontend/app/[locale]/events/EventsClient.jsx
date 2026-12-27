@@ -36,6 +36,7 @@ import { WHEN_CHIP_PREFIX, WHEN_KEYS, matchesWhen } from "@/lib/event-date-filte
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
 import useIsraelToday from "@/lib/use-israel-today";
 import ChipScrollRow from "@/components/ChipScrollRow";
+import HubFaqLink from "@/components/HubFaqLink";
 import CalendarView from "@/components/CalendarView";
 // MEH-2497: the date-rail row (and its row normalizer) now lives in one shared
 // component, so the home «אירועים קרובים» preview renders the same row.
@@ -55,6 +56,7 @@ import { FEW_ROWS } from "@/lib/empty-page-businesses";
 import HostAddCta from "@/components/HostAddCta";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
+import ListDivider from "@/components/ui/ListDivider";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
 import { FILTER_TRIGGER_CLASS, DISCOVERY_SWITCH, DISCOVERY_SWITCH_TAB } from "@/components/ui/discovery-chip";
@@ -104,8 +106,9 @@ const categoriesFor = (tab, values) => {
 // MEH-3626: useLayoutEffect in the browser, useEffect on the server (no warning).
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** @param {{ initialTab?: string, initialRows?: { events?: any[] | null, experiences?: any[] | null }, initialBusinesses?: import("@/lib/empty-page-businesses").StripBusiness[] | null }} props */
-export default function EventsPage({ initialTab = "events", initialRows = undefined, initialBusinesses = null }) {
+/** @param {{ initialTab?: string, initialRows?: { events?: any[] | null, experiences?: any[] | null }, initialBusinesses?: import("@/lib/empty-page-businesses").StripBusiness[] | null, faq?: { events: import("react").ReactNode, experiences: import("react").ReactNode } | null }} props
+ * faq: each tab's questions, built on the server by the (whats-on) layout. */
+export default function EventsPage({ initialTab = "events", initialRows = undefined, initialBusinesses = null, faq = null }) {
   const t = useTranslations("events.list");
   const cityLabel = useCityLabel();
   const tWhen = useTranslations("experiences.new"); // MEH-4020
@@ -597,6 +600,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         title={isExp ? t("h1_experiences") : t("title")}
         subtitle={isExp ? t("subtitle_experiences") : t("subtitle")}
         onSelect={switchTab}
+        help={<HubFaqLink hub={isExp ? "experiences" : "events"} variant="list" />}
         toolbar={discoveryToolbar}
       />
 
@@ -685,17 +689,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           <div className="space-y-2">
             {groupedByMonth.map((group, groupIndex) => (
               <section key={group.key}>
-                <div className="flex items-baseline gap-2.5 pt-6 pb-1.5">
-                  {/* MEH-858 F4: month divider is the h2 rung (was a span) so
-                      the outline is h1 → h2 → h3 with no skipped level. */}
-                  <SectionHeading size="content" className="leading-none">
-                    {group.monthLabel}
-                  </SectionHeading>
-                  <span dir="ltr" className="font-headline-display text-base font-semibold text-accent numeric">
-                    {group.yearLabel}
-                  </span>
-                  <span className="flex-1 h-px bg-border" />
-                </div>
+                <ListDivider aside={group.yearLabel}>{group.monthLabel}</ListDivider>
                 <div>
                   {group.items.map((row, index) => (
                     <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} lead={groupIndex === 0 && index === 0} />
@@ -746,6 +740,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           </HostAddCta>
         </div>
       )}
+      {/* Waits for the list for the same reason as the line above. */}
+      {!busy && faq?.[isExp ? "experiences" : "events"]}
     </div>
   );
 }
