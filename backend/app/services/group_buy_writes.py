@@ -26,6 +26,7 @@ from app.services import (
     capabilities,
     indexnow,
 )
+from app.services.buyer_language import CustomerEmail
 from app.services.group_buy_notifications import send_cancelled_notifications
 from app.services.group_buy_pickup_place import own_location
 from app.services.group_buy_state import OWNER_TRANSITIONS, move
@@ -209,8 +210,8 @@ def _cancel_recipients(db: Session, gb: GroupBuy, actor_id: UUID) -> list[str]:
     joined one).
     """
     return [
-        email
-        for (email,) in db.query(User.email)
+        CustomerEmail(email, locale)
+        for email, locale in db.query(User.email, User.locale)
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
         .filter(GroupBuyCommit.group_buy_id == gb.id)
         .filter(User.id != actor_id)

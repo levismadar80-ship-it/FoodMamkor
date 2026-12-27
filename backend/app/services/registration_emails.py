@@ -29,6 +29,9 @@ from html import escape as html_escape
 from typing import NamedTuple
 
 from app.config import settings
+from app.data.site_languages import DEFAULT_LANGUAGE
+from app.services import booking_copy
+from app.services.buyer_language import booking_words
 from app.services.email import send_email
 from app.services.email_layout import BRAND, button_table, frame, greeting_html
 
@@ -55,12 +58,15 @@ def _shell(heading: str, rows_html: str, button_html: str = "") -> str:
 # MEH-4467 (Fable's check, 24/12/2026): every email to a customer opens with
 # the same greeting, quotes a name in «…», and has at most one filled button,
 # named after where it goes.
-GREETING = "שלום,"
+GREETING = booking_copy.GREETING
 
 
-def customer_shell(heading: str, rows_html: str, button_html: str = "") -> str:
-    """The shared frame with the greeting above the text."""
-    return frame(heading, greeting_html(GREETING) + rows_html, button_html)
+def customer_shell(
+    heading: str, rows_html: str, button_html: str = "", lang: str = DEFAULT_LANGUAGE
+) -> str:
+    """The shared frame with the greeting above the text, in the reader's language."""
+    hello = greeting_html(booking_words(lang).GREETING)
+    return frame(heading, hello + rows_html, button_html, lang=lang)
 
 
 def linked_name(sentence: str, name: str, url: str) -> str:

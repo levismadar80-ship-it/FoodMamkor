@@ -7,13 +7,15 @@ Purpose:  The one list of the languages an email to a buyer can be written in,
           the texts.
 Touches:  nothing.
 Does NOT: hold the texts themselves (services/product_order_copy*.py,
-          auth_email_copy*.py and notice_copy*.py) or the pages' texts (frontend/messages/). Does NOT decide which language a
+          auth_email_copy*.py, notice_copy*.py and booking_copy*.py) or the
+          pages' texts (frontend/messages/). Does NOT decide which language a
           person reads: services/buyer_language.py does.
 
-To add a language: write its three texts files (every name of product_order_copy_en,
-auth_email_copy_en and notice_copy_en), add ONE entry here, and
-test_english_order_emails.py, test_english_account_emails.py and
-test_english_notices.py check the new files as they do the English ones. No migration, and no change where emails are sent.
+To add a language: write its four texts files (every name of product_order_copy_en,
+auth_email_copy_en, notice_copy_en and booking_copy_en), add ONE entry here, and
+test_english_order_emails.py, test_english_account_emails.py,
+test_english_notices.py and test_english_group_buys.py check the new files as
+they do the English ones. No migration, and no change where emails are sent.
 The site's own pages in it are a separate step: frontend/i18n/routing.js.
 With a third language, dates, day names and plural forms move to Babel (the
 BSD-licensed library; Sapir, 27/12/2026). Hebrew and English do not need it.
@@ -35,6 +37,7 @@ class SiteLanguage:
     texts: str  # the file of the texts about an order, in app/services
     account_texts: str  # the file of the texts about her account
     notice_texts: str  # the file of the texts she did not ask for at that moment
+    booking_texts: str  # the file of the texts about a group buy she joined
     # How the texts write a sum and a weight, so that the frame draws them as
     # the rows of a card (email_layout).
     total: str
@@ -52,6 +55,7 @@ LANGUAGES: dict[str, SiteLanguage] = {
         texts="product_order_copy",
         account_texts="auth_email_copy",
         notice_texts="notice_copy",
+        booking_texts="booking_copy",
         total="לתשלום",
         about="כ-",
         units=("ק״ג", "גרם"),
@@ -63,6 +67,7 @@ LANGUAGES: dict[str, SiteLanguage] = {
         texts="product_order_copy_en",
         account_texts="auth_email_copy_en",
         notice_texts="notice_copy_en",
+        booking_texts="booking_copy_en",
         total="To pay",
         about="about ",
         units=("kg", "g"),

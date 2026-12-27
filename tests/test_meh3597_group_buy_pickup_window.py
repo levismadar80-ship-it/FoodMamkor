@@ -146,15 +146,15 @@ from datetime import datetime  # noqa: E402
 
 from app.routers import group_buy_capacity as capacity_router  # noqa: E402
 from app.services import group_buy_notifications as notes  # noqa: E402
-from app.services.group_buy_pickup_text import pickup_lines, pickup_window_he  # noqa: E402
+from app.services.group_buy_pickup_text import pickup_lines, pickup_window  # noqa: E402
 from conftest import make_user  # noqa: E402
 
 
 def test_pickup_text_in_israel_time_winter_summer_and_across_days():
-    assert pickup_window_he(datetime(2099, 12, 4, 7), datetime(2099, 12, 4, 11)) == "יום שישי, 04.12.2099, 09:00–13:00"
-    assert pickup_window_he(datetime(2099, 7, 3, 6), datetime(2099, 7, 3, 10)) == "יום שישי, 03.07.2099, 09:00–13:00"
-    assert pickup_window_he(datetime(2099, 12, 4, 7), datetime(2099, 12, 5, 11)) == "יום שישי, 04.12.2099, 09:00 – יום שבת, 05.12.2099, 13:00"
-    assert pickup_window_he(None, None) == ""
+    assert pickup_window(datetime(2099, 12, 4, 7), datetime(2099, 12, 4, 11)) == "יום שישי, 04.12.2099, 09:00–13:00"
+    assert pickup_window(datetime(2099, 7, 3, 6), datetime(2099, 7, 3, 10)) == "יום שישי, 03.07.2099, 09:00–13:00"
+    assert pickup_window(datetime(2099, 12, 4, 7), datetime(2099, 12, 5, 11)) == "יום שישי, 04.12.2099, 09:00 – יום שבת, 05.12.2099, 13:00"
+    assert pickup_window(None, None) == ""
     assert pickup_lines(None, None, None, None) == ""
     assert pickup_lines(datetime(2099, 12, 4, 7), datetime(2099, 12, 4, 11), "מהמאפייה", None) == (
         "מועד איסוף: יום שישי, 04.12.2099, 09:00–13:00\nהוראות איסוף: מהמאפייה\n"

@@ -10,12 +10,14 @@ Related:  app/data/site_languages.py (the list), product_order_copy.py and
           product_order_copy_en.py (the texts), product_order_outbox.py,
           product_order_repeat.py, product_order_no_show_email.py,
           auth_emails.py and auth_email_copy*.py (the account),
-          notice_copy*.py (back in stock, a freed time, a cart, a block)
+          notice_copy*.py (back in stock, a freed time, a cart, a block),
+          booking_copy*.py (group buys)
 History:  MEH-4467 (creation)
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 from importlib import import_module
 from types import ModuleType
@@ -25,6 +27,7 @@ from fastapi import Query
 
 from app.config import settings
 from app.data.site_languages import DEFAULT_LANGUAGE, LANGUAGES
+from app.services.email_layout import text_to_html
 
 # `?locale=en`: the page she is on, sent by the English site (frontend/lib/
 # buyer-locale.js), so her emails are in English. DO NOT move it into a body: an
@@ -75,6 +78,52 @@ def account_words(locale: str) -> ModuleType:
 def notice_words(locale: str) -> ModuleType:
     """The texts of the emails that come later, in a language in LANGUAGES."""
     return import_module(f"app.services.{LANGUAGES[locale].notice_texts}")
+
+
+def booking_words(locale: str) -> ModuleType:
+    """The texts about a group buy, in a language in LANGUAGES."""
+    return import_module(f"app.services.{LANGUAGES[locale].booking_texts}")
+
+
+class CustomerEmail(str):
+    """A customer's address that knows the language she reads. One email goes to
+    many people, each in her own language, and the lists of addresses pass
+    through many functions; everywhere else it is the address and nothing more.
+    DO NOT wrap it in str(): that drops the language."""
+
+    locale: str
+
+    def __new__(cls, address: Any, locale: Any = None) -> CustomerEmail:
+        email = super().__new__(cls, address)
+        email.locale = page_language(locale)
+        return email
+
+
+def email_language(address: str) -> str:
+    """The language of the person behind an address; Hebrew when it is not known."""
+    return address.locale if isinstance(address, CustomerEmail) else DEFAULT_LANGUAGE
+
+
+# A text that is ready before its reader is known: one string for everyone, or
+# one for each language.
+Worded = str | dict[str, str]
+
+
+def in_every_language(write: Callable[[str], str]) -> Worded:
+    return {locale: write(locale) for locale in LANGUAGES}
+
+
+def worded(text: Worded, locale: str) -> str:
+    return text if isinstance(text, str) else text[locale]
+
+
+def language_frame(address: str, subject: str, body: str) -> dict[str, Any]:
+    """The `html` argument of send_email for a plain-text letter to a reader who
+    does not read Hebrew; nothing for one who does: send_email frames that."""
+    locale = email_language(address)
+    if locale == DEFAULT_LANGUAGE:
+        return {}
+    return {"html": text_to_html(subject, body, lang=locale)}
 
 
 def notice_day(words: ModuleType, day: date) -> str:

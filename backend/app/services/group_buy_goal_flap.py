@@ -24,10 +24,16 @@ from typing import Any
 from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.models.models import GroupBuy, GroupBuyCommit, User
 from app.services import group_buy_capacity as capacity
 from app.services.booking_cancellations import owner_emails
+from app.services.buyer_language import (
+    CustomerEmail,
+    booking_words,
+    email_language,
+    language_frame,
+    language_site_url,
+)
 from app.services.email import send_email
 from app.services.group_buy_notifications import (
     BusinessNews,
@@ -49,13 +55,13 @@ def participant_emails(
     # The session does not autoflush, so the leaver's row may still be there:
     # she is excluded by id, never by relying on the delete being flushed.
     query = (
-        db.query(User.email)
+        db.query(User.email, User.locale)
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
         .filter(GroupBuyCommit.group_buy_id == gb.id)
     )
     if leaving_user_id is not None:
         query = query.filter(User.id != leaving_user_id)
-    return sorted({str(email) for (email,) in query.all() if email})
+    return sorted({CustomerEmail(e, locale) for e, locale in query.all() if e})
 
 
 def _join_count(db: Session, gb: GroupBuy, leaving_user_id: Any = None) -> int:
@@ -99,24 +105,26 @@ def send_below_goal_emails(  # noqa: PLR0913 — keyword facts of one email
     """BackgroundTask: one email per participant who stayed. Never raises
     past one recipient — send_email is fail-open. `someone_left` is False when
     the business lowered its own off-site number (MEH-4802)."""
-    what = (
-        f"מישהו עזב את הקבוצה «{title}» של {producer_name}"
-        if someone_left
-        else f"בית העסק {producer_name} עדכן את מספר המצטרפים לקבוצה «{title}»"
-    )
-    subject = f"מהמקור: הקבוצה «{title}» ירדה מתחת ליעד"
-    url = f"{settings.frontend_url}/group-buys/{group_buy_id}"
-    body = (
-        "שלום,\n\n"
-        f"{what}, ועכשיו חסרים "
-        "בה מצטרפים. המחיר הקבוצתי ייפתח שוב כשהקבוצה תחזור ליעד, "
-        "ונעדכן אתכם כשזה יקרה.\n\n"
-        f"ההצטרפות שלכם נשארת בתוקף.\n\nלדף הקבוצה: {url}\n\n"
-        "בברכה,\nצוות מהמקור"
-    )
     for to in emails:
+        locale = email_language(to)
+        words = booking_words(locale)
+        what = (
+            words.GROUP_BELOW_SOMEONE_LEFT
+            if someone_left
+            else words.GROUP_BELOW_NUMBER_CHANGED
+        )
+        subject = words.GROUP_BELOW_SUBJECT.format(title=title)
+        body = words.GROUP_BELOW_BODY.format(
+            what=what.format(title=title, business=producer_name),
+            group_url=f"{language_site_url(locale)}/group-buys/{group_buy_id}",
+        )
         send_email(
-            to, subject, body, test_cause=test_cause, kind="group_buy_below_goal"
+            to,
+            subject,
+            body,
+            **language_frame(to, subject, body),
+            test_cause=test_cause,
+            kind="group_buy_below_goal",
         )
 
 

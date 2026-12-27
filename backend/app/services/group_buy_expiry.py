@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
 from app.services import group_buy_capacity as capacity
+from app.services.buyer_language import CustomerEmail
 from app.services.booking_cancellations import owner_emails
 from app.services.group_buy_notifications import (
     BusinessNews,
@@ -56,11 +57,11 @@ logger = logging.getLogger(__name__)
 def member_emails(db: Session, gb: GroupBuy) -> list[str]:
     """The address of everyone who joined, for an email sent after the commit."""
     rows = (
-        db.query(User.email)
+        db.query(User.email, User.locale)
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
         .filter(GroupBuyCommit.group_buy_id == gb.id)
     )
-    return [email for (email,) in rows if email]
+    return [CustomerEmail(email, locale) for email, locale in rows if email]
 
 
 def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
@@ -172,15 +173,16 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
         # MEH-4439: each participant is told her own price (a big buyer pays
         # the bulk price), so the mail never states more than she owes.
         rows = (
-            db.query(User.email, GroupBuyCommit.quantity)
+            db.query(User.email, User.locale, GroupBuyCommit.quantity)
             .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
             .filter(GroupBuyCommit.group_buy_id == gb.id)
             .all()
         )
-        for email, quantity in sorted({(str(e), q or 1) for e, q in rows if e}):
+        members = {(CustomerEmail(e, at), q or 1) for e, at, q in rows if e}
+        for address, quantity in sorted(members):
             own = format_price(participant_unit_price(gb, units, quantity))
             outbox.append(
-                (email, str(gb.title), name, str(gb.id), own, group, test_cause)
+                (address, str(gb.title), name, str(gb.id), own, group, test_cause)
             )
     db.commit()
     for email, title, name, gb_id, final, group, test_cause in outbox:

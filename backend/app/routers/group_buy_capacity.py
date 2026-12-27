@@ -43,11 +43,12 @@ from app.services.group_buy_notifications import (
     send_allergens_changed,
     send_pickup_changed,
 )
+from app.services.buyer_language import booking_words, in_every_language
 from app.services.group_buy_pickup_place import own_location, place_line  # MEH-3610
 from app.services.group_buy_pickup_text import (
     is_delivery_only,
     note_lines,
-    pickup_window_he,
+    pickup_window,
 )
 from app.services.group_buy_no_show import group_or_404
 from app.utils.clock import utc_now
@@ -314,19 +315,34 @@ def _set_pickup_window(
         return
     emails = participant_emails(db, gb)
     if emails:
+        # By id, not the relationship: a branch set in this same request is
+        # not flushed yet, and the relationship would still say the old one.
+        branch = (
+            db.get(ProducerLocation, gb.pickup_location_id)
+            if gb.pickup_location_id
+            else None
+        )
         background_tasks.add_task(
             send_pickup_changed,
             emails,
             str(gb.title),
             str(gb.id),
-            pickup_window_he(gb.pickup_starts_at, gb.pickup_ends_at),  # type: ignore[arg-type]
-            note_lines(gb.pickup_note, gb.delivery_note),  # type: ignore[arg-type]
+            in_every_language(
+                lambda at: pickup_window(
+                    gb.pickup_starts_at,  # type: ignore[arg-type]
+                    gb.pickup_ends_at,  # type: ignore[arg-type]
+                    booking_words(at),
+                )
+            ),
+            in_every_language(
+                lambda at: note_lines(
+                    gb.pickup_note,  # type: ignore[arg-type]
+                    gb.delivery_note,  # type: ignore[arg-type]
+                    booking_words(at),
+                )
+            ),
             first=first,
-            # By id, not the relationship: a branch set in this same request is
-            # not flushed yet, and the relationship would still say the old one.
-            place=place_line(db.get(ProducerLocation, gb.pickup_location_id))
-            if gb.pickup_location_id
-            else "",
+            place=in_every_language(lambda at: place_line(branch, at)),
             test_cause=bool(gb.producer and gb.producer.is_test),  # MEH-2952
         )
 

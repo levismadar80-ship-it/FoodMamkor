@@ -29,15 +29,20 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.constants import PICKUP_CODE_DIGITS  # MEH-4443
-from app.config import settings
 from app.models.models import GroupBuy, GroupBuyCommit, User
 from app.services import billing_ledger
+from app.services.buyer_language import (
+    CustomerEmail,
+    booking_words,
+    email_language,
+    language_site_url,
+    notice_day,
+)
 from app.services.email import send_email
 from app.services.group_buy_pickup_text import is_delivery_only
-from app.services.registration_emails import GREETING, customer_shell
+from app.services.registration_emails import customer_shell
 from app.services.rescue_no_show import NO_SHOW_BLOCK_AT, NO_SHOW_WINDOW_DAYS
 from app.models.utc_datetime import as_utc
-from app.services.email_dates import day_he
 from app.utils.clock import ISRAEL_TZ, utc_now
 from app.api_errors import api_error_detail
 
@@ -273,40 +278,38 @@ def send_group_buy_no_show_email(  # noqa: PLR0913 — plain data for a Backgrou
     title: str,
     *,
     active: int,
-    open_again: str = "",
+    open_again: date | None = None,
     test_cause: bool = False,
 ) -> None:
     """One mail per no-show; `active` = no-shows counting after this one.
     Copy: MEH-3735 table, rows 7-11."""
+    locale = email_language(to)
+    words = booking_words(locale)
     name = " ".join((business or "").split())
-    contact = f"{settings.frontend_url}/contact"
-    lines = [f"בית העסק {name} סימן שההזמנה שלכם בקבוצת הרכישה «{title}» לא נאספה."]
+    contact = f"{language_site_url(locale)}/contact"
+    lines = [words.GROUP_NO_SHOW_MARKED.format(business=name, title=title)]
     if active >= NO_SHOW_BLOCK_AT:
-        lines.append(
-            "זו אי-ההגעה השנייה ב-30 הימים האחרונים, ולכן כרגע אי אפשר להצטרף "
-            "לקבוצות רכישה חדשות."
-        )
+        lines.append(words.GROUP_NO_SHOW_BLOCKED)
         if open_again:
-            lines.append(f"אפשר יהיה להצטרף שוב מ{open_again}.")
+            day = notice_day(words, open_again)
+            lines.append(words.GROUP_NO_SHOW_AGAIN.format(day=day))
     else:
-        lines.append(
-            # MEH-4337: states the rule, does not invite a cancel.
-            "שתי אי-הגעות בתוך 30 יום חוסמות הצטרפות לקבוצות רכישה חדשות. "
-            "ביטול ההצטרפות עד המועד האחרון של הקבוצה לא נחשב אי-הגעה."
-        )
+        lines.append(words.GROUP_NO_SHOW_RULE)
+    before, link, after = words.MISTAKE
     body_html = "".join(
         f'<p style="margin:0 0 12px;">{html_escape(line)}</p>' for line in lines
     ) + (
-        f'<p style="margin:0 0 12px;">אם זו טעות, '
-        f'<a href="{html_escape(contact)}" style="color:#2e6853;">כתבו לנו</a> ונבדוק.</p>'
+        f'<p style="margin:0 0 12px;">{html_escape(before)}'
+        f'<a href="{html_escape(contact)}" style="color:#2e6853;">{html_escape(link)}'
+        f"</a>{html_escape(after)}.</p>"
     )
-    lines.append(f"אם זו טעות, כתבו לנו ונבדוק: {contact}")
-    subject = f"ההזמנה מ{name} לא נאספה"
+    lines.append(f"{before}{link}{after}: {contact}")
+    subject = words.GROUP_NO_SHOW_SUBJECT.format(business=name)
     send_email(
         to,
         subject,
-        "\n\n".join([GREETING, *lines]),
-        html=customer_shell(html_escape(subject), body_html),
+        "\n\n".join([words.GREETING, *lines]),
+        html=customer_shell(html_escape(subject), body_html, lang=locale),
         test_cause=test_cause,
         kind="group_buy_no_show",
     )
@@ -324,10 +327,10 @@ def queue_group_buy_no_show_email(
     business = gb.producer
     background_tasks.add_task(
         send_group_buy_no_show_email,
-        str(buyer.email),
+        CustomerEmail(buyer.email, buyer.locale),
         str(business.name or "") if business else "",
         str(gb.title or ""),
         active=group_buy_active_no_shows_of(db, buyer.id),
-        open_again=day_he(join_block_ends_on(db, buyer.id)),
+        open_again=join_block_ends_on(db, buyer.id),
         test_cause=bool((business and business.is_test) or buyer.is_test),
     )

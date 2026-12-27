@@ -17,6 +17,12 @@ from typing import cast
 from app.models.models import GroupBuy, GroupBuyCommit, User
 from app.services import group_buy_capacity as capacity
 from app.services.business_owner import owner_email
+from app.services.buyer_language import (
+    CustomerEmail,
+    Worded,
+    in_every_language,
+    words_in,
+)
 from app.services.group_buy_goal_flap import notify_back_at_goal
 from app.services.group_buy_notifications import (
     notify_participant_joined,
@@ -53,8 +59,8 @@ def _maybe_notify_funded(
     # Requires the caller to have flushed the new commit, or the participant
     # who triggered the funding is missing from their own notification.
     participant_emails = [
-        email
-        for (email,) in db.query(User.email)
+        CustomerEmail(email, locale)
+        for email, locale in db.query(User.email, User.locale)
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
         .filter(GroupBuyCommit.group_buy_id == gb.id)
         .all()
@@ -86,9 +92,11 @@ def _maybe_notify_funded(
     )
 
 
-def _group_seller_line(db: Session, gb: GroupBuy) -> str:
+def _group_seller_line(db: Session, gb: GroupBuy) -> Worded:
     # MEH-4467: read while the Session is open, handed on as text.
-    return seller_line(db, gb.producer) if gb.producer else ""
+    if not gb.producer:
+        return ""
+    return in_every_language(lambda at: seller_line(db, gb.producer, words_in(at)))
 
 
 def _notify_late_joiner(
@@ -103,7 +111,7 @@ def _notify_late_joiner(
     background_tasks.add_task(
         send_funded_notifications,
         None,
-        [str(user.email)],
+        [CustomerEmail(user.email, user.locale)],
         str(gb.title),
         gb.producer.name if gb.producer else "",
         str(gb.id),
@@ -136,7 +144,7 @@ def _confirm_join(  # noqa: PLR0913 — +db, for the seller's line
         return
     background_tasks.add_task(
         notify_participant_joined,
-        str(user.email),
+        CustomerEmail(user.email, user.locale),
         str(gb.title),
         int(commit.quantity),
         joined,
