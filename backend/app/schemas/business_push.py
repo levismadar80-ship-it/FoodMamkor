@@ -9,6 +9,8 @@ Related:  app/routers/business_push.py, frontend/lib/push.js (subscribeToPush)
 History:  MEH-4650 (creation, 17/12/2026)
 """
 
+from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # The server POSTs every new order to the endpoint: only a browser's push
@@ -45,6 +47,13 @@ class PushEndpoint(BaseModel):
             # The 422 handler supplies the approved generic invalid-details copy.
             raise ValueError("invalid push service endpoint")
         return value
+
+
+class PushSignOut(PushEndpoint):
+    """The body of /sign-out: which browser, and which account is leaving it
+    (absent when the site never learned who she is)."""
+
+    account_id: UUID | None = None
 
 
 class PushSubscriptionIn(PushEndpoint):

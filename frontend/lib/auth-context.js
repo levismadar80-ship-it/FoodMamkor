@@ -38,6 +38,7 @@ import {
 import { forgetPersonalStorage, forgetWhoLeft, lastSignOut, leftOpen, markLeftOpen, markSignedOut } from "./browser-storage"; // MEH-4467
 import { clearOrderAgainHint } from "./order-again-hint";
 import { runSignOutCleanups } from "./sign-out-cleanup";
+import { endOrderPushHere, settleOrderPushHere } from "./order-push-sign-out";
 import { setViewer } from "./viewer"; // MEH-4467
 import { forgetPageUse, pageInUse, pausePage, watchPageUse } from "./page-in-use"; // MEH-4467
 
@@ -226,7 +227,18 @@ export function AuthProvider({ children }) {
     if (signedInId) signOutSeen.current = lastSignOut();
   }, [signedInId, user, loading]);
   // Every way in ends here, the ones that store a token themselves included.
-  useEffect(() => { if (signedInId) forgetWhoLeft(signedInId); }, [signedInId]);
+  useEffect(() => {
+    if (!signedInId) return;
+    forgetWhoLeft(signedInId);
+  }, [signedInId]);
+  // MEH-4650: a sign-out made offline still has to end the order notification.
+  useEffect(() => {
+    if (loading) return;
+    const settlePush = () => settleOrderPushHere(signedInId);
+    settlePush();
+    window.addEventListener("online", settlePush);
+    return () => window.removeEventListener("online", settlePush);
+  }, [signedInId, loading]);
   useEffect(() => watchPageUse(), []);
   useEffect(() => () => pausePage(false), []); // the cover goes with this provider, so the pause goes too
 
@@ -477,6 +489,7 @@ export function AuthProvider({ children }) {
     forgetPersonalStorage();
     clearGuestFavorites(); // MEH-4785: a save that never reached this account must not reach the next one
     forgetInThisTab();
+    endOrderPushHere(user?.id); // MEH-4650: this browser stops getting the business's orders
     api.post("/auth/logout").catch(() => {});
   };
 
