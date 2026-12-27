@@ -8,7 +8,7 @@ Does NOT: hold the rules (services/product_sale.py) — the server alone says
 
 from datetime import datetime
 
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
 class ProductSaleOut(BaseModel):
@@ -21,7 +21,10 @@ class ProductSaleOut(BaseModel):
 
 class ProductSaleIn(BaseModel):
     """Open a sale, or change the running one. No prior price: the server
-    takes the product's own regular price."""
+    takes the product's own regular price, and a body that sends one is
+    refused (422)."""
+
+    model_config = ConfigDict(extra="forbid")
 
     price_agorot: int = Field(..., ge=1, le=1_000_000)
     ends_at: AwareDatetime
