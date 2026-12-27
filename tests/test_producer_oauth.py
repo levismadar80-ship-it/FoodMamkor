@@ -13,7 +13,7 @@ from app.config import settings
 from app.models import Producer, User
 from app.routers import auth as auth_router
 import app.routers.auth_register_producer as reg_router  # MEH-3293
-from conftest import make_user
+from conftest import auth_header, make_user
 from app.api_errors import detail_text
 
 
@@ -119,6 +119,35 @@ class TestProducerOAuthSignup:
         assert resp.status_code == 200
         # Same user — no duplicate row.
         assert db.query(User).filter(User.email == EMAIL).count() == 1
+
+    @pytest.mark.parametrize(
+        ("path", "body"),
+        [
+            ("/auth/google", {"id_token": "ignored"}),
+            (
+                "/auth/register/producer/oauth",
+                {"provider": "google", "id_token": "ignored"},
+            ),
+        ],
+    )
+    def test_a_removed_photo_does_not_come_back_at_the_next_sign_in(
+        self, client, db, google_verified, path, body
+    ):
+        """MEH-4856: both routes used to refill an empty photo from Google."""
+        first = client.post(path, json=body)
+        assert first.status_code == 200, first.text
+        user = db.query(User).filter(User.email == EMAIL).one()
+        assert user.avatar_url  # taken once, when the account is created
+
+        removed = client.patch(
+            "/users/me", json={"avatar_url": None}, headers=auth_header(user)
+        )
+        assert removed.status_code == 200, removed.text
+
+        again = client.post(path, json=body)
+        assert again.status_code == 200, again.text
+        db.refresh(user)
+        assert user.avatar_url is None
 
     # MEH-166 email-collision guard ---------------------------------------
 

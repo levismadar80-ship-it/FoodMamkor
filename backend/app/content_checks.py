@@ -621,10 +621,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producer-access-request": (
         d("admin_review", "name", "an access request reaches only the admin"),
     ),
-    "PATCH /users/me": (
-        d("not_content", "name city", f"{PERSON_NAME}; {CITY_ETC}"),
-        d("gap", "avatar_url", IMAGES_GAP),
-    ),
+    "PATCH /users/me": (d("not_content", "name city", f"{PERSON_NAME}; {CITY_ETC}"),),
     "POST /events/{event_id}/registrations": (
         d("private", "name", "a sign-up, seen only by the organiser"),
     ),
@@ -817,4 +814,4 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
 }
 
 # Known gaps, counted as Declared entries with check "gap". Only goes down.
-GAP_CEILING = 5
+GAP_CEILING = 4

@@ -126,7 +126,9 @@ class ProfileUpdate(BaseModel):
     # really changes. A plain str like PasswordChange.current_password —
     # verify_password is the only authority on it.
     current_password: str | None = Field(None, max_length=256)
-    avatar_url: str | None = None
+    # MEH-4856: only `null`, which removes the photo. A new photo arrives as a
+    # file through POST /upload/avatar, never as an address the client names.
+    avatar_url: None = None
     city: str | None = Field(None, max_length=100)
     # MEH-1190: phone is the only UI path for OAuth users (who never pass
     # through UserRegister) to add a WhatsApp-alert number. Column already
