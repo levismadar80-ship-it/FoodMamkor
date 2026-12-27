@@ -6,6 +6,7 @@
  *           איסוף באבן יהודה · יום חמישי», city «אבן יהודה», pickup day
  *           «חמישי»). Every place that prints the name beside the city or the
  *           pickup days asks here, so each is said once.
+ *           An order keeps the joined line as text: placeOnce shows it.
  * Does NOT: change the stored label, or print the days (PickupSchedule.jsx).
  *           Pass `days` only where PickupSchedule stands beside the name: with
  *           no schedule there, the name is the only place the day is said.
@@ -87,4 +88,22 @@ export function pickupPointLine(point, cityLabel = String) {
   if (!address) return pickupPointName(point, cityLabel);
   const label = point.label?.trim();
   return [label, addressLine(address, label ? pointNameParts(point).city : point.city)].filter(Boolean).join(", ");
+}
+
+/**
+ * An order's kept «name, street, city» text (place_label) without a last city
+ * that the text before it already says. For display only: orders of one place
+ * are matched by the kept text (lib/order-day.js). A street named after the
+ * city («חיפה 5, חיפה») does not say it. Twin of place_once in
+ * backend/app/services/address_line.py; both run tests/fixtures/label_names_city.json.
+ * @param {string | null | undefined} text
+ */
+export function placeOnce(text) {
+  const kept = text ?? "";
+  const cut = kept.lastIndexOf(", ");
+  if (cut < 0) return kept;
+  const before = kept.slice(0, cut);
+  const city = kept.slice(cut + 2).trim();
+  const said = before.split(",").filter((part) => !(part.trim().startsWith(`${city} `) && /\d/.test(part))).join(",");
+  return labelNamesCity(said, city) ? before : kept;
 }

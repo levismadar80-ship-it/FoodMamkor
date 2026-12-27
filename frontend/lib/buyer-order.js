@@ -15,6 +15,7 @@
  */
 
 import api from "@/lib/api";
+import { placeOnce } from "@/lib/pickup-point-name"; // MEH-4467
 import {
   AcceptProposedChangeProductOrdersStatusAcceptChangePostResponse,
   CancelOwnOrderProductOrdersStatusCancelPostResponse,
@@ -160,7 +161,7 @@ export function statusView(order) {
     // business's only one, as the order keeps it, with its street only when
     // the point is public to the street), or the city of her delivery. The
     // business's primary address still waits for the yes, as before.
-    requestedWhere: order.status === "pending" ? ((order.fulfilment !== "pickup" ? order.delivery_city : order.place_label) || null) : null,
+    requestedWhere: order.status === "pending" ? ((order.fulfilment !== "pickup" ? order.delivery_city : placeOnce(order.place_label)) || null) : null,
     code: committed && Boolean(order.pickup_code),
     proposal: order.status === "change_proposed" && Boolean(order.proposal),
     // A proposal shows its own total; a second, older one beside it would

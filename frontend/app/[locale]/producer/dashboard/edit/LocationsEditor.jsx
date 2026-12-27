@@ -1166,7 +1166,7 @@ function LocationForm({
         </summary>
 
         <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Field label={tForm("label_label")} hint={tForm("label_hint")}>
+          <Field label={tForm("label_label")} hint={tForm(form.kind === "branch" ? "label_hint" : "label_hint_days")}>
             <TextInput
               ref={labelRef}
               value={form.label}
