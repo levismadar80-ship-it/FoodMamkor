@@ -360,11 +360,29 @@ def test_the_model_answers_from_a_guide(db, monkeypatch):
         [[_use("read_guide", {"guide": "getting_paid"})], [_text("תשובה לפי המדריך")]],
     )
     out = _ask(db, user, "איך לקוחות משלמים לי?")
-    assert out.reply == "תשובה לפי המדריך"
+    # Ends with the guide's link even when the model leaves it out (27/12).
+    assert out.reply.startswith("תשובה לפי המדריך")
+    assert out.reply.endswith("/about/for-businesses/guides/getting-paid")
     result = _tool_results(calls[1])[0]
     assert result["is_error"] is False
     assert "/about/for-businesses/guides/getting-paid" in result["content"]
     assert "ביט" in result["content"]
+
+
+def test_an_answer_that_already_links_the_guide_is_left_as_it_is(db, monkeypatch):
+    user, _ = _owner(db)
+    answer = "כך מוסיפים ביט. /about/for-businesses/guides/getting-paid"
+    _scripted(
+        monkeypatch,
+        [[_use("read_guide", {"guide": "getting_paid"})], [_text(answer)]],
+    )
+    assert _ask(db, user, "איך לקוחות משלמים לי?").reply == answer
+
+
+def test_an_answer_with_no_guide_gets_no_link(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("שלום")]])
+    assert _ask(db, user, "שלום").reply == "שלום"
 
 
 def test_an_unknown_guide_is_an_error_and_not_a_crash(db, monkeypatch):

@@ -86,11 +86,18 @@ def run_turn(
     convo = list(messages)
     change: tools.PendingChange | None = None
     ctx: OwnerContext | None = None
+    guide_paths: list[str] = []
     response = client.messages.create(**request, messages=convo)
     for _ in range(MAX_ROUNDS):
         uses = _owner_tool_uses(response)
         if not uses or _has_other_tool(response) or not ai_budget.allow("fast"):
             break
+        guide_paths += [
+            path
+            for use in uses
+            if use.name == owner_guides.GUIDE_TOOL_NAME
+            and (path := owner_guides.guide_path(use.input))
+        ]
         try:
             if ctx is None:
                 producer = owner_assistant.load_owner_business(db, user)
@@ -115,4 +122,14 @@ def run_turn(
             break
     if change is not None:
         logger.info("owner chat change previewed: tool=%s", change.tool)
+    _end_with_guide(response, guide_paths)
     return response, change
+
+
+def _end_with_guide(response: Any, paths: list[str]) -> None:
+    """An answer written from a guide ends with its link (owner_guides)."""
+    texts = [b for b in getattr(response, "content", None) or [] if b.type == "text"]
+    if paths and texts:
+        last = texts[-1]
+        if not any(p in b.text for b in texts for p in paths):
+            last.text = owner_guides.with_guide_link(last.text, paths)
