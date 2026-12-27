@@ -68,8 +68,8 @@ def expire_due(db: Session, now: datetime | None = None, limit: int = BATCH) -> 
         except Exception as exc:  # the oldest goes first: one that cannot be
             # closed would hold back every order behind it, on every tick
             db.rollback()
-            log.error("product order %s did not expire", order_id, exc_info=True)
             capture_background_exception(exc, task="product_orders")
+            log.error("product order %s did not expire", order_id, exc_info=True)
     if expired:
         log.info("product orders: %d unanswered request(s) expired", expired)
     return expired
