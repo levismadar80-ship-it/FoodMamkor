@@ -338,8 +338,8 @@ describe("SettingsPage", () => {
     userRef.current = { ...consumer, avatar_url: "https://res.cloudinary.com/x/image/upload/a.jpg" };
     let finish;
     mockUpdateProfile.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
-    const { container } = render(<SettingsPage />);
-    const picker = container.querySelector("#avatar-upload");
+    render(<SettingsPage />);
+    const picker = screen.getByTestId("avatar-upload");
     fireEvent.click(screen.getByTestId("avatar-remove"));
     fireEvent.click(screen.getByTestId("avatar-remove-yes"));
     expect(picker).toBeDisabled();

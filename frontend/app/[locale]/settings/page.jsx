@@ -307,7 +307,7 @@ export function ProfileTab() {
             </div>
           )}
         </label>
-        <input id="avatar-upload" type="file" accept="image/*" className="sr-only" onChange={handleAvatarChange} disabled={uploading || removing} data-focus="photo" />
+        <input id="avatar-upload" data-testid="avatar-upload" type="file" accept="image/*" className="sr-only" onChange={handleAvatarChange} disabled={uploading || removing} data-focus="photo" />
         <div className="min-w-0">
           <p className="font-semibold text-text">{user.name}</p>
           <p className="text-sm text-fg-muted break-words"><bdi dir="ltr">{user.email}</bdi></p>
