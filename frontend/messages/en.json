@@ -4223,6 +4223,7 @@
         "order_ready": "Order ready",
         "order_closed": "Order closed",
         "order_no_show": "Order marked as a no-show",
+        "order_items_removed": "Part of an order sold out and was removed",
         "order_sample": "Sample order, to the business's extra address",
         "review_request": "Review request after an order",
         "order_repeat_skipped_business": "Repeat order skipped, to the business",
