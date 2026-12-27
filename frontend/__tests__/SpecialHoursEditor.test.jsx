@@ -287,11 +287,9 @@ describe("SpecialHoursEditor — the state matrix", () => {
     render(<Host />);
     fireEvent.click(screen.getByTestId("special-hours-add-date"));
     pickDate(screen.getByTestId("special-hours-date-1"), "2026-09-15");
-    await act(async () => {
-      fireEvent.click(screen.getByTestId("special-hours-save"));
-    });
+    fireEvent.click(screen.getByTestId("special-hours-save"));
+    expect(await screen.findByTestId("special-hours-save-success")).toBeTruthy();
     expect(dateValue(screen.getByTestId("special-hours-date-0"))).toBe("2026-09-15");
-    expect(screen.getByTestId("special-hours-save-success")).toBeTruthy();
   });
 
   it("MEH-3770: a newly closed date is checked against accepted orders, the old one is not", async () => {
