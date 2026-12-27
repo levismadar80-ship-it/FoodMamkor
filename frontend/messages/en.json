@@ -584,7 +584,7 @@
     "api": {
       "workshop_own_date_missing": "People already signed up for {date}. To save, add this date to the list.",
       "workshop_count_per_date": "This experience has dates, so enter next to each date how many signed up outside the site.",
-      "workshop_cancels_people": "{count, plural, one {Saving cancels the sign-up of one person. They will get an email.} other {Saving cancels the sign-ups of # people. They will get an email.}}",
+      "workshop_cancels_people": "{count, plural, one {Saving cancels the sign-up of one person for a removed date. They will get an email.} other {Saving cancels the sign-ups of # people for a removed date. They will get an email.}}",
       "edit_conflict": "One of the details was updated from another window or device in the meantime, so your changes weren't saved. Refreshing the page clears what you typed, so copy it first, then refresh and enter it again.",
       "human_check_failed": "We could not confirm that you are not a robot, so nothing was done. Try again. If it happens again, try another browser, or turn off your ad blocker if you have one",
       "group_buy_already_joined": "You have already joined this group buy",

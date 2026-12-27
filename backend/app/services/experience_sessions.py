@@ -202,7 +202,7 @@ def refuse_unasked_cancellations(
             status_code=409,
             detail=api_error_detail(
                 "workshop_cancels_people",
-                "השמירה תבטל את ההרשמה של {count} אנשים. הם יקבלו מייל.",
+                "השמירה תבטל את ההרשמה של {count} אנשים למועד שהוסר. הם יקבלו מייל.",
                 count=count,
             ),
         )
