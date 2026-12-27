@@ -3,12 +3,15 @@
  * Purpose:  Give every waitFor / findBy* one last look after its 1 s timer
  *           fires, so a paused test worker can't fail a wait whose answer is
  *           already queued (MEH-4431 follow-up, 16/12/2026).
+ *           A wait that passed also lets the effects of the render it saw run
+ *           (MEH-4853, 26/12/2026).
  * Touches:  replaces `waitFor` on @testing-library/dom's CommonJS module
  *           `dist/wait-for.js`, which every findBy*, waitFor and
  *           waitForElementToBeRemoved reads at call time.
  * Does NOT: lengthen the 1 s budget. The extra look runs on event-loop turns,
  *           not on a clock: work that is not already queued when the timer
  *           fires still fails, with the original error.
+ *           A pass does not wait for a second render that an effect starts.
  * Related:  node_modules/@testing-library/dom/dist/wait-for.js handleTimeout
  *           (rejects with no last check) · __tests__/WaitForLastCheck.test.js
  *           (the guard) · .claude/rules/testing-specs.md «MEH-4431».
@@ -29,6 +32,13 @@
  * callback may run up to 20 more times, so keep it free of side effects (a
  * click inside a waitFor callback repeats on the failure path). Under full
  * fake timers waitFor never times out on its own, so this never runs there.
+ *
+ * Why the turn after a pass: a findBy* sees new text the moment React draws
+ * it, and React runs that render's useEffect one setImmediate later. RTL then
+ * waits one setTimeout(0), whose 1 ms can be over before that setImmediate, so
+ * on a loaded runner the test went on before the effect: focus had not moved
+ * yet (MEH-4853), a new list was not watched yet (MEH-4789). A setImmediate
+ * asked for here comes after React's.
  */
 // RTL sets its asyncWrapper on import, and re-exports dom's getConfig.
 import { getConfig } from "@testing-library/react";
@@ -52,8 +62,18 @@ const nextTurn = globalThis.setImmediate;
 const LAST_CHECK_TURNS = 20;
 const currentTestName = () => expect.getState().currentTestName ?? "";
 
+// `original` starts inside asyncWrapper: the wrapper puts back the act() flag it
+// found, so starting the wait first would leave the flag off after every wait.
+function waitThenEffects(callback, options) {
+  return getConfig().asyncWrapper(async () => {
+    const value = await original(callback, options);
+    await new Promise((resolve) => nextTurn(resolve));
+    return value;
+  });
+}
+
 function waitForWithLastCheck(callback, options) {
-  return original(callback, options).catch((timeoutError) =>
+  return waitThenEffects(callback, options).catch((timeoutError) =>
     // Outside act(), as waitFor itself runs, so React renders on its own
     // scheduler meanwhile.
     getConfig().asyncWrapper(async () => {
@@ -64,6 +84,7 @@ function waitForWithLastCheck(callback, options) {
           process.stderr.write(
             `[waitfor-last-check] saved after ${turn + 1} turn(s): ${currentTestName()}\n`,
           );
+          await new Promise((resolve) => nextTurn(resolve));
           return value;
         } catch {
           // not yet: the next queued turn may finish the work
