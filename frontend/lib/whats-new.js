@@ -73,7 +73,7 @@ export const WHATS_NEW_AREAS = {
  */
 const SHARED_LABELS = {
   areas: { orders: "nav.orders", delivery: "delivery.heading", reviews: "quick_links.reviews.title" },
-  links: { page: "analytics.suggestions.search_few_clicks.action" },
+  links: { orders: "orders.preview_fix_link", page: "analytics.suggestions.search_few_clicks.action" },
 };
 
 /**

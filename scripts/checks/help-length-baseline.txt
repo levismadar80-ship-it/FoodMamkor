@@ -109,7 +109,6 @@ dashboard.producer.status.pending.body	16
 dashboard.producer.supervisors.intro	39
 dashboard.producer.testimonials.hint	22
 dashboard.producer.vanity_link.why_body	18
-dashboard.producer.weekly_summary.helper	16
 diet_pages.pages.gluten_free.intro_types	17
 diet_pages.pages.lactose_free.intro_types	17
 diet_pages.pages.vegan.intro_types	17
@@ -162,7 +161,6 @@ google_profile.unavailable	19
 group_buys.dashboard.empty_description	29
 group_buys.dashboard.form.bulk_help	30
 group_buys.dashboard.form.bulk_payment_note	15
-group_buys.dashboard.form.tiers_help	19
 group_buys.dashboard.safety.allergens_help	16
 group_buys.dashboard.settings.caps_hint	15
 group_buys.delivery.waitlist.whatsapp_hint	15

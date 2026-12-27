@@ -2261,7 +2261,7 @@
       "member_my_groups": "All my group buys",
       "pay_line": "Nothing to pay now. You arrange payment directly with the business when you coordinate the order.",
       "pay_line_prepay": "Nothing to pay now. Once the group reaches its goal, a link to pay the business directly will appear here.",
-      "pay_line_prepay_final": "You don't pay now. Once joining closes and the final price is set, a link to pay the business directly appears here.",
+      "pay_line_prepay_final": "No payment now. Once the final price is set, a link to pay the business directly appears here.",
       "add_to_calendar": "Add to calendar",
       "calendar_title": "Pickup: {title}",
       "pickup_code_line": "Your pickup code: {code}. Show it at the business when you collect.",
@@ -2330,7 +2330,7 @@
         "max_units_tooltip": "How many units you can supply in total. Once they run out nobody can join, and people can go on a waitlist. Leave empty for no limit.",
         "max_units_placeholder": "e.g. 40",
         "tiers_toggle": "The price drops for everyone as the group grows (optional)",
-        "tiers_help": "Up to 3 tiers. When the units ordered through the site reach the quantity you set, the price drops for everyone. They can't be changed after the group opens.",
+        "tiers_help": "The price drops for everyone by the total units ordered on the site. Tiers cannot change after opening.",
         "tier_units_label": "When total units reach",
         "tier_units_placeholder": "e.g. 30",
         "tier_price_label": "Price per unit",
@@ -8067,7 +8067,6 @@
           "dashboard": "Dashboard and assistant"
         },
         "links": {
-          "orders": "To orders",
           "products": "Go to products",
           "delivery": "Go to delivery",
           "events": "Go to my events",
@@ -10362,7 +10361,7 @@
       },
       "weekly_summary": {
         "heading": "Weekly summary by email",
-        "helper": "A short email with the numbers, in a week when your shop had at least 5 views, or when someone contacted you from it. When Sunday is a holiday, it is skipped.",
+        "helper": "A short email, sent only in a week with 5 or more views or a contact from your shop, not on holidays.",
         "label": "Get the weekly summary"
       },
       "staff": {

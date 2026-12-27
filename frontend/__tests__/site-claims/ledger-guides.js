@@ -414,7 +414,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "help.cancel.order_body": {
-    sha: "fdb1fc734621",
+    sha: "f61052bd66c6",
     claims: [
       { says: "after sending, the order's own page opens", check: "vitest:__tests__/OrderSheet.test.jsx::sends the request and lands on the status page with its token in the hash" },
       { says: "the buyer can cancel on that page", check: "vitest:__tests__/OrderStatusPage.test.jsx::cancel asks first, then sends the token and shows the new state" },
@@ -439,7 +439,7 @@ export const GUIDE_CLAIMS = {
   },
   // «חיבור אוטומטי … עוד לא קיים» states an absence; nothing to run.
   "orders_guide.more_courier_body": {
-    sha: "fa4ae10a1fb5",
+    sha: "e66706f8f98a",
     claims: [
       { says: "the buyer's address and phone are in the email copy, and not in the WhatsApp one", check: "pytest:tests/test_meh4424_order_destinations.py::test_a_delivery_copy_shows_the_address_and_phone_by_mail_only" },
       { says: "«רק משלוחים» sends every delivery and no pickup", check: "pytest:tests/test_meh4467_order_scope.py::test_a_courier_address_gets_deliveries_only" },
