@@ -318,7 +318,9 @@ def _keep(out: ParsedSource, row: list[str], columns: dict[str, int]) -> None:
     if out.unread_overflow:
         return
     ids = _ids_of_row(row, columns)
-    if len(out.unread_ids) + len(ids) > MAX_UNREAD_IDS:
+    # MEH-4467: a row with neither a usable SKU nor a name could be any
+    # product, so this sync marks none of them gone (the valid rows still apply).
+    if not ids or len(out.unread_ids) + len(ids) > MAX_UNREAD_IDS:
         out.unread_overflow = True
         out.unread_ids = set()
         return

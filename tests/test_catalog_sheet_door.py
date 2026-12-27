@@ -698,17 +698,24 @@ def test_a_row_that_cannot_be_read_does_not_mark_its_product_sold_out(
     client, db, google
 ):
     user, producer = _owner(db)
-    google["body"] = "שם,מחיר,במלאי\nלחם,30,כן\nחלה,20,כן\nפיתה,5,כן\nבאגט,12,כן\n".encode()
+    google["body"] = (
+        "שם,מחיר,במלאי\nלחם,30,כן\nחלה,20,כן\nפיתה,5,כן\nבאגט,12,כן\n".encode()
+    )
     cid = _connect(client, user)
     # The owner typed a stock word the reader does not know on one row.
-    google["body"] = "שם,מחיר,במלאי\nלחם,30,כן\nחלה,20,אולי\nפיתה,5,כן\nבאגט,12,כן\n".encode()
+    google["body"] = (
+        "שם,מחיר,במלאי\nלחם,30,כן\nחלה,20,אולי\nפיתה,5,כן\nבאגט,12,כן\n".encode()
+    )
     r = client.post(
         f"/producers/me/catalog-connections/{cid}/run", headers=auth_header(user)
     )
     assert r.status_code == 200, r.text
     assert r.json()["row_errors"] == [{"row": 3, "reason": "unknown_stock"}]
     assert _stock_of(db, producer) == {
-        "לחם": True, "חלה": True, "פיתה": True, "באגט": True
+        "לחם": True,
+        "חלה": True,
+        "פיתה": True,
+        "באגט": True,
     }
 
 
@@ -752,6 +759,33 @@ def test_an_unread_row_keeps_both_its_sku_and_its_name():
     got = parse_csv(raw)
     assert [i.external_id for i in got.items] == ["C3"]
     assert got.unread_ids == {"A1", "name:לחם", "B2"}
+
+
+def test_an_unread_row_with_no_id_stops_the_gone_marking():
+    got = parse_csv("שם,מחיר,במלאי\nלחם,30,כן\n,25,אולי\n".encode())
+    assert [i.external_id for i in got.items] == ["name:לחם"]
+    assert got.unread_overflow is True
+
+
+def test_a_row_that_names_no_product_keeps_every_product_until_a_clean_sync(
+    client, db, google
+):
+    # Enough valid rows that the shrink guard lets the run through.
+    user, producer = _owner(db)
+    google["body"] = _rows(10)
+    cid = _connect(client, user)
+    path = f"/producers/me/catalog-connections/{cid}/run"
+    damaged = _rows(9).decode() + ",99\n"  # «מוצר 9» left out, a row with no name
+    google["body"] = damaged.encode()
+    assert client.post(path, headers=auth_header(user)).json()["outcome"] == "ok"
+    db.expire_all()
+    last = db.query(Product).filter_by(producer_id=producer.id, name="מוצר 9").one()
+    assert last.in_stock is True
+    google["body"] = _rows(9)
+    assert client.post(path, headers=auth_header(user)).json()["outcome"] == "ok"
+    db.expire_all()
+    db.refresh(last)
+    assert last.in_stock is False
 
 
 def test_unread_rows_past_their_own_limit_stop_the_gone_marking(monkeypatch):
