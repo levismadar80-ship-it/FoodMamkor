@@ -18,7 +18,9 @@
  *     text (resolved-questions), the business-page find box's spelling
  *     and synonym vocabulary (business-find-keywords, 15/12), the search's
  *     word forms and kind words (hebrew-search, offer-search, 22/12), the names
- *     of the days in a range an owner typed (long-dash, 23/12), legacy API
+ *     of the days in a range an owner typed (long-dash, 23/12), the words
+ *     that may stand around a fact in an owner's description (text-offers,
+ *     27/12), legacy API
  *     `detail` strings (errors,
  *     rescue, use-admin-producers).
  *   - Deliberate: the dev gallery (fixtures, 404 in production), admin CSV

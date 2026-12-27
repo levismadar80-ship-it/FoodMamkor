@@ -43,16 +43,16 @@ const FACT_CODES = ABOUT_HINT_CODES.filter((code) => code !== "kashrut" && OFFER
 
 const SENTENCE_END = /([.!?]+(?:\s+|$)|\n+)/;
 /** @param {string} text @returns {string[]} [sentence, separator, sentence, …] */
-const split = (text) => text.split(SENTENCE_END);
+const splitSentences = (text) => text.split(SENTENCE_END);
 /** @param {string} text */
-const sentencesOf = (text) => split(text).filter((_, i) => i % 2 === 0).map((s) => s.trim()).filter(Boolean);
+const sentencesOf = (text) => splitSentences(text).filter((_, i) => i % 2 === 0).map((s) => s.trim()).filter(Boolean);
 
 /** A clause that says no («אין איסוף עצמי») is not a fact to add. */
 const SAYS_NO = /(?<![א-ת])ו?(?:לא|אין|בלי|ללא|איננו|אינה|אינם)(?![א-ת])/;
 /** @param {string} text */
 const saidYes = (text) => text.split(/([,;.!?\n])/).map((part) => (SAYS_NO.test(part) ? " " : part)).join("");
 
-const AMOUNT = /\d[\d,.]*\s?(?:₪|ש["״]ח|שקל)|₪\s?\d/;
+const AMOUNT = /\d[\d,.]*\s?(?:₪|ש["״]ח|שקל)|₪\s?\d/; // guard-ok: reads the shekel sign in Hebrew text the owner typed
 /** What goes stale in a text, and has a place of its own. An amount next to
  * «משלוח», «תוספת» or «מינימום» is a fee, an add-on or a threshold, not a price.
  * @type {Array<{ code: string, in: (sentence: string) => boolean }>} */
@@ -151,7 +151,7 @@ const AROUND = {
   instagram: "אינסטגרם|עמוד|עקבו|אחרינו|שלנו",
   facebook: "פייסבוק|עמוד|עקבו|אחרינו|שלנו",
   website: "אתר|האתר|שלנו|להזמנות|הזמנות",
-  contact_email: "מייל|אימייל|דוא[\"״]ל|כתבו|לנו|להזמנות|הזמנות",
+  contact_email: "א?מייל|דוא[\"״]ל|כתבו|לנו|להזמנות|הזמנות",
   delivery: "משלוח|משלוחים|שולחים|מגיעים|גם|יש",
 };
 
@@ -214,7 +214,7 @@ export function movedSentence(text, code, { profile, row }) {
     saying = all.filter((s) => saysAbout(code, s));
     const [only = ""] = saying;
     // A dash is a range («ראשון-חמישי»): more days than the two it names.
-    fits = !/[-–—־]/.test(only) && (code === "year" || !/\d/.test(only)) && onlyWords(only, COMPARED[code].words) && COMPARED[code].held(only, profile);
+    fits = !/[-\u2013\u2014\u05BE]/.test(only) && (code === "year" || !/\d/.test(only)) && onlyWords(only, COMPARED[code].words) && COMPARED[code].held(only, profile);
   }
   if (saying.length !== 1 || !fits || leansOnIt(text, saying[0])) return null;
   return saying[0];
@@ -225,7 +225,7 @@ export function movedSentence(text, code, { profile, row }) {
  * together end the subject; a new line alone can cut a sentence in two.
  * @param {string} text @param {string} sentence */
 function leansOnIt(text, sentence) {
-  const parts = split(text);
+  const parts = splitSentences(text);
   const at = parts.findIndex((part, i) => i % 2 === 0 && part.trim() === sentence);
   if (/:\s*$/.test(parts[at - 2] ?? "")) return true;
   if (/[.!?]\s*\n/.test(parts[at + 1] ?? "")) return false;
@@ -235,7 +235,7 @@ function leansOnIt(text, sentence) {
 /** The text without one sentence; every other character as written.
  * @param {string} text @param {string} sentence */
 export function withoutSentence(text, sentence) {
-  const parts = split(text);
+  const parts = splitSentences(text);
   const at = parts.findIndex((part, i) => i % 2 === 0 && part.trim() === sentence);
   if (at === -1) return text;
   const before = parts.slice(0, at);

@@ -14,5 +14,6 @@
   "lib/long-dash.js": 4,
   "lib/offer-search.js": 15,
   "lib/rescue.js": 1,
-  "lib/resolved-questions.js": 2
+  "lib/resolved-questions.js": 2,
+  "lib/text-offers.js": 19
 }
