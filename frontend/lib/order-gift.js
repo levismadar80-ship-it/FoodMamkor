@@ -59,16 +59,20 @@ export function giftOpeningWay(ways, { manual, asGift }) {
   return asGift && !manual ? ways.find((way) => way !== "pickup") : undefined;
 }
 
+/** @param {Place} form @returns {Place} */
+const placeOf = ({ city, address, details }) => ({ city, address, details });
+
 /**
  * The form opened as a gift on `way`, or as it was when there is none. A draft
- * kept from before, which was not a gift, does not stand in for it.
+ * kept from before, which was not a gift, does not stand in for it: its place is
+ * hers, set aside until she clears the box.
  * @template {{ gift: GiftForm, city: string, address: string, details: string, ownPlace: Place | null }} F
  * @template W
  * @param {F} form @param {W | undefined} way
  */
 export function openAsGift(form, way) {
   if (!way) return form;
-  const fresh = form.gift.on ? {} : { city: "", address: "", details: "", gift: { ...NO_GIFT, on: true }, ownPlace: null };
+  const fresh = form.gift.on ? {} : { city: "", address: "", details: "", gift: { ...NO_GIFT, on: true }, ownPlace: placeOf(form) };
   return { ...form, ...fresh, fulfilment: way };
 }
 
@@ -81,7 +85,7 @@ export function openAsGift(form, way) {
  */
 export function switchGift(form, next, homeCity) {
   if (next.on === form.gift.on) return { gift: next };
-  if (next.on) return { gift: next, slot: "", city: "", address: "", details: "", ownPlace: { city: form.city, address: form.address, details: form.details } };
+  if (next.on) return { gift: next, slot: "", city: "", address: "", details: "", ownPlace: placeOf(form) };
   return { gift: next, slot: "", ...(form.ownPlace ?? { city: homeCity ?? "", address: "", details: "" }), ownPlace: null };
 }
 

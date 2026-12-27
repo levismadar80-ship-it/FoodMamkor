@@ -129,6 +129,11 @@ describe("the gift in the order sheet", () => {
     const again = sheet();
     expect(screen.getByTestId("order-sheet-gift")).toBeChecked();
     for (const field of ["city", "address", "address-details"]) expect(screen.getByTestId(`order-sheet-${field}`)).toHaveValue("");
+    // Clearing the box brings her own unsent address back; ticking sets it aside again.
+    fireEvent.click(screen.getByTestId("order-sheet-gift"));
+    expect(screen.getByTestId("order-sheet-address")).toHaveValue("הבית שלי 5");
+    expect(screen.getByTestId("order-sheet-address-details")).toHaveValue("דירה 4");
+    fireEvent.click(screen.getByTestId("order-sheet-gift"));
     // What she types into the gift is kept as any draft is.
     type("gift-name", "נועה כהן");
     again.unmount();
