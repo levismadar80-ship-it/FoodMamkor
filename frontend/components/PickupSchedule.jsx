@@ -17,15 +17,13 @@
  * «עמוס»); days already named by the hours are not repeated. A cutoff with no
  * days → no next-pickup line (no date to compute).
  */
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import NextDeliveryLine from "@/components/NextDeliveryLine";
+import { daysText } from "@/lib/delivery-days";
 import { cutoffOfRow } from "@/lib/next-delivery";
 import { TERMS_LINE } from "@/components/AreaTermsRow";
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-// The stored day names are Hebrew in every locale (DELIVERY_DAYS), so they are
-// joined the Hebrew way: «שלישי וחמישי».
-const DAY_LIST = new Intl.ListFormat("he", { type: "conjunction" });
 
 /**
  * @param {{ loc: { pickup_days?: string[] | null, order_cutoff_day?: string | null,
@@ -34,6 +32,7 @@ const DAY_LIST = new Intl.ListFormat("he", { type: "conjunction" });
  *   hours?: import("react").ReactNode, hoursText?: string }} props
  */
 export default function PickupSchedule({ loc, producer = null, hours = null, hoursText = "" }) {
+  const locale = useLocale();
   const t = useTranslations("group_buys.delivery");
   const tWeekdays = useTranslations("opening_hours.weekdays");
   const days = (loc.pickup_days || []).filter(Boolean);
@@ -50,7 +49,7 @@ export default function PickupSchedule({ loc, producer = null, hours = null, hou
           {hours && <span data-testid="pickup-hours">{hours}</span>}
           {showDays && (
             <span data-testid="pickup-days">
-              {t("pickup_days", { count: days.length, days: DAY_LIST.format(days) })}
+              {t("pickup_days", { count: days.length, days: daysText(days, locale) })}
             </span>
           )}
           {cutoff && (

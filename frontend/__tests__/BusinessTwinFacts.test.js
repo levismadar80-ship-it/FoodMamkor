@@ -125,6 +125,15 @@ describe("delivery and pickup", () => {
 
 describe("what the page would not say", () => {
   const point = { kind: "pickup", label: "נקודה", city: "חיפה" };
+  it("in English the days are named in English (MEH-4467)", () => {
+    const body = md({
+      delivery_areas: [area("חיפה", { delivery_days: ["שני", "חמישי"] })],
+      locations: [{ kind: "pickup", label: "הדוכן", pickup_days: ["שלישי"] }],
+    }, "en");
+    expect(body).toContain("Monday, Thursday");
+    expect(body).toContain("Pickup on Tuesday");
+    expect(body).not.toMatch(/שני|שלישי|חמישי/);
+  });
   it("a WhatsApp group invite inside the pickup note stays out", () => {
     const url = "https://chat.whatsapp.com/AbCdEfGh123456";
     const body = md({ pickup_points: true, locations: [{ ...point, pickup_note: `ליד המכולת, קבוצה: ${url}`, pickup_group_url: url }] });
