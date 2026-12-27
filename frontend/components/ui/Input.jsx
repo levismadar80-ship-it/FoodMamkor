@@ -121,7 +121,7 @@ const Input = forwardRef(function Input({
   const numberRef = useCallback(
     (/** @type {HTMLInputElement} */ node) => {
       const stop = listenForCommas(node);
-      const release = typeof ref === "function" ? ref(node) : undefined;
+      const release = /** @type {unknown} */ (typeof ref === "function" ? ref(node) : undefined);
       if (ref && typeof ref === "object") ref.current = node;
       return () => {
         stop();
