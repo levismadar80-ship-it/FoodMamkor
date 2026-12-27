@@ -118,7 +118,7 @@ export function availabilityLine(product, t, locale = "he") {
  * «נמכר מ-10 בינואר», «נמכר עד 20 בינואר» or both; null with no season.
  * @param {any} product @param {(key: string, values?: any) => string} t @param {string} locale
  */
-export function seasonLine(product, t, locale) {
+function seasonLine(product, t, locale) {
   const day = (/** @type {string} */ iso) => formatEventDate(iso, locale, { day: "numeric", month: "long" });
   const { available_from: from, available_until: until } = product ?? {};
   if (from && until) {
