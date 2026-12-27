@@ -8009,7 +8009,7 @@
         "turn_on": "Turn on the card",
         "reward": "The gift",
         "reward_placeholder": "For example: a free sourdough loaf",
-        "reward_changes_all": "The change also applies to customers who already started a card.",
+        "reward_changes_all": "The change also applies to customers who already started a card. Those who already filled one get the previous gift.",
         "rule": "Site orders you mark as handed over count, up to one a day per customer.",
         "since": "Counting orders handed over since {date}.",
         "gifts_owed": "{count, plural, one {One customer filled a card and is waiting for the gift.} other {# customers filled a card and are waiting for the gift.}}",

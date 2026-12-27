@@ -252,6 +252,7 @@ erDiagram
         string punch_card_reward "27/12/2026: the gift, <= 80 chars"
         timestamp punch_card_started_at "27/12/2026: orders handed before it do not count"
         jsonb punch_card_off_spans "27/12/2026: orders handed while it was off do not count"
+        jsonb punch_card_past_rewards "27/12/2026: a full card keeps the gift it was promised"
         timestamp punch_card_stopped_at "27/12/2026: NULL while the card is on"
         timestamp created_at
         timestamp updated_at

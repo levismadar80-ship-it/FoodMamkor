@@ -15,6 +15,8 @@ A business can give its repeat customers a gift after a number of orders
   before it do not count. NULL = never switched on.
 - producer_order_settings.punch_card_stopped_at TIMESTAMPTZ NULL: when it was
   switched off. The card is on when started_at is set and this is NULL.
+- producer_order_settings.punch_card_past_rewards JSONB NULL: [[until, gift], …],
+  so a card that filled keeps the gift it was promised after a change of gift.
 - product_orders.punch_gift_at TIMESTAMPTZ NULL: on the order that FILLED a
   card, when the business handed the gift over.
 
@@ -57,6 +59,10 @@ def upgrade() -> None:
     op.add_column(
         SETTINGS, sa.Column("punch_card_off_spans", postgresql.JSONB(), nullable=True)
     )
+    op.add_column(
+        SETTINGS,
+        sa.Column("punch_card_past_rewards", postgresql.JSONB(), nullable=True),
+    )
     op.create_check_constraint(
         "producer_order_settings_punch_needed_check",
         SETTINGS,
@@ -84,6 +90,7 @@ def downgrade() -> None:
         "producer_order_settings_punch_needed_check", SETTINGS, type_="check"
     )
     for column in (
+        "punch_card_past_rewards",
         "punch_card_off_spans",
         "punch_card_stopped_at",
         "punch_card_started_at",

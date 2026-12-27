@@ -421,6 +421,7 @@ OUTPUT_DOCS.update(
             "gifts_owed": "How many customers have a full card and no gift yet.",
             "waiting_for_gift": "Those customers, the longest waiting first (at most 50).",
             "waiting_for_gift[].gift_order_id": "Pass it to mark_punch_gift once the gift was handed over.",
+            "waiting_for_gift[].reward": "The gift promised when that card filled; it can differ from the card's gift today.",
             "waiting_for_gift[].customer_name": "The customer's name.",
             "dashboard_url": _PUNCH_URL,
         },

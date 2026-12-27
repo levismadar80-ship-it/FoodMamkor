@@ -64,11 +64,11 @@ def _owed(ctx: Any) -> list[dict[str, Any]]:
     db = ctx.db
     producer_id = ctx.session.producer.id
     rules = punch.rules_by_business(db, [producer_id])
-    filled = [
-        card.filled_by
+    filled = {
+        card.filled_by: card.reward
         for card in punch.cards(db, rules).values()
         if card.filled_by is not None
-    ]
+    }
     if not filled:
         return []
     orders = (
@@ -79,7 +79,13 @@ def _owed(ctx: Any) -> list[dict[str, Any]]:
         .all()
     )
     return [
-        {"gift_order_id": str(o.id), "customer_name": o.customer_name} for o in orders
+        {
+            "gift_order_id": str(o.id),
+            "customer_name": o.customer_name,
+            # What was promised when the card filled, also if she changed it since.
+            "reward": filled[o.id],
+        }
+        for o in orders
     ]
 
 

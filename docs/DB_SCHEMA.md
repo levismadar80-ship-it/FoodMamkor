@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1442 columns.
+112 tables, 1443 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -86,7 +86,7 @@
 | `producer_offers` | 11 | producers |
 | `producer_order_destinations` | 17 | producer_locations, producer_staff, producers |
 | `producer_order_feeds` | 4 | producers |
-| `producer_order_settings` | 27 | producers |
+| `producer_order_settings` | 28 | producers |
 | `producer_order_windows` | 10 | producer_locations, producers |
 | `producer_page_views` | 7 | producers |
 | `producer_posts` | 7 | producers |
@@ -1757,6 +1757,7 @@
 | `punch_card_started_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `punch_card_stopped_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `punch_card_off_spans` | `JSONB` | yes |  |  | business |
+| `punch_card_past_rewards` | `JSONB` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
 

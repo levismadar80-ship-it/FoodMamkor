@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-593 routes. admin: 182 · verified business owner: 21 · business owner: 117 · signed in: 115 · anyone (sign-in optional): 26 · anyone: 132
+596 routes. admin: 182 · verified business owner: 21 · business owner: 119 · signed in: 116 · anyone (sign-in optional): 26 · anyone: 132
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -461,6 +461,7 @@
 | POST | `/producers/me/product-orders/{order_id}/payments` | signed in | 240 per 1 hour |
 | DELETE | `/producers/me/product-orders/{order_id}/payments/{payment_id}` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/propose-change` | signed in | 240 per 1 hour |
+| POST | `/producers/me/product-orders/{order_id}/punch-gift` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/ready` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/repeat/stop` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/undo-no-show` | signed in | 240 per 1 hour |
@@ -472,6 +473,8 @@
 | PUT | `/producers/me/products/{product_id}` | business owner | 60 per 1 hour |
 | PUT | `/producers/me/products/{product_id}/group` | business owner | 120 per 1 hour |
 | PUT | `/producers/me/products/{product_id}/ordering` | business owner | 120 per 1 hour |
+| GET | `/producers/me/punch-card` | business owner | 120 per 1 minute |
+| PUT | `/producers/me/punch-card` | business owner | 30 per 1 hour |
 | DELETE | `/producers/me/push-subscription` | signed in | 30 per 1 hour |
 | GET | `/producers/me/push-subscription` | signed in | — |
 | POST | `/producers/me/push-subscription` | signed in | 30 per 1 hour |
