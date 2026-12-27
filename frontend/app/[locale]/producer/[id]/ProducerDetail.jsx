@@ -370,7 +370,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
               already always visible there in the sticky sidebar. Owner-only
               pencil row above the card (→ #contact-channels); non-owners get
               an empty zero-height flex div — no CLS. */}
-          <div ref={inlineCTARef} id="section-contact" className="lg:hidden mt-4 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]">
+          <div ref={inlineCTARef} id="section-contact" className="lg:hidden scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]">
             <div className="flex justify-end">
               <OwnerSectionEditLink producerId={producer.id} anchor="contact-channels" sectionKey="contact" />
             </div>

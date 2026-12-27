@@ -303,7 +303,7 @@ export default function ContactCard({ producer, isVacation, inCard = false, next
   // Nothing to show: no line across the business card, no gap under the name.
   if (!hasContact(producer, t, next)) return null;
   return (
-    <div className="border-t border-border pt-4" data-testid="contact-card">
+    <div className="mt-4 border-t border-border pt-4" data-testid="contact-card">
       <ContactBody producer={producer} isVacation={isVacation} listPrimary={takesSiteOrdersFirst(producer)} next={next} />
     </div>
   );
