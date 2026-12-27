@@ -1,7 +1,7 @@
 // The owner's percent discount from a quantity (27/12/2026): none, one step
 // and several, open and closed, what is refused before a request, and removal.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 vi.mock("@/lib/api", () => ({ default: { put: vi.fn(), delete: vi.fn() } }));
@@ -41,7 +41,7 @@ describe("percent off from a quantity", () => {
       expect(discountChoice("sale")).toBeDisabled();
       expect(discountChoice("set")).toBeDisabled();
       expect(screen.getAllByText(he.settings.products.discount.one_price)).toHaveLength(2);
-      const lines = [...screen.getByTestId("discount-sizes").children].map(plain);
+      const lines = within(screen.getByTestId("discount-sizes")).getAllByRole("listitem").map(plain);
       expect(lines).toEqual(["קטנה: 18 ₪ במקום 20 ₪", "גדולה: 36 ₪ במקום 40 ₪"]);
       expect(screen.queryByTestId("discount-no-cost")).toBeNull();
       expect(screen.queryByTestId("discount-size-cost")).toBeNull();
