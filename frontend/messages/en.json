@@ -4544,6 +4544,7 @@
         "signup_cancel_confirmed": "Sign-up cancellation confirmed, to the guest",
         "registration_updated": "Event sign-up update",
         "pickup_updated": "A pickup place or allergens changed, to whoever is waiting",
+        "registration_repeat": "Signed up again with the same address, to the registrant",
         "registration_reminder": "Event or workshop reminder",
         "registration_review_request": "Review request after an event or workshop",
         "workshop_below_minimum": "Workshop below its minimum, to the business",

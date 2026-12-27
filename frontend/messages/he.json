@@ -4540,6 +4540,7 @@
         "signup_cancel_confirmed": "אישור ביטול הרשמה לאירוע או לסדנה, לנרשם",
         "registration_updated": "עדכון על הרשמה לאירוע, לנרשמים",
         "pickup_updated": "מקום איסוף או אלרגנים השתנו, למי שמחכה לאיסוף",
+        "registration_repeat": "נרשמו שוב באותה כתובת, למי שכבר רשום",
         "registration_reminder": "תזכורת לפני אירוע או סדנה, לנרשמים",
         "workshop_below_minimum": "סדנה שלא הגיעה למינימום, לעסק",
         "registration_review_request": "בקשה לביקורת אחרי אירוע או סדנה, לנרשמים",

@@ -118,6 +118,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "wrapper param",
     ),
+    ("services/registration_repeat.py", "tell_already_signed_up", "enqueue_email"): (
+        1,
+        CON,
+        "is_test_item(item)",
+    ),
     # --- MEH-4019: a workshop «בתיאום מראש» ---
     ("services/experience_interest.py", "sign_up", "enqueue_email"): (
         1,
