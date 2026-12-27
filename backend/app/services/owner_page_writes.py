@@ -43,11 +43,7 @@ from app.services.availability_validation import (
     validate_transition,
 )
 from app.services.edit_conflict import PRODUCT_LINKED, merge_row_edit  # MEH-3625
-from app.services.image_ownership import (
-    assert_own_new_images,
-    assert_own_upload,
-    fixed_upload_pid,
-)
+from app.services.image_ownership import assert_own_new_images, assert_own_upload
 from app.services.owner_products import (
     apply_product_update,
     not_owner_removed,
@@ -156,8 +152,6 @@ def _queue_stamp_review(
     approved when everything matches; a save that left it as it was reads
     nothing (no AI spend on a price edit)."""
     after = stamp_snapshot(product)
-    if fixed_upload_pid(after[1]) is None:  # MEH-4899
-        return
     if product.packaging_stamp_status != "pending" or after == before:
         return
     background_tasks.add_task(

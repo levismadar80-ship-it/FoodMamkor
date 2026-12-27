@@ -29,6 +29,7 @@ from uuid import UUID
 
 from app.services import admin_digest
 from app.services.kashrut_cert_reader import fetch_cert_image, read_certificate
+from app.services.image_ownership import fixed_upload_pid
 
 log = logging.getLogger(__name__)
 
@@ -81,6 +82,8 @@ def auto_review_stamp(product_id: UUID, stamp_url: str, supervisor: str) -> bool
     from app.database import SessionLocal
     from app.models import Product
 
+    if fixed_upload_pid(stamp_url) is None:  # MEH-4899
+        return False
     if not settings.anthropic_api_key:
         return False  # nothing can read it: the admin reviews, as before
     try:

@@ -8,12 +8,12 @@ Cells:    new product → all three NULL · the three statuses store · any
           other status value is refused by the CHECK constraint.
 """
 
-from unittest.mock import patch
-
 import pytest
 from sqlalchemy.exc import IntegrityError
 
+from app.config import settings
 from app.models.models import Product
+from app.services import packaging_stamp_auto as auto
 from conftest import make_producer
 
 BODY = "בד״ץ קהילת חב״ד ליובאוויטש בת חפר"
@@ -357,7 +357,9 @@ def test_admin_cannot_approve_a_correction_that_says_kosher(client, db):
     assert db.get(Product, pid).packaging_stamp_status == "pending"
 
 
-def test_a_waiting_stamp_whose_photo_can_be_replaced_is_not_approved(client, db):
+def test_a_waiting_stamp_whose_photo_can_be_replaced_is_not_approved(
+    client, db, monkeypatch
+):
     """MEH-4899: saved before the owner's avatar stopped counting as evidence."""
     user, producer, pid = _pending(client, db)
     avatar = _own_stamp(user).split("/u/")[0] + f"/avatars/user_{user.id}.jpg"
@@ -371,12 +373,14 @@ def test_a_waiting_stamp_whose_photo_can_be_replaced_is_not_approved(client, db)
     )
     assert r.status_code == 400, r.text
     assert r.json()["detail"]["code"] == "badge_approval_needs_photo"
-    # The same photo is not read by itself either, when the body's name changes.
-    with patch("app.services.owner_page_writes.auto_review_stamp") as reads:
-        assert _put(client, user, pid, packaging_supervisor="OU").status_code == 200
-        reads.assert_not_called()
-        # control: her own upload is read
-        r = _put(client, user, pid, packaging_stamp_url=_own_stamp(user))
-        assert r.status_code == 200, r.text
-        reads.assert_called_once()
+    # The automatic review, which runs when the body's name changes, does not
+    # read it either; her own upload is read (control).
+    read = []
+    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(auto, "fetch_cert_image", read.append)
+    assert _put(client, user, pid, packaging_supervisor="OU").status_code == 200
+    assert read == []
+    own = _own_stamp(user)
+    assert _put(client, user, pid, packaging_stamp_url=own).status_code == 200
+    assert read == [own]
     assert _public_product(client, producer.id, pid)["packaging_stamp"] is None

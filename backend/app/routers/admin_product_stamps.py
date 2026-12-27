@@ -23,11 +23,11 @@ from app.auth import require_admin
 from app.database import get_db
 from app.models import Product, User
 from app.rate_limit import limiter
-from app.services.image_ownership import fixed_upload_pid
 from app.schemas.packaging_stamp import (
     AdminPackagingStampApproveIn,
     AdminPackagingStampRow,
 )
+from app.services.image_ownership import fixed_upload_pid
 
 router = APIRouter(prefix="/admin", tags=["admin-kashrut"])
 
