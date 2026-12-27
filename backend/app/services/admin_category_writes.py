@@ -61,8 +61,7 @@ CATEGORY_NAME_TAKEN_ERROR_HE = "קטגוריה בשם זה כבר קיימת"
 # Copy approved by Sapir 06/09 (rule 22), with a closing sentence about the
 # symbol that MEH-4856 dropped.
 CATEGORY_SYSTEM_RENAME_ERROR_HE = (
-    "זו קטגוריית מערכת. השם שלה נקבע בקוד ומשתנה רק במיגרציה, "
-    "לא במסך הניהול."
+    "זו קטגוריית מערכת. השם שלה נקבע בקוד ומשתנה רק במיגרציה, לא במסך הניהול."
 )
 CATEGORY_SYSTEM_DELETE_ERROR_HE = (
     "זו קטגוריית מערכת ואי אפשר למחוק אותה ממסך הניהול. הסרה נעשית במיגרציה."
