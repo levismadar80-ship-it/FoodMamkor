@@ -12931,14 +12931,14 @@
         "tip": "Ask which orders are waiting, for example, or ask to change a price. You see each change first, and it is saved only after you approve it."
       },
       "product_discounts": {
-        "label": "A discount on a product: a sale until a date you choose, or a better price for buying several",
-        "tip": "For example ₪22 instead of ₪28, 3 for ₪100, or 10% off from 5 units. If you filled in what the product costs you, you see how much is left after the discount. For an offer on the whole order, such as free delivery, there is a separate tool: an offer for customers."
+        "label": "Sell more: a sale until a date you choose, or a better price for buying several",
+        "tip": "For example ₪22 instead of ₪28, 3 for ₪100, or 10% off from 5 units. If you filled in what the product costs you, you see what you will earn on each unit while you set the discount. For an offer on the whole order, such as free delivery, there is a separate tool: an offer for customers."
       },
       "order_customers": {
-        "label": "A list of customers who ordered on the site, and which of them ordered again"
+        "label": "See who ordered from you on the site, and who already came back to order again"
       },
       "month_summary": {
-        "label": "A monthly summary of your orders. If you filled in what each product costs you, you also see how much is left"
+        "label": "A monthly summary of your orders. Filled in what each product costs you? You also see what you earned after that cost"
       }
     },
     "more_tools": "{count, plural, one {# more tool} other {# more tools}}",
