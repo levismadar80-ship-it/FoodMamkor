@@ -586,6 +586,18 @@ export async function discoveryChecks(page) {
         }
       }
       cls = Math.round(best * 1000) / 1000;
+      // DIAGNOSTIC (#8140, not for merge): every shift, with its time and what moved.
+      out.push({
+        severity: "INFO",
+        checkName: "Layout shift probe",
+        detail: entries.filter((x) => !x.hadRecentInput && x.value >= 0.005).map((x) => `${Math.round(x.startTime)}ms ${x.value.toFixed(3)}: ${(x.sources || []).map((src) => {
+          const n = src.node;
+          if (!n || n.nodeType !== 1) return "?";
+          const id = n.getAttribute("data-testid");
+          const c = typeof n.className === "string" ? n.className.trim().split(/\s+/).slice(0, 4).join(".") : "";
+          return `${n.tagName.toLowerCase()}${id ? `[${id}]` : ""}${c ? "." + c : ""} y${Math.round(src.previousRect.y)}→${Math.round(src.currentRect.y)} h${Math.round(src.previousRect.height)}→${Math.round(src.currentRect.height)}`;
+        }).join(" | ")}`).join(" || ") || "none",
+      });
       if (cls > 0.1) {
         out.push({
           severity: "HIGH",
