@@ -31,11 +31,13 @@ const movesOn = (next) => !(next instanceof Element) || next.matches("textarea, 
  * @param {{
  *   address: string, details: string, testId: string,
  *   onAddress: (address: string) => void, onDetails: (details: string) => void,
- *   describedBy?: string, autoComplete?: string, children?: import("react").ReactNode,
+ *   describedBy?: string, autoComplete?: string, parcel?: boolean, children?: import("react").ReactNode,
  * }} props children: what the caller says right under the street;
- *   autoComplete: «off» when the street is someone else's (a gift, MEH-4876)
+ *   autoComplete: «off» when the street is someone else's (a gift, MEH-4876);
+ *   parcel: a post or courier company brings it, so «leave it by the door» is
+ *   not offered
  */
-export default function OrderAddressFields({ address, details, testId, onAddress, onDetails, describedBy, autoComplete = "street-address", children }) {
+export default function OrderAddressFields({ address, details, testId, onAddress, onDetails, describedBy, autoComplete = "street-address", parcel = false, children }) {
   const t = useTranslations("producer.detail.order_sheet");
   const [left, setLeft] = useState(false);
   const noNumberId = useId();
@@ -49,7 +51,7 @@ export default function OrderAddressFields({ address, details, testId, onAddress
       {noNumber && <p id={noNumberId} role="status" className="text-sm text-text" data-testid={`${testId}-no-number`}>{t("address_no_number")}</p>}
       {children}
       <Input label={t("address_details")} value={details} maxLength={Math.max(0, ADDRESS_ROOM - address.length)}
-        onChange={(event) => onDetails(event.target.value)} autoComplete="off" helperText={t("address_details_hint")} data-testid={`${testId}-details`} />
+        onChange={(event) => onDetails(event.target.value)} autoComplete="off" helperText={t(parcel ? "address_details_hint_parcel" : "address_details_hint")} data-testid={`${testId}-details`} />
     </>
   );
 }

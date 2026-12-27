@@ -72,6 +72,11 @@ describe("the custom request form", () => {
     auth.value = null;
   });
 
+  it("MEH-4467: someone with an allergy is told to talk to the business here too", () => {
+    render(wrap(<CustomRequestSheet producer={producer()} leadDays={LEAD} ways={["pickup"]} onClose={() => {}} />));
+    expect(screen.getByTestId("order-sheet-allergy")).toBeInTheDocument();
+  });
+
   it("MEH-4467: a line under the address asks for the apartment, floor and entry code", () => {
     render(wrap(<CustomRequestSheet producer={producer()} leadDays={LEAD} ways={["delivery"]} onClose={() => {}} />));
     expect(screen.getByTestId("custom-request-address-details")).toHaveAccessibleDescription(he.producer.detail.order_sheet.address_details_hint);

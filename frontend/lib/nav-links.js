@@ -49,10 +49,15 @@ export function addressNavLinks(...parts) {
 }
 
 // A door code: its word, up to two words between («קוד לבניין 123»), the code.
-const CODE_WORD = "[והב]?(?:קודן|קוד|אינטרקום|לובי|entry code|code|gate|intercom|lobby)";
+// A key or a safe is one too, but not in a street name («רחוב המפתח 5», «שדרות מפתח 3»).
+const CODE_WORD = "(?:ו?(?:מפתח|כספת)|[והב]?(?:קודן|קוד|אינטרקום|לובי)|entry code|code|gate|intercom|lobby)";
 const CODE = new RegExp(`(^|[^\\p{L}])${CODE_WORD}(?:\\s+\\p{L}+){0,2}?(?:[\\s:.#*-]*[a-z]*\\d[a-z\\d#*]*)+`, "giu");
 // A longer sentence about a code («קוד לדלת של הבניין 123») goes to its end.
 const CODE_REST = new RegExp(`(^|[^\\p{L}])${CODE_WORD}(?!\\p{L}).*`, "iu");
+const STREET_WORD = /(?:רחוב|רח['׳]|שדרות|סמטת)$/;
+/** @param {string} part @param {RegExp} code */
+const withoutCode = (part, code) =>
+  part.replace(code, (hit, before, at) => (STREET_WORD.test(part.slice(0, at)) ? hit : before));
 const INSIDE = /(^|[^\p{L}])(?:ו?דירה|ו?קומה|ו?כניסה|ו?בניין|apartment|apt|flat|floor|entrance|building)[\s:.]+\S+/giu;
 // «הרצל 5א», «29 בנובמבר 5», "5 Herzl St". Never a number of four digits or one
 // with # or *: that is a code written with no word before it.
@@ -60,14 +65,32 @@ const LEADING_NUMBER = /^\d{1,3}\s+/;
 const STREET = /^\p{L}[\p{L}\s"'׳״.-]*?\d{1,3}[א-ת]?(?![\p{L}\d#*])/u;
 const STREET_EN = /^\d{1,3}[a-z]?\s+[a-z][a-z\s.'-]*/i;
 
+// A street that is itself a number: «רחוב 29 בנובמבר 5», «6092 12», «רחוב 105 בית 4».
+const MONTH = "ב(?:ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)";
+const STREET_NUMBERED = new RegExp(`^(?:(?:רחוב|רח['׳])\\s+)?(?:ה-?)?\\d{1,4}\\s+(?:(?:${MONTH}|בית)\\s+)?\\d{1,3}[א-ת]?(?![\\p{L}\\d#*])`, "u");
+// The house number first: «12 הרצל».
+const STREET_NUMBER_FIRST = /^\d{1,3}[א-ת]?\s+[א-ת][\p{L}\s"'׳״.-]*/u;
+const HOUSE_NUMBER = /^\d{1,3}[א-ת]?$/u;
+
 const NEIGHBOURHOOD = /^(?:שכונת|שכונה|שכ['׳])(?!\p{L})/u;
 
 /** @param {string | undefined} part */
 function streetOf(part = "") {
+  const numbered = part.match(STREET_NUMBERED)?.[0];
+  if (numbered) return numbered;
   const lead = part.match(LEADING_NUMBER)?.[0] ?? "";
   const street = part.slice(lead.length).match(STREET)?.[0];
-  return street ? lead + street : part.match(STREET_EN)?.[0];
+  return street ? lead + street : (part.match(STREET_EN) ?? part.match(STREET_NUMBER_FIRST))?.[0].trim();
 }
+
+/** The words before a number that is not a house number («הרצל 1500»).
+ *  @param {string} part */
+const nameOf = (part) => part.split(/[\d#*]/)[0].trim();
+
+/** «12, הרצל»: the number was written first, so it goes after its street.
+ *  @param {string[]} parts */
+const numberAfterStreet = ([first = "", second, ...rest]) =>
+  second && HOUSE_NUMBER.test(first) ? [second, first, ...rest] : [first, second, ...rest].filter(Boolean);
 
 /**
  * Links to a buyer's delivery address. The form asks her for the apartment,
@@ -80,10 +103,14 @@ function streetOf(part = "") {
 export function deliveryNavLinks(address, city) {
   const parts = (address || "")
     .split(/[,\n;()|]/)
-    .map((part) => part.replace(CODE, "$1").replace(CODE_REST, "$1").replace(INSIDE, "$1").trim());
-  const [first, ...rest] = parts.filter((part) => part && (!/\d/.test(part) || streetOf(part)));
+    .map((part) => withoutCode(withoutCode(part, CODE), CODE_REST).replace(INSIDE, "$1").trim());
+  const kept = parts.filter((part) => streetOf(part) || nameOf(part) || HOUSE_NUMBER.test(part));
+  const [first, ...rest] = numberAfterStreet(kept);
   if (first === undefined) return addressNavLinks(city);
+  const street = streetOf(first);
+  if (street) return addressNavLinks(street, city);
+  // «הרצל, 12»: the comma came between the street and its number.
+  if (!/\d/.test(first) && HOUSE_NUMBER.test(rest[0] ?? "")) return addressNavLinks(`${first} ${rest[0]}`, city);
   // A later part is trusted only after a neighbourhood: «מושב נהלל, מפתח 123».
-  const next = NEIGHBOURHOOD.test(first) && !streetOf(first) ? streetOf(rest[0]) : undefined;
-  return addressNavLinks(streetOf(first) ?? first, next, city);
+  return addressNavLinks(nameOf(first), NEIGHBOURHOOD.test(first) ? streetOf(rest[0]) : undefined, city);
 }

@@ -37,6 +37,15 @@ describe("OrderAddressFields", () => {
     expect(screen.queryByTestId("address-no-number")).toBeNull();
   });
 
+  it("a parcel is not left by the door on her word: that example is not offered", () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <OrderAddressFields address="" details="" testId="address" parcel onAddress={() => {}} onDetails={() => {}} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("address-details")).toHaveAccessibleDescription(T.address_details_hint_parcel);
+  });
+
   it("no reminder with a number, with nothing typed, or on the way to a button", () => {
     render(<Harness />);
     const street = screen.getByTestId("address");
