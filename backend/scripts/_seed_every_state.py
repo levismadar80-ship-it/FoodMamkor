@@ -159,7 +159,8 @@ def _seed_businesses_and_users(db: Any) -> dict[str, Producer]:
         "paused": _business(db, PAUSED_SLUG, COPY["biz_paused"], "inactive"),
     }
     _user(db, "blocked", role="consumer", is_blocked=True)
-    _user(db, "unverified", role="consumer", email_verified=False)
+    # MEH-4467: she uses the English site, so her emails come in English.
+    _user(db, "unverified", role="consumer", email_verified=False, locale="en")
     return businesses
 
 
@@ -234,6 +235,7 @@ def _seed_registrations(db: Any, full: Experience) -> list[Registration]:
         cancel_token=secrets.token_urlsafe(32)[:64],
         status="interested",
         party_size=2,
+        buyer_locale="en",  # MEH-4467: she signed up on the English site
     )
     db.add(row)
     rows.append(row)
