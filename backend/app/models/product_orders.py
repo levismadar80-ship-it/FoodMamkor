@@ -679,6 +679,11 @@ class ProductOrder(OrderBuyerColumns, Base):
         Boolean, default=False, nullable=False, server_default=text("false")
     )
     guests = Column(SmallInteger, nullable=True)
+    # MEH-4467: how many hours before the slot the buyer could still cancel
+    # when she ordered. A business that asks for more notice later does not
+    # shorten hers. NULL = before the column: the business's value of today.
+    # Written once, when the order is made; read by product_order_actions.
+    cancel_cutoff_hours = Column(SmallInteger, nullable=True)
     inspiration_image_url = Column(String(500), nullable=True)
     created_at = Column(UtcDateTime, default=utc_now, nullable=False)
     updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
