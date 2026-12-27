@@ -2012,7 +2012,9 @@
       "save_cta": "Save",
       "save_error": "Save failed. Please try again.",
       "card_free_above": "free over {amount}",
-      "card_delivery_sr": "Delivery"
+      "card_delivery_sr": "Delivery",
+      "product_discount": "Want to lower the price of one product?",
+      "product_discount_cta": "To your products"
     },
     "extra_hours": {
       "heading": "More hours",
@@ -13226,6 +13228,32 @@
       },
       "video": {
         "label": "A video in your shop: paste a link from YouTube, Instagram or Facebook"
+      },
+      "menu_photo_import": {
+        "label": "Take a photo of your menu or price list, and the products fill in by themselves. You check and publish"
+      },
+      "dish_options": {
+        "label": "Add-ons customers choose for a dish, such as bread or sauces, each with its own price if you like"
+      },
+      "manual_orders": {
+        "label": "An order you took by phone or WhatsApp goes into the same list as orders from the site"
+      },
+      "order_calendar": {
+        "label": "Orders you confirmed appear in your calendar, on Google or iPhone"
+      },
+      "orders_from_ai": {
+        "label": "You can also manage orders and products from Claude or ChatGPT",
+        "tip": "Ask which orders are waiting, for example, or ask to change a price. You see each change first, and it is saved only after you approve it."
+      },
+      "product_discounts": {
+        "label": "Sell more: a sale until a date you choose, or a better price for buying several",
+        "tip": "For example ₪22 instead of ₪28, 3 for ₪100, or 10% off from 5 units. If you filled in what the product costs you, you see what you will earn on each unit while you set the discount. For an offer on the whole order, such as free delivery, there is a separate tool: an offer for customers."
+      },
+      "order_customers": {
+        "label": "See who ordered from you on the site, and who already came back to order again"
+      },
+      "month_summary": {
+        "label": "A monthly summary of your orders. Filled in what each product costs you? You also see what you earned after that cost"
       }
     },
     "more_tools": "{count, plural, one {# more tool} other {# more tools}}",

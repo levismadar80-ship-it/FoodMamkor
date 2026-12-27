@@ -75,6 +75,8 @@ export const BUSINESS_FEATURES = [
   // MEH-3902: the dashboard assistant — answers, fills the page, adds products, sends for review from the chat.
   { id: "owner_assistant", group: "page", status: "live", codeRef: ["frontend/components/owner-assistant/OwnerAssistant.jsx", "frontend/components/owner-assistant/OwnerAssistantPanel.jsx", "frontend/components/owner-assistant/OwnerAssistantPhotoCard.jsx"] },
   { id: "product_details", group: "page", status: "live", tile: true, codeRef: ["frontend/components/ProductsSection.jsx", "frontend/components/public/ProductSheet.jsx", "frontend/components/MenuImport.jsx", "frontend/components/CatalogSync.jsx"] },
+  // MEH-4896 (27/12): live tools that were missing from the list (Sapir: «מאשרת אז תוסיף את הכל»).
+  { id: "menu_photo_import", group: "page", status: "live", codeRef: ["frontend/components/MenuImport.jsx", "backend/app/routers/menu_import.py"] },
   { id: "top_product", group: "page", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/PricingCard.jsx"] },
   { id: "hours", group: "page", status: "live", tile: true, codeRef: ["frontend/lib/hours.js", "frontend/app/[locale]/producer/[id]/lib/order-status.js", "frontend/app/[locale]/producer/dashboard/edit/HoursCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/LocationHoursField.jsx", "frontend/app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/ExtraHoursEditor.jsx", "frontend/lib/extra-hours.js"] },
   { id: "vacation_mode", group: "page", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx", "frontend/components/dashboard/OpeningDateField.jsx"] },
@@ -126,7 +128,12 @@ export const BUSINESS_FEATURES = [
   // by Sapir 19/11. Live: she approved turning PRODUCT_ORDERS_ENABLED on in
   // production (19/11 11:37Z); the flag is set right after the release that
   // carries this entry. Each business still opts in from its dashboard.
-  { id: "product_orders", group: "contact", status: "live", tip: true, codeRef: ["frontend/components/public/OrderSheet.jsx", "frontend/components/dashboard/orders/OrderSettingsCard.jsx", "frontend/components/dashboard/orders/OrderCustomersCard.jsx", "backend/app/routers/product_order_buyer.py", "frontend/components/dashboard/staff/StaffCard.jsx", "frontend/components/dashboard/orders/LeadDaysField.jsx", "frontend/components/dashboard/orders/OrderDaySheet.jsx", "frontend/components/dashboard/orders/OrderWindowsCard.jsx", "frontend/components/dashboard/orders/OrderDestinationsCard.jsx", "frontend/components/dashboard/orders/OrderCalendarFeedCard.jsx"], guide: ORDERS_GUIDE_PATH },
+  { id: "product_orders", group: "contact", status: "live", tip: true, codeRef: ["frontend/components/public/OrderSheet.jsx", "frontend/components/dashboard/orders/OrderSettingsCard.jsx", "backend/app/routers/product_order_buyer.py", "frontend/components/dashboard/staff/StaffCard.jsx", "frontend/components/dashboard/orders/LeadDaysField.jsx", "frontend/components/dashboard/orders/OrderDaySheet.jsx", "frontend/components/dashboard/orders/OrderWindowsCard.jsx", "frontend/components/dashboard/orders/OrderDestinationsCard.jsx"], guide: ORDERS_GUIDE_PATH },
+  // MEH-4896 (27/12): live tools that were missing from the list (Sapir: «מאשרת אז תוסיף את הכל»).
+  { id: "dish_options", group: "contact", status: "live", codeRef: ["frontend/components/dashboard/options/ProductOptionGroupsField.jsx", "frontend/components/public/DishChoiceBlock.jsx"] },
+  { id: "manual_orders", group: "contact", status: "live", codeRef: ["frontend/app/[locale]/producer/dashboard/orders/new/ManualOrderClient.jsx"] },
+  { id: "order_calendar", group: "contact", status: "live", codeRef: ["frontend/components/dashboard/orders/OrderCalendarFeedCard.jsx"] },
+  { id: "orders_from_ai", group: "contact", status: "live", tip: true, codeRef: ["frontend/app/[locale]/mcp/page.js", "backend/app/services/mcp_owner_orders.py"] },
   // MEH-4506 (09/12 audit): live tools that were never on the list. Copy
   // approved by Sapir 09/12 14:50Z («מאשרת תוסיף הכל»).
   { id: "prepay_deposit", group: "contact", status: "live", codeRef: ["frontend/components/ui/PrepayButton.jsx", "frontend/app/[locale]/producer/dashboard/edit/PaymentInfoEditor.jsx"] },
@@ -139,6 +146,9 @@ export const BUSINESS_FEATURES = [
   // ── return ──────────────────────────────────────────────────────────────
   // MEH-3785: the offer has its own page under «כלים» (it was a card in עריכה › מוצרים ומחירים).
   { id: "offer", group: "return", status: "live", tip: true, codeRef: ["frontend/components/OfferBadge.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx", "frontend/app/[locale]/producer/dashboard/offer/page.js"], dashboard: { home: "tools", href: "/producer/dashboard/offer" } },
+  // MEH-4896 (27/12): live tools that were missing from the list (Sapir: «מאשרת אז תוסיף את הכל»).
+  { id: "product_discounts", group: "return", status: "live", tip: true, codeRef: ["frontend/components/dashboard/ProductDiscountField.jsx", "backend/app/services/product_sale.py", "backend/app/services/product_multi_buy.py"] },
+  { id: "order_customers", group: "return", status: "live", codeRef: ["frontend/components/dashboard/orders/OrderCustomersCard.jsx", "backend/app/services/product_order_customers.py"] },
   // MEH-4569: short updates a business writes on its page; the people who
   // saved it hear through the bell. Same page as the offer («עדכונים והטבות»).
   { id: "posts", group: "return", status: "live", tip: true, codeRef: ["frontend/app/[locale]/producer/dashboard/offer/PostsCard.jsx", "backend/app/routers/producer_posts.py"], dashboard: { home: "tools", href: "/producer/dashboard/offer" } },
@@ -172,6 +182,8 @@ export const BUSINESS_FEATURES = [
 
   // ── insights ────────────────────────────────────────────────────────────
   { id: "views", group: "insights", status: "live", tile: true, codeRef: ["frontend/app/[locale]/producer/dashboard/insights/page.js", "backend/app/routers/producer_me.py"] },
+  // MEH-4896 (27/12): live tools that were missing from the list (Sapir: «מאשרת אז תוסיף את הכל»).
+  { id: "month_summary", group: "insights", status: "live", codeRef: ["frontend/components/dashboard/orders/OrderMonthCard.jsx", "frontend/components/dashboard/ProductCostFields.jsx", "backend/app/services/product_order_month_report.py"] },
   { id: "search_impressions", group: "insights", status: "live", codeRef: ["backend/app/routers/producer_me.py", "frontend/app/[locale]/producer/dashboard/insights/page.js"] },
   { id: "contact_clicks", group: "insights", status: "live", tile: true, codeRef: ["backend/app/routers/producer_me.py", "frontend/app/[locale]/producer/dashboard/insights/page.js"] },
   { id: "favorites_rating", group: "insights", status: "live", codeRef: ["backend/app/routers/producer_me.py"] },

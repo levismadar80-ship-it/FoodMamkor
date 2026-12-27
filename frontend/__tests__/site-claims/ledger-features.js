@@ -328,4 +328,80 @@ export const FEATURE_CLAIMS = {
       { says: "and plays on the page", check: "vitest:__tests__/VideoChipMeh339.test.jsx::YouTube: no iframe before the tap; the tap opens a youtube-nocookie player" },
     ],
   },
+  "business_features.items.product_discounts.label": {
+    sha: "ebe3c944e99c",
+    claims: [
+      { says: "a sale runs until a chosen date, at most 30 days, after 30 days at the regular price", check: "pytest:tests/test_product_sale_price.py::test_the_sale_runs_at_most_30_days" },
+      { says: "the order charges the sale price", check: "pytest:tests/test_product_sale_price.py::test_the_menu_and_the_order_charge_the_sale_price" },
+      { says: "a better price for several units is charged in the order", check: "pytest:tests/test_product_multi_buy.py::test_the_menu_the_quote_and_the_order_charge_the_deal" },
+    ],
+  },
+  "business_features.items.product_discounts.tip": {
+    sha: "af8a8fb8f54d",
+    claims: [
+      { says: "a lower price next to the regular one, such as 22 instead of 28", check: "vitest:__tests__/ProductSaleField.test.jsx::shows the sale price and the regular one struck, with «במקום»" },
+      { says: "a set price for several, such as 3 for 100", check: "pytest:tests/test_product_multi_buy.py::test_the_menu_the_quote_and_the_order_charge_the_deal" },
+      { says: "a percent from a quantity up", check: "pytest:tests/test_product_multi_buy.py::test_percent_steps_reach_the_menu_the_quote_and_the_order" },
+      { says: "with a cost filled, the form says what is left of one unit while the price is typed", check: "vitest:__tests__/ProductDiscountField.test.jsx::a sale: per unit, next to what is left today" },
+      { says: "an offer on the whole order, such as free delivery, is another tool", check: () => hasFeature("offer") && readFileSync(path.join(REPO, "frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx"), "utf8").includes("\"free_delivery_above\"") },
+    ],
+  },
+  "business_features.items.orders_from_ai.label": {
+    sha: "76160ffbedf9",
+    claims: [
+      { says: "Claude and ChatGPT can connect to the business account", check: "pytest:tests/test_owner_mcp_oauth.py::test_registration_accepts_claude_and_chatgpt_redirects" },
+      { says: "orders are managed from there", check: "pytest:tests/test_owner_mcp_orders.py::test_confirm_previews_first_and_applies_only_with_the_token" },
+      { says: "and products", check: "pytest:tests/test_owner_mcp_page_writes.py::test_price_and_allergen_change_previews_then_saves" },
+    ],
+  },
+  "business_features.items.orders_from_ai.tip": {
+    sha: "0b4bd5587c0d",
+    claims: [
+      { says: "she can ask which orders are waiting", check: "pytest:tests/test_owner_mcp_orders.py::test_list_orders_shows_her_open_orders_only" },
+      { says: "a price change is previewed, and saved only with the preview's token", check: "pytest:tests/test_owner_mcp_page_writes.py::test_delivery_fee_previews_then_saves_only_with_the_token" },
+      { says: "the preview says what will change", check: "pytest:tests/test_owner_mcp_orders.py::test_the_preview_says_what_will_be_applied" },
+    ],
+  },
+  "business_features.items.month_summary.label": {
+    sha: "189b4a7bede5",
+    claims: [
+      { says: "the month sums its orders, and what is left after the product costs filled in", check: "pytest:tests/test_order_month_report.py::test_the_month_sums_its_own_orders" },
+      { says: "orders with no cost are named beside the figure", check: "vitest:__tests__/OrderMonthCard.test.jsx::orders without a cost are named, with the way to add one" },
+    ],
+  },
+  "business_features.items.order_customers.label": {
+    sha: "d49e9600ae3c",
+    claims: [
+      { says: "one row per customer phone, with how many orders", check: "pytest:tests/test_meh3561_order_customers.py::test_one_row_per_phone_latest_name_count_and_date" },
+      { says: "a second order marks a returning customer", check: "vitest:__tests__/OrderCustomers.test.jsx::two orders make a returning customer, with the dual form" },
+    ],
+  },
+  "business_features.items.manual_orders.label": {
+    sha: "6e4b8eac79d8",
+    claims: [
+      { says: "an order taken by phone is added by the owner, already confirmed", check: "pytest:tests/test_meh4200_owner_order.py::test_an_owner_order_is_born_confirmed_with_no_code" },
+      { says: "it opens in the same list as site orders", check: "vitest:__tests__/ManualOrder.test.jsx::opens the list that holds the order just added" },
+    ],
+  },
+  "business_features.items.order_calendar.label": {
+    sha: "77d87ff9bffb",
+    claims: [
+      { says: "only confirmed, ready and handed orders reach the feed", check: "pytest:tests/test_order_feed.py::test_only_orders_she_is_handing_over_reach_the_feed" },
+      { says: "links for Google and for the iPhone", check: "vitest:__tests__/OrderCalendarFeedCard.test.jsx::webcal: for the iPhone, and Google's subscribe link carries it encoded" },
+    ],
+  },
+  "business_features.items.menu_photo_import.label": {
+    sha: "ce3753d7057b",
+    claims: [
+      { says: "a photo of the menu or price list is read into product rows, nothing saved yet", check: "pytest:tests/test_meh3430_menu_import.py::test_read_returns_rows_and_saves_nothing" },
+      { says: "the owner checks the rows and publishes", check: "vitest:__tests__/MenuImport.test.jsx::publish sends the edited rows and reloads the list" },
+    ],
+  },
+  "business_features.items.dish_options.label": {
+    sha: "424a6d41d346",
+    claims: [
+      { says: "the customer picks add-ons on the dish", check: "vitest:__tests__/DishChoiceBlock.test.jsx::adds one line with the sorted option ids and the full price" },
+      { says: "each add-on's price is added to the order", check: "pytest:tests/test_meh4572_dish_options.py::test_an_order_line_adds_the_option_prices_and_keeps_a_copy" },
+    ],
+  },
 };
