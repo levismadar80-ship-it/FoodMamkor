@@ -34,7 +34,7 @@ const ICONS = { PaperPlaneTilt, ThumbsUp, ShoppingBagOpen, HouseLine, HandHeart 
  * @param {string | undefined} fulfilment
  * @returns {keyof typeof ICONS}
  */
-export function stepIcon(key, fulfilment) {
+function stepIcon(key, fulfilment) {
   if (key === "sent") return "PaperPlaneTilt";
   if (key === "confirmed") return "ThumbsUp";
   if (key === "ready") return "ShoppingBagOpen";
