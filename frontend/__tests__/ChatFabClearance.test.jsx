@@ -13,6 +13,7 @@ import he from "../messages/he.json";
  */
 
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/",
   Link: ({ href, children, ...rest }) => <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>,
 }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));

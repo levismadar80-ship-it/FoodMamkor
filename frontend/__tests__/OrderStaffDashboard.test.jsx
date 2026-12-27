@@ -16,7 +16,7 @@ const replace = vi.fn();
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: authState.user, loading: false, logout: vi.fn() }),
 }));
-vi.mock("next-intl", () => ({ useTranslations: (scope) => (key) => `${scope}.${key}`, useLocale: () => "he" }));
+vi.mock("next-intl", () => ({ useTranslations: (scope) => (key) => `${scope}.${key}`, useLocale: () => "he", useMessages: () => ({}) }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace }),
   usePathname: () => nav.pathname,

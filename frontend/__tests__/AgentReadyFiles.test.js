@@ -46,14 +46,14 @@ describe("agent skills discovery", () => {
 });
 
 describe("/auth.md", () => {
-  it("is Markdown and names the OAuth endpoints and the four scopes", async () => {
+  it("is Markdown and names the OAuth endpoints and the five scopes", async () => {
     const res = authMd();
     const body = await res.text();
     expect(res.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
     expect(body).toContain("/.well-known/oauth-authorization-server");
     expect(body).toContain("/api/mcp/owner");
     expect(body).toContain("/api/mcp/customer");
-    for (const s of ["business:read", "business:write", "orders:read", "orders:write"]) expect(body).toContain(`\`${s}\``);
+    for (const s of ["business:read", "business:write", "orders:read", "orders:write", "signups:write"]) expect(body).toContain(`\`${s}\``);
     expect(body).toContain("S256");
   });
 });

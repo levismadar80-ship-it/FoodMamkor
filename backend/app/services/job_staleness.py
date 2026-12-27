@@ -114,13 +114,9 @@ def _read_time(db: Any, key: str) -> datetime | None:
 
 
 def _write(db: Any, key: str, value: str) -> None:
-    from app.models import AdminSetting
+    from app.services.admin_settings import write_setting
 
-    row = db.get(AdminSetting, key)
-    if row is None:
-        db.add(AdminSetting(key=key, value=value))
-    else:
-        row.value = value
+    write_setting(db, key, value)
     db.commit()
 
 

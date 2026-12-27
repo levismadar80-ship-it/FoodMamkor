@@ -32,7 +32,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.auth import require_producer
 from app.database import get_db
-from app.models.models import Producer, User
+from app.models.models import User
 from app.models.product_orders import ProductOrder, ProductOrderItem
 from app.api_errors import api_error_detail
 from app.rate_limit import limiter
@@ -81,6 +81,7 @@ from app.services.product_order_search import (
 from app.services.product_order_state import Actor
 from app.services.order_access import OrderAccess, require_order_access, visible_orders
 from app.services.product_order_views import business_view
+from app.services.producer_queries import get_producer_or_404
 
 router = APIRouter(
     prefix="/producers/me/product-orders",
@@ -359,11 +360,7 @@ def list_customer_messages(
     """MEH-4034: «מה הלקוחות מקבלים» — the messages a customer gets about an
     order, filled in with a sample order. Owner only, like /customers."""
     # REUSES: list_business_customers above — owner-only + Hebrew 404
-    producer = db.get(Producer, user.producer_id) if user.producer_id else None
-    if producer is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
-        )
+    producer = get_producer_or_404(db, user.producer_id)
     response.headers["Cache-Control"] = "no-store"
     return {"messages": customer_messages(db, producer)}
 
@@ -678,6 +675,7 @@ def sold_out_day(  # noqa: PLR0913
         body.day,
         _actor(access),
         mark_product=access.is_owner,
+        scope=access.scope,
     )
     db.commit()
     response.headers["Cache-Control"] = "no-store"

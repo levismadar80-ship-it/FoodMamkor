@@ -19,6 +19,7 @@ vi.mock("next/dynamic", async () => ({
   default: (await import("./helpers/real-dynamic")).realDynamic(),
 }));
 
+vi.mock("@/components/ui/window-chunk", () => ({ windowChunk: (load) => load, WindowLoading: () => null }));
 import { takeOrderSent } from "@/lib/order-sent-mark";
 import api from "@/lib/api";
 import CustomRequestRow from "@/components/public/CustomRequestRow";

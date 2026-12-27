@@ -24,12 +24,15 @@ const ENDS_ON_TOGGLE =
   "has-[>:last-child>[data-show-more]:last-child,>:last-child>:last-child>[data-show-more]:last-child,>:last-child>:last-child>:last-child>[data-show-more]:last-child,>:last-child>:last-child>:last-child>:last-child>[data-show-more]:last-child]:pb-1";
 
 /**
+ * `closedSummary` takes the summary's place while the details are hidden: it
+ * also says what the details themselves say, so the two never stand together.
  * With no `children` the row says everything in its summary and has no toggle.
  * @param {{
  *   id?: string,
  *   icon: import("react").ElementType,
  *   title: string,
  *   summary?: import("react").ReactNode,
+ *   closedSummary?: import("react").ReactNode,
  *   open?: boolean,
  *   onToggle?: () => void,
  *   action?: import("react").ReactNode,
@@ -38,12 +41,16 @@ const ENDS_ON_TOGGLE =
  *   "data-testid"?: string,
  * }} props
  */
-export default function InfoDisclosureRow({ id, icon: Icon, title, summary = null, open = false, onToggle, action = null, className = "", children = null, "data-testid": testid }) {
+export default function InfoDisclosureRow({ id, icon: Icon, title, summary = null, closedSummary = null, open = false, onToggle, action = null, className = "", children = null, "data-testid": testid }) {
   const uid = useId();
   const titleId = `${uid}-title`;
   const summaryId = `${uid}-summary`;
   const panelId = `${uid}-panel`;
   const expandable = children !== null;
+  const split = expandable && closedSummary !== null;
+  // Hidden words still count in a name built by aria-labelledby.
+  const lineId = split && !open ? `${summaryId}-closed` : summary ? summaryId : null;
+  const LINE = "mt-0.5 max-w-read text-sm leading-snug text-fg-muted";
   return (
     <div id={id} className={className} data-testid={testid} data-open={expandable ? open : undefined}>
       <div className="[container:info-row/inline-size] relative flex min-h-16 items-center gap-3 py-3">
@@ -51,7 +58,8 @@ export default function InfoDisclosureRow({ id, icon: Icon, title, summary = nul
         <Icon size={20} className="shrink-0 text-primary [@container_info-row_(max-width:12rem)]:hidden" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h3 id={titleId} className="text-base font-bold leading-snug text-text">{title}</h3>
-          {summary && <p id={summaryId} className="mt-0.5 max-w-read text-sm leading-snug text-fg-muted">{summary}</p>}
+          {split && !open && <p id={`${summaryId}-closed`} className={`${LINE} lg:hidden`}>{closedSummary}</p>}
+          {summary && <p id={summaryId} className={`${LINE} ${split && !open ? "hidden lg:block" : ""}`}>{summary}</p>}
         </div>
         {expandable && (
           <>
@@ -67,7 +75,7 @@ export default function InfoDisclosureRow({ id, icon: Icon, title, summary = nul
               onClick={onToggle}
               aria-expanded={open}
               aria-controls={panelId}
-              aria-labelledby={summary ? `${titleId} ${summaryId}` : titleId}
+              aria-labelledby={lineId ? `${titleId} ${lineId}` : titleId}
               data-testid={testid ? `${testid}-toggle` : undefined}
               className="absolute -inset-x-2 inset-y-0 rounded-lg hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary lg:hidden"
             />

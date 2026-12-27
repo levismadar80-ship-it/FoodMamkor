@@ -742,6 +742,17 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   15 minutes; the idempotency key derives from it, so a retry sends nothing
   twice. Only an account with a verified phone can send, since the chat cannot
   prove a phone; the site's caps and checks all run (`create_order`).
+- Her sign-ups and surprise bags (`services/mcp_customer_signups.py`): they
+  need `signups:write`, a scope of their own, so an orders-only connection
+  books nothing, and a verified email. Name, phone and email come from the
+  account. Preview-then-confirm with its own prefix (`mcp-customer-signup:`);
+  the token also covers how many sign-ups or reservations she had on the item,
+  so a replay after she cancels books nothing. The site's sign-up functions run
+  their own capacity checks under the item's row lock. Turnstile is not run:
+  the connected account and her yes stand in for it, with 3 sign-ups an hour
+  and 10 a day per address, counted apart from the site's own limit and without
+  a lock across different items. No answer carries a registration's cancel
+  token or the seller's dealer number.
 - The owner's page tools (`services/mcp_owner_page_writes.py`, 08/12/2026):
   every write is preview-then-confirm with its own prefix
   (`mcp-owner-page-confirm:`), bound to the connection, the tool, the exact
@@ -1299,6 +1310,7 @@ A third signed link next to the claim link and the owner invite, and the weakest
 A business can let up to 5 people handle its orders, and nothing else.
 
 - **The gate.** `require_order_access` (`backend/app/services/order_access.py`) admits the owner, or a user with an `active` row in `producer_staff` on a business that still has an owner. It is read from the database on every request; there is no JWT claim, so a removed member is out on the next call. It guards the eight routes of `product_order_business.py`. MEH-4461 adds the hand-over of bags and group-buy codes: `may_hand_over` on `POST /rescue/orders/{id}/handed`, `POST /group-buys/{id}/commits/{commit_id}/handed` and the pickup list, and `require_hand_over_access` on `GET /producers/me/rescue/orders` and `GET /producers/me/group-buys` (codes and sums, never a buyer; the bag hand-over answers `RescueHandedOut`, without `user_id`). «לא הגיע», paid, cancel and every other owner route, the customer list included, keep their owner checks. Staff keep `role = consumer` and `producer_id = NULL`.
+- **Which orders (MEH-4467).** The gate also carries the member's `OrderScope` (`services/order_scope.py`): every order, one pickup point's, or deliveries. An order outside it is a 404, as if it did not exist, on every order route (`tests/test_meh4467_order_scope.py` walks them from the app), and the alert, prep list, bag codes and group-buy hand-over follow the same rule. A deleted point leaves nothing visible. Only the owner sets it.
 - **The link.** `secrets.token_urlsafe(32)`, stored only as sha256 (`token_hash`), 7 days, single use through a conditional UPDATE whose row count decides; a resend replaces the hash. Accepting needs a signed-in plain consumer account whose verified email equals the invited one. The page moves the token to sessionStorage and leaves the address; `lib/claim-token.js`, Clarity, the Sentry replay gate and `_URL_TOKEN_PATTERNS` in `backend/app/utils/pii.py` redact `/staff-invite/<token>`; the page is `noindex` and `no-referrer`.
 - **The preview (MEH-4137).** `POST /staff-invites/preview` reads a live invite by the same token without sign-in and answers only the business name and the invited address masked by `mask_email` (first letter, `***`, the domain; a 1–2 letter local part is hidden whole). The full address is never sent, so a forwarded link does not leak it. POST so the token stays out of URLs and access logs; 30/hour per IP; a used, withdrawn, expired or unknown token gets the same 404. The wrong-address 403 on accept names the same masked address, and is reachable only with the token too.
 - **No enumeration.** The invite answer is the same whether or not the address has an account.

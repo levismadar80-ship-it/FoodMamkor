@@ -44,20 +44,24 @@ import StruckPrice from "@/components/ui/StruckPrice";
 export default function OfferCard(props) {
   const { href, testId, children } = props;
   const cls = `${CARD_SURFACE} flex flex-col gap-3 p-4`;
+  // Two shared rows (globals.css «Align within each row only»): what it is, then
+  // price, band and actions, so two offers side by side keep one price height.
   const body = (
     <>
       <OfferHead {...props} />
-      <OfferPrice {...props} />
-      <OfferBand {...props} />
-      {children}
+      <div className="flex flex-col gap-3 empty:hidden">
+        <OfferPrice {...props} />
+        <OfferBand {...props} />
+        {children}
+      </div>
     </>
   );
   return href ? (
-    <Link href={href} data-testid={testId} className={`${cls} ${CARD_SURFACE_HOVER} focus-ring`}>
+    <Link href={href} data-testid={testId} data-row-card="2" className={`${cls} ${CARD_SURFACE_HOVER} focus-ring`}>
       {body}
     </Link>
   ) : (
-    <div data-testid={testId} className={cls}>
+    <div data-testid={testId} data-row-card="2" className={cls}>
       {body}
     </div>
   );

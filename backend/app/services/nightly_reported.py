@@ -21,12 +21,13 @@ import json
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any, cast
+from typing import cast
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.models import AdminSetting
+from app.services.admin_settings import write_setting
 
 logger = logging.getLogger(__name__)
 
@@ -70,11 +71,7 @@ def stage_reported(db: Session, key: str, keys: set[str]) -> None:
     """Replace the list under `key` in the caller's transaction (the caller
     commits, or rolls it back with an email that was not sent; MEH-2572)."""
     value = json.dumps(sorted(keys))
-    row: Any = db.get(AdminSetting, key)
-    if row is None:
-        db.add(AdminSetting(key=key, value=value))
-    else:
-        row.value = value
+    write_setting(db, key, value)
 
 
 def save_reported(db: Session, key: str, keys: set[str]) -> None:

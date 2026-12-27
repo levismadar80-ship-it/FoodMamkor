@@ -38,7 +38,7 @@ export const COMPLETENESS_FIELDS = {
 };
 
 // MEH-1173: the MEH-532 seed description, written at registration from the
-// localized i18n value `auth.register.producer.default_description` (he + en,
+// localized i18n value at auth.register.producer.default_description (he + en,
 // RegisterProducerClient.jsx). A description still equal to the seed is a
 // placeholder, not a real description — so it counts as MISSING here and in the
 // edit-tab summary. This module is React-free and cannot call t(), so it reads

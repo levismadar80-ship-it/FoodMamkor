@@ -56,6 +56,8 @@ import IconButton from "@/components/ui/IconButton";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { toggleInSet } from "@/lib/toggle-in-set";
+import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 const LINK_FOCUS =
   "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -147,13 +149,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
   const shownIngredients = scaled
     ? ingredients.map((line) => scaleRecipeLine(line, servings / baseServings))
     : ingredients;
-  const toggleIngredient = (i) =>
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-      return next;
-    });
+  const toggleIngredient = (i) => setChecked((prev) => toggleInSet(prev, i));
 
   const facts = [
     recipe.prep_time_min && {
@@ -266,7 +262,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
 
         <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[340px_1fr] lg:items-start">
           {ingredients.length > 0 && (
-            <Card as="section" padding="lg" className="lg:sticky lg:top-24">
+            <Card as="section" padding="lg" className={SIDE_CARD_STICKY}>
               <SectionHeading size="content" className="mb-3">
                 {t("ingredients_heading")}
               </SectionHeading>
@@ -375,7 +371,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                         </span>
                       )}
                       <div className="min-w-0">
-                        <p className="font-medium text-text truncate">{p.name}</p>
+                        <p className="font-medium text-text truncate own-direction">{p.name}</p>
                         {numericPrice ? (
                           <p className="text-sm text-text font-medium"><ProductPrice product={p} /></p>
                         ) : p.price_range ? (

@@ -12,6 +12,8 @@
 
 **מדידה.** אירועי PostHog (רק בהסכמה לעוגיות): `owner_assistant_open`, `owner_assistant_ask` (מסך, ושאלה מוכנה או «typed»), `owner_assistant_card`, `owner_assistant_saved`, `owner_assistant_unanswered` (מסך ונושא מרשימה סגורה, אף פעם לא המילים שלה), `owner_assistant_photo` (צירוף תמונות, בלי התמונה ובלי שם).
 
+**המדריכים.** (ספיר 26/12) הכלי `read_guide` (`backend/app/services/owner_guides.py`) מחזיר לעוזרת את הטקסט של מדריך אחד. 21 שאלות של בעלי עסקים, `owner_chat` ב-`scripts/ai_golden/cases.json`, נשאלות באתר הבדיקות פעם בשבוע (`scripts/ai_golden/run.py --staging`), וכל תשובה נבדקת מול מה שכתוב במדריך.
+
 **Routes**
 * `POST /chat/owner` — רק לבעלת עסק מחוברת.
 * `POST /chat/owner/product-photo` — תמונה של מוצר מהשיחה (MEH-4013), רק לבעלת עסק מחוברת.

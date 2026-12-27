@@ -105,6 +105,12 @@
 #   licensed-term · מורשה (frontend/messages/he.json listing_hints.price_vat)
 #     «עוסק מורשה» is the tax status that charges VAT, not our badge. The hint
 #     speaks to that dealer only, as the pricing calculator already does.
+#
+# ADDED 26/12/2026 (dashboard search, Refs MEH-4467)
+#
+#   email-term · אימייל ×2 (frontend/messages/he.json dashboard.producer.search.account_words)
+#     Words an owner may type, never shown: the search finds «המייל של החשבון»
+#     for someone who writes it the other way.
 backend/app/routers/chat.py	singular-address	 שלך
 backend/app/routers/chat.py	singular-address	 שלך
 backend/app/routers/chat.py	singular-address	 שלך
@@ -127,6 +133,8 @@ backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה
 backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
 backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
 frontend/app/[locale]/dev/components/page.jsx	singular-address	 לך
+frontend/messages/he.json	email-term	אימייל
+frontend/messages/he.json	email-term	אימייל
 frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	licensed-term	מורשה

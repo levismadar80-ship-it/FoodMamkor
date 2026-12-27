@@ -21,8 +21,8 @@
  * History:  MEH-4467 (creation).
  */
 
-import { useEffect, useRef } from "react";
 import { CaretDown } from "@phosphor-icons/react";
+import { useOpenOnHash } from "@/lib/use-open-on-hash";
 
 /** @type {readonly string[]} */
 const NO_HASHES = [];
@@ -30,21 +30,10 @@ const NO_HASHES = [];
 /**
  * @param {{ summary: import("react").ReactNode, children: import("react").ReactNode, id?: string, hashes?: readonly string[], "data-testid"?: string }} props
  *   summary: the row. Phrasing content and one heading only (it sits in <summary>).
- *   hashes: a constant array of the ids a link may point at.
+ *   hashes: the ids a link may point at.
  */
 export default function FoldCard({ summary, children, id, hashes = NO_HASHES, "data-testid": testId }) {
-  const ref = useRef(/** @type {HTMLDetailsElement | null} */ (null));
-  useEffect(() => {
-    if (hashes.length === 0) return undefined;
-    const openIfTarget = () => {
-      if (!ref.current || !hashes.includes(window.location.hash.slice(1))) return;
-      ref.current.open = true;
-      ref.current.scrollIntoView({ block: "start" });
-    };
-    openIfTarget();
-    window.addEventListener("hashchange", openIfTarget);
-    return () => window.removeEventListener("hashchange", openIfTarget);
-  }, [hashes]);
+  const ref = useOpenOnHash(hashes);
   return (
     <details ref={ref} id={id} data-testid={testId} className="group/fold bg-surface border border-border rounded-lg mb-4 scroll-mt-36">
       <summary className="flex items-center justify-between gap-3 min-h-touch px-4 py-3 cursor-pointer list-none rounded-lg focus-ring [&::-webkit-details-marker]:hidden">

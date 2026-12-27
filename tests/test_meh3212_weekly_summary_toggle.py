@@ -22,6 +22,7 @@ from app.config import settings
 from app.models.models import Producer, ProducerPageView
 from app.services import email as email_module
 from app.services import weekly_owner_summary as wos
+from app.services.email_link_token import one_click_headers
 from conftest import auth_header, israel_days_ago, make_producer, make_user
 
 URL = "/producers/me/weekly-summary"
@@ -140,10 +141,11 @@ class TestOneClick:
 
 
 class TestHeaders:
-    def test_summary_email_carries_list_unsubscribe(self):
+    def test_summary_email_carries_list_unsubscribe(self, monkeypatch):
+        monkeypatch.setattr(settings, "frontend_url", "https://mehamakor.co.il/")
         make_id = uuid.uuid4()
         token = wos.create_unsubscribe_token(make_id)
-        h = wos.unsubscribe_headers("https://mehamakor.co.il", token)
+        h = one_click_headers(ONE_CLICK, token)
         assert h["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
         url = h["List-Unsubscribe"]
         assert url.startswith("<https://mehamakor.co.il/api" + ONE_CLICK + "?")

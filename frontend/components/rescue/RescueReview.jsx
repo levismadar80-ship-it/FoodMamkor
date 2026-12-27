@@ -4,42 +4,78 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { formErrorMessage } from "@/lib/errors";
 import { submitReview } from "@/lib/rescue";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
+import { useKeptDraft } from "@/lib/use-kept-draft";
+import AiNotice from "@/components/AiNotice";
+import ReviewPhotoPicker from "@/components/ReviewPhotoPicker";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
+import Textarea from "@/components/ui/Textarea";
+import ToggleChips from "@/components/ui/ToggleChips";
 
 /**
  * Module:   RescueReview
- * Purpose:  One star row and a few contents chips, after a bag was collected.
- * Does NOT: decide where the stars go. The server writes them as her review
- *           of the business too (MEH-4242), so the form says they are public.
+ * Purpose:  The review after a bag was collected: a star row and contents
+ *           chips and, when the rating becomes her review of the business,
+ *           a few words and one photo. Only the stars are required.
+ * Does NOT: decide where the rating goes. The server says it on the order
+ *           (`review_goes_public`): false once she has a review of this
+ *           business, and then the form asks for no text it would not show.
  * Related:  backend POST /rescue/orders/{id}/review (buyer, after handed, once)
- * History:  MEH-2648 (creation)
+ * History:  MEH-2648 (creation) · MEH-4467 (text and photo)
  */
 const STARS = [1, 2, 3, 4, 5];
 const CONTENT_TAGS = ["bread", "pastry", "vegetables", "dairy", "cooked", "other"];
+// The same floor as the review form of the business page.
+const MIN_WORDS = 10;
+/** @type {{ rating: number, tags: string[], comment: string, photos: string[] }} */
+const EMPTY = { rating: 0, tags: [], comment: "", photos: [] };
 
-export default function RescueReview({ orderId, onDone }) {
+/** @param {{ orderId: string, goesPublic: boolean, onDone?: () => void }} props */
+export default function RescueReview({ orderId, goesPublic, onDone }) {
   const t = useTranslations("rescue");
-  const [rating, setRating] = useState(0);
-  const [tags, setTags] = useState([]);
+  const tReviews = useTranslations("reviews");
+  const tError = useTranslations("error");
+  const [draft, setDraft, forgetDraft] = useKeptDraft(`rescue-review:${orderId}`, EMPTY);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [error, setError] = useState("");
+  const { rating, tags } = draft;
 
+  /** @param {Partial<typeof EMPTY>} part */
+  const change = (part) => setDraft((old) => ({ ...old, ...part }));
+
+  /** @param {string} tag */
   function toggle(tag) {
-    setTags((prev) => (prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag]));
+    change({ tags: tags.includes(tag) ? tags.filter((x) => x !== tag) : [...tags, tag] });
   }
 
   async function submit() {
     if (!rating) return;
+    const comment = goesPublic ? draft.comment.trim() : "";
+    const [photo] = goesPublic ? draft.photos : [];
+    if (comment && comment.length < MIN_WORDS) {
+      setError(tReviews("error_body_too_short"));
+      return;
+    }
     setBusy(true);
-    setFailed(false);
+    setError("");
     try {
-      await submitReview(orderId, { rating, contents_tags: tags });
+      await submitReview(orderId, {
+        rating,
+        contents_tags: tags,
+        public: Boolean(goesPublic), // what the note above told her
+        ...(comment && { comment }),
+        ...(photo && { photo_url: photo }),
+      });
+      forgetDraft();
       onDone?.();
-    } catch {
-      setFailed(true);
+    } catch (err) {
+      setError(formErrorMessage(err, tError, t("review.failed")));
     } finally {
       setBusy(false);
     }
@@ -57,7 +93,7 @@ export default function RescueReview({ orderId, onDone }) {
             role="radio"
             aria-checked={rating === n}
             aria-label={t("review.star", { n })}
-            onClick={() => setRating(n)}
+            onClick={() => change({ rating: n })}
             data-testid={`rescue-review-star-${n}`}
             className={`w-11 h-11 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
               n <= rating ? "text-gold-deep" : "text-fg-muted"
@@ -69,25 +105,20 @@ export default function RescueReview({ orderId, onDone }) {
       </div>
 
       <p className="font-body-sm text-sm text-fg-muted mt-2" data-testid="rescue-review-public-note">
-        {t("review.public_note")}
+        {t(goesPublic ? "review.public_note" : "review.private_note")}
       </p>
-      <p className="font-body-sm text-sm text-fg-muted mt-3">{t("review.contents")}</p>
-      <div className="flex flex-wrap gap-2 mt-1">
-        {CONTENT_TAGS.map((tag) => (
-          <Pressable
-            key={tag}
-            type="button"
-            aria-pressed={tags.includes(tag)}
-            onClick={() => toggle(tag)}
-            data-testid={`rescue-review-tag-${tag}`}
-            className={`px-3 py-1 rounded-full border font-body-sm text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-              tags.includes(tag) ? "border-primary text-primary" : "border-border text-fg-muted"
-            }`}
-          >
-            {t(`review.tag.${tag}`)}
-          </Pressable>
-        ))}
-      </div>
+      <p id="rescue-review-contents" className="font-body-sm text-sm text-fg-muted mt-3 mb-1">
+        {t("review.contents")}
+      </p>
+      <ToggleChips
+        labelledBy="rescue-review-contents"
+        testIdPrefix="rescue-review-tag"
+        options={CONTENT_TAGS.map((tag) => ({ value: tag, label: t(`review.tag.${tag}`) }))}
+        value={tags}
+        onToggle={toggle}
+      />
+
+      {goesPublic && <WordsAndPhoto draft={draft} setDraft={setDraft} onPhotoBusy={setPhotoBusy} />}
 
       {/* Above the submit, per the canvas brief: someone with a complaint
           should find the door before they rate and leave. */}
@@ -95,21 +126,58 @@ export default function RescueReview({ orderId, onDone }) {
         {t("review.problem")}
       </p>
 
-      {failed && (
+      {error && (
         <InlineMessage className="mt-2" data-testid="rescue-review-error">
-          {t("review.failed")}
+          {error}
         </InlineMessage>
       )}
 
       <Button
         type="button"
         onClick={submit}
-        busy={busy} disabled={!rating}
+        busy={busy} disabled={!rating || photoBusy}
         data-testid="rescue-review-submit"
         variant="primary" size="lg" className="w-full mt-3"
       >
         {t("review.submit")}
       </Button>
+    </div>
+  );
+}
+
+/**
+ * What goes on the business page beside the stars, both optional.
+ * @param {{ draft: typeof EMPTY, setDraft: (change: (old: typeof EMPTY) => typeof EMPTY) => void, onPhotoBusy: (busy: boolean) => void }} props
+ */
+function WordsAndPhoto({ draft, setDraft, onPhotoBusy }) {
+  const t = useTranslations("rescue");
+  /** @param {string[] | ((prev: string[]) => string[])} next */
+  const setPhotos = (next) =>
+    setDraft((old) => ({ ...old, photos: typeof next === "function" ? next(old.photos) : next }));
+  return (
+    <div className="mt-4 space-y-3">
+      <div>
+        <label htmlFor="rescue-review-comment" className="block font-body-sm text-sm text-fg-muted mb-1">
+          {t("review.comment")}
+        </label>
+        <Textarea
+          inline
+          size="sm"
+          id="rescue-review-comment"
+          value={draft.comment}
+          onChange={(e) => {
+            const comment = e.target.value;
+            setDraft((old) => ({ ...old, comment }));
+          }}
+          rows={3}
+          {...serverTextLimit(SHARED.field_max.RescueReviewCreate.comment)}
+          className="w-full resize-none"
+          data-testid="rescue-review-comment"
+        />
+      </div>
+      {/* Above the photo: a picked photo is checked at once. */}
+      <AiNotice kind="review" testId="rescue-review-ai-notice" />
+      <ReviewPhotoPicker value={draft.photos} onChange={setPhotos} onBusy={onPhotoBusy} max={1} hint={t("review.photo_hint")} />
     </div>
   );
 }

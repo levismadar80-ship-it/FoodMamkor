@@ -10,6 +10,7 @@ import {
   resolveSuggestion,
   newSessionToken,
 } from "@/lib/places";
+import { useDismiss } from "@/lib/use-dismiss";
 
 /**
  * AddressSearch — Israeli address autocomplete (MEH-1234).
@@ -196,13 +197,7 @@ export default function AddressSearch({
   }, [value, city]);
 
   // Close on outside click
-  useEffect(() => {
-    const handler = (e) => {
-      if (!containerRef.current?.contains(e.target)) setIsOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+  useDismiss(isOpen, [containerRef], () => setIsOpen(false), { escape: false });
 
   const selectResult = async (s) => {
     if (!s) return;

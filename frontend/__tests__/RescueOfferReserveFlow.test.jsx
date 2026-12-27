@@ -290,6 +290,12 @@ describe("the bag page — the review", () => {
     expect(await screen.findByTestId("rescue-review")).toBeTruthy();
   });
 
+  it("asks for words and a photo only when the server says the rating goes public", async () => {
+    fetchMyOrders.mockResolvedValue([order({ status: "handed", review_goes_public: true })]);
+    await renderPage();
+    expect(await screen.findByTestId("rescue-review-comment")).toBeTruthy();
+  });
+
   it("handed and already reviewed does not ask again", async () => {
     fetchMyOrders.mockResolvedValue([order({ status: "handed", reviewed: true })]);
     await renderPage();

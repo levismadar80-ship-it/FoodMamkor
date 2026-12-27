@@ -90,7 +90,9 @@ export function slimCardList(list) {
       const seen = new Set();
       const kept = areas.filter((area) => {
         if (!area) return false;
-        const key = `${area.delivery_fee ?? ""}|${area.free_delivery_above != null}`;
+        // The total itself, not only whether there is one: the card compares
+        // each city's total with the business's (ProducerCard, 26/12).
+        const key = `${area.delivery_fee ?? ""}|${area.free_delivery_above ?? ""}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;

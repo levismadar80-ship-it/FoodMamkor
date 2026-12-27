@@ -55,6 +55,7 @@ export function SkeletonProducerCard() {
   return (
     <div
       className={`${CARD_SURFACE} skeleton-reveal flex flex-col`}
+      data-producer-card-skeleton=""
       aria-hidden="true"
     >
       <div className="bg-background w-full aspect-[25/27] sm:aspect-square" />

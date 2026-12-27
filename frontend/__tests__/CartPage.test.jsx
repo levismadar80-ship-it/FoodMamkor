@@ -137,6 +137,27 @@ describe("/cart", () => {
     expect(Boolean(screen.queryByTestId("cart-continue"))).toBe(!contact);
   });
 
+  // «סה״כ» leaves out the delivery fee, so a business that delivers says so.
+  it.each([
+    ["delivers", ["pickup", "delivery"], false, true],
+    ["ships a product that can travel", ["pickup", "shipping"], true, true],
+    ["ships, but not this product", ["pickup", "shipping"], false, false],
+    ["pickup only", ["pickup"], false, false],
+  ])("delivery-fee note: the business %s", async (_case, ways, ships, shown) => {
+    const read = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation(async (path) => {
+      if (path === `/producers/${BAKERY}/order-menu`) {
+        const slots = ways.map((fulfilment) => ({ ...OPEN_SLOT, fulfilment }));
+        return { data: menu(BAKERY, [{ ...product(BREAD, "חלה", 2800), ships }], null, slots) };
+      }
+      return read(path);
+    });
+    saveCart(BAKERY, { [BREAD]: 1 });
+    show(<CartClient />);
+    await screen.findByTestId("cart-total");
+    expect(screen.queryByTestId("cart-delivery-later")?.textContent ?? null).toBe(shown ? he.cart.delivery_fee_later : null);
+  });
+
   it("the stepper saves the new quantity, and − to 0 takes the cart out", async () => {
     saveCart(BAKERY, { [BREAD]: 1 });
     show(<CartClient />);

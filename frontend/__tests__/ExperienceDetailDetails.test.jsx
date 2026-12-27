@@ -178,6 +178,16 @@ describe("MEH-2476 — experience details", () => {
     expect(screen.getByTestId("experience-capacity").textContent).toBe("עד 8 משתתפים");
   });
 
+  // MEH-4467: nobody can sign up here, so no «נשארו 2 מקומות» either.
+  it.each([
+    ["ahead", {}, "נשארו 2 מקומות"],
+    ["past", { event_date: "2026-11-10" }, "עד 8 משתתפים"],
+    ["cancelled", { is_active: false }, "עד 8 משתתפים"],
+  ])("two places left, workshop %s", async (_state, facts, text) => {
+    await renderWith({ max_participants: 8, spots_left: 2, ...facts });
+    expect(screen.getByTestId("experience-capacity").textContent).toBe(text);
+  });
+
   it("no cap → no capacity line", async () => {
     await renderWith({ max_participants: null, spots_left: null });
     expect(screen.queryByTestId("experience-capacity")).not.toBeInTheDocument();

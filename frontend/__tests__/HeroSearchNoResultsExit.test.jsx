@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act, fireEvent } from "@testing-library/react";
 import HeroSearch from "@/components/HeroSearch";
+import api from "@/lib/api";
+import { isQuestion } from "@/lib/hero-search-model";
 
 // MEH-1975 — the hero search dropdown must offer a way OUT of a no-results
 // state, not merely report the absence.
@@ -116,8 +118,26 @@ describe("MEH-1975 — hero no-results offers an exit", () => {
     const row = screen.getByTestId("search-ask-assistant");
     expect(row.compareDocumentPosition(screen.getByRole("listbox")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(row);
-    expect(onAskAssistant).toHaveBeenCalledWith("no_results");
+    expect(onAskAssistant).toHaveBeenCalledWith("no_results", "קינואה סגולה");
   });
+
+  it("a question gets the assistant although the search found businesses", async () => {
+    api.get.mockResolvedValue({ data: { producers: [{ id: "1", name: "משק הדגמה" }], categories: [], cities: [] } });
+    const onAskAssistant = vi.fn();
+    await typeQuery("איך עובדת קבוצת רכישה", { onAskAssistant });
+    expect(screen.getByRole("option", { name: /משק הדגמה/ })).toBeTruthy();
+    fireEvent.click(screen.getByTestId("search-ask-assistant"));
+    expect(onAskAssistant).toHaveBeenCalledWith("search", "איך עובדת קבוצת רכישה");
+  });
+
+  it("a business name does not get the assistant when the search found it", async () => {
+    api.get.mockResolvedValue({ data: { producers: [{ id: "1", name: "משק הדגמה" }], categories: [], cities: [] } });
+    await typeQuery("משק הדגמה", { onAskAssistant: vi.fn() });
+    expect(screen.queryByTestId("search-ask-assistant")).toBeNull();
+  });
+
+  it.each([["מי יכול לכתוב ביקורת", true], ["משלוחים?", true], ["לאן יש משלוחים", true], ["how does it work", true], ["מיכל", false], ["מה", false], ["יש לי בטן", false], ["איכות הטבע", false]])(
+    "«%s» is a question: %s", (typed, answer) => expect(isQuestion(typed)).toBe(answer));
 
   it("no assistant row where the page did not ask for one (MEH-4821)", async () => {
     await typeQuery("קינואה סגולה");

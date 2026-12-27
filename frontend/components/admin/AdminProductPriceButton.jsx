@@ -25,6 +25,7 @@ import Input from "@/components/ui/Input";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { MARKET } from "@/lib/site-region";
 
 /** @param {unknown} v */
 const asField = (v) => (v === null || v === undefined ? "" : String(Number(v)));
@@ -98,6 +99,7 @@ export default function AdminProductPriceButton({ producerId, product, onSaved }
           type="number"
           inputMode="decimal"
           label={tForm("price_min_label")}
+          startAdornment={MARKET.currencySymbol}
           placeholder={tForm("price_min_placeholder")}
           value={form.price_min}
           onChange={field("price_min")}
@@ -108,6 +110,7 @@ export default function AdminProductPriceButton({ producerId, product, onSaved }
           type="number"
           inputMode="decimal"
           label={`${tForm("price_max_label")} (${tForm("price_max_optional_suffix")})`}
+          startAdornment={MARKET.currencySymbol}
           placeholder={tForm("price_max_placeholder")}
           value={form.price_max}
           onChange={field("price_max")}

@@ -103,9 +103,8 @@ def _mock_moderation(monkeypatch, status="FLAGGED", reason=None, suggestion=None
     MEH-4150: defaults to FLAGGED, because a real APPROVED now publishes the
     experience at once; these tests cover the pending / admin-review flow.
 
-    Applied at both the service module and the router module to cover
-    both `from … import validate_experience` and the local reference
-    inside the router. Tests that want to simulate FLAGGED/REJECTED
+    Applied at the service module and at the two that import the name: the
+    save (experience_writes) and the live check (the router). Tests that want to simulate FLAGGED/REJECTED
     just change the `status` argument.
     """
     result = {"status": status, "reason": reason, "suggestion": suggestion}
@@ -113,8 +112,9 @@ def _mock_moderation(monkeypatch, status="FLAGGED", reason=None, suggestion=None
     def _fake_validate(_):
         return result
 
-    import app.services.experience_moderation as mod
     import app.routers.experiences as router_mod
+    import app.services.experience_moderation as mod
+    import app.services.experience_writes as writes_mod
 
-    monkeypatch.setattr(mod, "validate_experience", _fake_validate)
-    monkeypatch.setattr(router_mod, "validate_experience", _fake_validate)
+    for module in (mod, router_mod, writes_mod):
+        monkeypatch.setattr(module, "validate_experience", _fake_validate)

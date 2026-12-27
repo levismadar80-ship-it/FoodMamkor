@@ -82,6 +82,7 @@ const READY = {
   phone_verified: true,
   owner_email_verified: true,
   has_physical_location: true,
+  by_arrangement: true, // MEH-4467: an address alone does not say how to buy
 };
 
 beforeEach(() => {

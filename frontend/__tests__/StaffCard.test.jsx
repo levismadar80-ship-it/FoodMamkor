@@ -11,14 +11,17 @@ import StaffCard from "@/components/dashboard/staff/StaffCard";
 import { confirmAsked } from "./helpers/ask-first";
 
 const loadSettings = vi.fn();
-vi.mock("@/lib/product-orders", () => ({ loadSettings: (...a) => loadSettings(...a) }));
+const loadWindows = vi.fn();
+vi.mock("@/lib/product-orders", () => ({ loadSettings: (...a) => loadSettings(...a), loadWindows: () => loadWindows() }));
 const listStaff = vi.fn();
 const inviteStaff = vi.fn();
 const removeStaff = vi.fn();
+const changeStaffOrders = vi.fn();
 vi.mock("@/lib/staff", () => ({
   listStaff: (...a) => listStaff(...a),
   inviteStaff: (...a) => inviteStaff(...a),
   removeStaff: (...a) => removeStaff(...a),
+  changeStaffOrders: (...a) => changeStaffOrders(...a),
 }));
 
 const row = (n, extra = {}) => ({ id: `id-${n}`, email: `p${n}@example.com`, status: "active", expired: false, created_at: "2026-11-24T10:00:00Z", ...extra });
@@ -34,6 +37,8 @@ beforeEach(() => {
   listStaff.mockReset();
   inviteStaff.mockReset();
   removeStaff.mockReset();
+  changeStaffOrders.mockReset().mockResolvedValue({});
+  loadWindows.mockReset().mockResolvedValue({ windows: [], pickupPoints: [] });
 });
 
 describe("MEH-3526 StaffCard", () => {
@@ -113,7 +118,7 @@ describe("MEH-3526 StaffCard", () => {
     expect(await screen.findByTestId("staff-invite-form")).toBeInTheDocument();
     expect(screen.getByTestId("staff-count")).toHaveTextContent("4 מתוך 5");
     fireEvent.click(screen.getByTestId("staff-resend"));
-    await waitFor(() => expect(inviteStaff).toHaveBeenCalledWith("p5@example.com"));
+    await waitFor(() => expect(inviteStaff).toHaveBeenCalledWith("p5@example.com", undefined));
   });
 
   it("an invite sends the address and confirms; a 409 shows the server's reason", async () => {
@@ -127,5 +132,56 @@ describe("MEH-3526 StaffCard", () => {
     fireEvent.change(field, { target: { value: "new@example.com" } });
     fireEvent.submit(screen.getByTestId("staff-invite-form"));
     await waitFor(() => expect(screen.getByTestId("staff-message")).toHaveTextContent("הכתובת הזאת כבר בצוות של בית העסק."));
+  });
+});
+
+// Sapir 26/12: a branch's worker saw, and was alerted about, every branch.
+describe("MEH-4467 which orders each person gets", () => {
+  const S = he.dashboard.producer.orders.scope;
+  const NORTH = { id: "00000000-0000-4000-8000-0000000000a1", label: "צפון", city: "חיפה" };
+  const split = () => loadWindows.mockResolvedValue({ windows: [{ fulfilment: "delivery" }], pickupPoints: [NORTH] });
+
+  it("nothing to choose: no field on the row or the form", async () => {
+    listStaff.mockResolvedValue({ staff: [row(1)], max_staff: 5 });
+    renderCard();
+    await screen.findByTestId("staff-row");
+    expect(screen.queryByTestId("staff-scope")).toBeNull();
+    expect(screen.queryByTestId("staff-invite-scope")).toBeNull();
+  });
+
+  it("an invite carries the choice, and the form goes back to every order", async () => {
+    split();
+    listStaff.mockResolvedValue({ staff: [], max_staff: 5 });
+    inviteStaff.mockResolvedValue({});
+    renderCard();
+    const which = await screen.findByTestId("staff-invite-scope");
+    fireEvent.change(which, { target: { value: NORTH.id } });
+    fireEvent.change(screen.getByTestId("staff-email"), { target: { value: "n@example.com" } });
+    fireEvent.submit(screen.getByTestId("staff-invite-form"));
+    await waitFor(() => expect(inviteStaff).toHaveBeenCalledWith("n@example.com", { orders_scope: "point", pickup_location_id: NORTH.id }));
+    await waitFor(() => expect(screen.getByTestId("staff-invite-scope").value).toBe("all"));
+  });
+
+  it("a member's choice is saved at once, and a refused one goes back", async () => {
+    split();
+    listStaff.mockResolvedValue({ staff: [row(1)], max_staff: 5 });
+    renderCard();
+    const which = await screen.findByTestId("staff-scope");
+    fireEvent.change(which, { target: { value: "deliveries" } });
+    await waitFor(() => expect(changeStaffOrders).toHaveBeenCalledWith("id-1", { orders_scope: "deliveries" }));
+    expect(await screen.findByTestId("staff-scope-saved")).toBeTruthy();
+    changeStaffOrders.mockRejectedValue({});
+    fireEvent.change(which, { target: { value: NORTH.id } });
+    expect(await screen.findByTestId("staff-message")).toBeTruthy();
+    expect(which.value).toBe("all");
+    expect(screen.queryByTestId("staff-scope-saved")).toBeNull();
+  });
+
+  it("her point was deleted: says no orders come, even with nothing left to split", async () => {
+    listStaff.mockResolvedValue({ staff: [row(1, { orders_scope: "point", pickup_location_id: null })], max_staff: 5 });
+    renderCard();
+    const which = await screen.findByTestId("staff-scope");
+    expect(which.selectedOptions[0].textContent).toBe(S.lost);
+    expect(screen.getByTestId("staff-row").textContent).toContain(S.lost_hint);
   });
 });

@@ -46,6 +46,7 @@ import {
 import Switch from "@/components/ui/Switch";
 import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
+import { toggleInSet } from "@/lib/toggle-in-set";
 
 // Icons appear only here, in the picker (option א) — the public page uses one
 // Wallet icon for the whole answer. Bit and PayBox share the phone glyph: no
@@ -134,12 +135,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
     setErrorMsg(null);
   };
 
-  const toggleMethod = (m) => {
-    const next = new Set(state.methods);
-    if (next.has(m)) next.delete(m);
-    else next.add(m);
-    update({ methods: next });
-  };
+  const toggleMethod = (m) => update({ methods: toggleInSet(state.methods, m) });
 
   const toggleAll = () => update({ methods: new Set(allOn ? [] : PAYMENT_METHODS) });
   const toggleTiming = (k) => update({ timing: state.timing === k ? null : k });

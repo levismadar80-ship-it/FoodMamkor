@@ -185,7 +185,7 @@ class TestAdminCreate:
         """(v3) The card's own flow: the admin builds the page HIDDEN, hands it
         over, and the owner's acceptance is what puts it in front of anyone.
         `inactive` was a 409 until v3 — this is the test that says it is not."""
-        p = make_producer(db, status="inactive", images=_PHOTO)
+        p = make_producer(db, status="inactive", images=_PHOTO, by_arrangement=True)
         r, token = invite(client, db, p)
         assert r.status_code == 200, r.text
         assert client.get(_lookup_url(token)).json()["will_publish"] is True

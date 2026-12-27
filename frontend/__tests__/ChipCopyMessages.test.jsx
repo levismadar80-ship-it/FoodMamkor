@@ -119,7 +119,7 @@ describe("MEH-2748 — through the real next-intl provider", () => {
     const withCopy = run("he", he);
     const vegan = withCopy(TOGGLE_CHIPS.find((c) => c.key === "vegan"));
     expect(vegan.label).toBe("מתאים לטבעונים");
-    expect(vegan.subtext).toBe("עסקים עם מוצרים טבעוניים בקטלוג");
+    expect(vegan.subtext).toBe("בתי עסק עם מוצרים טבעוניים בקטלוג");
     expect(withCopy(CATEGORY_CHIPS[0]).label).toBe("כל");
   });
 

@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+state	הודעה אחרי פעולה: מקום שמוזכר בה הוא קישור	walk	2	passed	2026-12-26	41f68306	project-files:next-train/messages-after-action/MERGE-NOTES.md		כל קוד האתר נסרק בבדיקה undo-and-way-guard. בדפדפן: לב בכרטיס, דף ביטול תזכורות הסל. בלי מיילים והודעות מהשרת

@@ -72,7 +72,7 @@ def test_unknown_business_is_404_in_hebrew(client, db):
         kw = {"json": body} if body is not None else {}
         r = getattr(client, method)(url, headers=h, **kw)
         assert r.status_code == 404, url
-        assert detail_text(r.json()["detail"]) == "בית העסק לא נמצא"
+        assert detail_text(r.json()["detail"]) == "בית עסק לא נמצא"
 
 
 def test_admin_groups_are_the_owners_groups(client, db):

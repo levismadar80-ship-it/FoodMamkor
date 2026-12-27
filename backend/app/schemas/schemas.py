@@ -1251,6 +1251,8 @@ from app.schemas.reviews import (  # noqa: E402
 from app.schemas.site import (  # noqa: E402
     AlertContent as AlertContent,
     AlertPrefsIn as AlertPrefsIn,
+    FavoriteUndoIn as FavoriteUndoIn,
+    SavedUndoIn as SavedUndoIn,
     AlertPrefsOut as AlertPrefsOut,
     AlertReachOut as AlertReachOut,
     AvailabilityStateUpdate as AvailabilityStateUpdate,

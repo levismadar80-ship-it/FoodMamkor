@@ -285,7 +285,8 @@ def test_text_draft_worker_preserves_authorization_and_provider_contract(
 
             def query(self, *columns):
                 assert can_read
-                self.model = columns[0].class_.__name__
+                # a column, or the whole model (get_producer_or_404)
+                self.model = getattr(columns[0], "class_", columns[0]).__name__
                 self.filtered = False
                 return self
 
@@ -348,16 +349,14 @@ def test_text_draft_worker_preserves_authorization_and_provider_contract(
                 exists = False
                 missing = await client.post(path, json=BODY)
                 assert missing.status_code == 404
-                if path.endswith("/ai-fill/experience"):
-                    assert missing.json() == {
-                        "detail": {
-                            "code": "business_not_found",
-                            "message": "בית העסק לא נמצא",
-                            "params": {},
-                        }
+                # The one 404 of get_producer_or_404, on both forms.
+                assert missing.json() == {
+                    "detail": {
+                        "code": "business_not_found",
+                        "message": "בית עסק לא נמצא",
+                        "params": {},
                     }
-                else:
-                    assert missing.json() == {"detail": "בית העסק לא נמצא"}
+                }
                 assert calls == []
                 exists = True
 

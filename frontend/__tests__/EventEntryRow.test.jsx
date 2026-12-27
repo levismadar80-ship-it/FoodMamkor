@@ -282,3 +282,22 @@ describe("EventEntryRow", () => {
     expect(screen.queryByTestId("save-event")).toBeNull();
   });
 });
+
+// MEH-4467: a full event is said on its row, by the rule of its sign-up button.
+describe("«no places» on a row", () => {
+  const FULL = { max_participants: 10, spots_left: 0 };
+  it.each([
+    ["an event with no place left", "events", { ...EVENT, ...FULL }, true],
+    ["a workshop with no place left", "experiences", { ...EXPERIENCE, ...FULL }, true],
+    ["every date of a workshop is full", "experiences", { ...EXPERIENCE, max_participants: 10, spots_left: null, sessions: [{ spots_left: 0 }, { spots_left: 0 }] }, true],
+    ["one date still has a place", "experiences", { ...EXPERIENCE, max_participants: 10, spots_left: null, sessions: [{ spots_left: 0 }, { spots_left: 1 }] }, false],
+    ["one place left", "events", { ...EVENT, max_participants: 10, spots_left: 1 }, false],
+    ["no limit", "events", { ...EVENT, max_participants: null, spots_left: null }, false],
+    ["nobody signs up, people just come", "events", { ...EVENT, ...FULL, registration_method: "none" }, false],
+    ["by arrangement, no date", "experiences", { ...EXPERIENCE, ...FULL, by_arrangement: true }, false],
+    ["cancelled", "experiences", { ...EXPERIENCE, ...FULL, is_active: false }, false],
+  ])("%s", (_name, tab, row, shown) => {
+    render(<EventEntryRow entry={toEventEntry(row, tab, t)} freeLabel="חינם" />);
+    expect(Boolean(screen.queryByTestId("event-row-full"))).toBe(shown);
+  });
+});
