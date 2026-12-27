@@ -5,7 +5,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Linter } from "eslint";
 
@@ -131,7 +131,12 @@ describe("the saved town before the first paint", () => {
     runFlagsScript();
     return html.hasAttribute("data-saved-city");
   };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-23T08:00:00Z"));
+  });
   afterEach(() => {
+    vi.useRealTimers();
     window.localStorage.clear();
     window.history.replaceState(null, "", "/");
     html.removeAttribute("data-saved-city");
