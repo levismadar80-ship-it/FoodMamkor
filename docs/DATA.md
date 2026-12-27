@@ -2151,7 +2151,8 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > > 0. No schema change.
 > MEH-4467 (27/12/2026): on a workshop the owner's off-site number counts too,
 > per date when there are dates, while her list shows it (approved, active, a cap
-> already set); otherwise the new cap trims the number as before.
+> already set), the edit that opens the dates included; otherwise the new cap
+> trims the number to the places the site's sign-ups left.
 >
 > **MEH-2502 — the admin edit cannot change status.** `PUT
 > /admin/producers/{id}` with `status` in the body → **422** «לא ניתן לשנות

@@ -43,7 +43,12 @@ from app.services.experience_views import _serialize_detail
 from app.services.image_ownership import assert_own_new_images
 from app.services.moderation_common import auto_publishable
 from app.services.registration_waitlist import offer_open_places, queue_offers
-from app.services.registrations import lock_item, method_problem, refuse_too_few_places
+from app.services.registrations import (
+    lock_item,
+    method_problem,
+    refuse_too_few_places,
+    registered_counts,
+)
 from app.utils.clock import israel_today
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session, joinedload
@@ -377,15 +382,40 @@ def _refuse_inverted_range(ex: Experience, payload: dict[str, Any]) -> None:
         raise HTTPException(status_code=422, detail=_MIN_ABOVE_MAX_DETAIL)
 
 
-def _clamp_tally(ex: Experience, payload: dict[str, Any]) -> None:
+def _places_taken(db: Session, ex: Experience, payload: dict[str, Any]) -> int:
+    """MEH-4467: the places a lower cap is refused for: the site's sign-ups and
+    the owner's off-site number together, per date when there are dates. 0 while
+    her list does not show her that number, as on an event (event_writes
+    _outside_in_new_cap): the cap then trims it (_clamp_tally)."""
+    shown = (
+        payload.get("max_participants", ex.max_participants) != ex.max_participants
+        and ex.max_participants is not None
+        and ex.status == "approved"
+        and payload.get("is_active", ex.is_active)
+    )
+    if not shown:
+        return 0
+    sessions = payload.get("sessions", ex.sessions)
+    recurring = payload.get("is_recurring", ex.is_recurring)
+    # A date sent with no number keeps the one it has.
+    if recurring and "sessions" in payload:
+        sessions = sessions_svc.normalise(sessions or [], ex.sessions, None)  # type: ignore[arg-type]
+    dated = sessions_svc.fullest_date(db, ex, payload, sessions)
+    if dated is not None:
+        method = payload.get("registration_method", ex.registration_method)
+        return dated if method == "site_form" else 0
+    signed: int = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)  # type: ignore[call-overload,list-item]
+    return signed + int(payload.get("participants_count", ex.participants_count) or 0)
+
+
+def _clamp_tally(db: Session, ex: Experience, payload: dict[str, Any]) -> None:
     # MEH-2663: the sign-up tally is a counter, never NULL, and never above
     # the cap — the dashboard clamps, and a direct PUT is clamped the same way.
     if "participants_count" not in payload and "max_participants" not in payload:
         return
     if ex.participants_count is None:
         ex.participants_count = 0
-    if ex.max_participants is not None and ex.participants_count > ex.max_participants:
-        ex.participants_count = ex.max_participants
+    sessions_svc.trim_outside_to_cap(db, ex)  # MEH-4467
 
 
 def _moderate_again(ex: Experience) -> bool:
@@ -470,6 +500,7 @@ def update_experience_row(
         payload,
         experience_id=ex.id,  # type: ignore[arg-type]
         stored_max=ex.max_participants,
+        fullest=_places_taken(db, ex, payload),
     )
     _check_method_edit(db, ex, payload)
     # MEH-3180: only an edit that MAKES it a paid site sign-up asks.
@@ -525,7 +556,7 @@ def update_experience_row(
         had_dates=had_dates,
     )
 
-    _clamp_tally(ex, payload)
+    _clamp_tally(db, ex, payload)
 
     # MEH-1419: a pure cancel/reactivate toggle (is_active only) must NOT
     # re-trigger moderation or reset the experience to `pending` —
