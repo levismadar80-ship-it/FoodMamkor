@@ -35,6 +35,7 @@ from app.models.admin_ops import (
     ProducerNameChangeRequest,
 )
 from app.models.billing import BillableEvent
+from app.models.catalog import Product
 from app.models.engagement import ProducerReview, Report
 from app.models.events import Experience, GroupBuy, GroupBuyCommit, Registration
 from app.models.models import Producer, ProducerLocation, User
@@ -161,6 +162,28 @@ def _seed_businesses_and_users(db: Any) -> dict[str, Producer]:
     _user(db, "blocked", role="consumer", is_blocked=True)
     _user(db, "unverified", role="consumer", email_verified=False)
     return businesses
+
+
+def _seed_product_rules(db: Any, paused: Producer) -> None:
+    """The order rules an owner can put on a product. They sit on the paused
+    business, which no visitor sees: a season date moves every day, and on
+    the demo page it would move its screenshots too."""
+    today = israel_today()
+    oil = Product(producer_id=paused.id, name=COPY["gb_fulfilled"], price_min=160)
+    db.add(oil)
+    db.flush()
+    db.add(
+        Product(
+            producer_id=paused.id,
+            name=COPY["gb_expired"],
+            pairs_with=[oil.id],
+            price_min=45,
+            available_from=today - timedelta(days=30),
+            available_until=today + timedelta(days=60),
+            min_order_qty=6,
+            order_qty_step=3,
+        )
+    )
 
 
 def _seed_experiences(db: Any, host: User) -> Experience:
@@ -414,6 +437,7 @@ def _seed_standalone(db: Any) -> None:
     """Rows that hang off nothing in the main demo: the four businesses, the
     blocked and unverified accounts, and the queues that point at them."""
     businesses = _seed_businesses_and_users(db)
+    _seed_product_rules(db, businesses["paused"])
     now = utc_now()
     for status in ("pending", "approved", "rejected"):
         db.add(
