@@ -70,8 +70,9 @@ def test_a_request_cannot_carry_a_prior_price(client, db):
         },
         headers=auth_header(shop.owner),
     )
-    assert res.status_code == 200, res.text
-    assert res.json()["sale"]["regular_agorot"] == 2800
+    assert res.status_code == 422, res.text
+    db.refresh(shop.bread)
+    assert shop.bread.sale_price_agorot is None
 
 
 def test_a_new_price_waits_30_days(client, db):
