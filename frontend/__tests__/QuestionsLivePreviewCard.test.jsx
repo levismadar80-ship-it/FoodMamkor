@@ -18,7 +18,7 @@
  * that nothing here writes to the inputs.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -236,8 +236,11 @@ describe("save button", () => {
     await openQuestionsCard();
     const before = screen.getAllByTestId("live-question-item").length;
     const F = he.dashboard.producer.faq;
-    fireEvent.change(screen.getByLabelText(F.question_label), { target: { value: "יש חניה?" } });
-    fireEvent.change(screen.getByLabelText(F.answer_label), { target: { value: "כן" } });
+    // By label inside the card: over the whole edit page each of these took a
+    // third of the case's time, and on a busy runner it passed the 5 seconds.
+    const card = within(screen.getByTestId("faq-card"));
+    fireEvent.change(card.getByLabelText(F.question_label), { target: { value: "יש חניה?" } });
+    fireEvent.change(card.getByLabelText(F.answer_label), { target: { value: "כן" } });
     fireEvent.click(screen.getByTestId("faq-save"));
     await screen.findByTestId("faq-saved");
     expect(screen.getAllByTestId("live-question-item")).toHaveLength(before + 1);
