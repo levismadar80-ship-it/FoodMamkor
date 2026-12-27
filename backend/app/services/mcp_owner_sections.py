@@ -404,7 +404,10 @@ def _hours_effect(
     target = sections.get(into) or {}
     if target.get("served_from"):
         hours = f"{target['served_from']} to {target['served_until']}"
-        return f"This section is served from {hours}, so they can be ordered only then."
+        return (
+            f"This section is served from {hours}: a customer who picks an hour "
+            "can order them only then."
+        )
     if any(sections[i]["served_from"] for i in left if i in sections):
         return "The serving hours of the section they leave no longer limit them."
     return None

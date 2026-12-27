@@ -387,3 +387,10 @@ def test_out_of_season_there_is_nothing_to_answer(s, monkeypatch):
     monkeypatch.setattr(holiday_hours, "current_season", lambda _today: None)
     refused = _error(s.call("answer_holiday_hours", {"choice": "closed"}))
     assert "No coming holiday" in refused
+
+
+def test_an_organizer_has_no_holiday_hours_to_answer(pesach):
+    pesach.shop.producer.kind = "organizer"
+    pesach.db.commit()
+    assert _error(pesach.call("answer_holiday_hours", {"choice": "closed"}))
+    assert _saved(pesach).special_hours is None
