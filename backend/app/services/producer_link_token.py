@@ -67,6 +67,8 @@ def read_producer_link(token: str, scope: str) -> tuple[UUID, UUID | None] | Non
         return None
     try:
         owner = claims.get("owner_id")
-        return UUID(str(claims.get("producer_id"))), (UUID(str(owner)) if owner else None)
+        return UUID(str(claims.get("producer_id"))), (
+            UUID(str(owner)) if owner else None
+        )
     except (TypeError, ValueError):
         return None

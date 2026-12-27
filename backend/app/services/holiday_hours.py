@@ -321,7 +321,9 @@ def apply_choice(
 def create_holiday_token(
     producer_id: UUID, now: datetime | None = None, owner_id: UUID | None = None
 ) -> str:
-    return make_producer_token(producer_id, LINK_SCOPE, LINK_TTL, now, owner_id=owner_id)
+    return make_producer_token(
+        producer_id, LINK_SCOPE, LINK_TTL, now, owner_id=owner_id
+    )
 
 
 def decode_holiday_token(token: str) -> tuple[UUID, UUID | None] | None:
