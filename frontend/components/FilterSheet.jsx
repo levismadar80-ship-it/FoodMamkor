@@ -2,7 +2,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { DISCOVERY_FILTER_ANCHOR_ID } from "@/lib/discovery-filter-anchor";
 import { useTranslations } from "next-intl";
@@ -222,6 +222,9 @@ export default function FilterSheet({
   resultKind = "businesses",
   onClearAll,
   beforeGroups = null,
+  // The choices in `beforeGroups` are not known yet: the open panel waits for
+  // them, as it waits for `optionCounts` (MEH-4239; /events, /experiences).
+  holdBeforeGroups = false,
   // Shown at every width, above beforeGroups (e.g. /producers' phone sort, MEH-3080).
   leading = null,
   separatePhoneFulfillment = false,
@@ -273,12 +276,24 @@ export default function FilterSheet({
   };
 
   const choices = useHoldChoices(Boolean(open), optionCountsSettled);
-  const holdChoices = choices === "hold";
+  // `beforeGroups` waits for as long as it takes: unlike the numbers, there is
+  // no full set to fall back on, and a failed list ends the wait too.
+  const [groupsSeen, setGroupsSeen] = useState(false);
+  if (open && !holdBeforeGroups && !groupsSeen) setGroupsSeen(true);
+  if (!open && groupsSeen) setGroupsSeen(false);
+  const groupsWait = holdBeforeGroups && !groupsSeen;
+  const holdChoices = choices === "hold" || groupsWait;
+  // This opening began by waiting: the panel keeps the height it opened with.
+  const [held, setHeld] = useState(false);
+  if (holdChoices && !held) setHeld(true);
+  if (!open && held) setHeld(false);
   // Gave up waiting: every choice, and no late numbers that would drop some.
   const shownCounts = choices === "gave-up" ? null : optionCounts;
   // Held at open, focus waits on the panel; the first choice takes it after.
+  // preventScroll on both: the desktop panel can end below the window, and
+  // focusing it moved the page under the visitor (36px at 1280x500).
   useEffect(() => {
-    if (!holdChoices && document.activeElement === panelRef.current) focusables()[0]?.focus();
+    if (!holdChoices && document.activeElement === panelRef.current) focusables()[0]?.focus({ preventScroll: true });
   }, [holdChoices]);
 
   // REUSES: frontend/components/AccountSheet.jsx:40-68 — modal a11y, split in
@@ -290,7 +305,7 @@ export default function FilterSheet({
     if (!open) return;
     const prevActive = document.activeElement;
     // Choices held at open (useHoldChoices): the panel itself, until they come.
-    if (panelRef.current?.querySelector('[aria-busy="true"]')) panelRef.current.focus();
+    if (panelRef.current?.querySelector('[aria-busy="true"]')) panelRef.current.focus({ preventScroll: true });
     else focusables()[0]?.focus();
     return () => {
       if (prevActive instanceof HTMLElement) prevActive.focus();
@@ -435,12 +450,15 @@ export default function FilterSheet({
   const overlay = (
     <div>
       {/* Backdrop — dimmed scrim on mobile, invisible click-away layer on
-          desktop (the anchored panel needs outside-click close, not dimming). */}
+          desktop (the anchored panel needs outside-click close, not dimming).
+          Its height is named from lg up: the panel sits in the header, a size
+          container, and an older Safari measures fixed children from the
+          container's box (WebKit bug 277122), so inset-0 was the bar alone. */}
       <Pressable
         type="button"
         aria-label={t("filters.sheet.close_aria")}
         onClick={onClose}
-        className="fixed inset-0 z-filter-sheet bg-black/40 enter-scrim lg:bg-transparent"
+        className="fixed inset-0 z-filter-sheet bg-black/40 enter-scrim lg:bottom-auto lg:h-dvh lg:bg-transparent"
       />
       <div
         ref={panelRef}
@@ -488,7 +506,11 @@ export default function FilterSheet({
 
         <div ref={bodyRef} data-testid="filter-sheet-body" className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3">
         {leading}
-        {!phoneHasAreaPicker && beforeGroups}
+        {/* A phone panel that opened waiting keeps one height until it closes: it
+            hangs from the bottom, so growing or shrinking when the choices come
+            moved all of it (CLS 0.18 on /map). Most lists fill it anyway. */}
+        <div className={held ? "max-lg:min-h-[64dvh]" : undefined} data-testid="filter-sheet-choices">
+        {!phoneHasAreaPicker && !groupsWait && beforeGroups}
 
         {holdChoices ? (
           // 26/12: the choices wait for their numbers, so the panel does not
@@ -566,6 +588,7 @@ export default function FilterSheet({
           </FilterSheetSection>
           );
         })}
+        </div>
 
         </div>
 
