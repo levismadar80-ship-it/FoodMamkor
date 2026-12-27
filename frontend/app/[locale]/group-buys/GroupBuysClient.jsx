@@ -160,7 +160,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
         onSelectCity={(next) => { submitCity(next); setLocationOpen(false); }}
         onClearLocation={city ? () => submitCity("") : undefined} />
 
-      <div className="max-w-5xl mx-auto px-4 pb-16">
+      <div className="max-w-5xl mx-auto px-4 pb-8">
         {/* Keep the hub's desktop controls exactly where they were. On a phone
             with the shared Header the list only summarizes the applied scope. */}
         <div className="contents">
