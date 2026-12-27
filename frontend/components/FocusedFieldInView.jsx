@@ -55,6 +55,9 @@ function showWholeInRow(el) {
 
 /** @param {FocusEvent} event */
 function onFocusIn(event) {
+  // MEH-4467: `focusin` can be dispatched on the document itself, which has no
+  // `matches` or `closest` (Sentry JAVASCRIPT-NEXTJS-31).
+  if (!(event.target instanceof Element)) return;
   const field = /** @type {HTMLElement} */ (event.target);
   showWholeInRow(field);
   if (!isTextEntry(field) || field.closest('[role="dialog"], [data-top-bar]')) return;

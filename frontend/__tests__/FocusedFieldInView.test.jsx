@@ -60,6 +60,17 @@ describe("FocusedFieldInView", () => {
     expect(scrolled).not.toHaveBeenCalled();
   });
 
+  // Sentry JAVASCRIPT-NEXTJS-31. A listener's exception does not come out of
+  // dispatchEvent, so it is read from the window's error event.
+  it("ignores a focusin whose target is not an element", () => {
+    const failed = vi.fn((event) => event.preventDefault());
+    window.addEventListener("error", failed);
+    render(<FocusedFieldInView />);
+    document.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    window.removeEventListener("error", failed);
+    expect(failed).not.toHaveBeenCalled();
+  });
+
   describe("in a row that scrolls sideways", () => {
     function focusInRow({ left, right, keyboard = true, overflowX = "auto", scrollWidth = 900 }) {
       render(
