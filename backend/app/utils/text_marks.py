@@ -36,3 +36,19 @@ def fold_marks(text: str) -> str:
     """Every geresh as ', every gershayim (two geresh too) as ", nothing
     invisible."""
     return text.translate(_FOLD).replace("''", '"')
+
+
+# The pairs people and keyboards actually write, for a search in stored text.
+_WRITTEN_PAIRS = (("'", '"'), ("׳", "״"), ("’", "”"))
+
+
+def mark_forms(text: str) -> list[str]:
+    """`text` in each way its marks may be stored: a stored name keeps the
+    marks it was typed with, so a query looks for all of them. One form when
+    the text has no mark."""
+    folded = fold_marks(text)
+    forms = [
+        folded.replace("'", geresh).replace('"', gershayim)
+        for geresh, gershayim in _WRITTEN_PAIRS
+    ]
+    return list(dict.fromkeys(forms))

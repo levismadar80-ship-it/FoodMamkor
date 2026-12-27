@@ -24,7 +24,7 @@ the two differ.
 
 import re
 
-from app.utils.text_marks import fold_marks
+from app.utils.text_marks import fold_marks, mark_forms
 
 # MEH-1349: keep ordering identical to frontend/data/cities.js for easy diffing.
 ISRAEL_CITIES = [
@@ -430,7 +430,7 @@ def alias_like_patterns(value: str | None) -> list[str]:
 
 def city_variants(value: str) -> list[str]:
     """MEH-2602: every lower-cased spelling a stored row may hold for the same
-    city as `value` — for a SQL `lower(city) IN (...)`. Rows written before
+    city as `value`, each quote mark in its written forms — for a SQL `lower(city) IN (...)`. Rows written before
     canonical_city existed keep their old spelling, so a filter for
     «בנימינה-גבעת עדה» must still find a business saved as «בנימינה».
     """
@@ -445,5 +445,5 @@ def city_variants(value: str) -> list[str]:
         for f in list(forms):
             forms.add(_KIRYAT_DOUBLE_YOD.sub("קרית", f))
             forms.add(re.sub(r"(?<!\S)קרית(?!\S)", "קריית", f))
-        out |= {f.casefold() for f in forms if f}
+        out |= {m.casefold() for f in forms if f for m in mark_forms(f)}
     return sorted(out)
