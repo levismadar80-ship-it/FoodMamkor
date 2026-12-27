@@ -1361,7 +1361,7 @@ jobs:
             console.log(`ran ${specs.length - skipped.length} tests, ${skipped.length} skipped, ${stats.flaky} passed only on the second try`);
             if (stats.flaky) console.log(`::warning::${stats.flaky} order tests passed only on the second try`);
             for (const x of skipped) console.log(`::error::did not run: ${x.file} › ${x.title}`);
-            const missing = ["57-order-journey", "98-delivery-order-journey"].filter((n) => !specs.some((x) => x.file.includes(n)));
+            const missing = ["57-order-journey", "98-delivery-order-journey", "99-custom-and-weekly-orders"].filter((n) => !specs.some((x) => x.file.includes(n)));
             for (const n of missing) console.log(`::error::the journey ${n} is not in the run`);
             process.exitCode = skipped.length || missing.length ? 1 : 0;'
 

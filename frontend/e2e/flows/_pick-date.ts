@@ -6,7 +6,9 @@ const MAX_MONTHS = 36;
 
 export async function pickDate(page: Page, field: Locator, iso: string): Promise<void> {
   await field.click();
-  const dialog = page.getByRole("dialog").last();
+  // By its days: the field may sit in a dialog of its own (the custom request),
+  // which is the last one again once the calendar closes.
+  const dialog = page.getByRole("dialog").filter({ has: page.locator("[data-day]") }).last();
   await expect(dialog).toBeVisible();
   if (!iso) {
     // common.date_field.clear
