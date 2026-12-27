@@ -83,7 +83,7 @@ export function clearBand() {
  * @param {number} viewportHeight — the lowest usable y: `clearBand().bottom`.
  * @param {number} [gap]
  * @param {number} [pad]
- * @param {number} [viewportTop] — the highest usable y: `clearBand().top`.
+ * @param {number} [viewportTop] the highest usable y: `clearBand().top`.
  * @returns {number} the `top` value, in px.
  */
 export function computeMenuTop(
