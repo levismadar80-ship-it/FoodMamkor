@@ -281,6 +281,23 @@ describe("EventEntryRow", () => {
     expect(screen.getByTestId("save-experience").getAttribute("data-id")).toBe("9");
     expect(screen.queryByTestId("save-event")).toBeNull();
   });
+
+  it("prints the month, except under a heading that names it (26/12)", () => {
+    const entry = toEventEntry(EVENT, "events", t);
+    const { unmount } = render(<EventEntryRow entry={entry} freeLabel="free" />);
+    expect(screen.getByText("נובמבר")).not.toHaveClass("sr-only");
+    unmount();
+    render(<EventEntryRow entry={entry} freeLabel="free" underMonth />);
+    expect(screen.getByText("נובמבר")).toHaveClass("sr-only");
+  });
+
+  it("draws no tag for «אחר», and still draws a real category", () => {
+    const { unmount } = render(<EventEntryRow entry={toEventEntry({ ...EVENT, category: "אחר" }, "events", t)} freeLabel="free" />);
+    expect(screen.queryByText("אחר")).toBeNull();
+    unmount();
+    render(<EventEntryRow entry={toEventEntry(EVENT, "events", t)} freeLabel="free" />);
+    expect(screen.getByText("שוק")).toBeTruthy();
+  });
 });
 
 // MEH-4467: a full event is said on its row, by the rule of its sign-up button.

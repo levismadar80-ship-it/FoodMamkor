@@ -21,7 +21,6 @@ pair	dashboard.producer.dietaryScope.conflict_gluten
 pair	dashboard.producer.pricing.scope_helper
 pair	dashboard.producer.whats_new.releases.v1_5_10.i0
 pair	dashboard.producer.whats_new.releases.v1_5_27.i2
-pair	events.list.subtitle
 pair	group_buys_guide.setup_2_body
 pair	guides.customer_messages.body.s8
 pair	guides.delivery_days.body.s1.i0

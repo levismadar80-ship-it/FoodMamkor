@@ -929,7 +929,6 @@ join.how.eyebrow 46d3eaad713f
 join.how.process_link b0e1b07b1f59
 join.how.step1_text b7a3e39fd314
 join.how.step1_title 20dee322bc3f
-join.how.step4_title 5d034ae241b2
 join.prepare.item_story 6229270d5f10
 join.prepare.title 31c29081fc57
 join.recent.heading 5ea2c94e64cc

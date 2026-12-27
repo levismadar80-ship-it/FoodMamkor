@@ -77,8 +77,8 @@ const scope = (page: Page) => page.locator("#main-content");
 /** Deny-list for item 1 — the hero must not mention premium tiers or fees (MEH-617: the price answer lives in the FAQ, Etsy pattern). */
 const HERO_FEES_VOCAB = ["פרימיום", "עמלה", "עמלות"];
 
-/** The numerals the page renders: 1..4 (MEH-2564 dropped the «01–04» zero-pad). */
-const STEP_NUMERALS = ["1", "2", "3", "4"];
+/** The numerals the page renders: 1..3 (step 4 repeated a benefit, removed 26/12; MEH-2564 dropped the «01–04» zero-pad). */
+const STEP_NUMERALS = ["1", "2", "3"];
 
 /** The five showcase item titles the page renders today (verified is MEH-1285 gated). */
 const SHOWCASE_ITEM_TITLES_HE = Object.values(SHOWCASE_HE.items).map((item) => item.title);
@@ -170,9 +170,9 @@ test.describe("manual › /join (MEH-995)", () => {
     }
   });
 
-  // MT:MEH-995:2 — "איך זה עובד": numerals 1–4 intact (not clipped, even at 320px), 4 titles + texts, link → /about/process.
+  // MT:MEH-995:2 — "איך זה עובד": numerals 1–3 intact (not clipped, even at 320px), 3 titles + texts, link → /about/process.
   // MEH-2564: the numerals are 36px round badges now, not 01–04 in Cormorant.
-  test("four steps: numerals 1–4 unclipped at 320px, titles from copy, process link", async ({ page }) => {
+  test("three steps: numerals 1–3 unclipped at 320px, titles from copy, process link", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     await gotoJoin(page);
     const how = scope(page).getByTestId("join-how");
@@ -199,8 +199,8 @@ test.describe("manual › /join (MEH-995)", () => {
     await noHorizontalOverflow(how);
 
     const titles = how.getByRole("heading", { level: 3 });
-    await expect(titles).toHaveCount(4);
-    for (const n of ["1", "2", "3", "4"] as const) {
+    await expect(titles).toHaveCount(3);
+    for (const n of ["1", "2", "3"] as const) {
       await expect(titles.nth(Number(n) - 1)).toHaveText(COPY.how[`step${n}_title`]);
       await expect(how).toContainText(COPY.how[`step${n}_text`]);
     }
