@@ -43,6 +43,7 @@ import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { usePreviewMode } from "@/lib/preview-mode";
+import { useFold } from "@/lib/fold-limit";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker"; // MEH-3034
 import ReviewPhotoRow from "@/components/ReviewPhotoRow"; // MEH-3034
@@ -159,7 +160,8 @@ export function StarRow({ value, size = 16, ariaLabel }) {
   );
 }
 
-// Reviews the list opens with ("הצג עוד" adds 3 more); also the loading rows (MEH-3819).
+// Reviews the list opens with, the third too when it is the last (useFold);
+// also the loading rows (MEH-3819).
 const INITIAL_VISIBLE = 2;
 
 // MEH-1337: Google-style distribution — one row per star, 5★ first. Shown
@@ -394,7 +396,7 @@ export default function ReviewsSection({
   // and page 1 is re-read: these stay under it, and the rest stays shown.
   const laterIdsRef = useRef(/** @type {Set<any>} */ (new Set()));
   const listRef = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
+  const { first: firstShown, shown: visibleCount, showAll } = useFold(total, INITIAL_VISIBLE);
   const [loading, setLoading] = useState(() => !seeded);
   const [stars, setStars] = useState(0);
   const [body, setBody] = useState("");
@@ -690,7 +692,7 @@ export default function ReviewsSection({
   /** @param {import("react").MouseEvent} [e] none on a retry */
   const handleShowAll = async (e) => {
     const byKeyboard = e?.detail === 0;
-    setVisibleCount(Infinity);
+    showAll();
     for (let p = page + 1; p <= pages; p += 1) {
       if (!(await fetchPage(p))) return;
     }
@@ -776,8 +778,8 @@ export default function ReviewsSection({
           {/* MEH-3871: rows in the real row's box, and the «הצג עוד» slot held
               when more reviews than the list opens with are coming, so the
               list arriving moves nothing below it. */}
-          <SkeletonReviewRows count={Math.min(total, INITIAL_VISIBLE)} label={t("loading")} />
-          {total > INITIAL_VISIBLE && <div className="mt-4 min-h-touch" aria-hidden="true" data-testid="reviews-show-more-slot" />}
+          <SkeletonReviewRows count={Math.min(total, firstShown)} label={t("loading")} />
+          {total > firstShown && <div className="mt-4 min-h-touch" aria-hidden="true" data-testid="reviews-show-more-slot" />}
         </>
       ) : loadError && reviews.length === 0 && total > 0 ? (
         <ListLoadError message={loadError} onRetry={() => fetchPage(1)} testId="reviews-load-error" className="py-6" />

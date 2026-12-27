@@ -3,7 +3,7 @@
  *
  * Business page: a SMALL card that is one link with nothing clickable inside;
  * progress in seeds (≤ 10 participants) or a 5-segment bar (> 10); funded fills
- * it; 3 group buys → 2 shown + «הצגת כל קבוצות הרכישה» → 3.
+ * it; 4 group buys → 2 shown + «הצגת כל קבוצות הרכישה» → 4; 3 → all three.
  * Group-buy page: two price tiles with their labels, the same mark, «שתפו»,
  * no wa.me link, no -% pill on the photo.
  *
@@ -164,19 +164,19 @@ describe("business page — the small card", () => {
     expect(text).not.toMatch(/מלאה|סגורה/);
   });
 
-  it("3 group buys → 2 cards and «הצגת כל 3 קבוצות הרכישה» → all 3; 2 → no button", async () => {
-    answerList([GB, { ...GB, id: "gb-2" }, { ...GB, id: "gb-3" }]);
+  it("4 group buys → 2 cards and «הצגת כל 4 קבוצות הרכישה» → all 4; 3 → all, no button", async () => {
+    answerList([GB, { ...GB, id: "gb-2" }, { ...GB, id: "gb-3" }, { ...GB, id: "gb-4" }]);
     const { unmount } = render(<ProducerActivities producerId="p-1" />);
     await waitFor(() => expect(screen.getAllByTestId("producer-group-buy-row")).toHaveLength(2));
     const more = screen.getByTestId("group-buys-show-all");
-    expect(more.textContent).toBe("הצגת כל 3 קבוצות הרכישה");
+    expect(more.textContent).toBe("הצגת כל 4 קבוצות הרכישה");
     fireEvent.click(more);
-    expect(screen.getAllByTestId("producer-group-buy-row")).toHaveLength(3);
+    expect(screen.getAllByTestId("producer-group-buy-row")).toHaveLength(4);
     expect(screen.queryByTestId("group-buys-show-all")).toBeNull();
     unmount();
-    answerList([GB, { ...GB, id: "gb-2" }]);
+    answerList([GB, { ...GB, id: "gb-2" }, { ...GB, id: "gb-3" }]);
     render(<ProducerActivities producerId="p-1" />);
-    await waitFor(() => expect(screen.getAllByTestId("producer-group-buy-row")).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByTestId("producer-group-buy-row")).toHaveLength(3));
     expect(screen.queryByTestId("group-buys-show-all")).toBeNull();
   });
 });
