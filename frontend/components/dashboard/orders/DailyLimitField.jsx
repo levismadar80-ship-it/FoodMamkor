@@ -81,7 +81,7 @@ export default function DailyLimitField({ id, label, value, unit, busy, onSave, 
             inline
             size="xs"
             inputMode="numeric"
-            className="w-20 min-h-touch text-center"
+            className="w-28 min-h-touch text-center"
             value={text}
             placeholder={none ?? t("limit_none")}
             invalid={invalid}

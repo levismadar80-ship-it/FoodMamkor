@@ -271,7 +271,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // Daily stock: only days with room for every line; else the line to name.
   const { slots: openSlots, short } = stockSlots(madeSlots, menu, picks);
   // Under a product's minimum or off its step: said on its line, not sent.
-  const wrongAmount = !manual && quantityMiss(picks, byId) !== null;
+  const wrongAmount = quantityMiss(picks, byId, manual) !== null;
   // MEH-4191: two pickup points or more: she picks the point first, then sees
   // only its days and times. A kept point no longer offered is dropped.
   const places = fulfilment === "pickup" ? pickupPlaces(openSlots, menu.pickup_points, cityLabel) : [];
