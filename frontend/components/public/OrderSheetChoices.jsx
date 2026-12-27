@@ -80,9 +80,9 @@ const lettersIn = (/** @type {string} */ text) => (text.match(/[א-תa-zA-Z]/g) 
 /**
  * MEH-4467: the refusal of a name came only after sending, at the bottom of
  * the form. Now it stands under the field once she leaves it.
- * @param {{ value: string, onChange: (v: string) => void }} props
+ * @param {{ value: string, onChange: (v: string) => void, testId?: string }} props
  */
-export function NameField({ value, onChange }) {
+export function NameField({ value, onChange, testId = "order-sheet-name" }) {
   const t = useTranslations("producer.detail.order_sheet");
   const [left, setLeft] = useState(false);
   const bad = left && value !== "" && lettersIn(value) < MIN_NAME_LETTERS;
@@ -95,7 +95,7 @@ export function NameField({ value, onChange }) {
       onChange={(event) => onChange(event.target.value)}
       onBlur={() => setLeft(true)}
       autoComplete="name"
-      data-testid="order-sheet-name"
+      data-testid={testId}
     />
   );
 }
