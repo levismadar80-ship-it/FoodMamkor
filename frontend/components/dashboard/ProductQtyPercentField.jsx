@@ -10,7 +10,7 @@
  *           backend services/product_multi_buy.py).
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Trash } from "@phosphor-icons/react";
 
@@ -90,14 +90,15 @@ export function SetPercent({ productId, steps, paused, onSaved }) {
   );
 }
 
-/** @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void }} props */
-export function PercentForm({ productId, margin, onSaved, onClose }) {
+/** @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void, onBusy: (busy: boolean) => void }} props */
+export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
   const t = useTranslations("settings.products.multi_buy");
   const tCommon = useTranslations("common");
   const [rows, setRows] = useState(/** @type {Row[]} */ ([{ id: 0, qty: "5", percent: "10" }]));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [badRow, setBadRow] = useState(/** @type {number | null} */ (null));
+  useEffect(() => onBusy(busy), [busy, onBusy]);
   /** @param {number} id @param {Partial<Row>} change */
   const edit = (id, change) => setRows((all) => all.map((row) => (row.id === id ? { ...row, ...change } : row)));
   const add = () => setRows((all) => [...all, { id: Math.max(...all.map((row) => row.id)) + 1, qty: "", percent: "" }]);
@@ -151,7 +152,7 @@ export function PercentForm({ productId, margin, onSaved, onClose }) {
       <DiscountLeft margin={margin} after={deepest ? afterPercent(margin.regular, deepest) : null} percent={deepest} />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-percent-save">{t("percent_save")}</Button>
-        <Button type="button" variant="text" size="sm" onClick={onClose} data-testid="product-percent-cancel">{tCommon("undo")}</Button>
+        <Button type="button" variant="text" size="sm" disabled={busy} onClick={onClose} data-testid="product-percent-cancel">{tCommon("undo")}</Button>
       </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>

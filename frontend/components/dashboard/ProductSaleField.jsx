@@ -13,7 +13,7 @@
  * Related:  components/ProductPrice.jsx (what the page shows).
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -76,14 +76,15 @@ export function RunningSale({ productId, sale, onSaved }) {
   );
 }
 
-/** @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void }} props */
-export function SaleForm({ productId, margin, onSaved, onClose }) {
+/** @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void, onBusy: (busy: boolean) => void }} props */
+export function SaleForm({ productId, margin, onSaved, onClose, onBusy }) {
   const t = useTranslations("settings.products.sale");
   const tCommon = useTranslations("common");
   const today = useIsraelToday();
   const [price, setPrice] = useState("");
   const [picked, setPicked] = useState("");
   const { busy, error, setError, send } = useSaleRequest(onSaved);
+  useEffect(() => onBusy(busy), [busy, onBusy]);
   const lastDay = picked || addDays(today, DEFAULT_DAYS);
   const save = () => {
     const agorot = agorotFromInput(price, MAX_SHEKELS);
@@ -106,7 +107,7 @@ export function SaleForm({ productId, margin, onSaved, onClose }) {
       <DiscountLeft margin={margin} after={agorotFromInput(price, MAX_SHEKELS)} />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-sale-save">{t("save")}</Button>
-        <Button type="button" variant="text" size="sm" onClick={onClose} data-testid="product-sale-cancel">{tCommon("undo")}</Button>
+        <Button type="button" variant="text" size="sm" disabled={busy} onClick={onClose} data-testid="product-sale-cancel">{tCommon("undo")}</Button>
       </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>

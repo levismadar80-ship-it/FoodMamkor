@@ -14,7 +14,7 @@
  * Related:  components/ProductPrice.jsx (what the page shows).
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -66,7 +66,7 @@ export function SetDeal({ productId, qty, price, paused, onSaved }) {
 function unitInSet(qty, price) {
   const agorot = agorotFromInput(price, MAX_SHEKELS);
   const count = Number(qty.trim());
-  return agorot !== null && count >= MIN_QTY ? agorot / count : null;
+  return agorot !== null && Number.isInteger(count) && count >= MIN_QTY && count <= MAX_QTY ? agorot / count : null;
 }
 
 /**
@@ -100,11 +100,12 @@ function useDealForm(productId, onSaved) {
   return { qty, setQty, price, setPrice, busy, error, save };
 }
 
-/** @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void }} props */
-export function DealForm({ productId, margin, onSaved, onClose }) {
+/** @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void, onBusy: (busy: boolean) => void }} props */
+export function DealForm({ productId, margin, onSaved, onClose, onBusy }) {
   const t = useTranslations("settings.products.multi_buy");
   const tCommon = useTranslations("common");
   const { qty, setQty, price, setPrice, busy, error, save } = useDealForm(productId, onSaved);
+  useEffect(() => onBusy(busy), [busy, onBusy]);
   // Enter saves the deal, not the product form around it.
   const onEnter = (/** @type {import("react").KeyboardEvent} */ e) => {
     if (e.key !== "Enter") return;
@@ -120,7 +121,7 @@ export function DealForm({ productId, margin, onSaved, onClose }) {
       <DiscountLeft margin={margin} after={unitInSet(qty, price)} />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-multi-buy-save">{t("save")}</Button>
-        <Button type="button" variant="text" size="sm" onClick={onClose} data-testid="product-multi-buy-cancel">{tCommon("undo")}</Button>
+        <Button type="button" variant="text" size="sm" disabled={busy} onClick={onClose} data-testid="product-multi-buy-cancel">{tCommon("undo")}</Button>
       </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>

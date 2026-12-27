@@ -18,8 +18,9 @@
  */
 export function leftAfterDiscount(regular, after, cost) {
   if (cost === null || after === null || !(after > 0 && after < regular)) return null;
-  return { left: Math.round(after - cost), before: Math.round(regular - cost) };
+  // Down, so a loss of part of an agora is never shown as breaking even.
+  return { left: Math.floor(after - cost), before: regular - cost };
 }
 
-/** The unit price after a percent off. @param {number} regular @param {number} percent */
-export const afterPercent = (regular, percent) => (regular * (100 - percent)) / 100;
+/** The unit price after a percent off, the saving rounded down as the server does. @param {number} regular @param {number} percent */
+export const afterPercent = (regular, percent) => regular - Math.floor((regular * percent) / 100);

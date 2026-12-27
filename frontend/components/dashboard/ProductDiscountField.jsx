@@ -14,7 +14,7 @@
  *           components/dashboard/DiscountLeft.jsx (what is left per unit).
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -45,7 +45,7 @@ import { useNow } from "@/lib/use-israel-today";
  * }} DiscountProduct
  */
 /** @typedef {"sale" | "set" | "percent"} Kind */
-/** @typedef {{ product: DiscountProduct, cost: number | null, onAddCost: () => void, onSaved: (product: any) => void }} Props `cost` = one unit's cost in agorot, as typed in the form now */
+/** @typedef {{ product: DiscountProduct, cost: number | null, priceEdited?: boolean, onAddCost: () => void, onSaved: (product: any) => void }} Props `cost` = one unit's cost in agorot, as typed in the form now; `priceEdited` = the form around holds another price, not saved yet */
 
 /** @param {DiscountProduct} p */
 export const hasDiscount = (p) => Boolean(p.sale || p.multi_buy_qty || p.set_qty_discounts?.length);
@@ -57,20 +57,37 @@ function hasOneFixedPrice(p) {
   return !(p.variants || []).some((v) => typeof v.price_agorot === "number");
 }
 
+/** @param {unknown} raw */
+const amount = (raw) => (raw === null || raw === undefined || raw === "" ? null : Number(raw));
+
+/** Whether the form holds a price or a unit that differs from the saved product: a discount counts from the saved one.
+ * @param {Record<string, any>} form @param {DiscountProduct} p */
+export const isPriceEdited = (form, p) =>
+  amount(form.price_min) !== amount(p.price_min) || amount(form.price_max) !== amount(p.price_max) || (form.price_unit || "unit") !== (p.price_unit || "unit");
+
 /** @param {Props} props */
-export default function ProductDiscountField({ product, cost, onAddCost, onSaved }) {
+export default function ProductDiscountField({ product, cost, priceEdited, onAddCost, onSaved: onSavedProduct }) {
   const t = useTranslations("settings.products.discount");
+  const heading = useRef(/** @type {HTMLHeadingElement | null} */ (null));
+  // The pressed button goes away after a save, a removal or «ביטול»; focus
+  // moves to the heading of this part, not to the top of the page.
+  const refocus = () => heading.current?.focus();
+  const onSaved = (/** @type {any} */ data) => {
+    refocus();
+    onSavedProduct(data);
+  };
   const now = useNow();
   // A form left open past the end: the server already charges the regular
-  // price, so the running line goes.
+  // price, so the running line goes. A quantity price stays «paused» until the
+  // product is loaded again, since what applies to it was read during the sale.
   const sale = product.sale && parseNaiveUtc(product.sale.ends_at) > now ? product.sale : null;
   const quantity = Boolean(product.multi_buy_qty || product.set_qty_discounts?.length);
   return (
     <section className="space-y-2" data-testid="product-discount">
-      <h4 className="font-body-sm text-sm font-semibold text-text-primary">{t("heading")}</h4>
+      <h4 ref={heading} tabIndex={-1} className="font-body-sm text-sm font-semibold text-text-primary focus:outline-none">{t("heading")}</h4>
       {sale && <RunningSale productId={product.id} sale={sale} onSaved={onSaved} />}
-      {quantity && <QuantityDiscount product={product} onSale={sale !== null} onSaved={onSaved} />}
-      {!sale && !quantity && <AddDiscount product={product} cost={cost} onAddCost={onAddCost} onSaved={onSaved} />}
+      {quantity && <QuantityDiscount product={product} onSale={Boolean(product.sale)} onSaved={onSaved} />}
+      {!sale && !quantity && <AddDiscount product={product} cost={cost} priceEdited={priceEdited} onAddCost={onAddCost} onSaved={onSaved} onCancel={refocus} />}
     </section>
   );
 }
@@ -99,67 +116,81 @@ function QuantityDiscount({ product, onSale, onSaved }) {
   return <SetDeal productId={product.id} qty={qty} price={price} paused={notApplied(onSale, product.multi_buy, "stale")} onSaved={onSaved} />;
 }
 
-/** @param {Props} props */
-function AddDiscount({ product, cost, onAddCost, onSaved }) {
+/** Why each choice can't be picked now, or null. @param {DiscountProduct} product */
+function useClosed(product) {
   const t = useTranslations("settings.products.discount");
-  const tCommon = useTranslations("common");
+  const locale = useLocale();
+  const now = useNow();
+  const opens = product.sale_opens_at ? parseNaiveUtc(product.sale_opens_at) : null;
+  return {
+    sale: opens && opens > now ? t("sale_wait", { date: formatDate(opens, locale, "dayMonthShort") }) : null,
+    quantity: isWeighedUnit(product.price_unit ?? null) ? t("weighed") : null,
+  };
+}
+
+/** @param {Props & { onCancel: () => void }} props */
+function AddDiscount({ product, cost, priceEdited, onAddCost, onSaved, onCancel }) {
+  const t = useTranslations("settings.products.discount");
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState(/** @type {Kind | null} */ (null));
-  if (!hasOneFixedPrice(product)) {
-    return <p className="text-xs text-fg-muted" data-testid="product-discount-note">{t("not_eligible")}</p>;
+  const closed = useClosed(product);
+  const notes = blockers(product, Boolean(priceEdited), closed, t);
+  if (notes.length > 0) {
+    return <div className="space-y-1" data-testid="product-discount-note">{notes.map((note) => <p key={note} className="text-xs text-fg-muted">{note}</p>)}</div>;
   }
   if (!open) {
     return <Button type="button" variant="outlined" size="sm" onClick={() => setOpen(true)} data-testid="product-discount-open">{t("open")}</Button>;
   }
   const close = () => {
     setOpen(false);
-    setKind(null);
+    onCancel();
   };
-  const saved = (/** @type {any} */ data) => {
-    close();
-    onSaved(data);
-  };
-  const form = {
-    productId: product.id,
-    margin: { regular: shekelsToAgorot(Number(product.price_min)), cost, onAddCost },
-    onSaved: saved,
-    onClose: close,
-  };
-  return (
-    <div className="space-y-3">
-      <DiscountChoice product={product} kind={kind} onPick={setKind} />
-      {kind === null && <Button type="button" variant="text" size="sm" onClick={close} data-testid="product-discount-cancel">{tCommon("undo")}</Button>}
-      {kind === "sale" && <SaleForm {...form} />}
-      {kind === "set" && <DealForm {...form} />}
-      {kind === "percent" && <PercentForm {...form} />}
-    </div>
-  );
+  const margin = { regular: shekelsToAgorot(Number(product.price_min)), cost, onAddCost };
+  return <DiscountForm productId={product.id} margin={margin} closed={closed} onSaved={(data) => { setOpen(false); onSaved(data); }} onClose={close} />;
 }
 
-/** What the owner wants, in two groups; a choice that is closed now says why. @param {{ product: DiscountProduct, kind: Kind | null, onPick: (kind: Kind) => void }} props */
-function DiscountChoice({ product, kind, onPick }) {
+/** What stands in the way of any discount; empty when the button can open.
+ * @param {DiscountProduct} product @param {boolean} priceEdited @param {{ sale: string | null, quantity: string | null }} closed @param {(key: string) => string} t
+ * @returns {string[]} */
+function blockers(product, priceEdited, closed, t) {
+  if (priceEdited) return [t("price_edited")];
+  if (!hasOneFixedPrice(product)) return [t("not_eligible")];
+  return closed.sale && closed.quantity ? [closed.sale, closed.quantity] : [];
+}
+
+const FORMS = { sale: SaleForm, set: DealForm, percent: PercentForm };
+
+/**
+ * What the owner wants, in two groups, then that discount's short form. A
+ * choice that is closed now says why.
+ * @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, closed: { sale: string | null, quantity: string | null }, onSaved: (product: any) => void, onClose: () => void }} props
+ */
+function DiscountForm({ productId, margin, closed, onSaved, onClose }) {
   const t = useTranslations("settings.products.discount");
-  const locale = useLocale();
-  const now = useNow();
-  const opens = product.sale_opens_at ? parseNaiveUtc(product.sale_opens_at) : null;
-  const wait = opens && opens > now ? t("sale_wait", { date: formatDate(opens, locale, "dayMonthShort") }) : null;
-  const weighed = isWeighedUnit(product.price_unit ?? null) ? t("weighed") : null;
-  /** @param {Kind} id @param {string | null} closed why it can't be picked now */
-  const card = (id, closed) => (
-    <RadioCard key={id} id={`discount-${product.id}-${id}`} name={`discount-${product.id}`} value={id}
-      label={t(`${id}_label`)} hint={closed ?? t(`${id}_hint`)} checked={kind === id} disabled={closed !== null} onPick={onPick} />
+  const tCommon = useTranslations("common");
+  const [kind, setKind] = useState(/** @type {Kind | null} */ (null));
+  const [busy, setBusy] = useState(false);
+  const box = useRef(/** @type {HTMLDivElement | null} */ (null));
+  useEffect(() => /** @type {HTMLElement | null | undefined} */ (box.current?.querySelector("input:not(:disabled)"))?.focus(), []);
+  const Form = kind && FORMS[kind];
+  /** @param {Kind} id @param {string | null} why */
+  const card = (id, why) => (
+    <RadioCard key={id} id={`discount-${productId}-${id}`} name={`discount-${productId}`} value={id}
+      label={t(`${id}_label`)} hint={why ?? t(`${id}_hint`)} checked={kind === id} disabled={why !== null || busy} onPick={setKind} />
   );
   return (
-    <>
+    <div ref={box} className="space-y-3">
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm text-text">{t("goal_time")}</legend>
-        {card("sale", wait)}
+        {card("sale", closed.sale)}
       </fieldset>
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm text-text">{t("goal_more")}</legend>
-        {card("set", weighed)}
-        {card("percent", weighed)}
+        {card("set", closed.quantity)}
+        {card("percent", closed.quantity)}
       </fieldset>
-    </>
+      {Form
+        ? <Form productId={productId} margin={margin} onSaved={onSaved} onClose={onClose} onBusy={setBusy} />
+        : <Button type="button" variant="text" size="sm" onClick={onClose} data-testid="product-discount-cancel">{tCommon("undo")}</Button>}
+    </div>
   );
 }

@@ -32,7 +32,7 @@ import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import PackagingStampField, { hasStamp } from "@/components/dashboard/PackagingStampField"; // MEH-4254
 import ProductCostFields, { costFieldId, hasCost, hasCostError, unitCostAgorot } from "@/components/dashboard/ProductCostFields"; // MEH-3962
-import ProductDiscountField, { hasDiscount } from "@/components/dashboard/ProductDiscountField";
+import ProductDiscountField, { hasDiscount, isPriceEdited } from "@/components/dashboard/ProductDiscountField";
 import SHARED from "@/lib/server-constants.json";
 
 const DIET_FLAGS = /** @type {const} */ (["is_gluten_free", "is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar"]);
@@ -105,7 +105,7 @@ export default function ProductMoreFields({ idPrefix, form, setForm, tForm, vari
           <ProductWeekdaysField idPrefix={idPrefix} value={form.available_weekdays} onChange={(m) => set({ available_weekdays: m })} />
           <ProductCostFields idPrefix={idPrefix} form={form} set={set} tForm={tForm} />
           {saleProduct && onSaleSaved && (
-            <ProductDiscountField product={saleProduct} cost={unitCostAgorot(form)} onSaved={onSaleSaved}
+            <ProductDiscountField product={saleProduct} cost={unitCostAgorot(form)} priceEdited={isPriceEdited(form, saleProduct)} onSaved={onSaleSaved}
               onAddCost={() => document.getElementById(costFieldId(idPrefix))?.focus()} />
           )}
         </div>
