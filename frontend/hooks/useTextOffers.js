@@ -21,6 +21,7 @@ import { useRef, useState } from "react";
 import api from "@/lib/api";
 import { ReadMyPageTextProducersMePageFillReadPostResponse as PageFillOut } from "@/lib/generated/api.zod";
 import { buildWrites } from "@/lib/page-fill";
+import { withSeen } from "@/lib/use-seen";
 import { factOffers, movedSentence, valueOffers } from "@/lib/text-offers";
 
 const READ_MIN = 20; // what the read route asks for (PageFillIn.text)
@@ -34,13 +35,14 @@ const READ_MIN = 20; // what the read route asks for (PageFillIn.text)
 
 /**
  * @param {any} profile the business as GET /producers/me returns it
- * @param {() => Promise<any>} reload reads the business again and reseeds the cards
+ * @param {(onReseed: () => void) => Promise<any>} reload reads the business again; onReseed runs when it remounts the cards
  */
 export default function useTextOffers(profile, reload) {
   // Null until the description is saved in this visit: nothing is offered to
   // an owner who only opened the card.
   const [seen, setSeen] = useState(/** @type {string[] | null} */ (null));
-  const [rows, setRows] = useState(/** @type {FillRow[]} */ ([]));
+  // The draft, not its rows: a field she filled since drops out by itself.
+  const [draft, setDraft] = useState(/** @type {any} */ (null));
   const [accepted, setAccepted] = useState(/** @type {FillRow[]} */ ([]));
   const [kept, setKept] = useState(/** @type {string[]} */ ([]));
   const latest = useRef(0);
@@ -49,6 +51,7 @@ export default function useTextOffers(profile, reload) {
 
   const text = String(profile?.description || "");
   const facts = seen ? factOffers(profile) : [];
+  const rows = draft ? valueOffers(draft, profile) : [];
 
   /** @returns {Offer[]} */
   const list = () => {
@@ -56,7 +59,7 @@ export default function useTextOffers(profile, reload) {
     // Offered before and gone now: the field holds it, so the text can let go.
     const filled = [...seen.filter((code) => !facts.includes(code)), ...accepted.map((r) => r.key)];
     const moves = filled
-      .map((code) => ({ code, sentence: movedSentence(text, code, accepted.find((r) => r.key === code)) }))
+      .map((code) => ({ code, sentence: movedSentence(text, code, { profile, row: accepted.find((r) => r.key === code) }) }))
       .filter((m) => m.sentence);
     return /** @type {Offer[]} */ ([
       ...moves.map((m) => ({ kind: "move", ...m })),
@@ -69,13 +72,13 @@ export default function useTextOffers(profile, reload) {
   /** @param {any} saved the business as the save returned it */
   const read = async (saved) => {
     const turn = ++latest.current;
-    setRows([]);
+    setDraft(null);
     if (String(saved.description || "").trim().length < READ_MIN) return;
     try {
       const res = await api.post("/producers/me/page-fill/read", { text: saved.description });
       const parsed = PageFillOut.safeParse(res.data);
       // A newer save asked again: this answer is about a text that is gone.
-      if (parsed.success && turn === latest.current) setRows(valueOffers(parsed.data.draft, saved));
+      if (parsed.success && turn === latest.current) setDraft(parsed.data.draft);
     } catch {
       // The offers are an extra; the save itself went through.
     }
@@ -95,12 +98,10 @@ export default function useTextOffers(profile, reload) {
     /** Write one value the assistant read into its empty field. @param {FillRow} row */
     accept: async (row) => {
       const { producer, location } = buildWrites([row], profile);
-      if (producer) await api.put("/producers/me", producer);
+      if (producer) await api.put("/producers/me", withSeen(producer, profile));
       if (location) await api.put(`/producers/me/locations/${location.id}`, { opening_hours: location.opening_hours });
-      setRows((r) => r.filter((x) => x.key !== row.key));
       setAccepted((r) => [...r, row]);
-      refocus.current = true;
-      await reload();
+      await reload(() => { refocus.current = true; });
     },
     /** Hide one offer for this visit. @param {Offer} offer */
     keep: (offer) => setKept((k) => [...k, `${offer.kind}:${offer.code}`]),

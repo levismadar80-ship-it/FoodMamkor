@@ -63,7 +63,7 @@ function OfferRow({ offer, busy, onAct, onOpenCard, onHide }) {
       ) : (
         <Pressable
           aria-label={aria}
-          disabled={busy}
+          busy={busy}
           onClick={() => (kind === "fact" ? onOpenCard?.(/** @type {string} */ (target.card)) : onAct())}
           className={ACTION}
         >
@@ -97,7 +97,7 @@ export default function TextOffers({ profile, state, text, onText, onOpenCard, b
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // What «ביטול» brings back: the text before a sentence left it, or a hidden row.
-  const [undo, setUndo] = useState(/** @type {{ text: string, before?: string, offer?: Offer } | null} */ (null));
+  const [undo, setUndo] = useState(/** @type {{ text: string, before?: string, after?: string, offer?: Offer } | null} */ (null));
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
 
   const { refocus } = state;
@@ -117,8 +117,9 @@ export default function TextOffers({ profile, state, text, onText, onOpenCard, b
     setUndo(null);
     try {
       if (offer.kind === "value") await state.accept(offer.row);
-      if (offer.kind === "move" && (await onText(withoutSentence(text, offer.sentence)))) {
-        setUndo({ text: t("moved"), before: text, offer });
+      if (offer.kind === "move") {
+        const after = withoutSentence(text, offer.sentence);
+        if (await onText(after)) setUndo({ text: t("moved"), before: text, after, offer });
       }
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tFill("save_failed"));
@@ -158,10 +159,14 @@ export default function TextOffers({ profile, state, text, onText, onOpenCard, b
     box.current?.focus();
   };
 
+  // A text saved since is newer than the one «ביטול» holds.
+  const canUndo = undo && (undo.after === undefined || undo.after === text);
+
   return (
-    // Always mounted: a screen reader announces only what changes inside a live
-    // region that was already there.
-    <div role="status" ref={box} tabIndex={-1} className="outline-none">
+    <div role="group" aria-label={t("title")} ref={box} tabIndex={-1} className="outline-none">
+      {/* Always mounted, and says only that offers are here: the rows hold
+          buttons, which a live region would read out again on every change. */}
+      <p role="status" className="sr-only">{offers.length > 0 ? t("title") : ""}</p>
       {offers.length > 0 && (
         <div className="bg-primary/5 border border-primary/15 rounded-md px-3 pt-3 pb-1" data-testid="text-offers">
           <Heading level={3} size={5}>{t("title")}</Heading>
@@ -180,7 +185,7 @@ export default function TextOffers({ profile, state, text, onText, onOpenCard, b
         </div>
       )}
       {error && <InlineMessage tone="error" size="sm" className="mt-2">{error}</InlineMessage>}
-      {undo && <DismissHintNotice text={undo.text} onUndo={bringBack} testId="text-offers-undo" />}
+      {canUndo && <DismissHintNotice text={undo.text} onUndo={bringBack} testId="text-offers-undo" />}
     </div>
   );
 }

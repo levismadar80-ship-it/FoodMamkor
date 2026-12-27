@@ -12,7 +12,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import useTextOffers from "@/hooks/useTextOffers";
-import { factOffers, movedSentence, withoutSentence } from "@/lib/text-offers";
+import { factOffers, movedSentence, valueOffers, withoutSentence } from "@/lib/text-offers";
 import { DescriptionCard } from "@/app/[locale]/producer/dashboard/edit/cards";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -33,8 +33,9 @@ let server;
 function Page({ onOpenCard, blocked }) {
   const [profile, setProfile] = useState(server);
   const [fillKey, setFillKey] = useState(0);
-  const offers = useTextOffers(profile, async () => {
+  const offers = useTextOffers(profile, async (onReseed) => {
     setProfile({ ...server });
+    onReseed();
     setFillKey((k) => k + 1);
   });
   return (
@@ -176,19 +177,67 @@ describe("the kashrut row follows the server", () => {
   });
 });
 
-describe("which sentence may leave (texts from the live site)", () => {
-  it("one that says only the fact", () => {
-    const text = "שוק איכרים.\nמזמינים עד 20:30 ביום שלפני המשלוח.\nנתראה.";
-    const sentence = movedSentence(text, "cutoff");
-    expect(sentence).toBe("מזמינים עד 20:30 ביום שלפני המשלוח");
-    expect(withoutSentence(text, sentence)).toBe("שוק איכרים.\nנתראה.");
+describe("nothing she typed or saved is written over", () => {
+  it("text typed while the save runs stays, and the card is unsaved", async () => {
+    let answer;
+    renderPage({ description: OPENING });
+    api.put.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    write(`${OPENING} אופים כל בוקר.`);
+    fireEvent.click(screen.getByRole("button", { name: D.save_cta }));
+    write(`${OPENING} אופים כל בוקר. גם בשישי.`);
+    await act(async () => answer({ data: { ...server } }));
+    expect(box()).toHaveValue(`${OPENING} אופים כל בוקר. גם בשישי.`);
   });
 
+  it("«ביטול» is gone once a newer text was saved", async () => {
+    draftIs({ phone: "0521234567" });
+    renderPage({ description: OPENING });
+    write(`${OPENING} ${PHONE_LINE}`);
+    await save();
+    await act(async () => fireEvent.click(within(await screen.findByTestId("text-offer-value-phone")).getByRole("button", { name: new RegExp(`^${O.value_cta}:`) })));
+    await act(async () => fireEvent.click(within(await screen.findByTestId("text-offer-move-phone")).getByRole("button", { name: new RegExp(`^${O.move_cta}:`) })));
+    expect(screen.getByTestId("text-offers-undo")).toBeInTheDocument();
+    write(`${OPENING} אופים כל בוקר.`);
+    await save();
+    expect(screen.queryByTestId("text-offers-undo")).not.toBeInTheDocument();
+  });
+
+  it("a value is not offered over a field she filled, and the contact button waits for its channel", () => {
+    const draft = { ...EMPTY_DRAFT, phone: "0521234567", primary_contact_method: "phone" };
+    expect(valueOffers(draft, {}).map((r) => r.key)).toEqual(["phone"]);
+    expect(valueOffers(draft, { phone: "0547654321" }).map((r) => r.key)).toEqual(["primary_contact_method"]);
+  });
+});
+
+describe("rows only for what the text says (review cases, 27/12)", () => {
+  it.each(["לחם טרי. אין איסוף עצמי.", "לחם טרי, לא ניתן לשלם באשראי.", "לחם טרי. מינימום להזמנה 100 ₪."])("none for «%s»", (description) => {
+    expect(factOffers({ description })).toEqual([]);
+  });
+});
+
+describe("which sentence may leave", () => {
+  const areas = (...days) => ({ offers_delivery: true, delivery_areas: [{ city: "חיפה", delivery_days: days }] });
+
+  it("one that says only the fact, once the field holds every detail", () => {
+    const text = "שוק איכרים.\nמשלוחים בימי שלישי וחמישי.\nנתראה.";
+    const sentence = movedSentence(text, "delivery_days", { profile: areas("שלישי", "חמישי") });
+    expect(sentence).toBe("משלוחים בימי שלישי וחמישי");
+    expect(withoutSentence(text, sentence)).toBe("שוק איכרים.\nנתראה.");
+    expect(movedSentence("לחם.\nמאז 1998.", "year", { profile: { established_year: 1998 } })).toBe("מאז 1998");
+  });
+
+  const cash = { payment_info: { methods: ["cash"] } };
   it.each([
-    ["it says more", "פרחים. משלוחים יוצאים בכל יום חמישי עם סלסלת ירקות.", "delivery_days"],
-    ["the next sentence leans on it", "ירקות. משלוחים יוצאים בכל יום חמישי. לגוש עציון פעם בחודש.", "delivery_days"],
-    ["nothing would be left", "משלוחים יוצאים בכל יום חמישי.", "delivery_days"],
-  ])("not when %s", (_why, text, code) => {
-    expect(movedSentence(text, code)).toBeNull();
+    ["a day is missing from the field", "לחם.\nמשלוחים בימי שלישי וחמישי.", "delivery_days", { profile: areas("חמישי") }],
+    ["delivery was turned off", "לחם.\nמשלוחים בימי חמישי.", "delivery_days", { profile: { ...areas("חמישי"), offers_delivery: false } }],
+    ["it says more", "לחם.\nמשלוחים יוצאים בכל יום חמישי עם סלסלת ירקות.", "delivery_days", { profile: areas("חמישי") }],
+    ["the next sentence leans on it", "לחם. משלוחים יוצאים בכל יום חמישי. לגוש עציון פעם בחודש.", "delivery_days", { profile: areas("חמישי") }],
+    ["nothing would be left", "משלוחים יוצאים בכל יום חמישי.", "delivery_days", { profile: areas("חמישי") }],
+    ["one method of three is marked", "לחם.\nמשלמים במזומן, בביט או בפייבוקס.", "payment", { profile: cash }],
+    ["the year is another one", "לחם.\nמאז 1998.", "year", { profile: { established_year: 2001 } }],
+    ["a fee has tiers", "לחם.\nדמי משלוח 29₪, ו-15₪ בהזמנה מעל 350₪.", "delivery_fee", { profile: { offers_delivery: true, delivery_fee: 29 } }],
+    ["there is a second phone", "לחם.\nלהזמנות 050-1234567 או 052-7654321.", "phone", { profile: {}, row: { key: "phone", value: "0501234567" } }],
+  ])("not when %s", (_why, text, code, on) => {
+    expect(movedSentence(text, code, on)).toBeNull();
   });
 });

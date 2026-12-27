@@ -47,12 +47,17 @@ const split = (text) => text.split(SENTENCE_END);
 /** @param {string} text */
 const sentencesOf = (text) => split(text).filter((_, i) => i % 2 === 0).map((s) => s.trim()).filter(Boolean);
 
+/** A clause that says no («אין איסוף עצמי») is not a fact to add. */
+const SAYS_NO = /(?<![א-ת])ו?(?:לא|אין|בלי|ללא|איננו|אינה|אינם)(?![א-ת])/;
+/** @param {string} text */
+const saidYes = (text) => text.split(/([,;.!?\n])/).map((part) => (SAYS_NO.test(part) ? " " : part)).join("");
+
 const AMOUNT = /\d[\d,.]*\s?(?:₪|ש["״]ח|שקל)|₪\s?\d/;
 /** What goes stale in a text, and has a place of its own. An amount next to
- * «משלוח» or «תוספת» is a delivery fee or an add-on, not a price.
+ * «משלוח», «תוספת» or «מינימום» is a fee, an add-on or a threshold, not a price.
  * @type {Array<{ code: string, in: (sentence: string) => boolean }>} */
 const STALE = [
-  { code: "price", in: (s) => AMOUNT.test(s) && !/משלוח|תוספת/.test(s) },
+  { code: "price", in: (s) => AMOUNT.test(s) && !/משלוח|תוספת|מינימ|מעל|החל מהזמנה/.test(s) },
   { code: "promo", in: (s) => /(?<![א-ת])ב?(?:מבצע(?:ים)?|הנחה|הנחות|קופון)(?![א-ת])|1\+1/.test(s) },
   { code: "link", in: (s) => /https?:\/\/|www\.|[\w-]+\.(?:co\.il|com|net|org\.il)(?![\w@])/i.test(s.replace(/\S+@\S+/g, "")) },
 ];
@@ -76,8 +81,9 @@ export function factOffers(profile) {
   const kashrut = profile?.kashrut_text_hidden ? ["kashrut"] : [];
   // An organizer has no delivery, products or order hours to fill.
   if (profile?.kind === "organizer") return kashrut;
-  const sentences = sentencesOf(String(profile?.description || ""));
-  const facts = aboutFieldHints(asHintProducer(profile)).filter((code) => FACT_CODES.includes(code));
+  const description = saidYes(String(profile?.description || ""));
+  const sentences = sentencesOf(description);
+  const facts = aboutFieldHints({ ...asHintProducer(profile), description }).filter((code) => FACT_CODES.includes(code));
   const stale = STALE.filter((rule) => sentences.some(rule.in)).map((rule) => rule.code);
   return [...kashrut, ...facts, ...stale];
 }
@@ -88,71 +94,119 @@ export function factOffers(profile) {
  * @param {any} draft @param {any} profile
  * @returns {import("@/lib/page-fill").FillRow[]} */
 export function valueOffers(draft, profile) {
+  // The main contact button alone: its channel must be on the page already,
+  // not only in this draft, because each row is accepted by itself.
+  const method = { primary_contact_method: draft?.primary_contact_method };
+  const button = buildRows(method, profile).some((row) => row.key === "primary_contact_method");
   return buildRows(draft, profile).filter(
-    (row) => canSave(row) && !row.replaces && !["description", "categories"].includes(row.key),
+    (row) => canSave(row) && !row.replaces && !["description", "categories"].includes(row.key)
+      && (row.key !== "primary_contact_method" || button),
   );
 }
 
-const DAYS = "ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת|[א-ו]['׳]";
-/** The only words a sentence may hold besides the fact for it to leave the
- * text. One word outside the list («איסוף עצמי ברעננה») and it stays.
+const DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+/** Stored under the code the server uses (backend schemas PAYMENT_METHODS). */
+const METHOD_WORDS = { bit: /ביט/, paybox: /פייבוקס/, cash: /מזומן/, credit_card: /אשראי/, bank_transfer: /העברה/ };
+
+/**
+ * Facts whose every detail can be compared with the field: `words` are all the
+ * sentence may hold, `held` says the field has each of them. A fee with tiers,
+ * an order cutoff or a range of days cannot be compared for sure, so those
+ * sentences are never offered for removal.
+ * @type {Record<string, { words: string, held: (sentence: string, profile: any) => boolean }>}
+ */
+const COMPARED = {
+  payment: {
+    words: "תשלום|משלמים|לשלם|אפשר|ניתן|מזומן|ביט|פייבוקס|אשראי|כרטיס|כרטיסי|העברה|בנקאית|גם|או",
+    held: (sentence, profile) => {
+      const have = profile?.payment_info?.methods ?? [];
+      return Object.entries(METHOD_WORDS).every(([code, word]) => !word.test(sentence) || have.includes(code));
+    },
+  },
+  pickup: {
+    words: "איסוף|עצמי|אפשר|ניתן|לאסוף|יש|גם",
+    held: (_sentence, profile) => asHintProducer(profile).offers_pickup,
+  },
+  delivery_days: {
+    words: `משלוח|משלוחים|שולחים|יוצאים|מגיעים|יום|ימי|ימים|כל|${DAY_NAMES.join("|")}`,
+    held: (sentence, profile) => {
+      if (!profile?.offers_delivery) return false;
+      const areas = [...(profile.delivery_areas ?? []), ...(profile.delivery_zones ?? [])];
+      const have = areas.flatMap((/** @type {any} */ area) => [...(area.delivery_days ?? []), area.delivery_day]);
+      return DAY_NAMES.every((day) => !sentence.includes(day) || have.includes(day));
+    },
+  },
+  year: {
+    words: "מאז|שנת|הוקם|נוסד|העסק|קיים",
+    held: (sentence, profile) => (sentence.match(/\d+/g) ?? []).join() === String(profile?.established_year),
+  },
+};
+
+/** What may stand around a value the owner accepted, by its field.
  * @type {Record<string, string>} */
-const OWN_WORDS = {
-  payment: "תשלום|משלמים|לשלם|אפשר|ניתן|מזומן|ביט|פייבוקס|אשראי|כרטיס|כרטיסי|העברה|בנקאית|גם|או|רק",
-  pickup: "איסוף|עצמי|אפשר|ניתן|לאסוף|יש|גם",
-  delivery_days: `משלוח|משלוחים|שולחים|יוצאים|מגיעים|יום|ימי|ימים|כל|${DAYS}`,
-  delivery_fee: "דמי|עלות|מחיר|משלוח|תוספת|של|הזמנה|הזמנות|מעל|₪|ש[\"״]ח|שקל|שקלים",
-  lead_time: "זמן|אספקה|משלוח|תוך|עד|יום|יומיים|ימים|ימי|עסקים|שלושה|ארבעה|חמישה|שבוע",
-  cutoff: `מזמינים|הזמנות|הזמנה|להזמנה|למשלוח|משלוח|עד|שעה|יום|לפני|${DAYS}`,
-  order_days: `מקבלים|מקבלת|הזמנות|יום|ימי|ימים|עד|${DAYS}`,
-  year: "מאז|שנת|הוקם|נוסד|העסק|קיים",
-  phone: "טלפון|נייד|להזמנות|הזמנות|וואטסאפ|ווטסאפ|התקשרו|כתבו|לנו|או",
+const AROUND = {
+  phone: "טלפון|נייד|להזמנות|הזמנות|וואטסאפ|ווטסאפ|התקשרו|כתבו|לנו",
   instagram: "אינסטגרם|עמוד|עקבו|אחרינו|שלנו",
   facebook: "פייסבוק|עמוד|עקבו|אחרינו|שלנו",
   website: "אתר|האתר|שלנו|להזמנות|הזמנות",
   contact_email: "מייל|אימייל|דוא[\"״]ל|כתבו|לנו|להזמנות|הזמנות",
   delivery: "משלוח|משלוחים|שולחים|מגיעים|גם|יש",
-  hours: `שעות|פתיחה|פתוח|פתוחים|פתוחה|סגור|סגורים|יום|ימי|ימים|עד|${DAYS}`,
 };
 
 /** @param {string} s */
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** @param {string} sentence @param {string} code @param {string[]} values */
-function holdsOnly(sentence, code, values) {
-  let rest = sentence.replace(/(?<![א-ת])[ובלמ][-־–]/g, " "); // «ו-15₪»
-  for (const value of values) rest = rest.replace(new RegExp(escape(value), "gi"), " ");
-  const own = new RegExp(`(?<![א-ת])(?:ו|ש|ה|ב|ל|מ|וב|ול|שב|של){0,2}(?:${OWN_WORDS[code]})(?![א-ת])`, "g");
+/** Nothing but these words. @param {string} rest @param {string} words */
+function onlyWords(rest, words) {
+  const own = new RegExp(`(?<![א-ת])(?:ו|ש|ה|ב|ל|מ|וב|ול|שב|של){0,2}(?:${words})(?![א-ת])`, "g");
   return !/[א-תa-z]/i.test(rest.replace(own, " "));
 }
 
-/** The words of an accepted value as they can stand in the text.
- * @param {{ key: string, value: any } | undefined} row @returns {string[]} */
-function wordsOf(row) {
-  if (!row || row.key === "hours") return [];
-  return (Array.isArray(row.value) ? row.value : [row.value]).map(String);
+/** The sentence without an accepted value, or null when the value is not in it.
+ * @param {string} sentence @param {{ key: string, value: any }} row */
+function withoutValue(sentence, row) {
+  if (row.key === "phone") {
+    const digits = String(row.value).replace(/\D/g, "").slice(-8);
+    let found = false;
+    const rest = sentence.replace(/\+?\d[\d\s-]{6,}\d/g, (number) => {
+      if (!number.replace(/\D/g, "").endsWith(digits)) return number;
+      found = true;
+      return " ";
+    });
+    return found ? rest : null;
+  }
+  const values = (Array.isArray(row.value) ? row.value : [row.value]).map(String);
+  const bare = values.reduce((text, value) => text.replace(new RegExp(escape(value), "gi"), " "), sentence);
+  return bare === sentence ? null : bare;
 }
 
 /**
- * The one sentence that says a fact its field already holds, and nothing else.
- * Null when it says more, when two sentences say it, or when nothing would be
- * left of the text.
+ * The one sentence that says a fact its field holds word for word, and nothing
+ * else. Null when it says more, when a detail is not in the field, when two
+ * sentences say it, or when nothing would be left of the text.
  * @param {string} text
  * @param {string} code a fact code, or the `key` of an accepted value
- * @param {{ key: string, value: any }} [row] the accepted value
+ * @param {{ profile: any, row?: { key: string, value: any } }} on the page now, and the accepted value
  */
-export function movedSentence(text, code, row) {
-  if (!OWN_WORDS[code]) return null;
-  const values = wordsOf(row);
-  const digits = code === "phone" ? values.map((v) => v.replace(/\D/g, "").slice(-7)) : [];
+export function movedSentence(text, code, { profile, row }) {
   const all = sentencesOf(text);
-  const saying = all.filter((s) => {
-    if (digits.length) return digits.some((d) => s.replace(/\D/g, "").includes(d));
-    if (values.length) return values.some((v) => s.toLowerCase().includes(v.toLowerCase()));
-    return code === "hours" ? /\d{1,2}:\d{2}/.test(s) && holdsOnly(s, code, []) : saysAbout(code, s);
-  });
-  if (saying.length !== 1 || all.length < 2 || !holdsOnly(saying[0], code, values)) return null;
-  return leansOnIt(text, saying[0]) ? null : saying[0];
+  if (all.length < 2) return null;
+  /** @type {string[]} */
+  let saying = [];
+  let fits = false;
+  if (row) {
+    if (!AROUND[code]) return null;
+    saying = all.filter((s) => withoutValue(s, row) !== null);
+    const rest = saying.length === 1 ? withoutValue(saying[0], row) ?? "" : "";
+    // A second number is something the field does not hold.
+    fits = !/\d/.test(rest) && onlyWords(rest, AROUND[code]);
+  } else if (COMPARED[code]) {
+    saying = all.filter((s) => saysAbout(code, s));
+    const [only = ""] = saying;
+    fits = (code === "year" || !/\d/.test(only)) && onlyWords(only, COMPARED[code].words) && COMPARED[code].held(only, profile);
+  }
+  if (saying.length !== 1 || !fits || leansOnIt(text, saying[0])) return null;
+  return saying[0];
 }
 
 /** «משלוחים יוצאים בכל יום חמישי. לגוש עציון פעם בחודש.»: the next sentence on

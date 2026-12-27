@@ -342,8 +342,11 @@ function EditPageInner() {
 
   // MEH-3902: the dashboard assistant saved fields — read the business again,
   // as the «ספרו לנו על העסק» panel's onSaved does below.
-  const reloadCards = () =>
-    api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!anyDirty) setFillKey((k) => k + 1); }, () => {});
+  // Read when the answer lands: what she typed meanwhile must not be reseeded.
+  const dirtyNow = useRef(false);
+  useEffect(() => { dirtyNow.current = anyDirty; }, [anyDirty]);
+  const reloadCards = (onReseed) =>
+    api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!dirtyNow.current) { onReseed?.(); setFillKey((k) => k + 1); } }, () => {});
   useOwnerPageUpdated(() => { reloadCards(); });
   // Here, above the cards' key, so the offers outlive the reseed an accept makes.
   const textOffers = useTextOffers(profile && { ...profile, locations: liveLocations ?? profile.locations }, reloadCards);

@@ -281,7 +281,8 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {}, textO
       const patch = hidden === undefined ? payload : { ...payload, kashrut_text_hidden: hidden };
       onSave(patch);
       if (next === description) textOffers?.onSaved({ ...profile, ...patch }, description !== savedDescription);
-      setDescription(next);
+      // What she typed while the save ran stays.
+      setDescription((now) => (now === description ? next : now));
       setSavedDescription(next);
       setSavedTagline(tagline);
       setSaved(true);
