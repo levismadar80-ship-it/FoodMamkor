@@ -5498,6 +5498,11 @@
             ],
             "title": "Review Url"
           },
+          "seen_by_business": {
+            "default": false,
+            "title": "Seen By Business",
+            "type": "boolean"
+          },
           "seller_id_number": {
             "anyOf": [
               {
@@ -15614,6 +15619,11 @@
             ],
             "title": "Review Url"
           },
+          "seen_by_business": {
+            "default": false,
+            "title": "Seen By Business",
+            "type": "boolean"
+          },
           "seller_id_number": {
             "anyOf": [
               {
@@ -16800,6 +16810,17 @@
           "delivery_fee_agorot": {
             "title": "Delivery Fee Agorot",
             "type": "integer"
+          },
+          "free_above_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Above Agorot"
           },
           "has_estimate": {
             "title": "Has Estimate",
@@ -37483,6 +37504,41 @@
           "producer_name"
         ],
         "title": "SeasonalRecipeOut",
+        "type": "object"
+      },
+      "SeenIn": {
+        "additionalProperties": false,
+        "description": "MEH-4858: the pending orders the business's board has on screen.",
+        "properties": {
+          "order_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Order Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "order_ids"
+        ],
+        "title": "SeenIn",
+        "type": "object"
+      },
+      "SeenOut": {
+        "description": "How many of them were stamped now (a seen or moved order is not).",
+        "properties": {
+          "seen": {
+            "title": "Seen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seen"
+        ],
+        "title": "SeenOut",
         "type": "object"
       },
       "SellerDetailsOut": {
@@ -59287,6 +59343,53 @@
           }
         ],
         "summary": "Get Orders Month",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/seen": {
+      "post": {
+        "description": "MEH-4858: the board had these pending orders on screen. Stamps the first\ntime only, and only orders this caller may handle; an admin never reaches\nhere (require_order_access), so her look is not the business's.",
+        "operationId": "mark_seen_producers_me_product_orders_seen_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeenOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Mark Seen",
         "tags": [
           "product-orders"
         ]
