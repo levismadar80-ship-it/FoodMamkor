@@ -235,14 +235,83 @@ _HE: dict[str, str] = {
     ),
 }
 
+# MEH-4467: what a buyer who ordered on the English site reads. Only the
+# messages to a buyer: a business reads Hebrew. Submitted to Meta 27/12/2026
+# under the same names. A name Meta has not approved yet is refused, and the
+# buyer gets the Hebrew (product_order_buyer_whatsapp.py).
+_EN: dict[str, str] = {
+    # Meta writes an authentication template's text itself, in each language.
+    "producer_otp_v1": "*{{1}}* is your verification code. For your security, do not share this code.",
+    "product_order_confirmed_v1": (
+        "Hello, your order from {{1}} is confirmed.\n"
+        "How you get it: {{2}}\n"
+        "Day: {{3}}, between {{4}} and {{5}}\n"
+        "To pay: ₪{{6}}. You pay the business directly, not through the site.\n"
+        "All the order details: {{7}}\n"
+        "Thank you, the Mehamakor team"
+    ),
+    "product_order_confirmed_parcel_v1": (
+        "Hello, your order from {{1}} is confirmed.\n"
+        "How you get it: nationwide shipping\n"
+        "The parcel goes out on {{2}}\n"
+        "To pay: ₪{{3}}. You pay the business directly, not through the site.\n"
+        "All the order details: {{4}}\n"
+        "Thank you, the Mehamakor team"
+    ),
+    "product_order_change_v2": (
+        "Hello, the business {{1}} asked to change your order.\n"
+        "The order will be confirmed after you accept the change. If the change doesn't suit you, you can cancel the order.\n"
+        "See the change and answer: {{2}}\n"
+        "Thank you, the Mehamakor team"
+    ),
+    "product_order_closed_v1": (
+        "Your order from {{1}} was cancelled. Details: {{2}}\nThe Mehamakor team"
+    ),
+    "product_order_ready_v1": (
+        "Hello, your order from {{1}} is ready.\n"
+        "How you get it: {{2}}\n"
+        "Day: {{3}}, between {{4}} and {{5}}\n"
+        "All the order details: {{6}}\n"
+        "Thank you, the Mehamakor team"
+    ),
+    "product_order_tomorrow_v2": (
+        "Hello, a reminder about your order from {{1}} tomorrow.\n"
+        "How you get it: {{2}}\n"
+        "Between {{3}} and {{4}}\n"
+        "All the order details: {{5}}\n"
+        "Thank you, the Mehamakor team"
+    ),
+    "product_order_tomorrow_v4": (
+        "Hello, a reminder about your order from {{1}} tomorrow.\n"
+        "How you get it: {{2}}\n"
+        "Between {{3}} and {{4}}\n"
+        "All the order details: {{5}}\n"
+        'Coming to pick it up? Confirm with the button "I\'m coming to pick up". '
+        "If it doesn't work for you, tap \"It doesn't work for me\" and the business "
+        "will get back to you.\n"
+        "Thank you, the Mehamakor team"
+    ),
+    "product_order_today_v1": (
+        "Hello, today is the pickup day for your order from {{1}}.\n"
+        "How you get it: {{2}}\n"
+        "Between {{3}} and {{4}}\n"
+        "All the order details: {{5}}\n"
+        'Coming to pick it up? Confirm with the button "I\'m coming to pick up". '
+        "If it doesn't work for you, tap \"It doesn't work for me\" and the business "
+        "will get back to you.\n"
+        "Thank you, the Mehamakor team"
+    ),
+}
+
 # MEH-4443: Meta's model is one template name with one approved translation
 # per language, chosen by the `language` code of the send. The text of each
 # language, its currency sign and the site domain included, is its approved
 # copy, so it is written out here per language and never assembled from
 # MARKET. A new market adds its language's dict (and submits it to Meta)
 # before it goes live; tests/test_whatsapp_template_lint.py fails a language
-# that lacks a template another language has.
-META_BODIES_BY_LANGUAGE: dict[str, dict[str, str]] = {"he": _HE}
+# that lacks a template another language has. A language no market sends by
+# default («en») holds only the messages a buyer reads.
+META_BODIES_BY_LANGUAGE: dict[str, dict[str, str]] = {"he": _HE, "en": _EN}
 
 # The bodies this deployment sends (its market's language).
 META_BODIES: dict[str, str] = META_BODIES_BY_LANGUAGE[MARKET.whatsapp_language]
@@ -254,4 +323,16 @@ META_BUTTONS: dict[str, tuple[str, ...]] = {
     "product_order_tomorrow_v3": ("אני מגיע/ה לאסוף",),
     "product_order_tomorrow_v4": ("אני מגיע/ה לאסוף", "לא מסתדר לי"),
     "product_order_today_v1": ("אני מגיע/ה לאסוף", "לא מסתדר לי"),
+}
+
+# The same buttons in the other languages, as submitted.
+META_BUTTONS_BY_LANGUAGE: dict[str, dict[str, tuple[str, ...]]] = {
+    MARKET.whatsapp_language: META_BUTTONS,
+    "en": {
+        "product_order_tomorrow_v4": (
+            "I'm coming to pick up",
+            "It doesn't work for me",
+        ),
+        "product_order_today_v1": ("I'm coming to pick up", "It doesn't work for me"),
+    },
 }

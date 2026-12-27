@@ -103,6 +103,7 @@ def _private(response: Response) -> None:
 def send_order_phone_code(
     request: Request,
     body: PhoneCodeIn,
+    locale: SiteLocale = None,
     user: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
@@ -144,6 +145,7 @@ def send_order_phone_code(
                 and producer.is_test
                 and not is_test_run(producer, user)
             ),
+            language=known_language(locale),
         )
     else:
         log.warning(

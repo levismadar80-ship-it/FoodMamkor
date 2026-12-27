@@ -40,6 +40,18 @@ FULFILMENT = {
 }
 # MEH-4293: a parcel has no hand-over hour; its slot is the day it leaves.
 SHIPPING_DAY = "(יום יציאת החבילה)"
+# In a WhatsApp: the place of a pickup, and a day whose hour is not agreed yet.
+PICKUP_AT = "איסוף מהכתובת {address}"
+HOUR_OPEN = "השעה בתיאום"
+# Our answer when the buyer taps a button in the reminder (product_order_arrival).
+ARRIVAL_THANKS = "תודה, בית העסק {business_name} יודע שאתם מגיעים."
+ARRIVAL_CANT = (
+    "קיבלנו. ההזמנה עדיין שמורה, ובית העסק {business_name} יחזור אליכם "
+    "כדי לתאם מועד אחר."
+)
+ARRIVAL_NOT_OPEN = (
+    "ההזמנה שלכם מבית העסק {business_name} כבר לא פעילה. לכל הפרטים: {link}"
+)
 
 ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
 DELIVERY_ADDRESS_LINE = "כתובת למשלוח: {address}\n"

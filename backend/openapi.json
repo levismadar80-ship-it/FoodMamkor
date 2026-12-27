@@ -6673,7 +6673,6 @@
           },
           "phone": {
             "maxLength": 20,
-            "minLength": 9,
             "title": "Phone",
             "type": "string"
           },
@@ -15329,7 +15328,6 @@
           },
           "phone": {
             "maxLength": 20,
-            "minLength": 9,
             "title": "Phone",
             "type": "string"
           },
@@ -18922,7 +18920,6 @@
           },
           "phone": {
             "maxLength": 20,
-            "minLength": 9,
             "title": "Phone",
             "type": "string"
           },
@@ -20266,7 +20263,6 @@
         "properties": {
           "phone": {
             "maxLength": 20,
-            "minLength": 9,
             "title": "Phone",
             "type": "string"
           },
@@ -64060,6 +64056,25 @@
       "post": {
         "description": "Send a six-digit code to the phone a buyer wants to order with.\n\nOnly for a business that takes orders now, so the route cannot be used to\nmessage phones at will. Fails closed: with WhatsApp not configured there\nis no way to prove a phone, so there is no order.",
         "operationId": "send_order_phone_code_product_orders_phone_code_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
