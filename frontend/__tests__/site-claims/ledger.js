@@ -84,7 +84,7 @@ export const SITE_CLAIMS = {
   },
   "shopper_faq.items.payment_request.q": { sha: "eb9d2b1799a8", noClaim: "a question; its answer carries the claims" },
   "shopper_faq.items.payment_request.a": {
-    sha: "648eb8f9ea3f",
+    sha: "598a50994569",
     claims: [
       { says: "a buyer pays the business: an order is never marked paid on the site", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
       { says: "no form on the site asks for a card number", check: () => sourceFilesWith(/autoComplete=["'{]+cc-/).length === 0 },
