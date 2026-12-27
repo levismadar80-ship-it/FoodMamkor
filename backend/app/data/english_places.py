@@ -3,7 +3,10 @@ Module:   english_places
 Purpose:  Read a town typed in English («Haifa», «Petach Tikvah») as the Hebrew
           name it is stored under, so the English site's town field and search
           find it.
-Does NOT: translate what is shown (frontend/lib/city-label.js) or build page
+          Also the shown English name of a stored town, for an email to a
+          buyer who ordered in English (shown_in_english, as cityLabel does
+          on the site).
+Does NOT: translate a page (frontend/lib/city-label.js) or build page
           addresses (slug_utils, whose place_names_en.json holds slugs). It
           never invents a town: a name it does not know answers nothing.
 Related:  app/data/place_names_shown_en.json — a copy of
@@ -11,7 +14,7 @@ Related:  app/data/place_names_shown_en.json — a copy of
           runtime. Held equal by tests/test_english_places.py.
           Read by app/services/natural_search.py, app/routers/search.py and
           app/routers/cities.py.
-History:  MEH-3637 (creation).
+History:  MEH-3637 (creation); MEH-4467 (shown_in_english).
 """
 
 import json
@@ -103,6 +106,27 @@ def _index() -> dict[str, tuple[str, ...]]:
         if name not in names:
             names.append(name)
     return {key: tuple(names) for key, names in index.items()}
+
+
+_PLACE_QUOTES = re.compile(r"""['"׳״’`)]""")
+_KIRYAT = re.compile(r"(^| )(קרי)י(?=ת( |$))")
+
+
+@lru_cache(maxsize=1)
+def _shown() -> dict[str, str]:
+    places: dict[str, str] = json.loads(_FILE.read_text(encoding="utf-8"))["places"]
+    return places
+
+
+def shown_in_english(place: str) -> str:
+    """A town, or an address that ends with «, <town>» (address_line writes it
+    so), with the town's English name as the English site shows it; unchanged
+    when the town is not on the list. The street stays as it was written.
+    REUSES: frontend/lib/city-label.js:26 — the keys are folded there the same
+    way (foldPlace)."""
+    street, comma, city = place.rpartition(", ")
+    key = re.sub(r"[\s(\-־–—]+", " ", _PLACE_QUOTES.sub("", city)).strip()
+    return street + comma + _shown().get(_KIRYAT.sub(r"\1\2", key), city)
 
 
 def is_english(value: str | None) -> bool:

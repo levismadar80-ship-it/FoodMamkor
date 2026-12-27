@@ -12,13 +12,14 @@ History:  MEH-4876 (creation, 26/12/2026)
 """
 
 from collections.abc import Callable
+from types import ModuleType
 from typing import Any
 
 from app.models.product_orders import ProductOrder
 from app.schemas.product_order_gift import GiftIn
+from app.services import product_order_copy as hebrew
 from app.utils.phone import local_digits
 
-BUYER_LINE = "מתנה עבור: {name}\n"
 BUSINESS_LINE = "מתנה · למסירה: {name}, {phone}\n"
 MESSAGE_LINE = "ברכה: {message}\n"
 PAYER_LINE = "הזמנה ותשלום: {name}, {phone}\n"
@@ -59,11 +60,13 @@ def phone_as_dialled(phone: str) -> str:
     return f"{local[:head]}-{local[head : head + 3]}-{local[head + 3 :]}"
 
 
-def buyer_line(order: ProductOrder, plain: Callable[[str], str]) -> str:
+def buyer_line(
+    order: ProductOrder, plain: Callable[[str], str], words: ModuleType = hebrew
+) -> str:
     """`plain` strips links from what a person typed (outbox `_no_links`)."""
     if not is_gift(order):
         return ""
-    return BUYER_LINE.format(name=plain(str(order.gift_recipient_name)))
+    return str(words.GIFT_LINE.format(name=plain(str(order.gift_recipient_name))))
 
 
 def who_lines(  # the business's email: whom to deliver to, and who pays

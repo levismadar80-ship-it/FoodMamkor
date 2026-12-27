@@ -94,12 +94,13 @@ def test_the_cart_reminder_names_the_size_and_the_weight():
 
 
 def test_only_one_file_builds_the_line():
-    owner = "product_order_copy.py"
+    # The English file holds the same texts in English, and no code that joins them.
+    owners = ("product_order_copy.py", "product_order_copy_en.py")
     parts = re.compile(r"\b(item_line_text|ITEM_VARIANT|ITEM_OPTIONS)\b")
     others = sorted(
         path.relative_to(SERVICES).as_posix()
         for path in SERVICES.rglob("*.py")
-        if path.name != owner and parts.search(path.read_text(encoding="utf-8"))
+        if path.name not in owners and parts.search(path.read_text(encoding="utf-8"))
     )
     assert not others, (
         f"{others} build an order item themselves. Call order_item_text() from "

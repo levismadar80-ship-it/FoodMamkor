@@ -530,6 +530,12 @@ class ProductOrder(OrderBuyerColumns, Base):
             name="product_orders_channel_check",
         ),
         CheckConstraint(
+            # MEH-4467: the shape and not the list (app/data/site_languages.py),
+            # so a new language needs no migration.
+            "buyer_locale ~ '^[a-z]{2}$'",
+            name="product_orders_buyer_locale_check",
+        ),
+        CheckConstraint(
             "pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'",
             name="product_orders_pickup_code_check",
         ),
@@ -725,6 +731,10 @@ class ProductOrder(OrderBuyerColumns, Base):
     # (source "site"), written once by product_order_create. Read by the
     # owner's «סיכום החודש» (services/product_order_month_report.py).
     channel = Column(String(10), nullable=True)
+    # MEH-4467: which site she ordered on. Only her own emails and the link to
+    # her order page read it (services/product_order_copy_en.py); the business
+    # is always written to in Hebrew. NULL on an order the business added.
+    buyer_locale = Column(String(2), nullable=True)
     # MEH-4390: a custom request («בקשה להזמנה אישית»): no lines, the buyer's
     # text in `note`, priced only by a proposal the buyer accepts
     # (services/product_order_actions.py). The photo is the buyer's own upload.

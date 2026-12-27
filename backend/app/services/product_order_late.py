@@ -36,7 +36,7 @@ from app.models.utc_datetime import as_utc
 from app.services import product_order_actions as actions
 from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
-from app.services.product_order_copy import LATE_BODY, LATE_SUBJECT
+from app.services.buyer_language import buyer_words
 from app.services.product_order_edit import refuse_past_the_cap
 from app.services.product_order_guards import order_settings
 from app.services.product_order_handover import (
@@ -143,11 +143,14 @@ def write_late(
     was = late_from(order)
     if address is None or link is None or was is None:
         return "no_address"
-    subject = LATE_SUBJECT.format(business_name=facts.wa_param(str(producer.name)))
+    words = buyer_words(order)
+    subject = words.LATE_SUBJECT.format(
+        business_name=facts.wa_param(str(producer.name))
+    )
     # A plain dash: the email frame keeps a range left to right by itself.
     first = f"{facts._hhmm(was[0])}–{facts._hhmm(was[1])}"
-    body = LATE_BODY.format(hours=facts._hours_text(order), was=first, link=link)
-    return outbox._Message(outbox._mail(address, subject, body, test, "order_late"))
+    body = words.LATE_BODY.format(hours=facts._hours_text(order), was=first, link=link)
+    return outbox._buyer_mail(order, address, (subject, body), test, "order_late")
 
 
 def mark_late(db: Session, order_id: Any, actor: Actor, starts: time) -> ProductOrder:
