@@ -18,19 +18,21 @@ import { Check } from "@phosphor-icons/react";
 import { isolate } from "@/lib/bidi";
 
 /**
+ * `inList`: under a heading that already says these are her cards, the
+ * business's name is title enough.
  * @param {{
  *   name: string,
  *   card: { stamps: number, needed: number, reward: string, full: boolean, active: boolean },
- *   className?: string,
+ *   inList?: boolean,
  * }} props
  */
-export default function PunchCard({ name, card, className = "" }) {
+export default function PunchCard({ name, card, inList = false }) {
   const t = useTranslations("punch_card");
   const { stamps, needed, full, active } = card;
   const reward = isolate(card.reward);
   return (
-    <div className={`bg-surface border border-border rounded-md p-4 space-y-2 ${className}`} data-testid="punch-card">
-      <p className="font-semibold text-text break-words">{t("title", { name: isolate(name) })}</p>
+    <div className="bg-surface border border-border rounded-md p-4 space-y-2" data-testid="punch-card">
+      <p className="font-semibold text-text break-words">{inList ? name : t("title", { name: isolate(name) })}</p>
       {/* The marks repeat the line under them, so a screen reader gets the count once. */}
       <p className="sr-only">{t("count", { stamps, needed })}</p>
       <div aria-hidden="true" className="flex flex-wrap gap-1.5" data-testid="punch-card-marks">

@@ -41,7 +41,7 @@ const REWARD_MAX = SHARED.punch_card_reward_max;
 const START_NEEDED = 10;
 
 /** The saved card, the business's name, and whether it takes orders. */
-async function readAll() {
+async function readPunchPage() {
   const [card, me, orders] = await Promise.all([
     readPunchCard(),
     api.get("/producers/me"),
@@ -93,7 +93,7 @@ function PunchCardEditor({ saved, name, onSaved }) {
       setForm(formOf(card));
       setDone(true);
     } catch (err) {
-      setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("save_error"));
+      setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tDash("orders.actions.failed"));
     } finally {
       setBusy(false);
     }
@@ -165,7 +165,7 @@ export default function ProducerDashboardPunchCardPage() {
   const isOwner = !authLoading && user?.role === "producer";
   const organizer = user?.producer_kind === "organizer";
   const [attempt, setAttempt] = useState(0);
-  const { data, error, setData } = useKeyedRead(isOwner && !organizer ? `${user.id}|${attempt}` : null, readAll);
+  const { data, error, setData } = useKeyedRead(isOwner && !organizer ? `${user.id}|${attempt}` : null, readPunchPage);
 
   useEffect(() => {
     if (authLoading) return;

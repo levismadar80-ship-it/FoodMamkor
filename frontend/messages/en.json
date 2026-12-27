@@ -8004,7 +8004,7 @@
         "needed": "Orders until the gift",
         "needed_range": "A number from {min} to {max}",
         "needed_down_only": "While the card is on, this number can only go down.",
-        "reward": "What they get",
+        "reward": "The gift",
         "reward_placeholder": "For example: a free sourdough loaf",
         "reward_changes_all": "The change also applies to customers who already started a card.",
         "rule": "Every site order you mark as handed over counts, one a day per customer.",
@@ -8013,7 +8013,6 @@
         "preview": "How customers see it",
         "no_orders": "Customers will see the card once you switch on <link>orders on the site</link>.",
         "load_error": "We couldn't load the punch card.",
-        "save_error": "We couldn't save. Please try again.",
         "order": {
           "due": "This customer's card is full. The gift: {reward}",
           "mark": "I gave the gift",

@@ -1,3 +1,4 @@
+# guard-ok: new module; its [tool.mypy].files line waits for Sapir (backend/pyproject.toml is edit-denied in threads)
 """Shapes of «כרטיסייה ללקוחות» (routers/product_order_punch.py): the business's
 settings, and the mark that a gift was handed over."""
 

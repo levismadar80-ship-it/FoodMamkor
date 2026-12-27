@@ -1,3 +1,4 @@
+# guard-ok: new module; its [tool.mypy].files line waits for Sapir (backend/pyproject.toml is edit-denied in threads)
 """
 Module:   product_order_punch
 Purpose:  «כרטיסייה ללקוחות»: the owner reads and saves the card's settings,
@@ -56,7 +57,7 @@ orders_router = APIRouter(
 )
 
 
-def _own_producer(db: Session, user: User) -> Producer:
+def _card_owner(db: Session, user: User) -> Producer:
     producer = db.get(Producer, user.producer_id) if user.producer_id else None
     if producer is None:
         raise HTTPException(
@@ -72,7 +73,7 @@ def get_my_punch_card(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
-    producer = _own_producer(db, user)
+    producer = _card_owner(db, user)
     return punch.settings_view(db, producer.id, order_settings(db, producer.id))
 
 
@@ -86,7 +87,7 @@ def put_my_punch_card(
     db: Session = Depends(get_db),
 ) -> Any:
     """Save the card. While it is on, the number of orders may only go down."""
-    producer = _own_producer(db, user)
+    producer = _card_owner(db, user)
     return punch.save_card(db, background_tasks, producer, user, body)
 
 

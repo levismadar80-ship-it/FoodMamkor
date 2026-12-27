@@ -108,7 +108,7 @@ function PunchCards({ orders }) {
     <section className="mb-6" data-testid="my-punch-cards">
       <SectionHeading size="tool" className="mb-2">{t("mine", { count: cards.length })}</SectionHeading>
       <div className="grid gap-3 md:grid-cols-2">
-        {cards.map(({ id, name, card }) => <PunchCard key={id} name={name} card={card} />)}
+        {cards.map(({ id, name, card }) => <PunchCard key={id} name={name} card={card} inList />)}
       </div>
     </section>
   );

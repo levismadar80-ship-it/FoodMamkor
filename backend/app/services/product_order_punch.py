@@ -101,7 +101,7 @@ class Card:
     last_gift: Any = None
 
 
-def rules_of(row: ProducerOrderSettings | None) -> PunchRules | None:
+def punch_rules_of(row: ProducerOrderSettings | None) -> PunchRules | None:
     """The business's card, on or switched off; None if it never had one."""
     if row is None or row.punch_card_started_at is None:
         return None
@@ -124,7 +124,7 @@ def rules_by_business(
         ProducerOrderSettings.producer_id.in_(ids),
         ProducerOrderSettings.punch_card_started_at.isnot(None),
     )
-    found = {row.producer_id: rules_of(row) for row in rows}
+    found = {row.producer_id: punch_rules_of(row) for row in rows}
     return {pid: rules for pid, rules in found.items() if rules is not None}
 
 
@@ -245,7 +245,7 @@ def owed_count(db: Session, producer_id: Any, rules: PunchRules | None) -> int:
 def settings_view(
     db: Session, producer_id: Any, row: ProducerOrderSettings | None
 ) -> dict[str, Any]:
-    rules = rules_of(row)
+    rules = punch_rules_of(row)
     return {
         "active": rules is not None and rules.active,
         "needed": row.punch_card_needed if row is not None else None,
@@ -256,7 +256,7 @@ def settings_view(
     }
 
 
-def _refuse(detail: Any) -> HTTPException:
+def _punch_conflict(detail: Any) -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 
 
@@ -272,17 +272,17 @@ def save_settings(
     card moves away from her: more orders than promised only once the card is
     off and every full one was given. The caller commits."""
     if active and (needed is None or not reward):
-        raise _refuse(INCOMPLETE_DETAIL)
-    before = rules_of(row)
+        raise _punch_conflict(INCOMPLETE_DETAIL)
+    before = punch_rules_of(row)
     if before is not None and (needed is None or not reward):
         # Switched off, and the form came back emptied: the promise stays.
         needed, reward = needed or before.needed, reward or before.reward
     now = utc_now()
     if before is not None and needed is not None and needed > before.needed:
         if before.active:
-            raise _refuse(RAISE_WHILE_ON_DETAIL)
+            raise _punch_conflict(RAISE_WHILE_ON_DETAIL)
         if owed_count(db, row.producer_id, before):
-            raise _refuse(RAISE_WHILE_OWED_DETAIL)
+            raise _punch_conflict(RAISE_WHILE_OWED_DETAIL)
         # A dearer card is a new card: it starts when it is switched on.
         row.punch_card_started_at = None  # type: ignore[assignment]
         row.punch_card_stopped_at = None  # type: ignore[assignment]
@@ -340,7 +340,7 @@ def set_gift_given(db: Session, order: ProductOrder, given: bool) -> ProductOrde
     db.refresh(order, ["punch_gift_at"])
     if given == (order.punch_gift_at is not None):
         return order
-    rules = rules_of(row)
+    rules = punch_rules_of(row)
     phone = str(order.customer_phone or "")
     card = (
         cards(db, {order.producer_id: rules}, [phone]).get((order.producer_id, phone))
@@ -349,11 +349,11 @@ def set_gift_given(db: Session, order: ProductOrder, given: bool) -> ProductOrde
     )
     if given:
         if card is None or card.filled_by != order.id:
-            raise _refuse(NOT_FILLED_DETAIL)
+            raise _punch_conflict(NOT_FILLED_DETAIL)
         order.punch_gift_at = utc_now()  # type: ignore[assignment]
     else:
         # An older mark taken back would refill a card that a later gift closed.
         if card is None or card.last_gift != order.id:
-            raise _refuse(GIFT_LOCKED_DETAIL)
+            raise _punch_conflict(GIFT_LOCKED_DETAIL)
         order.punch_gift_at = None  # type: ignore[assignment]
     return order
