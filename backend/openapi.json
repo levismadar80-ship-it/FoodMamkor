@@ -504,6 +504,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -515,6 +517,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -625,6 +629,7 @@
           "category": {
             "anyOf": [
               {
+                "maxLength": 30,
                 "type": "string"
               },
               {
@@ -717,6 +722,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -728,6 +735,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -974,6 +983,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -985,6 +996,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -1051,6 +1064,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 300,
                 "type": "string"
               },
               {
@@ -1272,6 +1286,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -1283,6 +1299,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -1375,6 +1393,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 300,
                 "type": "string"
               },
               {
@@ -2571,6 +2590,7 @@
       "AppleAuthRequest": {
         "properties": {
           "id_token": {
+            "maxLength": 16384,
             "title": "Id Token",
             "type": "string"
           },
@@ -2912,6 +2932,7 @@
         "properties": {
           "state": {
             "description": "accepting_orders | on_vacation",
+            "maxLength": 50,
             "title": "State",
             "type": "string"
           },
@@ -6464,12 +6485,14 @@
       "ContactClickIn": {
         "properties": {
           "method": {
+            "maxLength": 50,
             "title": "Method",
             "type": "string"
           },
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -7035,6 +7058,7 @@
         "description": "MEH-2673: the signed token from the «אשמח לארח» confirmation link.\nIts own model so a change to the unsubscribe input never changes this\nendpoint.",
         "properties": {
           "token": {
+            "maxLength": 2000,
             "minLength": 1,
             "title": "Token",
             "type": "string"
@@ -7113,6 +7137,7 @@
         "description": "MEH-2618: the signed token from the «לא רוצה עדכונים» link.",
         "properties": {
           "token": {
+            "maxLength": 2000,
             "minLength": 1,
             "title": "Token",
             "type": "string"
@@ -7756,6 +7781,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -7767,6 +7794,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -8359,6 +8388,7 @@
           "category": {
             "anyOf": [
               {
+                "maxLength": 30,
                 "type": "string"
               },
               {
@@ -8451,6 +8481,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -8462,6 +8494,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -8710,6 +8744,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -8721,6 +8757,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -8782,6 +8820,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 300,
                 "type": "string"
               },
               {
@@ -9750,6 +9789,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -9761,6 +9802,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -9848,6 +9891,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 300,
                 "type": "string"
               },
               {
@@ -10400,6 +10444,7 @@
       "GoogleAuthRequest": {
         "properties": {
           "id_token": {
+            "maxLength": 16384,
             "title": "Id Token",
             "type": "string"
           },
@@ -10858,6 +10903,7 @@
           "description": {
             "anyOf": [
               {
+                "maxLength": 5000,
                 "type": "string"
               },
               {
@@ -13304,6 +13350,7 @@
       "KashrutRequestCreate": {
         "properties": {
           "badge_code": {
+            "maxLength": 50,
             "title": "Badge Code",
             "type": "string"
           },
@@ -13842,6 +13889,7 @@
             "type": "string"
           },
           "password": {
+            "maxLength": 1024,
             "title": "Password",
             "type": "string"
           }
@@ -14991,6 +15039,7 @@
       "NewsletterUnsubscribeIn": {
         "properties": {
           "token": {
+            "maxLength": 2000,
             "minLength": 1,
             "title": "Token",
             "type": "string"
@@ -17462,6 +17511,7 @@
       "OtpConfirmIn": {
         "properties": {
           "code": {
+            "maxLength": 20,
             "title": "Code",
             "type": "string"
           }
@@ -17587,6 +17637,7 @@
           "notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -17868,6 +17919,7 @@
           "notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -17891,6 +17943,7 @@
           "status": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -20066,6 +20119,7 @@
       "PasswordChange": {
         "properties": {
           "current_password": {
+            "maxLength": 1024,
             "minLength": 1,
             "title": "Current Password",
             "type": "string"
@@ -20923,6 +20977,7 @@
           },
           "delivery_excluded_cities": {
             "items": {
+              "maxLength": 100,
               "type": "string"
             },
             "maxItems": 300,
@@ -21079,6 +21134,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -21102,6 +21159,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -21155,6 +21214,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -21310,6 +21370,7 @@
           "slug": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -22966,6 +23027,7 @@
           "admin_notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -23171,6 +23233,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -23454,6 +23517,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -23477,6 +23542,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -23534,6 +23601,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -23778,6 +23846,7 @@
           "slug": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -23801,6 +23870,7 @@
           "status": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -26301,6 +26371,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -26853,6 +26924,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -27167,6 +27239,7 @@
       "ProducerOAuthSignupRequest": {
         "properties": {
           "id_token": {
+            "maxLength": 16384,
             "title": "Id Token",
             "type": "string"
           },
@@ -29628,6 +29701,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -29644,6 +29719,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -29831,6 +29908,7 @@
           "preset_key": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -29957,6 +30035,7 @@
           "admin_notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -30162,6 +30241,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -30433,6 +30513,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -30456,6 +30538,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -30513,6 +30597,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -30757,6 +30842,7 @@
           "slug": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -30780,6 +30866,7 @@
           "status": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -30891,6 +30978,7 @@
           "referrer": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -30902,6 +30990,7 @@
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -31783,6 +31872,7 @@
           "price": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -33129,6 +33219,7 @@
           "avatar_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -35871,6 +35962,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 50,
@@ -35886,6 +35978,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 50,
@@ -36387,6 +36480,7 @@
           },
           "items": {
             "items": {
+              "maxLength": 100,
               "type": "string"
             },
             "maxItems": 12,
@@ -36461,6 +36555,7 @@
             "type": "string"
           },
           "token": {
+            "maxLength": 200,
             "title": "Token",
             "type": "string"
           }
@@ -37472,6 +37567,7 @@
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -39516,6 +39612,7 @@
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {

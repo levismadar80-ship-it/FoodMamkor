@@ -492,16 +492,6 @@ def submit_experience_for(
         on_request=data.price_on_request,  # MEH-4423
     )
 
-    verdict = validate_experience(data.model_dump(mode="json"))
-    if verdict["status"] == "REJECTED":
-        raise HTTPException(
-            status_code=400,
-            detail={
-                "error": "experience_rejected",
-                "reason": verdict.get("reason") or "התוכן לא מתאים לפלטפורמה",
-            },
-        )
-
     # MEH-3022: cap on upcoming (or recurring) experiences this host holds;
     # rejected ones never reach the page and do not count.
     enforce_cap(
@@ -515,6 +505,16 @@ def submit_experience_for(
         .count(),
         "experiences",
     )
+    verdict = validate_experience(data.model_dump(mode="json"))
+    if verdict["status"] == "REJECTED":
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "experience_rejected",
+                "reason": verdict.get("reason") or "התוכן לא מתאים לפלטפורמה",
+            },
+        )
+
     # MEH-3898: a course signs up once, against its first meeting.
     meetings = course_svc.normalise_meetings(
         [m.model_dump() for m in data.course_meetings or []], None

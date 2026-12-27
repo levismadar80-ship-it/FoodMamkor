@@ -15,11 +15,19 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
-from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    EmailStr,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 from app.schemas.password import PasswordField
 from app.schemas.product_variants import ProductVariantOut
 from app.schemas.seen import SeenMixin
-from app.services.push_endpoint import is_push_service
+from app.limits import SEARCH_TERM_IN_MAX
+from app.schemas.business_push import PushSubscriptionIn
 from app.services.sanitization import sanitize_text
 from app.validation_messages import invalid_value
 from app.schemas.schemas import (
@@ -126,7 +134,7 @@ class ProfileUpdate(BaseModel):
     # really changes. A plain str like PasswordChange.current_password —
     # verify_password is the only authority on it.
     current_password: str | None = Field(None, max_length=256)
-    avatar_url: str | None = None
+    avatar_url: str | None = Field(None, max_length=500)
     city: str | None = Field(None, max_length=100)
     # MEH-1190: phone is the only UI path for OAuth users (who never pass
     # through UserRegister) to add a WhatsApp-alert number. Column already
@@ -138,7 +146,7 @@ class PasswordChange(BaseModel):
     # current_password stays a plain str (not PasswordField) — old passwords
     # may predate the policy and shorter values must still be acceptable as
     # current. The verify_password call is the only authority on its validity.
-    current_password: str = Field(..., min_length=1)
+    current_password: str = Field(..., min_length=1, max_length=1024)
     # MEH-306: 12-char floor at schema layer; deny-list / HIBP / reuse run in
     # the change_password handler via validate_password.
     new_password: PasswordField
@@ -151,6 +159,7 @@ class PasswordChange(BaseModel):
 class AvailabilityStateUpdate(BaseModel):
     state: str = Field(
         ...,
+        max_length=50,
         description="accepting_orders | on_vacation",
     )
     vacation_until: date | None = Field(
@@ -287,10 +296,17 @@ class AlertPrefsIn(BaseModel):
     def _a_push_service(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
         # The server POSTs each alert to this endpoint: only a browser's push
         # service, never a host the request chose (SSRF).
-        if value is not None and not is_push_service(value.get("endpoint")):
+        if value is None:
+            return None
+        try:
+            kept = PushSubscriptionIn.model_validate(
+                {k: value.get(k) for k in ("endpoint", "keys")}
+            )
+        except ValidationError:
             # The 422 handler maps this to the approved generic invalid-details copy.
-            raise ValueError("invalid push service endpoint")
-        return value
+            raise ValueError("invalid push subscription") from None
+        # MEH-4891: only what the push needs is stored.
+        return kept.model_dump(include={"endpoint", "keys"})
 
 
 class AlertPrefsOut(BaseModel):
@@ -376,7 +392,7 @@ class NewsletterIn(BaseModel):
 # MEH-1330: the unsubscribe link carries a stateless signed token (the
 # subscriber's email in a scoped JWT) — no DB column, no raw email in the URL.
 class NewsletterUnsubscribeIn(BaseModel):
-    token: str = Field(..., min_length=1)
+    token: str = Field(..., min_length=1, max_length=2000)
 
 
 # MEH-3300 (D13): the confirm link's signed token (scope newsletter_confirm, 48 h).
@@ -463,10 +479,10 @@ class ContactIn(BaseModel):
 # Handler-side concerns (_VALID_CONTACT_METHODS frozenset at producers.py:216,
 # the record_contact_click handler) stay in the router.
 class ContactClickIn(BaseModel):
-    method: str
+    method: str = Field(max_length=50)
     # MEH-4613: the search term from `?st=` on the page url, if any. Checked
     # and normalized by services/search_terms (it only adds to a stored row).
-    search_term: str | None = None
+    search_term: str | None = Field(None, max_length=SEARCH_TERM_IN_MAX)
 
 
 # MEH-1677: 60 chars after trim. The cap and producer_whatsapp_clicks.city's
@@ -494,7 +510,7 @@ class WhatsAppClickIn(BaseModel):
 
     city: str | None = None
     # MEH-4613: as ContactClickIn.search_term.
-    search_term: str | None = None
+    search_term: str | None = Field(None, max_length=SEARCH_TERM_IN_MAX)
 
     @field_validator("city", mode="before")
     @classmethod
@@ -595,7 +611,7 @@ class DeliveryWaitlistOut(BaseModel):
 class DeliveryWaitlistUnsubscribeIn(BaseModel):
     """MEH-2618: the signed token from the «לא רוצה עדכונים» link."""
 
-    token: str = Field(..., min_length=1)
+    token: str = Field(..., min_length=1, max_length=2000)
 
 
 class DeliveryWaitlistHostConfirmIn(BaseModel):
@@ -603,7 +619,7 @@ class DeliveryWaitlistHostConfirmIn(BaseModel):
     Its own model so a change to the unsubscribe input never changes this
     endpoint."""
 
-    token: str = Field(..., min_length=1)
+    token: str = Field(..., min_length=1, max_length=2000)
 
 
 class SearchImpressionsIn(BaseModel):
@@ -616,7 +632,7 @@ class SearchImpressionsIn(BaseModel):
     view beacon: services/search_terms normalizes the term (or drops it) and
     only approved businesses are counted."""
 
-    search_term: str | None = None
+    search_term: str | None = Field(None, max_length=SEARCH_TERM_IN_MAX)
     producer_ids: list[UUID] = Field(default_factory=list, max_length=60)
 
 
@@ -646,11 +662,11 @@ class ProducerViewIn(BaseModel):
     writer would have discarded anyway.
     """
 
-    referrer: str | None = None
+    referrer: str | None = Field(None, max_length=2000)
     # MEH-4613: the search term from `?st=`, if the visitor came from a
     # search. Same soft handling: services/search_terms normalizes it and only
     # adds to a row a real search stored, so a stray value is a no-op.
-    search_term: str | None = None
+    search_term: str | None = Field(None, max_length=SEARCH_TERM_IN_MAX)
 
 
 # --- Admin: vacation mode (admin_extra.py) ---

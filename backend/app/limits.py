@@ -26,6 +26,14 @@ a new cap can no longer save its own form.
 from typing import Any
 from fastapi import HTTPException
 
+# --- Sizes of one value in a request (MEH-4891) -------------------------------
+# Every text a person sends has a max_length; tests/test_meh3022_resource_caps.py
+# holds it. The editor's longest week of hours is under 250 characters.
+OPENING_HOURS_MAX = 500
+ID_TOKEN_MAX = 16_384  # Google's and Apple's sign-in tokens are 1–2 thousand
+SEARCH_TERM_IN_MAX = 500  # services/search_terms.py keeps far less
+TYPICAL_ITEM_MAX = 100
+
 # --- Per-business caps (rows a business may own) -----------------------------
 
 MAX_PRODUCTS = 100

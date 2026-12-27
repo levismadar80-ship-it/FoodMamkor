@@ -178,6 +178,8 @@ REJECTED אם: לשון גסה או מבזה, גזענות, תוכן מיני, �
 # (MEH-3261): a slow AI must not hold it, so a short wait and no retry
 # (MEH-4717). A timeout fails open.
 _LOCKED_SAVE_TIMEOUT_S = 10.0
+# Far above one save of a full page of text.
+_MAX_CHECKED_CHARS = 60_000
 
 _client: Any = None
 
@@ -258,6 +260,8 @@ def check_or_reject(texts: dict[str, str], surface: str) -> str | None:
     raised before any attribute is written. No changed text → no AI call."""
     if not texts:
         return None
+    if sum(map(len, texts.values())) > _MAX_CHECKED_CHARS:
+        return "FLAGGED"  # too much to check in one call: a person looks (MEH-4891)
     status = moderate(texts, surface)
     if status == "REJECTED":
         raise HTTPException(status_code=422, detail=REJECTED_DETAIL)

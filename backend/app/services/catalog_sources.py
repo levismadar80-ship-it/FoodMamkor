@@ -231,13 +231,11 @@ def _reader(raw: bytes):  # type: ignore[no-untyped-def]
     text = _decode_csv(raw)
     if "\x00" in text:
         raise SourceError("bad_file", "binary content")
-    try:
-        dialect: type[csv.Dialect] | csv.Dialect = csv.Sniffer().sniff(
-            text[:4096], delimiters=",;\t"
-        )
-    except csv.Error:
-        dialect = csv.excel
-    return csv.reader(io.StringIO(text), dialect)
+    # MEH-4891: counted in the title row, outside quotes. csv.Sniffer guesses
+    # with regular expressions that can take very long on some files.
+    title_row = "".join(text.lstrip().split("\n", 1)[0][:4096].split('"')[::2])
+    delimiter = max(",;\t", key=title_row.count)
+    return csv.reader(io.StringIO(text), delimiter=delimiter, skipinitialspace=True)
 
 
 def _columns(header: list[str]) -> dict[str, int]:
