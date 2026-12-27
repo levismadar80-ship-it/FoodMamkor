@@ -18,14 +18,24 @@ export function QuoteError({ text, onRetry }) {
 }
 
 /** A refused send, brought into view: the sheet's footer covers its bottom.
- * @param {{ text: string | null }} props */
-export function SendError({ text }) {
+ * `pricing`: the sum above is being read again. It is taller once it is back
+ * and pushes the message under the footer, so it is brought into view again,
+ * once: a later edit of the cart must not pull the sheet to an old message.
+ * @param {{ text: string | null, pricing?: boolean }} props */
+export function SendError({ text, pricing = false }) {
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const shown = useRef(/** @type {string | null} */ (null));
+  const again = useRef(false);
   useEffect(() => {
+    const fresh = text !== shown.current;
+    shown.current = text;
     if (!text) return;
+    if (fresh) again.current = pricing;
+    else if (pricing || !again.current) return;
+    else again.current = false;
     box.current?.scrollIntoView?.({ block: "center" });
-    box.current?.focus({ preventScroll: true });
-  }, [text]);
+    if (fresh) box.current?.focus({ preventScroll: true });
+  }, [text, pricing]);
   if (!text) return null;
   return (
     <div ref={box} tabIndex={-1} className="mt-3 focus-ring rounded-lg" data-testid="order-send-error">

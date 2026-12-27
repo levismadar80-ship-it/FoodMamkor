@@ -516,7 +516,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       {!noTimes && totals}
       {/* Refund, hand-over and seller lines are about an order that can be sent. */}
       {!noTimes && <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} manual={manual} />}
-      <SendError text={error} />
+      <SendError text={error} pricing={!quote && !quoteError} />
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
           except on a short (sideways) screen — see DialogFooter. */}
       <DialogFooter testId="order-sheet-footer">
