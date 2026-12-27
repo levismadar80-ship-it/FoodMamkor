@@ -771,6 +771,11 @@ function LocationForm({
   // the editor.
   const [precisionTouched, setPrecisionTouched] = useState(false);
   const derivePrecision = (f, next) => (precisionTouched ? f.location_precision : next);
+  // A new point, picked from the list or dragged. A row saved as «משוער» may be
+  // a home: its new point must not publish the exact place. She changes «דיוק»
+  // herself.
+  const pointPrecision = (f) =>
+    initial.location_precision === "approximate" ? f.location_precision : derivePrecision(f, "exact");
 
   // MEH-2144 — progressive disclosure (Google Business Profile pattern: ask
   // WHERE first, details after). Eight fields at once is the heaviest moment in
@@ -877,7 +882,7 @@ function LocationForm({
       // The picked point's own town, for the confirmation LABEL only — it is
       // what the pin actually sits in, which is not always what `city` says.
       address_city: picked.city || "",
-      location_precision: derivePrecision(f, "exact"),
+      location_precision: pointPrecision(f),
     }));
   };
 
@@ -896,12 +901,7 @@ function LocationForm({
       ...f,
       lat,
       lng,
-      // A row saved as «משוער» may be a home: moving its pin must not publish
-      // the exact point. She changes «דיוק» herself.
-      location_precision:
-        initial.location_precision === "approximate"
-          ? f.location_precision
-          : derivePrecision(f, "exact"),
+      location_precision: pointPrecision(f),
     }));
   };
 

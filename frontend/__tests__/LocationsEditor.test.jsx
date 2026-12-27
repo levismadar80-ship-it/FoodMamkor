@@ -414,6 +414,16 @@ describe("precision derivation (MEH-1936)", () => {
     });
     expect(screen.getByTestId("location-precision").value).toBe("approximate");
   });
+
+  it.each([
+    ["approximate", "approximate"],
+    ["exact", "exact"],
+  ])("a picked address on a row saved as %s stays %s", async (saved, after) => {
+    await openEditForm({ id: 7, kind: "branch", city: "חיפה", address: "הנמל 5", lat: 32.818, lng: 34.999, location_precision: saved });
+    fireEvent.click(screen.getByTestId("address-pick"));
+    expect(screen.getByTestId("location-lat")).toHaveValue("32.5731");
+    expect(screen.getByTestId("location-precision").value).toBe(after);
+  });
 });
 
 // MEH-213 bans free-text towns: `city` is CitySearch's canonical value, and the
