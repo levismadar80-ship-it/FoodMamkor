@@ -11773,7 +11773,7 @@
     },
     "home": {
       "title": "Freed up today",
-      "title_city": "Surprise bags today in {city}",
+      "title_city": "Freed up today in {city}",
       "all": "All bags",
       "all_count": "{count, plural, one {See the bag →} other {All # bags →}}",
       "lead": "Bags of what didn't sell today, at a reduced price. Self pickup."
