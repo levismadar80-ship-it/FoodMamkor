@@ -11,8 +11,9 @@ Expand-only (ADR-007): one nullable column, no default, no backfill, and a
 wider CHECK that every existing row still meets. During the deploy overlap the
 older dispatcher does not know the kind and closes such a row as `failed`.
 
-Downgrade drops the column and puts the narrower CHECK back as NOT VALID, so
-rows of the new kind stay as a record and only new ones are refused.
+Downgrade drops the column and puts the narrower CHECK back as NOT VALID, then
+validates it when no row of the new kind is stored. Where one is, it stays as a
+record and only new ones are refused.
 
 # DO NOT edit KINDS here without PRODUCT_ORDER_NOTICE_KINDS in
 #        app/models/product_orders.py: tests/test_meh3296_order_notifications.py
@@ -78,4 +79,10 @@ def downgrade() -> None:
         _check(tuple(k for k in KINDS if k != ADDED)),
         postgresql_not_valid=True,
     )
+    kept = op.get_bind().scalar(
+        sa.text(f"SELECT EXISTS (SELECT 1 FROM {TABLE} WHERE kind = :kind)"),
+        {"kind": ADDED},
+    )
+    if not kept:
+        op.execute(f"ALTER TABLE {TABLE} VALIDATE CONSTRAINT {NAME}")
     op.drop_column("product_orders", "removed_items")

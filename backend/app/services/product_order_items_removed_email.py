@@ -15,6 +15,7 @@ History:  MEH-4467 (creation, 27/12/2026)
 
 from datetime import timedelta
 from types import SimpleNamespace
+from typing import Any, cast
 
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
@@ -77,7 +78,7 @@ def write_items_removed(
     name = facts.wa_param(str(producer.name))
     removed = [
         order_item_text(SimpleNamespace(options=None, **item))
-        for item in order.removed_items or []
+        for item in cast("list[dict[str, Any]]", order.removed_items or [])
     ]
     guessed = order.final_total_agorot is None and any(
         line.price_is_estimate for line in order.items
