@@ -18,6 +18,7 @@
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import CollectionNotice from "@/components/CollectionNotice";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -50,6 +51,8 @@ export default function BusinessReportDialog({ producerId, onClose }) {
   const t = useTranslations("report");
   const tRoot = useTranslations();
   const tInfo = useTranslations("modals.report_info");
+  const tNotice = useTranslations("privacy.collection_notice");
+  const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const tMissing = useTranslations("forms.missing");
   const [form, setForm, forgetForm] = useKeptDraft(`business-report:${producerId}`, { category: "", reason: "", email: "" });
   const { category, reason, email } = form;
@@ -109,7 +112,7 @@ export default function BusinessReportDialog({ producerId, onClose }) {
       ) : (
         <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <Heading level={2} size={3} id="report-dialog-title">{t("form_heading")}</Heading>
-          <fieldset className="space-y-2">
+          <fieldset className="space-y-2" aria-describedby={missing.of(FIRST_ID) ? "business-report-category-error" : undefined}>
             <legend className="mb-2 text-sm font-medium text-text">{t("category_question")}</legend>
             {REPORT_CATEGORIES.map((c) => (
               <RadioCard
@@ -123,7 +126,7 @@ export default function BusinessReportDialog({ producerId, onClose }) {
               />
             ))}
             {missing.of(FIRST_ID) && (
-              <InlineMessage size="xs">{missing.of(FIRST_ID)}</InlineMessage>
+              <InlineMessage size="xs" id="business-report-category-error">{missing.of(FIRST_ID)}</InlineMessage>
             )}
           </fieldset>
           <div aria-live="polite">{safetyNote}</div>
@@ -150,6 +153,7 @@ export default function BusinessReportDialog({ producerId, onClose }) {
             onChange={(/** @type {any} */ e) => setEmail(() => e.target.value)}
             className="text-start"
           />
+          <CollectionNotice message={tNotice("report")} linkLabel={tPrivacyLink("privacy_link")} testId="business-report-collection-notice" />
           {error && <InlineMessage>{error}</InlineMessage>}
           <div className="flex flex-wrap gap-3">
             <Button variant="danger" size="md" type="submit" loading={sending}>{t("submit")}</Button>

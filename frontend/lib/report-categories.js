@@ -7,5 +7,4 @@
 export const REPORT_CATEGORIES = Object.freeze(["food_safety", "misleading", "order", "other"]);
 
 /** @param {string} category @returns {string} a key from the messages root */
-export const reportCategoryKey = (category) =>
-  category === "other" ? "reviews.report.reason_other" : `report.category_${category}`;
+export const reportCategoryKey = (category) => `report.category_${category}`;

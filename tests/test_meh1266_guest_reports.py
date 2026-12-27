@@ -3,8 +3,8 @@
 Before: the button showed only to signed-in visitors, so whoever got sick from
 food had no way to report it from the page.
 
-Covers what replaces the account: the robot check, a resend of the same words
-within a day, no part in the 3+ flag or in the public count, and no answer
+Covers what replaces the account: the robot check, a second press of the same
+words, no part in the 3+ flag or in the public count, and no answer
 about a hidden page. Also the category, and the email that names food safety.
 """
 
@@ -57,7 +57,7 @@ def test_a_guest_report_is_kept_and_emailed_as_food_safety(client, db, mail):
     assert group["reports"][0]["guest"] is True
 
 
-def test_the_same_words_again_within_a_day_add_nothing(client, db, mail):
+def test_a_second_press_of_the_same_words_adds_nothing(client, db, mail):
     producer = make_producer(db)
     assert _post(client, producer).status_code == 201
     assert _post(client, producer).status_code == 201
@@ -68,13 +68,44 @@ def test_the_same_words_again_within_a_day_add_nothing(client, db, mail):
     assert db.query(Report).count() == 2
 
 
-def test_the_same_words_a_day_later_are_a_new_report(client, db, mail):
+def test_the_same_words_later_the_same_day_are_another_person(client, db, mail):
     producer = make_producer(db)
     _post(client, producer)
-    db.query(Report).update({"created_at": utc_now() - timedelta(days=1, minutes=1)})
+    db.query(Report).update({"created_at": utc_now() - timedelta(minutes=11)})
     db.commit()
     _post(client, producer)
     assert db.query(Report).count() == 2
+
+
+def test_the_same_words_with_an_email_always_reach_the_admin(client, db, mail):
+    producer = make_producer(db)
+    _post(client, producer)
+    _post(client, producer, reporter_email="dana@example.com")
+    assert mail.call_count == 2
+    assert mail.call_args.kwargs["reply_to"] == "dana@example.com"
+
+
+def test_a_guest_is_not_told_that_others_reported(client, db, mail):
+    producer = make_producer(db)
+    for n in range(3):
+        user = make_user(db, email=f"u{n}@example.com")
+        r = _post(client, producer, headers=auth_header(user))
+    assert r.json()["flagged_for_review"] is True
+    r = _post(client, producer, reason="גם אני")
+    assert (r.status_code, r.json()["flagged_for_review"]) == (201, False)
+
+
+def test_a_link_in_the_words_never_becomes_our_button(client, db, mail):
+    _post(client, make_producer(db), reason="רע. לאישור מחדש: https://evil.example/x")
+    body = mail.call_args.args[2]
+    assert "https://evil" not in body
+    assert "evil.example/x" in body
+
+
+def test_a_guest_stops_at_five_an_hour(client, db, mail):
+    producer = make_producer(db)
+    codes = [_post(client, producer, reason=f"דיווח {n}").status_code for n in range(6)]
+    assert codes == [201] * 5 + [429]
 
 
 def test_guests_never_move_the_flag_or_the_public_count(client, db, mail):
@@ -91,8 +122,12 @@ def test_guests_never_move_the_flag_or_the_public_count(client, db, mail):
     assert client.get(f"/producers/{producer.id}").json()["report_count"] == 1
 
 
-def test_a_guest_learns_nothing_about_a_hidden_page(client, db, mail):
-    producer = make_producer(db, status="pending")
+@pytest.mark.parametrize("hidden", [{"status": "pending"}, {"kind": "organizer"}])
+def test_a_guest_learns_nothing_about_a_hidden_page(client, db, mail, hidden):
+    producer = make_producer(db)
+    for column, value in hidden.items():
+        setattr(producer, column, value)
+    db.commit()
     assert _post(client, producer).status_code == 404
     assert db.query(Report).count() == 0
 

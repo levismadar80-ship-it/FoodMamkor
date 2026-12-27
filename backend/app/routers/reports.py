@@ -25,6 +25,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.services.producer_listing import is_business_row
 from app.services.producer_queries import business_not_found
 from app.api_errors import api_error_detail
 from app.auth import get_current_user, get_current_user_optional, require_admin
@@ -45,6 +46,9 @@ router = APIRouter(tags=["reports"])
 # MEH-1266: reports that admins still need to act on. Closed reports
 # (resolved|dismissed) drop out of /admin/reports and every dashboard counter.
 OPEN_STATUS = "open"
+# A guest's second press of the same words. Short on purpose: two people who
+# got sick from one dish may both write «הרעלת מזון» on the same day.
+GUEST_RESEND = timedelta(minutes=10)
 # >=3 open reports auto-flags a producer for the red "3+" treatment.
 AUTO_FLAG_THRESHOLD = 3
 
@@ -66,13 +70,15 @@ def report_producer(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-322
     if user is None:
         require_human(request, "report")
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    # A guest reaches only a public page, so this never tells that a hidden id exists.
-    if not producer or (user is None and producer.status != "approved"):
+    # A guest reaches only a public page (a demo one included, open by its
+    # address), so this never tells that a hidden id exists.
+    if not producer or (
+        user is None and not is_business_row(producer, include_test=True)
+    ):
         raise business_not_found()
 
-    if user is None:
-        if _guest_resend(db, producer_id, data):
-            return {"detail": "Report submitted", "flagged_for_review": False}
+    if user is None and _guest_resend(db, producer_id, data):
+        return {"detail": "Report submitted", "flagged_for_review": False}
 
     # Check if user already reported this producer
     existing = user is not None and (
@@ -122,13 +128,20 @@ def report_producer(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-322
         reporter_email=data.reporter_email,
     )
 
-    return {"detail": "Report submitted", "flagged_for_review": flagged}
+    return {
+        "detail": "Report submitted",
+        # Whether others reported this business is not a guest's to learn.
+        "flagged_for_review": flagged and user is not None,
+    }
 
 
 def _guest_resend(db: Session, producer_id: UUID, data: BusinessReportCreate) -> bool:
-    """The same words about the same business within a day: a second press, or
-    someone filling the queue. Read from the rows, not from memory, so a send
-    that failed half way is not mistaken for one that arrived."""
+    """The same words about the same business minutes ago: a second press. Read
+    from the rows, not from memory, so a send that failed half way is not
+    mistaken for one that arrived. One that brings an email is never dropped:
+    the address lives only in the admin's mail."""
+    if data.reporter_email:
+        return False
     return (
         db.query(Report.id)
         .filter(
@@ -136,7 +149,7 @@ def _guest_resend(db: Session, producer_id: UUID, data: BusinessReportCreate) ->
             Report.reporter_id.is_(None),
             Report.reason == data.reason,
             Report.category.is_not_distinct_from(data.category),
-            Report.created_at > utc_now() - timedelta(days=1),
+            Report.created_at > utc_now() - GUEST_RESEND,
         )
         .first()
         is not None

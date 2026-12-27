@@ -105,7 +105,7 @@ class BusinessReportCreate(ReportCreate):
     page opened before the dialog asked for it."""
 
     category: Literal["food_safety", "misleading", "order", "other"] | None = None
-    # Goes into the admin's email, never into the database.
+    # Goes into the admin's email, never onto the report row.
     reporter_email: EmailStr | None = Field(None, max_length=EMAIL_MAX)
 
     @field_validator("reason")

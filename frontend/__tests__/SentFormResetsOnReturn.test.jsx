@@ -194,7 +194,7 @@ describe("a sent form is a form again after leaving the page", () => {
     const open = () => fireEvent.click(screen.getByText("report.trigger"));
     const words = () => screen.getByLabelText(/report.details_label/);
     open();
-    fireEvent.click(await screen.findByLabelText("reviews.report.reason_other"));
+    fireEvent.click(await screen.findByLabelText("report.category_other"));
     type(words(), "מחיר שגוי");
     submit(words());
     expect(await screen.findByText("report.success_title")).toBeVisible();

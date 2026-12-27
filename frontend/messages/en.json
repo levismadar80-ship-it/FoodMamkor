@@ -4628,7 +4628,7 @@
         "reports": {
           "q": "How do I handle a user report?",
           "steps": [
-            "Each card is a business with its reports. A business with 3 or more reports is marked red.",
+            "Each card is one business with the reports about it. A business reported by 3 signed-in people is marked in red. A report without an account does not count towards the mark.",
             "Read the reports.",
             "A real problem: “Suspend business”. Unfounded: “Ignore”, which closes all its reports."
           ]
@@ -6265,6 +6265,7 @@
     "category_food_safety": "A food safety problem",
     "category_misleading": "The page is misleading or pretends to be another business",
     "category_order": "A problem with an order or a payment",
+    "category_other": "Another problem",
     "details_label": "Tell us in a few words what happened",
     "food_safety_note": "Suspect food poisoning? See a doctor. You can also report it to the Ministry of Health: <phone>*5400</phone>.",
     "trigger_recipe": "Report this recipe",
@@ -6999,6 +7000,7 @@
       "experience": "What you submit here is intended for publication on the site, after review, including an automated check by AI (Anthropic).",
       "event": "What you submit here is intended for publication on the site, after review, including an automated check by AI (Anthropic).",
       "category_request": "The request is sent to us for review and is not published on the site.",
+      "report": "The report is sent to us for review and is not published on the site.",
       "newsletter": "We will send this address emails from Mehamakor: updates and advertising for the site and the businesses on it, for example before holidays. You can cancel with the link in every email.",
       "contact": "Your message is sent to us so we can reply, and is not published on the site.",
       "business_suggestion": "We use your email only to update you about this suggestion. It is not shared with the business or used for marketing.",

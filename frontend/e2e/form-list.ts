@@ -85,7 +85,7 @@ const VISITOR: FormEntry[] = [
   { file: "components/RegistrationCta.jsx", which: "workshop", role: "guest", at: "/experiences/[id]", open: ["הרשמה לסדנה"], send: "שליחת ההרשמה", notSeen: SENT },
   { file: "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx", role: "consumer", at: "/group-buys/[id]", send: "אני רוצה להצטרף", again: [], turn: "the second customer", complete: "the number of units is there from the start", as: "golden-customer@example.com" },
   { file: "components/ReportInfoModal.jsx", role: "guest", at: "/[slug]", open: ["טעות בפרטים? עדכנו אותנו"], send: "שליחה", notSeen: SENT },
-  { file: "components/BusinessReportDialog.jsx", role: "guest", at: "/[slug]", open: ["דיווח על עסק"], send: "שלחו דיווח", choose: ["סיבה אחרת"], notSeen: SENT },
+  { file: "components/BusinessReportDialog.jsx", role: "guest", at: "/[slug]", open: ["דיווח על עסק"], send: "שלחו דיווח", choose: ["בעיה אחרת"], notSeen: SENT },
   { file: "components/ReportButton.jsx", role: "consumer", at: "/events/[id]", open: ["דיווח על האירוע"], send: "שלחו דיווח", notSeen: SENT },
   { file: "components/ReviewReportMenu.jsx", role: "guest", at: "/[slug]", open: ["אפשרויות לביקורת", "דיווח על הביקורת"], send: "שליחה", choose: ["לא קשורה לבית העסק"], notSeen: SENT },
   { file: "components/ReviewsSection.jsx", which: "review", role: "consumer", at: "/[slug]", open: ["#reviews-star-4"], send: "פרסמו ביקורת" },

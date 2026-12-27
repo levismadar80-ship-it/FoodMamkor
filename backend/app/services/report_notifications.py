@@ -17,6 +17,7 @@ History:  MEH-3223 (creation); MEH-4182 (an item report names the item)
 """
 
 import logging
+import re
 
 from app.config import settings
 from app.services.email import send_email
@@ -33,12 +34,18 @@ CATEGORY_LABELS = {
     "food_safety": "בעיה בבטיחות המזון",
     "misleading": "העמוד מטעה או מתחזה לבית עסק אחר",
     "order": "בעיה בהזמנה או בתשלום",
-    "other": "סיבה אחרת",
+    "other": "בעיה אחרת",
 }
 
 
 def _flat(text: str | None) -> str:
     return " ".join((text or "").split())[:_REASON_CAP]
+
+
+def _words(reason: str) -> str:
+    """The reporter's words with no working link: the email frame turns a line
+    that ends in «…: https://…» into a green button of ours."""
+    return _flat(re.sub(r"(?i)https?:/*", "", reason))
 
 
 def notify_admin_new_report(  # noqa: PLR0913 — plain values for a background task
@@ -69,7 +76,7 @@ def notify_admin_new_report(  # noqa: PLR0913 — plain values for a background 
     body = (
         first
         + (f"סוג: {chosen}\n" if chosen else "")
-        + f"סיבה: {_flat(reason)}\n"
+        + f"סיבה: {_words(reason)}\n"
         + ("הדיווח נשלח בלי חשבון.\n" if guest else "")
         + (f"מייל לחזרה: {_flat(reporter_email)}\n" if reporter_email else "")
         + f"דיווחים פתוחים על בית העסק: {open_count}\n"

@@ -29,7 +29,7 @@ describe("reporting a business", () => {
   const open = async () => {
     render(wrap(<ReportButton producerId="p1" />));
     press(screen.getByText(he.report.trigger));
-    press(await screen.findByLabelText(he.reviews.report.reason_other));
+    press(await screen.findByLabelText(he.report.category_other));
   };
   const words = () => screen.getByLabelText(new RegExp(he.report.details_label));
 
