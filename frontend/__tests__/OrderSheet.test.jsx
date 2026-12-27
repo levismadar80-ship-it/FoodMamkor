@@ -129,13 +129,13 @@ describe("«מתאים גם» in the sheet", () => {
     fireEvent.click(within(screen.getByTestId("order-pairs")).getByTestId("order-add"));
     expect(screen.queryByTestId("order-pairs")).toBeNull();
     expect(screen.getByTestId("order-sheet-lines").textContent).toContain("ריבה");
-    await waitFor(() => expect(document.activeElement.getAttribute("data-testid")).toBe("order-plus"));
+    await waitFor(() => expect(screen.getAllByTestId("order-plus")[1]).toHaveFocus());
   });
 
   it("the fourth line folds the list, and the focus goes to its row", async () => {
     render(<Cart start={{ [BREAD]: 1, [more[0]]: 1, [more[1]]: 1 }} />);
     fireEvent.click(within(screen.getByTestId("order-pairs")).getByTestId("order-add"));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("order-sheet-fold")));
+    await waitFor(() => expect(screen.getByTestId("order-sheet-fold")).toHaveFocus());
   });
 
   it("a folded cart still shows the offer, and one that is not sold now is not there", () => {

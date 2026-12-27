@@ -34,17 +34,30 @@ function oneTap(product) {
 }
 
 /**
+ * The times an order can still take when the sheet asks for its city or its
+ * pickup point first and she has not said: any of them, not none.
+ * @template {{ location_id?: string | null }} S
+ * @param {{ cityFirst: boolean, place: string, open: S[], reach: S[] }} order
+ * @returns {S[]}
+ */
+export function timesLeft({ cityFirst, place, open, reach }) {
+  if (cityFirst) return open;
+  return place ? reach.filter((s) => s.location_id === place) : reach;
+}
+
+/**
  * @param {Record<string, number>} picks
  * @param {Map<string, any>} byId the menu's products
- * @param {{ menu: any, slots: { start: string }[], slot: string, shipping?: boolean, now: Date }} order
+ * @param {{ menu: any, slots: { start: string }[], slot: string, shipping?: boolean, manual?: boolean, now: Date }} order
  *   slots: the times this order can still take (its way, city and pickup
  *   point); slot: the one she picked, "" before that; shipping: a parcel,
  *   which takes only products that are sent
  * @returns {any[]}
  */
-export function pairsFor(picks, byId, { menu, slots, slot, shipping = false, now }) {
-  // A full cart refuses one more line, so there is nothing to tap.
-  if (Object.keys(picks).length >= MAX_LINES) return [];
+export function pairsFor(picks, byId, { menu, slots, slot, shipping = false, manual = false, now }) {
+  // The business writes its own order with no offers beside it. A full cart
+  // refuses one more line, so there is nothing to tap.
+  if (manual || Object.keys(picks).length >= MAX_LINES) return [];
   const inCart = new Set(Object.keys(picks).map((key) => splitKey(key).productId));
   const named = [...inCart].flatMap((id) => byId.get(id)?.pairs_with ?? []).map(String);
   const fits = (/** @type {any} */ product) => {

@@ -4,6 +4,7 @@
  * sizes, alcohol, not on a day the order can take · a tap adds the least the
  * product takes · the owner picks, removes, and stops at three.
  */
+import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -78,12 +79,20 @@ describe("in the order", () => {
   });
 
   it.each([[false, "order-plus"], [true, "order-minus"]])("the focus goes with the product to its new line (last one left: %s)", async (last, target) => {
-    const add = () => {
-      screen.getByTestId("order-sheet-lines").innerHTML = `<li data-testid="order-stepper"><button data-testid="order-minus"></button><button data-testid="order-plus" ${last ? "disabled" : ""}></button></li>`;
-    };
-    wrap(<form><ul data-testid="order-sheet-lines" /><OrderPairs products={[product("jam")]} onAdd={add} /></form>);
+    function Sheet() {
+      const [added, setAdded] = useState(false);
+      return (
+        <form>
+          <ul data-testid="order-sheet-lines">
+            {added && <li data-testid="order-stepper"><button data-testid="order-minus" /><button data-testid="order-plus" disabled={last} /></li>}
+          </ul>
+          <OrderPairs products={[product("jam")]} onAdd={() => setAdded(true)} />
+        </form>
+      );
+    }
+    wrap(<Sheet />);
     fireEvent.click(screen.getByTestId("order-add"));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId(target)));
+    await waitFor(() => expect(screen.getByTestId(target)).toHaveFocus());
   });
 });
 
