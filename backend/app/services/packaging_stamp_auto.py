@@ -27,7 +27,7 @@ import re
 from typing import Any
 from uuid import UUID
 
-from app.services import admin_digest
+from app.services import admin_digest, ai_budget
 from app.services.kashrut_cert_reader import fetch_cert_image, read_certificate
 
 log = logging.getLogger(__name__)
@@ -37,6 +37,9 @@ _FILLER = re.compile(r"^(בהשגחת|בהשגחה|השגחת|כשרות|תעו�
 _MARKS = re.compile(r"[\"'״׳`.,:;()\-–־]")
 # Shorter than this, «contains» says nothing («בד» is in many names).
 MIN_NAME_LETTERS = 4
+# Reads a day for the whole site, out of the «menu» tier (200) that the menu
+# reader and the admin's own certificate reading use too (MEH-4900).
+READS_PER_DAY = 60
 
 
 def normalize_body(name: str | None) -> str:
@@ -53,17 +56,18 @@ def normalize_body(name: str | None) -> str:
 
 
 def bodies_match(typed: str | None, printed: str | None) -> bool:
-    """The owner's body and the printed one are the same body: equal after
-    normalize_body, or one holds the other whole (e.g. «בד״ץ העדה החרדית
-    ירושלים» and «בד"ץ העדה החרדית»), the shorter at least 4 letters."""
+    """The owner's body is the printed one: equal after normalize_body, or the
+    printed name holds the typed one whole (typed «בד"ץ העדה החרדית», printed
+    «בד״ץ העדה החרדית ירושלים»), the typed one at least 4 letters. Never the
+    other way: a typed name that says more than the stamp waits for the admin,
+    because the page shows what was typed (MEH-4900)."""
     a, b = normalize_body(typed), normalize_body(printed)
     if not a or not b:
         return False
     if a == b:
         return True
-    short, long_ = sorted((a, b), key=len)
-    letters = len(short.replace(" ", ""))
-    return letters >= MIN_NAME_LETTERS and f" {short} " in f" {long_} "
+    letters = len(a.replace(" ", ""))
+    return letters >= MIN_NAME_LETTERS and f" {a} " in f" {b} "
 
 
 def full_match(reading: dict[str, Any] | None, typed_body: str | None) -> bool:
@@ -83,6 +87,8 @@ def auto_review_stamp(product_id: UUID, stamp_url: str, supervisor: str) -> bool
 
     if not settings.anthropic_api_key:
         return False  # nothing can read it: the admin reviews, as before
+    if not ai_budget.allow_share("stamp-auto", READS_PER_DAY):
+        return False
     try:
         image = fetch_cert_image(stamp_url)
         reading = read_certificate(image, "") if image is not None else None

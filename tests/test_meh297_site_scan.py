@@ -360,6 +360,15 @@ def test_robots_txt_is_obeyed() -> None:
     )
 
 
+def test_a_long_robots_txt_is_obeyed_and_not_kept() -> None:
+    rules = b"User-agent: *\nDisallow: /shop\n" + b"Disallow: /x\n" * 5000
+    site = _Site({"example.co.il/robots.txt": (200, {}, rules)})
+    with pytest.raises(FetchRefused) as exc:
+        fetch_page("https://example.co.il/shop", _resolver({}), site.client)
+    assert exc.value.reason == "robots"
+    assert "example.co.il" not in outside_fetch._robots_cache
+
+
 def test_robots_txt_server_error_means_do_not_crawl() -> None:
     site = _Site(
         {

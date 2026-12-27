@@ -40,6 +40,7 @@ from app.schemas.experiences import (
     ExperienceUpdate,
 )
 from app.services import experience_sessions as sessions_svc
+from app.services.producer_me_writes import _lock_producer_updates
 from app.services.registrations import registered_counts
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_page import _READ, _require
@@ -297,6 +298,9 @@ def tool_create_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             "otherwise it waits for Mehamakor."
         )
         return shown
+    # Two confirms with one token must not both pass the check before either
+    # spends it (as in create_product and create_recipe).
+    _lock_producer_updates(db, ctx.session.producer.id)
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, name, args, held(), token):
         db.rollback()

@@ -11,10 +11,12 @@ If a user with the given email already exists, the script:
 
 Otherwise it creates a new admin user.
 """
+
 import getpass
 import os
 import re
 import sys
+from datetime import datetime, timezone
 
 os.environ.setdefault(
     "DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/mehamakor"
@@ -75,6 +77,9 @@ def main() -> int:
                 forget_all(db, existing)
             existing.role = "admin"
             existing.password_hash = hash_password(password)
+            # MEH-4900: whoever was signed in with the old password is out.
+            existing.password_changed_at = datetime.now(timezone.utc)
+            existing.token_version = (existing.token_version or 1) + 1
             existing.is_blocked = False
             # MEH-1553: admins are provisioned out-of-band, not via the email
             # verification flow — stamp verified so they don't see the verify
