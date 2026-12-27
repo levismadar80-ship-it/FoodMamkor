@@ -90,12 +90,12 @@ describe("OAuth consent page", () => {
   it("customer details start unticked, and go with the approval only when ticked", async () => {
     answer({ "/oauth/authorize/check": OK, "/oauth/authorize/approve": { redirect_to: "https://claude.ai/cb?code=c1" } });
     const sent = () => apiPost.mock.calls.filter(([path]) => path === "/oauth/authorize/approve").map(([, body]) => body);
-    const first = render(<OAuthAuthorizeClient />);
+    const { unmount } = render(<OAuthAuthorizeClient />);
     expect(await screen.findByTestId("oauth-customer-details")).not.toBeChecked();
     fireEvent.click(screen.getByTestId("oauth-approve"));
     await waitFor(() => expect(sent()).toHaveLength(1));
     expect(sent()[0]).not.toHaveProperty("customer_details");
-    first.unmount();
+    unmount();
     render(<OAuthAuthorizeClient />);
     fireEvent.click(await screen.findByTestId("oauth-customer-details"));
     fireEvent.click(screen.getByTestId("oauth-approve"));

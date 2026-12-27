@@ -23,29 +23,46 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import ActionRow from "@/components/ui/ActionRow";
 import { OwnerChatConfirmChatOwnerConfirmPostResponse as ConfirmOut } from "@/lib/generated/api.zod";
 
+/** @typedef {Record<string, any>} ToolArgs */
+
+/** @param {ToolArgs} args */
+function faqMark(args) {
+  if (!args.faq_id) return "new";
+  return "question" in args || "answer" in args ? "edit" : "still_right";
+}
+
+/** @param {ToolArgs} args */
+function arrangeMark(args) {
+  if (args.section_id) return "section";
+  return args.to_top === true ? "top" : "none";
+}
+
+/**
+ * is_active=false cancels it and tells everyone who signed up.
+ * @param {ToolArgs} args
+ */
+const cancelMark = (args) => (args.is_active === false ? "cancel" : undefined);
+
+/** @type {Record<string, (args: ToolArgs) => string | undefined>} */
+const MARKS = {
+  save_faq: faqMark,
+  set_page_video: (args) => (args.remove === true ? "remove" : undefined),
+  save_location: (args) => (args.location_id ? undefined : args.kind),
+  save_sections: (args) => (args.remove?.length ? "remove" : undefined),
+  arrange_products: arrangeMark,
+  set_group_buy_status: (args) => args.status,
+  set_availability: (args) => args.state,
+  update_event: cancelMark,
+  update_workshop: cancelMark,
+};
+
 /**
  * Which of the tool's marks this change is, from what the server will save.
- * @param {{ tool: string, arguments: Record<string, any> }} change
+ * @param {{ tool: string, arguments: ToolArgs }} change
  */
 function markOf({ tool, arguments: args }) {
-  if (tool === "save_faq") {
-    if (!args?.faq_id) return "new";
-    return "question" in args || "answer" in args ? "edit" : "still_right";
-  }
-  if (tool === "set_page_video" && args?.remove === true) return "remove";
-  if (tool === "save_location") return args?.location_id ? undefined : args?.kind;
-  if (tool === "save_sections" && args?.remove?.length) return "remove";
-  if (tool === "arrange_products") {
-    if (args?.section_id) return "section";
-    return args?.to_top === true ? "top" : "none";
-  }
-  if (tool === "set_group_buy_status") return args?.status;
-  if (tool === "set_availability") return args?.state;
-  // is_active=false cancels it and tells everyone who signed up.
-  if (tool === "update_event" || tool === "update_workshop") {
-    return args?.is_active === false ? "cancel" : undefined;
-  }
-  return args?.action ?? args?.choice;
+  const mark = MARKS[tool] ?? ((/** @type {ToolArgs} */ rest) => rest.action ?? rest.choice);
+  return mark(args ?? {});
 }
 
 /**
