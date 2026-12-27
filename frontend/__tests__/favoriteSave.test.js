@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import api from "@/lib/api";
 import { isFavorited, resetFavoritesCache } from "@/lib/favorites-cache";
 import { isSaved, resetSavedCache } from "@/lib/saved-cache";
-import { setFavorite, setSavedItem, takeFirstSaveHint } from "@/lib/favorite-save";
+import { setFavorite, setSavedItem } from "@/lib/favorite-save";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
 
@@ -63,17 +63,5 @@ describe.each(KINDS)("%s", (_name, save, inList, path) => {
     expect(heart).toHaveBeenLastCalledWith(false);
     expect(inList()).toBe(false);
     expect(api.delete).toHaveBeenCalledWith(path);
-  });
-});
-
-describe("takeFirstSaveHint", () => {
-  it("is true once per browser", () => {
-    expect(takeFirstSaveHint()).toBe(true);
-    expect(takeFirstSaveHint()).toBe(false);
-  });
-
-  it("blocked storage is a plain «no», never a throw", () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
-    expect(takeFirstSaveHint()).toBe(false);
   });
 });

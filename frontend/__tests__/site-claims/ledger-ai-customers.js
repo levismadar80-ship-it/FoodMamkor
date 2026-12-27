@@ -1,0 +1,49 @@
+/**
+ * Module:   site-claims ledger, the customer assistant
+ * Purpose:  Claims of the «for customers» section of the AI-connect page.
+ * Touches:  nothing; read by ledger.js.
+ * Does NOT: cover the rest of mcp_docs (still in unbacked.txt).
+ * Related:  frontend/__tests__/site-claims/ledger.js · docs/MCP.md «The customer server»
+ * History:  MEH-2109 (sign-ups and surprise bags through an assistant).
+ */
+const SIGNUPS = "pytest:tests/test_meh2109_customer_signups.py";
+const ORDERS = "pytest:tests/test_meh2109_customer_order_tools.py";
+
+export const AI_CUSTOMER_CLAIMS = {
+  "mcp_docs.sections.customers.title": {
+    sha: "1403b45f367e",
+    noClaim: "a heading; the body under it carries the claims",
+  },
+  "mcp_docs.sections.customers.body": {
+    sha: "da8e2ad95688",
+    claims: [
+      { says: "an order is sent to a business that takes orders, a draft takes none", check: "pytest:tests/test_meh2312_drafts_not_orderable.py::test_a_draft_is_not_on_the_order_menu" },
+      { says: "ordering from the chat", check: `${ORDERS}::test_preview_sends_nothing_and_confirm_sends_one_order` },
+      { says: "her orders and their state can be read", check: `${ORDERS}::test_list_shows_only_her_orders_and_no_phone` },
+      { says: "an order can be cancelled", check: `${ORDERS}::test_cancel_previews_then_cancels` },
+      { says: "a proposed change can be accepted", check: `${ORDERS}::test_accept_a_proposed_change` },
+      { says: "signing up to an event", check: `${SIGNUPS}::test_an_event_is_previewed_then_booked_once` },
+      { says: "signing up to a workshop", check: `${SIGNUPS}::test_a_workshop_with_dates_asks_which_one_then_books_it` },
+      { says: "reserving a surprise bag", check: `${SIGNUPS}::test_a_bag_is_previewed_then_reserved_once` },
+      { says: "a sign-up is cancelled by the link in the email", check: "pytest:tests/test_meh2763_registrations.py::TestCancel::test_cancel_frees_the_spot_and_tells_the_owner_once" },
+      { says: "a bag reservation is cancelled on the site", check: "pytest:tests/test_rescue.py::TestBuyerCancel::test_free_cancel_before_the_cutoff_gives_the_bag_back" },
+    ],
+  },
+  "mcp_docs.sections.customers.confirm": {
+    sha: "fedefdf5185f",
+    claims: [
+      { says: "a sign-up is not made without the preview's token", check: `${SIGNUPS}::test_confirm_without_the_preview_token_books_nothing` },
+      { says: "an order is not sent without it", check: `${ORDERS}::test_confirm_without_a_token_is_refused` },
+      { says: "nor a bag with a wrong one", check: `${SIGNUPS}::test_a_bag_with_the_wrong_token_is_not_reserved` },
+    ],
+  },
+  "mcp_docs.sections.customers.phone": {
+    sha: "07400465d657",
+    claims: [
+      { says: "an order needs a verified phone", check: `${ORDERS}::test_an_unverified_phone_is_sent_to_the_site` },
+      { says: "a sign-up needs the account's details", check: `${SIGNUPS}::test_an_account_missing_a_detail_is_sent_to_the_site` },
+      { says: "a bag needs only a verified email", check: `${SIGNUPS}::test_a_bag_needs_only_a_verified_email` },
+      { says: "an older connection is told to reconnect", check: `${SIGNUPS}::test_a_connection_without_the_scope_is_told_to_reconnect` },
+    ],
+  },
+};

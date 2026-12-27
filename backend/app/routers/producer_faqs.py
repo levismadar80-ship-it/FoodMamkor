@@ -28,7 +28,8 @@ from app.database import get_db
 from app.limits import enforce_cap
 from app.models import Producer, User
 from app.models.producer_faqs import ProducerFaq
-from app.rate_limit import get_real_client_ip, limiter
+from app.rate_limit import limiter
+from app.routers.product_describe import _business_key
 from app.schemas.producer_faqs import (
     FaqConflictOut,
     ProducerFaqEditIn,
@@ -184,11 +185,6 @@ def confirm_my_faq(
     return {"detail": "confirmed"}
 
 
-def _faq_check_key(request: Request) -> str:
-    key = getattr(request.state, "ai_key", None)
-    return key or get_real_client_ip(request)
-
-
 def _mark_faq_owner(
     request: Request, user: User = Depends(require_verified_producer)
 ) -> User:
@@ -200,7 +196,7 @@ def _mark_faq_owner(
 
 @router.post("/producers/me/faqs/check", response_model=list[FaqConflictOut])
 @limiter.limit("20/hour")
-@limiter.limit("30/day", key_func=_faq_check_key)
+@limiter.limit("30/day", key_func=_business_key)
 def check_my_faqs(
     request: Request,  # required by slowapi
     user: User = Depends(_mark_faq_owner),

@@ -299,6 +299,7 @@ class TestReservedSlugs:
                 "city": "חיפה",
                 "facebook": "https://facebook.com/mybiz",
                 "external_order_form": "https://shop.example.com/order",
+                "by_arrangement": True,
             },
             headers=auth_header(admin),
         )
@@ -331,7 +332,7 @@ class TestReservedSlugs:
         # Name "about" → slug "about" is reserved → should become "about-2"
         resp = client.post(
             "/admin/producers",
-            json={"name": "about", "city": "ירושלים"},
+            json={"name": "about", "city": "ירושלים", "by_arrangement": True},
             headers=auth_header(admin),
         )
         assert resp.status_code == 201
@@ -389,7 +390,12 @@ class TestReservedSlugs:
         admin = make_user(db, role="admin")
         resp = client.post(
             "/admin/producers",
-            json={"name": "חוות האגס", "slug": "chavat-ha-egas", "city": "כפר סבא"},
+            json={
+                "name": "חוות האגס",
+                "slug": "chavat-ha-egas",
+                "city": "כפר סבא",
+                "by_arrangement": True,
+            },
             headers=auth_header(admin),
         )
         assert resp.status_code == 201

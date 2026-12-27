@@ -30,9 +30,6 @@ from app.routers.billing import (
     _MONTH,  # noqa: PLC2701 — one shape for the month in every billing route
     _month,  # noqa: PLC2701
 )
-from app.routers.producer_me_weekly_summary import (
-    _own_producer,  # noqa: PLC2701 — the caller's own business, one lookup
-)
 from app.schemas.billing import (
     AdminBillingAnswerIn,
     AdminBillingLowerIn,
@@ -44,6 +41,7 @@ from app.schemas.billing import (
 )
 from app.services import billing_receipts, billing_report
 from app.services.billing_report import ReportRefused
+from app.services.producer_queries import get_producer_or_404
 
 router = APIRouter(tags=["billing"])
 
@@ -114,7 +112,9 @@ def my_billing_statements(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
-    return billing_report.list_statements(db, _own_producer(user, db).id)
+    return billing_report.list_statements(
+        db, get_producer_or_404(db, user.producer_id).id
+    )
 
 
 @router.get(
@@ -128,7 +128,9 @@ def my_billing_statement(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    statement = _own_statement(db, _own_producer(user, db), statement_id)
+    statement = _own_statement(
+        db, get_producer_or_404(db, user.producer_id), statement_id
+    )
     return billing_report.statement_detail(db, statement)
 
 
@@ -140,7 +142,9 @@ def my_billing_receipts(
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """The receipts Mehamakor issued to this business, newest first."""
-    return billing_receipts.list_receipts(db, _own_producer(user, db).id)
+    return billing_receipts.list_receipts(
+        db, get_producer_or_404(db, user.producer_id).id
+    )
 
 
 @router.post(
@@ -156,7 +160,7 @@ def report_billed_booking(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Report a booking that did not take place. Once per booking."""
-    producer = _own_producer(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     statement = _own_statement(db, producer, statement_id, lock=True)
     try:
         billing_report.report_booking(

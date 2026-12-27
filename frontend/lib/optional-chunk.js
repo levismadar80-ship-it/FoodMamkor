@@ -12,7 +12,8 @@
  *           full page load. Does not hide a module that loaded and then
  *           threw (a real bug): only a failed DOWNLOAD is caught, anything
  *           else is rethrown to the error boundary and Sentry. Does not cover
- *           a chunk the page itself needs (the /map map, the order sheet):
+ *           a window somebody opens: components/ui/window-chunk.jsx says it
+ *           failed and tries again. Nor a chunk the page itself needs (the /map map):
  *           those stay on plain dynamic(), held by
  *           scripts/checks/optional-chunk-guard.sh.
  * Related:  components/ChatWidgetLazy.jsx (in the root layout, so on every
@@ -42,7 +43,7 @@ const RETRY_AFTER_MS = 1000;
 const CHUNK_LOAD_MESSAGE = /Failed to load chunk|Loading (?:CSS )?chunk .* failed/;
 
 /** @param {unknown} err */
-function isChunkLoadError(err) {
+export function isChunkLoadError(err) {
   if (!err || typeof err !== "object") return false;
   const { name, message } = /** @type {{ name?: unknown, message?: unknown }} */ (err);
   return name === "ChunkLoadError" || (typeof message === "string" && CHUNK_LOAD_MESSAGE.test(message));

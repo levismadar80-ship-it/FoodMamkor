@@ -10,6 +10,21 @@ import { trackEvent } from "@/lib/analytics";
 import { scrollBehavior } from "@/lib/reduced-motion";
 
 /**
+ * The VISIBLE card wrapper of a business (MEH-1010): the list renders twice and
+ * offsetParent is null inside the display:none shell. Prunes nodes that left.
+ * @param {Map<any, Set<HTMLElement>>} cards
+ * @param {any} id
+ */
+function visibleCard(cards, id) {
+  let el = null;
+  for (const n of cards.get(id) ?? []) {
+    if (!n.isConnected) cards.get(id)?.delete(n);
+    else if (n.offsetParent !== null) el = n;
+  }
+  return el;
+}
+
+/**
  * Map ↔ list synchronization for /map. Owns Leaflet refs, marker /
  * card click+hover handlers, and the "search this area" geo-fetch.
  *
@@ -169,6 +184,12 @@ export function useMapSync({
     // full-screen /map (no page scroll), but keeping it risks the bug if the
     // layout ever becomes scrollable. Selection + pin-sync + focusProducer stay.
     setTimeout(() => mapApiRef.current?.focusProducer(producer.id), 250);
+    // On a computer the pick opens the actions under the card, which for the
+    // last card in view is below the fold. `nearest` moves the list only then,
+    // and only after a double click's second tap would have landed (MEH-1298).
+    if (window.innerWidth >= 1024) {
+      setTimeout(() => visibleCard(cardRefs.current, producer.id)?.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" }), 500);
+    }
   }, [setActiveProducerId, setSelectedProducer]);
 
   // MEH-58 Phase 2 → MEH-3119: mobile tap marker → sheet PEEK + floating card.
@@ -192,17 +213,7 @@ export function useMapSync({
       setSheetSnap(PEEK);
       return;
     }
-    // MEH-1010: pick the VISIBLE wrapper from the per-id Set (offsetParent is
-    // null inside the display:none shell) — same visible-instance discipline
-    // as registerMapApi above. Prune disconnected nodes while we're here.
-    const nodes = cardRefs.current.get(producer.id);
-    let el = null;
-    if (nodes) {
-      for (const n of nodes) {
-        if (!n.isConnected) { nodes.delete(n); continue; }
-        if (n.offsetParent !== null) el = n;
-      }
-    }
+    const el = visibleCard(cardRefs.current, producer.id);
     if (el) setTimeout(() => el.scrollIntoView({ behavior: scrollBehavior(), block: "center" }), 100);
   }, [setActiveProducerId, setSelectedProducer, setSheetSnap]);
   // setSelectedLocation is a stable setState fn — omitted from deps intentionally.

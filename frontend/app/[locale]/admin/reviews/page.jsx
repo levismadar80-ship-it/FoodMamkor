@@ -97,7 +97,7 @@ function ReviewBody({ text, rowId, t }) {
           aria-expanded={expanded}
           aria-controls={bodyId}
           data-testid="review-body-toggle"
-          className="mt-1 text-xs text-fg-muted underline underline-offset-2 hover:text-text transition-colors rounded focus-visible:ring-2 focus-visible:ring-primary"
+          className="tap-area mt-1 text-xs text-fg-muted underline underline-offset-2 hover:text-text transition-colors rounded focus-visible:ring-2 focus-visible:ring-primary"
         >
           {expanded ? t("reviews.collapse") : t("reviews.expand")}
         </Pressable>
@@ -266,13 +266,13 @@ export default function AdminReviewsPage() {
         </span>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-3">
+      <div className="flex flex-col md:flex-row md:flex-wrap gap-3">
         <Input inline size="md"
           placeholder={t("reviews.search_placeholder")}
           aria-label={t("reviews.search_placeholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="flex-1"
+          className="flex-1 md:min-w-56"
         />
         <Select inline size="sm"
           value={starFilter}

@@ -166,6 +166,22 @@ describe("savedItems — «עברו»", () => {
     expect(past.map((p) => p.row.title).sort()).toEqual(["חוויה 1", "חוויה 2"]);
   });
 
+  // MEH-4467: a course's date is its FIRST meeting; it is over after the last.
+  it("a course is past only after its last meeting", () => {
+    const meetings = (...days) => days.map((n) => ({ date: day(n), time: "10:00" }));
+    const { upcomingExperiences, past } = splitByTime(
+      [],
+      [
+        experience(1, -7, { course_meetings: meetings(-7, 7) }),
+        experience(2, -14, { course_meetings: meetings(-14, -7) }),
+        experience(3, 3),
+      ],
+      today,
+    );
+    expect(upcomingExperiences.map((e) => e.title)).toEqual(["חוויה 1", "חוויה 3"]);
+    expect(past.map((p) => p.row.title)).toEqual(["חוויה 2"]);
+  });
+
   it("a cancelled event is past even when its date is ahead", () => {
     const { upcomingEvents, past } = splitByTime([{ ...event(1, 5), is_active: false }, event(2, 5)], [], today);
     expect(upcomingEvents.map((e) => e.title)).toEqual(["אירוע 2"]);
@@ -292,6 +308,15 @@ describe("/favorites — many, mixed", () => {
     expect(screen.getByTestId("favorites-count-all").textContent).toBe("8");
     // many of every type: all five chips
     for (const k of ["all", "businesses", "events", "experiences", "recipes"]) expect(chip(F[`filter_${k}`])).toBeTruthy();
+  });
+
+  it("a full event says so while it is ahead, not once it is over (MEH-4467)", async () => {
+    const full = { max_participants: 10, spots_left: 0, registration_method: "site_form" };
+    serve({ events: [{ ...event(1, 5), ...full }, { ...event(2, -3), ...full }] });
+    await renderPage();
+    await screen.findByText("אירוע 1");
+    expect(screen.getAllByTestId("event-row-full")).toHaveLength(1);
+    expect(within(screen.getByTestId("favorites-section-past")).queryByTestId("event-row-full")).toBeNull();
   });
 
   it("«אירועים»: upcoming events, then only the past EVENTS", async () => {

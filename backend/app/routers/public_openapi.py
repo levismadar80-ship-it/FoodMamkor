@@ -59,6 +59,7 @@ _SCOPE_TEXT = {
     "business:write": "Change the owner's page and orders, after she approves each change.",
     "orders:read": "Read the signed-in customer's own orders.",
     "orders:write": "Place or change the customer's own orders, after she approves.",
+    "signups:write": "Sign the customer up or reserve a bag for her, after she approves.",
 }
 
 

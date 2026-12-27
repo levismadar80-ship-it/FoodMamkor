@@ -5,7 +5,7 @@ Purpose:  What a group buy may still take — people, units, an open/closed
 Touches:  group_buys (read), group_buy_commits (counts), group_buy_waitlist
           (rows, offered_at), users (emails, read). Emails are queued by the
           caller through group_buy_notifications after the commit.
-Does NOT: own status transitions (routers/group_buys.py OWNER_TRANSITIONS),
+Does NOT: own status transitions (services/group_buy_state.py OWNER_TRANSITIONS),
           the funded latch (MEH-1651) or the below-goal flap (MEH-3311).
 Related:  routers/group_buys.py::commit_to_group_buy / ::cancel_commit /
           ::update_commit / ::update_group_buy_settings / waitlist routes;
@@ -108,6 +108,16 @@ def is_full(gb: GroupBuy, people: int, units: int) -> bool:
         return True
     left = units_left(gb, units)
     return left is not None and left < 1
+
+
+def takes_joins(gb: GroupBuy) -> bool:
+    """People may still join: live, before its deadline, and the business did
+    not close joining. Room is a separate question (is_full)."""
+    return (
+        gb.status in ("open", "funded")
+        and gb.joins_closed_at is None
+        and bool(gb.deadline >= utc_now())
+    )
 
 
 def refuse_unless_room(
@@ -223,9 +233,7 @@ def offer_freed_place(
     """Places freed: email the next waitlisted visitors in line, one per free
     place (at most OFFER_BATCH a call), and stamp offered_at. The place is not
     held. Caller holds the row lock and commits. Returns how many were told."""
-    if gb.status not in ("open", "funded") or gb.joins_closed_at is not None:
-        return 0
-    if gb.deadline < utc_now():
+    if not takes_joins(gb):
         return 0
     people, units = counts(db, gb.id)
     free_people = (
@@ -244,7 +252,7 @@ def offer_freed_place(
         email = db.query(User.email).filter(User.id == row.user_id).scalar()
         if not email:
             continue  # an offer to nobody is not spent
-        row.offered_at = utc_now()
+        row.offered_at = utc_now()  # type: ignore[assignment]
         background_tasks.add_task(
             send_waitlist_place,
             str(email),

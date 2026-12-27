@@ -37,11 +37,11 @@ export default function NewProducerPage() {
   }, [imported, categories.data, t]);
   // «נסו שוב» after a failed read keeps the form, and what is typed in it.
   if (loading || !user || (categories.isLoading && !categories.error)) {
-    return <SkeletonForm fields={6} label={t("common.loading")} className="max-w-5xl mx-auto px-4 py-12" />;
+    return <SkeletonForm fields={6} label={t("common.loading")} className="max-w-5xl mx-auto py-12" />;
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-[min(1rem,5vw)] py-8">
+    <div className="max-w-5xl mx-auto pb-8 md:pt-8">
       <div className="mb-6">
         <BackLink href="/admin?tab=producers" label={t("common.back")} />
         <PageTitle kind="tool" className="mt-2">{t("producers.new.title")}</PageTitle>

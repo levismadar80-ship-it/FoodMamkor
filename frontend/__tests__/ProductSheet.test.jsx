@@ -301,12 +301,12 @@ describe("ProductSheet — CTA follows primary_contact_method (MEH-1916)", () =>
     website: "tevapur.co.il",
   };
 
-  it("website primary → 'לאתר של העסק' + UTM-tagged href in a new tab, rel keeps noopener and DROPS noreferrer", () => {
+  it("website primary → 'לאתר של בית העסק' + UTM-tagged href in a new tab, rel keeps noopener and DROPS noreferrer", () => {
     renderSheet(baseProduct, websiteProducer);
     const cta = screen.getByTestId("product-sheet-cta");
 
     expect(cta).toHaveAttribute("data-method", "website");
-    expect(cta).toHaveTextContent("לאתר של העסק");
+    expect(cta).toHaveTextContent("לאתר של בית העסק");
     expect(cta).toHaveAttribute("target", "_blank");
     // MEH-1525: noreferrer would strip the Referer header the owner's
     // analytics needs — website only.
@@ -405,7 +405,7 @@ describe("ProductSheet — CTA follows primary_contact_method (MEH-1916)", () =>
 
 // MEH-4147: the sheet reads the ONE CTA map (ContactCtaVariants), not a copy.
 // The copy kept the receipt on an order form that lives on the business's own
-// website («לאתר של העסק» with a receipt), and a filled button for
+// website («לאתר של בית העסק» with a receipt), and a filled button for
 // instagram / facebook / external_order after MEH-2813 outlined them elsewhere.
 describe("ProductSheet — CTA icon and surface come from the shared map (MEH-4147)", () => {
   const orderOnSite = {

@@ -24,10 +24,6 @@ const ROOT = path.resolve(__dirname, "..");
 const EXEMPT = new Set([
   "components/public/ProductSheet.jsx",
   "app/[locale]/producer/[id]/components/ProducerSections.jsx",
-  // MEH-3096: the one dialog shell. Its panel is rounded-xl by the rule above
-  // (a dialog is xl); the fixed overlay sits on the parent element, so the
-  // line-level OVERLAY check cannot see it.
-  "components/ui/Dialog.jsx",
   // MEH-4467: the order page's row buttons (xl, as the main contact button), not a panel.
   "components/quiet-row-button.js",
 ]);
@@ -91,6 +87,7 @@ describe("MEH-3091 — card and panel radius", () => {
       if (hits.length) offenders.push(`${rel}: ${hits.join(", ")}`);
     }
     expect(offenders).toEqual([]);
-    for (const rel of EXEMPT) expect(fs.existsSync(path.join(ROOT, rel)), `stale exemption ${rel}`).toBe(true);
+    const stale = [...EXEMPT].filter((rel) => radiusIssues(fs.readFileSync(path.join(ROOT, rel), "utf8")).length === 0);
+    expect(stale, "EXEMPT files with nothing left to exempt: delete the entry").toEqual([]);
   }, 60_000); // walks every file in app/ + components/; timed out at 5 s on a loaded CI shard
 });

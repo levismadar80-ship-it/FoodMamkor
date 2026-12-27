@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_admin
 from app.database import get_db
-from app.models import Producer, User
+from app.models import User
 from app.models.order_destinations import ProducerOrderDestination
 from app.rate_limit import limiter
 from app.schemas.order_destinations import (
@@ -36,19 +36,12 @@ from app.schemas.order_destinations import (
 from app.services import admin_audit
 from app.services import order_destinations as destinations
 from app.services.order_destinations import (
-    BUSINESS_NOT_FOUND_DETAIL,
     OPTED_OUT_DETAIL,
 )
+from app.services.producer_queries import get_producer_or_404
 from app.utils.clock import utc_now
 
 router = APIRouter(prefix="/admin/producers", tags=["admin-order-destinations"])
-
-
-def _producer_or_404(db: Session, producer_id: UUID) -> Producer:
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if producer is None:
-        raise HTTPException(status_code=404, detail=BUSINESS_NOT_FOUND_DETAIL)
-    return producer
 
 
 @router.get(
@@ -60,7 +53,7 @@ def admin_list_order_destinations(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> list[ProducerOrderDestination]:
-    _producer_or_404(db, producer_id)
+    get_producer_or_404(db, producer_id)
     return destinations.list_live(db, producer_id)
 
 
@@ -77,7 +70,7 @@ def admin_create_order_destination(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> ProducerOrderDestination:
-    producer = _producer_or_404(db, producer_id)
+    producer = get_producer_or_404(db, producer_id)
     # The admin adds it at the business's written request, and that is the
     # attestation (module docstring).
     dest = destinations.create(db, producer, data, verified_at=utc_now())

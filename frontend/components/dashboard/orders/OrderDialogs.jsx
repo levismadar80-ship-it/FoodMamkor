@@ -23,6 +23,7 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
@@ -32,6 +33,10 @@ import { detailToMessage } from "@/lib/errors";
 import { act, agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekelsPlain, shekelsText, soldOutChoices } from "@/lib/product-orders";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import SHARED from "@/lib/server-constants.json";
+import { toggleInSet } from "@/lib/toggle-in-set";
+import { MARKET } from "@/lib/site-region";
+import OptionalMark from "@/components/ui/OptionalMark";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 const REASONS = /** @type {const} */ (["reason_stock", "reason_full", "reason_other"]);
 
@@ -64,6 +69,7 @@ function useAction({ order, onDone, forget }) {
 /** @param {{ id: string, title: string, busy: boolean, error: string|null, onClose: () => void, onSubmit: (e: any) => void, children: any, submitLabel?: string }} props */
 function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submitLabel }) {
   const t = useTranslations("dashboard.producer.orders.actions");
+  const tCommon = useTranslations("common");
   const submit = (/** @type {any} */ e) => {
     e.preventDefault();
     onSubmit(e);
@@ -76,7 +82,7 @@ function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submi
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
           <Button type="submit" loading={busy}>{submitLabel ?? t("send")}</Button>
-          <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{t("back")}</Button>
+          <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{tCommon("back")}</Button>
         </ActionRow>
       </div>
     </Dialog>
@@ -106,7 +112,8 @@ export function ConfirmWeighedDialog({ order, onClose, onDone }) {
       )}
       {order.has_estimate && (
         <Input
-          label={priceTitle}
+          label={<>{priceTitle} <OptionalMark /></>}
+          startAdornment={MARKET.currencySymbol}
           inputMode="decimal"
           dir="ltr"
           value={price}
@@ -128,12 +135,7 @@ export function DeclineDialog({ order, onClose, onDone }) {
   const choices = soldOutChoices(order);
   const canMark = reason === "reason_stock" && order.can_mark_sold_out && choices.dishes.length + choices.addOns.length > 0;
   const [gone, setGone] = useState(/** @type {Set<string>} */ (new Set()));
-  const toggle = (/** @type {string} */ key) => {
-    const next = new Set(gone);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    setGone(next);
-  };
+  const toggle = (/** @type {string} */ key) => setGone(toggleInSet(gone, key));
   const submit = () => {
     const note = reason === "reason_other" ? other.trim() : t(reason);
     /** @type {Record<string, any>} */
@@ -161,7 +163,7 @@ export function DeclineDialog({ order, onClose, onDone }) {
         ))}
       </Select>
       {reason === "reason_other" && (
-        <Textarea label={t("reason_text")} value={other} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setText({ reason, other: e.target.value })} />
+        <Textarea label={<>{t("reason_text")} <OptionalMark /></>} value={other} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setText({ reason, other: e.target.value })} />
       )}
       {canMark && (
         <fieldset className="space-y-1" data-testid="decline-sold-out">
@@ -202,8 +204,9 @@ function SlotSelect({ slots, value, onChange, dayOnly = false }) {
   );
 }
 
-/** @param {{ order: any, slots: any[], onClose: () => void, onDone: (order: any) => void }} props */
-export function ProposeDialog({ order, slots, onClose, onDone }) {
+/** @param {{ order: any, slots: any[] | null, readSlots?: () => unknown, onClose: () => void, onDone: (order: any) => void }} props
+ *   slots: null when the read failed; `readSlots` reads them again. */
+export function ProposeDialog({ order, slots, readSlots, onClose, onDone }) {
   const t = useTranslations("dashboard.producer.orders.actions");
   // The slot is not kept: it may be gone by the next time.
   const [{ total, note }, setText, forget] = useKeptDraft(`order-propose:${order.id}`, { total: "", note: "" });
@@ -215,7 +218,7 @@ export function ProposeDialog({ order, slots, onClose, onDone }) {
   const dayOrder = Boolean(order.time_coordinated);
   // MEH-4389: a custom request is answered with a price, and only with one.
   const custom = Boolean(order.is_custom);
-  const sameKind = slots.filter((item) => item.fulfilment === order.fulfilment);
+  const sameKind = (slots ?? []).filter((item) => item.fulfilment === order.fulfilment);
   const submit = () => {
     const agorot = agorotFromInput(total);
     if (custom && !(agorot > 0)) return setLocal(t("price_needed"));
@@ -226,11 +229,14 @@ export function ProposeDialog({ order, slots, onClose, onDone }) {
   };
   return (
     <FormDialog id="order-propose-dialog" title={t(custom ? "price_title" : "propose_title")} busy={busy} error={local ?? error} onClose={onClose} onSubmit={submit}>
-      {!custom && <SlotSelect slots={sameKind} value={slot} onChange={setSlot} dayOnly={dayOrder} />}
+      <RequiredNote />
+      {!custom && (slots === null
+        ? <ListLoadError inline message={t("slots_failed")} onRetry={readSlots} testId="order-propose-slots-error" />
+        : <SlotSelect slots={sameKind} value={slot} onChange={setSlot} dayOnly={dayOrder} />)}
       {dayOrder && (
         <TimeOfDaySelect label={t("handover_time")} value={handover} onChange={setHandover} required testId="order-propose-handover-time" />
       )}
-      <Input label={t(custom ? "price_total" : "propose_total")} inputMode="decimal" dir="ltr" value={total} required={custom}
+      <Input label={t(custom ? "price_total" : "propose_total")} startAdornment={MARKET.currencySymbol} inputMode="decimal" dir="ltr" value={total} required={custom}
         onChange={(/** @type {any} */ e) => setText({ total: e.target.value, note })} data-testid="order-propose-total" />
       <Textarea label={t(custom ? "price_note" : "propose_note")} required value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setText({ total, note: e.target.value })} />
     </FormDialog>

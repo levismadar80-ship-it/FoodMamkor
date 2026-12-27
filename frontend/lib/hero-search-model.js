@@ -10,6 +10,8 @@
  * History:  MEH-4467 (creation: moved out of HeroSearch.jsx, same rules)
  */
 
+import QUESTION_DATA from "./question-words.json";
+
 export const MAX_PER_SECTION = 5;
 // 24/12/2026: products sit under the businesses, a few only.
 const MAX_PRODUCTS = 3;
@@ -109,6 +111,20 @@ export function categoriesForLetter(all, letter, nameOf) {
     .sort((a, b) => a.rank - b.rank)
     .slice(0, MAX_PER_SECTION)
     .map(({ c }) => c);
+}
+
+// How a question opens (lib/question-words.json).
+const QUESTION_WORDS = new Set(QUESTION_DATA.opens_a_question);
+
+/**
+ * Typed words that ask something (MEH-4467, Sapir 26/12). The search matches
+ * names, so «איך עובדת קבוצת רכישה» came back with two unrelated businesses;
+ * for these words the list offers the assistant too, above the rows.
+ * @param {string} typed
+ */
+export function isQuestion(typed) {
+  const [first, second] = typed.toLowerCase().split(/\s+/);
+  return typed.length > 2 && (typed.endsWith("?") || (Boolean(second) && QUESTION_WORDS.has(first)));
 }
 
 /**

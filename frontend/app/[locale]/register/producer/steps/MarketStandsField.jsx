@@ -65,7 +65,7 @@ function StandRow({ index, stand, onEdit, onRemove, invalidFields, errorId, t })
           <IconButton
             label={t("market_stands.remove")}
             data-testid={`register-market-stand-remove-${index}`}
-            className="mt-7 h-9 w-9 rounded-full text-fg-muted hover:text-error"
+            className="mt-7 flex items-center justify-center h-9 w-9 rounded-full text-fg-muted hover:text-error"
             onClick={onRemove}
           >
             <X size={18} aria-hidden="true" />

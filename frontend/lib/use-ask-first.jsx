@@ -41,7 +41,7 @@ import { showErrorToast } from "@/lib/errors";
 
 /** @param {{ asked: Question, place: Element | null, onClose: () => void }} props */
 function AskFirstDialog({ asked, place, onClose }) {
-  const tBack = useTranslations("dashboard.producer.orders.actions");
+  const tCommon = useTranslations("common");
   const tError = useTranslations("error");
   const titleId = useId();
   const [busy, setBusy] = useState(false);
@@ -78,7 +78,7 @@ function AskFirstDialog({ asked, place, onClose }) {
           {asked.confirm}
         </Button>
         <Button variant="outlined" disabled={busy} onClick={onClose} data-autofocus data-testid="ask-first-cancel">
-          {tBack("back")}
+          {tCommon("back")}
         </Button>
       </ActionRow>
     </Dialog>,

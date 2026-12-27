@@ -53,8 +53,8 @@ const ProducerDetailLoose = ProducerDetailSchema.loose();
 // server ([slug]/get-other-businesses.js). When given, the two browser reads
 // below are skipped: the band is already in the server HTML, and a second
 // answer would only swap cards under the reader.
-/** @param {{ params: any, fetchPath?: string | null, initialProducer?: any, initialOtherBusinesses?: { similar: any[], nearby: any[] } | null, isAdmin?: boolean }} args */
-export function useProducerData({ params, fetchPath, initialProducer, initialOtherBusinesses = null, isAdmin = false }) {
+/** @param {{ params: any, fetchPath?: string | null, initialProducer?: any, initialOtherBusinesses?: { similar: any[], nearby: any[] } | null }} args */
+export function useProducerData({ params, fetchPath, initialProducer, initialOtherBusinesses = null }) {
   const [producer, setProducer] = useState(initialProducer);
   const [loading, setLoading] = useState(!initialProducer);
   // The read failed (no connection, 429, 5xx), as opposed to «no such business».
@@ -103,26 +103,6 @@ export function useProducerData({ params, fetchPath, initialProducer, initialOth
     setLoading(true);
     setAttempt((n) => n + 1);
   };
-
-  // Refs MEH-4467 (Sapir's card, 23/12/2026): a business hidden with «עסק בדיקה»
-  // (`noindex`) takes orders from an admin only, so a release can be checked on
-  // the live site with a real order. The server read the page with no account,
-  // so it says "no orders"; an admin's browser asks again with their token.
-  // Customers never reach the read, and no public business is read twice.
-  const testId = isAdmin && initialProducer?.noindex ? initialProducer.id : null;
-  useEffect(() => {
-    if (!testId) return;
-    api
-      .get(`/producers/${testId}`)
-      .then(({ data }) => {
-        setProducer((/** @type {any} */ p) =>
-          p?.id === testId
-            ? { ...p, takes_site_orders: data.takes_site_orders, custom_request_lead_days: data.custom_request_lead_days, popular_product_ids: data.popular_product_ids, locations: data.locations }
-            : p,
-        );
-      })
-      .catch((err) => Sentry.captureException(err, { extra: { path: `/producers/${testId}` } }));
-  }, [testId]);
 
   // MEH-2159: report the page view from the BROWSER, once per producer.
   //

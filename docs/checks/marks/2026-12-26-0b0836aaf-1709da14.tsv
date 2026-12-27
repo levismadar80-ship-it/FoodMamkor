@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	אותו פרט פעמיים על אותו מסך: 136 דפים, 390 ו-1280	text	2	passed	2026-12-26	0b0836aaf	project-files:audits/repeated-unclear-wording-2026-12-26/README.md		נמצא מקום אחד ותוקן באותו שינוי; 10 תצוגות של הקוד המתוקן נבדקו שוב. הבדיקה הקבועה: spec 68, שישה דפים בטלפון ובמחשב

@@ -19,10 +19,10 @@ import { WHATS_ON, WHATS_ON_ROW_TITLE, answerWithOneRow, isWhatsOn, type WhatsOn
  */
 
 const ROUTES = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys"] as const;
-/** Pages with no «סינון» to open: the desktop bar of /group-buys holds its one
- *  filter (the status chips) itself. */
+/** Pages with no «סינון» to open: the bar of /group-buys holds its one filter
+ *  (the status chips) itself, at every width. */
 const NO_SHEET: Record<"phone" | "desktop", readonly string[]> = {
-  phone: [],
+  phone: ["/group-buys"],
   desktop: ["/group-buys"],
 };
 async function openWithOneRow(page: Page, route: WhatsOnRoute, dated: boolean) {
@@ -32,7 +32,7 @@ async function openWithOneRow(page: Page, route: WhatsOnRoute, dated: boolean) {
 }
 const isDesktop = (info: TestInfo) => info.project.name === "desktop";
 
-/** The one city control each width shows (DiscoveryEntryRow on desktop; on the phone the header button, or the hero row on the home page). */
+/** The one city control each width shows (the search bar's city part: in the header, or under home's title). */
 function cityControl(page: Page, info: TestInfo) {
   return isDesktop(info)
     ? page.locator('[data-testid$="-bar-location"]:visible')
@@ -58,6 +58,7 @@ async function expectSheetWithoutCity(page: Page, info: TestInfo, route: string)
     ? page.getByRole("button", { name: /^סינון/ }).locator("visible=true").first()
     : page.getByTestId("header-discovery-filters").locator("visible=true");
   await hydrated(trigger, `${route} filter trigger`);
+  await expect(trigger).toBeInViewport();
   await trigger.click();
   const panel = page.locator("#filter-sheet-panel");
   await expect(panel).toBeVisible();

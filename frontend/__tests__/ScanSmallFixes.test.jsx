@@ -65,9 +65,7 @@ describe("class fixes (source)", () => {
     expect(src("components/CardHeart.jsx")).not.toContain("onPhoto");
     expect(src("components/CardHeart.jsx")).toContain("BUSINESS_ACTION_BUTTON");
   });
-  it("below sm the rating stacks under the name; sm+ side by side; the name keeps line-clamp-2", () => {
-    expect(card).toMatch(/grid grid-cols-1 gap-y-0\.5 sm:grid-cols-\[minmax\(0,1fr\)_auto\] sm:gap-3 items-baseline/);
-    expect(card).toMatch(/justify-self-start sm:justify-self-auto/);
+  it("the name keeps line-clamp-2 (the rating's place is tested in ProducerCard.test.jsx)", () => {
     expect(card).toMatch(/leading-snug line-clamp-2/);
   });
   it("event detail: the date and the time range each stay whole", () => {

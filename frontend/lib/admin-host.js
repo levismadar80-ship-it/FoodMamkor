@@ -26,9 +26,9 @@ export const ADMIN_MOVED = false;
 
 // What the admin host serves besides /admin: the sign-in screens it needs.
 const SIGN_IN_PATHS = new Set(["/login", "/forgot-password", "/reset-password"]);
-// A pending workshop or group buy opens only with the admin's own token, which
+// A pending workshop or group buy, or a hidden test business, opens only with the admin's own token, which
 // lives on this host (lib/owner-preview.js).
-const PREVIEW_PATH = /^\/(?:experiences|group-buys)\/[^/]+$/;
+const PREVIEW_PATH = /^\/(?:experiences|group-buys|producer)\/[^/]+$/;
 
 /** @param {string} path without a locale prefix */
 const isAdminPath = (path) => path === "/admin" || path.startsWith("/admin/");

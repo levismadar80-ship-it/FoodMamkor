@@ -294,6 +294,7 @@ def test_claim_link_check_refuses_what_the_endpoint_refuses(client, db, conn, ca
 
 def _publishable(db, **kw):
     kw.setdefault("name", "Olive Hill")
+    kw.setdefault("by_arrangement", True)
     return make_producer(db, status="draft", images=[SUBMIT_READY_IMAGE], **kw)
 
 

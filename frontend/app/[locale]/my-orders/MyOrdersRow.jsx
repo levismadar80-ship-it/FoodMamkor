@@ -34,7 +34,11 @@ const KINDS = {
   },
   group_buy: {
     tag: "home.whats_on.type.group_buy",
-    status: Object.fromEntries(["open", "funded", "fulfilled", "cancelled"].map((s) => [s, `my_orders.group_buy_status.${s}`])),
+    status: {
+      ...Object.fromEntries(["open", "funded", "fulfilled", "cancelled"].map((s) => [s, `my_orders.group_buy_status.${s}`])),
+      closed: "group_buys.card.joins_closed",
+      full: "group_buys.detail.full",
+    },
   },
   bag: {
     tag: "home.whats_on.type.rescue",
@@ -80,11 +84,11 @@ export default function MyOrdersRow({ row }) {
         <ProductThumb src={row.image} name={row.business || title} px={THUMB_PX} className="w-14 h-14 rounded-md" initialClassName="text-xl" decorative />
         {/* Under the picture when the text is enlarged and a badge no longer fits beside it. */}
         <span className="flex flex-col gap-1 min-w-[min(100%,8rem)] flex-1">
-          <span className="text-text font-medium truncate" data-testid="my-orders-row-title">{title}</span>
+          <span className="text-text font-medium truncate own-direction" data-testid="my-orders-row-title">{title}</span>
           {/* Two boxes: a long business name is cut, never the date after it,
               and a Hebrew name does not swap places with the date in English. */}
           <span className="flex text-sm text-muted" data-testid="my-orders-row-meta">
-            {from && <span className="min-w-0 truncate">{from}</span>}
+            {from && <span className="min-w-0 truncate own-direction">{from}</span>}
             <span className="shrink-0 whitespace-pre">{from ? ` · ${date}` : date}</span>
           </span>
           <span className="flex flex-wrap gap-1.5">

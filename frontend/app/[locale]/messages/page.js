@@ -2,7 +2,7 @@
 /**
  * Module:   messages (redirect stub)
  * Purpose:  The page only explained that the site has no inbox; the shopper
- *           FAQ on /about answers the same question («איך מהמקור עובד?», open
+ *           FAQ on /about answers the same question («איך מהמקור עובדת?», open
  *           on arrival). The route stays so old links land there, not on a 404.
  * Does NOT: render anything.
  * History:  MEH-1323 (the page); 23/12/2026 (redirect, Sapir's decision card).

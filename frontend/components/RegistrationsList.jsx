@@ -93,14 +93,17 @@ export default function RegistrationsList({ kind, itemId, count = 0 }) {
           <>
             <ExportButton rows={groups.flatMap((g) => Object.values(blocksOf(g.rows)).flat())} fileName={`registrations-${kind}-${itemId}.csv`} />
             {groups.map((g) => (
-              <section key={g.key} className={g.date ? "mt-3 first:mt-0" : undefined} data-testid="registrations-group">
-                {g.date && (
+              <section key={g.key} className={titled(g, groups) ? "mt-3 first:mt-0" : undefined} data-testid="registrations-group">
+                {/* MEH-4801: beside dates, sign-ups with none say so. */}
+                {titled(g, groups) && (
                   <h4 className="font-medium text-text numeric" data-testid="registrations-group-title">
-                    {t("session_group", {
-                      date: formatDate(g.date, locale, "long"),
-                      time: g.time,
-                      count: placesTaken(g.rows),
-                    })}
+                    {g.date
+                      ? t("session_group", {
+                          date: formatDate(g.date, locale, "long"),
+                          time: g.time,
+                          count: placesTaken(g.rows),
+                        })
+                      : t("undated_group", { count: placesTaken(g.rows) })}
                   </h4>
                 )}
                 <Rows rows={g.rows} onMarked={replaceRow} />
@@ -155,8 +158,8 @@ function ExportButton({ rows, fileName }) {
 
 /**
  * MEH-3447: a recurring workshop with dates — one group per date, in date
- * order, and the undated rows (sign-ups from before the dates existed) last
- * with no title. No dated row → one untitled group, today's list.
+ * order, and the undated rows (sign-ups from before the dates existed) last,
+ * under «בלי תאריך» (MEH-4801). No dated row → one untitled group, today's list.
  * @param {any[]} rows
  */
 function groupBySession(rows) {
@@ -170,6 +173,11 @@ function groupBySession(rows) {
   // "" (undated) sorts after every "YYYY-MM-DD …" key once flipped.
   return [...groups.values()].sort((a, b) => (a.key && b.key ? a.key.localeCompare(b.key) : a.key ? -1 : 1));
 }
+
+/** A date is always named; «בלי תאריך» only beside dates, and only for people
+ * who signed up or wait (the interested have a heading of their own). */
+const titled = (g, groups) =>
+  g.date || (groups.length > 1 && g.rows.some((r) => r.status === "registered" || r.status === "waitlisted"));
 
 /** People holding a place: registered rows, by party size (MEH-3315). */
 const placesTaken = (rows) => rows.filter((r) => r.status === "registered").reduce((n, r) => n + (r.party_size ?? 1), 0);

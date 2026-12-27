@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import GroupBuyDetailClient from "./GroupBuyDetailClient";
 import { GroupBuyMetadataSchema } from "@/lib/schemas"; // MEH-1885: minimal metadata contract
+import { GroupBuyProducerDeliverySchema } from "@/lib/api-responses";
 import { fetchSsrEntity } from "@/lib/ssr-entity-fetch";
 import { buildUntranslatedEntityMeta, OG_LOCALE } from "@/lib/i18n-seo";
 import { shareCardMetadata } from "@/lib/share-card-metadata";
@@ -28,6 +29,19 @@ function getGroupBuy(id) {
   // MEH-3465: the three-way fetch (null = missing, throw = unavailable) and
   // its reporting live in lib/ssr-entity-fetch.js, shared by four pages.
   return fetchSsrEntity({ path: "/group-buys", id, route: ROUTE, noun: "group-buy", schema: GroupBuyMetadataSchema });
+}
+
+// The business read with the group, on the server, so its pickup map is in
+// the first frame. Read after load it arrived ~300px tall and pushed the
+// allergens, «how it works» and the leave rule down (CLS 0.113 at 1280 on
+// #8046). Optional: a failed read leaves the client's own read to fill it.
+async function getGroupBuyProducer(producerId) {
+  if (!producerId) return null;
+  try {
+    return await fetchSsrEntity({ path: "/producers", id: producerId, route: ROUTE, noun: "producer", schema: GroupBuyProducerDeliverySchema });
+  } catch {
+    return null;
+  }
 }
 
 export async function generateMetadata(props) {
@@ -109,11 +123,12 @@ export default async function GroupBuyDetailPage(props) {
   // again with the user's token; the backend decides whether she may see it.
   const preview = !groupBuy && isOwnerPreview(await props.searchParams);
   if (!groupBuy && !preview) notFound();
+  const producer = await getGroupBuyProducer(groupBuy?.producer_id);
   return (
     <>
       {groupBuy && <GroupBuyJsonLd groupBuy={groupBuy} locale={params.locale} />}
       {/* key: a client-side move to another group starts from its own data. */}
-      <GroupBuyDetailClient key={params.id} id={params.id} initialGroupBuy={groupBuy} />
+      <GroupBuyDetailClient key={params.id} id={params.id} initialGroupBuy={groupBuy} initialProducer={producer} />
     </>
   );
 }

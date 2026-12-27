@@ -86,7 +86,7 @@ export default function AdminOutreachPage() {
   // complement of this one.
   const [sourceFilter, setSourceFilter] = useState(null);
   const [page, setPage] = useState(1);
-  const { run } = useAdminAction();
+  const { run, isBusy } = useAdminAction();
   const [addOpen, setAddOpen] = useState(false);
   const [scriptOpen, setScriptOpen] = useState(false);
   const [waLeadId, setWaLeadId] = useState(null);
@@ -135,7 +135,7 @@ export default function AdminOutreachPage() {
     }
   });
 
-  const handleStatusChange = async (id, status) => {
+  const handleStatusChange = (id, status) => run(`status:${id}`, async () => {
     await api
       .patch(`/admin/outreach/${id}`, { status })
       .then(() => {
@@ -143,7 +143,7 @@ export default function AdminOutreachPage() {
         load();
       })
       .catch(() => showToast.error(t("outreach.toasts.status_failed")));
-  };
+  });
 
   const handleMintToken = (id) => run(`mint:${id}`, async () => {
     try {
@@ -235,13 +235,13 @@ export default function AdminOutreachPage() {
       </div>
 
       {/* Filters + add */}
-      <div className="flex flex-col md:flex-row gap-3">
+      <div className="flex flex-col md:flex-row md:flex-wrap gap-3">
         <Input inline size="md"
           placeholder={t("outreach.filters.city_placeholder")}
           aria-label={t("outreach.filters.city_placeholder")}
           value={cityFilter}
           onChange={(e) => filterBy(setCityFilter)(e.target.value)}
-          className="flex-1"
+          className="flex-1 md:min-w-56"
         />
         <Button
           type="button"
@@ -357,6 +357,7 @@ export default function AdminOutreachPage() {
                       <Select inline size="xs"
                         value={lead.status}
                         onChange={(e) => handleStatusChange(lead.id, e.target.value)}
+                        disabled={isBusy(`status:${lead.id}`)}
                         aria-label={t("outreach.columns.status")}
                         data-testid={`status-select-${lead.id}`}
                       >
@@ -372,19 +373,20 @@ export default function AdminOutreachPage() {
                         <Button variant="primary" size="sm"
                           type="button"
                           onClick={() => handleMintToken(lead.id)}
+                          busy={isBusy(`mint:${lead.id}`)}
                           title={t("outreach.actions.prefill_title")}
                           aria-label={`${t("outreach.actions.prefill")}: ${lead.name}`}
                         >
                           {t("outreach.actions.prefill")}
                         </Button>
                         {lead.phone && (
-                          <Pressable
+                          <Button
                             type="button"
                             onClick={() => setWaLeadId(lead.id)}
-                            className="text-xs px-2 py-1 rounded-lg border border-border text-primary hover:bg-green-50 min-h-touch md:min-h-8"
+                            variant="outlined" size="sm"
                           >
                             {t("outreach.actions.whatsapp")}
-                          </Pressable>
+                          </Button>
                         )}
                         {/* MEH-2633 (Sapir 04/11): the control is shown for
                             every suggestion-sourced lead, disabled with the
@@ -396,13 +398,15 @@ export default function AdminOutreachPage() {
                             locale={locale}
                             t={t}
                             onThank={handleThankSuggester}
+                            busy={isBusy(`thank:${lead.id}`)}
                           />
                         )}
                         <Pressable
                           type="button"
                           onClick={() => ask({ title: tAsk("lead.title", { name: lead.name }), body: tAsk("no_restore"), confirm: tAsk("lead.confirm"), run: () => handleDelete(lead.id) })}
+                          busy={isBusy(`delete:${lead.id}`)}
                           aria-label={`${t("outreach.actions.delete")}: ${lead.name}`}
-                          className="text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 min-h-touch md:min-h-8"
+                          className="inline-flex min-h-touch items-center rounded-full px-3 text-sm font-medium text-danger-600 hover:bg-danger-50"
                         >
                           {t("outreach.actions.delete")}
                         </Pressable>
@@ -482,7 +486,7 @@ function isSuggestion(lead) {
  * screen-reader user gets the reason a sighted user gets from the hover — a
  * title attribute alone reaches neither keyboard nor AT users.
  */
-function ThankSuggesterCell({ lead, locale, t, onThank }) {
+function ThankSuggesterCell({ lead, locale, t, onThank, busy }) {
   const thankedDate = lead.suggester_thanked_at
     ? formatDate(lead.suggester_thanked_at, locale)
     : null;
@@ -490,14 +494,15 @@ function ThankSuggesterCell({ lead, locale, t, onThank }) {
 
   if (!reason) {
     return (
-      <Pressable
+      <Button
         type="button"
         onClick={() => onThank(lead.id)}
+        busy={busy}
         data-testid={`thank-suggester-${lead.id}`}
-        className="text-xs px-2 py-1 rounded-lg border border-border text-primary hover:bg-green-50 min-h-touch md:min-h-8"
+        variant="outlined" size="sm"
       >
         {t("outreach.thank_suggester")}
-      </Pressable>
+      </Button>
     );
   }
 
@@ -505,15 +510,15 @@ function ThankSuggesterCell({ lead, locale, t, onThank }) {
   const tipId = `thank-reason-${lead.id}`;
   return (
     <span className="inline-flex items-center gap-1.5" title={tip}>
-      <Pressable
+      <Button
         type="button"
         disabled
         aria-describedby={tipId}
         data-testid={`thank-suggester-${lead.id}`}
-        className="text-xs px-2 py-1 rounded-lg border border-border text-primary disabled:opacity-50 disabled:cursor-not-allowed min-h-touch md:min-h-8"
+        variant="outlined" size="sm"
       >
         {t("outreach.thank_suggester")}
-      </Pressable>
+      </Button>
       <span id={tipId} className="sr-only" data-testid={`thank-reason-${lead.id}`}>
         {tip}
       </span>
@@ -750,19 +755,19 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
             <div className="flex flex-wrap items-center justify-between gap-x-2 mb-1">
               <Heading level={3} size={4} className="grow basis-24">{t(`outreach.wa_templates.${tpl.key}_title`)}</Heading>
               <div className="flex flex-wrap gap-2">
-                <Pressable
+                <Button
                   type="button"
                   busy={busy}
                   onClick={() => copyTemplate(tpl)}
-                  className="text-xs px-2 py-1 rounded-lg border border-border hover:bg-green-50 min-h-touch md:min-h-8"
+                  variant="outlined" size="sm"
                 >
                   {t("producers.claim.copy")}
-                </Pressable>
+                </Button>
                 <Pressable
                   type="button"
                   busy={busy}
                   onClick={() => openTemplate(tpl)}
-                  className="btn-whatsapp text-xs px-2 py-1 rounded-lg min-h-touch md:min-h-8"
+                  className="btn-whatsapp inline-flex min-h-touch items-center justify-center rounded-full px-4 text-sm font-medium"
                 >
                   {t("outreach.modal_wa.open")}
                 </Pressable>
@@ -773,13 +778,13 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
             </p>
           </div>
         ))}
-        <Pressable
+        <Button
           type="button"
           onClick={onClose}
-          className="min-h-touch md:min-h-0 w-full border border-border rounded-md py-2 text-sm hover:bg-green-50"
+          variant="outlined" size="sm" className="w-full"
         >
           {t("outreach.modal_wa.close")}
-        </Pressable>
+        </Button>
     </Dialog>
   );
 }

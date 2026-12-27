@@ -14,7 +14,8 @@ from decimal import Decimal
 import pytest
 from fastapi import BackgroundTasks
 
-import app.routers.group_buys as group_buys_router
+import app.services.group_buy_join_mails as group_buys_router
+import app.routers.group_buy_capacity as capacity_router
 import app.services.group_buy_capacity as capacity
 import app.services.group_buy_expiry as expiry
 import app.services.group_buy_goal_flap as goal_flap
@@ -22,6 +23,7 @@ from app.models.models import GroupBuyCommit, GroupBuyWaitlist
 from app.services import group_buy_notifications as notifications
 from app.services import group_buy_pricing as pricing
 from app.services.group_buy_delist import withdraw_user_commits
+from app.services.group_buy_pickup_text import pickup_window_he
 from app.utils.clock import utc_now
 from conftest import auth_header, make_user
 from test_group_buys_api import _make_group_buy, _producer_user
@@ -237,6 +239,34 @@ def test_lowering_the_number_below_the_minimum_reopens_the_group(client, db, mai
         _settings(client, gb, owner, outside_participants=3).json()["status"] == "open"
     )
     assert ("below", ["a@example.com"]) in mail
+
+
+def test_the_funded_email_names_a_pickup_time_sent_in_the_same_save(
+    client, db, monkeypatch
+):
+    """MEH-4467: one save moves the pickup and opens the price. The funded
+    email used to be queued before the new time was set and named the old one."""
+    sent = []
+    monkeypatch.setattr(
+        group_buys_router,
+        "send_funded_notifications",
+        lambda *a, **kw: sent.append(kw["pickup"]),
+    )
+    monkeypatch.setattr(capacity_router, "send_pickup_changed", lambda *a, **kw: None)
+    gb, owner = _group(db, min_participants=2)
+    _member(db, gb, "a@example.com")
+    starts = gb.deadline + timedelta(days=1)
+    ends = starts + timedelta(hours=3)
+    r = _settings(
+        client,
+        gb,
+        owner,
+        outside_participants=1,
+        pickup_starts_at=starts.isoformat(),
+        pickup_ends_at=ends.isoformat(),
+    )
+    assert r.status_code == 200 and r.json()["status"] == "funded"
+    assert len(sent) == 1 and pickup_window_he(starts, ends) in sent[0]
 
 
 def test_on_the_last_day_the_number_cannot_take_the_group_below_the_minimum(

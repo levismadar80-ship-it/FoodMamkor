@@ -125,6 +125,8 @@ function useProducersData() {
   return {
     producers, setProducers,
     loadError,
+    // The rows on screen are from before a filter, a search or a write.
+    reading: list.validating,
     firstLoadDone,
     producerSearch, setProducerSearch,
     producerStatus, setProducerStatus,

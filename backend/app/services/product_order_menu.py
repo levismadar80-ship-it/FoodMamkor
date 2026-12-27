@@ -463,16 +463,26 @@ def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any
     return producers
 
 
-def _longest_lead(db: Session, producer_id: Any, alcohol_licensed: bool) -> int | None:
-    """MEH-4012: the longest `lead_days` among the products the menu lists,
-    so a product ordered weeks ahead still has days left to choose."""
+def longest_leads(db: Session, businesses: list[tuple[Any, bool]]) -> dict[Any, int]:
+    """MEH-4012: the longest `lead_days` among the products each menu lists, so
+    a product ordered weeks ahead still has days left to choose. One query for
+    any number of (business id, may sell alcohol); a business with no lead
+    time is left out."""
+    if not businesses:
+        return {}
     found = db.execute(
-        select(func.max(Product.lead_days)).where(
-            Product.producer_id == producer_id,
-            menu_product_clause(alcohol_licensed),
+        select(Product.producer_id, func.max(Product.lead_days))
+        .where(
+            or_(
+                *(
+                    and_(Product.producer_id == pid, menu_product_clause(alcohol))
+                    for pid, alcohol in businesses
+                )
+            )
         )
-    ).scalar()
-    return int(found) if found is not None else None
+        .group_by(Product.producer_id)
+    ).all()
+    return {pid: int(lead) for pid, lead in found if lead is not None}
 
 
 def offered_slots(
@@ -530,7 +540,7 @@ def open_and_full_slots(
     own = windows_for(rules, list(windows(db, producer.id)))  # MEH-4012
     closed = closed_days(producer)
     horizon = horizon_days(
-        _longest_lead(db, producer.id, bool(row.alcohol_licensed)),
+        longest_leads(db, [(producer.id, bool(row.alcohol_licensed))]).get(producer.id),
         int(row.horizon_days),
     )
     slots = compute_slots(

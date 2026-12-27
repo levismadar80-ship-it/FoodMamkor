@@ -42,9 +42,10 @@ import { useHydrated, useMediaQuery } from "@/lib/use-client-store";
 import { israelToday } from "@/lib/israel-date";
 import { useCityLabel } from "@/lib/place-names-context";
 import { useNow } from "@/lib/use-israel-today";
-import { INFO_SECTION_ID, infoGroupLabel, infoRowSummary, infoRowTitle, infoRowsOf } from "../lib/info-rows";
+import { INFO_SECTION_ID, infoGroupLabel, infoRowOpenSummary, infoRowSummary, infoRowTitle, infoRowsOf } from "../lib/info-rows";
 import { REVEAL_EVENT } from "../lib/reveal-section";
 import { ProducerHoursSection } from "./OrderWindowStrip";
+import { toggleInSet } from "@/lib/toggle-in-set";
 
 /** @typedef {import("../lib/info-rows").InfoRowKey} InfoRowKey */
 
@@ -95,12 +96,7 @@ function useOpenRows() {
     };
   }, []);
   /** @param {string} id */
-  const toggle = (id) =>
-    setOpen((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  const toggle = (id) => setOpen((prev) => toggleInSet(prev, id));
   return { open, toggle };
 }
 
@@ -179,15 +175,15 @@ export default function BusinessInfo({ producer }) {
   const single = rows.length === 1;
 
   const drawn = rows.map(({ key, id }) => {
-    // Alone and open, «לכל הארץ» would stand right above DeliveryBlock's own
-    // «משלוחים לכל הארץ».
-    const saidBelow = single && key === "delivery" && producer.delivery_nationwide;
-    const line = saidBelow ? null : infoRowSummary(key, producer, { t, now, cityLabel });
+    const context = { t, now, cityLabel };
+    const line = infoRowOpenSummary(key, producer, context);
+    const closedLine = single ? null : infoRowSummary(key, producer, context);
     return {
       key,
       id,
       title: infoRowTitle(key, t),
       summary: key === "stores" ? <PartnerStoresLine producer={producer} /> : line && <HoursText text={line} />,
+      closedSummary: closedLine && closedLine !== line ? <HoursText text={closedLine} /> : null,
       // Leaflet cannot size itself inside a closed row, so on a phone the map
       // waits for the tap; its box is held (MiniMapLazy).
       details: rowDetails({ rowKey: key, producer, holdMap: !single && !wide && !open.has(id) }),
@@ -224,6 +220,7 @@ export default function BusinessInfo({ producer }) {
                 icon={ICONS[row.key]}
                 title={row.title}
                 summary={row.summary}
+                closedSummary={row.closedSummary}
                 open={open.has(row.id)}
                 onToggle={() => toggle(row.id)}
                 action={row.action}

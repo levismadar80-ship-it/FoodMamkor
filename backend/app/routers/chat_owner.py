@@ -28,9 +28,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from limits import parse as parse_limit
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.auth import require_producer
 from app.config import ai_fast_request_kwargs
-from app.api_errors import api_error_detail
 from app.database import get_db
 from app.models import Category, User
 from app.rate_limit import get_real_client_ip, limiter
@@ -51,6 +51,7 @@ from app.services import (
     owner_assistant,
     owner_assistant_tools,
     owner_assistant_turn,
+    owner_guides,
     page_filler,
 )
 from app.services.chat_intent_router import cached_text_block, log_cache_usage
@@ -342,6 +343,7 @@ def owner_chat(
     # them, so the long list is cached), then the assistant's own.
     tools = [
         *owner_assistant_tools.model_tools(),
+        owner_guides.guide_tool(rescue_on),
         owner_assistant.FILL_TOOL,
         owner_assistant.PRODUCTS_TOOL,
         owner_assistant.SHOW_TOOL,

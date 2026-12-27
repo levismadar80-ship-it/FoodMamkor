@@ -20,7 +20,7 @@ import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; 
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Pressable from "@/components/ui/Pressable";
+import { MARKET } from "@/lib/site-region";
 
 /**
  * Module:   DraftProductsPanel
@@ -189,15 +189,15 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                   </ActionRow>
                 </div>
               ) : (
-                <Pressable
+                <Button
                   type="button"
                   data-testid="draft-product-delete"
                   onClick={() => setConfirmId(p.id)}
-                  className="min-h-touch px-4 rounded-md border border-border text-sm hover:bg-background"
+                  variant="dangerOutlined" size="sm"
                 >
                   {tConfirm("confirm")}
                   <span className="sr-only"> {p.name}</span>
-                </Pressable>
+                </Button>
               )}
               {/* MEH-3926: a draft page is not public, so there is nothing to hide. */}
               <AdminProductLiveControls
@@ -250,6 +250,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
             type="number"
             inputMode="decimal"
             label={tForm("price_min_label")}
+            startAdornment={MARKET.currencySymbol}
             placeholder={tForm("price_min_placeholder")}
             value={form.price_min}
             onChange={set("price_min")}
@@ -260,6 +261,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
             type="number"
             inputMode="decimal"
             label={`${tForm("price_max_label")} (${tForm("price_max_optional_suffix")})`}
+            startAdornment={MARKET.currencySymbol}
             placeholder={tForm("price_max_placeholder")}
             value={form.price_max}
             onChange={set("price_max")}

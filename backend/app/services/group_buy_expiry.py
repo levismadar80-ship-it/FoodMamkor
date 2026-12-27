@@ -40,6 +40,7 @@ from app.services.group_buy_pricing import (
     freeze_final_price,
     participant_unit_price,
 )
+from app.services.group_buy_state import move
 from app.services.prepay_refunds import (
     Mail,
     group_buy_cancel_mails,
@@ -108,7 +109,7 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
                 outside=capacity.outside(gb)[0],
             )
             closed.append((owner_emails(db, producer), news, test_cause))
-        gb.status = "cancelled"  # type: ignore[assignment]
+        move(gb, "cancelled")
     db.commit()
     for email, title, name, test_cause, paid, producer_id in outbox:
         try:

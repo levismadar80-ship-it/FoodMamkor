@@ -28,6 +28,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { showToast } from "@/lib/toast";
 import Checkbox from "@/components/ui/Checkbox";
+import { toggleInSet } from "@/lib/toggle-in-set";
 
 /**
  * One line per day; the ranges are LTR so «08:00–18:00» reads as written
@@ -113,13 +114,7 @@ export default function PageFillReview({ draft, profile, saveUrl, owner = true, 
     }
   };
 
-  const toggle = (/** @type {string} */ key) =>
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const toggle = (/** @type {string} */ key) => setChecked((prev) => toggleInSet(prev, key));
 
   const count = rows.filter((r) => canSave(r) && checked.has(r.key)).length;
 

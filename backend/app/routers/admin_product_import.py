@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_admin
 from app.database import get_db
-from app.models import Producer, Product, User
+from app.models import Product, User
 from app.rate_limit import limiter
 from app.schemas.catalog import (
     CatalogPlatformOut,
@@ -33,20 +33,11 @@ from app.schemas.catalog import (
 from app.services.catalog_platform import detect_platform
 from app.services.owner_products import not_owner_removed  # ADR-044 §7
 from app.services.product_import import import_drafts
+from app.services.producer_queries import get_producer_or_404
 from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/admin/producers", tags=["admin-product-import"])
 logger = logging.getLogger(__name__)
-
-
-def _require_producer_row(db: Session, producer_id: UUID) -> Producer:
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if producer is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית העסק לא נמצא"),
-        )
-    return producer
 
 
 @router.post("/{producer_id}/product-import", response_model=ProductImportResult)
@@ -58,7 +49,7 @@ def admin_import_products(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> ProductImportResult:
-    _require_producer_row(db, producer_id)
+    get_producer_or_404(db, producer_id)
     return import_drafts(db, producer_id, body.rows)
 
 
@@ -70,7 +61,7 @@ def admin_catalog_platform(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> CatalogPlatformOut:
-    producer = _require_producer_row(db, producer_id)
+    producer = get_producer_or_404(db, producer_id)
     website = str(producer.website) if producer.website else None
     guess = detect_platform(website)
     return CatalogPlatformOut(
@@ -87,7 +78,7 @@ def admin_list_product_drafts(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> list[Product]:
-    _require_producer_row(db, producer_id)
+    get_producer_or_404(db, producer_id)
     return (
         db.query(Product)
         .filter(
@@ -118,7 +109,7 @@ def admin_approve_product_drafts(
     an already-published one, a typo) is simply not matched — the filter is on
     producer_id AND is_draft, so nothing outside the business can be touched.
     """
-    _require_producer_row(db, producer_id)
+    get_producer_or_404(db, producer_id)
     q = db.query(Product).filter(
         Product.producer_id == producer_id,
         Product.is_draft.is_(True),

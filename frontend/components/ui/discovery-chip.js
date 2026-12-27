@@ -17,8 +17,31 @@ export const DISCOVERY_CHIP_IDLE =
  * (FilterOption), whatever the category. */
 export const DISCOVERY_CHIP_SELECTED = "bg-primary text-white border-primary";
 
+/** The picture on a chip that has no tint of its own (kinds of event, kinds of
+ * bag): green, and white on a picked chip, like the words beside it. */
+export const DISCOVERY_CHIP_ICON = "[[aria-pressed=false]_&]:text-primary";
+
 /** The «סינון» trigger on every discovery page. */
 export const FILTER_TRIGGER_CLASS = `${DISCOVERY_CHIP} ${DISCOVERY_CHIP_IDLE}`;
+
+/** A row of discovery controls that stays under the header while the list
+ * scrolls, at every width. One string with no width in it on purpose: each page
+ * had its own copy, gated to the phone or the tablet, and on a computer the
+ * categories scrolled away (Sapir 26/12). An open filter panel lifts its bar over the
+ * header, so a click there closes the panel. Goes with data-top-bar="always".
+ * Guard: e2e/flows/99-controls-stay-while-scrolling.spec.ts */
+export const DISCOVERY_PINNED =
+  "sticky top-[var(--chrome-top,82px)] z-30 bg-background has-[#filter-sheet-panel]:z-filter-sheet";
+
+/** The same from md up, for a bar whose phone controls are in the site header
+ * (DiscoveryBar.jsx). */
+export const DISCOVERY_PINNED_MD =
+  "md:sticky md:top-[var(--chrome-top,82px)] md:z-30 md:bg-background";
+
+/** The same below md, for the row of kinds (events, group buys, bags). It is a
+ * literal of its own because Tailwind reads class names from the source. */
+export const DISCOVERY_PINNED_PHONE =
+  "max-md:sticky max-md:top-[var(--chrome-top,82px)] max-md:z-30 max-md:bg-background max-md:py-1";
 
 /** A two-way switch at the end of a discovery bar («רשימה / לוח שנה»): one box
  * as low as the chips beside it from md up. On a phone, where it stands beside

@@ -1,7 +1,7 @@
 /**
  * Rules the browser and the server each compute, held to one list of cases
- * (Refs MEH-4467). The same files are read by tests/test_order_cutoffs.py and
- * tests/test_group_buy_pricing.py, so changing one side alone turns red.
+ * (Refs MEH-4467). The same files are read by tests/test_order_cutoffs.py,
+ * tests/test_group_buy_pricing.py and tests/test_meh3592_group_buy_capacity.py, so changing one side alone turns red.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next-intl", () => ({ useTranslations: () => (key, values) => (values ? `${key}|${values.total ?? ""}` : key) }));
 
 import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
+import { groupBuyJoinState } from "@/lib/group-buy-join";
 import { cutoffOfRow, cutoffPassed } from "@/lib/next-delivery";
 import { formatPrice } from "@/lib/utils";
 
@@ -37,5 +38,21 @@ describe("the price of a group buy unit", () => {
     };
     render(<GroupBuyLineTotal gb={gb} quantity={c.quantity} />);
     expect(screen.getByTestId("group-buy-line-total").textContent).toBe(`line_total|${formatPrice(c.unit * c.quantity)}`);
+  });
+});
+
+describe("joining a group buy", () => {
+  it.each(casesOf("group_buy_join_cases").map((c) => [c.name, c]))("%s", (_name, c) => {
+    const now = new Date("2026-12-26T10:00:00Z");
+    const gb = {
+      status: c.status,
+      deadline: new Date(now.getTime() + c.hours * 3600 * 1000).toISOString().slice(0, 19),
+      joins_closed: c.closed,
+      max_participants: c.max_people,
+      commits_count: c.joined,
+      outside_participants: c.outside[0],
+      units_left: c.max_units === null ? null : Math.max(0, c.max_units - c.joined - c.outside[1]), // sent by the server
+    };
+    expect(groupBuyJoinState(gb, now)).toBe(c.state);
   });
 });
