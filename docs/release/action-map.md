@@ -53,7 +53,7 @@ Score: see «Risk score» at the end. Routes whose verdict is not `covered` or w
 | 15 | 11 | `POST /auth/owner-invite/accept-existing` | registered user | auth, sends email/WhatsApp, no 401/403 test | pos `tests/test_meh3256_owner_invite_existing.py:48` · neg GAP |
 | 16 | 11 | `POST /auth/owner-invite/accept` | anonymous | public write, auth, sends email/WhatsApp, only weak | pos weak `tests/_test_producer_owner_invite__common.py:117` (no success asserted) · neg n/a |
 | 17 | 11 | `POST /order-destinations/verify` | anonymous | public write, auth, no test | pos GAP · neg n/a |
-| 18 | 11 | `POST /rescue/orders` | registered user | money-like, sends email/WhatsApp, no 401/403 test | pos `tests/test_english_rescue_bags.py:83` · neg GAP |
+| 18 | 11 | `POST /rescue/orders` | registered user | money-like, sends email/WhatsApp, no 401/403 test | pos `tests/test_english_rescue_bags.py:84` · neg GAP |
 | 19 | 10 | [time] the 24 h WhatsApp customer-service window | — | time row on `POST /webhook/whatsapp` | weak `tests/test_meh2122_otp_failure_visibility.py:66` (grep, no route call) |
 | 20 | 10 | `DELETE /producers/me/option-groups/{group_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_meh4572_dish_options.py:176` · neg GAP |
 | 21 | 10 | `DELETE /producers/me/order-destinations/{destination_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_meh4432_order_destination_verify.py:260` · neg GAP |
@@ -454,7 +454,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 379 | PATCH | `/users/me/password` | `users_me.change_password` | registered user | `tests/test_auth.py:221` | `tests/test_auth.py:176` | — | 9 |
 | 380 | POST | `/users/me/verify-phone` | `users_me.send_user_phone_otp` | registered user | `tests/test_meh3302_user_phone_verify.py:63` | GAP | — | 9 |
 | 381 | POST | `/users/me/verify-phone/confirm` | `users_me.confirm_user_phone_otp` | registered user | `tests/test_meh3302_user_phone_verify.py:68` | GAP | — | 9 |
-| 382 | PUT | `/users/me/locale` | `users_me.keep_site_language` | registered user | `tests/test_english_notices.py:177` | `tests/test_english_notices.py:182` | — | 4 |
+| 382 | PUT | `/users/me/locale` | `users_me.keep_site_language` | registered user | `tests/test_english_notices.py:179` | `tests/test_english_notices.py:184` | — | 4 |
 | 383 | GET | `/users/me/email-status` | `users_me.get_email_status` | registered user | `tests/test_meh4259_owner_email_banner.py:128` | `tests/test_meh4259_owner_email_banner.py:152` | — | 4 |
 | 384 | GET | `/admin/outreach` | `admin_outreach.list_leads` | admin | `tests/test_business_suggestions.py:510` | `tests/test_outreach_prefill_edge_cases.py:545` | — | 3 |
 | 385 | POST | `/admin/outreach` | `admin_outreach.create_lead` | admin | `tests/test_outreach_prefill_edge_cases.py:107` | `tests/test_outreach_prefill_edge_cases.py:548` | — | 5 |
@@ -536,15 +536,15 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 471 | GET | `/rescue/offers` | `rescue.list_offers` | anonymous · flag: rescue | `tests/test_meh2679_rescue_utc_times.py:61` | n/a | e2e-mock `frontend/e2e/flows/37-outreach-prefill.spec.ts:271` | 1 |
 | 472 | GET | `/rescue/offers/{offer_id}` | `rescue.get_offer` | anonymous · flag: rescue | `tests/test_meh3586_rescue_offer_detail.py:29` | n/a | — | 1 |
 | 473 | GET | `/rescue/offers/{offer_id}/seller` | `rescue.rescue_offer_seller` | anonymous · flag: rescue | `tests/test_meh4467_seller_details.py:145` | n/a | — | 1 |
-| 474 | POST | `/rescue/offers/{offer_id}/cancel` | `rescue.cancel_offer` | registered user · flag: rescue | `tests/test_english_rescue_bags.py:112` | `tests/test_meh2943_rescue_idor.py:527` | — | 8 |
+| 474 | POST | `/rescue/offers/{offer_id}/cancel` | `rescue.cancel_offer` | registered user · flag: rescue | `tests/test_english_rescue_bags.py:113` | `tests/test_meh2943_rescue_idor.py:527` | — | 8 |
 | 475 | GET | `/rescue/orders/mine` | `rescue.list_my_reservations` | registered user · flag: rescue | `tests/test_meh2680_rescue_my_orders.py:49` | `tests/test_meh2680_rescue_my_orders.py:35` | e2e-mock `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:134` | 2 |
 | 476 | GET | `/rescue/orders/history` | `rescue.list_my_reservation_history` | registered user · flag: rescue | `tests/test_meh3698_rescue_history.py:44` | `tests/test_meh3698_rescue_history.py:36` | — | 2 |
-| 477 | POST | `/rescue/orders` | `rescue.create_order` | registered user · flag: rescue, verified email | `tests/test_english_rescue_bags.py:83` | GAP | — | 11 |
+| 477 | POST | `/rescue/orders` | `rescue.create_order` | registered user · flag: rescue, verified email | `tests/test_english_rescue_bags.py:84` | GAP | — | 11 |
 | 478 | POST | `/rescue/orders/{order_id}/handed` | `rescue.mark_handed` | registered user · flag: rescue | `tests/test_meh2680_rescue_my_orders.py:65` | `tests/test_meh4461_staff_hand_over.py:108` | — | 9 |
 | 479 | POST | `/rescue/orders/{order_id}/paid` | `rescue.mark_paid` | registered user · flag: rescue | `tests/test_meh3897_mark_paid.py:40` | `tests/test_meh3897_mark_paid.py:109` | — | 9 |
 | 480 | POST | `/rescue/orders/{order_id}/no_show` | `rescue.mark_no_show` | registered user · flag: rescue | `tests/test_rescue.py:451` | `tests/test_rescue.py:449` | — | 9 |
-| 481 | POST | `/rescue/orders/{order_id}/no-show` | `rescue.mark_no_show` | registered user · flag: rescue | `tests/test_english_rescue_bags.py:142` | `tests/test_meh2943_rescue_idor.py:325` | — | 9 |
-| 482 | POST | `/rescue/orders/{order_id}/cancel` | `rescue.cancel_order` | registered user · flag: rescue | `tests/test_english_rescue_bags.py:103` | `tests/test_meh2943_rescue_idor.py:178` | — | 11 |
+| 481 | POST | `/rescue/orders/{order_id}/no-show` | `rescue.mark_no_show` | registered user · flag: rescue | `tests/test_english_rescue_bags.py:143` | `tests/test_meh2943_rescue_idor.py:325` | — | 9 |
+| 482 | POST | `/rescue/orders/{order_id}/cancel` | `rescue.cancel_order` | registered user · flag: rescue | `tests/test_english_rescue_bags.py:104` | `tests/test_meh2943_rescue_idor.py:178` | — | 11 |
 | 483 | POST | `/rescue/orders/{order_id}/review` | `rescue.create_review` | registered user · flag: rescue | `tests/test_meh2680_rescue_my_orders.py:71` | `tests/test_meh2943_rescue_idor.py:425` | — | 9 |
 | 484 | POST | `/admin/rescue/users/{user_id}/clear-block` | `rescue.clear_no_show_block` | admin · flag: rescue | `tests/test_meh3225_no_show_tombstones.py:133` | `tests/test_rescue.py:790` | — | 5 |
 | 485 | GET | `/admin/rescue/metrics` | `rescue.pilot_metrics` | admin · flag: rescue | `tests/test_meh2703_rescue_donated.py:167` | `tests/test_rescue_pilot.py:320` | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:201` | 3 |
@@ -655,11 +655,11 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 590 | PATCH | `/group-buys/{group_buy_id}/commit` | `group_buy_capacity.update_commit` | registered user | `tests/test_meh3592_group_buy_capacity.py:130` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:385` | 11 |
 | 591 | POST | `/group-buys/{group_buy_id}/waitlist` | `group_buy_capacity.join_waitlist` | registered user | `tests/test_meh3592_group_buy_capacity.py:181` | `tests/test_meh3691_no_self_buying.py:109` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:385` | 6 |
 | 592 | DELETE | `/group-buys/{group_buy_id}/waitlist` | `group_buy_capacity.leave_waitlist` | registered user | `tests/test_meh3592_group_buy_capacity.py:223` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:385` | 9 |
-| 593 | PATCH | `/group-buys/{group_buy_id}/settings` | `group_buy_capacity.update_group_buy_settings` | registered user | `tests/test_english_group_buys.py:173` | `tests/test_meh3592_group_buy_capacity.py:117` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:385` | 8 |
+| 593 | PATCH | `/group-buys/{group_buy_id}/settings` | `group_buy_capacity.update_group_buy_settings` | registered user | `tests/test_english_group_buys.py:174` | `tests/test_meh3592_group_buy_capacity.py:117` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:385` | 8 |
 | 594 | GET | `/users/me/group-buys` | `group_buy_mine.list_own_group_buys` | registered user | `tests/test_meh3128_group_buy_counts.py:75` | `tests/test_meh3609_my_group_buys.py:18` | — | 2 |
 | 595 | GET | `/producers/me/group-buys/{group_buy_id}/pickups` | `group_buy_pickup.list_pickups` | registered user | `tests/test_meh3735_group_buy_no_show.py:95` | `tests/test_meh3735_group_buy_no_show.py:112` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:135` | 2 |
 | 596 | POST | `/group-buys/{group_buy_id}/commits/{commit_id}/handed` | `group_buy_pickup.mark_group_buy_handed` | registered user | `tests/test_meh3735_group_buy_no_show.py:135` | `tests/test_meh4467_order_scope.py:322` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:385` | 6 |
-| 597 | POST | `/group-buys/{group_buy_id}/commits/{commit_id}/no-show` | `group_buy_pickup.mark_group_buy_no_show` | registered user | `tests/test_english_group_buys.py:209` | `tests/test_meh4461_staff_hand_over.py:202` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:385` | 6 |
+| 597 | POST | `/group-buys/{group_buy_id}/commits/{commit_id}/no-show` | `group_buy_pickup.mark_group_buy_no_show` | registered user | `tests/test_english_group_buys.py:210` | `tests/test_meh4461_staff_hand_over.py:202` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:385` | 6 |
 | 598 | POST | `/admin/group-buys/users/{user_id}/clear-block` | `group_buy_pickup.clear_group_buy_block` | admin | `tests/test_meh3735_group_buy_no_show.py:237` | `tests/test_meh3735_group_buy_no_show.py:236` | — | 5 |
 | 599 | GET | `/users/me/orders/any` | `my_orders_any.has_any_orders` | registered user | `tests/test_meh3698_orders_any.py:35` | `tests/test_meh3698_orders_any.py:60` | e2e-mock `frontend/e2e/flows/02-search-producer.spec.ts:98` | 2 |
 
@@ -948,11 +948,11 @@ A site `file:line` is mapped to the route whose handler contains it (or reaches 
 | 2 | ∅ → `open` | group_buys.py:396 | `DELETE /group-buys/{group_buy_id}/commit` | `tests/_test_group_buys_api__p01.py:197` | a DELETE handler for a non-delete transition — audit line may be off |
 | 2 | `open` → `funded` | group_buys.py:295 | `POST /group-buys/{group_buy_id}/commit` | `tests/_test_group_buys_api__p01.py:191` | — |
 | 2 | `funded` → `open` | group_buys.py:340 | `DELETE /group-buys/{group_buy_id}/commit` | `tests/_test_group_buys_api__p01.py:197` | — |
-| 2 | `funded` → `open` | group_buy_delist.py:102 | — | weak `tests/test_english_group_buys.py:35` (names cancel_live_group_buys) | — |
+| 2 | `funded` → `open` | group_buy_delist.py:102 | — | weak `tests/test_english_group_buys.py:36` (names cancel_live_group_buys) | — |
 | 2 | `open`/`funded` → `cancelled`, `funded` → `fulfilled` | group_buys.py:516 | `PATCH /admin/group-buys/{group_buy_id}/status` | `tests/_test_group_buys_api__p02.py:708` | — |
 | 2 | `open`/`funded` → `cancelled` | group_buy_delist.py:61 | — | GAP | — |
 | 2 | **any → any** | group_buys.py:563 | — | GAP | — |
-| 3 | ∅ → `active` (offer) | rescue.py:422 | `POST /rescue/offers/{offer_id}/cancel` | `tests/test_english_rescue_bags.py:112` | — |
+| 3 | ∅ → `active` (offer) | rescue.py:422 | `POST /rescue/offers/{offer_id}/cancel` | `tests/test_english_rescue_bags.py:113` | — |
 | 3 | `active` → `cancelled` (offer) | rescue.py:573 | `POST /rescue/orders/{order_id}/paid` | `tests/test_meh3897_mark_paid.py:40` | — |
 | 3 | ∅ → `reserved` (order) | rescue.py:285 | `POST /rescue/offers` | `tests/test_meh2679_rescue_utc_times.py:66` | — |
 | 3 | `reserved` → `handed` | rescue.py:901 | `PUT /producers/me/rescue/typical-items` | `tests/test_meh2752_rescue_allergens.py:68` | — |
@@ -996,7 +996,7 @@ A row is covered when one test function calls the listed route(s) and matches th
 | negative | double submit-for-review | `tests/test_meh2899_double_submit.py:182` | — | 9 |
 | negative | double join (commit) on a group buy | `tests/_test_group_buys_api__p01.py:624` | — | 13 |
 | negative | double reserve of a rescue bag | `tests/test_rescue.py:349` | — | 11 |
-| negative | cancel a rescue reservation midway | `tests/test_english_rescue_bags.py:98` (via helper _reserve) | — | 11 |
+| negative | cancel a rescue reservation midway | `tests/test_english_rescue_bags.py:99` (via helper _reserve) | — | 11 |
 | negative | cancel an event/experience registration midway | `tests/test_meh2763_registrations.py:375` | — | 10 |
 | negative | a rejected business acting (business mutation → 403/409) | GAP | — | 11 |
 | negative | rate limit 429 on login | `tests/test_meh2109_ratelimit_headers.py:74` | — | 9 |

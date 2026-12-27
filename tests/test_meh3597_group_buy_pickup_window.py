@@ -175,7 +175,7 @@ def _changed_sends(monkeypatch):
     monkeypatch.setattr(
         capacity_router,
         "send_pickup_changed",
-        lambda emails, title, gid, window, notes, **kw: calls.append((list(emails), window, notes, kw)),
+        lambda emails, title, gid, window, notes, **kw: calls.append((list(emails), window["he"], notes["he"], kw)),
     )
     return calls
 
@@ -259,7 +259,7 @@ def test_the_funded_send_carries_the_pickup(client, db, monkeypatch):
     from app.services import group_buy_join_mails as gb_router
 
     queued = []
-    monkeypatch.setattr(gb_router, "send_funded_notifications", lambda *a, **kw: queued.append(kw.get("pickup")))
+    monkeypatch.setattr(gb_router, "send_funded_notifications", lambda *a, **kw: queued.append(kw["pickup"]["he"]))
     producer, _ = _producer_user(db, email="pw16@example.com")
     gb = _make_group_buy(db, producer, min_participants=1)
     gb.pickup_note, gb.delivery_note, gb.fulfillment_note = "מהמאפייה", None, None
