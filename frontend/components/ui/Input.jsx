@@ -5,7 +5,7 @@ import { forwardRef, useCallback, useId } from "react";
 import { Check } from "@phosphor-icons/react";
 import { fieldClasses, FieldShell } from "./field";
 import { useScopedAutoComplete } from "./autofill-scope";
-import { listenForCommas } from "@/lib/number-comma";
+import { handTo, listenForCommas } from "@/lib/number-comma";
 
 /** @type {Record<string, import("react").InputHTMLAttributes<HTMLInputElement>>} */
 const TYPE_DEFAULTS = {
@@ -121,13 +121,10 @@ const Input = forwardRef(function Input({
   const numberRef = useCallback(
     (/** @type {HTMLInputElement} */ node) => {
       const stop = listenForCommas(node);
-      const release = /** @type {unknown} */ (typeof ref === "function" ? ref(node) : undefined);
-      if (ref && typeof ref === "object") ref.current = node;
+      const letGo = handTo(ref, node);
       return () => {
         stop();
-        if (typeof release === "function") release();
-        else if (typeof ref === "function") ref(null);
-        else if (ref) ref.current = null;
+        letGo();
       };
     },
     [ref],

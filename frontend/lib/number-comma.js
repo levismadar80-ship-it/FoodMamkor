@@ -19,15 +19,24 @@
  * History:  MEH-4467 (creation, 26/12/2026)
  */
 
-const THOUSANDS = /^\d{1,3}(,\d{3})+(\.\d+)?$/;
 const DECIMAL = /^\d+,\d*$/;
 /** What «1,250» looks like after its comma was typed as a point. */
 const TYPED_THOUSANDS = /^\d{1,3}\.\d{3}$/;
 
+/** «1,250», «12,345.50»: every group after the first has three digits. @param {string} text */
+function hasThousands(text) {
+  const [whole, fraction = "0", ...more] = text.split(".");
+  const [first, ...groups] = whole.split(",");
+  return (
+    more.length === 0 && groups.length > 0 && /^\d+$/.test(fraction) &&
+    /^\d{1,3}$/.test(first) && groups.every((group) => /^\d{3}$/.test(group))
+  );
+}
+
 /** A pasted number with its commas read, or null when it is not one. @param {string} text */
 export function readCommas(text) {
   const clean = text.trim();
-  if (THOUSANDS.test(clean)) return clean.replaceAll(",", "");
+  if (hasThousands(clean)) return clean.replaceAll(",", "");
   return DECIMAL.test(clean) ? clean.replace(",", ".") : null;
 }
 
@@ -93,4 +102,21 @@ export function listenForCommas(field) {
     field.removeEventListener("beforeinput", before);
     field.removeEventListener("input", after);
   };
+}
+
+/**
+ * Gives the field to the caller's own ref too, whichever kind it is.
+ * @param {import("react").ForwardedRef<HTMLInputElement>} ref
+ * @param {HTMLInputElement} node
+ * @returns {() => void} lets go of it
+ */
+export function handTo(ref, node) {
+  if (typeof ref !== "function") {
+    if (ref) ref.current = node;
+    return () => {
+      if (ref) ref.current = null;
+    };
+  }
+  const release = /** @type {unknown} */ (ref(node));
+  return typeof release === "function" ? () => release() : () => ref(null);
 }
