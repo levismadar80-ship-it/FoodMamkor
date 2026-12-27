@@ -66,6 +66,7 @@ const NAV_GRACE_MS = 8000;
 import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
 import OrderBusinessUpdates from "./OrderBusinessUpdates"; // MEH-2526
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
+import OrderShabbatReminder from "./OrderShabbatReminder"; // MEH-4871
 import OrderChangeScope from "./OrderChangeScope";  // MEH-4467
 import { stopRepeatAsBuyer } from "@/lib/order-repeat";
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
@@ -482,6 +483,9 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
           <SellerDetails name={order.producer_name} number={order.seller_id_number} testId="order-seller" />
         </div>
       )}
+      {/* MEH-4871: next week's order, so after everything about this one: its
+          lines, its sum and its business. */}
+      <OrderShabbatReminder order={order} />
       {/* MEH-4118: the business first, then us — closed until she asks. */}
       <OrderProblemHelp
         producerId={order.producer_id}

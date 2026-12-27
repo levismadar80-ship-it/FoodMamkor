@@ -13438,6 +13438,17 @@
     "write_review": "Write a review",
     "calendar_pickup": "Order pickup: {business_name}",
     "calendar_delivery": "Order delivery: {business_name}",
+    "shabbat_reminder": {
+      "title": "A reminder to order for Shabbat",
+      "body": "A weekly reminder in your calendar, linking to {business_name}. You send the order yourself.",
+      "day_label": "Which day for the reminder?",
+      "day_hint": "Pick a day that is early enough for the business. An order deadline, if there is one, is written on its page.",
+      "first": "The first reminder: {date}, at {time}. Then every week.",
+      "add": "Add a weekly reminder",
+      "saved": "A calendar file opened or was downloaded to your device. The reminder is added only once you confirm it in your calendar.",
+      "entry_title": "Order for Shabbat: {business_name}",
+      "entry_body": "You send the order yourself, on the page of {business_name}. To stop, delete the whole series."
+    },
     "account_offer": {
       "title": "Faster next time",
       "body": "With a Mehamakor account your next orders wait in one place, and you can order the same thing every week.",
