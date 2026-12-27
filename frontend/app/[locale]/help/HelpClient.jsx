@@ -65,12 +65,13 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
         <PageTitle kind="page" tone="primary" className="mb-5">{t("title")}</PageTitle>
         <Input
           type="search"
+          pill
           label={t("search_label")}
           placeholder={t("search_placeholder")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Escape") setQuery(""); }}
-          startAdornment={<MagnifyingGlass size={18} aria-hidden="true" />}
+          startAdornment={<MagnifyingGlass size={20} aria-hidden="true" />}
           autoComplete="off"
           enterKeyHint="search"
         />

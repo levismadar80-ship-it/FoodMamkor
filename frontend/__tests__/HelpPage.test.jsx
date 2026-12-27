@@ -149,6 +149,7 @@ describe("/help", () => {
 
   it("zero matches: says so and offers the contact form", async () => {
     await open();
+    expect(screen.getByRole("searchbox")).toHaveClass("rounded-full");
     search("קסדת אופנוע");
     expect(rows()).toHaveLength(0);
     expect(screen.getByText(he.help.empty_title)).toBeInTheDocument();
