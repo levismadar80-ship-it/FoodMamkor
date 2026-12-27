@@ -7,11 +7,13 @@
  * regular expression that spells the "/en" or "/he" prefix.
  *
  * What it cannot see: a map with only `he` and `en` keys, a comparison
- * through a variable, and `["he", "en"].includes(locale)`.
+ * through a variable, `["he", "en"].includes(locale)`, and `new RegExp("^/en")`.
  */
 const CODES = new Set(["he", "en"]);
 const isCode = (n) => n?.type === "Literal" && CODES.has(n.value);
 const PREFIX = /^\/(he|en)(?=\/|\?|#|$)/;
+// An inline script is a string: the same pattern, written inside it.
+const INLINE_REGEX = /\^\\\/(?:\(|\(\?:)?(?:he|en)(?![a-z])/;
 const PREFIX_REGEX = /\/(?:\(|\(\?:)?(?:he|en)(?![a-z])/;
 
 export default {
@@ -35,8 +37,12 @@ export default {
             const spelled = node.regex ? PREFIX_REGEX.test(node.regex.pattern.replaceAll("\\/", "/")) : typeof node.value === "string" && PREFIX.test(node.value);
             if (spelled) context.report({ node, messageId: "prefix" });
           },
+          SwitchCase(node) {
+            if (isCode(node.test)) context.report({ node, messageId: "compare" });
+          },
           TemplateLiteral(node) {
-            if (PREFIX.test(node.quasis[0].value.cooked ?? "")) context.report({ node, messageId: "prefix" });
+            const texts = node.quasis.map((part) => part.value.cooked ?? "");
+            if (texts.some((text) => PREFIX.test(text) || INLINE_REGEX.test(text))) context.report({ node, messageId: "prefix" });
           },
         };
       },

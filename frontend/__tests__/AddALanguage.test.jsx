@@ -157,6 +157,9 @@ describe("language-table/no-two-languages", () => {
     "const r = /^\\/en(?=\\/|$)/;",
     "const r = /^\\/(?:he|en)(?=\\/|$)/;",
     "const r = /^\\/(?:en\\/)?claim/;",
+    "const p = `${site}/en/x`;",
+    "const s = `if(/^\\\\/en(\\\\/|$)/.test(p))go()`;",
+    'switch (locale) { case "en": go(); }',
   ])("reports %s", (code) => expect(lint(code)).toBe(1));
 
   it.each([

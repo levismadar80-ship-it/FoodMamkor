@@ -16,6 +16,7 @@
  *           scripts/checks/kept-page-motion-guard.sh). The six follow-up
  *           AST checks also supplement, not replace, the legacy scans.
  */
+import { splitLocale } from "../i18n/languages.js";
 
 /** True when the subtree names `slug` (an identifier or a `.slug` / `["slug"]` member). */
 function mentionsSlug(node) {

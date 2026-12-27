@@ -34,7 +34,7 @@ import FooterSlot from "@/components/FooterSlot";
 import BottomNav from "@/components/BottomNav";
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 import NotFound from "./[locale]/not-found";
-import { isDefaultLocale, languageOf, LANGUAGES, LOCALES } from "@/i18n/languages";
+import { languageOf, LANGUAGES, PREFIXED_LOCALES } from "@/i18n/languages";
 
 // Next injects noindex on the global 404 automatically; declare it explicitly
 // so crawlers never index this error document even if that behavior changes.
@@ -63,10 +63,9 @@ export async function generateMetadata() {
 // locale layout already uses for its pre-hydration flags. The content reads
 // the locale inside <Suspense> and streams in the same response; its wrapper
 // carries `lang`/`dir` too, for a reader without JavaScript.
-const PREFIXED = LOCALES.filter((l) => !isDefaultLocale(l));
-const DIRECTIONS = JSON.stringify(Object.fromEntries(PREFIXED.map((l) => [l, LANGUAGES[l].dir])));
+const DIRECTIONS = JSON.stringify(Object.fromEntries(PREFIXED_LOCALES.map((l) => [l, LANGUAGES[l].dir])));
 const HTML_LOCALE_SCRIPT =
-  `(function(){var m=/^\\/(${PREFIXED.join("|")})(\\/|$)/.exec(location.pathname);if(m){var d=document.documentElement;d.lang=m[1];d.dir=${DIRECTIONS}[m[1]]}})()`;
+  `(function(){var m=/^\\/(${PREFIXED_LOCALES.join("|")})(\\/|$)/.exec(location.pathname);if(m){var d=document.documentElement;d.lang=m[1];d.dir=${DIRECTIONS}[m[1]]}})()`;
 
 /**
  * Something to paint while the content streams in. React shows a streamed part

@@ -81,6 +81,9 @@ export const languageOf = (code) => LANGUAGES[knownLocale(code)];
 /** Is the page in the site's own language, where a stored Hebrew name needs no translation? @param {unknown} code */
 export const isDefaultLocale = (code) => knownLocale(code) === DEFAULT_LOCALE;
 
+/** The languages whose addresses start with their code, for a pattern in an inline script or a file. */
+export const PREFIXED_LOCALES = LOCALES.filter((code) => !isDefaultLocale(code));
+
 /** What an address in this language starts with: "" or "/en". @param {unknown} code */
 export const localePrefix = (code) => (isDefaultLocale(code) ? "" : `/${knownLocale(code)}`);
 
