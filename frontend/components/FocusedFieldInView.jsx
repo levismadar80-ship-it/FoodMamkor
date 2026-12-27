@@ -22,7 +22,8 @@
  *           every `scroll-mt-*` the sections carry.
  * Related:  app/globals.css (WCAG 2.4.11 block) ·
  *           e2e/flows/88-focus-not-covered.spec.ts.
- * History:  MEH-4467 (creation, the nightly iPhone run of 25/12).
+ * History:  MEH-4467 (creation, the nightly iPhone run of 25/12; 27/12 a
+ *           non-element target is ignored, Sentry JAVASCRIPT-NEXTJS-31).
  */
 import { useEffect } from "react";
 import { isTextEntry } from "@/components/IosViewportPin";
