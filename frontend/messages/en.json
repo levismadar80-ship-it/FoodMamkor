@@ -1883,7 +1883,6 @@
         "address_details_hint": "For example: apartment, floor, entry code, leave it by the door.",
         "address_details_hint_parcel": "For example: apartment, floor, entry code.",
         "address_no_number": "There is no house number here. If there is one, it helps to add it.",
-        "delivery_city_only": "Delivery fees and times are set by city. The full address goes to the business with the order.",
         "delivery_city_only": "Delivery fees and times are set by city.",
         "save_address_for_later": "Save this address in this browser for next time",
         "use_saved_address": "Use saved address: {place}",
@@ -3931,6 +3930,7 @@
       },
       "section_open": "Businesses with open reports",
       "auto_flag_badge": "3+ reports",
+      "from_guest": "Sent without an account",
       "no_reports": "No open reports",
       "report_count": "{count, plural, one {# report} other {# reports}}",
       "actions": {
@@ -4715,7 +4715,7 @@
         "reports": {
           "q": "How do I handle a user report?",
           "steps": [
-            "Each card is a business with its reports. A business with 3 or more reports is marked red.",
+            "Each card is one business with the reports about it. A business reported by 3 people with an account is marked in red. Reports without an account do not count.",
             "Read the reports.",
             "A real problem: “Suspend business”. Unfounded: “Ignore”, which closes all its reports."
           ]
@@ -6351,6 +6351,13 @@
     "success_title": "Thanks for the report",
     "success_message": "We'll review the report within 3 business days.",
     "success_close": "Close",
+    "category_question": "What's the problem?",
+    "category_food_safety": "A food safety problem",
+    "category_misleading": "The page is misleading or pretends to be another business",
+    "category_order": "A problem with an order or a payment",
+    "category_other": "Another problem",
+    "details_label": "Tell us in a few words what happened",
+    "food_safety_note": "Suspect food poisoning? See a doctor. You can also report it to the Ministry of Health: <phone>*5400</phone>.",
     "trigger_recipe": "Report this recipe",
     "trigger_experience": "Report this experience",
     "trigger_event": "Report this event",
@@ -7081,6 +7088,7 @@
       "experience": "What you submit here is intended for publication on the site, after review, including an automated check by AI (Anthropic).",
       "event": "What you submit here is intended for publication on the site, after review, including an automated check by AI (Anthropic).",
       "category_request": "The request is sent to us for review and is not published on the site.",
+      "report": "The report is sent to us for review and is not published on the site.",
       "newsletter": "Includes advertising. You can cancel at any time.",
       "contact": "Your message is sent to us so we can reply, and is not published on the site.",
       "business_suggestion": "We use your email only to update you about this suggestion. It is not shared with the business or used for marketing.",
@@ -7139,7 +7147,7 @@
           },
           "ugc": {
             "label": "Content you create:",
-            "value": "Ratings, comments, photos, and inquiries through contact forms. A review is published on the business page with your first name, the first letter of your last name, and the photos you attached to it."
+            "value": "Ratings, comments, photos, and inquiries through contact forms. A review is published on the business page with your first name, the first letter of your last name, and the photos you attached to it. Reports about businesses: the kind of problem and what you wrote, and if you are signed in, also the account you reported from. If you left an email, it reaches us only in an email message, so that we can answer you."
           },
           "favorites_share": {
             "label": "Sharing your favorites:",
@@ -12725,9 +12733,8 @@
       "interest_success_title": "We got your details",
       "interest_success": "We sent them to {name} to arrange a date.",
       "interest_success_bare": "We sent them to the business to arrange a date.",
-      "cancel_terms": "You can cancel with the link in the confirmation email. If you paid, the refund is between you and the business, under the Consumer Protection Law, or under its cancellation terms if they are more generous.",
-      "preview_submit": "Preview only",
-      "cancel_terms": "You can cancel with the link in the confirmation email. Refunds are between you and the business, under the Consumer Protection Law."
+      "cancel_terms": "You can cancel with the link in the confirmation email. Refunds are between you and the business, under the Consumer Protection Law.",
+      "preview_submit": "Preview only"
     },
     "cancel": {
       "title": "Cancel sign-up for the {kind, select, event {event} other {workshop}} \"{title}\"",

@@ -100,9 +100,26 @@ class ReportCreate(BaseModel):
     reason: str = Field(..., min_length=1, max_length=500)
 
 
+class BusinessReportCreate(ReportCreate):
+    """A report on a business, from anyone. `category` is optional only for a
+    page opened before the dialog asked for it."""
+
+    category: Literal["food_safety", "misleading", "order", "other"] | None = None
+    # Goes into the admin's email, never onto the report row.
+    reporter_email: EmailStr | None = Field(None, max_length=EMAIL_MAX)
+
+    @field_validator("reason")
+    @classmethod
+    def _reason_not_blank(cls, v: str) -> str:
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("כתבו בכמה מילים מה הבעיה")
+        return stripped
+
+
 class ReportOut(BaseModel):
     id: UUID
-    reporter_id: UUID
+    reporter_id: UUID | None = None
     producer_id: UUID
     reason: str | None = None
     created_at: datetime

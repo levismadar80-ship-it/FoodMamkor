@@ -154,7 +154,11 @@ def detail_payload(
     # Compute report_count from DB (MEH-4182: reports on the business itself)
     report_count = (
         db.query(func.count(Report.id))
-        .filter(Report.producer_id == producer.id, Report.target_kind == "business")
+        .filter(
+            Report.producer_id == producer.id,
+            Report.target_kind == "business",
+            Report.reporter_id.isnot(None),  # a guest cannot move a public number
+        )
         .scalar()
         or 0
     )

@@ -644,8 +644,10 @@ home_product_ratings (
 )
 
 reports (
-  id uuid PK, reporter_id FK, producer_id FK,
+  id uuid PK, reporter_id FK NULL,   -- NULL = a visitor with no account (MEH-1266, 27/12/2026, rev c7e2a9f4d1b8)
+  producer_id FK,
   reason text, created_at,
+  category varchar(20) NULL,         -- food_safety|misleading|order|other; NULL on item reports and older ones
   status varchar NOT NULL default 'open',   -- open|resolved|dismissed (MEH-1266)
   resolved_at timestamp NULL,               -- (MEH-1266)
   resolved_by uuid FK users NULL,           -- ON DELETE SET NULL (MEH-1266)
@@ -3471,7 +3473,7 @@ preserved (admin → 200).
 ### Reports (`app/routers/reports.py`)
 
 ```
-POST /producers/{id}/report                auth  — 3 OPEN reports auto-flag for admin; 409 if already reported (MEH-773); every new report emails settings.admin_email (MEH-3223)
+POST /producers/{id}/report                🌐 public (optional auth), 5/hour + 10/day — MEH-1266 (27/12/2026): body {reason(1..500), category?: food_safety|misleading|order|other, reporter_email? (admin email only, not stored)}. A guest passes the robot check, reaches only an approved business (else 404), and the same words again within 10 minutes, with no email, add nothing (201); her report never counts toward the 3+ flag or the public report_count. 3 signed-in reporters auto-flag for admin; 409 if already reported (MEH-773); every new report emails settings.admin_email (MEH-3223)
 POST /reports/{kind}/{item_id}             auth, 5/hour — MEH-4182: kind = recipe | experience | event | group_buy. Body {reason}. Only an item a stranger can see (the kind's own public query) → else 404 «הפריט לא נמצא»; the business is derived from the item. One per visitor per item → 409 «כבר דיווחת על המתכון הזה» (per kind). Row: target_kind, <kind>_id, target_title. Admin email names the item. A review is NOT a kind: POST /reports/review (MEH-3260)
 GET  /admin/reports                        admin — every producer with >=1 OPEN report; report_count (open rows) + auto_flagged (>=3 distinct open reporters since MEH-4182, so one visitor reporting many items cannot flag alone). Each report carries target_kind, target_title, target_path (the item's page; null for a business report or a deleted item). Closed excluded (MEH-1266)
 POST /admin/reports/{report_id}/resolve    admin — status→resolved + resolved_at/by; 409 if already closed (MEH-1266)

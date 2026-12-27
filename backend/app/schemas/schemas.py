@@ -1111,6 +1111,7 @@ from app.schemas.community import (  # noqa: E402
     EmailStatusOut as EmailStatusOut,
     FavoriteOut as FavoriteOut,
     ProducerInfoReportCreate as ProducerInfoReportCreate,
+    BusinessReportCreate as BusinessReportCreate,
     ReportCreate as ReportCreate,
     ReportOut as ReportOut,
     REVIEW_REPORT_REASONS as REVIEW_REPORT_REASONS,

@@ -26,23 +26,25 @@ const press = (el) => fireEvent.click(el);
 beforeEach(() => vi.clearAllMocks());
 
 describe("reporting a business", () => {
-  const open = () => {
+  const open = async () => {
     render(wrap(<ReportButton producerId="p1" />));
     press(screen.getByText(he.report.trigger));
+    press(await screen.findByLabelText(he.report.category_other));
   };
+  const words = () => screen.getByLabelText(new RegExp(he.report.details_label));
 
   it("a blank reason says what to write, and sends nothing", async () => {
-    open();
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "  " } });
+    await open();
+    fireEvent.change(words(), { target: { value: "  " } });
     press(screen.getByText(he.report.submit));
-    expect(await screen.findByRole("alert")).toHaveTextContent(he.forms.missing.details);
+    expect(await screen.findByText(he.forms.missing.details)).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 
   it("a failed send is read out", async () => {
     api.post.mockRejectedValue(new Error("down"));
-    open();
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "סיבה" } });
+    await open();
+    fireEvent.change(words(), { target: { value: "סיבה" } });
     press(screen.getByText(he.report.submit));
     expect((await screen.findByRole("alert")).textContent).not.toBe("");
   });

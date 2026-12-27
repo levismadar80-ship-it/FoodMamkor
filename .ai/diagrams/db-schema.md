@@ -951,8 +951,9 @@ erDiagram
     reports {
         uuid id PK
         uuid producer_id FK
-        uuid user_id FK "reporter"
+        uuid reporter_id FK "nullable — NULL = a visitor with no account (MEH-1266)"
         string reason
+        string category "nullable — food_safety | misleading | order | other (MEH-1266)"
         string status "open|resolved|dismissed (MEH-1266)"
         timestamp resolved_at "MEH-1266"
         uuid resolved_by FK "users, ON DELETE SET NULL (MEH-1266)"
