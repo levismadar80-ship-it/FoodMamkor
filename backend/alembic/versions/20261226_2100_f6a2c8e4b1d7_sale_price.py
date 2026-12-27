@@ -1,7 +1,7 @@
 """sale price on a product: «במקום X ₪» with a true prior price
 
 Revision ID: f6a2c8e4b1d7
-Revises: e4c8a1f7b3d9
+Revises: b581d5ac8774
 Create Date: 2026-12-26 21:00:00.000000+00:00
 
 Sapir 26/12/2026 approved the sale price (Shopify ideas, item 3). The prior
@@ -26,7 +26,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "f6a2c8e4b1d7"
-down_revision: Union[str, None] = "e4c8a1f7b3d9"
+down_revision: Union[str, None] = "b581d5ac8774"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
