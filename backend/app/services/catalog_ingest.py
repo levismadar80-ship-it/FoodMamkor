@@ -16,7 +16,8 @@ Does NOT: Fetch anything (each door reads its source and builds the items),
           counted until the proposals table of phase 3.
 Related:  models/catalog_sync.py · models/catalog.py Product.connection_id ·
           services/product_import.py (the price, unit and name parsing it
-          reuses) · services/owner_products.py mark_owner_edits (the
+          reuses) · services/product_restock.py (the «back in stock» emails
+          owed after a run) · services/owner_products.py mark_owner_edits (the
           locks it reads, written on a person's edit) ·
           docs/decisions/ADR-044-catalog-sync-open-api.md §4.
 History:  MEH-4425 (creation, 08/12/2026).
@@ -24,6 +25,7 @@ History:  MEH-4425 (creation, 08/12/2026).
 
 import hashlib
 import json
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
@@ -38,7 +40,10 @@ from app.models import Product
 from app.services.owner_products import not_owner_removed  # ADR-044 §7
 from app.models.catalog_sync import CatalogConnection, CatalogSyncRun
 from app.schemas.catalog import ProductCreate
+from app.services.product_restock import take_due_for_producer
 from app.services.product_import import _name_key, _parse_price, _unit
+
+log = logging.getLogger(__name__)
 
 # Product.external_id is String(200).
 EXTERNAL_ID_MAX = 200
@@ -404,7 +409,8 @@ def ingest_snapshot(
     *,
     allow_shrink: bool = False,
 ) -> CatalogSyncRun:
-    """Apply one snapshot of `conn`'s source. Commits once, at the end.
+    """Apply one snapshot of `conn`'s source. Commits once, at the end; the
+    «back in stock» emails it makes due are owed right after, on their own.
 
     `allow_shrink`: the owner confirmed that the list really got shorter, so
     the 70% guard is skipped for this run (an empty snapshot still aborts).
@@ -436,6 +442,15 @@ def ingest_snapshot(
     conn.failure_count = 0  # type: ignore[assignment]
     conn.last_error = None  # type: ignore[assignment]
     db.commit()
+    if conn.is_primary:
+        # A product the source brought back is back for the buyers who asked
+        # to hear, as after any owner save (product_restock.take_due). The run
+        # is already saved, so a failure here is not a failed sync.
+        try:
+            take_due_for_producer(db, conn.producer_id)
+        except Exception:  # noqa: BLE001 — the requests wait for the next run
+            db.rollback()
+            log.exception("[RESTOCK] after a catalog sync")
     return run
 
 
