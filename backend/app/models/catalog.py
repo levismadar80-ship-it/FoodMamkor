@@ -30,7 +30,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy import event, inspect as sa_inspect
-from sqlalchemy.orm import relationship, validates
+from sqlalchemy.orm import Session, relationship, validates
 from sqlalchemy.types import SmallInteger  # MEH-3511: delivery_areas day counts
 
 from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
@@ -414,6 +414,12 @@ def _stamp_price_change(_mapper: Any, _conn: Any, product: Product) -> None:
         state.attrs[name].history.has_changes() for name in _REGULAR_PRICE_FIELDS
     ):
         return
+    _mark_price_changed(product)
+
+
+def _mark_price_changed(product: Product) -> None:
+    """The price a buyer pays changed: its 30 days start again, and a running
+    sale ends now (its «במקום» would no longer be the real price)."""
     now = utc_now()
     product.price_changed_at = now  # type: ignore[assignment]
     if product.sale_ends_at is not None and product.sale_ends_at > now:
@@ -479,6 +485,32 @@ class ProductVariant(CreatedAt, UpdatedAt, Base):
 # MEH-4572: the caps are in app/limits.py (MAX_OPTION_GROUPS_PER_BUSINESS)
 # and app/schemas/product_options.py (options per group, groups per dish).
 OPTION_NAME_MAX = 40
+
+
+@event.listens_for(Session, "before_flush")
+def _stamp_variant_price(session: Session, _ctx: Any, _instances: Any) -> None:
+    """A size with its own price is what the buyer pays, so adding, changing
+    or removing one changes the product's price too (rule 1 of
+    services/product_sale.py): without this, an owner could price the only
+    size at 100 under a «200» product, drop the size, and open a sale
+    «במקום 200» at once. Runs in before_flush because a mapper event on the
+    variant cannot reliably change the product in the same flush."""
+    seen: set[Any] = set()
+    for variant in [*session.new, *session.dirty, *session.deleted]:
+        if not isinstance(variant, ProductVariant) or variant.product_id is None:
+            continue
+        if variant in session.dirty:
+            if not sa_inspect(variant).attrs.price_agorot.history.has_changes():
+                continue
+        elif variant.price_agorot is None:
+            continue  # a size at the product's own price changes nothing
+        if variant.product_id in seen:
+            continue
+        seen.add(variant.product_id)
+        with session.no_autoflush:
+            product = session.get(Product, variant.product_id)
+        if product is not None:
+            _mark_price_changed(product)
 
 
 class ProductOptionGroup(Base):

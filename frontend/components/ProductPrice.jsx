@@ -19,12 +19,14 @@ import { variantPrice } from "@/lib/product-variants";
 import { formatPriceRange } from "@/lib/utils";
 
 /**
- * @param {{ product: { price_min?: number | string | null, price_max?: number | string | null, price_unit?: string | null, sale?: { price_agorot: number, regular_agorot: number } | null } }} props
+ * @param {{ product: { price_min?: number | string | null, price_max?: number | string | null, price_unit?: string | null, sale?: { price_agorot: number, regular_agorot: number, ends_at?: string } | null } }} props
  */
 export default function ProductPrice({ product }) {
   const tUnit = useTranslations("price_unit");
   const t = useTranslations("product_variants");
-  const sale = product.sale;
+  // A page cached before the sale ended still carries it: past its end the
+  // order is charged the regular price, so the page shows that one too.
+  const sale = product.sale && Date.parse(String(product.sale.ends_at)) > Date.now() ? product.sale : null;
   // A sale exists only where no size has its own price, so it wins over «מ-».
   const variant = sale ? null : variantPrice(product);
   const own = variant ? formatPriceRange(variant.shekels, variant.shekels) : productNumericPrice(product);

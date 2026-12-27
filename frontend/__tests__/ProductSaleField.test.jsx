@@ -12,7 +12,7 @@ import ProductPrice from "@/components/ProductPrice";
 import ProductSaleField from "@/components/dashboard/ProductSaleField";
 
 const ID = "0a000000-0000-4000-8000-00000000000a";
-const SALE = { price_agorot: 2200, regular_agorot: 2800, ends_at: "2027-01-03T21:59:00Z" };
+const SALE = { price_agorot: 2200, regular_agorot: 2800, ends_at: new Date(Date.now() + 3 * 86_400_000).toISOString() };
 const product = (over = {}) => ({ id: ID, price_min: 28, price_max: null, price_unit: "unit", variants: [], sale: null, sale_opens_at: null, ...over });
 const wrap = (node) => render(<NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{node}</NextIntlClientProvider>);
 const text = (el) => el.textContent.replaceAll("\u00A0", " ");
@@ -36,6 +36,12 @@ describe("ProductPrice with a sale", () => {
     expect(struck?.hasAttribute("aria-hidden")).toBe(false);
   });
 
+  it("a sale past its end (a page cached before it ended) shows the regular price", () => {
+    const ended = { ...SALE, ends_at: new Date(Date.now() - 60_000).toISOString() };
+    const { container } = wrap(<ProductPrice product={product({ sale: ended })} />);
+    expect(text(container)).toBe("28 ₪");
+  });
+
   it("without a sale shows the price alone, as before", () => {
     const { container } = wrap(<ProductPrice product={product()} />);
     expect(text(container)).toBe("28 ₪");
@@ -48,7 +54,7 @@ describe("ProductSaleField", () => {
     const saved = product();
     api.delete.mockResolvedValue({ data: saved });
     const onSaved = vi.fn();
-    wrap(<ProductSaleField product={product({ sale: SALE })} onSaved={onSaved} />);
+    wrap(<ProductSaleField product={product({ sale: { ...SALE, ends_at: "2099-01-03T21:59:00Z" } })} onSaved={onSaved} />);
     expect(text(screen.getByTestId("product-sale-running"))).toContain("מבצע: 22 ₪ במקום 28 ₪ עד 3.1");
     fireEvent.click(screen.getByTestId("product-sale-end"));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));

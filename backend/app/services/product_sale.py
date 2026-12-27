@@ -157,5 +157,7 @@ def end_sale(product: Product, now: datetime | None = None) -> None:
     """Stop a running sale now. The end date stays, so the next sale waits
     30 days at the regular price."""
     now = now or utc_now()
-    if is_running(product, now):
+    # Also a sale hidden for now (a size got its own price): its end date is
+    # still ahead, and it must not come back when the size price goes.
+    if product.sale_ends_at is not None and product.sale_ends_at > now:
         product.sale_ends_at = now  # type: ignore[assignment]

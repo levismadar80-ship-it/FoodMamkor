@@ -209,3 +209,72 @@ def test_only_the_owner_writes_the_sale(client, db):
     assert res.status_code == 404
     db.refresh(shop.bread)
     assert shop.bread.sale_price_agorot is None
+
+
+def test_a_size_price_counts_as_a_price_change(client, db):
+    """Review 27/12: «200» product whose only size sold at 100; dropping the
+    size must not let a sale open at once «במקום 200»."""
+    shop = Shop(db)
+    size = ProductVariant(
+        product_id=shop.bread.id, name="גדולה", price_agorot=1500, position=0
+    )
+    db.add(size)
+    db.commit()
+    _age(db, shop.bread)
+    db.delete(size)
+    db.commit()
+    db.refresh(shop.bread)
+    assert shop.bread.price_changed_at > utc_now() - DAY
+    assert _put(client, shop, shop.bread, 2200).json()["detail"] == ps.TOO_SOON_DETAIL
+
+
+def test_a_size_price_added_mid_sale_ends_it_for_good(client, db):
+    shop = Shop(db)
+    _age(db, shop.bread)
+    assert _put(client, shop, shop.bread, 2200).status_code == 200
+    size = ProductVariant(
+        product_id=shop.bread.id, name="גדולה", price_agorot=3500, position=0
+    )
+    db.add(size)
+    db.commit()
+    db.delete(size)  # the size goes: the old sale must not come back
+    db.commit()
+    db.refresh(shop.bread)
+    assert ps.is_running(shop.bread) is False
+
+
+def test_a_size_without_its_own_price_changes_nothing(client, db):
+    shop = Shop(db)
+    _age(db, shop.bread)
+    db.add(ProductVariant(product_id=shop.bread.id, name="רגילה", position=0))
+    db.commit()
+    db.refresh(shop.bread)
+    assert shop.bread.price_changed_at < utc_now() - 30 * DAY
+
+
+def test_a_rescue_item_strikes_the_sale_price_not_the_old_one(client, db):
+    from app.services.rescue_items import regular_price_agorot
+
+    shop = Shop(db)
+    _age(db, shop.bread)
+    assert regular_price_agorot(shop.bread) == 2800
+    assert _put(client, shop, shop.bread, 2200).status_code == 200
+    db.refresh(shop.bread)
+    assert regular_price_agorot(shop.bread) == 2200
+
+
+def test_the_chat_and_the_agents_summary_quote_the_sale_price(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.services.chat_business_context import _price
+    from app.services import mcp_directory
+
+    monkeypatch.setattr(mcp_directory, "product_extra", lambda _p: {})
+
+    sale = SimpleNamespace(price_agorot=2200, regular_agorot=2800, ends_at=utc_now())
+    p = SimpleNamespace(
+        name="לחם", description=None, price_min=28, price_max=None,
+        price_unit="unit", variants=[], sale=sale,
+    )
+    assert _price(p) == "22 ₪ במבצע, במקום 28 ₪"
+    assert mcp_directory._product_summary(p)["price"]["min"] == 22

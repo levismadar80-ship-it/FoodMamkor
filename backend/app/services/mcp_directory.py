@@ -268,6 +268,9 @@ def _product_summary(p: Any) -> dict[str, Any]:
             for v in p.variants
         ),
     )
+    sale = getattr(p, "sale", None)
+    if sale:  # a running sale is the price the order is charged
+        span = (sale.price_agorot / AGOROT_PER_SHEKEL,) * 2
     if span is not None:
         price = {
             "min": span[0],

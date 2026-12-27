@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models import Producer, Product
 from app.models.product_orders import WEIGHED_PRICE_UNITS
-from app.services import product_options, product_variants
+from app.services import product_options, product_sale, product_variants
 from app.services.natural_search import (
     TAG_KINDS,
     Group,
@@ -208,6 +208,8 @@ def product_cards(
                 "producer_slug": producer.slug if producer else None,
                 "producer_city": producer.city if producer else None,
                 "can_add": can_add_as_is(product, product.producer_id in takes),
+                # A one-tap add is charged the sale price: the card shows it.
+                "sale": product_sale.public_sale(product),
             }
         )
     return cards

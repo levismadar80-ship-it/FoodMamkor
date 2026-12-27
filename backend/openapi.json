@@ -31071,6 +31071,16 @@
             ],
             "title": "Producer Slug"
           },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "variants": {
             "default": [],
             "items": {

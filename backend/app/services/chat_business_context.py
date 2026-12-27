@@ -329,6 +329,11 @@ def _own_price(size: Any) -> Decimal | None:
 
 def _price(p: Any) -> str | None:
     """Over the sizes in stock, so a box sold at 55 and 75 is not «55»."""
+    sale = getattr(p, "sale", None)
+    if sale:  # a running sale is the price the order is charged
+        now_ils = Decimal(sale.price_agorot) / 100
+        was_ils = Decimal(sale.regular_agorot) / 100
+        return f"{_amount_words(now_ils)} במבצע, במקום {_amount_words(was_ils)}"
     span = price_span(
         p.price_min,
         p.price_min if p.price_max is None else p.price_max,

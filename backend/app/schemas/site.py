@@ -17,6 +17,7 @@ from typing import Any, Literal
 from uuid import UUID
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from app.schemas.password import PasswordField
+from app.schemas.product_sale import ProductSaleOut
 from app.schemas.product_variants import ProductVariantOut
 from app.schemas.seen import SeenMixin
 from app.services.push_endpoint import is_push_service
@@ -218,6 +219,7 @@ class ProductCardOut(BaseModel):
     producer_slug: str | None = None
     producer_city: str | None = None
     can_add: bool = False
+    sale: ProductSaleOut | None = None
 
 
 class CategoryHit(BaseModel):
