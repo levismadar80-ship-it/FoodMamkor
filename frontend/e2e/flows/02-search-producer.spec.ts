@@ -89,9 +89,11 @@ test.describe("Search", () => {
         await page.route("**/api/auth/me", (route) =>
           route.fulfill({ json: { id: "00000000-0000-4000-8000-0000000000aa", email: "reader@example.com", name: "רותי כהן", role: "user", email_verified: true } }),
         );
-        // A signed-in visitor's heart reads her saved businesses; the fake
-        // token would 401 there and end the session (MEH-4707).
+        // A signed-in visitor's hearts read what she saved (businesses, and the
+        // page's events and recipes); the fake token would 401 there and end
+        // the session (MEH-4707).
         await page.route("**/api/users/me/favorites", (route) => route.fulfill({ json: [] }));
+        await page.route("**/api/users/me/saved/ids", (route) => route.fulfill({ json: [] }));
       }
       await page.setViewportSize({ width: 768, height: 900 });
       await page.goto(`/${slug}`);
