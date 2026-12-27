@@ -100,6 +100,7 @@ from app.routers import (
     product_order_feed,
     order_handover,  # MEH-4232
     product_order_payments,
+    product_order_punch,
     producer_staff,
     product_order_buyer,
     product_order_offer,
@@ -269,6 +270,8 @@ def _register_flagged_features(app: FastAPI) -> None:
     # MEH-3263: stage 2b — the order itself: the buyer sends and follows it,
     # the business acts on it. Same flag, same 404 while off.
     app.include_router(product_order_buyer.router)
+    app.include_router(product_order_punch.me_router)
+    app.include_router(product_order_punch.orders_router)
     app.include_router(product_order_business.router)
     app.include_router(product_order_owner_add.router)  # MEH-4200
     # MEH-4038: the business's private notes on an order and on a customer.

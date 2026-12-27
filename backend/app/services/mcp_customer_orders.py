@@ -188,6 +188,8 @@ def _order_out(
         "can_cancel": view["can_cancel"],
         "pickup_code": view["pickup_code"],
         "business_note": view["business_note"],
+        # «כרטיסייה ללקוחות»: her card at this business, as her orders page shows.
+        "punch_card": view.get("punch_card"),
         "refund_note": bool(view["refund_note"]),
         "proposal": None
         if proposal is None

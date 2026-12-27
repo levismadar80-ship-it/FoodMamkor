@@ -184,6 +184,12 @@ CUSTOM_REQUEST_MAX_GUESTS = 500
 CUSTOM_REQUEST_DEFAULT_LEAD_DAYS = 3
 CUSTOM_REQUEST_MAX_LEAD_DAYS = 30
 
+# «כרטיסייה ללקוחות»: how many orders fill a card, and how long the gift's
+# text may be (revision e7a2c5f9b1d4 repeats them).
+PUNCH_CARD_MIN_NEEDED = 2
+PUNCH_CARD_MAX_NEEDED = 20
+PUNCH_CARD_REWARD_MAX = 80
+
 # MEH-3216: the CHECK on business_id_number (the revision repeats it).
 BUSINESS_ID_PATTERN = "^[0-9]{9}$"
 
@@ -228,6 +234,16 @@ class ProducerOrderSettings(Base):
             "lead_time_hours >= 0 AND lead_time_hours <= "
             f"{PRODUCT_ORDER_MAX_LEAD_HOURS}",
             name="producer_order_settings_lead_time_check",
+        ),
+        CheckConstraint(
+            "punch_card_needed BETWEEN "
+            f"{PUNCH_CARD_MIN_NEEDED} AND {PUNCH_CARD_MAX_NEEDED}",
+            name="producer_order_settings_punch_needed_check",
+        ),
+        CheckConstraint(
+            "punch_card_started_at IS NULL OR "
+            "(punch_card_needed IS NOT NULL AND punch_card_reward IS NOT NULL)",
+            name="producer_order_settings_punch_whole_check",
         ),
         CheckConstraint(
             _check_in("time_mode", PRODUCT_ORDER_TIME_MODES),
@@ -338,6 +354,12 @@ class ProducerOrderSettings(Base):
     shipping_fee_agorot = Column(Integer, nullable=True)
     shipping_free_above_agorot = Column(Integer, nullable=True)
     shipping_transit_days = Column(SmallInteger, nullable=True)
+    # Sapir 26/12/2026: «כרטיסייה ללקוחות» — a gift after `needed` orders. On =
+    # started and not stopped. Written only by services/product_order_punch.py.
+    punch_card_needed = Column(SmallInteger, nullable=True)
+    punch_card_reward = Column(String(PUNCH_CARD_REWARD_MAX), nullable=True)
+    punch_card_started_at = Column(UtcDateTime, nullable=True)
+    punch_card_stopped_at = Column(UtcDateTime, nullable=True)
     created_at = Column(UtcDateTime, default=utc_now, nullable=False)
     updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
@@ -658,6 +680,9 @@ class ProductOrder(OrderBuyerColumns, Base):
     # Written by services/product_order_buyer_answer.py. Not a status.
     buyer_answer = Column(String(20), nullable=True)
     buyer_answer_at = Column(UtcDateTime, nullable=True)
+    # Sapir 26/12/2026: on the order that filled a punch card, when the business
+    # handed the gift over. Written only by services/product_order_punch.py.
+    punch_gift_at = Column(UtcDateTime, nullable=True)
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added an
     # order it took elsewhere). Written once, by product_order_create.
     source = Column(

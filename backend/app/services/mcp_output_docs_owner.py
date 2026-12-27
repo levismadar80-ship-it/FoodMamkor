@@ -390,6 +390,12 @@ _WORKSHOP_ARGS: Docs = {
     )
     and not k.endswith(".spots_left")
 }
+_PUNCH_CARD: Docs = {
+    "active": "True while customers see the card and collect stamps.",
+    "orders_needed": "How many orders fill a card; null until set.",
+    "reward": "The gift, as customers read it; null until set.",
+}
+_PUNCH_URL = "Where she manages the punch card herself."
 _ORDERABLE: Docs = {
     "customers_can_order": "True when a customer can order on her page right now.",
     "why_not": "Each reason customers cannot order now, in words to repeat to her; empty when they can.",
@@ -407,6 +413,33 @@ OUTPUT_DOCS.update(
             "hand_over_times[].end": "End, HH:MM, Israel time.",
             "hand_over_times[].fulfilment": "pickup or delivery.",
             **_ORDERABLE,
+        },
+        "get_punch_card": {
+            "punch_card": "The card as saved.",
+            **_under("punch_card.", _PUNCH_CARD),
+            "counting_since": "Orders handed over before this do not count (Israel time); null if it was never on.",
+            "gifts_owed": "How many customers have a full card and no gift yet.",
+            "waiting_for_gift": "Those customers, the longest waiting first (at most 50).",
+            "waiting_for_gift[].gift_order_id": "Pass it to mark_punch_gift once the gift was handed over.",
+            "waiting_for_gift[].customer_name": "The customer's name.",
+            "dashboard_url": _PUNCH_URL,
+        },
+        "update_punch_card": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _PUNCH_CARD),
+            "punch_card": "The card as saved.",
+            **_under("punch_card.", _PUNCH_CARD),
+            "dashboard_url": _PUNCH_URL,
+        },
+        "mark_punch_gift": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(
+                ("will_apply", "before", "after"),
+                {"given": "True when the gift is marked as handed over."},
+            ),
+            "will_apply.order_id": "The order that filled the card.",
+            "given": "The mark as saved.",
+            "dashboard_url": "Her orders page on the dashboard.",
         },
         "get_my_profile": {
             **_under("", _PROFILE),

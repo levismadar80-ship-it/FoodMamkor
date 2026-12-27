@@ -456,7 +456,10 @@ asks. The public server above is untouched and stays anonymous.
 | `get_my_stats` | `business:read` | her page's numbers from `producer_analytics` (views, search appearances, WhatsApp and contact taps, shared-link visits per 7 / 30 days / all time, followers, rating, top cities, group-buy joins); the pickup-host emails are left out |
 | `get_order_settings` | `business:read` | her ordering settings, the weekly hand-over times, and whether customers can order now (with each reason if not) |
 | `update_order_settings` | `business:write` | switch ordering on or off (on needs her 9-digit business number) and change any setting of the dashboard's settings card; a field not sent keeps its value. Not the hand-over times or the alcohol mark |
-| `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
+| `get_punch_card` | `business:read` | her punch card (כרטיסייה, 27/12/2026): on or off, how many orders, the gift, since when it counts, and the customers with a full card (name and `gift_order_id`) |
+| `update_punch_card` | `business:write` | switch it on or off, change the number or the gift through `product_order_punch.save_card` (the AI check of the gift's text runs). While it is on the number only goes down |
+| `mark_punch_gift` | `business:write` | mark that the gift for a full card was handed over, or take the mark back (`given=false`). `order_id` is the `gift_order_id` |
+| `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first, each with the customer's `punch_card` when there is one |
 | `get_order` | `business:read` | one order: items (with the add-ons picked on each line, MEH-4572), totals, slot, notes, proposal |
 | `confirm_order` | `business:write` | confirm, optionally with a final total; a day order («השעה בתיאום») needs `handover_from` (HH:MM, MEH-4611) |
 | `decline_order` | `business:write` | decline, with an optional note to the customer. It marks nothing sold out (MEH-4572: the dashboard's decline can; here `update_product` sets `in_stock`) |
@@ -709,7 +712,7 @@ connection's account; no tool takes a user, a name or a phone.
 
 | Tool | Scope | Does |
 |---|---|---|
-| `list_my_orders` | `orders:read` | her orders, newest first: the rows «ההזמנות שלי» lists (`listed_clause`) |
+| `list_my_orders` | `orders:read` | her orders, newest first: the rows «ההזמנות שלי» lists (`listed_clause`), each with her `punch_card` at that business when there is one |
 | `get_my_order` | `orders:read` | one of them, each line with the add-ons she picked (MEH-4572); someone else's order and no order give the same answer |
 | `send_order` | `orders:write` | sends an order through `create_order`, every check the site runs; name and phone from her account |
 | `cancel_my_order` | `orders:write` | `buyer_cancel`, the site's cancel and its cutoff |

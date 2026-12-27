@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1436 columns.
+112 tables, 1441 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -86,7 +86,7 @@
 | `producer_offers` | 11 | producers |
 | `producer_order_destinations` | 17 | producer_locations, producer_staff, producers |
 | `producer_order_feeds` | 4 | producers |
-| `producer_order_settings` | 22 | producers |
+| `producer_order_settings` | 26 | producers |
 | `producer_order_windows` | 10 | producer_locations, producers |
 | `producer_page_views` | 7 | producers |
 | `producer_posts` | 7 | producers |
@@ -109,7 +109,7 @@
 | `product_order_phone_codes` | 8 | — |
 | `product_order_repeats` | 19 | producer_locations, producers, users |
 | `product_order_slot_alerts` | 10 | producers, users |
-| `product_orders` | 52 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 53 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 10 | products |
@@ -1752,6 +1752,10 @@
 | `shipping_fee_agorot` | `INTEGER` | yes |  |  | business |
 | `shipping_free_above_agorot` | `INTEGER` | yes |  |  | business |
 | `shipping_transit_days` | `SMALLINT` | yes |  |  | business |
+| `punch_card_needed` | `SMALLINT` | yes |  |  | — missing — |
+| `punch_card_reward` | `VARCHAR(80)` | yes |  |  | — missing — |
+| `punch_card_started_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | — missing — |
+| `punch_card_stopped_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | — missing — |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
@@ -1763,6 +1767,8 @@
 - `producer_order_settings_horizon_check`: `horizon_days >= 14 AND horizon_days <= 60`
 - `producer_order_settings_lead_time_check`: `lead_time_hours >= 0 AND lead_time_hours <= 168`
 - `producer_order_settings_min_order_check`: `min_order_agorot IS NULL OR min_order_agorot >= 0`
+- `producer_order_settings_punch_needed_check`: `punch_card_needed BETWEEN 2 AND 20`
+- `producer_order_settings_punch_whole_check`: `punch_card_started_at IS NULL OR (punch_card_needed IS NOT NULL AND punch_card_reward IS NOT NULL)`
 - `producer_order_settings_shipping_days_check`: `shipping_transit_days IS NULL OR (shipping_transit_days >= 1 AND shipping_transit_days <= 14)`
 - `producer_order_settings_shipping_money_check`: `(shipping_fee_agorot IS NULL OR shipping_fee_agorot >= 0) AND (shipping_free_above_agorot IS NULL OR shipping_free_above_agorot > 0)`
 - `producer_order_settings_slot_cap_check`: `auto_confirm_slot_cap IS NULL OR auto_confirm_slot_cap >= 1`
@@ -2492,6 +2498,7 @@
 | `arrival_cant_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `buyer_answer` | `VARCHAR(20)` | yes |  |  | orders |
 | `buyer_answer_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `punch_gift_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | — missing — |
 | `source` | `VARCHAR(10)` | NOT NULL | server: `'site'`<br>app: `'site'` |  | not-personal |
 | `via_app` | `VARCHAR(200)` | yes |  |  | orders |
 | `channel` | `VARCHAR(10)` | yes |  |  | orders |

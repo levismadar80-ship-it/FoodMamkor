@@ -325,6 +325,29 @@ class _OrderOut(BaseModel):
     inspiration_image_url: str | None = None
 
 
+class BuyerPunchCardOut(BaseModel):
+    """«כרטיסייה ללקוחות» as the customer sees it."""
+
+    stamps: int
+    needed: int
+    reward: str
+    # True: the gift is hers with the next order.
+    full: bool
+    # False: the business switched it off; no new stamps.
+    active: bool
+
+
+class OwnerPunchCardOut(BaseModel):
+    """The same card on the business's order card."""
+
+    stamps: int
+    needed: int
+    reward: str
+    # Set while a full card waits for its gift: the order to mark
+    # (POST …/{id}/punch-gift).
+    gift_order_id: UUID | None = None
+
+
 class BuyerOrderOut(_OrderOut):
     producer_name: str
     # MEH-4066: the business's first photo, for the «ההזמנות שלי» row.
@@ -367,6 +390,8 @@ class BuyerOrderOut(_OrderOut):
     # the one she gave.
     answer_options: list[BuyerAnswer] = []
     buyer_answer: BuyerAnswer | None = None
+    # Her card at this business; None when it has none.
+    punch_card: BuyerPunchCardOut | None = None
 
 
 class OrderCreatedOut(BuyerOrderOut):
@@ -417,6 +442,10 @@ class BusinessOrderOut(_OrderOut):
     # MEH-4769: her orders with this business marked «לא הגיעו» in the last
     # year. The business's own view only.
     customer_no_shows: int | None = None
+    # «כרטיסייה ללקוחות»: this customer's card here; None when there is none.
+    punch_card: OwnerPunchCardOut | None = None
+    # This order filled a card, and its gift was handed over then.
+    punch_gift_at: datetime | None = None
     # MEH-3962: the business's payment log on this order, oldest first, and
     # its sum. None on a shape that does not load it.
     payments: list[OrderPaymentOut] | None = None

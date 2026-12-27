@@ -254,6 +254,12 @@ _BUYER_ORDER_FIELDS: Docs = {
         "confirmed or ready, null before and after."
     ),
     "business_note": "A note the business wrote to her.",
+    "punch_card": "Her punch card at this business; null when it has none.",
+    "punch_card.stamps": "Orders counted on the card so far.",
+    "punch_card.needed": "How many orders fill the card.",
+    "punch_card.reward": "What she gets for a full card, in the business's words.",
+    "punch_card.full": "True: the card is full, and the gift is hers with her next order.",
+    "punch_card.active": "False when the business switched the card off; no new stamps.",
     "refund_note": (
         "True on a cancelled order she may already have paid for: the money went "
         "straight to the business, so she asks the business about a refund."
@@ -326,6 +332,11 @@ _OWNER_ORDER_FIELDS: Docs = {
     "proposal.total": f"Offered total, as text with a {_CUR} sign.",
     "proposal.total_agorot": "The same, in agorot.",
     "proposal.note": "Your reason.",
+    "punch_card": "This customer's punch card (list_orders and get_order); null when there is none.",
+    "punch_card.stamps": "Orders counted on the card so far.",
+    "punch_card.needed": "How many orders fill the card.",
+    "punch_card.reward": "The gift you promised.",
+    "punch_card.gift_order_id": "Set while the gift is owed: give it with this order, then pass this id to mark_punch_gift.",
     "contact_details": "A fixed note: the customer's phone and address are not given here, only in the dashboard.",
     "created_at": "When it was ordered (ISO 8601 with a UTC offset; say it in Israel time).",
     "expires_at": "When a pending order expires if you do nothing (ISO 8601 with a UTC offset; say it in Israel time).",
