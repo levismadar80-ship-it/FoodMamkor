@@ -241,24 +241,33 @@ def _reader(raw: bytes):  # type: ignore[no-untyped-def]
     text = _decode_csv(raw)
     if "\x00" in text:
         raise SourceError("bad_file", "binary content")
-    # MEH-4467: only the delimiter is guessed. The sample can end inside a
-    # quoted cell, and then the Sniffer also guesses «no doubled quotes»,
-    # which leaves every «""» in the text doubled. Excel and Google Sheets
-    # always double a quote inside a quoted cell.
-    try:
-        delimiter = csv.Sniffer().sniff(text[:4096], delimiters=",;\t").delimiter
-    except csv.Error:
-        delimiter = ","
-    return csv.reader(io.StringIO(text), csv.excel, delimiter=delimiter)
+    # MEH-4891: the one that gives the most titles we know, then the most
+    # columns. csv.Sniffer guesses with regular expressions that can take very
+    # long on some files, and guesses «no doubled quotes» when its sample ends
+    # inside a quoted cell (MEH-4467); Excel and Google Sheets always double.
+    start = text.lstrip()[:4096]
+    rows = {d: _first_row(start, d) for d in ",;\t"}
+    delimiter = max(rows, key=lambda d: (len(_known_titles(rows[d])), len(rows[d])))
+    return csv.reader(io.StringIO(text), delimiter=delimiter, skipinitialspace=True)
 
 
-def _columns(header: list[str]) -> dict[str, int]:
+def _first_row(text: str, delimiter: str) -> list[str]:
+    rows = csv.reader(io.StringIO(text), delimiter=delimiter, skipinitialspace=True)
+    return next(rows, [])
+
+
+def _known_titles(header: list[str]) -> dict[str, int]:
     columns: dict[str, int] = {}
     for i, cell in enumerate(header):
         key = _header_key(cell)
         for fld, names in _HEADERS.items():
             if fld not in columns and key in names:
                 columns[fld] = i
+    return columns
+
+
+def _columns(header: list[str]) -> dict[str, int]:
+    columns = _known_titles(header)
     if "name" not in columns:
         raise SourceError("no_name_column", "no name header")
     return columns
