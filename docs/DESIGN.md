@@ -918,6 +918,10 @@ the static panel: `bg-surface`, a `border` hairline, `rounded-lg`, padding 16, 2
 screen. Its title is `<Heading level={2} size={3}>`, 18px bold. A hand-written copy
 fails `design-system/no-html-card`.
 
+**A page's main search field is round too** (Sapir, 27/12/2026): `<Input pill>`, 48px,
+white, with a green magnifier, like the site search in the header (`/help`). It keeps
+the `border-control` edge, because a person types into it. Other fields stay `rounded-sm`.
+
 **Discovery chips (Sapir's card, 22/12/2026, MEH-3080).** «סינון», the city, the
 categories and the services, on the home page, the business list, the map,
 events and group buys, are one low pill: `rounded-full`, 38px to see and 44px to

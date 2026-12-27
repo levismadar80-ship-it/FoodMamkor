@@ -133,8 +133,23 @@ describe("/help", () => {
     expect(rows().filter((d) => d.open)).toHaveLength(0);
   });
 
+  it("an order that went wrong: one tap to «ההזמנות שלי», and the way without an account", async () => {
+    await open();
+    const box = screen.getByRole("region", { name: he.help.order_problem.title });
+    expect(within(box).getByRole("link", { name: he.my_orders.title })).toHaveAttribute("href", "/my-orders");
+    expect(box).toHaveTextContent("הקישור להזמנה מגיע בוואטסאפ כשבית העסק עונה.");
+    expect(within(box).getByRole("link", { name: "כתבו לנו" })).toHaveAttribute("href", "/contact");
+    for (const word of ["בעיה בהזמנה", "ביטול", "החזר"]) {
+      search(word);
+      expect(screen.getByRole("region", { name: he.help.order_problem.title })).toBeInTheDocument();
+    }
+    search("רישיון");
+    expect(screen.queryByRole("region", { name: he.help.order_problem.title })).toBeNull();
+  });
+
   it("zero matches: says so and offers the contact form", async () => {
     await open();
+    expect(screen.getByRole("searchbox")).toHaveClass("rounded-full");
     search("קסדת אופנוע");
     expect(rows()).toHaveLength(0);
     expect(screen.getByText(he.help.empty_title)).toBeInTheDocument();

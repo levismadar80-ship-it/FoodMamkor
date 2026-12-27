@@ -63,6 +63,21 @@ export const SITE_CLAIMS = {
   "mcp_docs.heading": { sha: "3222a4935088", noClaim: "the page's title; the goals and connect steps under it say what can be done" },
   "mcp_docs.sections.connect.item_antigravity": { sha: "7c79ce26071d", noClaim: "Antigravity's own menu names; the sign-in itself is tests/test_meh2109_more_assistants.py" },
   "mcp_docs.sections.connect.item_antigravity_auth": { sha: "870c1c5a5e9a", noClaim: "Antigravity's own menu names; the sign-in itself is tests/test_meh2109_more_assistants.py" },
+  "help.order_problem.title": { sha: "3ab087bb9c14", noClaim: "a question; the line under it carries the claims" },
+  "help.order_problem.body": {
+    sha: "5ea93cf215bd",
+    claims: [
+      { says: "«ההזמנות שלי» is a page of the site", check: () => he.my_orders.title === "ההזמנות שלי" && existsSync(path.join(FRONTEND, "app/[locale]/my-orders/page.js")) },
+    ],
+  },
+  "help.order_problem.guest": {
+    sha: "97f3ba404bd8",
+    claims: [
+      { says: "the buyer's WhatsApp carries the link to the order", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_due_message_is_sent_once_with_the_buyer_link_in_the_fragment" },
+      { says: "«כתבו לנו» is the contact page", check: () => existsSync(path.join(FRONTEND, "app/[locale]/contact/page.js")) },
+    ],
+  },
+  "help.order_problem.words": { sha: "530d765446f0", noClaim: "extra search words, not shown on the page" },
   "shopper_faq.items.how.a": {
     sha: "c78eb5ac3d8a",
     claims: [
