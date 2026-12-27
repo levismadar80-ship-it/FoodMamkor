@@ -106,6 +106,7 @@ async function bringBack(accountId) {
     const sub = granted() ? await currentSubscription() : null;
     if (sub) {
       await api.post(ROW, sub.toJSON());
+      orderPushEndSettled(); // the row is hers now: an older sign-out must not end it
       setPushOffHere(false);
     }
     forgetOrderPushReturn();

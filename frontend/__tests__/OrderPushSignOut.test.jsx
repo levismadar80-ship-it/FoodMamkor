@@ -192,6 +192,18 @@ describe("a sign-out the server never heard of", () => {
     expect(localStorage.getItem(NOTE)).toBe("u1");
   });
 
+  it("the retry fails and her own comes back: the older sign-out does not end it later", async () => {
+    browser();
+    server(async () => ({ ok: false, status: 503, json: async () => ({}) }));
+    localStorage.setItem(END, "u1");
+    localStorage.setItem(NOTE, "u2");
+    await signIn("u2");
+    await waitFor(() => expect(went).toEqual([`POST ${ROW}/sign-out`, `POST ${ROW}`]));
+    await waitFor(() => expect(localStorage.getItem(END)).toBeNull());
+    await act(async () => window.dispatchEvent(new Event("online")));
+    expect(went).toHaveLength(2);
+  });
+
   it("the switch turned on since then: nothing is left to end", async () => {
     browser();
     server(wasOn(true));
