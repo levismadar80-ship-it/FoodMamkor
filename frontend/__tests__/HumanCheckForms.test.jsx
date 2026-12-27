@@ -14,13 +14,13 @@ import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 
 const TOKEN = { headers: { "X-Human-Check": "token-1" } };
 const REFUSED = { response: { status: 403, data: { detail: { code: "human_check_failed", message: "refused in words" } } } };
-const { humanCheck } = vi.hoisted(() => ({ humanCheck: vi.fn() }));
+const { humanCheck, site } = vi.hoisted(() => ({ humanCheck: vi.fn(), site: { locale: "he" } }));
 vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})), post: vi.fn() } }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }), useOptionalAuth: () => null }));
 vi.mock("next-intl", () => ({
   useTranslations: () => Object.assign((key) => key, { rich: (key) => key, raw: () => [], has: () => false }),
-  useLocale: () => "he",
+  useLocale: () => site.locale,
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children }) => <span>{children}</span>,
@@ -87,6 +87,7 @@ const FORMS = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  site.locale = "he";
   humanCheck.mockResolvedValue([TOKEN]);
   api.post.mockResolvedValue({ data: {} });
 });
@@ -103,6 +104,13 @@ describe.each(Object.entries(FORMS))("%s", (_, { url, name, send }) => {
     send();
     expect(await screen.findByText("refused in words")).toBeInTheDocument();
   });
+});
+
+it("on the English site the order's phone code is asked for in English, with the token", async () => {
+  site.locale = "en";
+  FORMS["the order's phone code"].send();
+  const sentWith = { ...TOKEN, params: { locale: "en" } };
+  await waitFor(() => expect(api.post).toHaveBeenCalledWith("/product-orders/phone-code", expect.any(Object), sentWith));
 });
 
 it("the newsletter's tick box opens beside the form, not under its arrow button", async () => {

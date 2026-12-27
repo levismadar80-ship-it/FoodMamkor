@@ -65,7 +65,7 @@ def sent(monkeypatch):
     monkeypatch.setattr(
         buyer_module,
         "_send_whatsapp_otp",
-        lambda phone, code, test_cause=False: codes.append((phone, code)) or True,
+        lambda phone, code, test_cause=False, language=None: codes.append((phone, code)) or True,
     )
     return codes
 

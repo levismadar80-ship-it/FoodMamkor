@@ -284,12 +284,12 @@ export function sameIlPhone(a, b) {
 }
 
 /**
- * @param {{ producerId: string, phone: string }} to
+ * @param {{ producerId: string, phone: string, locale?: string }} to `locale`: the code comes in the page's language
  * @param {Element | null} [host] where the robot check may show its tick box (MEH-4467)
  */
-export async function askPhoneCode({ producerId, phone }, host = null) {
-  const check = await humanCheck("order_phone_code", host);
-  await api.post("/product-orders/phone-code", { producer_id: producerId, phone: phone.trim() }, ...check);
+export async function askPhoneCode({ producerId, phone, locale }, host = null) {
+  const [check] = await humanCheck("order_phone_code", host);
+  await api.post("/product-orders/phone-code", { producer_id: producerId, phone: phone.trim() }, { ...check, ...buyerLocaleOptions(locale) });
 }
 
 /** @param {ReturnType<typeof quoteBody>} body */

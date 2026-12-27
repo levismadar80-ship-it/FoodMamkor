@@ -240,6 +240,8 @@ _HE: dict[str, str] = {
 # under the same names. A name Meta has not approved yet is refused, and the
 # buyer gets the Hebrew (product_order_buyer_whatsapp.py).
 _EN: dict[str, str] = {
+    # Meta writes an authentication template's text itself, in each language.
+    "producer_otp_v1": "*{{1}}* is your verification code. For your security, do not share this code.",
     "product_order_confirmed_v1": (
         "Hello, your order from {{1}} is confirmed.\n"
         "How you get it: {{2}}\n"

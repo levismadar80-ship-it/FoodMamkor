@@ -25,6 +25,13 @@ from app.services.whatsapp_template_bodies import (
     META_BODIES_BY_LANGUAGE,
     META_BUTTONS_BY_LANGUAGE,
 )
+from _test_meh3263_order_route__common import (  # noqa: F401
+    PHONE,
+    Shop,
+    buyer_module,
+    flag_on,
+    sent,
+)
 from tests.test_english_order_emails import HEBREW, NAME, WAYS, _order
 from tests.test_meh3296_order_notifications import Wire, owe_now
 
@@ -217,3 +224,51 @@ def test_a_tap_is_answered_in_english(db, monkeypatch, status, payload_for, says
     arrival.confirm_from_tap(db, tap)
     [reply] = replies
     assert says in reply and NAME in reply and not HEBREW.search(reply)
+
+
+# --- the code that proves her phone ------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("language", "refused", "expected"),
+    [
+        ("en", (), ["en"]),
+        ("en", ("en",), ["en", "he"]),
+        (None, (), ["he"]),
+        ("fr", (), ["he"]),
+    ],
+)
+def test_the_phone_code_comes_in_the_language_of_the_page(
+    monkeypatch, language, refused, expected
+):
+    from app.routers import producer_me_review as review
+
+    went = []
+
+    def send(_to, template, test_cause=False):
+        went.append((template.send_language, template.code))
+        return template.send_language not in refused
+
+    monkeypatch.setattr(review, "send_template", send)
+    assert review._send_whatsapp_otp("+972501234567", "123456", language=language)
+    assert went == [(lang, "123456") for lang in expected]
+
+
+@pytest.mark.parametrize(
+    ("page", "language"), [("?locale=en", "en"), ("?locale=xx", None), ("", None)]
+)
+def test_the_route_passes_on_the_page_it_was_asked_from(
+    client, db, monkeypatch, flag_on, sent, page, language
+):
+    asked = []
+    monkeypatch.setattr(
+        buyer_module,
+        "_send_whatsapp_otp",
+        lambda *_, **given: asked.append(given["language"]) or True,
+    )
+    res = client.post(
+        f"/product-orders/phone-code{page}",
+        json={"producer_id": str(Shop(db).producer.id), "phone": PHONE},
+    )
+    assert res.status_code == 200, res.text
+    assert asked == [language]
