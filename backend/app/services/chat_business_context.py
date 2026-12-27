@@ -551,9 +551,10 @@ def _rating(producer: Any) -> dict[str, Any] | None:
 
 
 def _about(producer: Any) -> str | None:
-    text = producer.short_description or producer.description or ""
-    # MEH-2572: a typed «כשר» with no current certificate is not repeated.
-    return (public_text(producer, text) or "")[:400] or None
+    # MEH-2572: a typed «כשר» with no current certificate is not repeated. Read
+    # before the choice, so a short line that only claims it falls back.
+    short = public_text(producer, producer.short_description)
+    return (short or public_text(producer, producer.description) or "")[:400] or None
 
 
 def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_days
