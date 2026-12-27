@@ -1,7 +1,7 @@
 """an order keeps the cancel window it was made under
 
 Revision ID: c6d1f8b3a5e7
-Revises: e4c8a1f7b3d9
+Revises: b581d5ac8774
 Create Date: 2026-12-27 00:00:00.000000+00:00
 
 MEH-4467. The hours a buyer has to cancel were read from the business's
@@ -17,7 +17,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "c6d1f8b3a5e7"
-down_revision: Union[str, None] = "e4c8a1f7b3d9"
+down_revision: Union[str, None] = "b581d5ac8774"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
