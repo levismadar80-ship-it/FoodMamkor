@@ -26,6 +26,7 @@ import { rescueGuideLive } from "@/lib/tool-guides";
 
 /** The page an answer talks about, one tap away. @type {Record<string, { href: string, label: string }>} */
 const LINKS = {
+  "shoppers.payment_request": { href: "/contact", label: "nav.footer.contact" },
   "shoppers.who": { href: "/about/badges", label: "nav.footer.badges" },
   "shoppers.my_area": { href: "/recommend", label: "nav.footer.recommend" },
   "business.cost": { href: PRICING_PATH, label: "pricing.link_full" },

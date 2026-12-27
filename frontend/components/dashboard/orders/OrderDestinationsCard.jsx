@@ -28,7 +28,6 @@ import ActionRow from "@/components/ui/ActionRow";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import StatePill from "@/components/ui/StatePill";
-import { Link } from "@/i18n/navigation";
 import { BACKUP_STEP, changeDestination, destinationStatus, loadDestinations, removeDestination, resendDestination, sendSampleOrder } from "@/lib/order-destinations";
 import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";

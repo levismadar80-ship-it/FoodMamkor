@@ -14830,6 +14830,10 @@
         "q": "Do I pay through the site?",
         "a": "No. You pay the business directly, and the money does not go through Mehamakor. A business that wrote how to pay it, for example Bit, PayBox, bank transfer or cash, shows it on its page. If it is not written, ask the business."
       },
+      "payment_request": {
+        "q": "How do I know a payment request is real?",
+        "a": "Mehamakor does not charge you, and never asks for card details in a message or by phone. You pay only the business you ordered from. Got a payment request in a message? Before you pay, check that it names that business, and that the amount or the deposit matches your order. If something is not clear, contact the business through its page on the site, not through the message. Already paid and think it is a scam? Contact your bank or card company right away, and tell us too."
+      },
       "pickup": {
         "q": "Can I get delivery, or only pick up?",
         "a": "Each business decides. If there is pickup, its page says where. If there is delivery, it says which cities. In an order on the site you choose among the ways the business offers before sending."
@@ -15046,6 +15050,7 @@
     "words": {
       "shoppers": {
         "pay": "payment credit card money",
+        "payment_request": "scam fraud fake phishing credit card link",
         "pickup": "delivery pickup",
         "who": "trust safe badge",
         "my_area": "city"
