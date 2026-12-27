@@ -273,7 +273,7 @@ _FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
 
 # Modules whose model call does NOT spend the ceiling, and why. Moderation
 # keeps running above it (the card); the chat's intent call spends its own
-# unit in routers/chat.py `_live_data_context`, before it calls classify().
+# unit in routers/chat.py `_live_data_context`, before it calls choose().
 BUDGET_EXEMPT = {
     "app.routers.health": "the key check: one output token, cached for a minute",
     "app.services.approved_edit_moderation": "moderation on save",

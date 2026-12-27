@@ -11,11 +11,10 @@ import inspect
 import logging
 from types import SimpleNamespace
 
-from starlette.requests import Request
-
 from app.routers import chat
 from app.schemas.schemas import ChatRequest
 from app.services import chat_intent_router as router
+from starlette.requests import Request
 
 
 def _request(ip: str = "203.0.113.84") -> Request:
@@ -79,7 +78,7 @@ def test_live_data_goes_after_the_breakpoint_uncached(monkeypatch):
 
 def test_classifier_system_is_cached(monkeypatch):
     calls: list[dict] = []
-    router.classify(_client(calls), "שלום", [{"name": "לחם", "slug": "bread"}])
+    router.choose(_client(calls), "שלום", [{"name": "לחם", "slug": "bread"}])
     system = calls[0]["system"]
     assert len(system) == 1
     assert "bread" in system[0]["text"]
