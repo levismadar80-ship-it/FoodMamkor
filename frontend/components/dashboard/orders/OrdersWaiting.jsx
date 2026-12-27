@@ -26,6 +26,7 @@ import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
 import ShowMore from "@/components/ui/ShowMore";
 import { dayLabel, groupOrders, hhmm, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import useOrderSeen from "@/lib/use-order-seen"; // MEH-4858
 import OrderCard, { isUnpriced } from "./OrderCard";
 import useLineText from "./use-line-text";
 import OrdersBulkSelect from "./OrdersBulkSelect";
@@ -38,9 +39,11 @@ function WaitingRow({ order, onOpen }) {
   const t = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
   const lineText = useLineText();
+  const row = useRef(/** @type {HTMLLIElement | null} */ (null));
+  useOrderSeen(row, order); // MEH-4858: the row names the buyer and the order, so it counts as seen
   const what = order.is_custom ? t("card.custom_guests", { guests: order.guests ?? 0 }) : order.items.map(lineText).join(", ");
   return (
-    <li>
+    <li ref={row}>
       <Pressable
         onClick={onOpen}
         aria-expanded={false}

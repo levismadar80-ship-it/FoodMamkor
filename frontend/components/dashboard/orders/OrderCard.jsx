@@ -22,7 +22,8 @@
  *           name, one status pill and a muted meta line in place of a row of
  *           look-alike badges, the lines in a cream block with a 40px photo of
  *           the first product that has one, the contact as two round icons,
- *           and quick replies / private note / history as one footer bar)
+ *           and quick replies / private note / history as one footer bar);
+ *           MEH-4858 (a pending card on screen tells the buyer it was seen)
  */
 
 import { useId, useRef, useState } from "react";
@@ -56,6 +57,7 @@ import { isOwed } from "@/lib/order-paid";  // MEH-3962
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
 import OrderArrivalLine from "./OrderArrivalLine";  // Sapir 15-16/12, Refs MEH-4467
+import useOrderSeen from "@/lib/use-order-seen";  // MEH-4858
 
 const HTTPS = /^https:\/\//;
 const THUMB_PX = 64;
@@ -135,7 +137,8 @@ function ItemLines({ order, onEdit }) {
   const tStatus = useTranslations("order_status");  // MEH-4073: one «הערה: {note}» key for business and buyer
   const photo = firstLinePhoto(order.items);
   return (
-    <div className="flex items-start gap-3 rounded-lg bg-background-alt p-3">
+    // Wraps, so with enlarged text «לשנות» goes under the list instead of squeezing it.
+    <div className="flex flex-wrap items-start gap-3 rounded-lg bg-background-alt p-3">
       {photo && (
         <ImageWithFallback
           src={photo}
@@ -147,7 +150,7 @@ function ItemLines({ order, onEdit }) {
           data-testid="order-line-photo"
         />
       )}
-      <ul className="min-w-0 flex-1 text-sm text-text space-y-0.5" data-testid="order-lines">
+      <ul className="min-w-0 flex-1 basis-24 text-sm text-text space-y-0.5" data-testid="order-lines">
         {order.items.map((line, index) => (
           <li key={`${line.name}-${index}`}>
             {lineText(line)}
@@ -156,7 +159,7 @@ function ItemLines({ order, onEdit }) {
         ))}
       </ul>
       {onEdit && (
-        <Button variant="text" size="sm" className="-me-2 -mt-2 shrink-0 self-start !px-2" onClick={onEdit}
+        <Button variant="text" size="sm" className="-me-2 -mt-2 ms-auto shrink-0 self-start !px-2" onClick={onEdit}
           aria-label={tEdit("button_label")} leadingIcon={<PencilSimple size={16} aria-hidden="true" />} data-testid="order-edit-open">
           {tEdit("button")}
         </Button>
@@ -492,8 +495,10 @@ function CardFooter({ order, onChanged, payLink }) {
 export default function OrderCard({ order, onChanged, payLink = null, inWaiting = false }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const locale = useLocale();
+  const cardRef = useRef(null);
+  useOrderSeen(cardRef, order); // MEH-4858: «בית העסק ראה את הבקשה» on her page
   return (
-    <Card as="li"
+    <Card as="li" ref={cardRef}
       className="space-y-3 overflow-hidden focus-ring"
       data-testid="order-card"
       data-status={order.status}

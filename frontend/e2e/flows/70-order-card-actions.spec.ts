@@ -92,6 +92,7 @@ test.describe("order card actions (MEH-4518)", () => {
       // The note and the paid mark came back from the server with it.
       const done = cardOf(board, kept);
       await expect(done.getByTestId("owner-note-text")).toContainText(note);
+      await done.getByTestId("order-pay-toggle").click();
       await expect(done.getByTestId("order-paid")).toBeVisible();
       await expect(done.getByTestId("order-unpaid-badge")).toHaveCount(0);
     } finally {

@@ -102,7 +102,7 @@ function partOf(button, order, now) {
 }
 
 /** The buttons of one part of the card. @param {any} order @param {"next" | "rest" | "cancel"} part */
-export function buttonsIn(order, part) {
+function buttonsIn(order, part) {
   const now = new Date();
   return buttonsFor(order, now).filter((button) => partOf(button, order, now) === part);
 }

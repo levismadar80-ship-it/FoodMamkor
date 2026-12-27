@@ -33,6 +33,7 @@ import { detailToMessage } from "@/lib/errors";
 import { addableLines, changeAgorot, editBody, editOrderLines, isChanged, isEmptied, loadAddable, needsFinalPrice, startDraft } from "@/lib/order-edit";
 import { agorotFromInput, shekelsText, toPayAgorot, weighedAmount } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import { FreeLineForm } from "./FreeLines";
 import useLineText from "./use-line-text";
 
@@ -124,8 +125,10 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
   const [order] = useState(live);
   const t = useTranslations("dashboard.producer.orders.edit");
   const tActions = useTranslations("dashboard.producer.orders.actions");
-  const [draft, setDraft] = useState(() => startDraft(order));
-  const [price, setPrice] = useState("");
+  // Closing keeps what was changed, unless the order itself changed meanwhile.
+  const [form, setForm, forget] = useKeptDraft(`order-edit:${order.id}`, { draft: startDraft(order), price: "" });
+  const { draft, price } = form;
+  const setDraft = (/** @type {Draft} */ next) => setForm((old) => ({ ...old, draft: next }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const asksPrice = needsFinalPrice(order, draft);
@@ -135,14 +138,16 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
     e.preventDefault();
     if (busy) return;
     const typed = asksPrice ? agorotFromInput(price) : null;
-    if (typed !== null && Number.isNaN(typed)) {
+    if (asksPrice && (typed === null || Number.isNaN(typed))) {
       setError(tActions("price_needed"));
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      onDone(await editOrderLines(order.id, editBody(order, draft, typed)));
+      const saved = await editOrderLines(order.id, editBody(order, draft, typed));
+      forget();
+      onDone(saved);
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tActions("failed"));
       setBusy(false);
@@ -157,7 +162,7 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
         <AddProduct order={order} draft={draft} setDraft={setDraft} />
         {asksPrice ? (
           <Input label={t("final_price")} helperText={t("final_price_help")} inputMode="decimal" dir="ltr" value={price}
-            onChange={(/** @type {any} */ e) => setPrice(e.target.value)} data-testid="order-edit-price" />
+            onChange={(/** @type {any} */ e) => setForm((old) => ({ ...old, price: e.target.value }))} data-testid="order-edit-price" />
         ) : (
           <p className="font-bold text-text" aria-live="polite" data-testid="order-edit-total">
             {t("total_after", { total: shekelsText(toPayAgorot(order) + changeAgorot(order, draft)) })}
