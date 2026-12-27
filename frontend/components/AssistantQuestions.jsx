@@ -15,7 +15,10 @@
  * with a thin line; on a white card they are cream with none.
  *
  * Does NOT: choose the questions (lib/business-chat-prompts.js) or send them.
- *
+ */
+import Pressable from "@/components/ui/Pressable";
+
+/**
  * @param {{
  *   questions: { id: string, label: string }[],
  *   onAsk: (label: string, id: string) => void,
@@ -27,8 +30,6 @@
  *   "data-testid"?: string,
  * }} props
  */
-import Pressable from "@/components/ui/Pressable";
-
 export default function AssistantQuestions({ questions, onAsk, onPage = false, opensDialog = false, className = "", ...group }) {
   if (questions.length === 0) return null;
   const fill = onPage ? "border border-border bg-surface-card hover:bg-background-alt" : "bg-background hover:bg-background-alt";

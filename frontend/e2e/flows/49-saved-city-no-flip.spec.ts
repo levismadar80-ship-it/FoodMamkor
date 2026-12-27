@@ -164,6 +164,7 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     // evening, the Friday shelf (FridayDeliveryStrip). The shelf is let through
     // by its exact request, so a list that sends the city on its own still fails.
     const isFridayShelf = (q: URLSearchParams) =>
+      // eslint-disable-next-line playwright/no-conditional-in-test -- a filter over the recorded requests, not a branch of the test
       q.get("delivery_day") === "שישי" && q.get("page_size") === "12" && q.get("delivery_city") === city;
     expect(read.filter((u) => (u.searchParams.has("city") || u.searchParams.has("delivery_city"))
       && !u.searchParams.has("pickup_points") && !isFridayShelf(u.searchParams)).map(String)).toEqual([]);

@@ -13,7 +13,6 @@
  *           opens it under the active row of the computer's list. A card
  *           floating over the computer's map was removed in MEH-1010 because it
  *           repeated the list.
- * @param {{ producer: any, location?: any, onClose?: (() => void) | null }} props
  */
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
@@ -26,6 +25,9 @@ import MapPickupPointPanel from "./MapPickupPointPanel";  // MEH-3756
 import MapRescueRow from "./MapRescueRow";  // MEH-3824
 import { VisitRouteTile } from "./VisitRoute";  // MEH-4784
 
+/**
+ * @param {{ producer: any, location?: any, onClose?: (() => void) | null }} props
+ */
 export default function MapPickedCardPanel({ producer, location = null, onClose = null }) {
   const t = useTranslations();
   const locationLabel = useCityLabel()(location?.label);

@@ -81,6 +81,7 @@ const overhang = (page: Page) => page.evaluate(() => {
 });
 
 // The width is the variable here, so one project with a mouse sets all four.
+// eslint-disable-next-line playwright/no-skipped-test -- gated on the device kind, which the product cannot move
 test.skip(({ isMobile }) => isMobile, "each test sets its own width");
 
 for (const route of ROUTES) {

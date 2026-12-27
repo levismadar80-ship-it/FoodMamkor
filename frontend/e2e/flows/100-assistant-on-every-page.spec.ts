@@ -23,6 +23,7 @@ const WIDTHS = [
 
 // Every width is set here, so the phone project would only repeat the run.
 test.beforeEach(({}, testInfo) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move
   test.skip(testInfo.project.name !== "desktop", "one project is enough: the widths are set in the test");
 });
 

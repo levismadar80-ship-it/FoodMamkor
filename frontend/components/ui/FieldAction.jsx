@@ -17,7 +17,14 @@
  *
  * `clear`: an X beside the button while the field has text (a search that opens
  * with the last words in it). It empties the field and leaves the cursor there.
- *
+ */
+
+import { forwardRef, useRef } from "react";
+import { X } from "@phosphor-icons/react";
+import Button from "./Button";
+import IconButton from "./IconButton";
+
+/**
  * @type {import("react").ForwardRefExoticComponent<{
  *   id: string,
  *   label: string,
@@ -27,12 +34,6 @@
  *   clear?: { label: string, onClear: () => void },
  * } & import("react").InputHTMLAttributes<HTMLInputElement> & import("react").RefAttributes<HTMLInputElement>>}
  */
-
-import { forwardRef, useRef } from "react";
-import { X } from "@phosphor-icons/react";
-import Button from "./Button";
-import IconButton from "./IconButton";
-
 const FieldAction = forwardRef(function FieldAction(
   { id, label, action, loading = false, onDark = false, clear, placeholder = label, ...rest },
   ref,

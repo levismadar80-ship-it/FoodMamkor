@@ -83,6 +83,7 @@ test.describe("Search", () => {
       expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
       const slug = stableCatalog((await res.json()) as Array<{ slug?: string }>).find((p) => p.slug)?.slug;
       expect(slug, "the seeded backend must list a business with a slug").toBeTruthy();
+      // eslint-disable-next-line playwright/no-conditional-in-test -- `signedIn` is this test's parameter, not page state
       if (signedIn) {
         await page.addInitScript(() => localStorage.setItem("token", "header-width-test"));
         await page.route("**/api/auth/me", (route) =>
@@ -93,6 +94,7 @@ test.describe("Search", () => {
       await page.goto(`/${slug}`);
       const bar = page.locator("header nav").first();
       await expect(bar.getByTestId("header-business-assistant")).toBeVisible({ timeout: 15_000 });
+      // eslint-disable-next-line playwright/no-conditional-in-test -- `signedIn` is this test's parameter, not page state
       const account = signedIn ? bar.locator('button[aria-haspopup="menu"]') : bar.getByRole("link", { name: "כניסה" });
       await expect(account).toBeVisible();
       for (const width of [768, 820, 900, 1024]) {
