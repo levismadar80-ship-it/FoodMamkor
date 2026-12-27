@@ -49,7 +49,7 @@ from app.services.prepay_refunds import (
 )
 from app.utils.clock import utc_now
 from app.utils.money import format_price
-from app.utils.one_row import one_row
+from app.sentry import one_row
 
 logger = logging.getLogger(__name__)
 

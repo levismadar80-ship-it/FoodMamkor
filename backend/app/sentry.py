@@ -23,9 +23,12 @@ import os
 import threading
 import time
 from collections.abc import Iterator
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.utils.pii import redact_url_tokens
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 
@@ -754,3 +757,20 @@ def capture_background_exception(exc: BaseException, *, task: str) -> None:
         # otherwise-invisible background failures (MEH-1533), which is a real
         # loss against no measured gain.
         logger.exception("Sentry capture_background_exception failed for task=%s", task)
+
+
+@contextlib.contextmanager
+def one_row(db: "Session", task: str, row: str) -> Iterator[None]:
+    """MEH-4467: in a job that handles many rows and commits once, a row that
+    raises is undone alone and reported, and the loop goes on. A job that
+    commits per row (product_order_sweeper) does not need it.
+
+    `with one_row(db, "task", str(id)):` around the work on one row. An
+    email list the caller sends after the commit is added to last, after a
+    `db.flush()`, so that a row that was undone mails nobody."""
+    try:
+        with db.begin_nested():
+            yield
+    except Exception as exc:  # noqa: BLE001 — reported, and the rest go on
+        capture_background_exception(exc, task=task)
+        logger.exception("[%s] %s failed; the rest go on", task, row)

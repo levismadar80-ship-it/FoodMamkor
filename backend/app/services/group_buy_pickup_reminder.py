@@ -39,7 +39,7 @@ from app.services.job_heartbeat import (
 )
 from app.services.producer_listing import is_business
 from app.utils.clock import ISRAEL_TZ, utc_now
-from app.utils.one_row import one_row
+from app.sentry import one_row
 from app.models.utc_datetime import as_utc
 
 logger = logging.getLogger(__name__)
