@@ -4993,6 +4993,7 @@
         "price_unit": "Price unit",
         "product_price": "Product price",
         "page_fill": "Page fill",
+        "punch_card": "Customer punch card",
         "my_orders": "My orders",
         "google_profile": "Google profile",
         "staff_invite": "Staff invite",
@@ -7995,6 +7996,30 @@
   },
   "dashboard": {
     "producer": {
+      "punch_card": {
+        "title": "Customer punch card",
+        "tile_sub": "A gift for customers after a few orders",
+        "active": "The card is on",
+        "off_note": "Customers with a full card still get their gift. Others see the card for 30 more days.",
+        "needed": "Orders until the gift",
+        "needed_range": "A number from {min} to {max}",
+        "needed_down_only": "While the card is on, this number can only go down.",
+        "reward": "What they get",
+        "reward_placeholder": "For example: a free sourdough loaf",
+        "reward_changes_all": "The change also applies to customers who already started a card.",
+        "rule": "Every site order you mark as handed over counts, one a day per customer.",
+        "since": "Counting orders handed over since {date}.",
+        "gifts_owed": "{count, plural, one {One customer filled a card and is waiting for the gift.} other {# customers filled a card and are waiting for the gift.}}",
+        "preview": "How customers see it",
+        "no_orders": "Customers will see the card once you switch on <link>orders on the site</link>.",
+        "load_error": "We couldn't load the punch card.",
+        "save_error": "We couldn't save. Please try again.",
+        "order": {
+          "due": "This customer's card is full. The gift: {reward}",
+          "mark": "I gave the gift",
+          "given": "Gift given"
+        }
+      },
       "month_value": {
         "none": "No orders through the site yet this month",
         "one": "This month one order came through the site",
@@ -12741,6 +12766,10 @@
         "label": "An offer for customers, with an end date",
         "tip": "A deal shown in your shop, for example a discount on a first order. You choose how long it runs."
       },
+      "punch_card": {
+        "label": "Punch card: a gift for customers after a few orders",
+        "tip": "You decide how many orders and what the gift is, and the site counts. Customers see how many are left."
+      },
       "posts": {
         "label": "Short updates in your shop",
         "tip": "A few words and a photo about what's new. The update shows in your shop, and people who saved your business and turned on alerts get an update."
@@ -13738,6 +13767,14 @@
       "alt": "Product photo",
       "not_uploaded": "{count, plural, one {One photo did not upload; you can attach it again.} other {# photos did not upload; you can attach them again.}}"
     }
+  },
+  "punch_card": {
+    "title": "Your punch card at {name}",
+    "mine": "{count, plural, one {Your punch card} other {Your punch cards}}",
+    "count": "{stamps} of {needed} orders",
+    "left": "{count, plural, one {One more order and you get: {reward}} other {# more orders and you get: {reward}}}",
+    "full": "Your card is full. With your next order you get: {reward}",
+    "stopped": "The business closed this card, so new orders are not counted."
   },
   "order_repeat": {
     "shop_line": "Buy here every week? Sign in and set up a standing order, and stop it whenever you like.",

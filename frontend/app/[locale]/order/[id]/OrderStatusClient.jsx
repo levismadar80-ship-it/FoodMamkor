@@ -68,6 +68,7 @@ import OrderBusinessUpdates from "./OrderBusinessUpdates"; // MEH-2526
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import OrderChangeScope from "./OrderChangeScope";  // MEH-4467
 import { stopRepeatAsBuyer } from "@/lib/order-repeat";
+import PunchCard from "@/components/public/PunchCard";
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
 import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
 import OrderProgress from "./OrderProgress";  // MEH-4119
@@ -404,6 +405,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
       )}
       {/* MEH-3620: the business's verified-review link, sent only once handed.
           MEH-4467: right under the status, not below the business and the seller. */}
+      {order.punch_card && <PunchCard name={order.producer_name} card={order.punch_card} />}
       {(canReview || canOrderAgain(order)) && (
         <ActionRow data-testid="order-next">
           {canReview && (

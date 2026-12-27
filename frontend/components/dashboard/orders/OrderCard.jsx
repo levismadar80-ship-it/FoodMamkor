@@ -50,6 +50,7 @@ import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
 import { saveOrderNote } from "@/lib/owner-notes";
 import ExternalLink from "@/components/ui/ExternalLink";
 import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
+import OrderPunchGift from "./OrderPunchGift";
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
@@ -459,6 +460,7 @@ export default function OrderCard({ order, onChanged, payLink = null, inWaiting 
       <div className="space-y-2 border-t border-border pt-3 empty:hidden" data-testid="order-card-do">
         {/* The next step first, the money after it. */}
         <OrderActions order={order} onChanged={onChanged} inWaiting={inWaiting} />
+        <OrderPunchGift order={order} onChanged={onChanged} />
         <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
         <OrderRepeatControl order={order} onChanged={onChanged} />
         <ContactRow order={order} />

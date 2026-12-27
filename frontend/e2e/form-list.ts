@@ -129,6 +129,7 @@ const OWNER: FormEntry[] = [
   { file: "components/group-buy/GroupBuyOwnerSettings.jsx", role: "producer", at: "/producer/dashboard/group-buys", open: ["הגדרות הצטרפות"], send: "שמירה", optional: "nothing in it is required" },
   { file: `${CARDS}/OffersCard.jsx`, role: "producer", at: "/producer/dashboard/offer", send: "שמירה", locked: "nothing chosen yet", optional: "nothing in it is required" },
   { file: "app/[locale]/producer/dashboard/offer/PostsCard.jsx", role: "producer", at: "/producer/dashboard/offer", send: "פרסום העדכון", locked: "nothing written yet" },
+  { file: "app/[locale]/producer/dashboard/punch-card/page.js", role: "producer", at: "/producer/dashboard/punch-card", send: "שמירה", locked: "the gift is not written yet" },
   { file: "components/dashboard/OpeningDateField.jsx", role: "producer", at: "/producer/dashboard", open: ["מצב העסק כרגע", "העסק עוד לא נפתח?"], send: "שמרו", as: "order-owner@example.com", again: ["מצב העסק כרגע"] },
   { file: "app/[locale]/producer/dashboard/page.js", which: "break", role: "producer", at: "/producer/dashboard", open: ["מצב העסק כרגע", "יציאה להפסקה"], send: "שמרו", again: ["מצב העסק כרגע"] },
   { file: "components/dashboard/staff/StaffCard.jsx", role: "producer", at: "/producer/dashboard/tools", send: "שליחת קישור הצטרפות" },

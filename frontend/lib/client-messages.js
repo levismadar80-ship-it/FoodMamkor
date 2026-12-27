@@ -293,12 +293,12 @@ export const ROUTE_NAMESPACES = {
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
   "map": ["badges", "common", "favorites", "filters", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "rescue", "producer", "sweep_tail"], // MEH-4622: favorites + phone_verify for the picked card's heart
   "messages": [], // a redirect to /about#faq, draws nothing
-  "my-orders": ["common", "forms", "home", "phone_verify", "rescue"],
+  "my-orders": ["common", "forms", "home", "phone_verify", "punch_card", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
   "order/handover": ["common", "map", "order_handover", "order_status"], // MEH-4232
-  "order/[id]": ["common", "directory", "events", "favorites", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "rescue", "producer", "sweep_tail"],
+  "order/[id]": ["common", "directory", "events", "favorites", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "punch_card", "rescue", "producer", "sweep_tail"],
   "organizers/[slug]": ["badges", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours", "product_price", "producer", "price_unit"],
   "owner-invite": ["auth", "forms", "owner_invite"],
   "producer/[id]": [

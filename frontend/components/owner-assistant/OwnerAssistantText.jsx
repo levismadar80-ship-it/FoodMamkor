@@ -36,6 +36,7 @@ const SHARED_PAGES = /** @type {Record<string, string>} */ ({
   experiences: "chat.pages.experiences",
   group_buys: "chat.pages.group_buys",
   offer: "producer.offer.card_title",
+  punch_card: "dashboard.producer.punch_card.title",
 });
 const SHARED_ANCHORS = /** @type {Record<string, string>} */ ({
   images: "dashboard.producer.images.heading",

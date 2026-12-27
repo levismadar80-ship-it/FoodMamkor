@@ -142,6 +142,8 @@ export const BUSINESS_FEATURES = [
   // MEH-4569: short updates a business writes on its page; the people who
   // saved it hear through the bell. Same page as the offer («עדכונים והטבות»).
   { id: "posts", group: "return", status: "live", tip: true, codeRef: ["frontend/app/[locale]/producer/dashboard/offer/PostsCard.jsx", "backend/app/routers/producer_posts.py"], dashboard: { home: "tools", href: "/producer/dashboard/offer" } },
+  // Sapir 26/12/2026: a gift after a number of orders handed over.
+  { id: "punch_card", group: "return", status: "live", tip: true, codeRef: ["frontend/app/[locale]/producer/dashboard/punch-card/page.js", "frontend/components/public/PunchCard.jsx", "frontend/components/dashboard/orders/OrderPunchGift.jsx", "backend/app/services/product_order_punch.py"], dashboard: { home: "tools", href: "/producer/dashboard/punch-card" } },
   { id: "group_buys", group: "return", status: "live", highlight: true, tip: true, tile: true, codeRef: ["frontend/app/[locale]/group-buys/GroupBuysClient.jsx", "frontend/app/[locale]/producer/dashboard/group-buys"], dashboard: { home: "tools", href: "/producer/dashboard/group-buys" }, guide: GROUP_BUYS_GUIDE_PATH },
   { id: "events", group: "return", status: "live", highlight: true, tile: true, codeRef: ["frontend/app/[locale]/events/EventsClient.jsx", "frontend/app/[locale]/producer/dashboard/events"], dashboard: { home: "tools", href: "/producer/dashboard/events" } },
   // MEH-2885: experiences (hosted visits) — he copy approved word for word by Sapir 10/11.

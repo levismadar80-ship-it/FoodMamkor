@@ -26,6 +26,7 @@ const ALLOWED = {
   "app/[locale]/producer/dashboard/insights/page.js": 1,
   "app/[locale]/producer/dashboard/offer/page.js": 1, // MEH-3785: the page's full-page load error
   "app/[locale]/producer/dashboard/page.js": 3,
+  "app/[locale]/producer/dashboard/punch-card/page.js": 1, // the page's full-page load error, like offer
   // MEH-3749: the share section's full-page load error moved with it from
   // tools/page.js (2 → 1) to the share page — same node, same total.
   "app/[locale]/producer/dashboard/share/page.js": 1,

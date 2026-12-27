@@ -142,6 +142,7 @@ export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEn
       "/producer/dashboard/orders",
       "/producer/dashboard/orders/day",
       "/producer/dashboard/orders/new",
+      "/producer/dashboard/punch-card",
       "/producer/dashboard/qr-card",
       "/producer/dashboard/recipes",
       "/producer/dashboard/reviews",
