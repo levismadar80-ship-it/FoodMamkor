@@ -19,7 +19,7 @@ from app.routers.producers import _PUBLIC_CATALOG_CACHE
 from tests.conftest import auth_header, make_user
 
 NO_STORE = "private, no-store"
-PASSWORD = "Zx7Yp9Mq2Lr4"
+PASSWORD = "Zx7-example-Yp9"
 
 
 @pytest.mark.parametrize(
