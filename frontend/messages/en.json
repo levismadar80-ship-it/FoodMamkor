@@ -9861,6 +9861,8 @@
           "decline_title": "Why decline the order?",
           "reason_stock": "Out of stock",
           "reason_full": "The slot is full",
+          "reason_busy": "Too busy",
+          "reason_closing": "Close to closing time",
           "reason_other": "Another reason",
           "sold_out_title": "Also mark it sold out on the site?",
           "sold_out_help": "What you tick is not offered to the next customers. Put it back in stock from the product list or the add-on settings.",
