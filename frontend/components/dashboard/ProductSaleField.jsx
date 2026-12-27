@@ -61,6 +61,7 @@ export function RunningSale({ productId, sale, onSaved }) {
 /** @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void, onBusy: (busy: boolean) => void }} props */
 export function SaleForm({ productId, margin, onSaved, onClose, onBusy }) {
   const t = useTranslations("settings.products.sale");
+  const tPercent = useTranslations("settings.products.multi_buy");
   const tCommon = useTranslations("common");
   const today = useIsraelToday();
   const [price, setPrice] = useState("");
@@ -77,15 +78,15 @@ export function SaleForm({ productId, margin, onSaved, onClose, onBusy }) {
   };
   return (
     <div className="space-y-2" data-testid="product-sale-form">
-      <Input size="sm" inputMode={margin.sizes ? "numeric" : "decimal"} label={t(margin.sizes ? "percent_label" : "price_label")} value={price} helperText={t(margin.sizes ? "percent_helper" : "helper")}
-        onChange={(e) => setPrice(e.target.value)} data-testid="product-sale-price-input"
+      <Input size="sm" inputMode={margin.sizes ? "numeric" : "decimal"} label={margin.sizes ? tPercent("percent_off") : t("price_label")} value={price} helperText={t(margin.sizes ? "percent_helper" : "helper")}
+        onChange={(e) => { setPrice(e.target.value); setError(""); }} data-testid="product-sale-price-input"
         // Enter saves the sale, not the product form around it.
         onKeyDown={(e) => {
           if (e.key !== "Enter") return;
           e.preventDefault();
           save();
         }} />
-      <DateField label={t("until_label")} value={lastDay} onChange={setPicked} required
+      <DateField label={t("until_label")} value={lastDay} onChange={(day) => { setPicked(day); setError(""); }} required
         min={today} max={addDays(today, LAST_DAY_AHEAD)} testId="product-sale-until" />
       {margin.sizes
         ? <SizesAfter sizes={margin.sizes} cost={margin.cost} percent={percent ?? 0} priceAfter={salePriceAfter} />

@@ -84,6 +84,8 @@ describe("the owner's quantity deal", () => {
     fireEvent.click(screen.getByTestId("product-multi-buy-save"));
     expect(screen.getByText(t[key])).toBeTruthy();
     expect(api.put).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("product-multi-buy-price-input"), { target: { value: "90" } });
+    expect(screen.queryByText(he.settings.products.multi_buy[key])).toBeNull();
   });
 
   it.each([

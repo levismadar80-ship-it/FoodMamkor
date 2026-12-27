@@ -78,7 +78,11 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
   const [badRow, setBadRow] = useState(/** @type {number | null} */ (null));
   useEffect(() => onBusy(busy), [busy, onBusy]);
   /** @param {number} id @param {Partial<Row>} change */
-  const edit = (id, change) => setRows((all) => all.map((row) => (row.id === id ? { ...row, ...change } : row)));
+  const edit = (id, change) => {
+    setRows((all) => all.map((row) => (row.id === id ? { ...row, ...change } : row)));
+    setError("");
+    setBadRow(null);
+  };
   const add = () => setRows((all) => [...all, { id: Math.max(...all.map((row) => row.id)) + 1, qty: "", percent: "" }]);
   const save = async () => {
     const read = readRows(rows);

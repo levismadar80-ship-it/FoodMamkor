@@ -10725,7 +10725,6 @@
       "sale": {
         "running": "Sale: {price} instead of {regular}, until {date}",
         "running_percent": "Sale: {percent}% off every option, until {date}",
-        "percent_label": "Percent off",
         "percent_helper": "Each option will also show its regular price, struck through",
         "percent_invalid": "A discount from 1 to 90 percent, in whole numbers",
         "end": "End the sale",

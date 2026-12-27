@@ -69,7 +69,9 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
   const root = useRef(/** @type {HTMLElement | null} */ (null));
 
   const size = sizes.find((s) => s.id === sizeId) ?? null;
-  const base = size ? size.price_agorot : unitPriceAgorot(orderable);
+  // Before a size is picked: the lowest one, never a price no size has.
+  const open = sizes.filter((s) => s.in_stock);
+  const base = size?.price_agorot ?? (open.length ? Math.min(...open.map((s) => s.price_agorot)) : unitPriceAgorot(orderable));
   const unit = base + optionsAgorot(groups, counts, size?.name ?? null);
   const room = roomFor(orderable, size, picks);
   const soldOut = !orderable.in_stock || room === 0;
@@ -304,7 +306,7 @@ function Group({ id, legend, rule, required, missing, missingId, children }) {
 /**
  * One option: the control and its name at the start, the price (or «אזל
  * להיום») at the end.
- * @param {{ soldOut: boolean, price: number, priceId: string, priceIsTotal?: boolean, children: React.ReactNode }} props
+ * @param {{ soldOut: boolean, price: number, was?: number | null, priceId: string, priceIsTotal?: boolean, children: React.ReactNode }} props
  */
 function ChoiceRow({ soldOut, price, was = null, priceId, priceIsTotal = false, children }) {
   const tCart = useTranslations("producer.detail.order_cart");

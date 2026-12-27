@@ -55,7 +55,9 @@ export default function ProductVariantsBlock({ product, orderable = null, picks 
           const menu = menuVariants.get(v.id);
           // A percent sale: the menu carries both prices, else the page's own.
           const onSale = menu ? menu.regular_agorot && menu : sale?.sizes?.find((s) => s.id === v.id);
-          const price = formatPrice(menu || onSale ? agorotToShekels((menu || onSale).price_agorot) : priceOf(product, v));
+          // An option without a price of its own costs the product's sale price.
+          const now = menu || onSale || (v.price_agorot == null && !sale?.sizes && sale);
+          const price = formatPrice(now ? agorotToShekels(now.price_agorot) : priceOf(product, v));
           return (
             <li key={v.id} className="flex flex-wrap items-center justify-between gap-x-3 py-2 min-h-[52px]" data-testid="product-variant-row">
               {/* A gap, not a margin: the price has its own span, so its inline

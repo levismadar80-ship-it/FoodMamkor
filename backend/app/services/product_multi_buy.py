@@ -72,7 +72,7 @@ def unit_agorot(product: Product) -> int | None:
     return product_sale.regular_agorot(product)
 
 
-def size_prices(product: Product) -> dict[Any, int] | None:
+def unit_prices(product: Product) -> dict[Any, int] | None:
     """The exact price of one unit of each size, by size id (None = a product
     without sizes), or None when the product is weighed or a size it sells has
     no exact price."""
@@ -113,7 +113,7 @@ def public_steps(
     if (
         not steps
         or product_sale.sale_running(product, now)
-        or size_prices(product) is None
+        or unit_prices(product) is None
     ):
         return None
     return [
@@ -124,7 +124,7 @@ def public_steps(
 
 def set_steps(product: Product, steps: list[dict[str, int]]) -> None:
     """Set or replace the percent steps; the schema holds their order."""
-    if size_prices(product) is None:
+    if unit_prices(product) is None:
         raise DealRefused(STEPS_NOT_ELIGIBLE_DETAIL)
     end_deal(product)
     product.qty_discounts = steps  # type: ignore[assignment]
@@ -173,7 +173,7 @@ def _step_savings(
 ) -> list[int]:
     """The same for the percent steps: the highest step the units of all the
     lines reach, off the price of each line's own size (rule 6)."""
-    prices = size_prices(product) or {}
+    prices = unit_prices(product) or {}
     total = sum(int(line.qty) for line in lines)
     reached = [
         step["percent"]

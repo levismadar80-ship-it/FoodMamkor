@@ -102,7 +102,7 @@ def _check_new_names(
     )
 
 
-def _saved(product: Any) -> dict[str, Any]:
+def _variants_saved(product: Any) -> dict[str, Any]:
     return {
         "variants": product.variants,
         "sale": product.public_sale,
@@ -136,7 +136,7 @@ def put_product_variants(  # noqa: PLR0913 — FastAPI-injected parameters
             ).model_dump(),
         )
         if "variants" not in body.model_fields_set:
-            return _saved(product)
+            return _variants_saved(product)
     # MEH-3022: the per-product cap, a 409 in Hebrew. The schema's own
     # max_length is the looser bound on the request body.
     if body.variants:
@@ -159,4 +159,4 @@ def put_product_variants(  # noqa: PLR0913 — FastAPI-injected parameters
     db.refresh(product)
     # MEH-4000 follow-up: in stock on an open menu → one email per waiting buyer.
     product_restock.take_due(db, product)
-    return _saved(product)
+    return _variants_saved(product)

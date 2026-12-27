@@ -10719,7 +10719,6 @@
       "sale": {
         "running": "מבצע: {price} במקום {regular} עד {date}",
         "running_percent": "מבצע: {percent}% הנחה על כל האפשרויות עד {date}",
-        "percent_label": "אחוז ההנחה",
         "percent_helper": "ליד כל אפשרות יופיע גם המחיר הרגיל שלה, עם קו עליו",
         "percent_invalid": "צריך הנחה מ-1 עד 90 אחוזים, במספר שלם",
         "end": "לסיים את המבצע",

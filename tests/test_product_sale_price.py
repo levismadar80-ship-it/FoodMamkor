@@ -471,3 +471,32 @@ def test_saving_the_sizes_says_the_sale_ended(client, db):
     after = save(2100)
     assert after["sale"] is None
     assert after["sale_opens_at"] is not None
+
+
+def test_a_percent_that_leaves_an_option_free_is_refused(client, db):
+    shop = Shop(db)
+    _sized(db, shop, 100, 3500)
+    res = _put_percent(client, shop, 90)
+    assert (res.status_code, ps.after_percent(100, 90)) == (200, 10)
+    assert ps.after_percent(55, 90) == 0
+    shop = Shop(db)
+    _sized(db, shop, 55, 3500)
+    assert _put_percent(client, shop, 90).json()["detail"] == ps.NOT_LOWER_DETAIL
+
+
+def test_after_a_percent_sale_ends_an_order_costs_the_regular_price(
+    client, db, flag_on, sent
+):
+    shop = Shop(db)
+    small, _big = _sized(db, shop, 2000, 3500)
+    assert _put_percent(client, shop, 10).status_code == 200
+    db.refresh(shop.bread)  # the request wrote it in a session of its own
+    shop.bread.sale_ends_at = utc_now() - timedelta(minutes=1)
+    db.commit()
+    items = [{"product_id": str(shop.bread.id), "variant_id": str(small.id), "qty": 1}]
+    body = valid_order_payload(
+        shop, slot_of(client, shop), code_for(client, shop, sent), items=items
+    )
+    order = client.post("/product-orders", json=body)
+    assert order.status_code == 201, order.text
+    assert order.json()["estimated_total_agorot"] == 2000

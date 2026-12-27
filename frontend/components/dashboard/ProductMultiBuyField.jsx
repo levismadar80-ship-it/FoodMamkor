@@ -74,14 +74,19 @@ function useDealForm(productId, onSaved) {
     if (agorot === null || !(agorot >= 1)) return setError(t("invalid"));
     await send(() => api.put(`/producers/me/products/${productId}/multi-buy`, { qty: count, price_agorot: agorot }), t("save_failed"));
   };
-  return { qty, setQty, price, setPrice, busy, error, save };
+  /** A corrected value takes the old error away. @param {(value: string) => void} set @param {string} value */
+  const edit = (set, value) => {
+    set(value);
+    setError("");
+  };
+  return { qty, setQty, price, setPrice, edit, busy, error, save };
 }
 
 /** @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void, onBusy: (busy: boolean) => void }} props */
 export function DealForm({ productId, margin, onSaved, onClose, onBusy }) {
   const t = useTranslations("settings.products.multi_buy");
   const tCommon = useTranslations("common");
-  const { qty, setQty, price, setPrice, busy, error, save } = useDealForm(productId, onSaved);
+  const { qty, setQty, price, setPrice, edit, busy, error, save } = useDealForm(productId, onSaved);
   useEffect(() => onBusy(busy), [busy, onBusy]);
   // Enter saves the deal, not the product form around it.
   const onEnter = (/** @type {import("react").KeyboardEvent} */ e) => {
@@ -92,9 +97,9 @@ export function DealForm({ productId, margin, onSaved, onClose, onBusy }) {
   return (
     <div className="space-y-2" data-testid="product-multi-buy-form">
       <Input size="sm" inputMode="numeric" label={t("qty_label")} value={qty} onKeyDown={onEnter}
-        onChange={(e) => setQty(e.target.value)} data-testid="product-multi-buy-qty-input" />
+        onChange={(e) => edit(setQty, e.target.value)} data-testid="product-multi-buy-qty-input" />
       <Input size="sm" inputMode="decimal" label={t("price_label")} value={price} helperText={t("helper")} onKeyDown={onEnter}
-        onChange={(e) => setPrice(e.target.value)} data-testid="product-multi-buy-price-input" />
+        onChange={(e) => edit(setPrice, e.target.value)} data-testid="product-multi-buy-price-input" />
       <DiscountLeft margin={margin} after={unitInSet(qty, price)} />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-multi-buy-save">{t("save")}</Button>

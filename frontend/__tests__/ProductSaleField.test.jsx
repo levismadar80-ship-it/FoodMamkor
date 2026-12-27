@@ -158,6 +158,8 @@ describe("a percent sale on options with prices of their own", () => {
     fireEvent.click(screen.getByTestId("product-sale-save"));
     expect(screen.getByText(he.settings.products.sale.percent_invalid)).toBeTruthy();
     expect(api.put).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("product-sale-price-input"), { target: { value: "20" } });
+    expect(screen.queryByText(he.settings.products.sale.percent_invalid)).toBeNull();
   });
 
   it("while it runs the owner reads the percent", () => {
@@ -177,6 +179,12 @@ describe("a percent sale on options with prices of their own", () => {
     wrap(<ProductVariantsBlock product={sized({ sale: { ...sale, ends_at: new Date(Date.now() - 60_000).toISOString() } })} />);
     expect(screen.queryByTestId("product-variant-was")).toBeNull();
     expect(text(screen.getAllByTestId("product-variant-row")[1])).toContain("35 ₪");
+  });
+
+  it("options at the product's own price show its sale price, not the regular one", () => {
+    const plain = variants.map((v) => ({ ...v, price_agorot: null }));
+    wrap(<ProductVariantsBlock product={product({ variants: plain, sale: SALE })} />);
+    expect(screen.getAllByTestId("product-variant-row").map((r) => /22 ₪/.test(text(r)))).toEqual([true, true]);
   });
 
   it("only one option in stock: no «מ-»", () => {

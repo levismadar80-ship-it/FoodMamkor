@@ -208,7 +208,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
               />
               {/* Last in the row, so its editor opens under every button
                   without reordering with CSS (VisualOrderGuard, MEH-2747). */}
-              <AdminProductSizesButton product={p} onSaved={(variants) => patchRow(p.id, { variants })} />
+              <AdminProductSizesButton product={p} onSaved={(_, saved) => patchRow(p.id, saved)} />
             </li>
           ))}
         </ul>
