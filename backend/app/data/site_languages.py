@@ -40,6 +40,10 @@ class SiteLanguage:
     total: str
     about: str
     units: tuple[str, ...]
+    # The words of a link whose sentence says nothing about it: a button, and
+    # an address inside a sentence.
+    open_label: str
+    link_label: str
 
 
 DEFAULT_LANGUAGE = "he"
@@ -55,6 +59,8 @@ LANGUAGES: dict[str, SiteLanguage] = {
         total="לתשלום",
         about="כ-",
         units=("ק״ג", "גרם"),
+        open_label="לפתיחה",
+        link_label="לקישור",
     ),
     "en": SiteLanguage(
         rtl=False,
@@ -66,5 +72,7 @@ LANGUAGES: dict[str, SiteLanguage] = {
         total="To pay",
         about="about ",
         units=("kg", "g"),
+        open_label="Open",
+        link_label="Open link",
     ),
 }
