@@ -164,7 +164,25 @@ describe("OrdersPushRow", () => {
       apiMock.get.mockResolvedValue({ data: { subscribed: false } });
       fireEvent.click(await theTest());
       await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("false"));
+      apiMock.post.mockResolvedValue({ data: { subscribed: true } });
       expect(screen.getByText(MSG.push_test_failed)).toBeTruthy();
+      // Turning it on again starts clean: the old answer is not about this.
+      fireEvent.click(theSwitch());
+      await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("true"));
+      expect(screen.queryByTestId("orders-push-test-result")).toBeNull();
+    });
+
+    it("while the state is read again after a failure, nothing can be switched", async () => {
+      apiMock.post.mockRejectedValue({ response: { status: 502 } });
+      render(intl(<OrdersPushRow />));
+      const button = await theTest();
+      let finish;
+      apiMock.get.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+      fireEvent.click(button);
+      expect(await answer()).toBe(MSG.push_test_failed);
+      expect(screen.queryByTestId("orders-push-switch")).toBeNull();
+      await act(async () => finish({ data: { subscribed: true } }));
+      expect(theSwitch().getAttribute("aria-checked")).toBe("true");
     });
   });
 

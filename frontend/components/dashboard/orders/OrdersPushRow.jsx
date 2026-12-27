@@ -107,7 +107,7 @@ function useTestPush(readAgain) {
       setSending(false);
     }
   };
-  return { sending, result, send };
+  return { sending, result, send, reset: () => setResult(null) };
 }
 
 /** The switch's state: on, busy, why it cannot be turned on, a failed save. */
@@ -147,6 +147,13 @@ function usePushSwitch() {
     setReadAttempt((n) => n + 1);
   };
 
+  /** The state is unknown until the new read answers, so nothing can be
+   * switched meanwhile and a late answer cannot undo it. */
+  const readAgain = () => {
+    setOn(null);
+    retryRead();
+  };
+
   const toggle = async () => {
     // A read is never allowed to settle behind a write from this switch.
     if (on === null || busy) return;
@@ -170,14 +177,18 @@ function usePushSwitch() {
       setBusy(false);
     }
   };
-  return { on, busy, unavailable: unsupported || refused, failed, readFailed, retryRead, toggle };
+  return { on, busy, unavailable: unsupported || refused, failed, readFailed, retryRead, readAgain, toggle };
 }
 
 export default function OrdersPushRow() {
   const t = useTranslations("dashboard.producer.orders");
   const tRoot = useTranslations();
-  const { on, busy, unavailable, failed, readFailed, retryRead, toggle } = usePushSwitch();
-  const test = useTestPush(retryRead);
+  const { on, busy, unavailable, failed, readFailed, retryRead, readAgain, toggle } = usePushSwitch();
+  const test = useTestPush(readAgain);
+  const flip = () => {
+    test.reset();
+    toggle();
+  };
 
   const reading = on === null && !unavailable && !readFailed;
   const iosTab = useIosBrowserTab();
@@ -189,8 +200,8 @@ export default function OrdersPushRow() {
         {(on !== null || unavailable) ? (
           <Switch
             checked={on === true}
-            onClick={toggle}
-            disabled={busy || (unavailable && !on)}
+            onClick={flip}
+            disabled={busy || test.sending || (unavailable && !on)}
             aria-labelledby="orders-push-label"
             data-testid="orders-push-switch"
           />
@@ -202,7 +213,7 @@ export default function OrdersPushRow() {
         </span>
       </div>
       {on === true && (
-        <Button variant="text" size="sm" onClick={test.send} disabled={test.sending || busy} data-testid="orders-push-test">
+        <Button variant="text" size="sm" className="-ms-3" onClick={test.send} disabled={test.sending || busy} data-testid="orders-push-test">
           {t("push_test")}
         </Button>
       )}
