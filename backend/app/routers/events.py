@@ -438,19 +438,22 @@ def _new_event_row(producer_id: UUID, data: EventCreate, day: date) -> Event:
     return event
 
 
-def create_event_for(
+def create_event_for(  # noqa: PLR0913 — the save, its actor, its tasks, its dry run
     db: Session,
     producer_id: UUID,
     data: EventCreate,
     *,
     actor: User,
     background_tasks: BackgroundTasks,
+    dry_run: bool = False,
 ) -> EventCreatedOut:
     """Create an event for `producer_id`. MEH-3873: the ONE create path — the
     owner's POST /events and the admin's POST /admin/producers/{id}/events
     (routers/admin_business_content.py) both land here, so every rule below
     holds for both. `actor` is who pressed save (image-ownership check);
-    the caller has already decided that `actor` may write for `producer_id`."""
+    the caller has already decided that `actor` may write for `producer_id`.
+    `dry_run`: every check and the event as it would be saved, flushed and not
+    committed; the caller rolls back (services/mcp_dry_run.py)."""
     if data.category not in EVENT_CATEGORY_KEYS:
         raise HTTPException(
             status_code=400,
@@ -489,6 +492,11 @@ def create_event_for(
 
     rows = [_new_event_row(producer_id, data, day) for day in dates]
     db.add_all(rows)  # MEH-4082: one commit — every week, or none
+    if dry_run:
+        db.flush()
+        return EventCreatedOut(
+            **_serialize(rows[0]).model_dump(), repeat_count=len(rows)
+        )
     db.commit()
     event = rows[0]
     db.refresh(event)
@@ -582,13 +590,14 @@ def update_event(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3022 a
     )
 
 
-def update_event_row(
+def update_event_row(  # noqa: PLR0913 — as create_event_for
     db: Session,
     event: Event,
     data: EventUpdate,
     *,
     actor: User,
     background_tasks: BackgroundTasks,
+    dry_run: bool = False,  # as in create_event_for
 ) -> EventOut:
     """Apply an edit to `event`. MEH-3873: the ONE update path — the owner's
     PUT /events/{id} and the admin's PUT /admin/events/{id} both land here.
@@ -676,6 +685,9 @@ def update_event_row(
         setattr(event, field, value)
     _drop_signup_fields(event)  # MEH-4080
     _trim_outside_to_cap(db, event)
+    if dry_run:
+        db.flush()
+        return _serialize(event)
     # MEH-3227: cancelled → sign-ups cancelled; moved → registrants told.
     after_item_edit(db, event, before, background_tasks, is_test_item(event))
     registration_waitlist.offer_after_outside_drop(  # MEH-4800

@@ -730,10 +730,13 @@ def _admin_products_editable(db: Session, producer_id: UUID) -> Producer:
     return producer
 
 
-def add_admin_product(db: Session, producer_id: UUID, data: ProductCreate) -> Product:
+def add_admin_product(
+    db: Session, producer_id: UUID, data: ProductCreate, *, dry_run: bool = False
+) -> Product:
     """Add one product to a page no account owns yet, and commit. The one
     insert for the admin's product: this route and the admin MCP tool
-    (services/mcp_admin_draft_sections.py) both call it."""
+    (services/mcp_admin_draft_sections.py) both call it. `dry_run`: flushed and
+    not committed; the caller rolls back (services/mcp_dry_run.py)."""
     producer = _admin_products_editable(db, producer_id)
     enforce_cap(  # MEH-3022: the same cap the owner's create has
         db.query(Product).filter(Product.producer_id == producer.id).count(),
@@ -746,6 +749,9 @@ def add_admin_product(db: Session, producer_id: UUID, data: ProductCreate) -> Pr
         producer_id=producer.id, **data.model_dump(exclude=_OWNER_DECLARED_FLAGS)
     )
     db.add(product)
+    if dry_run:
+        db.flush()
+        return product
     db.commit()
     db.refresh(product)
     return product

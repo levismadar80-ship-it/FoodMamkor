@@ -75,6 +75,24 @@ def _scanned_product_args(item: dict[str, str]) -> dict[str, Any]:
     return args
 
 
+def _rounded_prices(products: list[dict[str, str]]) -> list[dict[str, Any]]:
+    """The products whose site price has agorot: the draft holds whole
+    shekels, so 19.90 becomes 20 and the admin has to be told."""
+    out: list[dict[str, Any]] = []
+    for item in products:
+        saved = _price_ils(item.get("price", ""))
+        match = _SHEKEL.match(item.get("price", "").strip())
+        if saved is not None and match and float(match.group(1)) != saved:
+            out.append(
+                {
+                    "name": item["name"],
+                    "site_price": item["price"],
+                    "price_min_ils": saved,
+                }
+            )
+    return out
+
+
 def _draft_args(scan: SiteScan) -> dict[str, Any]:
     args: dict[str, Any] = {
         draft_key: scan.value(key)
@@ -149,6 +167,7 @@ def admin_scan_website(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         "draft_product_args": [_scanned_product_args(p) for p in products],
         "opening_hours": "\n".join(hours),
         "from_price_products": from_prices,
+        "rounded_prices": _rounded_prices(products),
         "warnings": _warnings(scan),
         "next_step": (
             "Show the admin what was found. To use it, pass draft_business_args "
@@ -156,7 +175,9 @@ def admin_scan_website(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             "each product to admin_add_draft_product, and opening_hours to "
             "admin_update_draft_order_settings. Each of those is a preview the "
             "admin confirms. Products in from_price_products have a starting "
-            "price, not a fixed one: say «from» when showing them. Show every "
+            "price, not a fixed one: say «from» when showing them. Prices in "
+            "rounded_prices were rounded to whole shekels: show the admin the "
+            "site's price beside the rounded one. Show every "
             "entry of warnings to the admin."
         ),
         "note": (

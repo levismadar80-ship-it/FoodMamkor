@@ -16,7 +16,7 @@ import asyncio
 import httpx
 
 from app import db_bulkhead
-from app.db_bulkhead import BUSY_DETAIL, DbBulkheadMiddleware
+from app.db_bulkhead import CUT_OFF_DETAIL, DbBulkheadMiddleware
 from app.api_errors import detail_text
 
 LIMIT = 4
@@ -76,7 +76,9 @@ def test_a_hung_mcp_call_is_cut_off_and_frees_its_slot(monkeypatch):
 
     r, gate = asyncio.run(run())
     assert r.status_code == 503
-    assert detail_text(r.json()["detail"]) == BUSY_DETAIL
+    assert detail_text(r.json()["detail"]) == CUT_OFF_DETAIL
+    # Nothing tells the app to send it again: the first call may have saved.
+    assert "retry-after" not in r.headers
     assert gate.semaphore._value == LIMIT
     assert gate.mcp_semaphore._value == db_bulkhead.MCP_MAX_IN_FLIGHT
 

@@ -134,6 +134,49 @@ def test_opening_hours_from_specification_and_from_text() -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("opens", "closes", "kept"),
+    [
+        ("00:00", "00:00", False),
+        ("00:00:00", "00:00", False),
+        ("09:00", "09:00", False),
+        ("00:00", "23:59", True),
+        ("00:00", "24:00", True),
+    ],
+)
+def test_a_day_that_opens_and_closes_at_once_is_closed(opens, closes, kept) -> None:
+    """schema.org writes a closed day as 00:00-00:00; read as hours it marked
+    the business open on Shabbat."""
+    node = {
+        "@type": "Bakery",
+        "name": "מאפייה",
+        "openingHoursSpecification": [
+            {"dayOfWeek": "Friday", "opens": "07:00", "closes": "13:00"},
+            {"dayOfWeek": "Saturday", "opens": opens, "closes": closes},
+        ],
+        "openingHours": ["Su 08:00-14:00", f"Sa {opens}-{closes}"],
+    }
+    hours = read_html("https://example.co.il/", _ld(node)).value("opening_hours")
+    assert "Friday 07:00-13:00" in hours and "Su 08:00-14:00" in hours
+    assert [h for h in hours if h.startswith("Sa")] == (
+        [f"Saturday {opens}-{closes}", f"Sa {opens}-{closes}"] if kept else []
+    )
+
+
+def test_a_closed_day_leaves_the_open_days_written_beside_it() -> None:
+    texts = [
+        "Mo-Fr 08:00-16:00, Sa 00:00-00:00",
+        "Sa,Su 00:00-00:00; Fr 07:00-13:00",
+        "Fr 08:00-12:00 Sa 00:00-00:00",
+    ]
+    node = {"@type": "Bakery", "name": "מאפייה", "openingHours": texts}
+    assert read_html("https://example.co.il/", _ld(node)).value("opening_hours") == [
+        "Mo-Fr 08:00-16:00",
+        "Fr 07:00-13:00",
+        "Fr 08:00-12:00",
+    ]
+
+
 def test_a_street_address_and_a_product_with_its_own_offer() -> None:
     nodes = [
         {"@type": "WebSite", "name": "not the business"},

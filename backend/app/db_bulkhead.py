@@ -57,6 +57,9 @@ log = logging.getLogger(__name__)
 WAIT_SECONDS = 10.0
 RETRY_AFTER_SECONDS = 2
 BUSY_DETAIL = "האתר עמוס כרגע. נסו שוב בעוד רגע."
+# An MCP call cut at its deadline was already running, and its thread goes on:
+# the change may be saved. «Busy, try again» made the app do it twice.
+CUT_OFF_DETAIL = "הפעולה ארכה יותר מדי. ייתכן שהשינוי נשמר: בדקו לפני שמנסים שוב."
 
 # Connections reserved for users outside the gate (module docstring).
 POOL_HEADROOM = 2
@@ -322,7 +325,7 @@ class DbBulkheadMiddleware:
                 scope["path"],
             )
             if not started:  # a half-sent response can only be cut off
-                await _send_busy(send, close=True)
+                await _send_error(send, 503, CUT_OFF_DETAIL)
 
 
 class _BodyTooLarge(Exception):

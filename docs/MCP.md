@@ -581,6 +581,15 @@ same validation and duplicate checks run.
   Not arguments at all: status, `kosher` / `kashrut_dairy`, the licence
   fields, `is_recommended` / `recommended_note` / `in_season_until`, images,
   logo (those two: `admin_set_draft_images`), categories and delivery rows.
+- **The preview is the save, undone (27/12/2026, refs MEH-4467).** A preview of
+  a draft's details, order settings, product (add, edit) or event (add, edit)
+  runs the save itself up to its commit, inside a savepoint that is rolled back
+  (`services/mcp_dry_run.py`, the saves' `dry_run`). So `after` is the row as
+  it will be stored, a value the save drops or changes is named in `warning`
+  (a taken page address, a participant cap on an event with no sign-up), and
+  what the save refuses is refused at the preview. `admin_update_lead` refuses
+  a value the lead schema cannot read instead of clearing the stored one.
+  Guard: `tests/test_admin_mcp_truthful_preview.py`.
 - **A trail.** Every applied write adds one `admin_audit_log` row (`MCP
   <tool>`, the admin as actor, the row it changed, `{"via": "mcp-admin"}`),
   in the save's own transaction (`admin_audit.add_in_transaction`), so the change and its
@@ -623,6 +632,10 @@ same validation and duplicate checks run.
   upload is stored (`routers/upload.py`), so this server never opens the
   link; then `admin_update_producer_row` saves the list (cap 20) and deletes
   the removed pictures. A save that is refused deletes the copies it made.
+  The links are copied side by side within 12 s (`PICTURES_WITHIN_S`), under
+  the 20 s MCP deadline; past that nothing is saved, and a copy that ends later
+  is deleted. A link added to the same draft in the last 30 minutes is named in
+  the preview's `warning`, in case the first answer was lost.
   The remove and pictures tools say `destructiveHint`.
 - **The steps that reach someone (chunk 3b-2, 11/12/2026).** The owner
   invite, the claim link, the publish with consent and the thank-you to a

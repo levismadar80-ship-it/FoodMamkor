@@ -210,10 +210,17 @@ def _apply_page_details(producer: Producer, data: ProducerAdminCreate) -> None:
 
 
 def admin_create_producer_row(
-    db: Session, data: ProducerAdminCreate, background_tasks: BackgroundTasks
+    db: Session,
+    data: ProducerAdminCreate,
+    background_tasks: BackgroundTasks,
+    *,
+    dry_run: bool = False,
 ) -> Producer:
     """Admin-created producers are auto-approved — unless `as_draft`, which
-    prepares an ownerless draft for the owner-claim link (MEH-2322)."""
+    prepares an ownerless draft for the owner-claim link (MEH-2322).
+
+    `dry_run`: every check and the row as it would be saved, flushed and not
+    committed; the caller rolls back (services/mcp_dry_run.py)."""
     # MEH-3336: the suggestion is Latin (Instagram handle, else the name
     # transliterated); a typed slug must be Latin too (_guard_supplied_slug).
     if data.slug:
@@ -331,6 +338,9 @@ def admin_create_producer_row(
     create_primary_branch_location(db, producer)
     create_market_stand_locations(db, producer, data.market_stands)  # MEH-4423
 
+    if dry_run:
+        db.flush()
+        return producer
     db.commit()
     db.refresh(producer)
     # MEH-2852: an admin-created business is live at once (a draft is not).
@@ -371,6 +381,8 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     producer_id: UUID,
     data: ProducerAdminUpdate,
     background_tasks: BackgroundTasks,
+    *,
+    dry_run: bool = False,  # as in admin_create_producer_row
 ) -> Producer:
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
@@ -486,6 +498,9 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     # mirror's source off the instance is what makes them unable to drift.
     _mirror_place(db, producer, payload, town_before, point_before)
 
+    if dry_run:
+        db.flush()
+        return producer
     db.commit()
     db.refresh(producer)
     # MEH-3258: a category write can move competitor conflicts (no-op on None).

@@ -257,13 +257,23 @@ def _ld_day(value: Any) -> str:
     return _DAY_NAMES.get(name[:2].lower(), name)
 
 
+# «Sa 00:00-00:00» in the site's own text, with the days written before it.
+_CLOSED_TEXT = re.compile(
+    r"[^\d;]*\b(\d{1,2}:\d{2})(?::\d{2})?\s*[-–]\s*\1(?::\d{2})?(?![\d:])"
+)
+
+
 def _ld_hours(node: dict[str, Any]) -> list[str]:
     """Opening hours as lines: «Monday 08:00-16:00» or the site's own text
-    («Mo-Fr 08:00-16:00»), never reworded."""
+    («Mo-Fr 08:00-16:00»), never reworded. A day that opens and closes at the
+    same time is closed that day (schema.org), so it gets no line: read as
+    hours, «Saturday 00:00-00:00» marks the business open on Shabbat."""
     lines: list[str] = []
     specs = node.get("openingHoursSpecification")
     for spec in specs if isinstance(specs, list) else [specs]:
         if not isinstance(spec, dict) or not spec.get("opens"):
+            continue
+        if str(spec["opens"])[:5] == str(spec.get("closes", ""))[:5]:
             continue
         days = spec.get("dayOfWeek")
         for day in days if isinstance(days, list) else [days]:
@@ -273,8 +283,11 @@ def _ld_hours(node: dict[str, Any]) -> list[str]:
                 )
     raw = node.get("openingHours")
     for text in raw if isinstance(raw, list) else [raw]:
-        if isinstance(text, str) and text.strip():
-            lines.append(" ".join(text.split())[:100])
+        if not isinstance(text, str):
+            continue
+        text = " ".join(_CLOSED_TEXT.sub("", text).split()).strip(" ,;")
+        if text:
+            lines.append(text[:100])
     return lines[:21]
 
 
