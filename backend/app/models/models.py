@@ -46,6 +46,7 @@ from app.data.cities import canonical_city
 from app.services.producer_video import video_dict
 from app.database import Base
 from app.models.producer_notifications import ProducerNotificationColumns
+from app.models.user_language import UserLanguageColumn
 
 # MEH-1823: Producer.active_offer expires in Israel time, as vacation_until
 # does. clock.py imports only app.config, so this adds no cycle.
@@ -1099,13 +1100,8 @@ class Producer(ProducerNotificationColumns, Base):
     )
 
 
-class User(UpdatedAt, Base):
+class User(UserLanguageColumn, UpdatedAt, Base):
     __tablename__ = "users"
-    __table_args__ = (
-        # MEH-4467: the shape and not the list (app/data/site_languages.py), so a
-        # new language needs no migration.
-        CheckConstraint("locale ~ '^[a-z]{2}$'", name="users_locale_check"),
-    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email = Column(String(200), unique=True, nullable=False)
@@ -1133,10 +1129,6 @@ class User(UpdatedAt, Base):
     google_id = Column(String(200), unique=True, nullable=True)
     apple_id = Column(String(200), unique=True, nullable=True)
     is_blocked = false_flag()
-    # MEH-4467: the language of the site she last used while signed in, for the
-    # emails that come later (services/buyer_language.user_language). NULL reads
-    # as Hebrew. Written by PUT /users/me/locale only.
-    locale = Column(String(2), nullable=True)
     # MEH-2952 (MEH-2892 §C.3): a test identity for the post-release smoke.
     # Same rules as Producer.is_test: NOT NULL + server default false
     # (revision b8cb5480552f), written only by the seed script and an admin
