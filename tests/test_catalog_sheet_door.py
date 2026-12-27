@@ -498,6 +498,46 @@ def test_an_unknown_stock_word_is_reported_not_guessed():
     assert out.items == [] and out.row_errors == [(2, "unknown_stock")]
 
 
+@pytest.mark.parametrize("price", ["לפי משקל", "25-30", "25 שקל לקילו"])
+def test_an_unreadable_price_is_reported_and_the_row_is_kept(price):
+    out = parse_csv(f"שם,מחיר\nלחם,{price}\nחלה,25 ₪\nפיתה,\n".encode())
+    # The row still carries its stock and text: dropping it would mark the
+    # synced product out of stock.
+    assert [i.name for i in out.items] == ["לחם", "חלה", "פיתה"]
+    assert out.row_errors == [(2, "unknown_price")]
+
+
+@pytest.mark.parametrize(
+    "header",
+    ["מחיר (₪)", "מחיר ₪", 'מחיר בש"ח', 'מחיר (ש"ח)', "מחיר (בש״ח)", "Price (ILS)"],
+)
+def test_a_price_header_with_a_currency_is_read(header):
+    cell = '"' + header.replace('"', '""') + '"'
+    assert parse_csv(f"שם,{cell}\nלחם,32\n".encode()).items[0].price == "32"
+
+
+@pytest.mark.parametrize("header", ["מחיר מבצע", "מחיר (מבצע)", "מחיר ($)", "מחירון"])
+def test_another_price_column_is_not_the_price(header):
+    assert parse_csv(f"שם,{header}\nלחם,32\n".encode()).items[0].price is None
+
+
+def test_a_renamed_dash_in_the_sheet_keeps_the_same_product(client, db):
+    user, producer = _owner(db)
+
+    def upload(name):
+        return client.post(
+            "/producers/me/catalog-connections/csv",
+            files={"file": ("c.csv", f"שם,מחיר\n{name},30\n".encode(), "text/csv")},
+            data={"consent": "true"},
+            headers=auth_header(user),
+        )
+
+    assert upload("לחם - קטן").status_code == 200
+    assert upload("לחם – קטן").status_code == 200
+    rows = db.query(Product).filter(Product.producer_id == producer.id).all()
+    assert [(r.name, r.in_stock) for r in rows] == [("לחם – קטן", True)]
+
+
 def test_a_sheet_too_big_says_sheet_not_file(client, db, google, monkeypatch):
     user, _ = _owner(db)
     monkeypatch.setattr(catalog_sources, "MAX_SOURCE_BYTES", 10)

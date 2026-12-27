@@ -3808,6 +3808,12 @@ published product whose owner filled the allergen info and declared X in neither
 OR-ed with their text, and `GET /search` reads them on the product row itself, so
 «טבעוני» alone still lists products. Neither is ever dropped by the fallback below.
 
+**Geresh and gershayim.** A search word holding any of `' ׳ ’ ‘` or `" ״ ” “` matches
+any one character there (`hebrew_search.token_patterns`, LIKE `_`), and is also tried without
+the mark when 3 letters remain, so «ג'חנון», «ג׳חנון» and «גחנון» find each other from the
+marked side. Both product endpoints return `in_stock` per product (the order menu's rule,
+`product_search.is_in_stock`); a sold-out one reads «אזל כרגע».
+
 **Wrong keyboard layout, niqqud, final letters (MEH-3415).** The query is normalised
 first (`hebrew_search.normalise`: niqqud dropped, nothing else; a trailing regular
 letter also tries its final form; category names alone also try the other direction, `hebrew_search.regular_form`, so «שמן» reaches «שמנים» without matching «שמנת» in products). When the query as typed returns nothing, both

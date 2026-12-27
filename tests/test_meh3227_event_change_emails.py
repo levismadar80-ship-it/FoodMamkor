@@ -249,7 +249,7 @@ def _words(monkeypatch, **over):
 def test_words_for_a_new_place(monkeypatch):
     subject, body = _words(monkeypatch, was_place="הרצל 5, חדרה")
     assert subject == "המקום של «יום פתוח» השתנה"
-    assert "מאפיית הגליל שינו את המקום של «יום פתוח»." in body
+    assert "מאפיית הגליל שינו את המקום." in body
     assert "המקום החדש: הגפן 12, חדרה (קודם: הרצל 5, חדרה)" in body
     assert "מתי: 17.11.2026, 10:00" in body
     assert "המועד" not in body
@@ -260,7 +260,7 @@ def test_words_for_both(monkeypatch):
         monkeypatch, was="16.11.2026, 10:00", was_place="הרצל 5, חדרה"
     )
     assert subject == "המועד והמקום של «יום פתוח» השתנו"
-    assert "מאפיית הגליל שינו את המועד והמקום של «יום פתוח»." in body
+    assert "מאפיית הגליל שינו את המועד והמקום." in body
     assert "המועד החדש: 17.11.2026, 10:00 (במקום 16.11.2026, 10:00)" in body
     assert "המקום החדש: הגפן 12, חדרה (קודם: הרצל 5, חדרה)" in body
 

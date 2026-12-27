@@ -125,7 +125,12 @@ export default function SearchProductCard({ card, demo = false, textRow }) {
         card={card}
         textRow={asText}
         href={demo ? null : href}
-        add={card.can_add && (
+        add={card.in_stock === false ? (
+          // Sold out: the words the business page shows, in the same place.
+          <span className="ms-auto">
+            <OrderStepper product={{ id: key, name: card.name, in_stock: false }} qty={0} onChange={onChange} compact />
+          </span>
+        ) : card.can_add && (
           // -mb-2: the control sits partly in the bottom padding, and never over
           // the business name (the filled counter is the full 44px).
           <div className="relative z-10 -mb-2 -me-2 ms-auto" data-testid="search-product-add">

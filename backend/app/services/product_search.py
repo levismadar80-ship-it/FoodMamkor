@@ -110,7 +110,12 @@ def matching_products(
     )
     query = (
         db.query(Product)
-        .options(joinedload(Product.producer))
+        .options(
+            joinedload(Product.producer),
+            # Read by is_in_stock / can_add_as_is: two queries, not two per hit.
+            selectinload(Product.variants),
+            selectinload(Product.option_links),
+        )
         .join(Producer, Producer.id == Product.producer_id)
         .filter(is_business())  # MEH-2459
         # Not a draft (MEH-2312), not hidden (MEH-3926), season not over.
@@ -153,6 +158,12 @@ def spread_over_businesses(rows: list[Product], limit: int) -> list[Product]:
     return out
 
 
+def is_in_stock(product: Product) -> bool:
+    """False = «אזל»: the rule of the business page's order menu
+    (services/product_order_menu_view.py)."""
+    return product_variants.has_stock(product) and product_options.orderable(product)
+
+
 def can_add_as_is(product: Product, business_takes_orders: bool) -> bool:
     """Can one tap put this product in its business's cart?
 
@@ -184,23 +195,13 @@ def product_cards(
     rows = spread_over_businesses(rows, limit)
     if not rows:
         return []
-    ids = [r.id for r in rows]
-    # The variants and option groups of the few cards, in two queries.
-    loaded = {
-        p.id: p
-        for p in db.query(Product)
-        .options(selectinload(Product.variants), selectinload(Product.option_links))
-        .filter(Product.id.in_(ids))
-        .all()
-    }
     producers = list({r.producer_id: r.producer for r in rows if r.producer}.values())
     attach_takes_site_orders_list(producers, db)
     takes = {p.id for p in producers if getattr(p, "takes_site_orders", False)}
     cards = []
     now = utc_now()  # one moment for the sale and the deal
-    for row in rows:
-        product = loaded.get(row.id, row)
-        producer = row.producer
+    for product in rows:
+        producer = product.producer
         cards.append(
             {
                 "id": product.id,
@@ -222,6 +223,7 @@ def product_cards(
                 # «3 ב-100»: the cart and the order apply it, so the card says it.
                 "multi_buy": product_multi_buy.public_deal(product, now),
                 "qty_discounts": product_multi_buy.public_steps(product, now),
+                "in_stock": is_in_stock(product),
             }
         )
     return cards

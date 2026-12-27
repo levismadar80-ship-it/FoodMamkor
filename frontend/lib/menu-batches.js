@@ -36,10 +36,12 @@ export function menuBatches(files) {
   return batches;
 }
 
-// REUSES: backend/app/routers/menu_import.py:_name_key — the publish route's
-// duplicate rule, so a row merged here is one the server would skip anyway.
+// REUSES: backend/app/services/product_import.py:_name_key — the publish
+// route's duplicate rule, so a row merged here is one the server would skip
+// anyway. __tests__/menuNameKey.test.js reads the server's case file.
 /** @param {string} name */
-export const menuNameKey = (name) => name.replace(/\s+/g, " ").trim().toLocaleLowerCase("he");
+export const menuNameKey = (name) => name.replace(/\s+/g, " ").trim().toLocaleLowerCase("he")
+  .replaceAll(/[״“”„]/g, '"').replaceAll(/[׳’‘`´]/g, "'").replaceAll(/[\u05BE\u2010-\u2015\u2212]/g, "-");
 
 /**
  * How complete a read row is: a price beats none, fewer «כדאי לבדוק» beats

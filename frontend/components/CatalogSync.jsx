@@ -43,7 +43,7 @@ import {
 } from "@/lib/generated/api.zod";
 
 const MAX_CSV_BYTES = 5 * 1024 * 1024; // catalog_sources.MAX_SOURCE_BYTES
-const ROW_REASONS = new Set(["missing_name", "id_too_long", "unknown_stock", "duplicate", "too_many_rows"]);
+const ROW_REASONS = new Set(["missing_name", "id_too_long", "unknown_stock", "duplicate", "too_many_rows", "unknown_price"]);
 
 /** @typedef {{ id: string, kind: string, source_url: string, status: string, is_primary: boolean, last_run_at?: string | null, last_ok_at?: string | null }} Connection */
 /** @typedef {{ outcome: string, items_seen: number, items_created: number, items_updated: number, items_skipped: number, row_errors: {row: number, reason: string}[], row_errors_truncated: boolean, connection: Connection }} Run */
