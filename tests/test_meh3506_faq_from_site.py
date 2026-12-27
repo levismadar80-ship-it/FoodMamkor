@@ -149,8 +149,35 @@ def test_a_huge_page_is_read_only_in_part(monkeypatch):
     seen = []
     real = site.sanitize_text
     monkeypatch.setattr(site, "sanitize_text", lambda text, n: seen.append(len(text)) or real(text, n))
+    site.read_questions("".join(f"<details><summary>ש{i}?</summary>{'א' * 500}</details>" for i in range(200)))
+    assert len(seen) == 2 * site._MAX_PAIRS
+    seen.clear()
+    # MEH-4891: long answers also share one limit for the whole page.
     site.read_questions("".join(f"<details><summary>ש{i}?</summary>{'א' * 30_000}</details>" for i in range(200)))
-    assert len(seen) == 2 * site._MAX_PAIRS and max(seen) == site._RAW_ANSWER_MAX
+    assert max(seen) == site._RAW_ANSWER_MAX
+    assert sum(seen) <= site._RAW_PAGE_MAX + site._RAW_ANSWER_MAX
+
+
+def test_a_json_ld_answer_is_cut_before_it_is_read():
+    """MEH-4891: the same limits hold for the questions in the page's data."""
+    pairs = list(site._from_json_ld([_ld(("יש חניה?", "א" * 50_000)).split(">", 1)[1].rsplit("<", 1)[0]]))
+    assert [len(answer) for _, answer in pairs] == [site._RAW_ANSWER_MAX]
+
+
+def test_indentation_does_not_use_up_an_answer():
+    """MEH-4891: a deeply indented page keeps the end of its answer."""
+    rows = "".join(f"\n{' ' * 400}<div>\n{' ' * 400}<span>מילה</span></div>" for _ in range(40))
+    html = f"<details><summary>א?</summary>{rows}<p>סוף.</p></details>"
+    assert _pairs(site.read_questions(html)[0])[0][1].endswith("סוף.")
+
+
+def test_an_answer_buffer_holds_text_only_and_is_bounded():
+    """MEH-4891: empty blocks before an answer are not collected."""
+    reader = site._FaqReader()
+    reader.feed("<h3>א?</h3>" + "<br> " * 50)
+    assert reader._buf == []
+    reader.feed("כן." + "<br>ב" * site._RAW_ANSWER_MAX)
+    assert sum(map(len, reader._buf)) == site._RAW_ANSWER_MAX
 
 
 def test_one_question_written_twice_is_offered_once():

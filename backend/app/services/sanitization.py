@@ -25,10 +25,16 @@ _MAX_PASSES = 5
 _TAG_OPENER = re.compile(r"<[A-Za-z/!?]")
 
 
+def _raw_cap(max_length: int) -> int:
+    """MEH-4891: how much raw text is worth cleaning for a result of
+    `max_length`: twice that, plus room for markup around a short value."""
+    return max_length * 2 + 2000
+
+
 def sanitize_text(value: str | None, max_length: int = 1000) -> str | None:
     if value is None:
         return None
-    text = value
+    text = value[: _raw_cap(max_length)]
     for _ in range(_MAX_PASSES):
         decoded = html.unescape(bleach.clean(text, tags=[], strip=True))
         if decoded == text:

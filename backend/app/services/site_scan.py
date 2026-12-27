@@ -30,6 +30,7 @@ History:  MEH-297 (creation, 14/12/2026). extruct was the plan; its install
 
 from __future__ import annotations
 
+import codecs
 import json
 import logging
 import re
@@ -120,10 +121,22 @@ class _PageReader(HTMLParser):
             self._in_title = False
 
 
+# MEH-4891: the encodings a web page is written in. Python knows others that
+# are not page text; a page that names one is read as UTF-8.
+_PAGE_ENCODINGS = {
+    *("utf-8", "utf-8-sig", "utf-16", "utf-16-le", "utf-16-be", "ascii"),
+    *("cp1250", "cp1251", "cp1252", "cp1253", "cp1255", "cp1256", "cp862"),
+    *("iso8859-1", "iso8859-2", "iso8859-5", "iso8859-6", "iso8859-8", "iso8859-15"),
+    "koi8-r",
+}
+
+
 def _decode_page(page: Page) -> str:
     match = re.search(r"charset=([\w-]+)", page.content_type, re.I)
     for encoding in (match.group(1) if match else "utf-8", "utf-8"):
         try:
+            if codecs.lookup(encoding).name not in _PAGE_ENCODINGS:
+                continue
             return page.body.decode(encoding)
         except (LookupError, UnicodeDecodeError):
             continue
