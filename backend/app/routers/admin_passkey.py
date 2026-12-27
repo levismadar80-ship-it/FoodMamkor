@@ -98,6 +98,24 @@ def _issue_session(
     return Token(access_token=issue_session(response, user))
 
 
+def _check_password(db: Session, user: User, password: str | None) -> None:
+    # MEH-4900: wrong tries are counted per account, as in the settings.
+    email_change_guard.lock_account(db, user.id)
+    try:
+        email_change_guard.check_current_password(
+            user.id,  # type: ignore[arg-type]
+            str(user.password_hash),
+            password,
+        )
+    except HTTPException as exc:
+        if exc.status_code != 403:
+            raise
+        raise HTTPException(
+            status_code=403,
+            detail=api_error_detail("admin_passkey_reauth_required", _STEP_UP),
+        )
+
+
 def _check_step_up(db: Session, user: User, proof: StepUp) -> None:
     """Raise 403 unless `proof` is the strongest one this account can give."""
     if pk.passkeys_of(db, user):
@@ -137,21 +155,7 @@ def _check_step_up(db: Session, user: User, proof: StepUp) -> None:
             )
         return
     if user.password_hash:
-        # MEH-4900: wrong tries are counted per account, as in the settings.
-        email_change_guard.lock_account(db, user.id)
-        try:
-            email_change_guard.check_current_password(
-                user.id,  # type: ignore[arg-type]
-                str(user.password_hash),
-                proof.password,
-            )
-        except HTTPException as exc:
-            if exc.status_code != 403:
-                raise
-            raise HTTPException(
-                status_code=403,
-                detail=api_error_detail("admin_passkey_reauth_required", _STEP_UP),
-            )
+        _check_password(db, user, proof.password)
     # No passkey and no password (a Google / Apple account): the session is
     # the only proof there is, and the same proof the sign-in itself gave.
 
