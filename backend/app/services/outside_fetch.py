@@ -307,13 +307,13 @@ def _get_once(
     )
     with cutoff.armed(deadline.left()):
         try:
-            return _send(client, request, url, max_bytes, deadline)
+            return _read_capped(client, request, url, max_bytes, deadline)
         except httpx.HTTPError:
             deadline.check()  # the cutoff looks like a broken connection
             raise
 
 
-def _send(
+def _read_capped(
     client: httpx.Client,
     request: httpx.Request,
     url: str,
