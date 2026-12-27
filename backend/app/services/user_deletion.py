@@ -21,6 +21,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models import Producer, Product, User
+from app.models.producer_staff import ProducerStaff
 from app.models.models import (
     ContactMessage,
     DeliveryWaitlistEntry,
@@ -422,6 +423,7 @@ def _erase_contact_trail(
       phone and, when her business goes with her, the business phone.
     - email_log (MEH-3404): the rows of the emails we sent her, by account and
       by the fingerprint of her address.
+    - producer_staff: an invitation to a business's staff that is still open.
     - outreach_leads: the lead is about a business and stays; only the
       suggester's name and email are cleared, with her update consent.
 
@@ -464,6 +466,13 @@ def _erase_contact_trail(
             },
             synchronize_session=False,
         )
+    # MEH-4467: an invitation she never accepted has no account on it, so it
+    # does not cascade. Only an address she proved is hers.
+    if email and user.email_verified:
+        db.query(ProducerStaff).filter(
+            ProducerStaff.user_id.is_(None),
+            func.lower(ProducerStaff.invited_email) == email,
+        ).delete(synchronize_session=False)
     waitlist = db.query(DeliveryWaitlistEntry).filter(
         DeliveryWaitlistEntry.user_id == user.id
     )

@@ -88,7 +88,7 @@ producer_recipe_products	keep:part of a recipe; deleted with the recipe or the p
 producer_recipes	keep:part of the business's page; deleted with the business (ON DELETE CASCADE)	backend/app/models/recipes.py
 producer_review_checks	keep:what the admin checked before approving the business; deleted with the business (ON DELETE CASCADE)	backend/app/models/admin_ops.py
 producer_reviews	keep:public review; deleted with her account or with the business (ON DELETE CASCADE)	backend/app/models/engagement.py
-producer_staff	keep:who may handle the business's orders, and who could; deleted with the business or with the staff member's account (ON DELETE CASCADE)	backend/app/models/producer_staff.py
+producer_staff	keep:who may handle the business's orders, and who could; deleted with the business or with the staff member's account (ON DELETE CASCADE), an open invitation with the invited person's account (user_deletion.py)	backend/app/models/producer_staff.py
 producers	keep:the business's page, until it is deleted	backend/app/models/models.py
 product_order_events	keep:the history of an order; deleted with the order (ON DELETE CASCADE). The buyer's and the business's notes in it are set to NULL when the order loses its person	backend/app/models/product_orders.py
 product_order_notifications	keep:one row per message an order owed, so none is sent twice; deleted with the order (ON DELETE CASCADE)	backend/app/models/product_orders.py
