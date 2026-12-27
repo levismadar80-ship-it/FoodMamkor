@@ -80,7 +80,7 @@ def test_classifier_system_is_cached(monkeypatch):
     calls: list[dict] = []
     router.choose(_client(calls), "שלום", [{"name": "לחם", "slug": "bread"}])
     system = calls[0]["system"]
-    assert len(system) == 1
+    assert len(system) == 2  # the second is today's date
     assert "bread" in system[0]["text"]
     assert system[0]["cache_control"] == {"type": "ephemeral"}
 

@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-2109 PR)
 """
 Module:   chat_public_tools
 Purpose:  The live-data tools of the site chat: the read tools of the public
@@ -5,10 +6,11 @@ Purpose:  The live-data tools of the site chat: the read tools of the public
           added to the public server reaches the chat with no change here,
           unless NOT_IN_CHAT names it with a reason.
 Touches:  whatever the public tools read, through services/mcp_protocol, in
-          one READ ONLY transaction with a 5s statement cap.
+          a session of its own: every transaction READ ONLY, 5s a statement.
 Does NOT: choose the tool (chat_intent_router.py), write the answer, fence
-          the data or rate-limit (routers/chat.py), or count the call as an
-          AI assistant's (services/agent_usage.py).
+          the data or rate-limit (routers/chat.py), count the call as an
+          AI assistant's (services/agent_usage.py), log the search or call a
+          model for it (search_service.WORDS_ONLY).
 Related:  services/mcp_protocol.py (PUBLIC_SERVER) · services/chat_db_tools.py
           (get_site_stats) · services/owner_assistant_tools.py (the same idea
           for the dashboard assistant).
@@ -19,14 +21,20 @@ History:  27/12/2026, refs MEH-2109 (one tool list for the chat and for
 from __future__ import annotations
 
 import json
+import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from copy import deepcopy
 from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.orm import Session
 
+from app.database import engine
 from app.services import agent_usage, chat_db_tools
 from app.services.mcp_protocol import PUBLIC_SERVER, call_tool
 from app.services.rescue_reads import rescue_bags_enabled, rescue_cities
+from app.services.search_service import WORDS_ONLY
 
 # Public tools the chat does not offer, and why. Each needs a business's slug,
 # which a visitor never types, and the chat makes one lookup per message.
@@ -45,33 +53,70 @@ ANSWER_MAX_CHARS = 12_000
 
 # Left out of what the model reads. Contact details: the chat names the
 # channel, never the number (MEH-3481). Links and picture fields: the widget
-# links only its own list of pages (app/site_pages.py).
+# links only its own list of pages (app/site_pages.py). sells_on_site is the
+# old name of walk_in_store and reads as «orders on the site».
 _LEFT_OUT = frozenset(
     {
+        "address",
         "contact",
-        "phone",
-        "url",
-        "more_results_url",
+        "contact_email",
+        "email",
+        "facebook",
         "image",
+        "instagram",
         "lat",
         "lng",
+        "more_results_url",
         "next_cursor",
         "next_offset",
+        "phone",
+        "sells_on_site",
+        "url",
+        "website",
+        "whatsapp",
     }
 )
+
+# The same details where a business typed them into its own text.
+_CONTACT_IN_TEXT = re.compile(
+    r"(?:https?://|www\.)\S+"
+    r"|[\w.+-]+@[\w-]+\.[\w.-]+"
+    r"|(?<![\d+])(?:\+?972[\s.-]?|0)(?:\d[\s.-]?){7,8}\d(?!\d)"
+)
+
+# The chat shows one page of results, so it is never offered another.
+_PAGING = ("cursor", "offset")
+_BAGS_TOOL = "search_rescue_bags"
+_BAGS_OFFER = "rescue_today"
 
 
 class ChatToolError(RuntimeError):
     """The lookup gave no usable answer; the chat answers without it."""
 
 
+def bags_on() -> bool:
+    """The chat never speaks of a feature the visitor cannot reach (MEH-2644;
+    the same switches as routers/chat.py _rescue_knowledge)."""
+    return rescue_bags_enabled() and bool(rescue_cities())
+
+
 def _offered(tool: dict[str, Any]) -> bool:
     name = tool["name"]
-    if name == "search_rescue_bags" and not (rescue_bags_enabled() and rescue_cities()):
-        # The chat never speaks of a feature the visitor cannot reach
-        # (MEH-2644; the same switches as routers/chat.py _rescue_knowledge).
+    if name == _BAGS_TOOL and not bags_on():
         return False
     return name in PUBLIC_SERVER.read_only and name not in NOT_IN_CHAT
+
+
+def _schema(tool: dict[str, Any]) -> dict[str, Any]:
+    schema: dict[str, Any] = deepcopy(tool["inputSchema"])
+    for key in _PAGING:
+        schema["properties"].pop(key, None)
+    offers = schema["properties"].get("offers")
+    if offers and not bags_on():
+        offers["items"]["enum"].remove(_BAGS_OFFER)
+        offers["maxItems"] -= 1
+        offers["description"] = "Businesses with ANY of these right now."
+    return schema
 
 
 def model_tools() -> list[dict[str, Any]]:
@@ -81,7 +126,7 @@ def model_tools() -> list[dict[str, Any]]:
             {
                 "name": tool["name"],
                 "description": tool["description"],
-                "input_schema": tool["inputSchema"],
+                "input_schema": _schema(tool),
             }
             for tool in PUBLIC_SERVER.tools
             if _offered(tool)
@@ -106,6 +151,8 @@ def _without(value: Any) -> Any:
         return {k: _without(v) for k, v in value.items() if k not in _LEFT_OUT}
     if isinstance(value, list):
         return [_without(v) for v in value]
+    if isinstance(value, str):
+        return _CONTACT_IN_TEXT.sub("…", value)
     return value
 
 
@@ -121,39 +168,61 @@ def _fit(payload: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def _call_public(db: Session, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+@contextmanager
+def _reading() -> Iterator[Session]:
+    """A session that cannot write. Read-only is set on the connection and the
+    cap at the start of every transaction, so a commit or a rollback inside a
+    tool does not end either."""
+    with (
+        engine.connect().execution_options(postgresql_readonly=True) as conn,
+        Session(bind=conn) as db,
+    ):
+
+        @event.listens_for(db, "after_begin")
+        def _cap(_session: Any, _transaction: Any, connection: Any) -> None:
+            connection.execute(
+                text(
+                    "SET LOCAL statement_timeout = "
+                    f"{chat_db_tools.STATEMENT_TIMEOUT_MS}"
+                )
+            )
+
+        yield db
+
+
+def _call_public(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     # A visitor's chat is not an AI assistant: neither the admin's count nor
     # an owner's «עוזרי AI הציגו אתכם» may grow from it.
     family = agent_usage.current_family.set(agent_usage.IGNORED)
+    words_only = WORDS_ONLY.set(True)
     try:
-        db.rollback()  # SET TRANSACTION must come first in its transaction
-        db.execute(text("SET TRANSACTION READ ONLY"))
-        db.execute(
-            text(f"SET LOCAL statement_timeout = {chat_db_tools.STATEMENT_TIMEOUT_MS}")
-        )
-        result = call_tool(PUBLIC_SERVER, db, name, arguments)
+        with _reading() as db:
+            result = call_tool(PUBLIC_SERVER, db, name, arguments)
     finally:
-        # The connection goes back before the answer's model call (MEH-2886).
-        db.rollback()
+        WORDS_ONLY.reset(words_only)
         agent_usage.current_family.reset(family)
     if result.get("isError"):
-        raise ChatToolError(result["content"][0]["text"])
+        # Never the tool's own words: they quote what the visitor typed.
+        raise ChatToolError(f"{name} refused its arguments")
     data: dict[str, Any] = json.loads(result["content"][0]["text"])
     return data
 
 
-def run(db: Session, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+def run(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     """One lookup's data for the prompt. Raises on anything unusable; the
     caller answers without live data."""
     if name == SITE_STATS:
         return chat_db_tools.get_site_stats()
     tool = next((t for t in PUBLIC_SERVER.tools if t["name"] == name), None)
     if tool is None or not _offered(tool):
-        raise ChatToolError(f"unknown tool {name!r}")
-    args = dict(arguments)
-    if "limit" in tool["inputSchema"]["properties"]:
+        raise ChatToolError("not a tool of the chat")
+    properties = _schema(tool)["properties"]
+    args = {k: v for k, v in arguments.items() if k not in _PAGING}
+    if _BAGS_OFFER in (args.get("offers") or []) and not bags_on():
+        raise ChatToolError(f"{name} refused its arguments")
+    if "limit" in properties:
         asked = args.get("limit")
         args["limit"] = (
             min(asked, RESULTS_MAX) if isinstance(asked, int) else RESULTS_MAX
         )
-    return _fit(_without(_call_public(db, name, args)))
+    return _fit(_without(_call_public(name, args)))

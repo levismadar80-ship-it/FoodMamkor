@@ -1,6 +1,8 @@
 """MEH-3004 — the site chat knows about group buys always, and about rescue
 bags only while the pilot is on and open in at least one town."""
 
+import json
+
 import pytest
 from app.config import settings
 from app.routers import chat
@@ -59,7 +61,7 @@ def test_pilot_on_many_towns(monkeypatch):
 
 def test_router_answers_how_a_feature_works_without_a_lookup():
     text = chat.chat_intent_router.ROUTER_PROMPT
-    assert "what a group buy or a surprise bag is" in text
+    assert "what a group buy is" in text
 
 
 @pytest.mark.parametrize(
@@ -72,6 +74,15 @@ def test_bags_are_looked_up_only_where_the_feature_runs(
     _pilot(monkeypatch, on, towns)
     names = {t["name"] for t in chat.chat_public_tools.model_tools()}
     assert ("search_rescue_bags" in names) is offered
+    if offered:
+        assert "סלי הפתעה" in chat.chat_intent_router._router_prompt([])
+        return
+    # Off: nothing the choice reads names the feature, and a guessed filter
+    # is refused.
+    assert "rescue" not in json.dumps(chat.chat_public_tools.model_tools())
+    assert "סלי הפתעה" not in chat.chat_intent_router._router_prompt([])
+    with pytest.raises(chat.chat_public_tools.ChatToolError):
+        chat.chat_public_tools.run("search_businesses", {"offers": ["rescue_today"]})
 
 
 def _drive_chat(monkeypatch, live):

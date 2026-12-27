@@ -22,6 +22,7 @@ from typing import Any
 
 from app.config import ai_fast_request_kwargs
 from app.services import chat_public_tools
+from app.utils.clock import israel_today
 
 logger = logging.getLogger(__name__)
 
@@ -75,25 +76,39 @@ def log_cache_usage(label: str, response: Any) -> None:
 ROUTER_PROMPT = (
     "You route questions for the chat of mehamakor.co.il, a Hebrew directory "
     "of local food businesses. Call ONE tool when the question needs CURRENT "
-    "site data: which businesses, events, workshops, group buys, surprise "
-    "bags or recipes there are now, or how many. For anything else call no "
-    "tool and answer only: none. That covers how the site or a feature works "
-    "(what a group buy or a surprise bag is, how to join, register, order or "
-    "pay), contact, pricing, greetings, and a question about one business "
+    "site data: which businesses, events, workshops, group buys or recipes "
+    "there are now, or how many. For anything else call no tool and answer "
+    "only: none. That covers how the site or a feature works (what a group "
+    "buy is, how to join, register, order or pay), contact, pricing, greetings, and a question about one business "
     "named in it.\n"
     "Fill only filters the visitor asked for, in Hebrew where the filter is "
     "Hebrew. Never add a filter to be helpful, and never invent a category."
+)
+# Said only while the bags run (chat_public_tools.bags_on, MEH-2644).
+BAGS_PROMPT = (
+    "Surprise bags (סלי הפתעה) work the same way: which bags there are now is "
+    "a tool, what a surprise bag is or how to reserve one is none."
 )
 
 
 def _router_prompt(categories: list[dict[str, str]]) -> str:
     cats = ", ".join(f"{c['name']} ({c['slug']})" for c in categories) or "(none)"
-    return f"{ROUTER_PROMPT}\nBusiness categories, name (slug): {cats}."
+    bags = f"\n{BAGS_PROMPT}" if chat_public_tools.bags_on() else ""
+    return f"{ROUTER_PROMPT}{bags}\nBusiness categories, name (slug): {cats}."
+
+
+def today_line() -> str:
+    """Today in Israel, for a question about the weekend or tomorrow. A block
+    of its own after the cached one: it changes every day."""
+    today = israel_today()
+    return f"Today is {today:%A} {today.isoformat()} (Israel). The weekend is Friday and Saturday."
 
 
 def lookup_from_response(response: Any) -> Lookup | None:
     """The first call to a tool the chat offers, or None. Its arguments are
     checked against the tool's own schema when it runs."""
+    if getattr(response, "stop_reason", None) == "max_tokens":
+        return None  # a cut call can lack a filter the visitor asked for
     names = {tool["name"] for tool in chat_public_tools.model_tools()}
     for block in response.content:
         if getattr(block, "type", None) != "tool_use" or block.name not in names:
@@ -117,7 +132,10 @@ def choose(
         response = bounded.messages.create(
             **ai_fast_request_kwargs(),
             max_tokens=MAX_CLASSIFY_TOKENS,
-            system=[cached_text_block(_router_prompt(categories))],
+            system=[
+                cached_text_block(_router_prompt(categories)),
+                {"type": "text", "text": today_line()},
+            ],
             tools=chat_public_tools.model_tools(),
             tool_choice={"type": "auto", "disable_parallel_tool_use": True},
             messages=[{"role": "user", "content": message[:2000]}],
@@ -136,4 +154,5 @@ __all__ = [
     "choose",
     "log_cache_usage",
     "lookup_from_response",
+    "today_line",
 ]

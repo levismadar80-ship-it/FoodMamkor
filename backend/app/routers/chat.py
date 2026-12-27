@@ -59,6 +59,7 @@ from app.services.human_check import require_human  # MEH-4467
 from app.services.mcp_directory import all_categories
 from app.services.top_categories import top_category_names
 from app.site_pages import pages_prompt_section
+from app.utils.clock import israel_today
 
 logger = logging.getLogger(__name__)
 
@@ -353,6 +354,8 @@ LIVE_DATA_PREAMBLE = (
     "ציטטי מספרים ושמות כפי שהם, ואל תוסיפי בתי עסק או אירועים שלא מופיעים כאן. "
     "total הוא כמה יש בסך הכול, גם אם ברשימה מופיעים פחות. "
     "חיפוש בתי עסק לפי עיר מחזיר גם בתי עסק ששולחים אליה; city של כל תוצאה הוא המקום שבו בית העסק נמצא. "
+    "לכן על «כמה יש בעיר» עני כמה נמצאים בה או שולחים אליה, ולא כמה נמצאים בה. "
+    "סימוני תזונה ואלרגנים הם הצהרה של בית העסק: אל תבטיחי שמוצר בטוח, ומי שיש לו צורך רפואי צריך לשאול את בית העסק. "
     "אל תגידי שמשהו כשר אלא אם כתוב kashrut_certificate: yes. "
     "אם results ריק או total הוא 0 — אמרי שלא מצאת כרגע, והציעי לחפש במפה או בעמוד המתאים באתר."
 )
@@ -402,10 +405,15 @@ def _live_data_context(
     lookup = chat_intent_router.choose(client, latest, categories)
     if lookup is None or not _db_query_allowed(request):
         return None
-    data = chat_public_tools.run(db, lookup.tool, lookup.arguments)
+    data = chat_public_tools.run(lookup.tool, lookup.arguments)
     # The filters go beside the data, so the answer says what was searched.
     payload = json.dumps(
-        {"tool": lookup.tool, "filters": lookup.arguments, "data": data},
+        {
+            "today": israel_today(),
+            "tool": lookup.tool,
+            "filters": lookup.arguments,
+            "data": data,
+        },
         ensure_ascii=False,
         default=str,
     )
@@ -563,7 +571,8 @@ def chat(
     try:
         live = _live_data_context(client, request, api_messages, db)
     except Exception as e:  # noqa: BLE001 — the hybrid hop never 500s the widget
-        logger.warning("chat live-data hop failed: %s", e)
+        # The type only: a database error can carry what the visitor typed.
+        logger.warning("chat live-data hop failed: %s", type(e).__name__)
         live = None
     if business:
         live = f"{live}\n\n{business.prompt}" if live else business.prompt

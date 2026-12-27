@@ -130,8 +130,7 @@ def reader_transaction() -> Iterator[Connection]:
 # ADR-036 / MEH-2459: a business is `status='approved' AND kind='producer'`.
 # An organizer row (kind='organizer', e.g. a market organizer) is a Producer
 # only so its events have an owner; it is never counted or listed as a
-# business. Mirrors producer_listing.is_business() — the events tool below
-# deliberately does NOT use it (organizer events are the point of the kind).
+# business. Mirrors producer_listing.is_business().
 # REUSES: backend/app/services/producer_listing.py:114
 # MEH-2952: and not a seeded test row (`p.is_test`), as is_business() does.
 _IS_BUSINESS = "p.status = 'approved' AND p.kind = 'producer' AND p.is_test IS FALSE"

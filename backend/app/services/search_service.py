@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import logging
 
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime
 from collections.abc import Sequence
@@ -158,6 +159,12 @@ class SearchResult:
     related: bool = False
 
 
+# Set by a caller whose transaction is read-only and who will not wait for a
+# second model (services/chat_public_tools.py): the words and their spelling
+# only, nothing logged and nothing committed.
+WORDS_ONLY: ContextVar[bool] = ContextVar("search_words_only", default=False)
+
+
 def search(db: Session, filters: SearchFilters) -> tuple[list[Producer], int]:
     """The public business list for these filters: (page of rows, total).
     The same as search_result(), for callers that do not show a correction."""
@@ -183,7 +190,10 @@ def search_result(
     # returns at most semantic_search.TOP_K businesses, so a typo of a word
     # with more businesses than that lost the rest («שמן זיית»: 4 of 9).
     """
-    rows, total = build_producers_query(db, **filters.as_kwargs())
+    words_only = WORDS_ONLY.get()
+    rows, total = build_producers_query(
+        db, log_search=not words_only, **filters.as_kwargs()
+    )
     text = (filters.search_q or "").strip()
     if total or not text:
         return SearchResult(rows, total)
@@ -191,6 +201,8 @@ def search_result(
         corrected = _spelling_fallback(db, filters, text)
         if corrected is not None:
             return corrected
+    if words_only:
+        return SearchResult(rows, total)
     try:
         found = _semantic_fallback(db, filters)
     except Exception:  # noqa: BLE001 — fail-open: the 0 stands (MEH-4369)

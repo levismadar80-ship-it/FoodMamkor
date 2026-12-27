@@ -7,7 +7,7 @@ Purpose:  The facts the site chat answers from when a question names ONE
 Touches:  DB read only — producers, products, producer_delivery_areas,
           producer_locations, categories (through the ORM relationships).
 Does NOT: call the model or phrase anything (routers/chat.py does), run the
-          live-data tools (services/chat_db_tools.py), or show anything the
+          live-data tools (services/chat_public_tools.py), or show anything the
           business page does not: no phone, email, contact name, address,
           WhatsApp group, admin or moderation field ever enters the dict.
           The whitelist is the code below; a field not named here stays out.
