@@ -185,6 +185,11 @@ class Product(CreatedAt, UpdatedAt, Base):
     # services/product_weekdays.py.
     available_from = Column(Date, nullable=True)
     available_until = Column(Date, nullable=True)
+    # The fewest units of it one order may ask for, and the step above that
+    # («ארוז בשישיות»), counted over all the order's lines of the product.
+    # NULL = no rule. Checked for buyers only: services/product_daily_stock.py.
+    min_order_qty = Column(SmallInteger, nullable=True)
+    order_qty_step = Column(SmallInteger, nullable=True)
     # MEH-4293 stage 0: the product can travel by post or courier to anywhere
     # in the country (oil, honey, hard cheese). Off by default: a fresh loaf
     # must never be offered «משלוח לכל הארץ». Read by the order menu and
@@ -366,6 +371,18 @@ class Product(CreatedAt, UpdatedAt, Base):
         CheckConstraint(
             "available_until >= available_from",
             name="products_season_dates_check",
+        ),
+        CheckConstraint(
+            "min_order_qty >= 2 AND min_order_qty <= 99",
+            name="products_min_order_qty_check",
+        ),
+        CheckConstraint(
+            "order_qty_step >= 2 AND order_qty_step <= 99",
+            name="products_order_qty_step_check",
+        ),
+        CheckConstraint(
+            "min_order_qty % order_qty_step = 0",
+            name="products_min_order_qty_in_steps_check",
         ),
         # MEH-3962 (revision c6d3c555b20c): a cost is 0..10,000 shekels in agorot (a price caps at 10,000 too).
         CheckConstraint(

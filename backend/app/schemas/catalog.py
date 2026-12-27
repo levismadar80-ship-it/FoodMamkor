@@ -988,6 +988,9 @@ class ProductCreate(BaseModel):
     # The first and last pickup day it is sold (services/product_weekdays.py).
     available_from: date | None = None
     available_until: date | None = None
+    # The fewest units one order may ask for, and the step above it.
+    min_order_qty: int | None = Field(None, ge=2, le=99)
+    order_qty_step: int | None = Field(None, ge=2, le=99)
 
     @field_validator("allergens", "may_contain")
     @classmethod
@@ -1029,6 +1032,13 @@ class ProductCreate(BaseModel):
             and self.available_until < self.available_from
         ):
             raise ValueError("available_until must not be before available_from")
+        return self
+
+    @model_validator(mode="after")
+    def _minimum_in_steps(self) -> Self:
+        if self.min_order_qty and self.order_qty_step:
+            if self.min_order_qty % self.order_qty_step:
+                raise ValueError("min_order_qty must be a multiple of order_qty_step")
         return self
 
     # MEH-3439: a code both «מכיל» and «עלול להכיל» is a contradiction;
@@ -1097,6 +1107,9 @@ class ProductUpdate(SeenMixin):
     # is checked against the stored row in owner_products.apply_product_update.
     available_from: date | None = None
     available_until: date | None = None
+    # The fewest units one order may ask for, and the step above it.
+    min_order_qty: int | None = Field(None, ge=2, le=99)
+    order_qty_step: int | None = Field(None, ge=2, le=99)
 
     @field_validator("allergens", "may_contain")
     @classmethod
@@ -1226,6 +1239,10 @@ class ProductOut(BaseModel):
     # The first and last pickup day it is sold; NULL = no bound.
     available_from: date | None = None
     available_until: date | None = None
+    # The fewest units one order may ask for, and the step above it; NULL =
+    # no rule.
+    min_order_qty: int | None = None
+    order_qty_step: int | None = None
     position: int | None = None  # MEH-3055: owner order, NULL = never ordered
     group_id: str | None = None  # MEH-3055: id in producers.product_groups
     # MEH-3617: sizes or flavours, in the owner's order. Empty = none.

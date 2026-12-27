@@ -115,6 +115,8 @@ PRODUCT_FIELDS = {
     "storage_info": "storage_info",
     "sold_from": "available_from",
     "sold_until": "available_until",
+    "min_order_qty": "min_order_qty",
+    "order_qty_step": "order_qty_step",
 }
 _PRICE_ARGS = ("price_min_ils", "price_max_ils")
 # Optional product fields an app may clear (send their name in `clear`).
@@ -128,6 +130,8 @@ _PRODUCT_CLEARABLE = (
     "storage_info",
     "sold_from",
     "sold_until",
+    "min_order_qty",
+    "order_qty_step",
 )
 
 
@@ -839,6 +843,7 @@ _ALLERGENS = {
 }
 
 _SEASON_DAY = {"type": "string", "format": "date", "maxLength": 10}
+_ORDER_QTY = {"type": "integer", "minimum": 2, "maximum": 99}
 
 
 def _product_props() -> dict[str, Any]:
@@ -880,6 +885,14 @@ def _product_props() -> dict[str, Any]:
         "sold_until": {
             **_SEASON_DAY,
             "description": "Last pickup day; then it leaves the page, not her list.",
+        },
+        "min_order_qty": {
+            **_ORDER_QTY,
+            "description": "Fewest units one order may take, in price_unit.",
+        },
+        "order_qty_step": {
+            **_ORDER_QTY,
+            "description": "Sold in this many units at a time (6 = by sixes).",
         },
     }
 

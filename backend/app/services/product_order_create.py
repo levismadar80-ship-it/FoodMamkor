@@ -838,6 +838,10 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     slot, place_known = _pick(db, producer.id, slots, body, owner)
     lines = order_lines(db, body, bool(row.alcohol_licensed))
     _check_products(db, producer, row, body, lines, slot.start, now)
+    if owner is None and repeat_id is None:
+        # The business may write any quantity it agreed on, and a weekly
+        # repeat keeps the one it was started with.
+        product_daily_stock.refuse_wrong_quantity(db, lines)
     lines = [*lines, *free_lines(free_items)]  # MEH-4518
     has_alcohol = _check_alcohol(body, lines, slot)
     subtotal = _checked_subtotal(row, lines, owner)

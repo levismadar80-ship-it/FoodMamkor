@@ -54,6 +54,8 @@ _PRODUCT_FIELDS: Docs = {
     "storage_info": "Storage and shelf life (Hebrew).",
     "sold_from": "First pickup day it is sold (YYYY-MM-DD); null = no start date.",
     "sold_until": "Last pickup day it is sold (YYYY-MM-DD); past = off the page. Null = no end date.",
+    "min_order_qty": "Fewest units one order may take, in price_unit; null = no minimum.",
+    "order_qty_step": "Sold in this many units at a time; null = any number.",
 }
 OWNER_PAGE_DOCS: dict[str, Docs] = {
     "get_my_page": {

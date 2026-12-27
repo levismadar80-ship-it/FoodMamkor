@@ -222,6 +222,8 @@ def product_extra(p: Any) -> dict[str, Any]:
         "lead_days": p.lead_days,
         "sold_from": israel_iso(p.available_from),
         "sold_until": israel_iso(p.available_until),
+        "min_order_qty": p.min_order_qty,
+        "order_qty_step": p.order_qty_step,
         "variants": [
             {
                 "name": v.name,
@@ -434,6 +436,8 @@ PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(
         "available_weekdays",
         "available_from",
         "available_until",
+        "min_order_qty",
+        "order_qty_step",
         "lead_days",
         "variants",
         "source_producer",

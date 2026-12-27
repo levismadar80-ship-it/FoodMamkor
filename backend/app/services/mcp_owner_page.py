@@ -137,6 +137,8 @@ def _product_view(product: Product) -> dict[str, Any]:
         "storage_info": product.storage_info,
         "sold_from": _season_day(product.available_from),
         "sold_until": _season_day(product.available_until),
+        "min_order_qty": product.min_order_qty,
+        "order_qty_step": product.order_qty_step,
     }
 
 

@@ -169,6 +169,10 @@ class ProductOrderingIn(BaseModel):
     variant_limits: list["VariantLimitIn"] | None = Field(
         default=None, max_length=MAX_VARIANTS_PER_PRODUCT
     )
+    # The fewest units one order may ask for, and the step above it.
+    # Omitted = keep; null = no rule.
+    min_order_qty: int | None = Field(default=None, ge=2, le=99)
+    order_qty_step: int | None = Field(default=None, ge=2, le=99)
     # MEH-3932: days ahead it must be ordered. Omitted = keep; null = none.
     lead_days: int | None = Field(default=None, ge=1, le=PRODUCT_LEAD_DAYS_MAX)
     # MEH-4293 stage 0: «אפשר לשלוח לכל הארץ». Omitted = keep.
@@ -241,6 +245,8 @@ class ProductOrderingOut(BaseModel):
     contains_alcohol: bool
     daily_limit: int | None = None
     lead_days: int | None = None
+    min_order_qty: int | None = None
+    order_qty_step: int | None = None
     ships: bool = False  # MEH-4293 stage 0
     variants: list[VariantLimitOut] = []
 
@@ -298,6 +304,10 @@ class OrderMenuProductOut(BaseModel):
     # NULL = no bound. The sheet offers only slots between them.
     available_from: date | None = None
     available_until: date | None = None
+    # The fewest units one order may take over all its lines of the product,
+    # and the step above it; NULL = no rule. The order route refuses others.
+    min_order_qty: int | None = None
+    order_qty_step: int | None = None
     # MEH-4572 chunk D: {"start", "end"} HH:MM on the Israel clock, from the
     # dish's group; a slot must start inside them. NULL = any hour.
     serve_hours: dict[str, str] | None = None

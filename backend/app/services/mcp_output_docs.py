@@ -181,6 +181,8 @@ _PRODUCT: Docs = {
     "products[].lead_days": "Days of notice it needs; null for none.",
     "products[].sold_from": "First pickup day it is sold (YYYY-MM-DD, Israel); null: already on sale.",
     "products[].sold_until": "Last pickup day it is sold (YYYY-MM-DD, Israel); null: no end date.",
+    "products[].min_order_qty": "Fewest units one order may take, sizes together; null: no minimum.",
+    "products[].order_qty_step": "Ordered in multiples of this; null: any number.",
     "products[].variants": "Sizes or flavours.",
     "products[].variants[].name": "The size or flavour.",
     "products[].variants[].price_ils": "Its price in shekels; null when not set.",
@@ -526,6 +528,8 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products[].lead_days": "Days of notice it needs; null for none.",
         "products[].sold_from": "First pickup day it is sold (YYYY-MM-DD, Israel); null: already on sale.",
         "products[].sold_until": "Last pickup day it is sold (YYYY-MM-DD, Israel); null: no end date.",
+        "products[].min_order_qty": "Fewest units one order may take, sizes together; null: no minimum.",
+        "products[].order_qty_step": "Ordered in multiples of this; null: any number.",
         "products[].serve_hours": (
             "Served only between these hours ({start, end}, HH:MM Israel time): "
             "pick a slot that starts inside them; null: any hour."

@@ -190,6 +190,8 @@ def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
         "lead_days": product["lead_days"],
         "sold_from": israel_iso(product.get("available_from")),
         "sold_until": israel_iso(product.get("available_until")),
+        "min_order_qty": product.get("min_order_qty"),
+        "order_qty_step": product.get("order_qty_step"),
         # MEH-4572 chunk D: a slot must start inside them (Israel time).
         "serve_hours": product.get("serve_hours"),
         # MEH-4620: the facts send_order refuses on, so she picks right first.

@@ -3,7 +3,8 @@ Module:   product_daily_stock
 Purpose:  Daily stock: how many units of a product (all its variants) or of
           one variant were already ordered for a pickup day, how many are
           left, the refusal of an order that would go past the limit, and the
-          owner's prep list («מה להכין») per day.
+          owner's prep list («מה להכין») per day. Also how many units one
+          order may ask for: a product's minimum and its step.
 Touches:  DB read only (product_orders, product_order_items, products,
           product_variants).
 Does NOT: write a limit — the owner's ordering route does
@@ -29,6 +30,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import true
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.models.catalog import Product, ProductVariant
 from app.models.product_orders import (
     PRODUCT_ORDER_OPEN_STATUSES,
@@ -203,6 +205,84 @@ def _refuse_one(name: str, limit: int | None, used: int, asked: int) -> None:
         return
     detail = sold_out_detail(name) if left == 0 else only_left_detail(name, left)
     raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
+
+
+# ---- how many units one order may ask for -------------------------------------
+
+
+def _int_or_none(value: Any) -> int | None:
+    return None if value is None else int(value)
+
+
+def smallest_order(product: Any) -> int:
+    """The fewest units one order may take: the minimum, else one step, else 1."""
+    return int(product.min_order_qty or product.order_qty_step or 1)
+
+
+def refuse_quantity_rule(minimum: Any, step: Any, daily_limit: Any) -> None:
+    """422 for a rule nobody could order by: a minimum that is not a whole
+    number of steps, or one above what the business makes in a day. Called
+    with the row as it will be, by every route that writes one of the three."""
+    if minimum is not None and step is not None and int(minimum) % int(step):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=api_error_detail(
+                "product_min_not_in_steps",
+                "המינימום צריך להתחלק ב-{step}, למשל {example}",
+                step=int(step),
+                example=int(step) * (int(minimum) // int(step) + 1),
+            ),
+        )
+    least = int(minimum or step or 1)
+    if daily_limit is not None and least > int(daily_limit):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=api_error_detail(
+                "product_min_above_daily",
+                "אי אפשר לבקש לפחות {least} כשאפשר להזמין רק {limit} ביום",
+                least=least,
+                limit=int(daily_limit),
+            ),
+        )
+
+
+def refuse_wrong_quantity(db: Session, lines: list[ProductOrderItem]) -> None:
+    """409 naming the first product ordered below its minimum or off its step.
+    All its lines (sizes, flavours, add-ons) are counted together."""
+    ids = {line.product_id for line in lines if line.product_id is not None}
+    asked: dict[Any, int] = defaultdict(int)
+    for line in lines:
+        asked[line.product_id] += int(line.qty)
+    products = {p.id: p for p in db.query(Product).filter(Product.id.in_(ids)).all()}
+    # In the order of the lines, so the product named is always the same one.
+    for product_id, qty in asked.items():
+        product = products.get(product_id)
+        if product is None:
+            continue
+        least = smallest_order(product)
+        step = _int_or_none(product.order_qty_step)
+        if qty < least:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=api_error_detail(
+                    "order_below_product_min",
+                    "מ«{name}» אפשר להזמין לפחות {least}, ובהזמנה יש {qty}",
+                    name=str(product.name),
+                    least=least,
+                    qty=qty,
+                ),
+            )
+        if step is not None and qty % step:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=api_error_detail(
+                    "order_off_product_step",
+                    "את «{name}» מזמינים בכפולות של {step}, ובהזמנה יש {qty}",
+                    name=str(product.name),
+                    step=step,
+                    qty=qty,
+                ),
+            )
 
 
 def filled_by(db: Session, order: ProductOrder) -> list[str]:
