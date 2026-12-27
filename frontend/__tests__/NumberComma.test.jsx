@@ -56,10 +56,16 @@ function typeInto(text, props = {}) {
 }
 
 describe("a typed comma in a number field", () => {
-  it.each([["12,50", "12.50"], ["12.50", "12.50"], ["1,250", "1250"], ["10,000", "10000"], ["19,9", "19.9"], ["45", "45"]])(
+  it.each([["12,50", "12.50"], ["12.50", "12.50"], ["1,250", "1250"], ["10,000", "10000"], ["19,9", "19.9"], ["45", "45"],
+    ["1,234,567", "1234567"], ["12,345.50", "12345.50"], ["0,250", "0.250"], ["0,5", "0.5"]])(
     "%s is %s",
     (typed, value) => expect(typeInto(typed).value).toBe(value),
   );
+
+  it("a map point has no thousands", () => {
+    expect(typeInto("32,0853", { step: "any" }).value).toBe("32.0853");
+    expect(readCommas("32,085", true)).toBe("32.085");
+  });
 
   it("a point stays a point: 1.250 is not a thousand", () => {
     expect(typeInto("1.250").value).toBe("1.250");
@@ -74,7 +80,7 @@ describe("a typed comma in a number field", () => {
 });
 
 describe("a pasted number", () => {
-  it.each([["12,50", "12.50"], ["1,250.50", "1250.50"], [" 1,234,567 ", "1234567"], ["1,2,3", null], ["a,b", null]])(
+  it.each([["12,50", "12.50"], ["1,250.50", "1250.50"], [" 1,234,567 ", "1234567"], ["0,250", "0.250"], ["1,2,3", null], ["a,b", null]])(
     "%s reads as %s",
     (pasted, value) => expect(readCommas(pasted)).toBe(value),
   );

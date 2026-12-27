@@ -4,8 +4,9 @@
  * Purpose:  A comma in a number field means what the person meant. Chromium
  *           drops it without a word, so «12,50» was saved as 1250.
  * Does:     types a point instead of the comma; when three digits follow it
- *           («1,250») it was a thousands separator and is taken out. A pasted
- *           number is read by the same two rules. A field the browser cannot
+ *           («1,250», «1,234,567») it was a thousands separator and is taken
+ *           out. A pasted number is read by the same two rules. In a field of
+ *           step="any" (a map point) a comma is always a point. A field the browser cannot
  *           read («12-5») holds the form back: its value is "" there, and an
  *           empty price is saved as «no price».
  * Does NOT: check the value (min, max, step and the form's own rules do), or
@@ -20,8 +21,10 @@
  */
 
 const DECIMAL = /^\d+,\d*$/;
-/** What «1,250» looks like after its comma was typed as a point. */
-const TYPED_THOUSANDS = /^\d{1,3}\.\d{3}$/;
+/** What «1,250» looks like after its comma was typed as a point. «0,250» is a quarter. */
+const TYPED_THOUSANDS = /^[1-9]\d{0,2}\.\d{3}$/;
+/** The next group, once a first one was read: «1,234,567» stands as «1234.567». */
+const NEXT_THOUSANDS = /^\d{4,}\.\d{3}$/;
 
 /** «1,250», «12,345.50»: every group after the first has three digits. @param {string} text */
 function hasThousands(text) {
@@ -29,19 +32,35 @@ function hasThousands(text) {
   const [first, ...groups] = whole.split(",");
   return (
     more.length === 0 && groups.length > 0 && /^\d+$/.test(fraction) &&
-    /^\d{1,3}$/.test(first) && groups.every((group) => /^\d{3}$/.test(group))
+    /^[1-9]\d{0,2}$/.test(first) && groups.every((group) => /^\d{3}$/.test(group))
   );
 }
 
-/** A pasted number with its commas read, or null when it is not one. @param {string} text */
-export function readCommas(text) {
+/**
+ * A pasted number with its commas read, or null when it is not one.
+ * @param {string} text
+ * @param {boolean} [onlyPoints] a comma here is never a thousands separator
+ */
+export function readCommas(text, onlyPoints = false) {
   const clean = text.trim();
-  if (hasThousands(clean)) return clean.replaceAll(",", "");
+  if (!onlyPoints && hasThousands(clean)) return clean.replaceAll(",", "");
   return DECIMAL.test(clean) ? clean.replace(",", ".") : null;
 }
 
 /** @param {string} text */
 const typeText = (text) => document.execCommand?.("insertText", false, text) ?? false;
+
+/**
+ * @param {Element | null | undefined} part
+ * @returns {boolean} true when a number in `part` cannot be read; the browser
+ *   then shows its message on it
+ */
+export function unreadNumberIn(part) {
+  const fields = /** @type {NodeListOf<HTMLInputElement>} */ (part?.querySelectorAll('input[type="number"]') ?? []);
+  const unread = Array.from(fields).find((f) => f.validity.badInput);
+  unread?.reportValidity();
+  return Boolean(unread);
+}
 
 /**
  * The same hold for a card that saves with a plain button and no form. Looks
@@ -52,10 +71,7 @@ const typeText = (text) => document.execCommand?.("insertText", false, text) ?? 
 export function heldByUnreadNumber(button) {
   let part = button.parentElement;
   while (part && !part.querySelector("input, select, textarea")) part = part.parentElement;
-  const fields = /** @type {NodeListOf<HTMLInputElement>} */ (part?.querySelectorAll('input[type="number"]') ?? []);
-  const unread = Array.from(fields).find((f) => f.validity.badInput);
-  unread?.reportValidity();
-  return Boolean(unread);
+  return unreadNumberIn(part);
 }
 
 /**
@@ -64,21 +80,31 @@ export function heldByUnreadNumber(button) {
  */
 export function listenForCommas(field) {
   let typedComma = false;
+  let hadThousands = false;
 
   const before = (/** @type {InputEvent} */ e) => {
     const text = e.data ?? e.dataTransfer?.getData("text/plain") ?? "";
     if (!text.includes(",")) return;
-    const wanted = text === "," ? "." : readCommas(text);
+    const wanted = text === "," ? "." : readCommas(text, field.step === "any");
+    // «1234.» has the value "" until its next digit, which reads as emptied.
+    const had = hadThousands;
     // The inserted text has no comma, so this listener lets it through.
     if (wanted === null || !typeText(wanted)) return;
     e.preventDefault();
-    if (text === ",") typedComma = true;
+    if (text !== ",") return;
+    typedComma = true;
+    hadThousands = had;
   };
 
   const after = () => {
-    if (field.value === "") typedComma = false;
-    if (!typedComma || !TYPED_THOUSANDS.test(field.value)) return;
+    if (field.value === "") {
+      typedComma = false;
+      hadThousands = false;
+    }
+    const group = TYPED_THOUSANDS.test(field.value) || (hadThousands && NEXT_THOUSANDS.test(field.value));
+    if (!typedComma || !group || field.step === "any") return;
     typedComma = false;
+    hadThousands = true;
     const whole = field.value.replace(".", "");
     field.select();
     typeText(whole);
