@@ -844,7 +844,7 @@ export default function ProductsSection({
               // MEH-2094: the marked row is distinguishable AT REST (ring +
               // tinted fill), not only on hover — a hover-only cue is invisible
               // on touch, which is the primary surface here.
-              className={`relative flex items-center gap-3 p-3 rounded-md transition-colors ${
+              className={`relative flex flex-wrap items-center gap-3 p-3 rounded-md transition-colors ${
                 isTopProduct(product)
                   ? "bg-primary/5 ring-2 ring-primary hover:bg-primary/10"
                   : "bg-green-50 hover:bg-green-100"
@@ -871,7 +871,7 @@ export default function ProductsSection({
                   <Package size={20} className="text-fg-muted/60" aria-hidden="true" />
                 </div>
               )}
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-16">
                 {/* MEH-4821: a tap anywhere on the row edits; the star and the ⋮ sit above it. */}
                 <Pressable
                   onClick={() => startEdit(product)}
