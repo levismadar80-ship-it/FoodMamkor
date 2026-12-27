@@ -231,6 +231,7 @@
 | `ANTHROPIC_API_KEY` | `scripts/oneoff/eval_meh2335_moderation.py` |
 | `BROWSERSTACK_ACCESS_KEY` | `scripts/ios-sim/browserstack_swipe.py` |
 | `BROWSERSTACK_USERNAME` | `scripts/ios-sim/browserstack_swipe.py` |
+| `CLAUDE_CODE_REMOTE` | `scripts/code_map.py` |
 | `CLOUDINARY_API_KEY` | `scripts/ops/cloudinary-export.py` |
 | `CLOUDINARY_API_SECRET` | `scripts/ops/cloudinary-export.py` |
 | `CLOUDINARY_CLOUD_NAME` | `scripts/ops/cloudinary-export.py` |
@@ -255,7 +256,7 @@
 | `LANDED_BASE` | `scripts/pr/landed-check.py` |
 | `LANDED_REPO` | `scripts/pr/landed-check.py` |
 | `MEH_EVAL_ANTHROPIC_API_KEY` | `scripts/oneoff/eval_meh2335_moderation.py` |
-| `PATH` | `scripts/ios-sim/swipe_check.py` |
+| `PATH` | `scripts/code_map.py`, `scripts/ios-sim/swipe_check.py` |
 | `PENDING_PRODUCER_UUID` | `scripts/smoke_test.py` |
 | `PLACEHOLDER_CHECK_BASE` | `scripts/check_placeholder_search.py` |
 | `R2_ACCESS_KEY_ID` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |

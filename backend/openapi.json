@@ -65929,6 +65929,25 @@
       "post": {
         "description": "Send an order request. The phone is proved with a code, except for a\nlogged-in buyer ordering to her own verified account phone (MEH-3680) and\na guest whose browser proved this phone in the last 30 days (MEH-3684).",
         "operationId": "send_order_product_orders_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -65976,6 +65995,25 @@
       "post": {
         "description": "MEH-4390: a custom request («בקשה להזמנה אישית»). The same phone proof,\ncaps and status token as an order; the business answers with a price.",
         "operationId": "send_custom_request_product_orders_custom_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
