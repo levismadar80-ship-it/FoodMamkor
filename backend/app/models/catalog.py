@@ -146,6 +146,10 @@ class Product(CreatedAt, UpdatedAt, Base):
     sale_started_at = Column(UtcDateTime, nullable=True)
     sale_ends_at = Column(UtcDateTime, nullable=True)
     price_changed_at = Column(UtcDateTime, nullable=True)
+    # «3 ב-100» (Sapir 26/12/2026, revision d8b2f4a6c0e3): this many for this
+    # price; both NULL = no deal. Priced in app/services/product_multi_buy.py.
+    multi_buy_qty = Column(SmallInteger, nullable=True)
+    multi_buy_price_agorot = Column(Integer, nullable=True)
 
     @property
     def public_packaging_stamp(self) -> Any:
@@ -160,6 +164,13 @@ class Product(CreatedAt, UpdatedAt, Base):
         from app.services.product_sale import public_sale  # noqa: PLC0415 — the service imports this model
 
         return public_sale(self)
+
+    @property
+    def public_multi_buy(self) -> Any:
+        """The «3 ב-100» deal for ProductOut, or None (services/product_multi_buy.py)."""
+        from app.services.product_multi_buy import public_deal  # noqa: PLC0415 — the service imports this model
+
+        return public_deal(self)
 
     @property
     def sale_opens_at(self) -> Any:
@@ -368,6 +379,12 @@ class Product(CreatedAt, UpdatedAt, Base):
         CheckConstraint(
             "sale_price_agorot >= 0 AND sale_price_agorot <= 1000000",
             name="products_sale_price_agorot_check",
+        ),
+        CheckConstraint(
+            "(multi_buy_qty IS NULL AND multi_buy_price_agorot IS NULL) OR "
+            "(multi_buy_qty >= 2 AND multi_buy_qty <= 20 "
+            "AND multi_buy_price_agorot >= 1 AND multi_buy_price_agorot <= 1000000)",
+            name="products_multi_buy_check",
         ),
         # MEH-4422: one product per source item (revision of meh4422_catalog_sync).
         Index(

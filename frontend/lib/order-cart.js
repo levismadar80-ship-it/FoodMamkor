@@ -107,7 +107,30 @@ export function pickedTotalAgorot(picks, products) {
     const line = pickedLine(byId, key);
     if (line) total += line.unitAgorot * qty;
   }
-  return total;
+  return total - multiBuySavingAgorot(picks, products);
+}
+
+/**
+ * What the quantity deals («3 ב-100») take off the picks. A product's lines
+ * count together; each full set saves against the unit price, add-ons are
+ * paid per unit as before. The server's rule: services/product_multi_buy.py.
+ * @param {Picks} picks
+ * @param {MenuProduct[]} products
+ */
+export function multiBuySavingAgorot(picks, products) {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  /** @type {Map<MenuProduct, number>} */
+  const counts = new Map();
+  for (const [key, qty] of Object.entries(picks)) {
+    const line = pickedLine(byId, key);
+    if (line) counts.set(line.product, (counts.get(line.product) ?? 0) + qty);
+  }
+  let saving = 0;
+  for (const [product, count] of counts) {
+    const deal = product.multi_buy;
+    if (deal) saving += Math.floor(count / deal.qty) * Math.max(0, deal.qty * unitPriceAgorot(product) - deal.price_agorot);
+  }
+  return saving;
 }
 
 /**

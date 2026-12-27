@@ -241,6 +241,13 @@ def product_extra(p: Any) -> dict[str, Any]:
         }
         if getattr(p, "sale", None)
         else None,
+        # «3 ב-100»: this many cost price_ils together.
+        "deal": {
+            "qty": p.multi_buy.qty,
+            "price_ils": p.multi_buy.price_agorot / AGOROT_PER_SHEKEL,
+        }
+        if getattr(p, "multi_buy", None)
+        else None,
     }
 
 
@@ -442,6 +449,7 @@ PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(
         "source_producer",
         "packaging_stamp",
         "sale",
+        "deal",
     }
 )
 

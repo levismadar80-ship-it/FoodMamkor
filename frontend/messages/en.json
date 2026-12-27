@@ -1826,7 +1826,9 @@
         "privacy_line": "Your details go to the business so it can handle the order, and we keep them too.",
         "lines_fold_open": "{count, plural, one {# product} other {# products}} in your order",
         "quote_failed": "We couldn't work out the price.",
-        "needs_quote": "Tap “Try again” next to the price to send the request."
+        "needs_quote": "Tap “Try again” next to the price to send the request.",
+        "deal_saving_label": "Quantity deal",
+        "deal_saving_amount": "<num>−₪{amount}</num>"
       },
       "testimonials": {
         "heading": "What customers wrote to us",
@@ -11049,6 +11051,22 @@
         "clear": "Remove link",
         "none": "No business on the site by that name",
         "suggested": "Maybe made by:"
+      },
+      "multi_buy": {
+        "running": "{qty} for {price}",
+        "remove": "Remove",
+        "paused": "Not applied while the sale is on",
+        "open": "Add a quantity price",
+        "qty_label": "Quantity",
+        "price_label": "Price for the whole quantity in ₪",
+        "helper": "For example 3 for 100: every 3 units in one order will cost ₪100",
+        "save": "Save",
+        "cancel": "Cancel",
+        "not_eligible": "A quantity price is only for a product with one fixed price per unit",
+        "qty_invalid": "A quantity from 2 to 20",
+        "invalid": "Write a number, for example 100",
+        "save_failed": "Not saved, please try again",
+        "remove_failed": "Not removed, please try again"
       }
     },
     "locations": {
@@ -13434,7 +13452,8 @@
     "save": "Save options",
     "saved": "Options saved",
     "save_failed": "The options were not saved. Please try again.",
-    "price_invalid": "The price must be a number from 1 to 10,000, for example 45"
+    "price_invalid": "The price must be a number from 1 to 10,000, for example 45",
+    "multi_buy": "{qty} for {price}"
   },
   "product_weekdays": {
     "editor_title": "Days the product is available",

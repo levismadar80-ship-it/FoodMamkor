@@ -1,0 +1,12 @@
+{
+  "_about": "«3 ב-100»: what a quantity deal takes off a product's lines in one order. `unit` is the product's one regular price, `deal` its qty and set price (null = none), `lines` each line's qty and unit price with add-ons. Read by tests/test_product_multi_buy.py (services/product_multi_buy.py apply) and frontend/__tests__/MultiBuyShared.test.js (lib/order-cart.js multiBuySavingAgorot), so the order bar and the server can't disagree.",
+  "cases": [
+    {"name": "no deal", "unit": 2800, "deal": null, "lines": [{"qty": 3, "unit": 2800}], "discounts": [0], "saving": 0},
+    {"name": "one short of a set", "unit": 2800, "deal": {"qty": 3, "price_agorot": 7500}, "lines": [{"qty": 2, "unit": 2800}], "discounts": [0], "saving": 0},
+    {"name": "exactly a set", "unit": 2800, "deal": {"qty": 3, "price_agorot": 7500}, "lines": [{"qty": 3, "unit": 2800}], "discounts": [900], "saving": 900},
+    {"name": "a set and one more", "unit": 2800, "deal": {"qty": 3, "price_agorot": 7500}, "lines": [{"qty": 4, "unit": 2800}], "discounts": [900], "saving": 900},
+    {"name": "two sets", "unit": 2800, "deal": {"qty": 3, "price_agorot": 7500}, "lines": [{"qty": 6, "unit": 2800}], "discounts": [1800], "saving": 1800},
+    {"name": "lines with different add-ons count together", "unit": 3500, "deal": {"qty": 3, "price_agorot": 10000}, "lines": [{"qty": 1, "unit": 3500}, {"qty": 2, "unit": 3800}], "discounts": [500, 0], "saving": 500},
+    {"name": "a saving bigger than the first line goes on to the next", "unit": 1000, "deal": {"qty": 4, "price_agorot": 1000}, "lines": [{"qty": 1, "unit": 1000}, {"qty": 3, "unit": 1000}], "discounts": [1000, 2000], "saving": 3000}
+  ]
+}

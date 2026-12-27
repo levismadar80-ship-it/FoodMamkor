@@ -26,6 +26,7 @@ from app.services import (
     product_daily_stock,
     product_group_hours,
     product_options,
+    product_multi_buy,
     product_sale,
     product_variants,
 )
@@ -69,6 +70,7 @@ def menu_product(
         "ships": bool(product.ships) and not product.contains_alcohol,  # MEH-4293
         # The running sale, so the menu shows «במקום X ₪»; None otherwise.
         "sale": product_sale.public_sale(product),
+        "multi_buy": product_multi_buy.public_deal(product),  # «3 ב-100»
     }
 
 

@@ -53,6 +53,7 @@ from app.models.product_orders import (
     ProductOrderEvent,
     ProductOrderNotification,
 )
+from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 from app.services.business_owner import owner_account
 from app.services import business_push  # MEH-4650
 from app.services import product_daily_stock  # daily stock (27/11)
@@ -936,7 +937,7 @@ def items_block(order: ProductOrder, heading: str = ITEMS_HEADING) -> str:
     for item in order.items:
         line = order_item_text(item) + ITEM_PRICE.format(
             approx="כ-" if item.price_is_estimate else "",
-            price=shekels_text(int(item.unit_price_agorot) * int(item.qty)),
+            price=shekels_text(product_multi_buy.line_total_agorot(item)),
         )
         lines.append(line)
     items = "\n".join([heading, *lines]) + "\n" if lines else ""

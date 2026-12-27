@@ -1,0 +1,176 @@
+"""«3 ב-100» on a product (Sapir 26/12/2026, Shopify item 4).
+
+The deal's arithmetic is held by the case file the order bar also reads;
+the rest one test each: only a one-price unit product, a set cheaper than
+that many at the regular price, paused while a sale runs, the menu and the
+quote and the order charge it, every total reads the line's saving, and only
+the owner writes it.
+"""
+
+import json
+from decimal import Decimal
+from datetime import timedelta
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from app.services import product_multi_buy as mb
+from app.services.product_order_margin import order_margin  # noqa: F401 — imports cleanly
+from app.utils.clock import utc_now
+from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
+    Shop,
+    code_for,
+    flag_on,
+    sent,
+    slot_of,
+    valid_order_payload,
+)
+from tests.conftest import auth_header, make_producer, make_user
+
+CASES = json.loads(
+    (Path(__file__).parent / "fixtures" / "multi_buy_cases.json").read_text()
+)["cases"]
+DAY = timedelta(days=1)
+
+
+@pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
+def test_the_saving_over_a_products_lines(case):
+    product = SimpleNamespace(
+        id="p",
+        price_min=Decimal(case["unit"]) / 100,
+        price_max=None,
+        price_unit="unit",
+        variants=[],
+        multi_buy_qty=case["deal"] and case["deal"]["qty"],
+        multi_buy_price_agorot=case["deal"] and case["deal"]["price_agorot"],
+        sale_price_agorot=None,
+        sale_started_at=None,
+        sale_ends_at=None,
+    )
+    lines = [
+        SimpleNamespace(product_id="p", qty=ln["qty"], unit_price_agorot=ln["unit"])
+        for ln in case["lines"]
+    ]
+    mb.apply(lines, {"p": product})
+    assert [ln.discount_agorot for ln in lines] == case["discounts"]
+    assert sum(ln.discount_agorot for ln in lines) == case["saving"]
+
+
+def _put(client, shop, qty, price, user=None):
+    return client.put(
+        f"/producers/me/products/{shop.bread.id}/multi-buy",
+        json={"qty": qty, "price_agorot": price},
+        headers=auth_header(user or shop.owner),
+    )
+
+
+def _order(client, shop, sent, qty):
+    body = valid_order_payload(
+        shop,
+        slot_of(client, shop),
+        code_for(client, shop, sent),
+        items=[{"product_id": str(shop.bread.id), "qty": qty}],
+    )
+    return client.post("/product-orders", json=body)
+
+
+def test_the_menu_the_quote_and_the_order_charge_the_deal(client, db, flag_on, sent):
+    shop = Shop(db)
+    assert _put(client, shop, 3, 7500).status_code == 200
+    menu = client.get(f"/producers/{shop.id}/order-menu").json()
+    bread = next(p for p in menu["products"] if p["id"] == str(shop.bread.id))
+    assert bread["multi_buy"] == {"qty": 3, "price_agorot": 7500}
+    quote = client.post(
+        "/product-orders/quote",
+        json={
+            "producer_id": str(shop.id),
+            "fulfilment": "pickup",
+            "items": [{"product_id": str(shop.bread.id), "qty": 4}],
+        },
+    )
+    assert quote.status_code == 200, quote.text
+    assert quote.json()["subtotal_agorot"] == 7500 + 2800
+    assert quote.json()["deal_saving_agorot"] == 900
+    res = _order(client, shop, sent, 4)
+    assert res.status_code == 201, res.text
+    order = res.json()
+    assert order["items"][0]["discount_agorot"] == 900
+    assert order["estimated_total_agorot"] == 10300
+
+
+def test_the_page_shows_the_deal(client, db):
+    shop = Shop(db)
+    assert _put(client, shop, 3, 7500).status_code == 200
+    db.refresh(shop.bread)
+    assert shop.bread.public_multi_buy == {"qty": 3, "price_agorot": 7500}
+
+
+def test_the_set_must_cost_less_than_that_many(client, db):
+    shop = Shop(db)
+    res = _put(client, shop, 3, 8400)  # 3 × 28 ₪: no saving
+    assert res.status_code == 409
+    assert res.json()["detail"] == mb.NOT_LOWER_DETAIL
+
+
+def test_a_range_or_a_weighed_product_has_no_deal(client, db):
+    shop = Shop(db)
+    res = client.put(
+        f"/producers/me/products/{shop.cheese.id}/multi-buy",
+        json={"qty": 2, "price_agorot": 20000},
+        headers=auth_header(shop.owner),
+    )
+    assert res.status_code == 409
+    assert res.json()["detail"] == mb.NOT_ELIGIBLE_DETAIL
+
+
+def test_the_deal_pauses_while_a_sale_runs(client, db):
+    shop = Shop(db)
+    assert _put(client, shop, 3, 7500).status_code == 200
+    db.refresh(shop.bread)
+    shop.bread.sale_price_agorot = 2200
+    shop.bread.sale_started_at = utc_now() - DAY
+    shop.bread.sale_ends_at = utc_now() + DAY
+    db.commit()
+    assert mb.deal_of(shop.bread) is None
+    shop.bread.sale_ends_at = utc_now() - 1 * timedelta(minutes=1)
+    db.commit()
+    assert mb.deal_of(shop.bread) == (3, 7500)
+
+
+def test_a_lower_regular_price_ends_the_saving_not_the_order(client, db):
+    shop = Shop(db)
+    assert _put(client, shop, 3, 7500).status_code == 200
+    db.refresh(shop.bread)
+    shop.bread.price_min = 20  # 3 × 20 = 60 < 75: no saving left
+    shop.bread.price_max = 20
+    db.commit()
+    assert mb.deal_of(shop.bread) is None
+
+
+def test_removing_the_deal(client, db):
+    shop = Shop(db)
+    assert _put(client, shop, 3, 7500).status_code == 200
+    res = client.delete(
+        f"/producers/me/products/{shop.bread.id}/multi-buy",
+        headers=auth_header(shop.owner),
+    )
+    assert res.status_code == 200
+    assert res.json()["multi_buy_qty"] is None
+
+
+def test_only_the_owner_writes_the_deal(client, db):
+    shop = Shop(db)
+    other = make_producer(db, name="אחר")
+    stranger = make_user(db, role="producer", email="stranger-mb@example.com")
+    stranger.producer_id = other.id
+    stranger.is_producer = True
+    db.commit()
+    assert _put(client, shop, 3, 7500, user=stranger).status_code == 404
+
+
+def test_every_total_reads_the_saving():
+    line = SimpleNamespace(unit_price_agorot=2800, qty=4, discount_agorot=900)
+    free = SimpleNamespace(unit_price_agorot=1000, qty=1)  # a free line: no column value
+    assert mb.line_total_agorot(line) == 10300
+    assert mb.lines_total_agorot([line, free]) == 11300

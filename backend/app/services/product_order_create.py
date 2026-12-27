@@ -70,7 +70,7 @@ from app.services import product_order_device  # MEH-3684
 from app.services import product_order_phone as phone_codes
 from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services import product_variants  # MEH-3617
-from app.services import product_sale  # sale price «במקום X ₪» (26/12)
+from app.services import product_multi_buy, product_sale  # sale price «במקום X ₪» (26/12)
 from app.services import user_phone_verify
 from app.services import product_weekdays  # MEH-3618
 from app.services import product_lead_days  # MEH-3932
@@ -366,6 +366,7 @@ def order_lines(
                 **line_cost(product, variant),  # MEH-3962
             )
         )
+    product_multi_buy.apply(lines, by_id)  # «3 ב-100» over the product's lines
     return lines
 
 
@@ -738,7 +739,7 @@ def _check_products(  # noqa: PLR0913 — what the products are checked against
 def _checked_subtotal(
     row: ProducerOrderSettings, lines: list[ProductOrderItem], owner: Actor | None
 ) -> int:
-    subtotal = sum(int(line.unit_price_agorot) * int(line.qty) for line in lines)
+    subtotal = product_multi_buy.lines_total_agorot(lines)
     if subtotal > MAX_ORDER_TOTAL_AGOROT:
         raise _conflict(TOO_LARGE_DETAIL)
     if _below_minimum(row, subtotal, owner):

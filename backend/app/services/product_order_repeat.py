@@ -51,6 +51,7 @@ from app.models.product_orders import (
 from app.models.utc_datetime import as_utc
 from app.schemas.product_order_buy import OrderCreateIn
 from app.sentry import capture_background_exception
+from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 from app.services.business_owner import owner_email
 from app.services.email_dates import day_he
 from app.services.email_outbox import enqueue_email
@@ -273,7 +274,7 @@ def price_change(db: Session, order: ProductOrder) -> PriceChange | None:
     if not weeks:
         return None
     fee = int(order.delivery_fee_agorot or 0)
-    after = fee + sum(int(ln.unit_price_agorot) * int(ln.qty) for ln in order.items)
+    after = fee + product_multi_buy.lines_total_agorot(order.items)
     weeks = [w for w in weeks if not _agreed_apart(w) or _weighed(w)]
     known: dict[tuple[Any, ...], int] = {}
     for week in weeks:
@@ -283,7 +284,30 @@ def price_change(db: Session, order: ProductOrder) -> PriceChange | None:
         return PriceChange(before=None, after=after)
     old_fee = int(weeks[0].delivery_fee_agorot or 0)
     before = old_fee + sum(known[_line_key(ln)] * int(ln.qty) for ln in order.items)
+    before -= _earlier_saving(weeks[0], order)
     return None if before == after else PriceChange(before=before, after=after)
+
+
+def _earlier_saving(week: ProductOrder, order: ProductOrder) -> int:
+    """«3 ב-100»: what the deal took off this basket last time. A product
+    bought in the same quantity saved what it saved then; one bought in
+    another quantity is counted at this week's saving (no change)."""
+
+    def by_product(lines: Any) -> dict[Any, tuple[int, int]]:
+        out: dict[Any, tuple[int, int]] = {}
+        for ln in lines:
+            qty, saved = out.get(ln.product_id, (0, 0))
+            out[ln.product_id] = (
+                qty + int(ln.qty),
+                saved + int(ln.discount_agorot or 0),
+            )
+        return out
+
+    then, now = by_product(week.items), by_product(order.items)
+    return sum(
+        then[pid][1] if pid in then and then[pid][0] == qty else saved
+        for pid, (qty, saved) in now.items()
+    )
 
 
 def _weighed(order: ProductOrder) -> bool:

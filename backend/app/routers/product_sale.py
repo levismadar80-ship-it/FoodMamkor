@@ -1,14 +1,17 @@
 """
 Module:   product_sale (router)
 Purpose:  The owner opens, changes or ends a sale price on one of her
-          products («במקום X ₪»). The prior price is never in the request.
+          products («במקום X ₪»), and sets or removes a quantity deal
+          («3 ב-100»). The prior price is never in the request.
 Touches:  products.sale_price_agorot, sale_started_at, sale_ends_at,
-          price_changed_at (through services/product_sale.py).
+          price_changed_at (through services/product_sale.py);
+          products.multi_buy_qty, multi_buy_price_agorot
+          (services/product_multi_buy.py).
 Does NOT: price an order (services/product_order_create.py::order_lines
           reads the sale through product_sale.price_agorot_now).
 Related:  app/schemas/product_sale.py, app/services/product_sale.py,
           frontend/components/dashboard/ProductSaleField.jsx
-History:  Sapir 26/12/2026 (Shopify ideas, item 3; card pending, MEH-0)
+History:  Sapir 26/12/2026 (Shopify ideas, items 3 and 4; card pending, MEH-0)
 
 A file of its own because producer_me.py does not grow (code-execution §16).
 """
@@ -24,8 +27,8 @@ from app.database import get_db
 from app.models.models import User
 from app.rate_limit import limiter
 from app.schemas.catalog import OwnerProductOut
-from app.schemas.product_sale import ProductSaleIn
-from app.services import product_sale
+from app.schemas.product_sale import MultiBuyIn, ProductSaleIn
+from app.services import product_multi_buy, product_sale
 from app.services.owner_products import own_product_or_404
 
 router = APIRouter(prefix="/producers/me", tags=["producer-management"])
@@ -72,6 +75,45 @@ def delete_product_sale(
     """End the running sale now. Nothing to end is not an error."""
     product = _locked_own_product(db, user, product_id)
     product_sale.end_sale(product)
+    db.commit()
+    db.refresh(product)
+    return product
+
+
+@router.put("/products/{product_id}/multi-buy", response_model=OwnerProductOut)
+@limiter.limit("60/hour")
+def put_product_multi_buy(
+    request: Request,  # required by slowapi
+    product_id: UUID,
+    body: MultiBuyIn,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> Any:
+    """Set or change «3 ב-100»; 409 in Hebrew when
+    services/product_multi_buy.py refuses it."""
+    product = _locked_own_product(db, user, product_id)
+    try:
+        product_multi_buy.set_deal(product, body.qty, body.price_agorot)
+    except product_multi_buy.DealRefused as refused:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=refused.detail
+        ) from refused
+    db.commit()
+    db.refresh(product)
+    return product
+
+
+@router.delete("/products/{product_id}/multi-buy", response_model=OwnerProductOut)
+@limiter.limit("60/hour")
+def delete_product_multi_buy(
+    request: Request,  # required by slowapi
+    product_id: UUID,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> Any:
+    """Remove the deal. Nothing to remove is not an error."""
+    product = _locked_own_product(db, user, product_id)
+    product_multi_buy.end_deal(product)
     db.commit()
     db.refresh(product)
     return product

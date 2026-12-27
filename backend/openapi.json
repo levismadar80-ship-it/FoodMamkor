@@ -1924,6 +1924,16 @@
             ],
             "title": "May Contain"
           },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -14631,6 +14641,48 @@
         "title": "MonthTopProductOut",
         "type": "object"
       },
+      "MultiBuyIn": {
+        "description": "Set or change the deal. The server checks it is below the regular\nprice of that many (services/product_multi_buy.py).",
+        "properties": {
+          "price_agorot": {
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Price Agorot",
+            "type": "integer"
+          },
+          "qty": {
+            "maximum": 20.0,
+            "minimum": 2.0,
+            "title": "Qty",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "qty",
+          "price_agorot"
+        ],
+        "title": "MultiBuyIn",
+        "type": "object"
+      },
+      "MultiBuyOut": {
+        "description": "«3 ב-100»: `qty` of the product cost `price_agorot` together.",
+        "properties": {
+          "price_agorot": {
+            "title": "Price Agorot",
+            "type": "integer"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "qty",
+          "price_agorot"
+        ],
+        "title": "MultiBuyOut",
+        "type": "object"
+      },
       "MyGroupBuyOut": {
         "description": "A group buy the caller joined, and her own quantity in it.",
         "properties": {
@@ -16140,6 +16192,11 @@
             "title": "Contains Alcohol",
             "type": "boolean"
           },
+          "discount_agorot": {
+            "default": 0,
+            "title": "Discount Agorot",
+            "type": "integer"
+          },
           "image_url": {
             "anyOf": [
               {
@@ -16462,6 +16519,16 @@
               }
             ],
             "title": "Lead Days"
+          },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "title": "Name",
@@ -16851,6 +16918,11 @@
       },
       "OrderQuoteOut": {
         "properties": {
+          "deal_saving_agorot": {
+            "default": 0,
+            "title": "Deal Saving Agorot",
+            "type": "integer"
+          },
           "delivery_fee_agorot": {
             "title": "Delivery Fee Agorot",
             "type": "integer"
@@ -19532,6 +19604,38 @@
               }
             ],
             "title": "May Contain"
+          },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "multi_buy_price_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Multi Buy Price Agorot"
+          },
+          "multi_buy_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Multi Buy Qty"
           },
           "name": {
             "title": "Name",
@@ -32468,6 +32572,16 @@
               }
             ],
             "title": "May Contain"
+          },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "title": "Name",
@@ -60793,6 +60907,112 @@
           }
         ],
         "summary": "Set My Product Group",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/products/{product_id}/multi-buy": {
+      "delete": {
+        "description": "Remove the deal. Nothing to remove is not an error.",
+        "operationId": "delete_product_multi_buy_producers_me_products__product_id__multi_buy_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Product Multi Buy",
+        "tags": [
+          "producer-management"
+        ]
+      },
+      "put": {
+        "description": "Set or change «3 ב-100»; 409 in Hebrew when\nservices/product_multi_buy.py refuses it.",
+        "operationId": "put_product_multi_buy_producers_me_products__product_id__multi_buy_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MultiBuyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Product Multi Buy",
         "tags": [
           "producer-management"
         ]

@@ -23,18 +23,21 @@ import { dayLabel, hhmm, israelDay, shekelsText } from "@/lib/product-orders";
 import { useNow } from "@/lib/use-israel-today";
 
 /**
+ * With a quantity deal, «הנחת כמות» is its own row and «מוצרים» is the sum
+ * before it (the quote's subtotal is after it), so the rows add up.
  * For a delivery: «מוצרים / משלוח / סה״כ». For a pickup: «סה״כ» alone, since
  * products and total are the same sum (Baymard: the order total is said in the
  * summary, not only on the send button).
  * MEH-4857: under them, for a delivery or a parcel with a free-delivery
  * threshold, how much is left to it («עוד X למשלוח חינם») over a bar.
- * @param {{ quote: { subtotal_agorot: number, delivery_fee_agorot: number, total_agorot: number, has_estimate: boolean, free_above_agorot?: number | null } | null, delivery: boolean, manual?: boolean }} props
+ * @param {{ quote: { subtotal_agorot: number, delivery_fee_agorot: number, total_agorot: number, has_estimate: boolean, free_above_agorot?: number | null, deal_saving_agorot?: number | null } | null, delivery: boolean, manual?: boolean }} props
  * `manual`: an order the owner writes down (MEH-4200); the bar speaks to a buyer, so it is not drawn.
  */
 export function OrderTotals({ quote, delivery, manual = false }) {
   const t = useTranslations("producer.detail.order_sheet");
   if (!quote) return null;
   const upTo = quote.has_estimate;
+  const saving = quote.deal_saving_agorot ?? 0;
   return (
     // The live region wraps the list: a role on the <dl> itself would drop its term/value pairing.
     <div role="status" className="mt-4">
@@ -42,7 +45,7 @@ export function OrderTotals({ quote, delivery, manual = false }) {
       {delivery && <>
       <div className="flex justify-between gap-3 text-fg-muted">
         <dt>{t("subtotal_label")}</dt>
-        <dd data-testid="order-sheet-subtotal">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.subtotal_agorot) })}</dd>
+        <dd data-testid="order-sheet-subtotal">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.subtotal_agorot + saving) })}</dd>
       </div>
       <div className="flex justify-between gap-3 text-fg-muted">
         <dt>{t("delivery")}</dt>
@@ -51,6 +54,17 @@ export function OrderTotals({ quote, delivery, manual = false }) {
         </dd>
       </div>
       </>}
+      {saving > 0 && (
+        <div className="flex justify-between gap-3 text-fg-muted">
+          <dt>{t("deal_saving_label")}</dt>
+          <dd data-testid="order-total-deal-saving">
+            {t.rich("deal_saving_amount", {
+              amount: shekelsText(saving),
+              num: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
+            })}
+          </dd>
+        </div>
+      )}
       <div className="flex justify-between gap-3 font-medium text-text">
         <dt>{t("total_label")}</dt>
         <dd data-testid="order-sheet-total">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.total_agorot) })}</dd>

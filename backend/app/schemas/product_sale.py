@@ -19,6 +19,21 @@ class ProductSaleOut(BaseModel):
     ends_at: datetime
 
 
+class MultiBuyOut(BaseModel):
+    """«3 ב-100»: `qty` of the product cost `price_agorot` together."""
+
+    qty: int
+    price_agorot: int
+
+
+class MultiBuyIn(BaseModel):
+    """Set or change the deal. The server checks it is below the regular
+    price of that many (services/product_multi_buy.py)."""
+
+    qty: int = Field(..., ge=2, le=20)
+    price_agorot: int = Field(..., ge=1, le=1_000_000)
+
+
 class ProductSaleIn(BaseModel):
     """Open a sale, or change the running one. No prior price: the server
     takes the product's own regular price."""
