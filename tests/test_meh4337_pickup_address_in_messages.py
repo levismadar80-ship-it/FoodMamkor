@@ -92,7 +92,9 @@ def test_an_order_at_a_point_names_the_point_not_the_city_alone(db, monkeypatch)
     )
     db.add(point)
     db.commit()
-    order = due_order(db, shop, "ready", fulfilment="pickup", pickup_location_id=point.id)
+    order = due_order(
+        db, shop, "ready", fulfilment="pickup", pickup_location_id=point.id
+    )
     row = owe_now(db, order, "ready", "whatsapp")
     outbox.dispatch_due(db)
     assert outcome_of(db, row) == ("sent", None, 0)
@@ -139,7 +141,9 @@ def test_the_business_preview_shows_her_address(db):
     rows = {m["kind"]: m["text"] for m in customer_messages(db, shop.producer)}
     assert "אופן קבלה: איסוף מהכתובת הרצל 12, רחובות" in rows["ready"]
     assert "אופן קבלה: איסוף מהכתובת הרצל 12, רחובות" in rows["confirmed"]
-    assert "אופן קבלה: איסוף מהכתובת הרצל 12, רחובות" in rows["day_before"]  # MEH-4343 v2
+    assert (
+        "אופן קבלה: איסוף מהכתובת הרצל 12, רחובות" in rows["day_before"]
+    )  # MEH-4343 v2
     assert "לבטל" not in rows["day_before"]
 
 
@@ -186,3 +190,91 @@ def test_the_new_order_email_names_the_point_too(db, monkeypatch):
     assert outcome_of(db, row) == ("sent", None, 0)
     ((_, _, body, _),) = wire.mail
     assert "איסוף מהכתובת שוק האיכרים, נמל תל אביב" in body
+
+
+# MEH-3593: the dashboard tells a business her «הוראות איסוף» reach the buyer
+# «במייל אחרי ההזמנה»; until 27/12 only rescue bags sent them.
+_NOTE = "נכנסים מהכניסה האחורית ואומרים את הקוד בקופה"
+
+
+def _note_mail(db, monkeypatch, kind, status, precision="exact", **order_over):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    _primary(db, shop, precision)
+    db.query(ProducerLocation).filter_by(producer_id=shop.producer.id).update(
+        {"pickup_note": _NOTE}
+    )
+    db.commit()
+    buyer = make_user(db, email=f"{kind}-3593@example.com")
+    order = due_order(db, shop, status, user_id=buyer.id, **order_over)
+    row = owe_now(db, order, kind, "email")
+    outbox.dispatch_due(db)
+    assert outcome_of(db, row) == ("sent", None, 0)
+    ((_, _, body, _),) = wire.mail
+    return body
+
+
+@pytest.mark.parametrize(
+    ("kind", "status"), [("ready_email", "ready"), ("confirmed", "confirmed")]
+)
+def test_the_email_carries_the_pickup_note_under_the_address(
+    db, monkeypatch, kind, status
+):
+    body = _note_mail(db, monkeypatch, kind, status, fulfilment="pickup")
+    assert f"\nכתובת לאיסוף: הרצל 12, רחובות\nהוראות איסוף: {_NOTE}\n" in body
+
+
+@pytest.mark.parametrize(
+    ("precision", "over"),
+    [
+        ("approximate", {"fulfilment": "pickup"}),  # «בנקודה משוערת הן לא מוצגות»
+        ("exact", {"fulfilment": "delivery"}),
+    ],
+)
+def test_no_pickup_note_for_an_approximate_place_or_a_delivery(
+    db, monkeypatch, precision, over
+):
+    body = _note_mail(db, monkeypatch, "confirmed", "confirmed", precision, **over)
+    assert "הוראות איסוף" not in body
+
+
+def test_an_order_at_a_point_carries_that_points_note(db, monkeypatch):
+    """The point's own note, not the primary location's."""
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    _primary(db, shop)
+    db.query(ProducerLocation).filter_by(producer_id=shop.producer.id).update(
+        {"pickup_note": "לא זה"}
+    )
+    point = ProducerLocation(
+        producer_id=shop.producer.id,
+        kind="pickup",
+        label="צרכניית כרמל",
+        address="חורב 5",
+        city="חיפה",
+        location_precision="exact",
+        pickup_note=_NOTE,
+    )
+    db.add(point)
+    db.commit()
+    buyer = make_user(db, email="point-3593@example.com")
+    order = due_order(
+        db,
+        shop,
+        "ready",
+        user_id=buyer.id,
+        fulfilment="pickup",
+        pickup_location_id=point.id,
+    )
+    row = owe_now(db, order, "ready_email", "email")
+    outbox.dispatch_due(db)
+    assert outcome_of(db, row) == ("sent", None, 0)
+    ((_, _, body, _),) = wire.mail
+    assert f"\nהוראות איסוף: {_NOTE}\n" in body
+    assert "לא זה" not in body
+
+
+def test_the_received_email_has_no_pickup_note_yet(db, monkeypatch):
+    """«נשלחה» names no place before the business confirmed, so no note."""
+    body = _note_mail(db, monkeypatch, "received", "pending", fulfilment="pickup")
+    assert "הוראות איסוף" not in body

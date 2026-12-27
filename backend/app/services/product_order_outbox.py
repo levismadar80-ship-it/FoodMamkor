@@ -82,6 +82,7 @@ from app.services.product_order_paid import (
 )
 from app.services.product_order_copy import (  # MEH-4467
     ADDRESS_LINE,
+    PICKUP_NOTE_LINE,
     BUSINESS_ITEMS_HEADING,
     BUSINESS_SUBJECT,
     BUYER_CANCELLED_SUBJECT,
@@ -437,6 +438,15 @@ def address_line_for(order: ProductOrder, place: str | None) -> str:
     if place and str(order.fulfilment) == "pickup":
         return ADDRESS_LINE.format(address=place)
     return ""
+
+
+def pickup_facts(db: Session, order: ProductOrder) -> str:
+    """MEH-3593: order_facts with the place and its «הוראות איסוף»."""
+    from app.services.product_order_views import pickup_note  # import cycle
+
+    place = pickup_place(db, order)
+    note = pickup_note(db, order) if place else None
+    return order_facts(order, place, note)
 
 
 def _fee_line(order: ProductOrder) -> str:
@@ -943,7 +953,9 @@ def items_block(order: ProductOrder, heading: str = ITEMS_HEADING) -> str:
     return items + _fee_line(order)
 
 
-def order_facts(order: ProductOrder, place: str | None = None) -> str:
+def order_facts(
+    order: ProductOrder, place: str | None = None, note: str | None = None
+) -> str:
     """The order as one fact per line: day, hour, pickup or delivery, the
     pickup address when `place` is given, the items, the sum. A fact the order
     does not have gets no line. A shipped order has no hour: its day line says
@@ -965,6 +977,7 @@ def order_facts(order: ProductOrder, place: str | None = None) -> str:
         + hours
         + FULFILMENT_LINE.format(fulfilment=_FULFILMENT[str(order.fulfilment)])
         + address_line_for(order, place)
+        + (PICKUP_NOTE_LINE.format(note=note) if note and place else "")
         + _delivery_address_line(order)
         + items_block(order)
         + total
@@ -1039,7 +1052,7 @@ def _ready_email(
     name = wa_param(str(producer.name))
     body = READY_BODY[str(order.fulfilment)].format(
         business_name=name,
-        facts=order_facts(order, pickup_place(db, order)),
+        facts=pickup_facts(db, order),
         link=link,
         seller=seller_line(db, producer),
     )
@@ -1155,7 +1168,7 @@ def _confirmed_email(
     name = wa_param(str(producer.name))
     body = CONFIRMED_BODY.format(
         business_name=name,
-        facts=order_facts(order, pickup_place(db, order)),
+        facts=pickup_facts(db, order),
         cancel=_cancel_line(db, order),
         link=link,
         seller=seller_line(db, producer),
