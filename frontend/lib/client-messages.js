@@ -151,6 +151,7 @@ export const ROUTE_NAMESPACES = {
   ],
   "[slug]": [
     "badges",
+    "cart",
     "common",
     "directory",
     "events",
@@ -243,6 +244,7 @@ export const ROUTE_NAMESPACES = {
   ],
   "draft-preview/[token]": [
     "badges",
+    "cart",
     "common",
     "directory",
     "draft_preview",
@@ -303,6 +305,7 @@ export const ROUTE_NAMESPACES = {
   "owner-invite": ["auth", "forms", "owner_invite"],
   "producer/[id]": [
     "badges",
+    "cart",
     "common",
     "directory",
     "events",
@@ -371,6 +374,7 @@ export const ROUTE_NAMESPACES = {
   "unsubscribe/owner": ["owner_email_unsubscribe", "weekly_summary_unsubscribe"],
   "v/[token]": [
     "badges",
+    "cart",
     "common",
     "directory",
     "draft_preview",
