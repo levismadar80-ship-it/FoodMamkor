@@ -34,6 +34,7 @@ import { showToast } from "@/lib/toast";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import AlertReachLine from "@/components/producer/AlertReachLine"; // MEH-4281
 // MEH-1140: canonical shekel format ("35\u00A0₪", MEH-3816) — one owner in lib/utils.
+import { ownPrice } from "@/components/dashboard/ProductDiscountField";
 import ProductVariantsField from "@/components/dashboard/ProductVariantsField";  // MEH-3617
 import { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField"; // MEH-3618
 import ProductMoreFields, { detailPayload } from "@/components/dashboard/ProductMoreFields"; // MEH-4007
@@ -792,7 +793,7 @@ export default function ProductsSection({
               <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setFormOf(product.id)} tForm={tForm} tErr={tErr} variants={product.variants}
                 saleProduct={product} onSaleSaved={(saved) => setProducts((p) => p.map((x) => (x.id === saved.id ? saved : x)))}>
                 {/* MEH-3617: sizes or flavours, saved on their own button. */}
-                <ProductVariantsField productId={product.id} variants={product.variants}
+                <ProductVariantsField productId={product.id} variants={product.variants} withCost productPrice={ownPrice(product)}
                   onSaved={(_, saved) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, ...saved } : x)))} />
                 {takesOrders && (
                   <ProductOptionGroupsField productId={product.id} linked={product.option_groups}

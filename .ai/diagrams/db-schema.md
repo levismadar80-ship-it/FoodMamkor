@@ -634,6 +634,7 @@ erDiagram
         uuid product_id FK "CASCADE"
         string name "40, unique per product (case-insensitive, checked in the schema)"
         int price_agorot "nullable = the product's price"
+        int cost_agorot "nullable = not filled; what one costs the business, owner-only, CHECK 0..1M (agorot)"
         boolean in_stock "default true"
         int position "order on the page"
         smallint daily_limit "daily stock 27/11: units per pickup day, NULL = no limit, CHECK 1..999"

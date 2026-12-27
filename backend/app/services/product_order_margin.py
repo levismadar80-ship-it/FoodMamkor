@@ -26,13 +26,15 @@ _NO_SALE = ("declined", "cancelled", "expired", "no_show")
 
 
 def line_cost(product: Any, variant: Any) -> dict[str, int | None]:
-    """The unit cost to copy onto a new order line. A size or flavour has its
-    own price but the product has one cost (Sapir 9/12: one cost per product
-    first), so a size line copies none rather than a wrong one. That holds
-    for a product with a single size too: its size may cost more than the
-    plain product the owner priced."""
+    """The unit cost to copy onto a new order line. A size or flavour carries
+    its own cost, one sum that already holds her work, so it sits whole in the
+    materials half. One left blank copies none, not the product's cost: a big
+    cake costs more than a small one, and a wrong figure is worse than none."""
     if variant is not None:
-        return {"unit_materials_agorot": None, "unit_labour_agorot": None}
+        return {
+            "unit_materials_agorot": variant.cost_agorot,
+            "unit_labour_agorot": None,
+        }
     return {
         "unit_materials_agorot": product.cost_materials_agorot,
         "unit_labour_agorot": product.cost_labour_agorot,

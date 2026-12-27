@@ -141,9 +141,13 @@ def test_no_figure_when_it_would_be_a_guess(order):
     assert order_margin(order) is None
 
 
-def test_a_size_line_copies_no_cost():
+def test_a_size_line_copies_its_own_cost_and_never_the_products():
     product = NS(cost_materials_agorot=1200, cost_labour_agorot=800)
-    assert line_cost(product, NS(id="v")) == {
+    assert line_cost(product, NS(id="v", cost_agorot=3000)) == {
+        "unit_materials_agorot": 3000,
+        "unit_labour_agorot": None,
+    }
+    assert line_cost(product, NS(id="v", cost_agorot=None)) == {
         "unit_materials_agorot": None,
         "unit_labour_agorot": None,
     }
