@@ -12,7 +12,8 @@
  * Does NOT: check that a focus ring is drawn, or the order of the controls;
  *           open windows (91-keyboard-in-windows), or walk past WALK stops.
  * Control:  the self-tests: a control under a bar is found, a free one is not;
- *           every page must have been walked in its own content.
+ *           every page must have been walked in its own content, or show its
+ *           text when what it links to is missing (NO_CONTROLS_WITHOUT).
  * History:  MEH-4467 (creation; 25/12/2026 every page).
  */
 import type { Page } from "@playwright/test";
@@ -92,6 +93,12 @@ for (const route of ROUTES) {
 }
 
 const WALK = 60;
+
+/** Pages that hold nothing to stop at while the address beside them is a 404, and why. Otherwise they are held like any other. */
+const NO_CONTROLS_WITHOUT: Record<string, string> = {
+  // Its one link leads to the business; where that is not in the example data, the page leaves the link out (MEH-4300).
+  "/stories/[slug]": "/api/producers/by-slug/gindi-farm",
+};
 const pageTurn = pageTurns();
 
 /** Down the page and back up; the count of stops is kept with the test. */
@@ -129,7 +136,13 @@ test.describe("every page: the focused control is on the screen, as a guest", ()
       // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
       test.skip(!myTurn(), NOT_TONIGHT);
       const { stops, hidden } = await walkBothWays(page, await resolvePath(page, entry));
-      expect(stops, "control: the walk reached the page's own content").toBeGreaterThan(0);
+      const needs = NO_CONTROLS_WITHOUT[entry.route];
+      if (needs && (await page.request.get(needs)).status() === 404) {
+        expect(stops, "a page without its business has no link to it").toBe(0);
+        await expect(page.getByRole("main").getByRole("heading", { level: 2 }).last(), "control: the page's own text came").toBeVisible();
+      } else {
+        expect(stops, "control: the walk reached the page's own content").toBeGreaterThan(0);
+      }
       expect(hidden, "focused controls that cannot be seen").toEqual([]);
     });
   }
