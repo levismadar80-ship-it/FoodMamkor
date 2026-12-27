@@ -228,9 +228,12 @@ function CostField({ id, row, productPrice, onChange }) {
   const price = row.price.trim() === "" ? productPrice : shekelsToAgorot(shekelsOf(row.price));
   const known = cost !== null && !Number.isNaN(cost) && price !== null && !Number.isNaN(price);
   return (
-    <div className="w-40">
-      <Input id={id} size="sm" label={t("cost_label")} startAdornment={MARKET.currencySymbol} value={row.cost} inputMode="decimal" dir="ltr" onChange={(e) => onChange(e.target.value)} />
-      <div role="status">{known && <LeftText left={price - cost} />}</div>
-    </div>
+    <>
+      <div className="w-40">
+        <Input id={id} size="sm" label={t("cost_label")} startAdornment={MARKET.currencySymbol} value={row.cost} inputMode="decimal" dir="ltr" onChange={(e) => onChange(e.target.value)} />
+      </div>
+      {/* A line of its own: beside the cost it pushed «במלאי» off the inputs' line. */}
+      <div role="status" className="w-full md:order-last">{known && <LeftText left={price - cost} />}</div>
+    </>
   );
 }

@@ -97,7 +97,7 @@ function OptionsLeft({ options, afterOf, showPrices = false, onAddCost }) {
   );
 }
 
-/** «נשאר לכם 12 ₪» for one option, or that nothing is left. @param {{ left: number }} props in agorot */
+/** «נשאר לכם 12» (shekels) for one option, or that nothing is left. @param {{ left: number }} props in agorot */
 export function LeftText({ left }) {
   const t = useTranslations("product_variants");
   if (left > 0) return <p className="text-xs text-fg-muted" data-testid="option-left">{t("cost_left", { left: formatAgorot(left) ?? "" })}</p>;
