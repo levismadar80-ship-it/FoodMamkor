@@ -69,7 +69,7 @@ from app.services.order_access import OrderAccess, require_order_access
 from app.services.product_order_menu_view import (
     menu_body as _menu_body,
 )  # MEH-2109: shared with the MCP
-from app.services.product_setup_writes import apply_ordering
+from app.services.owner_products import apply_ordering
 from app.services.product_order_menu import (
     takes_orders,
     windows,

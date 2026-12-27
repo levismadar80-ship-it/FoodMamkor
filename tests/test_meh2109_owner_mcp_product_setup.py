@@ -9,6 +9,7 @@ import uuid
 
 import pytest
 
+from app.config import settings
 from app.models.catalog import Product, ProductOptionGroup, ProductVariant
 from app.services import approved_edit_moderation, owner_assistant_tools
 from _test_meh3263_order_route__common import Shop
@@ -156,6 +157,25 @@ def test_a_wrong_size_list_is_refused_at_the_preview(setup, sizes):
     _error(setup.call("set_product_sizes", {"product_id": setup.pid, "sizes": sizes}))
     setup.db.expire_all()
     assert setup.db.query(ProductVariant).count() == 0
+
+
+def test_with_ordering_closed_a_daily_limit_neither_sets_nor_clears(setup, monkeypatch):
+    s = setup
+    sizes = [{"name": "קטן", "per_day": 4}, {"name": "גדול"}]
+    _do(s, "set_product_sizes", {"product_id": s.pid, "sizes": sizes})
+    monkeypatch.setattr(settings, "product_orders_enabled", False)
+    for change in ({"per_day": 5}, {"clear": ["per_day"]}):
+        args = {"product_id": s.pid, "sizes": [{"name": "קטן", **change}]}
+        assert "not open yet" in _error(s.call("set_product_sizes", args))
+    s.db.expire_all()
+    limits = {v.name: v.daily_limit for v in s.db.query(ProductVariant)}
+    assert limits == {"קטן": 4, "גדול": None}
+    # The size's own details are the page's, and its limit stays.
+    small = _ok(s.call("get_product_settings", {"product_id": s.pid}))["sizes"][0]
+    renamed = {"size_id": small["size_id"], "name": "קטנה", "price_ils": 20}
+    _do(s, "set_product_sizes", {"product_id": s.pid, "sizes": [renamed]})
+    row = s.db.query(ProductVariant).one()
+    assert (row.name, row.price_agorot, row.daily_limit) == ("קטנה", 2000, 4)
 
 
 # --- add-on groups
