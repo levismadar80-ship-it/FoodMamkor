@@ -17,7 +17,6 @@ History:  MEH-3223 (creation); MEH-4182 (an item report names the item)
 """
 
 import logging
-import re
 
 from app.config import settings
 from app.services.email import send_email
@@ -45,7 +44,7 @@ def _flat(text: str | None) -> str:
 def _words(reason: str) -> str:
     """The reporter's words with no working link: the email frame turns a line
     that ends in «…: https://…» into a green button of ours."""
-    return _flat(re.sub(r"(?i)https?:/*", "", reason))
+    return _flat(reason.replace("://", " "))
 
 
 def notify_admin_new_report(  # noqa: PLR0913 — plain values for a background task

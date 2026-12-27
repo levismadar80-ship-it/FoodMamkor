@@ -96,10 +96,11 @@ def test_a_guest_is_not_told_that_others_reported(client, db, mail):
 
 
 def test_a_link_in_the_words_never_becomes_our_button(client, db, mail):
-    _post(client, make_producer(db), reason="רע. לאישור מחדש: https://evil.example/x")
-    body = mail.call_args.args[2]
-    assert "https://evil" not in body
-    assert "evil.example/x" in body
+    words = "רע. לאישור מחדש: hthttps://tps://evil.example/x"
+    _post(client, make_producer(db), reason=words)
+    line = next(x for x in mail.call_args.args[2].split("\n") if x.startswith("סיבה"))
+    assert "://" not in line
+    assert "evil.example/x" in line
 
 
 def test_a_guest_stops_at_five_an_hour(client, db, mail):

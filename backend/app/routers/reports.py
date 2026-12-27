@@ -25,7 +25,6 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.services.producer_listing import is_business_row
 from app.services.producer_queries import business_not_found
 from app.api_errors import api_error_detail
 from app.auth import get_current_user, get_current_user_optional, require_admin
@@ -70,11 +69,10 @@ def report_producer(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-322
     if user is None:
         require_human(request, "report")
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    # A guest reaches only a public page (a demo one included, open by its
-    # address), so this never tells that a hidden id exists.
-    if not producer or (
-        user is None and not is_business_row(producer, include_test=True)
-    ):
+    # A guest reaches only a public page, so this never tells that a hidden id
+    # exists. A demo business is public too, by its address (producer_detail).
+    public = producer and producer.status == "approved" and producer.kind == "producer"
+    if not producer or (user is None and not public):
         raise business_not_found()
 
     if user is None and _guest_resend(db, producer_id, data):
