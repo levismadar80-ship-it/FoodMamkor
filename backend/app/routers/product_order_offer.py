@@ -157,7 +157,7 @@ def replace_week(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
         )
         if "windows" not in body.model_fields_set:
             return  # untouched here, changed in another window: that one stays
-    body = _check_places(db, producer, body)
+    body = check_places(db, producer, body)
     db.query(ProducerOrderWindow).filter(
         ProducerOrderWindow.producer_id == producer_id
     ).delete(synchronize_session=False)
@@ -166,7 +166,7 @@ def replace_week(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
     follow_order_hours(db, producer)  # Refs MEH-4467: the page's days per zone
 
 
-def _check_places(
+def check_places(
     db: Session, producer: Producer, body: OrderWindowsIn
 ) -> OrderWindowsIn:
     """MEH-4157: a window names only this business's own pickup points and

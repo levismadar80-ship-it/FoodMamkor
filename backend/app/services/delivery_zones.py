@@ -230,6 +230,23 @@ def _zones_take_hours(
     return {str(z.get("name")): z for z in zones}
 
 
+def zone_days_after(
+    db: Session, producer: Producer, times: list[tuple[str | None, int]]
+) -> dict[str, list[str]]:
+    """{zone: the days the page will name} for each zone whose days change if
+    she saves these (zone, weekday) times; what follow_order_hours will do."""
+    if not _takes_orders(db, producer):
+        return {}
+    days = {
+        str(z): [DELIVERY_DAYS[d] for d in sorted({d for n, d in times if n == z})]
+        for z in dict.fromkeys(name for name, _ in times)
+        if z
+    }
+    stored: Any = producer.delivery_zones or []
+    shown = {str(z.get("name")): z.get("delivery_days") for z in stored}
+    return {z: d for z, d in days.items() if z in shown and shown[z] != d}
+
+
 def follow_order_hours(db: Session, producer: Producer) -> None:
     """She saved her order hours, or switched ordering on: the page names the
     same days for each zone that has hours of its own. Nothing while ordering

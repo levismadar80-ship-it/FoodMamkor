@@ -19,13 +19,10 @@ GET /producers/me/google-profile
 GET /producers/me/google-profile/candidates
 GET /producers/me/google-profile/check
 GET /producers/me/group-buys/{group_buy_id}/pickups
-GET /producers/me/holiday-hours
 GET /producers/me/kashrut-requests
 GET /producers/me/name-change-requests
 GET /producers/me/order-menu/preview
-GET /producers/me/order-windows
 GET /producers/me/orders/prep
-GET /producers/me/product-groups
 GET /producers/me/product-orders/customers
 GET /producers/me/product-orders/export
 GET /producers/me/product-orders/month
@@ -60,8 +57,6 @@ POST /producers/me/availability-confirm
 POST /producers/me/catalog-connections/csv
 POST /producers/me/catalog-connections/sheet
 POST /producers/me/catalog-connections/{connection_id}/run
-POST /producers/me/holiday-hours
-POST /producers/me/holiday-hours choice
 POST /producers/me/locations
 POST /producers/me/name-change-requests
 POST /producers/me/product-orders/bulk
@@ -114,13 +109,8 @@ PUT /producers/me/order-settings shipping_enabled
 PUT /producers/me/order-settings shipping_fee_agorot
 PUT /producers/me/order-settings shipping_free_above_agorot
 PUT /producers/me/order-settings shipping_transit_days
-PUT /producers/me/order-windows
-PUT /producers/me/product-groups
-PUT /producers/me/product-groups/assign
-PUT /producers/me/product-order
 PUT /producers/me/product-orders/customers/note
 PUT /producers/me/product-orders/{order_id}/owner-note
-PUT /producers/me/products/{product_id}/group
 PUT /producers/me/rescue/locations/{location_id}/schedule
 PUT /producers/me/rescue/locations/{location_id}/schedule/skips/{day}
 PUT /producers/me/rescue/offers/{offer_id}/donated

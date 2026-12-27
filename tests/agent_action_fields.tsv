@@ -21,7 +21,6 @@ POST /group-buys	bulk_min_units	todo: cheaper price from a certain quantity
 POST /group-buys	bulk_price_per_unit	todo: cheaper price from a certain quantity
 POST /group-buys	pickup_location_id	todo: which of her places the pickup is at
 POST /group-buys	price_tiers	todo: cheaper price from a certain quantity
-POST /producers/me/holiday-hours	choice	todo: «open as usual» on a holiday, which special_hours can't say
 POST /producers/me/product-orders/bulk	order_ids	todo: «ready» on several orders at once
 POST /producers/me/product-orders/{order_id}/decline	sold_out_option_ids	todo: mark what ran out while declining
 POST /producers/me/product-orders/{order_id}/decline	sold_out_product_ids	todo: mark what ran out while declining
@@ -85,3 +84,7 @@ PUT /products/{product_id}/option-groups	group_ids	no: save_addon_group says it 
 PUT /products/{product_id}/variants	variants	as: sizes
 POST /producers/me/posts	body	as: text
 POST /producers/me/posts	image_url	no: photos are added in the dashboard (Sapir 13/12)
+PUT /producers/me/order-windows	windows	as: times
+PUT /producers/me/product-groups	groups	as: sections
+PUT /producers/me/product-groups/assign	moves	as: product_ids
+PUT /producers/me/products/{product_id}/group	group_id	as: section_id

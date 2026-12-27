@@ -467,6 +467,11 @@ asks. The public server above is untouched and stays anonymous.
 | `publish_update` | `business:write` | post an update for 7, 30 or 90 days, through the dashboard's save: AI check, cap, and the alert to people who saved the business (the preview says so). No photo |
 | `delete_update` | `business:write` | take an update down for good |
 | `set_page_video` | `business:write` | send a video link, which waits for the admin's check, or take the video off |
+| `list_my_sections` | `business:read` | the sections her products are arranged in, each with its products in the page's order, and the products in no section |
+| `save_sections` | `business:write` | the whole ordered list of sections: add, rename, reorder, hours, delete. A section left out without being named in `remove` is refused, so none vanishes by mistake. New names pass the dashboard's AI check |
+| `arrange_products` | `business:write` | move products to a section or out of one, or put them first on the page |
+| `set_order_times` | `business:write` | the whole week of hand-over times, through the dashboard's save; a time may be for one pickup point or delivery zone, hers only |
+| `answer_holiday_hours` | `business:write` | open as usual, or closed, on the coming holiday days she has not set |
 | `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand), each with its regular opening hours |
 | `update_opening_hours` | `business:write` | change or clear one place's regular opening hours (the dashboard's location save, AI check of a live page included). Address, kind and the main place stay in the dashboard |
 | `list_my_events` | `business:read` | her events, cancelled ones included, with sign-up counts and each `event_id` |

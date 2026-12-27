@@ -27,6 +27,7 @@ from typing import Any, Callable, cast
 from uuid import UUID
 
 from app.models import Product
+from app.services.holiday_hours import HOLIDAY_NAMES, question_for
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.utils.clock import israel_iso
@@ -57,6 +58,12 @@ def _order_window(raw: Any) -> dict[str, list[dict[str, str]]] | None:
     if not isinstance(raw, dict):
         return None
     return {day: _day_ranges(raw[day]) for day in _DAYS if day in raw}
+
+
+def holiday_days(asked: dict[str, Any] | None) -> list[dict[str, str]]:
+    """question_for's days with the holiday's Hebrew name, not its key."""
+    days = (asked or {}).get("days", [])
+    return [{"date": d["date"], "holiday": HOLIDAY_NAMES[d["holiday"]]} for d in days]
 
 
 def _special_hours(raw: Any) -> list[dict[str, Any]]:
@@ -100,6 +107,7 @@ def get_my_page(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         "opening_hours": p.opening_hours,
         "order_window": _order_window(p.order_window),
         "special_hours": _special_hours(p.special_hours),
+        "holiday_days_not_set": holiday_days(question_for(p)),
         "payment": _payment(p.payment_info),
         "offers_delivery": bool(p.offers_delivery),
         "delivery_fee_ils": p.delivery_fee,

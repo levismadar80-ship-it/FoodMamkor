@@ -14005,6 +14005,16 @@
         "delete_update": "מחיקת עדכון מהחנות",
         "set_page_video": "שליחת סרטון לבדיקה של מהמקור, לפני שיופיע בחנות",
         "set_page_video_remove": "הסרת הסרטון מהחנות",
+        "save_sections": "עדכון קבוצות המוצרים (שמות, סדר ושעות)",
+        "save_sections_remove": "מחיקת קבוצת מוצרים (המוצרים נשארים בחנות)",
+        "arrange_products": "סידור המוצרים בחנות",
+        "arrange_products_section": "העברת מוצרים לקבוצה",
+        "arrange_products_none": "הוצאת מוצרים מהקבוצה (הם נשארים בחנות)",
+        "arrange_products_top": "שינוי סדר המוצרים בחנות",
+        "set_order_times": "שינוי השעות השבועיות לאיסוף ולמשלוח",
+        "answer_holiday_hours": "עדכון שעות הפתיחה בחג",
+        "answer_holiday_hours_as_usual": "סימון שהעסק פתוח כרגיל בחג",
+        "answer_holiday_hours_closed": "סימון שהעסק סגור בחג",
         "edit_order_items": "שינוי המוצרים בהזמנה של לקוח",
         "other": "שינוי בפרטי החנות שלכם"
       }

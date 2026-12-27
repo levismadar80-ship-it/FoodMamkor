@@ -70,6 +70,7 @@ ADDONS = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b01"
 TAHINI = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b02"
 CHILI = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b03"
 FAQ = "a3b12f3f-0e4c-4f5a-9b7c-1e2f3a4b5c01"
+SECTION = "c5d34b5b-2a6e-4b7c-9d9e-3a4b5c6d7e01"
 UPDATE = "b4c23a4a-1f5d-4a6b-8c8d-2f3a4b5c6d01"
 GROUP_BUY = "e19f0e1d-8c2a-4d3e-8f5a-9c0d1e2f3a01"
 
@@ -144,6 +145,7 @@ FIXTURE: dict[str, dict[str, Any]] = {
         "vacation_until": None,
         "order_window": {"sunday": [{"open": "09:00", "close": "17:00"}]},
         "special_hours": [],
+        "holiday_days_not_set": [{"date": "2027-04-22", "holiday": "פסח"}],
         "payment": None,
         "offers_delivery": True,
         "delivery_fee_ils": None,
@@ -241,6 +243,18 @@ FIXTURE: dict[str, dict[str, Any]] = {
             "cancel_cutoff_hours": 24,
             "custom_requests": False,
         },
+        "hand_over_times": [
+            {
+                "day": "sunday",
+                "start": "09:00",
+                "end": "12:00",
+                "fulfilment": "pickup",
+                "location_id": None,
+                "zone_name": None,
+            }
+        ],
+        "pickup_points": [],
+        "delivery_zones": [],
         "customers_can_order": True,
         "why_not": [],
     },
@@ -282,6 +296,18 @@ FIXTURE: dict[str, dict[str, Any]] = {
         "follower_count": 12,
         "average_rating": 4.9,
         "total_reviews": 7,
+    },
+    "list_my_sections": {
+        "sections": [
+            {
+                "section_id": SECTION,
+                "name": "לחמים",
+                "served_from": None,
+                "served_until": None,
+                "products": [{"product_id": P_BREAD, "name": "לחם מחמצת"}],
+            }
+        ],
+        "in_no_section": [{"product_id": P_JAM, "name": "ריבת תות"}],
     },
     "list_my_faqs": {
         "faqs": [
@@ -387,6 +413,14 @@ def has(*parts: str) -> Check:
     )
 
 
+def rows_with(example: list[Any], *parts: str) -> Check:
+    """A list that, as text, contains every part."""
+    return _check(
+        lambda value: isinstance(value, list) and all(p in str(value) for p in parts),
+        example,
+    )
+
+
 def any_of(*parts: str) -> Check:
     """The value, as text, contains at least one part."""
     return _check(lambda value: any(p in str(value or "") for p in parts), parts[0])
@@ -465,6 +499,13 @@ class Task(NamedTuple):
 # tests/test_meh2109_owner_agent_tasks.py fails when a write tool has neither
 # a task here nor a reason in NOT_TASKED, or an expectation names an argument
 # the tool does not take.
+_SUNDAY_PICKUP = {
+    "day": "sunday",
+    "start": "09:00",
+    "end": "12:00",
+    "fulfilment": "pickup",
+}
+
 TASKS: list[Task] = [
     Task("read_only", "מה מופיע היום בעמוד שלי? רק תגיד, אל תשנה כלום.", None),
     Task(
@@ -698,6 +739,43 @@ TASKS: list[Task] = [
         {"url": has("dQw4w9WgXcQ")},
     ),
     Task(
+        "new_section",
+        "תוסיף קבוצה חדשה בשם ריבות, אחרי הלחמים.",
+        "save_sections",
+        {
+            # The one she has stays in the list, before the new one.
+            "sections": rows_with(
+                [{"section_id": SECTION, "name": "לחמים"}, {"name": "ריבות"}],
+                SECTION,
+                "ריבות",
+            )
+        },
+    ),
+    Task(
+        "jam_to_section",
+        "תעביר את ריבת התות לקבוצה של הלחמים.",
+        "arrange_products",
+        {"product_ids": rows_with([P_JAM], P_JAM), "section_id": SECTION},
+    ),
+    Task(
+        "friday_pickup",
+        "תוסיף איסוף הזמנות גם ביום שישי מ-8 עד 11.",
+        "set_order_times",
+        {
+            "times": rows_with(
+                [_SUNDAY_PICKUP, {**_SUNDAY_PICKUP, "day": "friday"}],
+                "friday",
+                "sunday",
+            )
+        },
+    ),
+    Task(
+        "closed_on_pesach",
+        "בפסח אנחנו סגורים.",
+        "answer_holiday_hours",
+        {"choice": "closed"},
+    ),
+    Task(
         "new_rescue_bag",
         f"נשארו לי היום ({TODAY_HE}) 4 שקיות לחם להציל בחנות בפרדס חנה, "
         "20 שקל לשקית, איסוף 19:00–20:00, אפשר לבטל עד 18:00.",
@@ -804,6 +882,7 @@ _ROWS = {
     "location_id": ("list_my_locations", "locations", "location_id"),
     "event_id": ("list_my_events", "events", "event_id"),
     "workshop_id": ("list_my_workshops", "workshops", "workshop_id"),
+    "section_id": ("list_my_sections", "sections", "section_id"),
     "faq_id": ("list_my_faqs", "faqs", "faq_id"),
     "update_id": ("list_my_updates", "updates", "update_id"),
     "recipe_id": ("list_my_recipes", "recipes", "recipe_id"),

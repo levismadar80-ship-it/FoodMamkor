@@ -54,6 +54,7 @@ from app.services.mcp_owner_page import (
     _order_window,
     _payment,
     _product_view,
+    _day_ranges,
     _special_hours,
 )
 from app.services.owner_page_writes import (
@@ -397,7 +398,10 @@ def _page_snapshot(producer: Any, keys: list[str]) -> dict[str, Any]:
     return {key: full[key] for key in keys}
 
 
-def _special_hours_to_stored(value: Any) -> dict[str, Any]:
+def _special_hours_to_stored(value: Any, now: Any) -> dict[str, Any]:
+    """`now`: the stored dates. A date sent back as it is keeps its «as usual»
+    mark (MEH-4568), which the tools do not show, so it still follows her week."""
+    was = now if isinstance(now, dict) else {}
     if not isinstance(value, list):
         raise ToolInputError("special_hours must be a list of dates")
     stored: dict[str, Any] = {}
@@ -409,11 +413,17 @@ def _special_hours_to_stored(value: Any) -> dict[str, Any]:
         day: dict[str, Any] = {"ranges": entry.get("ranges", [])}
         if entry.get("note"):
             day["note"] = entry["note"]
+        old = was.get(entry["date"])
+        if isinstance(old, dict) and old.get("as_usual") is True:
+            if _day_ranges(old.get("ranges")) == day["ranges"]:
+                day["as_usual"] = True
         stored[entry["date"]] = day
     return stored
 
 
-def _page_update(arguments: dict[str, Any], clear: list[str]) -> dict[str, Any]:
+def _page_update(
+    arguments: dict[str, Any], clear: list[str], producer: Any
+) -> dict[str, Any]:
     data: dict[str, Any] = {}
     for arg, field in PAGE_FIELDS.items():
         if arg in clear:
@@ -421,7 +431,7 @@ def _page_update(arguments: dict[str, Any], clear: list[str]) -> dict[str, Any]:
         elif arg in arguments:
             value = arguments[arg]
             if arg == "special_hours":
-                value = _special_hours_to_stored(value)
+                value = _special_hours_to_stored(value, producer.special_hours)
             if arg.endswith("_ils") and (
                 isinstance(value, bool) or not isinstance(value, int)
             ):
@@ -434,7 +444,7 @@ def tool_update_page_details(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
     _known_page_args(arguments, set(PAGE_FIELDS) | {"clear"})
     _require_write(ctx)
     clear = _clear_list(arguments, tuple(PAGE_FIELDS))
-    data = _page_update(arguments, clear)
+    data = _page_update(arguments, clear, ctx.session.producer)
     if not data:
         raise ToolInputError("Nothing to change: give at least one field or clear.")
     # Validate now, so the owner never approves what the save would refuse.
