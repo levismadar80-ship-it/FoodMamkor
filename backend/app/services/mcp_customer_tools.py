@@ -52,7 +52,9 @@ class CustomerContext:
     db: Session
     session: CustomerSession
     # The request's own queue: a reservation's emails are sent after the answer.
-    background: BackgroundTasks
+    # Not named `background`: that is a Response's own task, which would make
+    # FastAPI drop this queue (test_meh2886_db_release).
+    tasks: BackgroundTasks
 
 
 def _on_db(

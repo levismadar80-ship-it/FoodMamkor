@@ -1,15 +1,4 @@
 // @ts-check
-import { useEffect } from "react";
-import { useTranslations } from "next-intl";
-import { MapPin, X } from "@phosphor-icons/react";
-
-import Pressable from "@/components/ui/Pressable";
-import { useCityLabel } from "@/lib/place-names-context";
-import MapPickedCardExtras, { MapPickedCardActions } from "./MapPickedCardExtras";  // MEH-4622
-import MapPickupPointPanel from "./MapPickupPointPanel";  // MEH-3756
-import MapRescueRow from "./MapRescueRow";  // MEH-3824
-import { VisitRouteTile } from "./VisitRoute";  // MEH-4784
-
 /**
  * Module:   MapPickedCardPanel
  * Purpose:  Everything under the picked business's card on /map, the same on a
@@ -26,6 +15,17 @@ import { VisitRouteTile } from "./VisitRoute";  // MEH-4784
  *           repeated the list.
  * @param {{ producer: any, location?: any, onClose?: (() => void) | null }} props
  */
+import { useEffect } from "react";
+import { useTranslations } from "next-intl";
+import { MapPin, X } from "@phosphor-icons/react";
+
+import Pressable from "@/components/ui/Pressable";
+import { useCityLabel } from "@/lib/place-names-context";
+import MapPickedCardExtras, { MapPickedCardActions } from "./MapPickedCardExtras";  // MEH-4622
+import MapPickupPointPanel from "./MapPickupPointPanel";  // MEH-3756
+import MapRescueRow from "./MapRescueRow";  // MEH-3824
+import { VisitRouteTile } from "./VisitRoute";  // MEH-4784
+
 export default function MapPickedCardPanel({ producer, location = null, onClose = null }) {
   const t = useTranslations();
   const locationLabel = useCityLabel()(location?.label);

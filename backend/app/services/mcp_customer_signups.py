@@ -627,7 +627,7 @@ def _reserve(
             lock=lock,
         ),
     )
-    mail_reservation(ctx.background, db, ctx.session.user, offer, order)
+    mail_reservation(ctx.tasks, db, ctx.session.user, offer, order)
     return _reserved(ctx, offer_id, again=False)
 
 

@@ -1,6 +1,4 @@
 // @ts-check
-import Pressable from "@/components/ui/Pressable";
-
 /**
  * AssistantQuestions — the questions the AI assistant offers to tap.
  *
@@ -29,6 +27,8 @@ import Pressable from "@/components/ui/Pressable";
  *   "data-testid"?: string,
  * }} props
  */
+import Pressable from "@/components/ui/Pressable";
+
 export default function AssistantQuestions({ questions, onAsk, onPage = false, opensDialog = false, className = "", ...group }) {
   if (questions.length === 0) return null;
   const fill = onPage ? "border border-border bg-surface-card hover:bg-background-alt" : "bg-background hover:bg-background-alt";

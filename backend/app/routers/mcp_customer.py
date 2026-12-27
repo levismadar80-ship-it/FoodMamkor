@@ -65,7 +65,7 @@ async def mcp_customer_post(
     return await serve(
         request,
         CUSTOMER_SERVER,
-        CustomerContext(db=db, session=session, background=background_tasks),
+        CustomerContext(db=db, session=session, tasks=background_tasks),
     )
 
 

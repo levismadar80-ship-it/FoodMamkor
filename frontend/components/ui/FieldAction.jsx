@@ -1,11 +1,5 @@
 // @ts-check
 "use client";
-
-import { forwardRef, useRef } from "react";
-import { X } from "@phosphor-icons/react";
-import Button from "./Button";
-import IconButton from "./IconButton";
-
 /**
  * FieldAction — one field with its button inside it, in one white pill.
  *
@@ -33,6 +27,12 @@ import IconButton from "./IconButton";
  *   clear?: { label: string, onClear: () => void },
  * } & import("react").InputHTMLAttributes<HTMLInputElement> & import("react").RefAttributes<HTMLInputElement>>}
  */
+
+import { forwardRef, useRef } from "react";
+import { X } from "@phosphor-icons/react";
+import Button from "./Button";
+import IconButton from "./IconButton";
+
 const FieldAction = forwardRef(function FieldAction(
   { id, label, action, loading = false, onDark = false, clear, placeholder = label, ...rest },
   ref,
