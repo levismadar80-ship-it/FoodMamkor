@@ -4,14 +4,17 @@
 /**
  * Module:   StaffCard
  * Purpose:  «צוות להזמנות» on the owner's «כלים» tab (MEH-3526): who handles
- *           the business's orders, an invite by email, remove, send again.
+ *           the business's orders and which of them, an invite by email,
+ *           remove, send again.
  * Touches:  GET /producers/me/order-settings (404 = ordering off → no card) ·
- *           GET/POST /producers/me/staff · DELETE /producers/me/staff/{id}.
+ *           GET /producers/me/order-windows ·
+ *           GET/POST /producers/me/staff · PATCH/DELETE /producers/me/staff/{id}.
  * Does NOT: decide the cap or who may join — the server does (limits.py
  *           MAX_STAFF, producer_staff.py); its Hebrew 409 is shown as is.
  *           Never shown to staff: the tools tab is the owner's.
  * Related:  lib/staff.js · app/[locale]/staff-invite/StaffInviteClient.jsx.
- * History:  MEH-3526 (creation); MEH-4031 (its own «צוות» group heading).
+ * History:  MEH-3526 (creation); MEH-4031 (its own «צוות» group heading);
+ *           MEH-4467 (one branch, or deliveries only, 26/12/2026).
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -23,19 +26,31 @@ import Input from "@/components/ui/Input";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
-import { loadSettings } from "@/lib/product-orders";
+import OrderScopeSelect from "@/components/dashboard/orders/OrderScopeSelect";
+import { orderGroups, scopeBody, scopeValue } from "@/lib/order-scope";
+import { loadSettings, loadWindows } from "@/lib/product-orders";
 import { isolate } from "@/lib/bidi";
 import { useAskFirst } from "@/lib/use-ask-first";
-import { inviteStaff, listStaff, removeStaff } from "@/lib/staff";
+import { changeStaffOrders, inviteStaff, listStaff, removeStaff } from "@/lib/staff";
 
 /** The server's Hebrew reason, or our own fallback. */
 const reason = (/** @type {any} */ err, /** @type {string} */ fallback) =>
   detailToMessage(err?.response?.data?.detail) || fallback;
 
-/** @param {{ row: any, onRemove: () => void, onResend: (email: string) => void, busy: boolean }} props */
-function StaffRow({ row, onRemove, onResend, busy }) {
+/** @param {{ row: any, groups: import("@/lib/order-scope").OrderGroups, onScope: (value: string) => Promise<boolean>, onRemove: () => void, onResend: (email: string) => void, busy: boolean }} props */
+function StaffRow({ row, groups, onScope, onRemove, onResend, busy }) {
   const t = useTranslations("dashboard.producer.staff");
   const statusKey = row.status === "active" ? "status_active" : row.expired ? "status_expired" : "status_pending";
+  const [scope, setScope] = useState(scopeValue(row));
+  const [saved, setSaved] = useState(false);
+  /** Shown at once; a refused save puts the saved choice back. @param {string} next */
+  const changeScope = async (next) => {
+    setScope(next);
+    setSaved(false);
+    const kept = await onScope(next);
+    setSaved(kept);
+    if (!kept) setScope(scopeValue(row));
+  };
   return (
     <li data-testid="staff-row" className="flex flex-wrap items-center justify-between gap-2 py-3">
       <div className="min-w-0">
@@ -59,25 +74,31 @@ function StaffRow({ row, onRemove, onResend, busy }) {
           {t("remove")}
         </Button>
       </div>
+      <div className="w-full empty:hidden">
+        <OrderScopeSelect groups={groups} value={scope} onChange={changeScope} who={row.email} saved={saved} data-testid="staff-scope" />
+      </div>
     </li>
   );
 }
+
+const NO_GROUPS = orderGroups({});
 
 /** One read of the card's state. Never throws: a failure is `failed`. */
 async function fetchStaff() {
   try {
     const settings = await loadSettings();
-    if (settings === null) return { on: false, staff: [], max: 0, failed: false };
-    const data = await listStaff();
-    return { on: true, staff: data.staff, max: data.max_staff, failed: false };
+    if (settings === null) return { on: false, staff: [], max: 0, failed: false, groups: NO_GROUPS };
+    const [data, week] = await Promise.all([listStaff(), loadWindows()]);
+    const groups = orderGroups({ windows: week.windows, points: week.pickupPoints, ships: settings.shipping_enabled });
+    return { on: true, staff: data.staff, max: data.max_staff, failed: false, groups };
   } catch {
-    return { on: true, staff: [], max: 0, failed: true };
+    return { on: true, staff: [], max: 0, failed: true, groups: NO_GROUPS };
   }
 }
 
 /** The list, its loading and its load error. */
 function useStaff() {
-  const [state, setState] = useState(/** @type {{ on: boolean, staff: any[], max: number, failed: boolean } | null} */ (null));
+  const [state, setState] = useState(/** @type {{ on: boolean, staff: any[], max: number, failed: boolean, groups: import("@/lib/order-scope").OrderGroups } | null} */ (null));
   useEffect(() => {
     let live = true;
     fetchStaff().then((next) => live && setState(next));
@@ -89,19 +110,23 @@ function useStaff() {
   return { state, reload };
 }
 
-/** @param {{ onSend: (email: string) => Promise<boolean>, busy: boolean, full: boolean }} props */
-function InviteForm({ onSend, busy, full }) {
+/** @param {{ onSend: (email: string, scope: string) => Promise<boolean>, groups: import("@/lib/order-scope").OrderGroups, busy: boolean, full: boolean }} props */
+function InviteForm({ onSend, groups, busy, full }) {
   const t = useTranslations("dashboard.producer.staff");
   const tAuth = useTranslations("auth.login");
   const [email, setEmail] = useState("");
+  const [scope, setScope] = useState("all");
   const submit = async (/** @type {import("react").FormEvent} */ e) => {
     e.preventDefault();
-    if (email.trim() && (await onSend(email.trim()))) setEmail("");
+    if (email.trim() && (await onSend(email.trim(), scope))) {
+      setEmail("");
+      setScope("all");
+    }
   };
   if (full) return <InlineMessage tone="info" data-testid="staff-full">{t("full")}</InlineMessage>;
   return (
-    <form onSubmit={submit} className="flex flex-col sm:flex-row sm:items-end gap-3" data-testid="staff-invite-form">
-      <div className="flex-1">
+    <form onSubmit={submit} className="flex flex-col gap-3" data-testid="staff-invite-form">
+      <div>
         {/* MEH-4467: the invited person's email, not the owner's own. */}
         <AutofillScope>
         <Input
@@ -116,7 +141,8 @@ function InviteForm({ onSend, busy, full }) {
         />
         </AutofillScope>
       </div>
-      <Button type="submit" busy={busy} data-testid="staff-invite-submit">
+      <OrderScopeSelect groups={groups} value={scope} onChange={setScope} data-testid="staff-invite-scope" />
+      <Button type="submit" busy={busy} className="sm:self-start" data-testid="staff-invite-submit">
         {t("invite")}
       </Button>
     </form>
@@ -152,7 +178,8 @@ export default function StaffCard() {
       setBusy(false);
     }
   };
-  const send = (/** @type {string} */ email) => run(() => inviteStaff(email), t("sent", { email }));
+  const send = (/** @type {string} */ email, /** @type {string | undefined} */ scope = undefined) =>
+    run(() => inviteStaff(email, scope === undefined ? undefined : scopeBody(scope)), t("sent", { email }));
 
   // The card mounts after its read, past the browser's own jump to the hash
   // («מה חדש» links here).
@@ -188,16 +215,16 @@ export default function StaffCard() {
             ) : (
               <ul className="divide-y divide-border" data-testid="staff-list">
                 {state.staff.map((row) => (
-                  <StaffRow key={row.id} row={row} busy={busy} onRemove={() => ask({
+                  <StaffRow key={row.id} row={row} groups={state.groups} busy={busy} onScope={(value) => run(() => changeStaffOrders(row.id, scopeBody(value)), null)} onRemove={() => ask({
                     title: tAsk("staff.title", { email: isolate(row.email) }),
                     body: tAsk(row.status === "active" ? "staff.body" : "staff.body_invite"),
                     confirm: tAsk("staff.confirm"),
                     run: () => run(() => removeStaff(row.id), null),
-                  })} onResend={send} />
+                  })} onResend={(email) => send(email)} />
                 ))}
               </ul>
             )}
-            <InviteForm onSend={send} busy={busy} full={counted >= state.max} />
+            <InviteForm onSend={send} groups={state.groups} busy={busy} full={counted >= state.max} />
           </>
         )}
         {message && <InlineMessage tone={message.tone} data-testid="staff-message">{message.text}</InlineMessage>}

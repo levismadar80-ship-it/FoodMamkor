@@ -246,7 +246,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
         >
           <Bell size={16} weight="fill" className="text-primary shrink-0" aria-hidden="true" />
           <span className="shrink-0">{t("heading")}</span>
-          <span className="font-normal text-fg-muted truncate min-w-0" title={producerName}>
+          <span className="font-normal text-fg-muted truncate own-direction min-w-0" title={producerName}>
             ({producerName})
           </span>
         </Heading>
@@ -342,10 +342,10 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
           )}
 
           {(pushStatus === "prompt" || pushStatus === "denied") && (
-            <Pressable
+            <Button
               onClick={enablePush}
               disabled={pushStatus === "denied"}
-              className="min-h-touch md:min-h-0 w-full text-xs border border-primary/30 text-primary px-3 py-2 rounded-sm hover:bg-primary/5 transition disabled:opacity-50 flex items-center justify-center gap-1.5"
+              variant="outlined" size="sm" className="w-full"
             >
               {pushStatus === "denied" ? (
                 <>
@@ -358,7 +358,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
                   {t("push_enable")}
                 </>
               )}
-            </Pressable>
+            </Button>
           )}
 
           {pushStatus === "granted" && (

@@ -79,16 +79,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
-def _yes_no(value: object) -> bool:
-    """Parse Hebrew/English yes/no values from Excel."""
-    if value is None:
-        return False
-    if isinstance(value, bool):
-        return value
-    s = str(value).strip().lower()
-    return s in ("כן", "yes", "y", "true", "1", "v", "✓")
-
-
 @router.get("/producers", response_model=list[ProducerAdminOut])
 def list_producers(  # noqa: PLR0913 — FastAPI query params + Depends, one per filter
     status: str | None = Query(

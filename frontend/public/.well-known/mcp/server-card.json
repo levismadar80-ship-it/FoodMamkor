@@ -61,8 +61,8 @@
     },
     {
       "name": "search_group_buys",
-      "title": "Search open group buys",
-      "description": "Open group buys: neighbours join together to buy from a local business at a group price, once enough people join before the deadline. Nearest deadline first, at most 20, each with its page URL."
+      "title": "Search group buys",
+      "description": "Group buys: neighbours join together to buy from a local business at a group price, once enough people join before the deadline. Open ones unless status says otherwise. Nearest deadline first, at most 20, each with its page URL."
     },
     {
       "name": "search_rescue_bags",

@@ -10,6 +10,7 @@ Does NOT: apply a change (POST /chat/owner/confirm does, on her button), or
           turn the answer into a card (routers/chat_owner.py `_owner_answer`).
 Related:  routers/chat_owner.py `owner_chat` · services/owner_assistant_tools.py.
 History:  MEH-2109 (20/12/2026): the assistant gets the owner MCP tools.
+          26/12/2026: it reads the owner guides (services/owner_guides.py).
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.models import User
-from app.services import ai_budget, owner_assistant
+from app.services import ai_budget, owner_assistant, owner_guides
 from app.services import owner_assistant_tools as tools
 from app.services.mcp_owner_tools import OwnerContext
 
@@ -29,6 +30,7 @@ logger = logging.getLogger(__name__)
 
 # Rounds of tool use before the answer must be text: list, read one, preview.
 MAX_ROUNDS = 4
+_LOOP_TOOLS = tools.READ_TOOLS | tools.WRITE_TOOLS | {owner_guides.GUIDE_TOOL_NAME}
 _ONE_CHANGE = json.dumps(
     {"error": "One change at a time: she answers the first one before the next."}
 )
@@ -36,10 +38,7 @@ _ONE_CHANGE = json.dumps(
 
 def _owner_tool_uses(response: Any) -> list[Any]:
     return [
-        b
-        for b in response.content
-        if b.type == "tool_use"
-        and (b.name in tools.READ_TOOLS or b.name in tools.WRITE_TOOLS)
+        b for b in response.content if b.type == "tool_use" and b.name in _LOOP_TOOLS
     ]
 
 
@@ -47,10 +46,7 @@ def _has_other_tool(response: Any) -> bool:
     """A fill, a product read, a card or a note: the router answers those, and
     the API wants every tool_use answered, so the loop stops there."""
     return any(
-        b.type == "tool_use"
-        and b.name not in tools.READ_TOOLS
-        and b.name not in tools.WRITE_TOOLS
-        for b in response.content
+        b.type == "tool_use" and b.name not in _LOOP_TOOLS for b in response.content
     )
 
 
@@ -61,6 +57,9 @@ def _results(
     for use in uses:
         if use.name in tools.WRITE_TOOLS and change is not None:
             text, is_error, new = _ONE_CHANGE, True, None
+        elif use.name == owner_guides.GUIDE_TOOL_NAME:
+            text, is_error = owner_guides.read_guide(use.input)
+            new = None
         else:
             text, is_error, new = tools.run_for_model(ctx, use.name, use.input)
         change = change or new

@@ -74,7 +74,7 @@ function PaymentRow({ payment, busy, onDelete }) {
         label={t("delete")}
         busy={busy}
         onClick={() => ask({ title: tAsk("payment.title"), body: tAsk("payment.body", { payment: text }), confirm: t("delete"), run: onDelete })}
-        className="w-11 h-11 rounded-full text-fg-muted"
+        className="flex items-center justify-center w-11 h-11 rounded-full text-fg-muted"
         data-testid="order-payment-delete"
       >
         <Trash size={16} aria-hidden="true" />

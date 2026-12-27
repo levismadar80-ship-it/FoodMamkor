@@ -37,6 +37,57 @@ def test_counts_match_each_tab_list(client, db):
         assert n == _list_len(client, status), status
 
 
+def test_a_group_closed_to_joins_leaves_the_open_lists_only(client, db):
+    """MEH-4467: the business stopped joins, so «פתוחות להצטרפות» and its count
+    drop the group, on the list, the business page, the map switch and the
+    assistants' search. Its own page and the member's list still have it."""
+    from app.services.mcp_activities import search_group_buys
+    from app.services.offer_supply import attach_offer_flags
+    from conftest import auth_header, make_user
+
+    producer, _ = _producer_user(db)
+    gb = _make_group_buy(db, producer, status="open")
+    member = make_user(db, email="member-closed@example.com")
+    joined = client.post(
+        f"/group-buys/{gb.id}/commit", json={"quantity": 1}, headers=auth_header(member)
+    )
+    assert joined.status_code < 300, joined.text
+
+    def seen():
+        attach_offer_flags([producer], db)
+        return {
+            "list": _list_len(client, "open"),
+            "count": client.get("/group-buys/counts").json()["open"],
+            "business page": len(
+                client.get("/group-buys", params={"producer_id": str(producer.id)}).json()
+            ),
+            "map switch": int(producer.has_open_group_buy),
+            "assistants": len(search_group_buys(db, {})["results"]),
+        }
+
+    assert set(seen().values()) == {1}, seen()
+    gb.joins_closed_at = utc_now()
+    db.commit()
+    assert set(seen().values()) == {0}, seen()
+
+    page = client.get(f"/group-buys/{gb.id}")
+    assert page.status_code == 200 and page.json()["joins_closed"] is True
+    mine = client.get("/users/me/group-buys", headers=auth_header(member))
+    assert mine.status_code == 200 and str(gb.id) in mine.text
+
+    gb.joins_closed_at = None  # reopened: back in the lists
+    db.commit()
+    assert set(seen().values()) == {1}, seen()
+
+
+def test_a_funded_group_closed_to_joins_stays_under_its_tab(client, db):
+    producer, _ = _producer_user(db)
+    _make_group_buy(db, producer, status="funded").joins_closed_at = utc_now()
+    db.commit()
+    assert client.get("/group-buys/counts").json()["funded"] == 1
+    assert _list_len(client, "funded") == 1
+
+
 def test_counts_follow_the_city(client, db):
     producer, _ = _producer_user(db)
     _make_group_buy(db, producer, status="open", city="חיפה")

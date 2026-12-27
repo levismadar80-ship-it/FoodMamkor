@@ -122,7 +122,7 @@ class TestOwnerSavesCourse:
 
 
 class TestOwnerEditsCourse:
-    def test_moving_the_first_meeting_moves_the_date_and_goes_to_moderation(
+    def test_moving_the_first_meeting_moves_the_date_and_keeps_the_page_up(
         self, client, db, monkeypatch
     ):
         _mock_moderation(monkeypatch)
@@ -138,7 +138,9 @@ class TestOwnerEditsCourse:
         got = db.get(Experience, ex.id)
         assert got.course_meetings == [_m(D2), _m(D3)]
         assert got.event_date == D2
-        assert got.status == "pending"  # meetings are content
+        # Bug 48 (27/12): dates are not reviewed again; with the AI down a
+        # moved meeting took a live course off the site.
+        assert got.status == "approved"
 
     def test_a_date_sent_with_an_unchanged_course_is_ignored(
         self, client, db, monkeypatch

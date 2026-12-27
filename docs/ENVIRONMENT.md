@@ -219,7 +219,7 @@
 | `VERCEL_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +1 |
 | `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs`, `scripts/static-routes-guard.mjs` |
 | `WEBKIT_CORE_WORKFLOW` | `__tests__/WebkitCoreImage.test.js` |
-| `WRITE_CHAT_KNOWLEDGE` | `__tests__/ChatKnowledgeSync.test.js` |
+| `WRITE_CHAT_KNOWLEDGE` | `__tests__/ChatFaqSync.test.js`, `__tests__/ChatKnowledgeSync.test.js` |
 
 ### סקריפטים שרצים מול סביבה אמיתית (`scripts/`, `backend/scripts/`, בלי `scripts/checks/`)
 
@@ -285,7 +285,7 @@
 | `secrets.CLAUDE_CODE_OAUTH_TOKEN` | `claude-review.yml`, `pr-screenshots.yml`, `sync-generated-conflicts.yml` |
 | `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` |
 | `secrets.DEMO_CONSUMER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` |
-| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` +1 |
+| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `post-deploy-checks.yml` +2 |
 | `secrets.K6_CLOUD_PROJECT_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_STACK_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_TOKEN` | `load-test.yml` |

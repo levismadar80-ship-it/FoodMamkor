@@ -22,7 +22,6 @@ const TEXT_FIELD = /<(Textarea|Input|textarea)\b/;
 const NO_DRAFT = {
   "components/public/OrderSheet.jsx": "has its own drafts (MEH-3640)",
   "components/ReportButton.jsx": "its text lives in the button, which stays on the page",
-  "components/ReportInfoModal.jsx": "stays mounted while closed, so its text stays",
   "components/CategoryRequestModal.jsx": "stays mounted while closed, so its text stays",
   "components/admin/AdminFeedbackModal.jsx": "admin only, and a tap outside does not close it",
   "app/[locale]/admin/producers/ProducerDecisionModal.jsx": "admin only, and a tap outside does not close it",

@@ -6,6 +6,7 @@ import {
   pickOne,
   toggleFilter,
 } from "@/lib/rescue-filters";
+import HOURS_CASES from "../../tests/fixtures/rescue_pickup_hours_cases.json";
 
 const bag = (id, date, producer) => ({ id, date, producer });
 const ROWS = [
@@ -86,14 +87,9 @@ describe("rescue filters", () => {
     ]);
   });
 
-  // Winter dates: Israel is UTC+2.
-  const at = (id, start, end) => ({ ...bag(id, "T", {}), pickup_start: `2027-01-05T${start}:00Z`, pickup_end: `2027-01-05T${end}:00Z` });
+  // The assistant's search is held to the same cases (test_meh2109_mcp_activities.py).
   it.each([
-    ["18:00-20:00, ends where the next range starts", at("a", "16:00", "18:00"), ["16_to_20"]],
-    ["19:00-21:00, across two ranges", at("b", "17:00", "19:00"), ["16_to_20", "from_20"]],
-    ["09:00-12:00, before noon only", at("c", "07:00", "10:00"), ["until_12"]],
-    ["21:00-00:00, ends at midnight", at("d", "19:00", "22:00"), ["from_20"]],
-    ["22:00-08:00, over the night", { ...at("e", "20:00", "06:00"), pickup_end: "2027-01-06T06:00:00Z" }, ["until_12", "from_20"]],
+    ...HOURS_CASES.map((c) => [c.name, { ...bag("a", "T", {}), pickup_start: c.start, pickup_end: c.end }, c.ranges]),
     ["no window", bag("f", "T", {}), []],
   ])("pickup hours in Israel time: %s", (_name, row, expected) => {
     const matched = ["until_12", "12_to_16", "16_to_20", "from_20"].filter(

@@ -73,6 +73,7 @@ from app.services.product_order_menu import (
     takes_orders,
     windows,
 )
+from app.services.producer_queries import get_producer_or_404
 from app.utils.clock import israel_today, utc_now
 
 me_router = APIRouter(tags=["product-orders"])
@@ -426,11 +427,7 @@ def get_my_order_menu_preview(
     business that never saved settings gets the defaults, unsaved. Read only:
     the preview cannot place an order (MEH-3691 refuses an owner's order)."""
     producer_id = _own_producer_id(user)
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if producer is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
-        )
+    producer = get_producer_or_404(db, producer_id)
     row = order_settings(db, producer_id)
     if row is None:
         # Transient, never added to the session: nothing is written.
@@ -458,5 +455,7 @@ def get_my_prep_list(
     with the limit, and the day's group buys and surprise bags (MEH-4462).
     Counts only, no customer: staff read it too."""
     return {
-        "days": product_daily_stock.prep_list(db, access.producer_id, israel_today())
+        "days": product_daily_stock.prep_list(
+            db, access.producer_id, israel_today(), access.scope
+        )
     }

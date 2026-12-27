@@ -24,6 +24,7 @@ import pytest
 
 from app.models.product_orders import ProducerOrderSettings, ProductOrder
 from app.services import product_order_handover as handover_service
+from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services.order_date_filter import producer_ids_open_on
 from app.services.product_order_slots import (
@@ -410,18 +411,18 @@ def test_a_day_order_proposal_carries_the_hour_it_is_confirmed_for(
 
 def test_messages_say_coordinated_until_the_hour_is_agreed():
     order = _order(date(2026, 12, 15))
-    assert outbox._hours_text(order) == outbox.COORDINATED_HOURS  # noqa: SLF001
-    assert outbox.COORDINATED_HOURS in outbox._when_day(order)  # noqa: SLF001
+    assert facts._hours_text(order) == facts.COORDINATED_HOURS  # noqa: SLF001
+    assert facts.COORDINATED_HOURS in outbox._when_day(order)  # noqa: SLF001
     agreed = datetime(2026, 12, 15, 8, 30, tzinfo=UTC)  # 10:30 Israel
     order.handover_start = agreed
     order.handover_end = agreed + timedelta(hours=1)
-    assert outbox._hours_text(order) == "10:30–11:30"  # noqa: SLF001
-    assert outbox.COORDINATED_HOURS not in outbox._when_day(order)  # noqa: SLF001
+    assert facts._hours_text(order) == "10:30–11:30"  # noqa: SLF001
+    assert facts.COORDINATED_HOURS not in outbox._when_day(order)  # noqa: SLF001
     template = outbox._buyer_template("confirmed", order, "מאפייה", "https://x")  # noqa: SLF001
     assert (template.starts, template.ends) == ("10:30", "11:30")
     # An hour order never reads as coordinated (control).
     hourly = _order(date(2026, 12, 15), time_coordinated=False)
-    assert outbox._hours_text(hourly) == "08:00–20:00"  # noqa: SLF001
+    assert facts._hours_text(hourly) == "08:00–20:00"  # noqa: SLF001
 
 
 # --- the «open on date» filter ------------------------------------------------

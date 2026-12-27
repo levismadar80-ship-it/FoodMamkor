@@ -15,7 +15,7 @@ const EN_ALLERGY = "If you have a milk or egg allergy, please ask them directly.
 
 describe("vegan badges carry the milk/egg allergy sentence (MEH-1508)", () => {
   it("he: exact approved strings", () => {
-    expect(he.badges.vegan.tooltip).toBe(`לעסק יש מוצרים טבעוניים מסומנים בקטלוג. ${HE_ALLERGY}`);
+    expect(he.badges.vegan.tooltip).toBe("יש מוצרים טבעוניים מסומנים בקטלוג. אם יש אלרגיה לחלב או לביצים, כדאי לשאול את בית העסק.");
     expect(he.badges.vegan_all.tooltip).toBe(`לפי הצהרת בית העסק. ${HE_ALLERGY}`);
   });
 
@@ -35,13 +35,13 @@ describe("vegan badges carry the milk/egg allergy sentence (MEH-1508)", () => {
         expect(msgs.badges[key].tooltip).not.toMatch(/אלרגיה|allergy/);
       }
     }
-    expect(he.badges.vegetarian.tooltip).toBe("לעסק יש מוצרים צמחוניים מסומנים בקטלוג.");
+    expect(he.badges.vegetarian.tooltip).toBe("לבית העסק יש מוצרים צמחוניים מסומנים בקטלוג.");
     expect(he.badges.vegetarian_all.tooltip).toBe("לפי הצהרת בית העסק");
   });
 
   it("the vegan filter chips' ⓘ subtext (their aria-label) is untouched", () => {
     expect([he.filter_axes.vegan.subtext, he.filter_axes.vegan_all.subtext]).toEqual([
-      "עסקים עם מוצרים טבעוניים בקטלוג",
+      "בתי עסק עם מוצרים טבעוניים בקטלוג",
       "לפי הצהרת בית העסק",
     ]);
     expect([en.filter_axes.vegan.subtext, en.filter_axes.vegan_all.subtext]).toEqual([

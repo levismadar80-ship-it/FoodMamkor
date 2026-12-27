@@ -21,7 +21,7 @@ from uuid import UUID
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
 
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404
 from app.models import Producer, ProducerCategory
 from app.schemas import delivery_time  # MEH-3511
 from app.schemas.producer import PageDetailsMixin
@@ -51,7 +51,12 @@ from app.services.delivery_validation import (
 )
 from app.services.edit_conflict import merge_business_edit  # MEH-3625
 from app.services.phone_reverify import reset_verification_if_phone_changed  # grill B8
-from app.services.producer_approval import _ensure_unique_slug, _guard_supplied_slug
+from app.services.producer_approval import (
+    _ensure_unique_slug,
+    _guard_supplied_slug,
+    commit_still_saying_how,
+    live_and_says_how,
+)
 from app.services.producer_me_writes import (  # MEH-3475
     _apply_delivery_cities,
     _apply_delivery_rows,
@@ -68,6 +73,7 @@ from app.services.producer_queries import (
     upsert_primary_branch_location,
 )
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
+from app.services.submission_gate import declares_receiving  # MEH-4467
 from app.slug_utils import latin_slug  # MEH-3336
 from app.slug_utils import slugify as _slugify
 from app.utils.clock import israel_now
@@ -209,6 +215,15 @@ def _apply_page_details(producer: Producer, data: ProducerAdminCreate) -> None:
         setattr(producer, field, value)
 
 
+# The form has no opening hours, so a shop with fixed hours goes through a draft.
+_CREATE_NO_RECEIVING = api_error_detail(
+    "admin_create_no_receiving",
+    "כדי לפרסם את החנות מיד צריך לכתוב בה איך מקבלים את הסחורה: "
+    "«בתיאום מראש», אזורי משלוח, דוכן בשוק או נקודת מכירה בעסק אחר. "
+    "לעסק עם שעות פתיחה או נקודת איסוף: שמרו כטיוטה והשלימו בעמוד העריכה.",
+)
+
+
 def admin_create_producer_row(
     db: Session, data: ProducerAdminCreate, background_tasks: BackgroundTasks
 ) -> Producer:
@@ -331,6 +346,14 @@ def admin_create_producer_row(
     create_primary_branch_location(db, producer)
     create_market_stand_locations(db, producer, data.market_stands)  # MEH-4423
 
+    # MEH-4467: a page created live asks what approval asks. A draft does not.
+    # Read after the rows above exist; the raise rolls the whole create back.
+    if not data.as_draft:
+        db.flush()
+        db.refresh(producer)
+        if not declares_receiving(producer):
+            raise HTTPException(status_code=422, detail=_CREATE_NO_RECEIVING)
+
     db.commit()
     db.refresh(producer)
     # MEH-2852: an admin-created business is live at once (a draft is not).
@@ -372,9 +395,7 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     data: ProducerAdminUpdate,
     background_tasks: BackgroundTasks,
 ) -> Producer:
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, producer_id)
     data = merge_business_edit(db, producer, data, ProducerAdminOut)  # MEH-3625
 
     payload = data.model_dump(exclude_unset=True)
@@ -456,6 +477,7 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     town_before, point_before = producer.city, (producer.lat, producer.lng)
     refuse_second_unnamed_place(db, producer, payload.get("city"))
     reconcile_secondary_phone(producer, payload)  # MEH-3339
+    says_how = live_and_says_how(db, producer)  # MEH-4467
     _write_fields(db, producer, payload)
     follow_town(db, producer, town_before, point_before)  # type: ignore[arg-type]
     delivery_time.check_stored(producer)  # MEH-3511: the range on the merged row
@@ -486,8 +508,7 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     # mirror's source off the instance is what makes them unable to drift.
     _mirror_place(db, producer, payload, town_before, point_before)
 
-    db.commit()
-    db.refresh(producer)
+    commit_still_saying_how(db, producer, says_how)  # MEH-4467
     # MEH-3258: a category write can move competitor conflicts (no-op on None).
     recompute_after_categories_changed(db, producer.id, category_ids)
 

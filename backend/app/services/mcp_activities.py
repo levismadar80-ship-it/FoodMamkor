@@ -11,7 +11,7 @@ Does NOT: speak the protocol (services/mcp_protocol.py), rate-limit or route
           more than the site: services/offer_supply.py public_event_feed_query,
           services/offer_supply.py listed_experiences_query,
           services/offer_supply.py group_buy_tab_query, services/rescue_reads.py
-          public_offers, and is_business() + published/approved for recipes
+          public_offers, and public_recipes_query for recipes
           (routers/producer_recipes.py list_public_recipes).
 Related:  services/mcp_directory.py (the business tools, shared helpers).
 History:  MEH-2109 (creation, Sapir 03/12: «מאשרת את כל ההמלצות»; experiences
@@ -28,15 +28,36 @@ from sqlalchemy.orm import Query, Session, joinedload, selectinload
 
 from app.market import MARKET  # MEH-4444
 from app.models import Event, Producer
+from app.models.models import ProducerLocation
 from app.models.events import GroupBuy
 from app.constants import EVENT_CATEGORIES as SITE_EVENT_CATEGORIES
 from app.models.recipes import ProducerRecipe
 from app.schemas.experiences import EXPERIENCE_CATEGORIES
+from app.listing_filters import (
+    PUBLIC_STATUS_TABS,
+    RESCUE_BAG_TYPES,
+    RESCUE_DAYS,
+    RESCUE_DIETS,
+    RESCUE_PICKUP_HOURS,
+)
 from app.services import mcp_apps
+from app.services.mcp_listing_args import (
+    BUSINESS_SCHEMA,
+    RESCUE_AGENT_SORTS,
+    any_of,
+    categories,
+    chosen,
+    filter_bags,
+    of_business,
+    moved_to_day,
+    soonest_first,
+)
+from app.services.offer_search import word_conditions
 from app.services.offer_supply import (
     group_buy_tab_query,
     listed_experiences_query,
     public_event_feed_query,
+    public_recipes_query,
 )
 from app.services.rescue_reads import (
     public_offers,
@@ -54,8 +75,7 @@ from app.services.mcp_directory import (
     site_url,
 )
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
-from app.services.producer_listing import is_business
-from app.utils.clock import israel_iso, israel_today
+from app.utils.clock import israel_iso, israel_today, utc_now
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 # MEH-2109: all four hints explicit — ChatGPT app review requires readOnly,
@@ -131,17 +151,22 @@ def _date_arg(arguments: dict[str, Any], key: str) -> date | None:
 def _event_filters(query: Query[Event], arguments: dict[str, Any]) -> Query[Event]:
     text = _optional_text(arguments, "query")
     if text:
-        query = query.filter(_text_match(text, Event.title, Event.description))
+        columns = [
+            Event.title,
+            Event.category,
+            Event.city,
+            Event.location,
+            Event.description,
+            Producer.name,
+        ]
+        query = query.filter(*word_conditions("event", text, columns))
     city = _optional_text(arguments, "city")
     if city:
         query = query.filter(_city_matches(Event.city, city))
-    category = _optional_text(arguments, "category")
-    if category:
-        if category not in EVENT_CATEGORIES:
-            raise ToolInputError(
-                "category must be one of: " + ", ".join(EVENT_CATEGORIES) + "."
-            )
-        query = query.filter(Event.category == category)
+    kinds = categories(arguments, EVENT_CATEGORIES)
+    if kinds:
+        query = query.filter(Event.category.in_(kinds))
+    query = of_business(query, arguments)
     start, end = _date_arg(arguments, "from_date"), _date_arg(arguments, "to_date")
     if start and start > israel_today():
         query = query.filter(Event.event_date >= start)
@@ -242,12 +267,22 @@ def _event_row(ev: Any) -> dict[str, Any]:
 
 def search_events(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Upcoming public events (markets, picking days, tastings), soonest first."""
-    from app.routers.events import _serialize_many
+    from app.services.event_views import _serialize_many
 
     _reject_unknown(
         arguments,
         frozenset(
-            {"query", "city", "category", "from_date", "to_date", "limit", "offset"}
+            {
+                "query",
+                "city",
+                "category",
+                "categories",
+                "from_date",
+                "to_date",
+                "business",
+                "limit",
+                "offset",
+            }
         ),
     )
     limit = _limit(arguments)
@@ -274,18 +309,17 @@ def search_events(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 def _experience_row(data: dict[str, Any]) -> dict[str, Any]:
     host = data["host"] or {}
     by_arrangement = data["by_arrangement"]
-    # A recurring one stays listed after its FIRST occasion (event_date), so a
-    # past date there is history, not "when" — the schedule line says when.
-    first = data["event_date"]
-    dated = not by_arrangement and first >= israel_today()
+    # A recurring one stays listed after its FIRST occasion (event_date): «when»
+    # is its next coming date. None known = the schedule line says when.
+    coming = moved_to_day(data, None, None)
     return {
         "title": data["title"],
         "url": site_url(f"experiences/{data['id']}"),
         "category": data["category"],
-        "date": first.isoformat() if dated else None,
+        "date": coming["event_date"].isoformat() if coming else None,
         "start_time": (
-            data["event_time"].isoformat()
-            if data["event_time"] and not by_arrangement
+            (coming or data)["event_time"].isoformat()
+            if (coming or data)["event_time"] and not by_arrangement
             else None
         ),
         "duration_minutes": data["duration_minutes"],
@@ -320,42 +354,64 @@ def _experience_row(data: dict[str, Any]) -> dict[str, Any]:
 def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Experiences hosted by businesses (workshops, food tours, tastings):
     upcoming or recurring ones, dated first."""
-    from app.models import Experience
-    from app.routers.experiences import _serialize_list
+    from app.models import Experience, User
+    from app.services.experience_views import _serialize_list
     from app.services.registrations import registered_counts
 
     _reject_unknown(
-        arguments, frozenset({"query", "city", "category", "limit", "offset"})
+        arguments,
+        frozenset(
+            {
+                "query",
+                "city",
+                "category",
+                "categories",
+                "from_date",
+                "to_date",
+                "business",
+                "limit",
+                "offset",
+            }
+        ),
     )
     limit = _limit(arguments)
     offset = offset_of(arguments)
     query = listed_experiences_query(db)
     text = _optional_text(arguments, "query")
     if text:
-        query = query.filter(
-            _text_match(text, Experience.title, Experience.description)
-        )
+        columns = [
+            Experience.title,
+            Experience.category,
+            Experience.city,
+            Experience.description,
+            Producer.name,
+            User.name,  # the host, as on the page
+        ]
+        query = query.filter(*word_conditions("experience", text, columns))
     city = _optional_text(arguments, "city")
     if city:
         query = query.filter(_city_matches(Experience.city, city))
-    category = _optional_text(arguments, "category")
-    if category:
-        if category not in EXPERIENCE_CATEGORIES:
-            raise ToolInputError(
-                "category must be one of: "
-                + ", ".join(sorted(EXPERIENCE_CATEGORIES))
-                + "."
-            )
-        query = query.filter(Experience.category == category)
-    total, rows = _page(
-        query.order_by(Experience.by_arrangement.asc(), Experience.event_date.asc()),
-        limit,
-        offset,
+    kinds = categories(arguments, tuple(sorted(EXPERIENCE_CATEGORIES)))
+    if kinds:
+        query = query.filter(Experience.category.in_(kinds))
+    query = of_business(query, arguments).order_by(
+        Experience.by_arrangement.asc(), Experience.event_date.asc(), Experience.id
     )
-    counts = registered_counts(db, experience_ids=[ex.id for ex in rows])
-    results = [
-        _experience_row(_serialize_list(ex, counts.get(ex.id, 0))) for ex in rows
-    ]
+    first, last = _date_arg(arguments, "from_date"), _date_arg(arguments, "to_date")
+    # A recurring one's coming dates are a JSON list, so days and order are read
+    # from the rows. The page loads every listed experience too.
+    rows: list[Any] = query.all()
+    ids: list[Any] = [ex.id for ex in rows]
+    counts = registered_counts(db, experience_ids=ids)
+    data = [_serialize_list(ex, counts.get(ex.id, 0)) for ex in rows]
+    if first or last:
+        moved = (moved_to_day(d, first, last) for d in data)
+        data = [d for d in moved if d]
+    else:
+        data = [moved_to_day(d, None, None) or d for d in data]
+    data.sort(key=soonest_first)
+    total, data = len(data), data[offset : offset + limit]
+    results = [_experience_row(d) for d in data]
     return _envelope(total, results, "experiences", offset)
 
 
@@ -367,11 +423,14 @@ def _amount(value: Any) -> float | None:
 
 
 def _group_buy_row(gb: Any) -> dict[str, Any]:
-    from app.routers.group_buys import _enrich
+    from app.services.group_buy_views import _enrich
 
     data = _enrich(gb)
+    # A funded one takes joins until its deadline; a fulfilled one is done.
+    closed = gb.status not in ("open", "funded") or gb.deadline < utc_now()
     return {
         "title": gb.title,
+        "status": gb.status,
         "url": site_url(f"group-buys/{gb.id}"),
         "product": gb.product_name,
         "unit": gb.unit,
@@ -379,6 +438,8 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
             "regular": _amount(gb.price_per_unit_regular),
             # MEH-4416: the price now (tiers / frozen), not the base group price.
             "group": _amount(data["current_unit_price"]),
+            # Set only once the buy closes at a final price.
+            "final": _amount(data["final_price_per_unit"]),
             "currency": MARKET.currency,
         },
         # MEH-4439: a lower price for one order of at least min_units, or None.
@@ -408,7 +469,7 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
             "needed": gb.min_participants,
         },
         "units_left": data["units_left"],
-        "joins_closed": data["joins_closed"],
+        "joins_closed": data["joins_closed"] or closed,
         "deadline": _israel_iso(gb.deadline),
         "city": gb.city,
         "description": _clip(gb.description, 300),
@@ -447,17 +508,28 @@ def _group_buy_pickup(data: dict[str, Any]) -> dict[str, Any] | None:
 
 def search_group_buys(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Open group buys of live businesses, nearest deadline first."""
-    _reject_unknown(arguments, frozenset({"query", "city", "limit", "offset"}))
+    _reject_unknown(
+        arguments,
+        frozenset({"query", "city", "status", "business", "limit", "offset"}),
+    )
     limit = _limit(arguments)
     offset = offset_of(arguments)
-    query = group_buy_tab_query(db, "open", _optional_text(arguments, "city"))
+    status = (chosen(arguments, "status", PUBLIC_STATUS_TABS) or ["open"])[0]
+    query = group_buy_tab_query(db, status, _optional_text(arguments, "city"))
     text = _optional_text(arguments, "query")
     if text:
-        query = query.filter(
-            _text_match(
-                text, GroupBuy.title, GroupBuy.product_name, GroupBuy.description
-            )
+        columns = [
+            GroupBuy.title,
+            GroupBuy.product_name,
+            GroupBuy.city,
+            GroupBuy.description,
+            Producer.name,
+            ProducerLocation.city,
+        ]
+        query = query.outerjoin(GroupBuy.pickup_location).filter(
+            *word_conditions("group_buy", text, columns)
         )
+    query = of_business(query, arguments)
     total, rows = _page(
         query.options(
             selectinload(GroupBuy.commits),
@@ -521,7 +593,23 @@ def _bag_row(row: dict[str, Any]) -> dict[str, Any]:
 def search_rescue_bags(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Surprise bags of surplus food for today and tomorrow that still have
     stock, earliest pickup first."""
-    _reject_unknown(arguments, frozenset({"city", "limit", "offset"}))
+    _reject_unknown(
+        arguments,
+        frozenset(
+            {
+                "query",
+                "city",
+                "day",
+                "pickup_hours",
+                "diet",
+                "bag_type",
+                "sort",
+                "business",
+                "limit",
+                "offset",
+            }
+        ),
+    )
     limit = _limit(arguments)
     offset = offset_of(arguments)
     city = _optional_text(arguments, "city")
@@ -533,6 +621,7 @@ def search_rescue_bags(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
     rows = public_offers(
         db, today=israel_today(), pilot=rescue_cities(), city=city, lat=None, lng=None
     )
+    rows = filter_bags(rows, arguments)
     results = [_bag_row(r) for r in rows[offset : offset + limit]]
     return {**_envelope(len(rows), results, "rescue", offset), "available": True}
 
@@ -570,17 +659,8 @@ def search_recipes(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     _reject_unknown(arguments, frozenset({"query", "business", "limit", "offset"}))
     limit = _limit(arguments)
     offset = offset_of(arguments)
-    query = (
-        db.query(ProducerRecipe)
-        .join(Producer, ProducerRecipe.producer_id == Producer.id)
-        .filter(
-            is_business(),
-            # The recipe page is /<slug>/recipes/<id>: no slug, no page.
-            Producer.slug.isnot(None),
-            ProducerRecipe.published.is_(True),
-            ProducerRecipe.moderation_status == "approved",
-        )
-    )
+    # The recipe page is /<slug>/recipes/<id>: no slug, no page.
+    query = public_recipes_query(db).filter(Producer.slug.isnot(None))
     text = _optional_text(arguments, "query")
     if text:
         query = query.filter(
@@ -607,6 +687,19 @@ def search_recipes(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 
 # ---------- tool schemas ----------
 
+_FROM_DATE = {
+    "type": "string",
+    "format": "date",
+    "maxLength": 10,
+    "description": "YYYY-MM-DD; default today.",
+}
+_TO_DATE = {
+    "type": "string",
+    "format": "date",
+    "maxLength": 10,
+    "description": "YYYY-MM-DD, inclusive.",
+}
+
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "search_events",
@@ -620,22 +713,14 @@ TOOLS: list[dict[str, Any]] = [
             {
                 "query": {
                     **_QUERY,
-                    "description": "Free text over title and description, e.g. 'תותים'.",
+                    "description": "Free text over title, description, place and business, e.g. 'תותים'.",
                 },
                 "city": _CITY,
                 "category": {"type": "string", "enum": list(EVENT_CATEGORIES)},
-                "from_date": {
-                    "type": "string",
-                    "format": "date",
-                    "maxLength": 10,
-                    "description": "YYYY-MM-DD; default today.",
-                },
-                "to_date": {
-                    "type": "string",
-                    "format": "date",
-                    "maxLength": 10,
-                    "description": "YYYY-MM-DD, inclusive.",
-                },
+                "categories": any_of(EVENT_CATEGORIES, "Any of several kinds."),
+                "from_date": _FROM_DATE,
+                "to_date": _TO_DATE,
+                "business": BUSINESS_SCHEMA,
                 "limit": _LIMIT,
                 "offset": OFFSET_SCHEMA,
             }
@@ -655,10 +740,20 @@ TOOLS: list[dict[str, Any]] = [
             {
                 "query": {
                     **_QUERY,
-                    "description": "Free text over title and description, e.g. 'פסטה'.",
+                    "description": "Free text over title, description and business, e.g. 'פסטה'.",
                 },
                 "city": _CITY,
                 "category": {"type": "string", "enum": sorted(EXPERIENCE_CATEGORIES)},
+                "categories": any_of(
+                    tuple(sorted(EXPERIENCE_CATEGORIES)), "Any of several kinds."
+                ),
+                "from_date": {
+                    **_FROM_DATE,
+                    "description": "YYYY-MM-DD. With from_date or to_date, "
+                    "by-arrangement experiences are left out.",
+                },
+                "to_date": _TO_DATE,
+                "business": BUSINESS_SCHEMA,
                 "limit": _LIMIT,
                 "offset": OFFSET_SCHEMA,
             }
@@ -668,19 +763,27 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "search_group_buys",
-        "title": "Search open group buys",
+        "title": "Search group buys",
         "description": (
-            "Open group buys: neighbours join together to buy from a local "
-            "business at a group price, once enough people join before the "
-            "deadline. Nearest deadline first, at most 20, each with its page URL."
+            "Group buys: neighbours join together to buy from a local business "
+            "at a group price, once enough people join before the deadline. "
+            "Open ones unless status says otherwise. Nearest deadline first, "
+            "at most 20, each with its page URL."
         ),
         "inputSchema": _schema(
             {
                 "query": {
                     **_QUERY,
-                    "description": "Free text over title and product, e.g. 'שמן זית'.",
+                    "description": "Free text over title, product and business, e.g. 'שמן זית'.",
                 },
                 "city": _CITY,
+                "status": {
+                    "type": "string",
+                    "enum": list(PUBLIC_STATUS_TABS),
+                    "description": "open (default, taking joins), funded (reached "
+                    "the minimum, may still take joins) or fulfilled (done).",
+                },
+                "business": BUSINESS_SCHEMA,
                 "limit": _LIMIT,
                 "offset": OFFSET_SCHEMA,
             }
@@ -699,7 +802,38 @@ TOOLS: list[dict[str, Any]] = [
         ),
         "inputSchema": _schema(
             {
+                "query": {
+                    **_QUERY,
+                    "description": "Free text over the item, what is usually "
+                    "inside, business and town.",
+                },
                 "city": {**_CITY, "description": "The pickup town in Hebrew."},
+                "day": {
+                    "type": "string",
+                    "enum": list(RESCUE_DAYS),
+                    "description": "Pickup day; both days by default.",
+                },
+                "pickup_hours": any_of(
+                    tuple(RESCUE_PICKUP_HOURS),
+                    "Any of these hours, Israel time: bags that can be "
+                    "collected at some point inside one of them.",
+                ),
+                "diet": any_of(
+                    RESCUE_DIETS,
+                    "Both must hold when both are given. kosher: a checked "
+                    "certificate; vegan: the business's whole range is vegan.",
+                ),
+                "bag_type": any_of(
+                    RESCUE_BAG_TYPES,
+                    "Any of these, by the business's main category: cooked "
+                    "meals, baked goods, deli, fruit and vegetables.",
+                ),
+                "sort": {
+                    "type": "string",
+                    "enum": list(RESCUE_AGENT_SORTS),
+                    "description": "time (default, earliest pickup), cheap or rating.",
+                },
+                "business": BUSINESS_SCHEMA,
                 "limit": _LIMIT,
                 "offset": OFFSET_SCHEMA,
             }
@@ -720,11 +854,7 @@ TOOLS: list[dict[str, Any]] = [
                     **_QUERY,
                     "description": "Free text over title, description and ingredients.",
                 },
-                "business": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "description": "A business slug from search_businesses.",
-                },
+                "business": BUSINESS_SCHEMA,
                 "limit": _LIMIT,
                 "offset": OFFSET_SCHEMA,
             }
@@ -878,14 +1008,14 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "delivery_note": "delivery_note",
             "fulfillment_note": "fulfillment_note",
             "producer_name": "business.name",
+            "status": "status",
+            "final_price_per_unit": "price_per_unit.final",
         },
         not_shown={
             "created_at": _ROW_TIME,
             "producer_id": "An internal id; business.url names the business.",
             "producer_image_url": _PICTURE,
-            "status": _FILTERED,
             "price_per_unit_group": "The base group price; price_per_unit.group is the price now (MEH-4416).",
-            "final_price_per_unit": "Set only once a buy closes; the tool lists open buys only.",
             "max_units": "units_left already says how many units can still be joined.",
             "outside_units": "units_left already says how many units can still be joined.",
             "units_total": "units_left already says how many units can still be joined.",

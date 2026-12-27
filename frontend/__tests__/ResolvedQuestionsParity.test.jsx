@@ -26,7 +26,7 @@
  * scrape sees everything.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 import he from "../messages/he.json";
 
@@ -43,7 +43,7 @@ vi.mock("next-intl", () => ({
 
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
-  return { CaretDown: Stub, ChatCircle: Stub, ArrowDown: Stub, Wallet: Stub };
+  return { CaretDown: Stub, WhatsappLogo: Stub, ArrowDown: Stub, Wallet: Stub };
 });
 
 vi.mock("@/lib/contact-tracking", () => ({
@@ -355,18 +355,19 @@ describe("the answer on the page (MEH-3506)", () => {
   it("one question: starts open, and closes on a tap", () => {
     render(<WhatsAppQuestionChips producer={farm([FAQ(1, "יש חניה?", "כן.\nליד השער")])} />);
     expect(screen.getByTestId("owner-faq-answer").textContent).toBe("כן.\nליד השער");
+    expect(screen.getByTestId("owner-faq-answer")).toBeVisible();
     fireEvent.click(screen.getByTestId("quick-answer-toggle"));
-    expect(screen.queryByTestId("owner-faq-answer")).toBeNull();
+    expect(screen.getByTestId("owner-faq-answer")).not.toBeVisible();
   });
 
   it("ten questions: all closed, three shown, the rest behind «עוד שאלות»", () => {
     render(<WhatsAppQuestionChips producer={farm(Array.from({ length: 10 }, (_, i) => FAQ(i, `שאלה ${i}?`)))} />);
-    expect(screen.queryByTestId("owner-faq-answer")).toBeNull();
+    screen.getAllByTestId("owner-faq-answer").forEach((a) => expect(a).not.toBeVisible());
     fireEvent.click(screen.getByTestId("more-questions"));
     const toggles = screen.getAllByTestId("quick-answer-toggle");
     expect(toggles).toHaveLength(10);
     fireEvent.click(toggles[9]);
-    expect(screen.getByTestId("owner-faq-answer").textContent).toBe("תשובה 9");
+    expect(screen.getAllByTestId("quick-answer").filter((row) => row.open).map((row) => within(row).getByTestId("owner-faq-answer")).map((a) => a.textContent)).toEqual(["תשובה 9"]);
   });
 
   it("HTML in an answer stays text", () => {

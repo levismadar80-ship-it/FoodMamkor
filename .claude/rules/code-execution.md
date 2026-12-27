@@ -20,8 +20,8 @@ Sources: Cursor · Devin · V0 · Manus · Windsurf (2026).
 
 ## Principles (exec §7–13)
 
-7. **Lazy Edit (Cursor)** — changed lines + `// ... existing code ...`
-   markers only. Never return a full file.
+7. **Lazy Edit (Cursor)**: edit only the text that changes; never rewrite
+   a whole existing file.
 8. **Atomic Edits (Cursor)** — 3 changes in one file = 1 edit call,
    not 3. All-or-nothing. When a refactor moves an import + its usage,
    batch them, or the `lint-feedback` hook sees a transient `no-undef`.
@@ -32,8 +32,8 @@ Sources: Cursor · Devin · V0 · Manus · Windsurf (2026).
 11. **Numbered Plan First (Manus)** — numbered steps before any code,
     even "small" tasks. Whether to wait for `go` is workflow rule 4 (a
     queue card's description is already the approved plan).
-12. **Narrated Actions (Windsurf)** — one-line per action:
-    "Reading X… Found Y… Fixing Z…" No black-box turns.
+12. **Narrated Actions (Windsurf)**: report findings and changes of
+    direction; routine reads need no commentary.
 13. **Real Imports Only (V0)** — verify file exists before writing
     `import`. Never import imaginary modules.
 
@@ -79,8 +79,7 @@ A helper that asserts is named `expect…` / `assert…`, so
 
 - **Before:** read CLAUDE.md + HANDOFF → numbered plan → grep siblings
   → `go` per workflow rule 4
-- **During:** lazy edit (1 call / file / turn) → narrate each action →
-  real imports only
+- **During:** lazy edit → real imports only
 - **After:** file:line evidence per claim → build + tests → preview
   URL. HANDOFF is updated in a separate docs-only PR (workflow rule 31).
 
@@ -134,7 +133,7 @@ Inline-comment conventions that make `grep` precise.
 **1. `# MEH-XXX:` — history anchor.** Near any non-trivial decision, drop
 `# MEH-XXX:` (or `// MEH-XXX:` for JS/JSX). Marks the Linear issue that
 introduced or last touched the line. Exemplars: `backend/app/rate_limit.py:31`
-(MEH-256 real-client-IP), `frontend/components/Header.jsx:11` (MEH-29
+(MEH-256 real-client-IP), `frontend/components/Header.jsx` (MEH-29
 sticky). Every PR adding non-trivial logic drops at least one anchor.
 
 **2. `# DO NOT:` — anti-pattern anchor.** Format:

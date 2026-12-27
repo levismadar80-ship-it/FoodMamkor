@@ -23,7 +23,7 @@ from __future__ import annotations
 import secrets
 from collections.abc import Callable
 from datetime import date
-from typing import Any
+from typing import Any, Protocol
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -122,7 +122,7 @@ def require_bag_hand_over(db: Session, user: User, offer: RescueOffer) -> None:
     from app.services.order_access import may_hand_over  # noqa: PLC0415 — router-level import cycle
 
     location = offer.location
-    if location and may_hand_over(db, user, location.producer_id):
+    if location and may_hand_over(db, user, location.producer_id, location.id):
         return
     require_offer_owner(user, offer)
 
@@ -369,18 +369,11 @@ def cancel_whole_offer(
     return offer, buyer_ids
 
 
-def reserve(
-    db: Session, *, user: User, body: RescueOrderCreate, today: date, lock: OfferLock
-) -> tuple[RescueOrder, RescueOffer]:
-    """Check every reserve rule under the offer lock, issue the code, take the
-    stock; commits."""
-    if active_no_shows(db, user) >= NO_SHOW_BLOCK_AT:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=api_error_detail("rescue_two_uncollected_blocked", BLOCKED_DETAIL),
-        )
-
-    offer = lock(db, body.offer_id)
+def refuse_reservation(
+    db: Session, user: User, offer: RescueOffer, qty: int, *, today: date
+) -> None:
+    """Every rule about this bag and this buyer; writes nothing. The customer
+    MCP server runs it for the preview too (MEH-2109)."""
     # MEH-2952: a test row's bag is not listed, so not reservable by id either
     # (same 404). Cancel shares _offer_for_update, so the check lives here.
     location = offer.location
@@ -431,17 +424,32 @@ def reserve(
         .scalar()
         or 0
     )
-    if already + body.qty > RESCUE_MAX_QTY_PER_ORDER:
+    if already + qty > RESCUE_MAX_QTY_PER_ORDER:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=api_error_detail("rescue_max_two_bags", "אפשר לשריין עד שני סלים"),
         )
 
-    if offer.qty_left < body.qty:
+    if offer.qty_left < qty:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=api_error_detail("rescue_not_enough_bags", "לא נשארו מספיק סלים"),
         )
+
+
+def reserve(
+    db: Session, *, user: User, body: RescueOrderCreate, today: date, lock: OfferLock
+) -> tuple[RescueOrder, RescueOffer]:
+    """Check every reserve rule under the offer lock, issue the code, take the
+    stock; commits."""
+    if active_no_shows(db, user) >= NO_SHOW_BLOCK_AT:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=api_error_detail("rescue_two_uncollected_blocked", BLOCKED_DETAIL),
+        )
+
+    offer = lock(db, body.offer_id)
+    refuse_reservation(db, user, offer, body.qty, today=today)
 
     order, offer = issue_order(db, offer, user, body.qty, lock=lock)
     offer.qty_left = offer.qty_left - body.qty  # type: ignore[assignment]
@@ -643,22 +651,30 @@ def reviewable_order(db: Session, *, user: User, order_id: UUID) -> RescueOrder:
     return order
 
 
+class PublicParts(Protocol):
+    """routers/reviews.py BagReviewTaken: what went on her business review."""
+
+    @property
+    def comment(self) -> bool: ...
+    @property
+    def photo(self) -> bool: ...
+
+
 def add_review(
-    db: Session, *, order: RescueOrder, body: RescueReviewCreate, keep_comment: bool
+    db: Session, *, order: RescueOrder, body: RescueReviewCreate, public: PublicParts
 ) -> RescueReview:
     """One review per collected bag; commits. Call reviewable_order first.
 
-    MEH-4242: `comment` is stored here only when it did not become the body of
-    her business review (`keep_comment`: she had one already, or the business
-    takes no review from her) — one text is never kept in two tables, and
-    none is dropped."""
+    MEH-4242: the comment and the photo are stored here only when they did not
+    go on her business review (she had one already, or the business takes no
+    review from her): never kept in two tables, and none is dropped."""
     review = RescueReview(
         order_id=order.id,
         rating=body.rating,
         contents_tags=body.contents_tags,
         highlight_tags=body.highlight_tags,
-        photo_url=body.photo_url,
-        comment=body.comment if keep_comment else None,
+        photo_url=None if public.photo else body.photo_url,
+        comment=None if public.comment else body.comment,
     )
     db.add(review)
     try:

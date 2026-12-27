@@ -22,7 +22,9 @@ OLD, NEW = "חדרה", "חיפה"
 def town_only(client, db):
     admin = auth_header(make_user(db, role="admin"))
     made = client.post(
-        "/admin/producers", json={"name": "עסק לפי עיר", "city": OLD}, headers=admin
+        "/admin/producers",
+        json={"name": "עסק לפי עיר", "city": OLD, "by_arrangement": True},
+        headers=admin,
     )
     assert made.status_code == 201, made.text
     pid = made.json()["id"]

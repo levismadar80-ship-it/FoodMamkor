@@ -17,14 +17,13 @@ import { playSaveBloom } from "@/lib/save-bloom";
 import { useGuestHeart } from "@/lib/use-guest-heart";
 import { labelWithItem } from "@/lib/label-in-name";
 import { useAuth } from "@/lib/auth-context";
-import { showToast } from "@/lib/toast";
-import { setFavorite } from "@/lib/favorite-save";
+import { useHeartSave } from "@/lib/use-heart-save";
 import { watchFavorited } from "@/lib/watch-favorited";
-import { optionalChunk } from "@/lib/optional-chunk";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 
 // Opens only when the browser could not keep a guest's save, so its code (and
 // the Google sign-in it brings) stays out of every list's first load (spec 60).
-const LoginPromptModal = dynamic(optionalChunk(() => import("@/components/LoginPromptModal"), "LoginPromptModal"), { ssr: false });
+const LoginPromptModal = dynamic(windowChunk(() => import("@/components/LoginPromptModal"), "LoginPromptModal"), { ssr: false, loading: WindowLoading });
 
 /**
  * Card-level heart. Distinct from <FavoriteButton> (producer detail):
@@ -46,6 +45,7 @@ export default function CardHeart({ producer, onCountChange = undefined, variant
   const [pending, setPending] = useState(false);
   const mutation = useRef(false);
   const guest = useGuestHeart(producer.id);
+  const save = useHeartSave();
 
   useEffect(() => {
     if (!user) return;
@@ -72,19 +72,11 @@ export default function CardHeart({ producer, onCountChange = undefined, variant
     // Seeds open from the heart on a save only; an unsave stays quiet.
     if (next) playSaveBloom(e.currentTarget);
     onCountChange?.(next ? 1 : -1);
-    const result = await setFavorite(producer.id, next, setFavorited);
+    const result = await save.business(producer.id, next, setFavorited, { onRestored: () => onCountChange?.(1) });
     mutation.current = false;
     setPending(false);
     // «gone» too: the server had no such save, so the count was never up.
     if (result !== "done") onCountChange?.(next ? -1 : 1);
-    if (result === "failed") showToast.error(t("error.generic"));
-    // MEH-2526: after the server accepts, point at where updates live.
-    if (next && result === "done") {
-      showToast.success(t("producer.card.favorites.saved_toast"), {
-        icon: <HeartStraight size={18} weight="fill" />,
-        duration: 5000,
-      });
-    }
   };
 
   const label = labelWithItem(t("producer.card.favorites.aria"), producer.name);

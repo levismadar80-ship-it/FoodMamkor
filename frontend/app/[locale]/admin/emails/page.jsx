@@ -33,10 +33,10 @@ import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
+import AdminEmpty from "@/components/admin/AdminEmpty";
 
 const PAGE_SIZE = 50;
 
-/** @type {Record<string, string>} */
 /** @type {Record<string, string>} */
 const STATUS_TONE = {
   delivered: "success",
@@ -194,7 +194,7 @@ function EmailFilters({ search, onSearch }) {
   return (
     <form
       role="search"
-      className="flex flex-col md:flex-row gap-3"
+      className="flex flex-col md:flex-row md:flex-wrap gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         onSearch({ ...search, q: text.trim() });
@@ -209,7 +209,7 @@ function EmailFilters({ search, onSearch }) {
         aria-label={t("emails.search_label")}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        className="flex-1"
+        className="flex-1 md:min-w-56"
       />
       <Select
         inline
@@ -282,9 +282,9 @@ export default function AdminEmailsPage() {
           <AdminLoadError onRetry={emails.retry} message={t("emails.load_error")} testId="admin-emails-load-error" />
         )}
         {!emails.loading && !emails.error && emails.rows.length === 0 && (
-          <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
+          <AdminEmpty>
             {t(emptyKey(search))}
-          </div>
+          </AdminEmpty>
         )}
         {emails.rows.length > 0 && (
           <>

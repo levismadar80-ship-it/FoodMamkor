@@ -7,15 +7,24 @@ site hides (an unapproved business, a draft, a past date), so a tool that
 forgot the site's public filter goes red.
 """
 
-from datetime import timedelta
+import json
+from datetime import datetime, timedelta
+from pathlib import Path
 
 import pytest
 
 from app.config import settings
+from app.listing_filters import RESCUE_PICKUP_HOURS
 from app.models import Event, Experience
 from app.models.events import GroupBuy
-from app.models.models import ProducerLocation, RescueOffer
+from app.models.models import (
+    Category,
+    ProducerCategory,
+    ProducerLocation,
+    RescueOffer,
+)
 from app.models.recipes import ProducerRecipe
+from app.services.mcp_listing_args import filter_bags
 from app.utils.clock import israel_today, utc_now
 from tests.conftest import make_producer, make_user
 
@@ -259,6 +268,110 @@ def test_search_group_buys_filters_by_text_and_city(client, db):
     assert [g["title"] for g in by_city] == ["רכישת קמח"]
 
 
+def test_search_group_buys_status_business_and_text(client, db):
+    mill = _business(db, "טחנת הקמח", "flour-mill")
+    press = _business(db, "בית הבד", "olive-press", city="עכו")
+    _group_buy(db, mill, "רכישת קמח")
+    _group_buy(db, mill, "רכישה שהושלמה", status="fulfilled")
+    _group_buy(db, press, "רכישת שמן", city="עכו")
+
+    done = _ok(client, "search_group_buys", {"status": "fulfilled"})["results"]
+    of_mill = _ok(client, "search_group_buys", {"business": "Flour-Mill"})["results"]
+    by_name = _ok(client, "search_group_buys", {"query": "בית הבד"})["results"]
+
+    assert [(g["title"], g["joins_closed"]) for g in done] == [("רכישה שהושלמה", True)]
+    assert [g["title"] for g in of_mill] == ["רכישת קמח"]
+    assert [g["title"] for g in by_name] == ["רכישת שמן"]
+    assert _call(client, "search_group_buys", {"status": "cancelled"})["isError"]
+
+
+def test_search_events_by_business_name_and_several_categories(client, db):
+    farm = _business(db, "חוות הגליל", "galil-farm")
+    mill = _business(db, "טחנת הקמח", "flour-mill")
+    _event(db, farm, "קטיף", category="קטיף")
+    _event(db, mill, "שוק", category="שוק")
+    _event(db, mill, "טעימות", category="טעימות")
+
+    by_name = _ok(client, "search_events", {"query": "חוות הגליל"})["results"]
+    of_mill = _ok(client, "search_events", {"business": "flour-mill"})["results"]
+    both = _ok(client, "search_events", {"categories": ["קטיף", "שוק"]})["results"]
+
+    assert [e["title"] for e in by_name] == ["קטיף"]
+    assert {e["title"] for e in of_mill} == {"שוק", "טעימות"}
+    assert {e["title"] for e in both} == {"קטיף", "שוק"}
+
+
+def test_search_experiences_by_date_sees_a_recurring_workshops_next_date(client, db):
+    host = _host(db, _business(db, "מטבח הגליל", "galil-kitchen"), "h1@example.com")
+    coming = israel_today() + timedelta(days=2)
+    weekly = _experience(
+        db,
+        host,
+        "סדנה שבועית",
+        days=-14,
+        is_recurring=True,
+        sessions=[{"date": coming.isoformat(), "time": "09:00"}],
+    )
+    _experience(db, host, "סדנה רחוקה", days=40)
+    _experience(db, host, "סדנה בתיאום", by_arrangement=True, is_recurring=True)
+    day = {"from_date": coming.isoformat(), "to_date": coming.isoformat()}
+
+    on_day = _ok(client, "search_experiences", day)["results"]
+
+    assert [e["url"] for e in on_day] == [f"{SITE}/experiences/{weekly.id}"]
+    assert on_day[0]["date"] == coming.isoformat()
+    assert on_day[0]["start_time"] == "09:00:00"
+
+
+def test_search_experiences_by_dates_orders_by_the_day_that_matched(client, db):
+    host = _host(db, _business(db, "מטבח הגליל", "galil-kitchen"), "h1@example.com")
+    later = israel_today() + timedelta(days=4)
+    _experience(
+        db,
+        host,
+        "שבועית ותיקה",
+        days=-28,
+        is_recurring=True,
+        sessions=[{"date": later.isoformat(), "time": "09:00"}],
+    )
+    _experience(db, host, "חד פעמית", days=2)
+    week = {"from_date": israel_today().isoformat(), "limit": 1}
+
+    found = _ok(client, "search_experiences", week)
+
+    assert [e["title"] for e in found["results"]] == ["חד פעמית"]
+    assert found["total"] == 2
+
+
+def test_search_experiences_shows_a_recurring_workshops_next_date(client, db):
+    host = _host(db, _business(db, "מטבח הגליל", "galil-kitchen"), "h1@example.com")
+    coming = israel_today() + timedelta(days=4)
+    _experience(
+        db,
+        host,
+        "שבועית ותיקה",
+        days=-28,
+        is_recurring=True,
+        sessions=[{"date": coming.isoformat(), "time": "09:00"}],
+    )
+    _experience(db, host, "חד פעמית", days=2)
+
+    found = _ok(client, "search_experiences")["results"]
+
+    assert [e["title"] for e in found] == ["חד פעמית", "שבועית ותיקה"]
+    assert found[1]["date"] == coming.isoformat()
+    assert found[1]["start_time"] == "09:00:00"
+
+
+def test_search_experiences_finds_the_hosts_own_name(client, db):
+    host = _host(db, _business(db, "מטבח הגליל", "galil-kitchen"), "h1@example.com")
+    host.name = "רותם"
+    db.commit()
+    _experience(db, host, "סדנת פסטה")
+
+    assert _ok(client, "search_experiences", {"query": "רותם"})["total"] == 1
+
+
 # ---------- rescue bags ----------
 
 
@@ -360,6 +473,63 @@ def test_search_rescue_bags_says_unavailable_while_the_pilot_is_off(
 
     assert payload["available"] is False
     assert payload["results"] == []
+
+
+def test_search_rescue_bags_filters_and_sorts_as_the_page_does(client, db, rescue_on):
+    bakery = _business(db, "מאפיית הנביאים", "neviim-bakery")
+    dairy = _business(db, "מחלבת הכרמל", "carmel-dairy")
+    for producer, slug in ((bakery, "bread"), (dairy, "dairy")):
+        kind = db.query(Category).filter(Category.slug == slug).first()
+        if kind is None:
+            kind = Category(name=f"בדיקה {slug}", emoji="🍞", slug=slug)
+            db.add(kind)
+            db.flush()
+        db.add(ProducerCategory(producer_id=producer.id, category_id=kind.id))
+    bakery.vegan_scope = "all"
+    dairy.kashrut_verified_at = utc_now()
+    db.commit()
+    bread = _bag(db, bakery)
+    cheese = _bag(db, dairy)
+    cheese.price_agorot = 1000
+    cheese.item_name = "גבינת עיזים"
+    db.commit()
+
+    def urls(**arguments):
+        found = _ok(client, "search_rescue_bags", arguments)
+        assert found["total"] == len(found["results"])
+        return [r["url"] for r in found["results"]]
+
+    bread_url, cheese_url = f"{SITE}/rescue/{bread.id}", f"{SITE}/rescue/{cheese.id}"
+    assert urls(bag_type=["bakery"]) == [bread_url]
+    assert urls(diet=["vegan"]) == [bread_url]
+    assert urls(diet=["kosher"]) == [cheese_url]
+    assert urls(diet=["kosher", "vegan"]) == []
+    assert urls(query="גבינה עיזים") == [cheese_url]
+    assert urls(business="carmel-dairy") == [cheese_url]
+    assert urls(sort="cheap") == [cheese_url, bread_url]
+    assert urls(day="tomorrow") == []
+    assert set(urls(day="today")) == {bread_url, cheese_url}
+    # Every range together is every bag; a value off the list is refused.
+    assert set(urls(pickup_hours=list(RESCUE_PICKUP_HOURS))) == {bread_url, cheese_url}
+    assert _call(client, "search_rescue_bags", {"pickup_hours": ["night"]})["isError"]
+    assert _call(client, "search_rescue_bags", {"sort": "near"})["isError"]
+
+
+PICKUP_HOURS_CASES = json.loads(
+    (Path(__file__).parent / "fixtures/rescue_pickup_hours_cases.json").read_text()
+)
+
+
+@pytest.mark.parametrize("case", PICKUP_HOURS_CASES, ids=lambda c: c["name"])
+def test_a_bag_is_in_the_hours_the_page_shows_it_in(case):
+    """The page is held to the same cases (rescue-filters.test.js)."""
+    row = {
+        "producer": {},
+        "pickup_start": datetime.fromisoformat(case["start"]),
+        "pickup_end": datetime.fromisoformat(case["end"]),
+    }
+    shown = [k for k in RESCUE_PICKUP_HOURS if filter_bags([row], {"pickup_hours": [k]})]
+    assert shown == case["ranges"]
 
 
 # ---------- recipes ----------

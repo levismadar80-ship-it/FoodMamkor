@@ -24,7 +24,6 @@ import re
 from datetime import datetime, timedelta
 from html import escape as html_escape
 from typing import Any
-from urllib.parse import urlencode
 from uuid import UUID
 
 from sqlalchemy import and_, func, or_
@@ -400,8 +399,8 @@ def render_reminder(
     items = _items_text(lines)
     intro = f"בחרתם אצל {business}: {items}. ההזמנה עוד לא נשלחה."
     why = (
-        "קיבלתם את המייל הזה כי הסכמתם לקבל מייל פרסומת על הזמנה שלא שלחתם. "
-        "לא יותר ממייל אחד בשבוע."
+        "קיבלתם את המייל הזה כי הסכמתם לקבל פרסומת על הזמנה שלא שלחתם. "
+        "לא יותר מפעם אחת בשבוע."
     )
     plain = (
         f"{intro}\n\n[להמשיך להזמנה]\n{link}\n\n{why}\n"
@@ -421,21 +420,6 @@ def render_reminder(
         footer_html=sender_line_html(),
     )
     return plain, html
-
-
-def _stop_url(token: str) -> str:
-    base = settings.frontend_url.rstrip("/")
-    return f"{base}{UNSUBSCRIBE_PATH}?{urlencode({'token': token})}"
-
-
-def reminder_unsubscribe_headers(token: str) -> dict[str, str]:
-    """RFC 8058 one-click, so the mail client offers its own button."""
-    # REUSES: services/order_destination_outbox.py _unsubscribe_headers.
-    base = settings.frontend_url.rstrip("/")
-    return {
-        "List-Unsubscribe": f"<{base}/api{ONE_CLICK_PATH}?{urlencode({'token': token})}>",
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-    }
 
 
 def _claim_cart(db: Session, cart: SavedCart, now: datetime) -> datetime | None | bool:
@@ -512,7 +496,10 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
     token = reminder_unsubscribe_token(user.id)
     business = str(producer.name)
     plain, html = render_reminder(
-        business, lines, page_link(producer, lines), _stop_url(token)
+        business,
+        lines,
+        page_link(producer, lines),
+        email_link_token.token_page(UNSUBSCRIBE_PATH, token),
     )
     outcome = send_email_result(
         str(user.email),
@@ -521,7 +508,7 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
         html=html,
         test_cause=bool(user.is_test) or bool(getattr(producer, "is_test", False)),
         kind=EMAIL_KIND,
-        headers=reminder_unsubscribe_headers(token),
+        headers=email_link_token.one_click_headers(ONE_CLICK_PATH, token),
         reply_to=ADVERTISING_REPLY_TO,
     )
     if outcome in _RETRY:

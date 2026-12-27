@@ -3,7 +3,9 @@
 # Module:   optional-chunk-guard.sh
 # Purpose:  Hold MEH-3946: a lazily loaded add-on goes through
 #           optionalChunk() (frontend/lib/optional-chunk.js), so a failed
-#           download renders nothing instead of the whole-page error screen.
+#           download renders nothing instead of the whole-page error screen,
+#           or, for a window somebody opened, through windowChunk()
+#           (components/ui/window-chunk.jsx), which says so and tries again.
 #           A plain `dynamic(() => import(…))` is allowed only for a chunk the
 #           page itself needs, listed below with its reason.
 # Touches:  nothing — reads frontend/{app,components} and prints file:line.
@@ -26,7 +28,6 @@ cd "$REPO_ROOT" || exit 1
 # file — why the page cannot do without the chunk
 REQUIRED=(
   "frontend/app/[locale]/map/components/MapPane.jsx"   # /map is the map; without it the error screen and «נסו שוב» are right
-  "frontend/app/[locale]/producer/[id]/ProducerDetail.jsx" # the order sheet: a customer who tapped «להזמנה» must see the failure
 )
 
 PATTERN='dynamic\(\s*\(\)\s*=>\s*import\('
@@ -46,7 +47,7 @@ if [[ "${1:-}" == "--self-test" ]]; then
   printf '// guard-ok: test\nconst C = dynamic(() => import("./C"));\n' > "$tmp/ok.jsx"
   out="$(scan "$tmp")"
   [[ "$out" == *bad.jsx:1* && "$out" != *good.jsx* && "$out" != *ok.jsx* ]] || { echo "optional-chunk-guard self-test FAILED: $out"; exit 1; }
-  # Anchored to the real tree: the two required sites still exist and still match.
+  # Anchored to the real tree: each required site still exists and still matches.
   for r in "${REQUIRED[@]}"; do
     grep -qE "$PATTERN" "$r" || { echo "optional-chunk-guard self-test FAILED: $r no longer has a plain dynamic() — drop it from REQUIRED"; exit 1; }
   done
@@ -59,6 +60,7 @@ if [[ -n "$bad" ]]; then
   echo "optional-chunk-guard FAIL — a lazily loaded component without optionalChunk() (MEH-3946):"
   echo "$bad" | sed 's/^/  /'
   echo "Wrap it: dynamic(optionalChunk(() => import(\"…\"), \"Name\"), …) from @/lib/optional-chunk,"
+  echo "or, for a window somebody opens, windowChunk() from @/components/ui/window-chunk;"
   echo "or, if the page cannot work without it, add the file to REQUIRED in this script with the reason."
   exit 1
 fi

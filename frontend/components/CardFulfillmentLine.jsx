@@ -3,7 +3,7 @@
  * Module:   CardFulfillmentLine
  * Purpose:  The list card's two fact lines (MEH-4222, Sapir 03/12 «הכל צריך
  *           להיות סיבה»): «איך מקבלים» — the same facts as the map card
- *           (lib/fulfillment-tags.js), joined by « · » — and, when the
+ *           (lib/fulfillment-tags.js), a sign before each — and, when the
  *           business takes orders on the site, «הזמנה במהמקור» in green and
  *           bold (Sapir 03/12: «אני רוצה שיזמינו באתר»).
  * Does NOT: decide which services a business offers (fulfillmentTags does)
@@ -14,6 +14,7 @@
  *           «משלוחים בלבד» as the fact line; MEH-4222 one shared line.
  */
 import { Fragment } from "react";
+import { CalendarBlank, Storefront } from "@phosphor-icons/react";
 import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
 import { fulfillmentTags } from "@/lib/fulfillment-tags";
 import { contactHref, orderFormOnWebsite } from "@/lib/contact-method";
@@ -94,15 +95,17 @@ function DeliveryText({ t, label, fee, freeAbove, nationwide }) {
   );
 }
 
+// The map card shows these two tags with no glyph (lib/fulfillment-tags.js); here
+// every fact has one, so the list reads as one column of signs.
+/** @type {Record<string, import("@phosphor-icons/react").Icon>} */
+const NEUTRAL_ICON = { arranged: CalendarBlank, partner_stores: Storefront };
+
 /** @param {{ producer: any, t: (key: string, values?: object) => string, tMap: (key: string) => string, fee: { fee: number | null, from?: boolean }, freeAbove: any }} props */
 export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbove }) {
   let externalOrderLabel = null;
-  if (!p.takes_site_orders) {
-    if (p.primary_contact_method === "whatsapp" && contactHref("whatsapp", p)) {
-      externalOrderLabel = "producers.card_order_channel.whatsapp";
-    } else if (p.primary_contact_method === "external_order" && contactHref("external_order", p) && orderFormOnWebsite(p)) {
-      externalOrderLabel = "producers.card_order_channel.website";
-    }
+  // «הזמנה בוואטסאפ» left the card (Sapir 26/12, less text); the page says it.
+  if (!p.takes_site_orders && p.primary_contact_method === "external_order" && contactHref("external_order", p) && orderFormOnWebsite(p)) {
+    externalOrderLabel = "producers.card_order_channel.website";
   }
 
   const nationwide = !!p.delivery_nationwide;
@@ -117,28 +120,31 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
     },
     tMap,
   );
-  if (!tags.length && !p.takes_site_orders) return null;
+  if (!tags.length && !p.takes_site_orders && !externalOrderLabel) return null;
   return (
-    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      {/* Every fact carries its dot in 12px before it, and the paragraph starts
-          12px early inside a clipped box. So the dot shows only between two
-          facts on one line: a wrapped line neither starts nor ends with it. */}
-      {tags.length > 0 && <div className="min-w-0 overflow-x-clip"><p className="-ms-3 text-xs text-fg-muted [text-wrap:balance]" data-testid="card-fulfillment">
-        {tags.map((tag, i) => (
-          // Wrap between facts first, but allow a single long fact to wrap
-          // inside a narrow card rather than clipping the fee or qualifier.
-          <Fragment key={tag.key}>
+    <div className="flex min-w-0 flex-col gap-1">
+      {/* A sign before each fact (Sapir 26/12, «אין סימנים מהירים»), in the grey
+          of the words: green stays for «הזמנה במהמקור» and for «פתוח». Facts share a line
+          when they fit and wrap whole. The sign stands in the line of words, so
+          enlarged text goes under it, not past the card. */}
+      {tags.length > 0 && <p className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1 text-xs text-fg-muted" data-testid="card-fulfillment">
+        {tags.map((tag, i) => {
+          const Icon = tag.Icon || NEUTRAL_ICON[tag.key];
+          return (
+            <Fragment key={tag.key}>
             {i > 0 && " "}
-            <span data-testid={`card-fulfillment-${tag.key}`} className="relative inline-block max-w-full ps-3 [overflow-wrap:anywhere] before:absolute before:start-1 before:content-['·']">
+            <span data-testid={`card-fulfillment-${tag.key}`} className="max-w-full [overflow-wrap:anywhere]">
+              {Icon && <Icon size={14} weight="bold" aria-hidden="true" className="me-1 inline-block align-text-bottom" />}
               {!tag.key.startsWith("delivery") ? (
                 tag.label
               ) : (
                 <DeliveryText t={t} label={tag.label} fee={fee} freeAbove={freeAbove} nationwide={nationwide} />
               )}
             </span>
-          </Fragment>
-        ))}
-      </p></div>}
+            </Fragment>
+          );
+        })}
+      </p>}
       {externalOrderLabel && (
         <p className="text-xs text-fg-muted" data-testid="card-external-orders">
           {t(externalOrderLabel)}

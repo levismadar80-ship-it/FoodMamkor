@@ -3,10 +3,11 @@
 
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight } from "@phosphor-icons/react";
+import { ArrowRight, CheckCircle, Target, UserPlus } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryBar from "@/components/DiscoveryBar";
+import { DISCOVERY_CHIP_ICON } from "@/components/ui/discovery-chip";
 import LocationModal from "@/components/LocationModal";
 import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import HubShell from "@/components/HubShell";
@@ -15,13 +16,10 @@ import { useApi } from "@/lib/use-api";
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
 import { useScopedSearch } from "@/lib/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
-import FilterSheet from "@/components/FilterSheet";
-import FilterSheetSection from "@/components/FilterSheetSection";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 // eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps, and the city button offers it from the first frame (spec 49)
 import { useUserCityInRender } from "@/lib/use-user-city"; // MEH-3736
 import ChipScrollRow from "@/components/ChipScrollRow";
-import PillChoice from "@/components/ui/PillChoice";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
 import { CountGroupBuysByStatusGroupBuysCountsGetResponse as StatusCountsOut } from "@/lib/generated/api.zod";
 import Button from "@/components/ui/Button";
@@ -34,7 +32,6 @@ import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 import { SkeletonRows } from "@/components/Skeleton";
 import { useCityLabel } from "@/lib/place-names-context";
 
-const NO_BUSINESS_FACETS = []; // The shared sheet contains only city and group status.
 
 /**
  * @param {{ initialItems?: any[] | null, initialCounts?: object | null, serverSupply?: { rescue?: number | null } | null }} props
@@ -54,7 +51,6 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const t = useTranslations("group_buys.list");
   const cityLabel = useCityLabel();
   const tSearch = useTranslations("search.offer_scope");
-  const tFilters = useTranslations("filters");
   const tErr = useTranslations();
   // MEH-2233: the server's list is the first paint for its own query (status
   // «open», no city), then refreshed quietly (no skeleton): the HTML can be up
@@ -85,33 +81,22 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   // MEH-2233: the server's counts draw the first tabs; the effect still asks
   // for fresh ones, which replace them without a flicker.
   const [statusCounts, setStatusCounts] = useState(initialParsedCounts);
-  const statusChips = () => dropZeroChips({
-    chips: [
-      { key: "open", label: t("status_open") },
-      { key: "funded", label: t("status_funded") },
-      { key: "fulfilled", label: t("status_fulfilled") },
-    ],
-    counts: statusCounts,
-    active: [statusFilter],
-  });
   const renderStatus = () => (
     <ChipScrollRow
       variant="toggle"
-      data-chip-gate="dropZeroChips" chips={statusChips()}
+      data-chip-gate="dropZeroChips" chips={dropZeroChips({
+        chips: [
+          { key: "open", label: t("status_open"), icon: <UserPlus size={16} className={DISCOVERY_CHIP_ICON} /> },
+          { key: "funded", label: t("status_funded"), icon: <Target size={16} className={DISCOVERY_CHIP_ICON} /> },
+          { key: "fulfilled", label: t("status_fulfilled"), icon: <CheckCircle size={16} className={DISCOVERY_CHIP_ICON} /> },
+        ],
+        counts: statusCounts,
+        // «Open» is where the page starts, so the way back to it stays also
+        // when no group is open.
+        active: [statusFilter, "open"],
+      })}
       activeKeys={statusKeys}
       onChipClick={setStatusFilter}
-    />
-  );
-  // MEH-4467 (Sapir 27/12): inside the sheet a single choice looks the way the
-  // rescue sheet's day does (PillChoice), not like the desktop row's chips.
-  const renderSheetStatus = () => (
-    <PillChoice
-      hideLabel
-      label={t("filter_status_label")}
-      value={statusFilter}
-      options={statusChips().map((chip) => ({ value: chip.key, label: chip.label }))}
-      onChange={setStatusFilter}
-      testId="group-buys-sheet-status"
     />
   );
   useEffect(() => {
@@ -152,13 +137,12 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const load = () => list.mutate();
   // After `items`: the scoped search filters the rows this read returned.
   const searchResults = useMemo(() => searchRows(items), [items, searchRows]);
-  const { connected, open: filtersOpen, onClose: dismissFilters } = useMobileDiscoveryPanel({
+  useMobileDiscoveryPanel({
+    filters: false, // the status is the only filter, and it is on the row
     route: "/group-buys",
     ...searchPanelFor(loading || error || items.length > 0),
     scopeLabel: cityLabel(city) || undefined,
     locationLabel: cityLabel(city) || null, onLocation: () => setLocationOpen(true), savedCity: savedCityOffered,
-    filterLabel: tFilters("button"),
-    count: Number(statusFilter !== "open"),
   });
 
   return (
@@ -180,47 +164,26 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
       <div className="max-w-5xl mx-auto px-4 pt-4 pb-16">
         {/* Keep the hub's desktop controls exactly where they were. On a phone
             with the shared Header the list only summarizes the applied scope. */}
-        <div data-discovery-fallback="group-buys" className={connected ? "hidden md:block" : undefined}>
-          {/* MEH-3080 (Sapir 15/12, «הכפתורים לא נראים מסודרים»): one desktop
-              row, city then status, the shape of every discovery bar (city ·
-              «סינון» · chips). Group buys has no «סינון» on desktop: the status
-              is the only filter and it is on the row. */}
-          <DiscoveryBar className="mb-3 flex flex-wrap" testId="group-buys-bar"
-            slots={{ city: "w-full", chipRow: "w-full md:w-auto" }}
-            city={<DiscoveryEntryRow city={city || null} showFulfillment={false}
-              onPick={() => setLocationOpen(true)} testId="group-buys-bar-location" savedCity={savedCityOffered} chip />}
+        <div className="contents">
+          {/* MEH-3080 (Sapir 15/12, «הכפתורים לא נראים מסודרים»): one row, the
+              status; the city is in the header's bar at every width. There is no «סינון» here: the status is the only
+              filter and it is on the row, on a phone too (Sapir 26/12). */}
+          <DiscoveryBar phoneChips className="md:mb-1" testId="group-buys-bar"
+            slots={{ chipRow: "max-md:-mx-4 max-md:px-4 max-md:mb-1" }}
             chipRow={<div data-testid="group-buys-desktop-status">{renderStatus()}</div>} />
         </div>
-        {(city || statusFilter !== "open") && (
-          <div className="mb-2 flex flex-wrap gap-2 md:hidden" aria-live="polite" data-testid="group-buys-applied-scope">
-            {city && <AppliedFilterPill label={cityLabel(city)} onRemove={() => submitCity("")} testId="group-buys-active-city" />}
-            {statusFilter !== "open" && <AppliedFilterPill label={t(`status_${statusFilter}`)} onRemove={() => setStatusFilter("open")} testId="group-buys-active-status" />}
+        {city && (
+          <div className="mb-2 flex flex-wrap gap-2" aria-live="polite" data-testid="group-buys-applied-scope">
+            <AppliedFilterPill label={cityLabel(city)} onRemove={() => submitCity("")} testId="group-buys-active-city" />
           </div>
         )}
+        {searchQuery && <div className="mb-3" aria-live="polite"><AppliedFilterPill
+          label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
+          testId="group-buys-active-search" /></div>}
         {/* «פתוחות» needs no line: the first question under the list explains it. */}
         {statusFilter !== "open" && (
           <p className="mb-3 text-sm text-fg-muted" data-testid="group-buys-status-hint">{t(`status_hint_${statusFilter}`)}</p>
         )}
-        <FilterSheet
-          open={filtersOpen}
-          onClose={dismissFilters}
-          chipState={statusKeys}
-          data-chip-gate="none: the group status is gated separately and there are no business facets" chips={NO_BUSINESS_FACETS}
-          resultCount={loading || error ? null : searchResults.length} resultKind="group_buys"
-          onToggleChip={setStatusFilter}
-          onClearAll={() => setStatusFilter("open")}
-          beforeGroups={<>
-            {/* MEH-3080 (Sapir 15/12): the city is picked in the top bar's city
-                control only; the sheet keeps the status. */}
-            <FilterSheetSection title={t("filter_status_label")}>
-              {renderSheetStatus()}
-            </FilterSheetSection>
-          </>}
-        />
-
-        {searchQuery && <div className="mb-3" aria-live="polite"><AppliedFilterPill
-          label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
-          testId="group-buys-active-search" /></div>}
 
         {loading ? (
           <SkeletonRows count={3} lines={3} testId="group-buys-loading" thumb="h-20 w-20 rounded-md md:h-28 md:w-28" rowClassName="py-4 md:py-5" />

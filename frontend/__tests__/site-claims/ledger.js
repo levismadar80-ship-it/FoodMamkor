@@ -41,6 +41,7 @@ import he from "@/messages/he.json";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { FRONTEND, REPO, hasFeature, SAMPLE, slot } from "./helpers";
+import { AI_CUSTOMER_CLAIMS } from "./ledger-ai-customers";
 import { COMPARE_CLAIMS } from "./ledger-compare";
 import { FEATURE_CLAIMS } from "./ledger-features";
 import { GUIDE_CLAIMS } from "./ledger-guides";
@@ -48,6 +49,7 @@ import { JOIN_TYPES_CLAIMS } from "./ledger-join-types";
 import { JOIN_WORKSHOPS_CLAIMS } from "./ledger-join-workshops";
 import { ORDER_AND_PRICE_CLAIMS } from "./ledger-orders-pricing";
 import { PROCESS_CLAIMS } from "./ledger-process";
+import { BUSINESS_WORD_CLAIMS } from "./ledger-business-word";
 import { VERIFIED_BADGE_CLAIMS } from "./ledger-verified-badge";
 import { WHATS_ON_FAQ_CLAIMS } from "./ledger-whats-on-faq";
 
@@ -60,6 +62,7 @@ export const SITE_CLAIMS = {
       { says: "the buyer gets the code and the pickup hours", check: "pytest:tests/test_rescue.py::TestReserveEmail::test_a_reservation_emails_the_buyer_their_code_price_and_cutoff" },
     ],
   },
+  ...AI_CUSTOMER_CLAIMS,
   ...COMPARE_CLAIMS,
   ...FEATURE_CLAIMS,
   ...ORDER_AND_PRICE_CLAIMS,
@@ -140,7 +143,7 @@ export const SITE_CLAIMS = {
       { says: "«המליצו על בית עסק» is in the footer of /about", check: "vitest:__tests__/FooterNavGroups.test.jsx::groups the links: 'גלו' (what to find) · 'עלינו' (who we are) · 'לבתי עסק'" },
     ],
   },
-  "shopper_faq.items.how.q": { sha: "c1b265dd9443", noClaim: "a question; its answer carries the claims" },
+  "shopper_faq.items.how.q": { sha: "4c1c8a25edbe", noClaim: "a question; its answer carries the claims" },
   "about.img.duo_credit": {
     sha: "b04682686c67",
     claims: [
@@ -234,9 +237,11 @@ export const SITE_CLAIMS = {
   },
   "join.features.shelf_aria": { sha: "2de76209b060", noClaim: "the accessible name of the row of group cards" },
   "join.how.step2_text": {
-    sha: "a681c738f1a5",
+    sha: "aeac8d265122",
     claims: [
       { says: "a photo, an offering, the phone and the email are asked for before review", check: () => ["image", "product", "phone_verified", "email_verified"].every((item) => submissionMissingItems({}).includes(item)) },
+      { says: "how customers receive the goods is asked for before review", check: () => submissionMissingItems({}).includes("receiving") },
+      { says: "the server's review gate asks the same", check: "pytest:tests/test_meh4467_receiving_gate.py::test_the_submit_gate_names_it_once" },
       { says: "a workshop counts where a product is asked for", check: "pytest:tests/test_meh4423_workshop_host_gate.py::test_submit_passes_for_a_workshop_only_host" },
       { says: "the button is called «שליחה לבדיקה»", check: () => he.dashboard.producer.draft.submit_cta === "שליחה לבדיקה" },
     ],
@@ -696,7 +701,7 @@ export const SITE_CLAIMS = {
       { says: "the pages there are real: a test business is not on the list", check: "pytest:tests/test_meh2952_is_test_exclusion.py::TestBusinessSurfaces::test_listing" },
     ],
   },
-  "join.tools_link": { sha: "f71f37e2505c", claims: [{ says: "the page it opens holds the two tools", check: "vitest:__tests__/JoinTools.test.jsx::has the free tools, the presence check and the price calculator, under the list of tools" }] },
+  "join.tools_link": { sha: "1238b1a1d17b", claims: [{ says: "the page it opens holds the two tools", check: "vitest:__tests__/JoinTools.test.jsx::has the free tools, the presence check and the price calculator, under the list of tools" }] },
   "join.free_tools.check_title": { sha: "f49493db2694", noClaim: "a question about the reader's own business" },
   "join.free_tools.check_text": {
     sha: "98c285696fbd",
@@ -1025,6 +1030,7 @@ export const SITE_CLAIMS = {
   ...JOIN_WORKSHOPS_CLAIMS,
   ...PROCESS_CLAIMS,
   ...GUIDE_CLAIMS,
+  ...BUSINESS_WORD_CLAIMS,
   ...VERIFIED_BADGE_CLAIMS,
   "join.compare.col_page": {
     sha: "61b185ed4bef",

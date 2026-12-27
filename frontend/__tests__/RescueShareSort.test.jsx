@@ -13,12 +13,15 @@
  *   - the share button left on a handed bag -> "gone once the bag is handed"
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { withTopBar } from "./helpers/top-bar";
 
-import { renderHe as render } from "./helpers/render-with-he";
+import { HeIntl } from "./helpers/render-with-he";
 import he from "../messages/he.json";
 import { israelToday } from "@/lib/israel-date";
 import { sortBags } from "@/lib/rescue-sort";
+
+const show = withTopBar("/rescue", HeIntl);
 
 const fetchOffers = vi.fn();
 
@@ -125,12 +128,11 @@ describe("the sort control on /rescue", () => {
 
   it("a location that arrives after the person typed a town keeps that town", async () => {
     fetchOffers.mockResolvedValue([offer("a")]);
-    const { rerender } = render(<RescueList initialCity="חיפה" />);
+    const { rerender } = show(<RescueList initialCity="חיפה" />);
     await screen.findAllByTestId("rescue-bag-row");
     expect(fetchOffers).toHaveBeenCalledTimes(1);
-    // The town is picked in the city window the row's chip opens (27/12/2026).
-    fireEvent.click(screen.getByTestId("rescue-bar-location"));
-    const field = within(await screen.findByRole("dialog")).getByTestId("city-field");
+    fireEvent.click(screen.getByTestId("header-bar-location"));
+    const field = screen.getByTestId("city-field");
     fireEvent.change(field, { target: { value: "עכו" } });
     fireEvent.keyDown(field, { key: "Enter" });
     await waitFor(() => expect(fetchOffers).toHaveBeenCalledTimes(2));
@@ -138,19 +140,19 @@ describe("the sort control on /rescue", () => {
     rerender(<RescueList initialCity="חיפה" />);
     await waitFor(() => expect(fetchOffers).toHaveBeenCalledTimes(3));
     expect(fetchOffers.mock.calls[2][0]).toEqual({ city: "עכו", lat: 32.8, lng: 35 });
-    expect(screen.getByTestId("rescue-bar-location").getAttribute("aria-label")).toContain("עכו");
+    expect(screen.getByTestId("header-bar-location")).toHaveTextContent("עכו");
   });
 
   it("no bags: no control", async () => {
     fetchOffers.mockResolvedValue([]);
-    render(<RescueList />);
+    show(<RescueList />);
     await screen.findByTestId("rescue-list-empty");
     expect(screen.queryByTestId("rescue-list-sort")).toBeNull();
   });
 
   it("one bag: no sort control", async () => {
     fetchOffers.mockResolvedValue([offer("a")]);
-    render(<RescueList />);
+    show(<RescueList />);
     await screen.findAllByTestId("rescue-bag-row");
     expect(screen.queryByTestId("rescue-list-sort")).toBeNull();
   });
@@ -161,7 +163,7 @@ describe("the sort control on /rescue", () => {
       offer("2", { price_agorot: 1000, producer: { ...offer("2").producer, avg_rating: null } }),
       offer("3", { price_agorot: 2000, producer: { ...offer("3").producer, avg_rating: 4.8 } }),
     ]);
-    render(<RescueList />);
+    show(<RescueList />);
     await screen.findAllByTestId("rescue-bag-row");
     const select = screen.getByLabelText(r.list.sort_label);
     expect(select.value).toBe("time");
@@ -176,13 +178,13 @@ describe("the sort control on /rescue", () => {
 
   it("«מרחק» is offered only when the rows carry a distance", async () => {
     fetchOffers.mockResolvedValue([offer("1"), offer("2")]);
-    const { unmount } = render(<RescueList />);
+    const { unmount } = show(<RescueList />);
     await screen.findAllByTestId("rescue-bag-row");
     expect(screen.queryByRole("option", { name: he.producers.sort.distance })).toBeNull();
     unmount();
 
     fetchOffers.mockResolvedValue([offer("1", { distance_km: 4 }), offer("2", { distance_km: 0.5 })]);
-    render(<RescueList />);
+    show(<RescueList />);
     await screen.findAllByTestId("rescue-bag-row");
     fireEvent.change(screen.getByLabelText(r.list.sort_label), { target: { value: "near" } });
     expect(order(["עסק 2", "עסק 1"])).toEqual([0, 1]);
@@ -191,7 +193,7 @@ describe("the sort control on /rescue", () => {
   it("a saved location is sent, so the rows can carry a distance", async () => {
     userLoc = { lat: 32.8, lng: 35 };
     fetchOffers.mockResolvedValue([]);
-    render(<RescueList />);
+    show(<RescueList />);
     await waitFor(() => expect(fetchOffers).toHaveBeenCalled());
     expect(fetchOffers.mock.calls.at(-1)[0]).toMatchObject({ lat: 32.8, lng: 35 });
   });
@@ -224,7 +226,7 @@ describe("send the code to whoever collects", () => {
   it("opens the share sheet with the code, the business, the window, the address and what to say", async () => {
     shareSpy = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "share", { value: shareSpy, configurable: true });
-    render(<RescueConfirmation order={reserved()} onCancel={() => {}} place={place} />);
+    show(<RescueConfirmation order={reserved()} onCancel={() => {}} place={place} />);
     fireEvent.click(screen.getByRole("button", { name: r.share.button }));
     await waitFor(() => expect(shareSpy).toHaveBeenCalledTimes(1));
     const text = shareSpy.mock.calls[0][0].text;
@@ -237,7 +239,7 @@ describe("send the code to whoever collects", () => {
   it("without a share sheet, WhatsApp opens with the same text", async () => {
     Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
     const open = vi.spyOn(window, "open").mockReturnValue(null);
-    render(<RescueConfirmation order={reserved()} onCancel={() => {}} place={{ name: null, address: null }} />);
+    show(<RescueConfirmation order={reserved()} onCancel={() => {}} place={{ name: null, address: null }} />);
     fireEvent.click(screen.getByRole("button", { name: r.share.button }));
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
     const url = open.mock.calls[0][0];
@@ -250,14 +252,14 @@ describe("send the code to whoever collects", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const refuse = Object.assign(new Error("no"), { name: "NotAllowedError" });
     Object.defineProperty(navigator, "share", { value: vi.fn().mockRejectedValue(refuse), configurable: true });
-    const { unmount } = render(<RescueConfirmation order={reserved()} onCancel={() => {}} place={place} />);
+    const { unmount } = show(<RescueConfirmation order={reserved()} onCancel={() => {}} place={place} />);
     fireEvent.click(screen.getByRole("button", { name: r.share.button }));
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
     unmount();
     const abort = Object.assign(new Error("x"), { name: "AbortError" });
     const cancelSpy = vi.fn().mockRejectedValue(abort);
     Object.defineProperty(navigator, "share", { value: cancelSpy, configurable: true });
-    render(<RescueConfirmation order={reserved()} onCancel={() => {}} place={place} />);
+    show(<RescueConfirmation order={reserved()} onCancel={() => {}} place={place} />);
     fireEvent.click(screen.getByRole("button", { name: r.share.button }));
     await waitFor(() => expect(cancelSpy).toHaveBeenCalledTimes(1));
     await Promise.resolve();
@@ -265,7 +267,7 @@ describe("send the code to whoever collects", () => {
   });
 
   it("gone once the bag is handed or cancelled", () => {
-    const { rerender } = render(<RescueConfirmation order={reserved({ status: "handed" })} onCancel={() => {}} />);
+    const { rerender } = show(<RescueConfirmation order={reserved({ status: "handed" })} onCancel={() => {}} />);
     expect(screen.queryByTestId("rescue-share-code")).toBeNull();
     rerender(<RescueConfirmation order={reserved({ status: "cancelled" })} onCancel={() => {}} />);
     expect(screen.queryByTestId("rescue-share-code")).toBeNull();

@@ -44,6 +44,7 @@ export default async function RescueGuidePage({ params }) {
     <ToolGuide
       locale={locale}
       ns="rescue_guide"
+      path={RESCUE_GUIDE_PATH}
       testId="rescue-guide"
       ctaHref="/producer/dashboard/rescue"
       answers={["cost", "nothing_left", "address"]}

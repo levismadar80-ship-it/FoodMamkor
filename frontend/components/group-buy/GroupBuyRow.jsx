@@ -16,11 +16,13 @@
 import { CalendarBlank, Clock, MapPin, Truck, UsersThree } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 
+import GroupBuyTimeLeft from "@/components/group-buy/GroupBuyTimeLeft";
 import Heading from "@/components/ui/Heading";
 import OfferRow, { OFFER_ROW_TITLE, useOfferPhoto } from "@/components/ui/OfferRow";
 import StruckPrice from "@/components/ui/StruckPrice";
 import { distinctFrom } from "@/lib/distinct-text";
-import { groupBuyDaysLeft, groupBuyDeadlineParts } from "@/lib/group-buy-deadline";
+import { groupBuyDeadlineParts } from "@/lib/group-buy-deadline";
+import { groupBuyJoinState } from "@/lib/group-buy-join";
 import { pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
 import { groupBuyDiscountPct, groupBuyJoined, groupBuyProgressPct } from "@/lib/group-buy-progress"; // MEH-2540, MEH-2544
 import { hebrewLang } from "@/lib/hebrew-lang";
@@ -112,14 +114,15 @@ function GroupBuyFacts({ gb }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
   const remaining = Math.max(0, gb.min_participants - joined);
-  const daysLeft = groupBuyDaysLeft(gb.deadline, now.getTime());
+  // Full or stopped: the row must not ask for more people.
+  const noMoreJoins = ["full", "closed"].includes(groupBuyJoinState(gb, now));
   // MEH-3597: no pickup time on a delivery-only group.
   const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
   const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
   // MEH-3289 · MEH-3588: from the minimum on, the count alone — «5 מתוך 5»
   // read as «full» (see detail page).
   let progress = td("remaining_to_open", { n: remaining });
-  if (joined >= gb.min_participants) progress = t("progress_joined", { commits: joined });
+  if (joined >= gb.min_participants || noMoreJoins) progress = t("progress_joined", { commits: joined });
   else if (gb.status === "funded") progress = t("progress_label", { commits: joined, min: gb.min_participants });
   // MEH-2651: one short line per answer (pickup / delivery); a group made
   // before the split shows its single note as before.
@@ -141,7 +144,7 @@ function GroupBuyFacts({ gb }) {
             the moment it hydrates, so the day count may differ by one. */}
         <span className="inline-flex items-center gap-1.5" suppressHydrationWarning>
           <Clock size={16} aria-hidden="true" className="shrink-0" />
-          {daysLeft > 0 ? t("days_left", { days: daysLeft }) : t("expired")}
+          <GroupBuyTimeLeft gb={gb} now={now.getTime()} />
         </span>
         {pickupWhen && (
           <span className="inline-flex items-start gap-1.5 min-w-0" data-testid="group-buy-card-pickup-window">
