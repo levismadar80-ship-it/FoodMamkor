@@ -105,6 +105,9 @@ def still_relevant(
         return str(order.status) in ("confirmed", "ready", "handed")
     if row.kind in _RELEVANT_WHILE:
         in_state = str(order.status) in _RELEVANT_WHILE[str(row.kind)]
+        if row.kind == "buyer_thanks":
+            # MEH-4867: erased with her account before it went out
+            in_state = in_state and order.thanked_at is not None
         until = None
         if row.kind in _SLOT_BOUND:
             until = order.handover_end or order.slot_end

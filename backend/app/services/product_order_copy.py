@@ -55,9 +55,10 @@ _THANKS = (
     ),
 )
 # MEH-4467 (Fable's wording, approved by Sapir 24/12): what the business hears,
-# by email, about a move it did not make. A custom request got a price, not a
-# change, and has its own words. «ההזמנה … בוטלה כי» names the reason, so the
-# owner knows if an answer of hers was missing or the buyer's.
+# by email, about a move it did not make (MEH-4867: or a buyer's thank-you).
+# A custom request got a price, not a change, and has its own words.
+# «ההזמנה … בוטלה כי» names the reason, so the owner knows if an answer of hers
+# was missing or the buyer's.
 ORDER_NEWS = {
     "change_accepted": {
         "order": (

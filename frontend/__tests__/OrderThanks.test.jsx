@@ -83,6 +83,21 @@ describe("the private thank-you (MEH-4867)", () => {
     expect(screen.getAllByTestId("order-write-review")).toHaveLength(1);
   });
 
+  // «להזמין שוב» needs a line whose product still exists.
+  const again = { items: [{ ...order({}).items[0], product_id: "7e57a6f0-0000-4000-8000-0000000000b1", variant_id: null, variant_name: null }] };
+  const filled = (/** @type {HTMLElement} */ b) => /(^|\s)bg-action-primary(\s|$)/.test(b.className);
+
+  it.each([
+    ["with a review", { review_url: "https://mehamakor.co.il/he/review/x" }, ["order-write-review"]],
+    ["without one", {}, ["order-again"]],
+  ])("one filled button %s, and «להזמין שוב» stands outside the block", (_name, over, expected) => {
+    render(view({ ...again, ...over }));
+    const orderAgain = screen.getByTestId("order-again");
+    expect(screen.getByTestId("order-thanks").contains(orderAgain)).toBe(false);
+    const row = [...within(screen.getByTestId("order-thanks")).getAllByRole("button"), orderAgain];
+    expect(row.filter(filled).map((b) => b.dataset.testid)).toEqual(expected);
+  });
+
   it("keeps the review button once the thank-you was sent", () => {
     render(view({ review_url: "https://mehamakor.co.il/he/review/x", can_thank: false, thanked: true }));
     expect(screen.getByTestId("order-thanks-sent")).toBeTruthy();

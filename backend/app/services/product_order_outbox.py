@@ -24,7 +24,8 @@ History:  MEH-3296 (creation; stage 3 of MEH-3216); MEH-4424 (a new order and
           account); MEH-4200 (an order the business added itself owes nothing,
           except the business's email when the buyer cancels it); MEH-4650
           (a new order is also pushed to the business's phones, through
-          business_push, on the first attempt of its email row)
+          business_push, on the first attempt of its email row); MEH-4867
+          (the buyer's private thank-you, an email to the business)
 
 Delivery is at least once: a row is locked (SKIP LOCKED), sent, marked and
 committed one at a time, so a crash between the send and the commit sends

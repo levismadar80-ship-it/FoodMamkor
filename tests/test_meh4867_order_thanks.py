@@ -13,6 +13,7 @@ from app.services import product_order_copy as copy
 from app.services import product_order_outbox as outbox
 from app.services import product_order_privacy
 from tests import test_meh3263_order_route as route
+from tests.conftest import auth_header, make_user
 from tests.test_meh3180_buyer_answer import ended_order, read, ref, row_of
 from tests.test_meh3263_order_route import Shop
 from tests.test_meh3296_order_notifications import Wire, owed
@@ -77,6 +78,20 @@ def test_a_wrong_token_thanks_nobody(client, db, flag_on):
     assert row_of(db, order).thanked_at is None
 
 
+def test_logged_in_only_her_own_order_is_thanked_by_id(client, db, flag_on):
+    buyer = make_user(db, email="thanks-own@example.com")
+    other = make_user(db, email="thanks-other@example.com")
+    order = ended_order(db, Shop(db), "handed", user_id=buyer.id)
+    body = {"order_id": str(order.id)}
+    assert client.post(THANK, json=body).status_code == 404
+    refused = client.post(THANK, json=body, headers=auth_header(other))
+    assert refused.status_code == 404
+    assert row_of(db, order).thanked_at is None
+    res = client.post(THANK, json=body, headers=auth_header(buyer))
+    assert res.status_code == 200, res.text
+    assert row_of(db, order).thanked_at is not None
+
+
 def test_the_business_reads_the_approved_words(client, db, flag_on, monkeypatch):
     wire = Wire(monkeypatch)
     shop = Shop(db)
@@ -104,3 +119,16 @@ def test_deleting_the_account_clears_it(client, db, flag_on):
     row = row_of(db, order)
     product_order_privacy.erase_buyer_details(row)
     assert row.thanked_at is None
+
+
+def test_a_thank_you_erased_before_the_send_is_not_emailed(
+    client, db, flag_on, monkeypatch
+):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    order = ended_order(db, shop, "handed")
+    assert thank(client, order).status_code == 200
+    product_order_privacy.erase_buyer_details(row_of(db, order))
+    db.commit()
+    outbox.dispatch_due(db)
+    assert [m for m in wire.mail if m[0] == shop.owner.email] == []
