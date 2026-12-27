@@ -38,6 +38,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail, detail_code, detail_text
 from app.config import settings
 from app.data.site_languages import DEFAULT_LANGUAGE
 from app.limits import enforce_cap
@@ -78,20 +79,25 @@ MAX_REPEATS_PER_PHONE = 3
 # A clock week of the 1st of the namespace: the key of one week's order.
 _KEY_NS = uuid.UUID("0b2f7a4e-3933-4c1e-9a55-7e2a1c0d3933")
 
-TOO_MANY_FOR_PHONE_DETAIL = (
-    f"אפשר להחזיק עד {MAX_REPEATS_PER_PHONE} הזמנות קבועות אצל אותו בית עסק. "
-    "אפשר לשלוח את ההזמנה בלי לחזור עליה כל שבוע."
+TOO_MANY_FOR_PHONE_DETAIL = api_error_detail(
+    "order_repeat_cap",
+    "אפשר להחזיק עד {max} הזמנות קבועות אצל אותו בית עסק. אפשר לשלוח את ההזמנה בלי לחזור עליה כל שבוע.",
+    max=MAX_REPEATS_PER_PHONE,
 )
-NOT_REPEATING_DETAIL = "ההזמנה הזאת לא חוזרת כל שבוע"
-LOGIN_DETAIL = (
-    "כדי שההזמנה תחזור כל שבוע צריך להתחבר לחשבון. אפשר לשלוח אותה גם בלי לחזור עליה."
+NOT_REPEATING_DETAIL = api_error_detail(
+    "order_not_repeating", "ההזמנה הזאת לא חוזרת כל שבוע"
 )
-LONG_LEAD_DETAIL = (
-    "על הזמנה עם מוצר שמזמינים יותר משבוע מראש אי אפשר לחזור כל שבוע. "
-    "אפשר לשלוח אותה בלי לחזור עליה."
+LOGIN_DETAIL = api_error_detail(
+    "order_repeat_needs_login",
+    "כדי שההזמנה תחזור כל שבוע צריך להתחבר לחשבון. אפשר לשלוח אותה גם בלי לחזור עליה.",
 )
-ALCOHOL_DETAIL = (
-    "על הזמנה עם אלכוהול אי אפשר לחזור כל שבוע. אפשר לשלוח אותה בלי לחזור עליה."
+LONG_LEAD_DETAIL = api_error_detail(
+    "order_repeat_long_lead",
+    "על הזמנה עם מוצר שמזמינים יותר משבוע מראש אי אפשר לחזור כל שבוע. אפשר לשלוח אותה בלי לחזור עליה.",
+)
+ALCOHOL_DETAIL = api_error_detail(
+    "order_repeat_alcohol",
+    "על הזמנה עם אלכוהול אי אפשר לחזור כל שבוע. אפשר לשלוח אותה בלי לחזור עליה.",
 )
 # A week the business declined or let expire did not work either (review M3).
 _FAILED_WEEK_STATUSES = ("declined", "expired")
@@ -671,9 +677,7 @@ def _week_body(repeat: ProductOrderRepeat, start: datetime) -> OrderCreateIn:
 def _reason(exc: HTTPException) -> str:
     if exc.status_code == status.HTTP_404_NOT_FOUND:
         return _NOT_TAKING_REASON
-    if isinstance(exc.detail, dict):  # MEH-1943 shape: {code, message, params}
-        return str(exc.detail.get("message", ""))
-    return str(exc.detail)
+    return detail_text(exc.detail)
 
 
 def _make_week(db: Session, repeat_id: Any, start: datetime) -> str:
@@ -697,7 +701,7 @@ def _make_week(db: Session, repeat_id: Any, start: datetime) -> str:
             create_order(db, body, user, repeat_id=repeat.id, buyer_locale=locale)
         except HTTPException as exc:
             db.rollback()
-            if exc.detail == RESTING_DETAIL:
+            if detail_code(exc.detail) == RESTING_DETAIL["code"]:
                 return "waiting"
             reason = _reason(exc)
     misses = int(last_failed) + int(reason is not None)

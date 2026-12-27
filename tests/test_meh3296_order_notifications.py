@@ -478,7 +478,7 @@ def test_an_observant_business_takes_no_order_during_a_festival(
     monkeypatch.setattr(create_module, "rest_end_if_inside", lambda now: now)
     res = send(client, shop, sent)
     assert res.status_code == 409
-    assert create_module.RESTING_DETAIL in res.text
+    assert res.json()["detail"] == create_module.RESTING_DETAIL
     assert db.query(ProductOrder).count() == 0
 
 

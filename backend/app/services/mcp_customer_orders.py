@@ -41,6 +41,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from app.api_errors import detail_code
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models.product_orders import ProductOrder
 from app.services.mcp_owner_orders import line_options
@@ -442,7 +443,7 @@ def _checked_cart(ctx: Any, cart: dict[str, Any]) -> Checked:
             via_app=ctx.session.grant.client_name,
         )
     except HTTPException as exc:
-        if exc.status_code == 422 and exc.detail == phone_codes.CODE_NEEDED_DETAIL:
+        if detail_code(exc.detail) == phone_codes.CODE_NEEDED_DETAIL["code"]:
             raise ToolInputError(_NEEDS_CODE) from None
         raise ToolInputError(_hebrew(exc)) from None
     except ToolInputError:
@@ -524,7 +525,7 @@ def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> Created:
         )
     except HTTPException as exc:
         db.rollback()
-        if exc.status_code == 422 and exc.detail == phone_codes.CODE_NEEDED_DETAIL:
+        if detail_code(exc.detail) == phone_codes.CODE_NEEDED_DETAIL["code"]:
             # MEH-3680: from the 4th order to her phone within an hour the
             # site asks for a code again; the chat cannot take one.
             raise ToolInputError(_NEEDS_CODE) from None

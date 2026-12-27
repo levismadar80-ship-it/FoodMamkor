@@ -59,8 +59,11 @@ _ALL_CODES = 10**PICKUP_CODE_DIGITS
 # that enforces it is stage 3.
 PROPOSAL_ANSWER_WINDOW = timedelta(hours=24)
 
-NOT_FOUND_DETAIL = "ההזמנה לא נמצאה"
-CUTOFF_PASSED_DETAIL = "כבר אי אפשר לבטל את ההזמנה באתר. צריך לפנות ישירות לבית העסק"
+NOT_FOUND_DETAIL = api_error_detail("order_not_found", "ההזמנה לא נמצאה")
+CUTOFF_PASSED_DETAIL = api_error_detail(
+    "order_cancel_cutoff_passed",
+    "כבר אי אפשר לבטל את ההזמנה באתר. צריך לפנות ישירות לבית העסק",
+)
 NEEDS_FINAL_TOTAL_DETAIL = (
     "בהזמנה יש מוצר במחיר משוער. צריך לקבוע סכום סופי לפני האישור"
 )
@@ -85,7 +88,9 @@ CUSTOM_NEEDS_PRICE_DETAIL = api_error_detail(
 CUSTOM_PROPOSAL_TOTAL_DETAIL = api_error_detail(
     "custom_request_proposal_total", "בבקשה אישית צריך לכתוב מחיר"
 )
-PROPOSAL_PASSED_DETAIL = "המועד שהוצע כבר עבר. צריך לפנות ישירות לבית העסק"
+PROPOSAL_PASSED_DETAIL = api_error_detail(
+    "order_proposal_passed", "המועד שהוצע כבר עבר. צריך לפנות ישירות לבית העסק"
+)
 FINAL_TOTAL_FIXED_DETAIL = (
     "בהזמנה במחיר קבוע הסכום כבר ידוע. כדי לשנות אותו צריך להציע שינוי"
 )

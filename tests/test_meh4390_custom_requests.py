@@ -131,7 +131,7 @@ def test_an_owner_cannot_send_a_custom_request_to_her_own_business(
     shop = _shop(db)
     refused = _send(client, shop, sent, headers=shop.headers)
     assert refused.status_code == 403, refused.text
-    assert OWN_BUSINESS_DETAIL in refused.text
+    assert refused.json()["detail"] == OWN_BUSINESS_DETAIL
     assert db.query(ProductOrder).count() == 0
 
 

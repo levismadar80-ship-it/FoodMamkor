@@ -27,6 +27,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app import pricing  # MEH-3180
+from app.api_errors import api_error_detail
 from app.auth import get_current_user, get_current_user_optional
 from app.database import get_db
 from app.models.models import Producer, User
@@ -83,7 +84,7 @@ log = logging.getLogger(__name__)
 
 router = APIRouter(tags=["product-orders"])
 
-NOT_FOUND_DETAIL = "לא נמצא"
+NOT_FOUND_DETAIL = api_error_detail("route_not_found", "לא נמצא")
 CODE_SENT_DETAIL = "קוד נשלח"
 MAX_OWN_ORDERS = 50
 

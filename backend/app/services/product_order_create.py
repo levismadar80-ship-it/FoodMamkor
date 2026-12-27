@@ -40,6 +40,7 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.config import settings
 from app.data.cities import canonical_city
 from app.models.models import Producer, Product, User
@@ -111,21 +112,39 @@ REPLAY_WINDOW = timedelta(minutes=10)
 # and a business minimum have (100,000 ₪), far below the int32 column.
 MAX_ORDER_TOTAL_AGOROT = MAX_MIN_ORDER_AGOROT
 
-NOT_FOUND_DETAIL = "לא נמצא"
-PHONE_BLOCKED_DETAIL = "אי אפשר לשלוח הזמנה מהמספר הזה כרגע"
-TOO_MANY_OPEN_DETAIL = (
-    "יש כבר שלוש הזמנות פתוחות מהמספר הזה. אפשר להזמין שוב אחרי שאחת מהן תיסגר"
+NOT_FOUND_DETAIL = api_error_detail("route_not_found", "לא נמצא")
+PHONE_BLOCKED_DETAIL = api_error_detail(
+    "order_phone_blocked", "אי אפשר לשלוח הזמנה מהמספר הזה כרגע"
 )
-BUSINESS_FULL_DETAIL = "בית העסק לא מקבל כרגע הזמנות נוספות. נסו שוב מאוחר יותר"
-SLOT_GONE_DETAIL = "המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר"
-PRODUCT_GONE_DETAIL = "אחד המוצרים כבר לא זמין להזמנה. צריך לעדכן את ההזמנה"
-BELOW_MINIMUM_DETAIL = "סכום ההזמנה נמוך ממינימום ההזמנה של בית העסק"
-AGE_DETAIL = "להזמנה שיש בה אלכוהול צריך להצהיר על גיל 18 ומעלה"
-ALCOHOL_SLOT_DETAIL = "אי אפשר לקבל הזמנה שיש בה אלכוהול במועד הזה. צריך לבחור מועד אחר"
-KEY_REUSED_DETAIL = "ההזמנה הזאת כבר נשלחה"
+TOO_MANY_OPEN_DETAIL = api_error_detail(
+    "order_too_many_open",
+    "יש כבר שלוש הזמנות פתוחות מהמספר הזה. אפשר להזמין שוב אחרי שאחת מהן תיסגר",
+)
+BUSINESS_FULL_DETAIL = api_error_detail(
+    "order_business_full", "בית העסק לא מקבל כרגע הזמנות נוספות. נסו שוב מאוחר יותר"
+)
+SLOT_GONE_DETAIL = api_error_detail(
+    "order_slot_gone", "המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר"
+)
+PRODUCT_GONE_DETAIL = api_error_detail(
+    "order_product_gone", "אחד המוצרים כבר לא זמין להזמנה. צריך לעדכן את ההזמנה"
+)
+BELOW_MINIMUM_DETAIL = api_error_detail(
+    "order_below_minimum", "סכום ההזמנה נמוך ממינימום ההזמנה של בית העסק"
+)
+AGE_DETAIL = api_error_detail(
+    "order_age_needed", "להזמנה שיש בה אלכוהול צריך להצהיר על גיל 18 ומעלה"
+)
+ALCOHOL_SLOT_DETAIL = api_error_detail(
+    "order_alcohol_slot",
+    "אי אפשר לקבל הזמנה שיש בה אלכוהול במועד הזה. צריך לבחור מועד אחר",
+)
+KEY_REUSED_DETAIL = api_error_detail("order_already_sent", "ההזמנה הזאת כבר נשלחה")
 # Approved copy (14/11): the business page line for a Shabbat-observant business.
-RESTING_DETAIL = "ההזמנות נפתחות שוב במוצאי שבת"
-TOO_LARGE_DETAIL = "ההזמנה גדולה מדי להזמנה באתר. צריך לפנות ישירות לבית העסק"
+RESTING_DETAIL = api_error_detail("order_resting", "ההזמנות נפתחות שוב במוצאי שבת")
+TOO_LARGE_DETAIL = api_error_detail(
+    "order_too_large", "ההזמנה גדולה מדי להזמנה באתר. צריך לפנות ישירות לבית העסק"
+)
 # MEH-3691: the copy lives with the one check (services/own_business.py).
 OWN_BUSINESS_DETAIL = own_business.OWN_BUSINESS_DETAIL
 CODE_USED_DETAIL = phone_codes.CODE_WRONG_DETAIL

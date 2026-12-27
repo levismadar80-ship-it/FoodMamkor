@@ -228,7 +228,7 @@ def build() -> dict[str, object]:
             product_order_outbox.DAY_BEFORE_MIN_NOTICE.total_seconds() // 3600
         ),
         "order_no_show_limit": product_order_create.NO_SHOW_LIMIT,
-        "order_slot_gone_detail": product_order_create.SLOT_GONE_DETAIL,
+        "order_slot_gone_detail": product_order_create.SLOT_GONE_DETAIL["message"],
         "order_repeat_lead_days_max": product_order_repeat.REPEAT_LEAD_DAYS_MAX,
         "order_no_show_window_days": product_order_create.NO_SHOW_WINDOW.days,
         "rescue_max_qty_per_offer": rescue.RESCUE_MAX_QTY_PER_OFFER,

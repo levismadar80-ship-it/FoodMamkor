@@ -16,11 +16,16 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
+from app.api_errors import api_error_detail, detail_text
 from app.models.catalog import Product, ProductVariant
 
 # Approved copy class (Sapir 20/11, checked in the PR body).
-VARIANT_REQUIRED_DETAIL = "צריך לבחור אפשרות למוצר"
-VARIANT_GONE_DETAIL = "האפשרות שנבחרה כבר לא זמינה. צריך לעדכן את ההזמנה"
+VARIANT_REQUIRED_DETAIL = api_error_detail(
+    "order_variant_required", "צריך לבחור אפשרות למוצר"
+)
+VARIANT_GONE_DETAIL = api_error_detail(
+    "order_variant_gone", "האפשרות שנבחרה כבר לא זמינה. צריך לעדכן את ההזמנה"
+)
 
 
 @dataclass(frozen=True)
@@ -31,8 +36,8 @@ class VariantChoice:
 
 
 class VariantRefused(Exception):
-    def __init__(self, detail: str, status_code: int) -> None:
-        super().__init__(detail)
+    def __init__(self, detail: str | dict[str, Any], status_code: int) -> None:
+        super().__init__(detail_text(detail))
         self.detail = detail
         self.status_code = status_code
 

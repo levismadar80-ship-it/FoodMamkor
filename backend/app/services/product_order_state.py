@@ -99,7 +99,9 @@ _MARKED_NO_SHOW_FROM: Final = frozenset(
 # (product_order_privacy.release_buyer_orders).
 DELETED_BUYER_NAME: Final = "חשבון שנמחק"
 
-INVALID_TRANSITION_DETAIL: Final = "אי אפשר לבצע את הפעולה הזאת במצב הנוכחי של ההזמנה"
+INVALID_TRANSITION_DETAIL: Final = api_error_detail(
+    "order_move_not_possible", "אי אפשר לבצע את הפעולה הזאת במצב הנוכחי של ההזמנה"
+)
 # MEH-4034: a delivery goes from «אושרה» straight to «נמסרה ללקוח»; «ready» says
 # «מוכנה לאיסוף» to the buyer, so it is refused for a delivery whoever asks.
 # MEH-1943: names two buttons, so the copy lives in he.json.
@@ -107,7 +109,9 @@ READY_NOT_FOR_DELIVERY_DETAIL: Final = api_error_detail(
     "order_ready_not_for_delivery",
     "בהזמנה במשלוח אין שלב «מוכנה לאיסוף». כשההזמנה נמסרה, לוחצים «נמסרה ללקוח».",
 )
-ACTOR_NOT_ALLOWED_DETAIL: Final = "אין הרשאה לבצע את הפעולה הזאת בהזמנה"
+ACTOR_NOT_ALLOWED_DETAIL: Final = api_error_detail(
+    "order_move_not_allowed", "אין הרשאה לבצע את הפעולה הזאת בהזמנה"
+)
 
 
 @dataclass(frozen=True)
