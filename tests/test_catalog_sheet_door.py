@@ -701,6 +701,7 @@ def test_clearing_the_sold_out_word_puts_the_product_back(db):
         kind="sheet",
         source_url="https://docs.google.com/spreadsheets/d/x",
         source_key="x",
+        is_primary=True,
         status="active",
         consent_at=utc_now(),
     )
