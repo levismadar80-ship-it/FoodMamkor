@@ -116,8 +116,33 @@ def test_two_confirms_at_once_record_one(s, monkeypatch):
         return real(db, order_id)
 
     monkeypatch.setattr(mcp_owner_payments, "_paid_so_far", recorded)
-    assert "after the preview" in _error(s.confirm(PAY, args, preview))
+    lost = _ok(s.confirm(PAY, args, preview))
+    assert (lost["applied"], lost["already_applied"]) == (False, True)
     assert _payments(s, order) == [2000]
+
+
+def test_a_used_confirmation_covers_only_its_own_payment(s):
+    order, other = (stored_order(s.db, s.shop, "confirmed") for _ in range(2))
+    args = _pay(order, 2000)
+    preview = _ok(s.call(PAY, args))
+    _ok(s.confirm(PAY, args, preview))
+    for changed in (
+        _pay(other, 2000),
+        _pay(order, 3000),
+        _pay(order, 2000, method="cash"),
+    ):
+        assert "does not match" in _error(s.confirm(PAY, changed, preview))
+    assert (_payments(s, order), _payments(s, other)) == ([2000], [])
+
+
+def test_another_payment_in_between_is_not_taken_for_this_one(s):
+    order = stored_order(s.db, s.shop, "confirmed")
+    args = _pay(order, 2000)
+    old = _ok(s.call(PAY, args))
+    more = _pay(order, 1000)
+    _ok(s.confirm(PAY, more, _ok(s.call(PAY, more))))
+    assert "does not match" in _error(s.confirm(PAY, args, old))
+    assert _payments(s, order) == [1000]
 
 
 def test_more_than_the_order_is_pointed_out(s):

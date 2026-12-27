@@ -1206,7 +1206,7 @@ OUTPUT_DOCS["add_order"] = _owner_write(
         "goods": "The products alone.",
         "delivery_fee": "The delivery fee.",
         "total": "Products and delivery together.",
-        "total_is_estimate": "True: weighed goods; the final price comes at the weighing.",
+        "total_is_estimate": "True: weighed goods or a price range; this sum is saved as the total.",
         "effect": "Who is told. Tell her.",
         "already_applied": "True: this confirmation was used before; no second order was made.",
         "dashboard_url": "Her orders, in the dashboard.",

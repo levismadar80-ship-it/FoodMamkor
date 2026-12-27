@@ -111,6 +111,8 @@ REPLAY_WINDOW = timedelta(minutes=10)
 # and a business minimum have (100,000 ₪), far below the int32 column.
 MAX_ORDER_TOTAL_AGOROT = MAX_MIN_ORDER_AGOROT
 
+# MEH-2109: the price moved between an AI preview's check and the write.
+PRICE_MOVED_DETAIL = "המחיר השתנה בינתיים. צריך לבדוק את ההזמנה שוב לפני שמוסיפים אותה"
 NOT_FOUND_DETAIL = "לא נמצא"
 PHONE_BLOCKED_DETAIL = "אי אפשר לשלוח הזמנה מהמספר הזה כרגע"
 TOO_MANY_OPEN_DETAIL = (
@@ -124,8 +126,6 @@ AGE_DETAIL = "להזמנה שיש בה אלכוהול צריך להצהיר על
 ALCOHOL_SLOT_DETAIL = "אי אפשר לקבל הזמנה שיש בה אלכוהול במועד הזה. צריך לבחור מועד אחר"
 KEY_REUSED_DETAIL = "ההזמנה הזאת כבר נשלחה"
 # Approved copy (14/11): the business page line for a Shabbat-observant business.
-# MEH-2109: the price moved between an AI preview's check and the write.
-PRICE_MOVED_DETAIL = "המחיר השתנה בינתיים. צריך לבדוק את ההזמנה שוב לפני שמוסיפים אותה"
 RESTING_DETAIL = "ההזמנות נפתחות שוב במוצאי שבת"
 TOO_LARGE_DETAIL = "ההזמנה גדולה מדי להזמנה באתר. צריך לפנות ישירות לבית העסק"
 # MEH-3691: the copy lives with the one check (services/own_business.py).

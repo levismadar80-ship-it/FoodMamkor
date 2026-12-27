@@ -95,7 +95,7 @@ def _payment_effect(order: ProductOrder, before: int, amount: int) -> str:
 
 
 def _already(order: ProductOrder) -> dict[str, Any]:
-    """This confirmation went through before (a lost answer, a second press)."""
+    """This very payment went through before (a lost answer, a second press)."""
     return {
         "preview": False,
         "applied": False,
@@ -103,8 +103,8 @@ def _already(order: ProductOrder) -> dict[str, Any]:
         "action": "Record a payment she received",
         "order": _order_detail(order),
         "next_step": (
-            "This confirmation was already used and the payment is on the "
-            "order. Nothing was recorded again: do not record it again."
+            "A payment of this sum was already recorded on this order, a "
+            "moment ago. Nothing was recorded now: do not record it again."
         ),
     }
 
@@ -122,9 +122,21 @@ def tool_record_payment(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     )
     day = body.paid_on or israel_today()
     order = _owned_order(ctx.db, access, _order_id(arguments))
-    token = str(arguments.get("confirm_token"))
+    # The token alone is not the payment: sent with another order or sum, a used
+    # token must be refused, never answered «already recorded». The day as it
+    # came, so a second press after midnight still matches.
+    spent_key = ":".join(
+        str(part)
+        for part in (
+            arguments.get("confirm_token"),
+            order.id,
+            body.amount_agorot,
+            body.method,
+            body.paid_on,
+        )
+    )
     if arguments.get("confirm") is True:
-        if not _token_unspent(token):
+        if not _token_unspent(spent_key):
             return _already(order)
         if not _attempt_ok(("record_payment", _ATTEMPTS), order.producer_id):
             raise ToolInputError("Too many payments recorded this hour. Try later.")
@@ -144,24 +156,33 @@ def tool_record_payment(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             db, order_id, body.amount_agorot, body.method, day, actor.user_id
         )
 
-    done = _run(
-        ctx,
-        arguments,
-        "payment",
-        {
-            "amount_agorot": body.amount_agorot,
-            "method": body.method,
-            "paid_on": day.isoformat(),
-            # Signed with the preview: another payment in between voids it.
-            "payments_before": count,
-            "paid_before_agorot": before,
-        },
-        "Record a payment she received",
-        apply,
-        effect=effect,
-    )
+    try:
+        done = _run(
+            ctx,
+            arguments,
+            "payment",
+            {
+                "amount_agorot": body.amount_agorot,
+                "method": body.method,
+                "paid_on": day.isoformat(),
+                # Signed with the preview: another payment in between voids it.
+                "payments_before": count,
+                "paid_before_agorot": before,
+            },
+            "Record a payment she received",
+            apply,
+            effect=effect,
+        )
+    except ToolInputError:
+        # Two presses at once: the other one wrote it while this one waited.
+        if arguments.get("confirm") is True and _paid_so_far(ctx.db, order.id) == (
+            count + 1,
+            before + body.amount_agorot,
+        ):
+            return _already(order)
+        raise
     if done["applied"]:
-        _spend_token(token)
+        _spend_token(spent_key)
     return {
         **done,
         "effect": effect,
