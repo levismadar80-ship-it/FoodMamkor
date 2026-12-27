@@ -263,7 +263,7 @@ def _cell(row: list[str], columns: dict[str, int], fld: str) -> str:
     return row[i].strip() if i is not None and i < len(row) else ""
 
 
-def _row_id(row: list[str], columns: dict[str, int]) -> str | None:
+def _source_id_of_row(row: list[str], columns: dict[str, int]) -> str | None:
     """The source id a row stands for, or None with no name."""
     name = _cell(row, columns, "name")
     if not name:
@@ -278,7 +278,7 @@ def _row_item(row: list[str], columns: dict[str, int]) -> SourceItem | str:
         return _cell(row, columns, fld)
 
     name = cell("name")
-    ext = _row_id(row, columns)
+    ext = _source_id_of_row(row, columns)
     if ext is None:
         return "missing_name"
     if len(ext) > EXTERNAL_ID_MAX:
@@ -327,7 +327,7 @@ def parse_csv(raw: bytes) -> ParsedSource:
                 if not too_many:
                     out.report(n, "too_many_rows")
                     too_many = True
-                _keep(out, _row_id(row, columns))
+                _keep(out, _source_id_of_row(row, columns))
                 continue
             got = _row_item(row, columns)
             if isinstance(got, SourceItem) and got.external_id in seen:
@@ -335,7 +335,7 @@ def parse_csv(raw: bytes) -> ParsedSource:
             if isinstance(got, str):
                 out.report(n, got)
                 if got == "unknown_stock":
-                    _keep(out, _row_id(row, columns))
+                    _keep(out, _source_id_of_row(row, columns))
                 continue
             seen.add(got.external_id)
             out.items.append(got)
