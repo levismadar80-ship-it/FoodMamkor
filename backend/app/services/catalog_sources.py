@@ -252,8 +252,11 @@ def _columns(header: list[str]) -> dict[str, int]:
     return columns
 
 
-def _row_item(row: list[str], columns: dict[str, int]) -> SourceItem | str:
-    """One data row → an item, or the reason code it was skipped."""
+def _row_item(
+    row: list[str], columns: dict[str, int]
+) -> SourceItem | str | tuple[SourceItem, str]:
+    """One data row → an item, the reason code it was skipped, or an item
+    kept with the reason one of its cells was not read."""
 
     def cell(fld: str) -> str:
         i = columns.get(fld)
@@ -265,12 +268,15 @@ def _row_item(row: list[str], columns: dict[str, int]) -> SourceItem | str:
     ext = cell("external_id") or f"name:{_name_key(name)}"
     if len(ext) > EXTERNAL_ID_MAX:
         return "id_too_long"
+    unread = None
     try:
         # No stock column: the file says nothing about stock (None).
         in_stock = _stock_word(cell("in_stock")) if "in_stock" in columns else None
     except _UnknownStock:
-        return "unknown_stock"
-    return SourceItem(
+        # Skipping the row would hide the product (missing = out of stock).
+        # Kept, it says nothing about stock, and the owner is told.
+        in_stock, unread = None, "unknown_stock"
+    item = SourceItem(
         external_id=ext,
         name=name,
         price=cell("price") or None,
@@ -278,6 +284,7 @@ def _row_item(row: list[str], columns: dict[str, int]) -> SourceItem | str:
         in_stock=in_stock,
         description=cell("description") or None,
     )
+    return (item, unread) if unread else item
 
 
 def parse_csv(raw: bytes) -> ParsedSource:
@@ -304,6 +311,9 @@ def parse_csv(raw: bytes) -> ParsedSource:
                 out.report(n, "too_many_rows")
                 break
             got = _row_item(row, columns)
+            unread = None
+            if isinstance(got, tuple):
+                got, unread = got
             if isinstance(got, SourceItem) and got.external_id in seen:
                 got = "duplicate"
             if isinstance(got, str):
@@ -311,6 +321,8 @@ def parse_csv(raw: bytes) -> ParsedSource:
                 continue
             seen.add(got.external_id)
             out.items.append(got)
+            if unread:
+                out.report(n, unread)
     except csv.Error:
         raise SourceError("bad_file", "unreadable CSV")
     return out

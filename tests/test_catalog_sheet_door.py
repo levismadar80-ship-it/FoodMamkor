@@ -494,8 +494,11 @@ def test_out_of_stock_words_mean_out_of_stock(word):
 
 
 def test_an_unknown_stock_word_is_reported_not_guessed():
+    # The row stays, so the product is not hidden as «gone»; its stock is
+    # left as it was (None), and the owner is told which row to check.
     out = parse_csv("שם,במלאי\nלחם,אולי\n".encode())
-    assert out.items == [] and out.row_errors == [(2, "unknown_stock")]
+    assert [(i.name, i.in_stock) for i in out.items] == [("לחם", None)]
+    assert out.row_errors == [(2, "unknown_stock")]
 
 
 def test_a_sheet_too_big_says_sheet_not_file(client, db, google, monkeypatch):

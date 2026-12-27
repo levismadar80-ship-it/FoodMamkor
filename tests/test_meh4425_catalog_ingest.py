@@ -422,3 +422,56 @@ def test_the_owners_sold_out_wins_over_a_source_that_says_in_stock(
     got = _products(db, c)
     assert got["s1"].price_min == Decimal("33")
     assert got["s1"].in_stock is False and got["s0"].in_stock is True
+
+
+def _hand_restock(db, c, ext):
+    product = _products(db, c)[ext]
+    mark_owner_edits(product, {"in_stock": True})
+    product.in_stock = True
+    db.commit()
+    assert "in_stock" in product.owner_edited_fields
+
+
+def _sheet(without=None):
+    # Ten rows, so one missing stays above the 70% shrink guard.
+    return [
+        SourceItem(f"s{i}", f"לחם {i}", "30", in_stock=None)
+        for i in range(10)
+        if f"s{i}" != without
+    ]
+
+
+def test_a_hand_restocked_product_leaves_with_its_row(db):
+    # MEH-4425 follow-up: «חזר למלאי» by hand, then the row is deleted from
+    # the sheet. The row going away is newer, so it is no longer on sale.
+    c = _conn(db)
+    ingest_snapshot(db, c, _sheet(), NOW)
+    _publish(db, c)
+    _products(db, c)["s1"].in_stock = False
+    db.commit()
+    _hand_restock(db, c, "s1")
+    ingest_snapshot(db, c, _sheet(without="s1"), NOW + timedelta(hours=1))
+    got = _products(db, c)["s1"]
+    assert got.in_stock is False
+    assert "in_stock" not in (got.owner_edited_fields or [])
+
+
+def test_a_product_put_on_sale_after_it_left_the_sheet_stays(db):
+    # Already gone (no hash), and the owner sells it anyway: that is hers.
+    c = _conn(db)
+    ingest_snapshot(db, c, _sheet(), NOW)
+    _publish(db, c)
+    rest = _sheet(without="s1")
+    ingest_snapshot(db, c, rest, NOW + timedelta(hours=1))
+    assert _products(db, c)["s1"].in_stock is False
+    _hand_restock(db, c, "s1")
+    ingest_snapshot(db, c, rest, NOW + timedelta(hours=2))
+    assert _products(db, c)["s1"].in_stock is True
+
+
+def test_an_unknown_stock_word_keeps_the_product_as_it_was(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _says(True, "30"), NOW)
+    _publish(db, c)
+    ingest_snapshot(db, c, _says(None, "30"), NOW + timedelta(hours=1))
+    assert all(p.in_stock for p in _products(db, c).values())
