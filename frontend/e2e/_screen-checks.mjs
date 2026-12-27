@@ -1233,7 +1233,9 @@ export async function navRowChecks(page) {
  * Skipped: words between which a card or a row of a list stands (two cards may
  * both have 3 products), lengths of time, and a «הצגת כל 6 הביקורות» button:
  * its number is what the tap brings.
- * Not covered: a repeat with no number in it («לכל הארץ» twice); for the
+ * The day of a pickup or a delivery counts too («איסוף ביום חמישי» right above
+ * «האיסוף הבא: יום חמישי 31.12», Sapir 27/12): the same day with the same word.
+ * Not covered: a repeat with no number or day in it («לכל הארץ» twice); for the
  * delivery rows __tests__/BusinessInfo.test.jsx holds it.
  * @param {import("@playwright/test").Page} page
  */
@@ -1241,6 +1243,7 @@ export async function repeatedFactChecks(page) {
   return page.evaluate(() => {
     const PLACE = 'section,article,li,tr,dialog,[role="dialog"],[role="listitem"],[role="row"],[id^="section-"],[data-testid*="card"]';
     const FACT = /(?:^|[^\d.,:/–-])(?:[לבהמכש]{1,2}[־-]?)?(\d{1,3}|שני|שתי)\s+(ה?[א-ת]{2,}(?:ים|ות))(?![א-ת])/g;
+    const HANDOVER_DAY = /(איסוף|משלוח)[^·•]*?יום (ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?![א-ת])/g;
     const TIME = new Set(["ימים", "שעות", "דקות", "שניות", "שבועות", "חודשים"]);
     const SHOW_ALL = /^הצגת\s/;
     const factsOf = (text) => {
@@ -1250,6 +1253,7 @@ export async function repeatedFactChecks(page) {
         // «יום שני בשעות 10:00» is a week day, not two hours.
         if (!TIME.has(noun) && !TIME.has(word.replace(/^[בלמו]/, ""))) found.add(`${/\d/.test(n) ? n : 2} ${noun}`);
       }
+      for (const [, what, day] of text.matchAll(HANDOVER_DAY)) found.add(`${what} יום ${day}`);
       return found;
     };
     const lines = new Map();
