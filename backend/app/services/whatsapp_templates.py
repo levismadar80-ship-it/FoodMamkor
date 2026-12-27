@@ -44,18 +44,22 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Self
 
 from pydantic import (
     BaseModel,
     ConfigDict,
+    PrivateAttr,
     ValidationInfo,
     field_validator,
     model_validator,
 )
 
 from app.market import MARKET
-from app.services.whatsapp_template_bodies import META_BODIES
+from app.services.whatsapp_template_bodies import (
+    META_BODIES,
+    META_BODIES_BY_LANGUAGE,
+)
 
 # MEH-4443: what Meta accepts in a template send. A body parameter with a
 # newline, a tab or a run of 5+ spaces fails the whole send (132000), and the
@@ -114,6 +118,9 @@ class WhatsAppTemplate(BaseModel):
     # so they are never treated as body parameters.
     name: ClassVar[str]
     language: ClassVar[str] = MARKET.whatsapp_language  # MEH-4443
+    # MEH-4467: the language of this one message, when it is not the market's.
+    # Set only by `in_language`; the transport reads `send_language`.
+    _language: str | None = PrivateAttr(default=None)
 
     # MEH-3414: may this template be sent outside production? The body text
     # (and any URL button's base) is registered with Meta as-is, so a link in
@@ -152,8 +159,26 @@ class WhatsAppTemplate(BaseModel):
         """Shorten the longest cuttable field until the body as Meta renders it
         fits WA_BODY_MAX_LEN. A template with no registered body is left as is."""
         body = META_BODIES.get(type(self).name)
-        if body is None:
-            return self
+        if body is not None:
+            self._fit(body)
+        return self
+
+    @property
+    def send_language(self) -> str:
+        """Meta's language code for this message."""
+        return self._language or type(self).language
+
+    def in_language(self, language: str) -> Self:
+        """The same message in another language Meta holds this name in. The
+        caller fills the fields in that language; KeyError when there is no
+        body in it, so a send can never name a translation nobody wrote."""
+        body = META_BODIES_BY_LANGUAGE[language][type(self).name]
+        message = self.model_copy()
+        message._language = language
+        message._fit(body)
+        return message
+
+    def _fit(self, body: str) -> None:
         fields = list(type(self).model_fields)
         names = [
             n
@@ -179,7 +204,6 @@ class WhatsAppTemplate(BaseModel):
             setattr(
                 self, longest, _cut_whole(value, max(len(value) - over, len(_ELLIPSIS)))
             )
-        return self
 
     def to_components(self) -> list[dict[str, object]]:
         """Build the Meta `components` array from the model fields.

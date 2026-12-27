@@ -146,7 +146,6 @@ _WA_PARAM_MAX_LEN = 200
 # emails in a line of their own. As public as the business made it: the city
 # only for an approximate location, and a pickup point by its name first
 # (MEH-4186; product_order_views.pickup_address).
-PICKUP_AT = "איסוף מהכתובת {address}"
 # Sapir 15/12: the day-before reminder of a pickup order carries the
 # «אני מגיע/ה לאסוף» button (product_order_tomorrow_v3, submitted to Meta
 # 15/12). Live by her word the same night. While Meta has not approved it (or
@@ -394,11 +393,13 @@ def one_line(place: str | None) -> str | None:
     return " ".join(place.split()) if place else None
 
 
-def _fulfilment_text(order: ProductOrder, place: str | None) -> str:
+def _fulfilment_text(
+    order: ProductOrder, place: str | None, words: ModuleType = hebrew
+) -> str:
     """«איסוף מהכתובת …» for a pickup with a known place, else the bare word."""
     if place and str(order.fulfilment) == "pickup":
-        return wa_param(PICKUP_AT.format(address=place))
-    return _FULFILMENT[str(order.fulfilment)]
+        return wa_param(words.PICKUP_AT.format(address=words.town(place)))
+    return str(words.FULFILMENT[str(order.fulfilment)])
 
 
 def address_line_for(
@@ -459,7 +460,7 @@ def _hhmm(at: object) -> str:
 
 
 # MEH-4012: a day order before its hour is agreed («יום שלם, השעה בתיאום»).
-COORDINATED_HOURS = "השעה בתיאום"
+COORDINATED_HOURS = hebrew.HOUR_OPEN
 
 
 def _ends(order: ProductOrder) -> object:
@@ -489,7 +490,7 @@ def _when_day(order: ProductOrder, words: ModuleType = hebrew) -> str:
     day = _day(order.slot_start, words)
     if _shipping(order):
         return f"{day} {words.SHIPPING_DAY}"
-    return f"{day} ({COORDINATED_HOURS})" if _coordinating(order) else day
+    return f"{day} ({words.HOUR_OPEN})" if _coordinating(order) else day
 
 
 def _to_pay(order: ProductOrder) -> int:
@@ -541,7 +542,10 @@ def _wa(
         status = result.http_status or 0
         if fallbacks and 400 <= status < 500 and status != 429:
             log.warning(
-                "template %s refused (%s); sending fallback", template.name, status
+                "template %s (%s) refused (%s); sending fallback",
+                template.name,
+                template.send_language,
+                status,
             )
             return _wa(to, fallbacks[0], test, fallbacks[1:], on_sent)()
         if result.outcome in (
@@ -751,11 +755,15 @@ def _business_text(
 
 
 def _tomorrow_v2(
-    order: ProductOrder, name: str, link: str, place: str | None
+    order: ProductOrder,
+    name: str,
+    link: str,
+    place: str | None,
+    words: ModuleType = hebrew,
 ) -> wt.ProductOrderTomorrowV2:
     return wt.ProductOrderTomorrowV2(
         business_name=name,
-        fulfilment=_fulfilment_text(order, place),
+        fulfilment=_fulfilment_text(order, place, words),
         starts=_hhmm(_starts(order)),
         ends=_hhmm(_ends(order)),
         link=link,
@@ -763,12 +771,16 @@ def _tomorrow_v2(
 
 
 def _tomorrow_v3(
-    order: ProductOrder, name: str, link: str, place: str | None
+    order: ProductOrder,
+    name: str,
+    link: str,
+    place: str | None,
+    words: ModuleType = hebrew,
 ) -> wt.ProductOrderTomorrowV3:
     # Sapir 15/12: v3 adds «אני מגיע/ה לאסוף» (product_order_arrival).
     return wt.ProductOrderTomorrowV3(
         business_name=name,
-        fulfilment=_fulfilment_text(order, place),
+        fulfilment=_fulfilment_text(order, place, words),
         starts=_hhmm(_starts(order)),
         ends=_hhmm(_ends(order)),
         link=link,
@@ -777,7 +789,11 @@ def _tomorrow_v3(
 
 
 def _tomorrow(
-    order: ProductOrder, name: str, link: str, place: str | None
+    order: ProductOrder,
+    name: str,
+    link: str,
+    place: str | None,
+    words: ModuleType = hebrew,
 ) -> wt.WhatsAppTemplate:
     """The day-before reminder: v4 (two buttons), v3 (one) or v2 (none)."""
     pickup = str(order.fulfilment) == "pickup"
@@ -785,7 +801,7 @@ def _tomorrow(
         # Sapir 16/12: v4 adds «לא מסתדר לי» (product_order_arrival).
         return wt.ProductOrderTomorrowV4(
             business_name=name,
-            fulfilment=_fulfilment_text(order, place),
+            fulfilment=_fulfilment_text(order, place, words),
             starts=_hhmm(_starts(order)),
             ends=_hhmm(_ends(order)),
             link=link,
@@ -793,21 +809,26 @@ def _tomorrow(
             cant_payload=product_order_arrival.cant_payload_for(order),
         )
     if PICKUP_CONFIRM_LIVE and pickup:
-        return _tomorrow_v3(order, name, link, place)
+        return _tomorrow_v3(order, name, link, place, words)
     # MEH-4343: v2, no «לא מסתדר? אפשר לבטל כאן», with the pickup address.
-    return _tomorrow_v2(order, name, link, place)
+    return _tomorrow_v2(order, name, link, place, words)
 
 
-def _buyer_template(
-    kind: str, order: ProductOrder, name: str, link: str, place: str | None = None
+def _buyer_template(  # noqa: PLR0913 — words: the buyer's language (MEH-4467)
+    kind: str,
+    order: ProductOrder,
+    name: str,
+    link: str,
+    place: str | None = None,
+    words: ModuleType = hebrew,
 ) -> wt.WhatsAppTemplate:
     """place: the pickup address (pickup_place), named in «confirmed»,
     «ready» and (MEH-4343) the day-before reminder."""
     if kind == "confirmed":
         return wt.ProductOrderConfirmedV1(
             business_name=name,
-            fulfilment=_fulfilment_text(order, place),
-            day=_when_day(order),
+            fulfilment=_fulfilment_text(order, place, words),
+            day=_when_day(order, words),
             starts=_hhmm(_starts(order)),
             ends=_hhmm(_ends(order)),
             total=shekels_text(_to_pay(order)),
@@ -816,11 +837,11 @@ def _buyer_template(
     if kind == "change_proposed":
         return wt.ProductOrderChangeV2(business_name=name, link=link)
     if kind == "day_before":
-        return _tomorrow(order, name, link, place)
+        return _tomorrow(order, name, link, place, words)
     if kind == "day_of":
         return wt.ProductOrderTodayV1(
             business_name=name,
-            fulfilment=_fulfilment_text(order, place),
+            fulfilment=_fulfilment_text(order, place, words),
             starts=_hhmm(_starts(order)),
             ends=_hhmm(_ends(order)),
             link=link,
@@ -832,8 +853,8 @@ def _buyer_template(
     if kind == "ready":
         return wt.ProductOrderReadyV1(
             business_name=name,
-            fulfilment=_fulfilment_text(order, place),
-            day=_when_day(order),
+            fulfilment=_fulfilment_text(order, place, words),
+            day=_when_day(order, words),
             starts=_hhmm(_starts(order)),
             ends=_hhmm(_ends(order)),
             link=link,
@@ -1273,21 +1294,15 @@ def _compose(
         return "no_address"
     place = pickup_place(db, order) if row.kind in PLACE_KINDS else None
     name = wa_param(str(producer.name))
-    usual = _buyer_template(str(row.kind), order, name, link, place)
-    template, fallbacks = _destinations().by_fulfilment(order, usual)
-    # REUSES: _buyer_template's v3/v2 branches. A template Meta refuses falls
-    # back to the one before it, ending at v2, the reminder Meta approved.
-    v2 = _tomorrow_v2(order, name, link, place)
-    if isinstance(template, wt.ProductOrderTomorrowV4):
-        fallbacks = (_tomorrow_v3(order, name, link, place), v2)
-    elif isinstance(template, wt.ProductOrderTomorrowV3):
-        fallbacks = (v2,)
+    from app.services.product_order_buyer_whatsapp import buyer_templates  # cycle
+
+    template, *fallbacks = buyer_templates(str(row.kind), order, name, link, place)
     return _Message(
         _wa(
             f"+{order.customer_phone}",
             template,
             test,
-            fallbacks,
+            tuple(fallbacks),
             on_sent=lambda sent: _stamp_asked(order, sent),
         )
     )

@@ -1,0 +1,63 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-4467)
+"""
+Module:   product_order_buyer_whatsapp
+Purpose:  Which WhatsApp templates tell a buyer about her order, first choice
+          first: in the language of the site she ordered on, then in Hebrew.
+Touches:  nothing: it builds messages, product_order_outbox.py sends them.
+Does NOT: choose for a business: it reads Hebrew. Does NOT know what Meta has
+          approved: a template Meta refuses falls to the next one here, so a
+          translation still in review costs the buyer the language and never
+          the message.
+Related:  product_order_outbox.py (_compose, _wa), whatsapp_template_bodies.py
+          (the texts per language), buyer_language.py (who gets which),
+          order_destination_outbox.py (by_fulfilment, the parcel's texts)
+History:  MEH-4467 (creation)
+"""
+
+from __future__ import annotations
+
+from types import ModuleType
+
+from app.data.site_languages import DEFAULT_LANGUAGE
+from app.models.product_orders import ProductOrder
+from app.services import product_order_outbox as outbox
+from app.services import whatsapp_templates as wt
+from app.services.buyer_language import buyer_locale, words_in
+from app.services.order_destination_outbox import by_fulfilment
+from app.services.whatsapp_template_bodies import META_BODIES_BY_LANGUAGE
+
+Templates = tuple[wt.WhatsAppTemplate, ...]
+
+
+def buyer_templates(
+    kind: str, order: ProductOrder, name: str, link: str, place: str | None
+) -> Templates:
+    """The template to send, and after it the ones to fall back on."""
+    hebrew = _in_words(kind, order, name, link, place, words_in(DEFAULT_LANGUAGE))
+    locale = buyer_locale(order)
+    if locale == DEFAULT_LANGUAGE:
+        return hebrew
+    # A language with no text of its own for a template skips that template.
+    held = META_BODIES_BY_LANGUAGE.get(locale, {})
+    hers = _in_words(kind, order, name, link, place, words_in(locale))
+    return (*(t.in_language(locale) for t in hers if t.name in held), *hebrew)
+
+
+def _in_words(  # noqa: PLR0913 — what a message is made of
+    kind: str,
+    order: ProductOrder,
+    name: str,
+    link: str,
+    place: str | None,
+    words: ModuleType,
+) -> Templates:
+    usual = outbox._buyer_template(kind, order, name, link, place, words)
+    first, rest = by_fulfilment(order, usual, words)
+    # REUSES: _buyer_template's v3/v2 branches. A template Meta refuses falls
+    # back to the one before it, ending at v2, the reminder Meta approved.
+    v2 = outbox._tomorrow_v2(order, name, link, place, words)
+    if isinstance(first, wt.ProductOrderTomorrowV4):
+        rest = (outbox._tomorrow_v3(order, name, link, place, words), v2)
+    elif isinstance(first, wt.ProductOrderTomorrowV3):
+        rest = (v2,)
+    return (first, *rest)
