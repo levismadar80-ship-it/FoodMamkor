@@ -153,7 +153,7 @@ export default function BusinessReportDialog({ producerId, onClose }) {
           {error && <InlineMessage>{error}</InlineMessage>}
           <div className="flex flex-wrap gap-3">
             <Button variant="danger" size="md" type="submit" loading={sending}>{t("submit")}</Button>
-            <Pressable type="button" onClick={cancel} className="text-muted hover:text-text min-h-touch">
+            <Pressable type="button" onClick={cancel} className="text-muted hover:text-text min-h-touch min-w-touch">
               {t("cancel")}
             </Pressable>
           </div>
