@@ -50,6 +50,7 @@ import { trackEvent } from "@/lib/analytics";  // MEH-3794
 import { canChangeOrder, canOrderAgain, clearOrderAgain, stashOrderAgain } from "@/lib/order-again";
 import { producerPath } from "@/lib/producer-path";
 import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, reportOrder, statusView, tokenFromHash } from "@/lib/buyer-order";
+import { hoursText } from "@/lib/order-late";  // MEH-4035
 import { dayLabel, estimateKind, handoverOf, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
@@ -105,6 +106,18 @@ function WhenLine({ start, end, kind, address, where, open = false }) {
   if (kind === "when_pickup" && address) return <p data-testid="order-when">{t("when_pickup", { ...values, address: isolate(address) })}</p>;
   if (kind === "when_pickup") return <p data-testid="order-when">{t("when_pickup_no_address", values)}</p>;
   return <p data-testid="order-when">{t("when_delivery", values)}</p>;
+}
+
+/** MEH-4035: the business gave a later hour. Only until the order is ready. @param {{ order: any }} props */
+function LateNote({ order }) {
+  const t = useTranslations("order_status");
+  if (!order.late_from || order.status !== "confirmed") return null;
+  return (
+    <div className="rounded-md bg-warning-50 p-3 text-warning-800" role="status" data-testid="order-late">
+      <p className="font-semibold">{t("late", { now: hoursText(handoverOf(order)), was: hoursText(order.late_from) })}</p>
+      <p>{t("late_help")}</p>
+    </div>
+  );
 }
 
 /** @param {{ order: any }} props */
@@ -419,6 +432,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
       )}
       {view.proposal && <p className="text-fg-muted" data-testid="order-proposal-pending">{t("proposal_pending")}</p>}
       {view.waiting && deadline && <p className="text-fg-muted">{t("waiting", { deadline })}</p>}
+      <LateNote order={order} />
       {view.when && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
       )}

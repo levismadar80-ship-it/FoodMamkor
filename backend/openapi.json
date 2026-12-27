@@ -16139,6 +16139,11 @@
             ],
             "title": "Edit Note"
           },
+          "late": {
+            "default": false,
+            "title": "Late",
+            "type": "boolean"
+          },
           "to_status": {
             "title": "To Status",
             "type": "string"

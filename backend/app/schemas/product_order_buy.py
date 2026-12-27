@@ -480,6 +480,8 @@ class OrderHistoryEventOut(BaseModel):
     at: datetime
     # Set only on a change of the order's lines, whose status stayed.
     edit_note: str | None = None
+    # MEH-4035: that change was a later hour, not the products.
+    late: bool = False
 
 
 class OrderHistoryOut(BaseModel):

@@ -1371,6 +1371,7 @@ product_orders         (id uuid PK, producer_id uuid FK→producers CASCADE,
                         expires_at, confirmed_at, handed_at, closed_at,
                         status_token_hash char(64) nullable, idempotency_key varchar(64) nullable,
                         delivery_city varchar(100) nullable,
+                        late_from_start nullable,                     -- MEH-4035: the first agreed hour, once the business said it runs late; the new hour is in handover_start/end
                         proposed_slot_start, proposed_slot_end, proposed_total_agorot,
                         proposal_note,                                -- MEH-3263
                         owner_note varchar(500) nullable,             -- MEH-4038: business view only

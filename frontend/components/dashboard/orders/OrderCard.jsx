@@ -46,6 +46,7 @@ import { isolate } from "@/lib/bidi";  // MEH-3978
 import OrderActions from "./OrderActions";
 import OrderEditDialog from "./OrderEditDialog";
 import OrderEditResult from "./OrderEditResult";
+import OrderLate from "./OrderLate";  // MEH-4035
 import useLineText from "./use-line-text";
 import OrderRepeatControl from "./OrderRepeatControl";  // MEH-3933
 import OrderHistory from "./OrderHistory";  // MEH-4033
@@ -114,7 +115,7 @@ function OrderLines({ order, onChanged }) {
 }
 
 /** The history is read once per open card, so an edit or a new status reads it again. @param {any} order */
-const historyKey = (order) => [order.status, order.final_total_agorot, ...order.items.map((/** @type {any} */ l) => `${l.id}:${l.qty}`)].join();
+const historyKey = (order) => [order.status, order.handover_start, order.final_total_agorot, ...order.items.map((/** @type {any} */ l) => `${l.id}:${l.qty}`)].join();
 
 /**
  * MEH-4518: the photo of the first line whose product has one (https only).
@@ -301,8 +302,8 @@ function Proposed({ order }) {
   return <p className="text-sm font-medium text-text" data-testid="order-proposed">{t("proposed", { offered })}</p>;
 }
 
-/** @param {{ order: any, hideStatus: boolean }} props */
-function OrderHead({ order, hideStatus }) {
+/** @param {{ order: any, hideStatus: boolean, onChanged: (order: any) => void }} props */
+function OrderHead({ order, hideStatus, onChanged }) {
   const t = useTranslations("dashboard.producer.orders");
   const tWindows = useTranslations("dashboard.producer.orders.windows");
   const locale = useLocale();
@@ -312,22 +313,26 @@ function OrderHead({ order, hideStatus }) {
         <p className="min-w-0 flex-1 basis-32 break-words text-lg font-bold leading-tight text-text">{order.customer_name}</p>
         <OrderTotal order={order} />
       </div>
-      <p className="flex items-center gap-1.5 text-sm font-medium text-text" data-testid="order-slot">
-        <Clock size={16} className="shrink-0 text-primary" aria-hidden="true" />
-        <span>
-          {/* MEH-4012: a day order shows its agreed hour, or «השעה בתיאום». */}
-          {/* MEH-4293: a parcel has a day to send it, no hour. */}
-          {order.fulfilment === "shipping"
-            ? t("card.slot_shipping", { day: dayLabel(order.slot_start, locale) })
-            : handoverOf(order).open
-            ? t("card.slot_day", { kind: tWindows(order.fulfilment), day: dayLabel(order.slot_start, locale) })
-            : t("card.slot", {
-                kind: tWindows(order.fulfilment),
-                day: dayLabel(order.slot_start, locale),
-                ...rangeEnds(handoverOf(order).start, handoverOf(order).end),
-              })}
-        </span>
-      </p>
+      {/* MEH-4035: «מתעכבים?» on the hour it changes, as «לשנות» is on the products. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <p className="flex items-center gap-1.5 text-sm font-medium text-text" data-testid="order-slot">
+          <Clock size={16} className="shrink-0 text-primary" aria-hidden="true" />
+          <span>
+            {/* MEH-4012: a day order shows its agreed hour, or «השעה בתיאום». */}
+            {/* MEH-4293: a parcel has a day to send it, no hour. */}
+            {order.fulfilment === "shipping"
+              ? t("card.slot_shipping", { day: dayLabel(order.slot_start, locale) })
+              : handoverOf(order).open
+              ? t("card.slot_day", { kind: tWindows(order.fulfilment), day: dayLabel(order.slot_start, locale) })
+              : t("card.slot", {
+                  kind: tWindows(order.fulfilment),
+                  day: dayLabel(order.slot_start, locale),
+                  ...rangeEnds(handoverOf(order).start, handoverOf(order).end),
+                })}
+          </span>
+        </p>
+        <OrderLate order={order} onChanged={onChanged} />
+      </div>
       {/* MEH-4205: the owner view sends place_label only when it tells orders apart (order_places.only_places) */}
       {order.place_label && (
         <p className="text-sm text-fg-muted" data-testid="order-place">
@@ -504,7 +509,7 @@ export default function OrderCard({ order, onChanged, payLink = null, inWaiting 
       data-status={order.status}
       {...(inWaiting ? { tabIndex: -1, "data-open": "" } : {})}
     >
-      <OrderHead order={order} hideStatus={inWaiting} />
+      <OrderHead order={order} hideStatus={inWaiting} onChanged={onChanged} />
       <OrderLines order={order} onChanged={onChanged} />
       <OrderFacts order={order} />
       {order.status === "change_proposed" && (

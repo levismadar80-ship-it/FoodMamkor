@@ -38,6 +38,8 @@ from app.services.product_order_handover import (
 from app.services.product_order_state import Actor
 from app.utils.clock import ISRAEL_TZ, utc_now
 
+# How the order history tells this change from a change of the products.
+LATE_NOTE = "השעה החדשה:"
 CLOSED_DETAIL = api_error_detail(
     "order_late_closed", "אפשר לעדכן שעה רק בהזמנה שאושרה ועוד לא מוכנה"
 )
@@ -61,7 +63,8 @@ def late_from(order: ProductOrder) -> tuple[datetime, datetime] | None:
 
 
 def _hours(start: datetime, end: datetime) -> str:
-    return "–".join(
+    # The marks keep start before end inside Hebrew text, as in the emails.
+    return "\u200e–\u200e".join(
         as_utc(t).astimezone(ISRAEL_TZ).strftime("%H:%M") for t in (start, end)
     )
 
@@ -122,7 +125,7 @@ def mark_late(db: Session, order_id: Any, actor: Actor, starts: time) -> Product
             to_status=str(order.status),
             actor=actor.kind,
             actor_user_id=actor.user_id,
-            note=f"השעה החדשה: {_hours(start, end)}, במקום {_hours(*was)}",
+            note=f"{LATE_NOTE} {_hours(start, end)}, במקום {_hours(*was)}",
         )
     )
     outbox.owe_buyer_late(db, order, now)

@@ -21,6 +21,7 @@ from app.models.utc_datetime import as_utc
 from app.services import product_order_actions as actions
 from app.services import product_order_outbox as outbox
 from app.services.product_order_feed import order_window
+from app.services.product_order_history import order_history
 from app.services.product_order_news import still_relevant
 from app.services.product_order_state import Actor
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
@@ -89,7 +90,10 @@ def test_a_later_hour_moves_the_hand_over_and_keeps_the_slot(client, db, flag_on
     assert order_window(stored) == (_at(10, 30), _at(11, 30))
     event = db.query(ProductOrderEvent).filter_by(order_id=order.id).one()
     assert event.from_status == event.to_status == "confirmed"
-    assert event.note == "השעה החדשה: 10:30–11:30, במקום 10:00–11:00"
+    assert event.note.replace("\u200e", "") == (
+        "השעה החדשה: 10:30–11:30, במקום 10:00–11:00"
+    )
+    assert order_history(db, order.id)[-1]["late"] is True
     assert [n.channel for n in _notices(db, order)] == ["email"]
 
 
@@ -220,6 +224,5 @@ def test_the_email_names_both_hours(client, db, flag_on):
         outbox._late_email(db, stored, stored.producer, buyer, False)
     finally:
         outbox._mail = original
-    # The facts, not the wording: the wording waits for the owner's approval.
-    assert str(stored.producer.name) in captured["subject"]
-    assert "10:30–11:30" in captured["body"] and "10:00–11:00" in captured["body"]
+    assert captured["subject"] == f"ההזמנה שלכם מ{stored.producer.name} מתעכבת"
+    assert "השעה החדשה: 10:30–11:30, במקום 10:00–11:00." in captured["body"]

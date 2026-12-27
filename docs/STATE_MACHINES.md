@@ -92,6 +92,10 @@ when the line has moved.
   changes the lines of a `confirmed` / `ready` order and never its
   status; it writes one event row whose `from_status` equals `to_status`, with
   the change in `note` (`backend/app/services/product_order_edit.py`).
+  Running late (27/12/2026, MEH-4035): `POST /producers/me/product-orders/{order_id}/late`
+  moves the hour of a `confirmed` order to a later one the same day and never
+  its status; it writes one event row whose `from_status` equals `to_status`,
+  with both hours in `note` (`backend/app/services/product_order_late.py`).
   Paid mark (MEH-3962): `product_orders.paid_at`, a timestamp beside the
   status, not a status, and no event row. The business or its staff set it on
   a `confirmed` / `ready` / `handed` / `no_show` order and clear it on any
