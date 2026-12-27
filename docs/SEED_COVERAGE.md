@@ -142,7 +142,28 @@ realistic.
 **Staging itself** is checked from outside once a week:
 `scripts/ops/staging_data_age.py` (recurring-checks.yml, job `staging_data`)
 opens an issue when staging's demo data is older than a week, which means the
-weekly reset did not run (26/12/2026: 13 days, MEH-4877).
+weekly reset did not run (26/12/2026: 13 days, MEH-4877), or when the copies
+below are missing.
+
+## Copies of the published businesses (MEH-4878)
+
+The last step of staging's reset, `backend/scripts/copy_live_businesses.py`,
+reads the public pages of the live site and writes each published business to
+staging as `<slug>-copy`, so a screen meets real menus, prices and texts.
+
+- **Taken:** name, texts, products with prices, sizes and add-ons, hours,
+  addresses as public as they are on the site, delivery areas. The closed list
+  is `backend/scripts/_live_copy_fields.py`; a field added to the public page
+  fails `tests/test_meh4878_live_copies.py` until it is put in one of its sets.
+- **Replaced:** phones, email, website and order links are made up; photos are
+  the demo ones already in Cloudinary, in the same number.
+- **Not taken:** social links, payment details, the owner's name, story and
+  photo, logo, reviews, posts, questions and answers, offers, orders, drafts.
+  A copy takes no orders on the site.
+- Every copy has new ids and is rebuilt on each reset, so a business that left
+  the live site leaves staging too.
+- On a local or CI database the step prints a skip (`--local` runs it), so the
+  E2E run never depends on the live site.
 
 ## What this gate does NOT cover
 
