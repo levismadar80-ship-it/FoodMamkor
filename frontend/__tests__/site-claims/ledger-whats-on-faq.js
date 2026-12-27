@@ -46,7 +46,7 @@ export const WHATS_ON_FAQ_CLAIMS = {
   },
   "events_faq.items.called_off.q": { sha: "8f3ea260f831", noClaim: "a question; its answer carries the claims" },
   "events_faq.items.called_off.a": {
-    sha: "9acdf876f487",
+    sha: "497962299d62",
     claims: [
       { says: "cancelling an event emails everyone who signed up", check: "pytest:tests/test_meh3227_delist_cascade.py::TestEventChanges::test_cancelling_an_event_cancels_its_signups" },
       { says: "so does deleting it", check: "pytest:tests/test_meh3227_delist_cascade.py::TestEventChanges::test_deleting_an_event_mails_its_registrants" },

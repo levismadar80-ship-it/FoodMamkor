@@ -13817,7 +13817,7 @@
       },
       "called_off": {
         "q": "What if the event is cancelled?",
-        "a": "If you signed up with the form here, we email you."
+        "a": "Signed up with the form here? We email you. Signed up another way? Check with the event's organizer."
       }
     }
   },
