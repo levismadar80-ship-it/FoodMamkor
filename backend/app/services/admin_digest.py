@@ -84,7 +84,8 @@ def defer_in(db: Session, section: str, line: str) -> None:
             kind=DIGEST_KIND,
             to_email=settings.admin_email,
             subject=section,
-            body=line.strip(),
+            # One row is one line of the email (MEH-4900).
+            body=" ".join(line.split()),
             send_after=HOLD_UNTIL,
         )
     )

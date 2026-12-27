@@ -658,7 +658,7 @@ def _business_text(
 ) -> tuple[wt.WhatsAppTemplate, str, str]:
     count = sum(int(line.qty) for line in order.items)
     link = business_link()
-    customer = wa_param(str(order.customer_name))
+    customer = _no_links(wa_param(str(order.customer_name))) or "—"
     if kind == "new_order" and order.is_custom:
         # MEH-4390: email in request words; WhatsApp on product_order_custom_v1
         # (approved by Meta 8/12/2026).
@@ -671,7 +671,7 @@ def _business_text(
             link=link,
         )
         template_custom = wt.ProductOrderCustomV1(
-            customer_name=_no_links(customer),
+            customer_name=customer,
             guests=str(order.guests),
             fulfilment=_FULFILMENT[str(order.fulfilment)],
             day=_day(order.slot_start),

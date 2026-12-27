@@ -5,6 +5,7 @@ about page contact form). All endpoints are anonymous — no auth required.
 """
 
 from datetime import datetime, timedelta, timezone
+from html import escape
 from typing import Any
 import logging
 
@@ -536,6 +537,13 @@ def _send_contact_email(msg: ContactMessage, label: str) -> None:
         recipient,
         f"מהמקור: פנייה חדשה ({label}) מ-{msg.name}",
         body,
+        # The visitor's words as they were typed: escaped, and never turned
+        # into our links or buttons (MEH-4900).
+        html=frame(
+            f"פנייה חדשה ({escape(label)})",
+            f'<div style="font-size:15px;line-height:1.8;white-space:pre-wrap;">'
+            f"{escape(body)}</div>",
+        ),
         reply_to=msg.email,  # type: ignore[arg-type]
         kind="contact_message",
     )
