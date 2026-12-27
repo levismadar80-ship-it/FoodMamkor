@@ -61,5 +61,15 @@ def link_still_hers(db: Session, producer_id: Any, owner_id: Any) -> bool:
     made before 27/12/2026 names nobody and lives to its expiry (30 days at most)."""
     if owner_id is None:
         return True
-    account = owner_account(db, producer_id)
-    return account is not None and str(account.id) == str(owner_id)
+    # Membership, not «the oldest»: the mail went to verified_owner, which can
+    # be a newer account than owner_account on a legacy two-owner row.
+    return (
+        db.query(User.id)
+        .filter(
+            User.id == owner_id,
+            User.producer_id == producer_id,
+            User.is_blocked.isnot(True),
+        )
+        .first()
+        is not None
+    )
