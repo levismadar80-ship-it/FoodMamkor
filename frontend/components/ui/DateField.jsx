@@ -54,7 +54,6 @@ import Dialog from "./Dialog";
 import { FieldShell, fieldClasses } from "./field";
 import InlineMessage from "./InlineMessage";
 import { dateTimeFormat } from "@/lib/intl-cache";
-import { MARKET } from "@/lib/site-region";
 import { isDefaultLocale, languageOf } from "@/i18n/languages";
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
