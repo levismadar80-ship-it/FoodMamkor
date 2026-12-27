@@ -204,6 +204,7 @@ _BUYER_EMAIL_KINDS = (
     "ready_email",
     "change_email",
     "no_show_email",  # MEH-3180
+    "items_removed",  # MEH-4467
 )
 
 _BUSINESS_KINDS = (
@@ -1281,7 +1282,9 @@ def _compose(
         row.kind == "confirmed" and row.channel == "email"
     )
     if buyer_email:
-        from app.services import product_order_no_show_email as no_show_email  # cycle
+        # Imported here: both import this module.
+        from app.services import product_order_items_removed_email as removed_email
+        from app.services import product_order_no_show_email as no_show_email
 
         writer = {
             "review_request": _review_request,
@@ -1290,6 +1293,7 @@ def _compose(
             "ready_email": _ready_email,
             "change_email": _change_proposal_email,
             "no_show_email": no_show_email.write_no_show,
+            "items_removed": removed_email.write_items_removed,
         }.get(str(row.kind), _confirmed_email)
         return writer(db, order, producer, buyer, test)
     if row.kind in _BUSINESS_KINDS:

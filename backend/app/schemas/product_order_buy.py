@@ -325,6 +325,15 @@ class _OrderOut(BaseModel):
     inspiration_image_url: str | None = None
 
 
+class RemovedItemOut(BaseModel):
+    """MEH-4467: a line «נגמר» took off an order, as it was ordered."""
+
+    name: str
+    variant_name: str | None = None
+    qty: int
+    price_unit: str = "unit"
+
+
 class BuyerOrderOut(_OrderOut):
     producer_name: str
     # MEH-4066: the business's first photo, for the «ההזמנות שלי» row.
@@ -356,6 +365,8 @@ class BuyerOrderOut(_OrderOut):
     cant_come: bool = False
     # MEH-4858: the business's board showed it while it was pending.
     seen_by_business: bool = False
+    # MEH-4467: what ran out and came off this order; [] = nothing.
+    removed_items: list[RemovedItemOut] = []
     # MEH-4008: the seller's business number (§14ג record after the order).
     seller_id_number: str | None = None
     # MEH-4199: the business's prepay link while this order is owed for at

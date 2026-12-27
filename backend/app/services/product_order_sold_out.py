@@ -7,10 +7,13 @@ Purpose:  «נגמר» for a day (MEH-4296): a product ran out, so it comes off
           confirmed. The product is then marked «אזל כרגע» so no one orders it.
 Touches:  product_orders / product_order_items (rows locked), products.in_stock;
           the closing moves go through product_order_state, which owes the
-          buyer's message (product_order_outbox).
-Does NOT: message the buyer of an order that only lost a line: there is no
-          approved WhatsApp template for that (Sapir 16/12, no Meta template);
-          the owner's screen offers a ready WhatsApp text instead. Does NOT
+          buyer's message (product_order_outbox). An order that only lost a
+          line keeps what came off in product_orders.removed_items, which the
+          buyer's page shows; once it was confirmed, a buyer with an account is
+          owed an email too (product_order_items_removed_email).
+Does NOT: send that news by WhatsApp: there is no approved template for it
+          (Sapir 16/12, no Meta template); the owner's screen offers a ready
+          WhatsApp text instead, which is all a guest gets. Does NOT
           touch, and counts as skipped for her to handle on the order's own
           card: an order waiting for the buyer's answer to a proposed change
           (its proposed total was priced with the line), a weighed line whose
@@ -23,7 +26,7 @@ Does NOT: message the buyer of an order that only lost a line: there is no
           does.
 Related:  app/services/product_options.py mark_order_sold_out (the per-order
           «אזל» on a decline), app/services/product_daily_stock.py (the days)
-History:  MEH-4296 (creation, 16/12/2026)
+History:  MEH-4296 (creation, 16/12/2026); MEH-4467 (the buyer is told, 27/12)
 """
 
 from __future__ import annotations
@@ -44,6 +47,7 @@ from app.models.product_orders import (
     ProductOrderItem,
 )
 from app.services import product_order_actions as actions
+from app.services import product_order_items_removed_email as removed_email
 from app.services.product_daily_stock import _utc_bounds, israel_day
 from app.services.product_order_state import Actor
 
@@ -62,6 +66,7 @@ class SoldOutResult:
     changed: list[ProductOrder] = field(default_factory=list)
     closed: list[ProductOrder] = field(default_factory=list)
     skipped: int = 0
+    emailed: int = 0  # of `changed`: buyers the site emails about it
 
 
 def _orders_with(
@@ -89,6 +94,18 @@ def _orders_with(
 
 def _take_off(order: ProductOrder, lines: list[ProductOrderItem]) -> None:
     removed = sum(int(ln.unit_price_agorot) * int(ln.qty) for ln in lines)
+    # A new list: a change inside the old one is not saved (plain JSONB).
+    came_off = [
+        {
+            "name": ln.name,
+            "variant_name": ln.variant_name,
+            "qty": ln.qty,
+            "price_unit": ln.price_unit,
+        }
+        for ln in lines
+    ]
+    kept: Any = [*(order.removed_items or []), *came_off]
+    order.removed_items = kept
     for line in lines:
         order.items.remove(line)  # delete-orphan: the row goes with it
     estimated: Any = order.estimated_total_agorot
@@ -172,6 +189,8 @@ def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs
         if order is None:  # it was just locked in this session
             continue
         (out.changed if verdict == "changed" else out.closed).append(order)
+        if verdict == "changed" and removed_email.owe_items_removed(db, order):
+            out.emailed += 1
     # The menu is the owner's: a staff member's «נגמר» clears the orders but
     # leaves the switch, the same as a staff decline (MEH-4572 chunk E).
     if mark_product:

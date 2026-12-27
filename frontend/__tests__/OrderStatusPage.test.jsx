@@ -113,6 +113,32 @@ describe("a cancel by the business, a pickup she can't come to", () => {
   });
 });
 
+// MEH-4467: «נגמר» on a product she ordered. 0 / 1 / many, and an older server.
+describe("what ran out and came off the order", () => {
+  it.each([[undefined], [[]]])("nothing removed (%s) draws nothing", (removed_items) => {
+    show(order({ status: "confirmed", removed_items }));
+    expect(screen.queryByTestId("order-removed-items")).toBeNull();
+  });
+
+  it("one product: its quantity and size, under the reason", () => {
+    show(order({ status: "confirmed", removed_items: [{ name: "חלה", variant_name: "גדולה", qty: 2, price_unit: "unit" }] }));
+    const box = screen.getByTestId("order-removed-items");
+    expect(box.textContent).toContain("אזל אצל בית העסק והוסר מההזמנה:");
+    expect(within(box).getAllByRole("listitem")).toHaveLength(1);
+    expect(box.textContent).toMatch(/2 × .*חלה.*גדולה/);
+  });
+
+  it("many: a weighed product by its weight", () => {
+    show(order({ status: "confirmed", removed_items: [
+      { name: "חלה", variant_name: null, qty: 1, price_unit: "unit" },
+      { name: "גבינה", variant_name: null, qty: 3, price_unit: "100g" },
+    ] }));
+    const items = within(screen.getByTestId("order-removed-items")).getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    expect(items[1].textContent).toContain("300 גרם");
+  });
+});
+
 describe("what each status shows", () => {
   it("pending: the deadline line, the cancel button, no hand-over line, no code", () => {
     show(order());

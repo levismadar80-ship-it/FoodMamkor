@@ -75,6 +75,7 @@ import OrderPickupDay from "./OrderPickupDay";  // MEH-4773
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 import OrderClosedNote from "./OrderClosedNote";  // MEH-4467
 import OrderAnswer from "./OrderAnswer";  // MEH-3180
+import OrderRemovedItems from "./OrderRemovedItems";
 import OrderSentTo from "./OrderSentTo";  // MEH-4859
 
 const Skeleton = /** @type {any} */ (SkeletonList);
@@ -455,6 +456,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
         <Proposal order={order} busy={Boolean(state.busy)} onAccept={() => run(acceptChange)} onCancel={() => setState({ asking: true })} />
       )}
       <Lines order={order} />
+      {/* MEH-4467: what the business marked «נגמר» after she ordered. */}
+      <OrderRemovedItems items={order.removed_items} />
       {/* MEH-3933: the weekly repeat this order belongs to, and its stop. */}
       <OrderRepeatBlock order={order} onChange={onChange} refOf={refOf} />
       {view.toPay && <PriceParts order={order} />}

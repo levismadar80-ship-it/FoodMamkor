@@ -10,6 +10,7 @@ by the owner only.
 """
 
 from datetime import timedelta
+from uuid import uuid4
 
 from app.models.models import Product
 from app.models.product_orders import (
@@ -21,6 +22,7 @@ from fastapi import HTTPException
 
 from app.models.product_order_payments import ProductOrderPayment
 from app.services import product_order_actions as actions
+from app.services import product_order_outbox as outbox
 from app.services.product_daily_stock import israel_day
 from app.utils.clock import utc_now
 from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixture
@@ -28,7 +30,7 @@ from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixture
     flag_on,
     stored_order,
 )
-from tests.conftest import auth_header
+from tests.conftest import auth_header, make_user
 from tests.test_producer_staff import _staff, mails  # noqa: F401 — fixture
 
 SOLD_OUT = "/producers/me/product-orders/sold-out"
@@ -256,3 +258,109 @@ def test_a_refused_close_leaves_that_order_only(client, db, flag_on, monkeypatch
     assert _fresh(db, first).status == "pending"
     assert _owed(db, first) == 0
     assert [i.name for i in _fresh(db, second).items] == ["עוגת גבינה"]
+
+
+# --- MEH-4467: the buyer of a confirmed order is told what came off -----------
+
+
+def _row(db, order):
+    db.expire_all()
+    return db.query(ProductOrderNotification).filter_by(order_id=order.id, kind="items_removed").one_or_none()
+
+
+def _three(db, shop, status="confirmed", **over):
+    """An order of bread, cake and cheese by weight, at the shop's own day."""
+    cake = _cake(db, shop)
+    lines = [
+        _line(shop.bread, BREAD, 2), _line(cake, CAKE),
+        _line(shop.cheese, 1100, 3, price_unit="100g"),
+    ]
+    code = {"pickup_code": "5151"} if status in ("confirmed", "ready") else {}
+    # The key is what her link is made of (product_order_outbox.buyer_link).
+    return _order(db, shop, status, lines, idempotency_key=str(uuid4()), **code, **over), cake
+
+
+def _send_all(db, monkeypatch, later=timedelta(minutes=6)):
+    sent = []
+
+    def fake_mail(to, subject, body, html=None, **kwargs):
+        sent.append((to, subject, body))
+        return "sent"
+
+    monkeypatch.setattr(outbox.email_service, "send_email_result", fake_mail)
+    db.expire_all()  # the dispatcher reads in a session of its own
+    outbox.dispatch_due(db, utc_now() + later)
+    return sent
+
+
+def test_a_confirmed_buyer_with_an_account_gets_one_email_for_all_of_it(client, db, flag_on, monkeypatch):
+    shop = Shop(db)
+    buyer = make_user(db, email="family@example.com")
+    order, cake = _three(db, shop, user_id=buyer.id)
+    assert _post(client, shop.headers, shop.bread, _day(order)).json()["emailed"] == 1
+    assert _post(client, shop.headers, shop.cheese, _day(order)).json()["emailed"] == 1
+    ((to, subject, body),) = _send_all(db, monkeypatch)
+    assert to == "family@example.com"
+    assert subject == f"שינוי בהזמנה שלכם מ{shop.producer.name}"
+    assert "2 × " in body and "300 גרם " in body  # bread by count, cheese by weight
+    assert "הסכום החדש: 90 ₪." in body
+    assert _row(db, order).outcome == "sent"
+
+
+def test_another_product_after_the_email_went_out_sends_the_full_list_again(client, db, flag_on, monkeypatch):
+    shop = Shop(db)
+    order, _ = _three(db, shop, user_id=make_user(db, email="family@example.com").id)
+    _post(client, shop.headers, shop.bread, _day(order))
+    assert len(_send_all(db, monkeypatch)) == 1
+    _post(client, shop.headers, shop.cheese, _day(order))
+    row = _row(db, order)
+    assert (row.outcome, row.sent_at, int(row.attempts)) == ("pending", None, 0)
+    ((_, _, body),) = _send_all(db, monkeypatch)
+    assert str(shop.bread.name) in body and str(shop.cheese.name) in body
+
+
+def test_who_is_not_emailed(client, db, flag_on):
+    """A guest, an address she never verified, an order the business added
+    itself, and an order still waiting for an answer."""
+    shop = Shop(db)
+    known = make_user(db, email="known@example.com").id
+    unverified = make_user(db, email="new@example.com")
+    unverified.email_verified = False
+    db.commit()
+    cake = _cake(db, shop)
+    cases = [
+        ("confirmed", {"user_id": None}), ("confirmed", {"user_id": unverified.id}),
+        ("confirmed", {"user_id": known, "source": "owner"}), ("pending", {"user_id": known}),
+    ]
+    orders = [
+        _order(db, shop, status, [_line(shop.bread, BREAD), _line(cake, CAKE)],
+               **({"pickup_code": f"61{n}0"} if status == "confirmed" else {}), **over)
+        for n, (status, over) in enumerate(cases)
+    ]
+    body = _post(client, shop.headers, shop.bread, _day(orders[0])).json()
+    assert (len(body["changed"]), body["emailed"]) == (4, 0)
+    for order in orders:
+        assert _row(db, order) is None
+        assert [i["name"] for i in _fresh(db, order).removed_items] == [str(shop.bread.name)]
+
+
+def test_an_order_cancelled_before_the_email_sends_only_the_cancellation(client, db, flag_on, monkeypatch):
+    shop = Shop(db)
+    order, _ = _three(db, shop, user_id=make_user(db, email="family@example.com").id)
+    _post(client, shop.headers, shop.bread, _day(order))
+    actions.business_simple_move(db, order.id, actions.Actor("business", shop.owner.id), "cancelled", "x")
+    db.commit()
+    subjects = [subject for _, subject, _ in _send_all(db, monkeypatch)]
+    assert not any(s.startswith("שינוי בהזמנה") for s in subjects)
+    assert _row(db, order).outcome == "skipped"
+
+
+def test_the_buyers_view_lists_what_came_off(client, db, flag_on):
+    from app.services.product_order_views import buyer_view
+
+    shop = Shop(db)
+    order, _ = _three(db, shop)
+    assert buyer_view(db, _fresh(db, order))["removed_items"] == []
+    _post(client, shop.headers, shop.bread, _day(order))
+    ((item),) = buyer_view(db, _fresh(db, order))["removed_items"]
+    assert (item["name"], item["qty"], item["price_unit"]) == (str(shop.bread.name), 2, "unit")

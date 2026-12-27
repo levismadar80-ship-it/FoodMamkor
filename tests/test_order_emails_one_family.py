@@ -34,6 +34,7 @@ BUYER = {
     "closed_email": "declined",
     "change_email": "change_proposed",
     "no_show_email": "no_show",
+    "items_removed": "confirmed",
 }
 BUSINESS = {
     "new_order": "pending",

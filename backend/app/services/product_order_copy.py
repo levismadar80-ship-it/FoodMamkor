@@ -291,6 +291,19 @@ def no_show_text(  # noqa: PLR0913 — the facts the email names
     return subject.format(business_name=name), body
 
 
+# MEH-4467 («נגמר» on an order already confirmed): the buyer with an account.
+ITEMS_REMOVED_SUBJECT = "שינוי בהזמנה שלכם מ{business_name}"
+ITEMS_REMOVED_BODY = (
+    "חלק ממה שהזמנתם מ{business_name} אזל, ולכן הוא הוסר מההזמנה:\n"
+    "{removed}\n\n"
+    "שאר ההזמנה ל{day} נשארת כמו שהיא. {total}\n"
+    "{cancel}"
+    "אם תרצו משהו אחר במקום, אפשר לכתוב לבית העסק מעמוד ההזמנה.\n"
+    "לפרטי ההזמנה: {link}"
+)
+ITEMS_REMOVED_TOTAL = "הסכום החדש: {approx}{total}" + _SUM + "."
+
+
 def item_line_text(qty: int, name: str, price_unit: str | None) -> str:
     """«2 × חלה», or the weight for a weighed line: «300 גרם עגבניות שרי»,
     «1.5 ק״ג …». Same rule as weighedAmount in frontend/lib/product-orders.js."""
