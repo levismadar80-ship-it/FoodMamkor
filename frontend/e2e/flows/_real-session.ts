@@ -33,7 +33,10 @@
  * to write. So a POST/PUT/PATCH/DELETE to /api that no spec stub answered gets
  * a 599 and fails the test naming the path. /auth/refresh is let through: it
  * is how a real session renews. /auth/logout is NOT: a real logout would revoke
- * the shared demo session for every other worker.
+ * the shared demo session for every other worker. The one write a screen sends
+ * by itself, with nobody pressing anything, is answered here and goes no
+ * further (SEEN_PATH, MEH-4878): the orders board reports the pending orders it
+ * showed (MEH-4858) 0.8 s later, so a spec that stayed long enough failed.
  *
  * ── WHY THE FALLBACK ────────────────────────────────────────────────────────
  * A local run without the DEMO_*_PASSWORD variables has no fixture. Then the
@@ -48,6 +51,7 @@ export type SessionRole = "producer" | "consumer" | "admin";
 
 const API_PATH = /\/api\//;
 const REFRESH_PATH = /\/api\/auth\/refresh$/;
+const SEEN_PATH = /\/api\/producers\/me\/product-orders\/seen$/;
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const UNSTUBBED_STATUS = 599;
 const FALLBACK_TOKEN = "e2e-token";
@@ -82,6 +86,10 @@ async function blockUnstubbedWrites(context: BrowserContext): Promise<void> {
       const req = route.request();
       if (READ_METHODS.has(req.method()) || REFRESH_PATH.test(new URL(req.url()).pathname)) {
         await route.fallback();
+        return;
+      }
+      if (SEEN_PATH.test(new URL(req.url()).pathname)) {
+        await route.fulfill({ json: { seen: 0 } });
         return;
       }
       const msg = writeMessage(req.method(), req.url());
