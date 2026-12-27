@@ -180,11 +180,19 @@ jobs:
           fi
           gh api "repos/${GITHUB_REPOSITORY}/pulls/${number}" --jq '.body // ""' > /tmp/pr-body.txt
           : > /tmp/changed-files.txt
-          for page in 1 2 3; do
+          # Every page, not the first three: a release train changes 1,000+
+          # files and its UI files sat past file 300, so the gate said «no UI
+          # file in the diff» (PR #8046, 27/12). GitHub lists at most 3,000.
+          total=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${number}" --jq .changed_files)
+          for page in $(seq 1 30); do
             chunk=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${number}/files?per_page=100&page=${page}" --jq '.[].filename')
             [ -z "$chunk" ] && break
             printf '%s\n' "$chunk" >> /tmp/changed-files.txt
           done
+          got=$(grep -c . /tmp/changed-files.txt || true)
+          if [ "$got" -lt "$total" ] && [ "$got" -lt 3000 ]; then
+            echo "::error::read ${got} of ${total} changed files; refusing to judge the diff"; exit 1
+          fi
           review=false
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$QUEUED" = "true" ]; then review=true; fi
           { echo "mode=pr"; echo "number=$number"; echo "sha=$sha"; echo "review=$review"; } >> "$GITHUB_OUTPUT"
