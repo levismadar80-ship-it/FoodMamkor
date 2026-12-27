@@ -149,7 +149,7 @@ function ItemLines({ order, onEdit }) {
           data-testid="order-line-photo"
         />
       )}
-      <ul className="min-w-0 flex-1 basis-32 text-sm text-text space-y-0.5" data-testid="order-lines">
+      <ul className="min-w-0 flex-1 basis-24 text-sm text-text space-y-0.5" data-testid="order-lines">
         {order.items.map((line, index) => (
           <li key={`${line.name}-${index}`}>
             {lineText(line)}
