@@ -578,6 +578,36 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
     }
   });
 
+  // 27/12: opened before its counts came, the panel took the focus and the
+  // browser scrolled the page to it. Held on purpose, so no fast server hides it.
+  test("a desktop «סינון» that waits for its counts never moves the page", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 500 } });
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    try {
+      const page = await ctx.newPage();
+      await page.route(/[?&]facets=true/, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.goto("/producers");
+      const trigger = page.locator('[data-testid="producers-filters-button"]:visible');
+      await hydrated(trigger, "«סינון»");
+      await trigger.click();
+      const panel = page.locator(SHEET);
+      await expect(panel).toBeFocused();
+      const top = () => page.evaluate(() => Math.round(scrollY));
+      expect(await top(), "the page while the panel waits").toBe(0);
+      release();
+      await expect(panel.getByTestId("filter-sheet-choices-pending")).toHaveCount(0);
+      await expect(panel).not.toBeFocused();
+      expect(await top(), "the page once the choices are in").toBe(0);
+    } finally {
+      release();
+      await ctx.close();
+    }
+  });
+
   test("/: the search opens under the title and docks at the top, at every width", async ({ browser }) => {
     test.setTimeout(90_000);
     for (const width of LAYOUT_WIDTHS) {
