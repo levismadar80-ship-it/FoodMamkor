@@ -71,6 +71,7 @@ from app.services.content_publish import publish_experience  # MEH-4150
 from app.services.moderation_common import auto_publishable  # MEH-4150
 from app.services.experience_notifications import (
     host_test_cause,
+    notify_admin_edit_waiting,
     notify_admin_new_submission,
 )
 from app.services.registrations import (
@@ -624,6 +625,30 @@ _NON_CONTENT_FIELDS = frozenset(
     }
 )
 
+# What a visitor reads or sees on the page. Only a change in one of these takes
+# a page that is up back to the check: with the AI down, adding places or moving
+# the date answered 404 to everyone, sign-ups included. The form sends every
+# field on each save, so the values are compared, not the keys.
+_REVIEWED_FIELDS = (
+    "title",
+    "description",
+    "requirements",
+    "recurring_schedule",
+    "address",
+    "registration_url",
+    "image_url",
+)
+
+
+def _needs_review(ex: Experience, before: dict[str, Any], fields: set[str]) -> bool:
+    """Whether this edit goes back to the check. A page the admin sent back or
+    rejected returns to her queue on any content field: a new price can be the
+    very fix she asked for."""
+    if ex.status == "approved":
+        return any((getattr(ex, f) or "") != (before[f] or "") for f in _REVIEWED_FIELDS)
+    return ex.status in ("changes_requested", "rejected") and bool(fields)
+
+
 # MEH-2665: the form blocks it first; this is the write-boundary twin.
 _MIN_ABOVE_MAX_DETAIL = "המינימום לא יכול להיות גדול מהמקסימום"
 
@@ -891,6 +916,7 @@ def update_experience_row(
     sessions_svc.refuse_uncounted_tally(ex, payload)  # MEH-4799
     before = item_state(ex)
     old_meetings = ex.course_meetings  # MEH-3898
+    old_content = {field: getattr(ex, field) for field in _REVIEWED_FIELDS}
     for field, value in payload.items():
         setattr(ex, field, value)
     # MEH-3441: a removed date's sign-ups are cancelled and mailed.
@@ -927,18 +953,14 @@ def update_experience_row(
     # MEH-2663: participants_count is the host's own sign-up tally (sign-up
     # is on WhatsApp) — bookkeeping like is_active, not content to moderate.
     # MEH-4019: what «בתיאום מראש» set by itself is scheduling too.
-    content_changed = any(
-        field not in _NON_CONTENT_FIELDS and field not in scheduling
-        for field in payload
-    )
+    content = set(payload) - _NON_CONTENT_FIELDS - set(scheduling)
     # Any content edit after a negative moderation verdict sends the
     # experience back to `pending` and clears the admin-written feedback so
     # the admin queue shows a fresh card. Claude re-runs on the new content.
-    publish_now = (  # MEH-4150: the model approved the new content
-        content_changed
-        and ex.status in ("changes_requested", "rejected", "approved")
-        and _moderate_again(ex)
-    )
+    was_up = bool(ex.status == "approved")
+    reviewed = _needs_review(ex, old_content, content)
+    # MEH-4150: the model approved the new content
+    publish_now = reviewed and _moderate_again(ex)
 
     # MEH-4019: an open date on a public page emails the interested (once).
     interest_svc.notify_date_opened(db, ex)
@@ -956,9 +978,12 @@ def update_experience_row(
         # MEH-4150: the model approved the edit — straight back on the site
         # (publish_experience pings IndexNow itself).
         publish_experience(db, ex, background_tasks, notify_host=False)
+    elif reviewed and was_up:
+        # Off the site until the admin approves it, so she has to hear of it.
+        notify_admin_edit_waiting(ex.title, test_cause=is_test_item(ex))  # type: ignore[arg-type]
     # MEH-2852: the public page changed (cancel/reactivate, a tally) or went
     # away (content edit → pending). A never-public draft is not announced.
-    elif was_public or _is_public(ex):
+    if not publish_now and (was_public or _is_public(ex)):
         indexnow.schedule(background_tasks, indexnow.experience_urls(ex.id))
     return _serialize_detail(ex)
 
