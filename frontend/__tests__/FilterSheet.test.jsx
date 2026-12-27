@@ -1,9 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import { Activity, StrictMode } from "react";
 import FilterSheet from "@/components/FilterSheet";
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
-import { FILTER_AXES } from "@/lib/filter-taxonomy";
 
 // MEH-1075 / MEH-1423 / MEH-1478 / MEH-1507 / MEH-2169: FilterSheet — the grouped
 // filter surface mounted by /map and /producers.
@@ -73,7 +72,7 @@ describe("FilterSheet (MEH-1075)", () => {
   // comes back by itself once a body is picked, for it is about that choice.
   it("the supervising bodies are open; their line opens by the ⓘ, and by itself while one is on (MEH-4467)", () => {
     const { props, rerender } = renderSheet();
-    const note = document.getElementById("filter-supervisor-note");
+    const note = screen.getByTestId("filter-supervisor-note");
     const landa = screen.getByTestId("chip-supervisor_landa");
     expect(landa).toBeVisible();
     expect(note).not.toBeVisible();
@@ -91,7 +90,7 @@ describe("FilterSheet (MEH-1075)", () => {
 
   it("a long topic opens on its first four; the rest by «הצגת עוד אפשרויות», and one that is on is always in sight", () => {
     renderSheet({ chipState: { supervisor_tzohar: true } });
-    const seen = () => [...screen.getByTestId("filter-group-supervisor").querySelectorAll("[role=switch]")].filter((el) => !el.closest("[hidden]")).length;
+    const seen = () => within(screen.getByTestId("filter-group-supervisor")).getAllByRole("switch").length;
     const all = TOGGLE_CHIPS.filter((c) => c.key.startsWith("supervisor_")).length;
     expect(all).toBeGreaterThan(5);
     expect(seen()).toBe(5); // four, and the one that is on
@@ -118,7 +117,7 @@ describe("FilterSheet (MEH-1075)", () => {
   it("no supervising body: no heading and no line", () => {
     renderSheet({ chips: TOGGLE_CHIPS.filter((c) => c.group !== "supervisor") });
     expect(screen.queryByText("filters.sheet.group_supervisor")).toBeNull();
-    expect(document.getElementById("filter-supervisor-note")).toBeNull();
+    expect(screen.queryByTestId("filter-supervisor-note")).toBeNull();
   });
 
   it("renders title, the 3 group headers, and every toggle as role=switch when open", () => {
@@ -544,9 +543,9 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
   // option is the same full row of one list.
   it.each([[["verified", "kosher"]], [["verified", "kosher", "grass_fed"]]])("%j are like rows of one list", (keys) => {
     renderSheet({ chips: keys.map((key) => TOGGLE_CHIPS.find((c) => c.key === key)) });
-    const rows = [...screen.getByTestId("filter-group-quality").children];
+    const rows = within(screen.getByTestId("filter-group-quality")).getAllByRole("switch");
     expect(rows).toHaveLength(keys.length);
-    expect(new Set(rows.map((row) => row.firstElementChild.className)).size).toBe(1);
+    expect(new Set(rows.map((row) => row.className)).size).toBe(1);
   });
 
   it("open: with kosher on, the four render inside one group under it, none checked", () => {
@@ -583,7 +582,7 @@ describe("diet filters with gated options", () => {
   it("one option alone is the same row, ticked when on", () => {
     const { props } = renderSheet({ chips: gated("vegan"), chipState: { vegan: true } });
     const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
-    expect(vegan.querySelector("svg")).not.toBeNull();
+    expect(vegan).toContainHTML("<svg");
     expect(vegan).toHaveAccessibleDescription("filters.sheet.diet_scope");
     expect(vegan).toHaveAttribute("aria-checked", "true");
     fireEvent.click(vegan);
@@ -593,8 +592,8 @@ describe("diet filters with gated options", () => {
   it("several options stand in one list, unticked", () => {
     renderSheet({ chips: gated("vegan", "gluten_free") });
     const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
-    expect(screen.getByTestId("filter-diet-any-list").children).toHaveLength(2);
-    expect(vegan.querySelector("svg")).toBeNull();
+    expect(within(screen.getByTestId("filter-diet-any-list")).getAllByRole("switch")).toHaveLength(2);
+    expect(vegan).not.toContainHTML("<svg");
     expect(vegan).toHaveAttribute("aria-checked", "false");
   });
 });

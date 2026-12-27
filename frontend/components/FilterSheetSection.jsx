@@ -32,7 +32,7 @@ export default function FilterSheetSection({ title = null, children, className =
         </div>
       ) : heading}
       {/* Mounted while closed: the options are described by it either way. */}
-      {info && <div id={info.id} hidden={!infoOpen}>{info.note}</div>}
+      {info && <div id={info.id} data-testid={info.id} hidden={!infoOpen}>{info.note}</div>}
       {children}
     </section>
   );
