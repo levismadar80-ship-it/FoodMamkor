@@ -34,13 +34,14 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models.models import Event, Experience, Registration
+from app.models.models import Event, Experience, Producer, Registration
 from app.schemas.schemas import RegistrationCreatedOut
 from app.services import capabilities  # MEH-3180
 from app.services.booking_cancellations import _host_name_for, _message, is_test_item
 from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services.date_rules import has_started
 from app.services.experience_interest import page_is_up
+from app.services.producer_listing import is_live_owner_row
 from app.services.registration_emails import RegistrantEmail, send_waitlist_offer
 from app.services.registrations import registered_counts
 from app.utils.clock import utc_now
@@ -86,15 +87,20 @@ def places_to_offer(
     MEH-3315: how many places are free (0 = offer nothing, None = no cap)."""
     if not item.is_active or item.registration_method != "site_form":
         return 0
-    if paid_stopped(db, item):
+    if paid_stopped(db, item) or not _page_up(db, item):
+        # MEH-4467 (12): the link in the offer would open a 404. She keeps
+        # her turn: offer_open_places offers the place when the page is back.
         return 0
     recurring = bool(getattr(item, "is_recurring", False))
     if has_started(item.event_date, item.event_time) and not recurring:  # type: ignore[arg-type]
         return 0
+    if isinstance(item, Experience) and d is not None:
+        # MEH-4467 (12): a place freed on a date is that date's only, and
+        # only while the date is ahead (after its last date a workshop is one
+        # pool again, which must not reach yesterday's waiting list).
+        return _date_places(db, item, d, t)
     if item.max_participants is None:
         return None
-    if isinstance(item, Experience) and sessions_svc.has_sessions(item):
-        return _date_places(db, item, d, t)
     if isinstance(item, Event):
         taken = registered_counts(db, event_ids=[item.id]).get(item.id, 0)  # type: ignore[call-overload,list-item]
     else:
@@ -103,15 +109,27 @@ def places_to_offer(
     return max(int(item.max_participants) - int(taken), 0)
 
 
-def _date_places(db: Session, ex: Experience, d: date | None, t: time | None) -> int:
+def _page_up(db: Session, item: Event | Experience) -> bool:
+    """The page the offer links to opens for a stranger, as the sign-up's
+    own lookup demands (routers/registrations.py::_event_for_signup,
+    ::_experience_for_signup)."""
+    if isinstance(item, Experience):
+        return page_is_up(db, item)
+    return is_live_owner_row(db.get(Producer, item.producer_id))
+
+
+def _date_places(
+    db: Session, ex: Experience, d: date | None, t: time | None
+) -> int | None:
     """MEH-3441: on a workshop with dates, a freed place belongs to its date,
-    and only while that date is open. An undated sign-up from before the
-    dates existed frees nothing: the form now takes only a date."""
-    if d is None or ex.max_participants is None:
-        return 0
+    and only while that date is open (None = no cap). An undated sign-up
+    from before the dates existed frees nothing: the form now takes only a
+    date."""
     found = sessions_svc.find(ex, d, t)
     if found is None or t is None:
         return 0
+    if ex.max_participants is None:
+        return None
     used = int(found["participants_count"]) + sessions_svc.taken(db, ex).get((d, t), 0)
     return max(int(ex.max_participants) - used, 0)
 

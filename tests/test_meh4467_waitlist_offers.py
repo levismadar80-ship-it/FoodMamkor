@@ -1,0 +1,71 @@
+"""MEH-4467: when a place on a waiting list is offered, and to whom.
+
+A freed place goes to the first one waiting only while the form would take
+her: the page is public and the date she waits for is ahead. Otherwise she
+keeps her turn, and the offer goes out when the page is back.
+"""
+
+from datetime import timedelta
+
+from app.models.models import Experience, Registration
+import app.services.experience_writes as ew
+import app.services.registration_waitlist as wl
+from app.utils.clock import israel_today
+from conftest import auth_header
+from test_meh3441_session_signups import D1, _join, _s, _workshop, mail  # noqa: F401
+
+
+def _offers(mail):
+    return [to for kind, to, _ in mail if kind == "offer"]
+
+
+def _cancel(client, db, email):
+    reg = db.query(Registration).filter_by(email=email).one()
+    return client.post(f"/registrations/{reg.cancel_token}/cancel")
+
+
+class TestNoOfferTheFormWouldRefuse:
+    def test_in_review_she_keeps_her_turn_until_the_page_is_back(
+        self, client, db, mail, monkeypatch
+    ):
+        host, ex = _workshop(db)
+        assert _join(client, ex, "a@example.com", D1).status_code == 201
+        assert _join(client, ex, "w@example.com", D1, waitlist=True).status_code == 201
+        monkeypatch.setattr(
+            ew,
+            "validate_experience",
+            lambda *_a, **_k: {"status": "FLAGGED", "reason": "x", "suggestion": None},
+        )
+        res = client.put(
+            f"/experiences/{ex.id}",
+            json={"requirements": "להביא סינר"},
+            headers=auth_header(host),
+        )
+        assert res.json()["status"] == "pending"
+        assert _cancel(client, db, "a@example.com").status_code == 200
+        assert _offers(mail) == []  # its link would open a 404
+
+        db.expire_all()
+        ex = db.get(Experience, ex.id)
+        ex.status = "approved"
+        db.commit()
+        offered = wl.offer_open_places(db, ex)
+        assert [to for to, *_ in offered] == ["w@example.com"]
+
+    def test_a_date_that_passed_offers_nobody(self, client, db, mail):
+        host, ex = _workshop(db, sessions=[_s(D1)])
+        assert _join(client, ex, "a@example.com", D1).status_code == 201
+        assert _join(client, ex, "w@example.com", D1, waitlist=True).status_code == 201
+        yesterday = israel_today() - timedelta(days=1)
+        ex.sessions = [_s(yesterday)]
+        db.query(Registration).update({"session_date": yesterday})
+        db.commit()
+        assert _cancel(client, db, "a@example.com").status_code == 200
+        assert _offers(mail) == []
+
+    def test_an_upcoming_date_is_still_offered(self, client, db, mail):
+        host, ex = _workshop(db)
+        assert _join(client, ex, "a@example.com", D1).status_code == 201
+        assert _join(client, ex, "w@example.com", D1, waitlist=True).status_code == 201
+        assert _cancel(client, db, "a@example.com").status_code == 200
+        assert _offers(mail) == ["w@example.com"]
