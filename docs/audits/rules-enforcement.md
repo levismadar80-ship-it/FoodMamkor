@@ -60,6 +60,7 @@ is true. Those are marked «line». The reviewer checks the claim
 | do-not-merge label (30) | `do-not-merge-gate`, Mergify | Blocks |
 | Full browser suite before staging (40) | Mergify batch, `E2E gate` | Blocks |
 | Fresh reviewer (5a) | `pr-evidence-guard.sh` | Blocks (line) |
+| Money code is always reviewed, against the money list (5a) | `pr-evidence-guard.sh`; scenarios: `tests/test_money_scenarios.py` | Warns, blocks from 3/1/2027 (line); the scenarios block (test) |
 | Screenshots and self-check on UI (23, 38) | `pr-evidence-guard.sh`, `PR screenshots`, `Visual review` | Blocks |
 | Hebrew copy approved, skills, cold read (22, 43) | `pr-evidence-guard.sh`, `hebrew-copy-skills-guard.sh` | Blocks (line) |
 | Skills line (43) | `skills-line-guard.sh` | Blocks (line) |
