@@ -769,10 +769,30 @@ def _cancel_line(db: Session, order: ProductOrder) -> str:
     from app.services.product_order_actions import cancel_until, cutoff_hours  # cycle
 
     until = cancel_until(order, cutoff_hours(db, order), utc_now())
-    if until is None:
-        return ""
+    return cancel_text(until) if until is not None else ""
+
+
+def cancel_text(until: datetime) -> str:
     at = as_utc(until)
     return CANCEL_UNTIL_LINE.format(cutoff=f"{_day(at)} {_hhmm(at)}")
+
+
+def confirmed_body(  # noqa: PLR0913 — the facts of one email
+    order: ProductOrder,
+    name: str,
+    link: str,
+    seller: str,
+    place: str | None,
+    cancel: str,
+) -> str:
+    """The «אושרה» email, also shown to the owner (product_order_customer_messages)."""
+    return CONFIRMED_BODY.format(
+        business_name=name,
+        facts=order_facts(order, place),
+        cancel=cancel,
+        link=link,
+        seller=seller,
+    )
 
 
 def _confirmed_email(
@@ -784,13 +804,9 @@ def _confirmed_email(
     if address is None or link is None:
         return "no_address"
     name = wa_param(str(producer.name))
-    body = CONFIRMED_BODY.format(
-        business_name=name,
-        facts=order_facts(order, pickup_place(db, order)),
-        cancel=_cancel_line(db, order),
-        link=link,
-        seller=seller_line(db, producer),
-    )
+    seller = seller_line(db, producer)
+    place, cancel = pickup_place(db, order), _cancel_line(db, order)
+    body = confirmed_body(order, name, link, seller, place, cancel)
     body = price_line(db, order, body, "buyer")
     subject = CONFIRMED_SUBJECT.format(business_name=name)
     return _Message(

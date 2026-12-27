@@ -7,7 +7,7 @@
  * the card has no row left.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -79,9 +79,8 @@ describe("OwnerAttentionCard «הסתרה» (MEH-4467)", () => {
     put.mockReset();
     put.mockResolvedValue(ok([]));
     renderCard({ ...none, unreplied_reviews: 1, products: 4, products_no_allergens: count }, ["attention:allergens:3"]);
-    if (sent) await waitFor(() => expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", sent));
-    else expect(put).not.toHaveBeenCalled();
-    expect(put.mock.calls.length).toBe(sent ? 1 : 0);
+    await act(async () => {}); // the effect that syncs the hides has run
+    expect(put.mock.calls).toEqual(sent ? [["/producers/me/dismissed-hints", sent]] : []);
   });
 
   it("a hidden menu row stays hidden; with nothing else waiting the card is not rendered", () => {

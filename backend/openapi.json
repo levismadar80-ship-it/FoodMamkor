@@ -6721,6 +6721,7 @@
               "closed",
               "review_request",
               "received",
+              "confirmed_email",
               "closed_email",
               "ready_email",
               "ready"

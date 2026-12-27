@@ -14,7 +14,7 @@ import Image from "next/image";
 import OwnerRow from "@/components/OwnerRow";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { useTranslations, useLocale } from "next-intl";
-import { groupBuyPrepay, prepayLink } from "@/lib/payment-info";
+import { groupBuyPrepay, payLineKey } from "@/lib/payment-info";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import { useAuth } from "@/lib/auth-context";
 import { detailToMessage, settleFailedLoad } from "@/lib/errors";
@@ -571,7 +571,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
             {/* MEH-4320: a business with a prepay link asks for payment once the
                 group is funded; say so before she joins, not after. */}
             <p className="text-xs text-fg-muted text-center" data-testid="group-buy-pay-line">
-              {t(prepayLink(producer?.payment_info) ? "pay_line_prepay" : "pay_line")}
+              {t(payLineKey(gb, producer?.payment_info))}
             </p>
             {/* MEH-4467: the page's last line already says who is not a party. */}
             <SellerDetails intro={null} load={() => loadGroupBuySeller(gb.id)} className="text-xs text-fg-muted text-center" testId="group-buy-seller" />

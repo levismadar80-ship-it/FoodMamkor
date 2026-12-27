@@ -126,6 +126,28 @@ describe("«נגמר» in «מה להכין»", () => {
     expect(screen.queryByTestId("sold-out-result")).toBeNull();
   });
 
+  it("closed: an order the business added itself is said apart, with no promise of a message", async () => {
+    await show([line()]);
+    await screen.findByTestId("sold-out-open");
+    const own = { ...order("cancelled", "נועה", 0), source: "owner" };
+    await soldOut({ changed: [], closed: [own], skipped: 0, marked: true });
+    const text = screen.getByTestId("sold-out-result").textContent;
+    expect(text).toContain("הזמנה אחת שהוספתם בעצמכם בוטלה");
+    expect(text).toContain("לא נשלחת הודעה");
+    expect(text).not.toContain("ללקוח נשלחת הודעה על הביטול");
+  });
+
+  it("closed: one from the site and one of her own get a line each", async () => {
+    await show([line()]);
+    await screen.findByTestId("sold-out-open");
+    const site = { ...order("cancelled", "מיה", 0), source: "site" };
+    const own = { ...order("declined", "נועה", 0), source: "owner" };
+    await soldOut({ changed: [], closed: [site, own], skipped: 0, marked: true });
+    const text = screen.getByTestId("sold-out-result").textContent;
+    expect(text).toContain("הזמנה אחת בוטלה כי היה בה רק חלה. ללקוח נשלחת הודעה");
+    expect(text).toContain("הזמנה אחת שהוספתם בעצמכם בוטלה");
+  });
+
   it("a failed call keeps the question open with the error", async () => {
     await show([line()]);
     fireEvent.click(await screen.findByTestId("sold-out-open"));

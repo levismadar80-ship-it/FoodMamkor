@@ -67,7 +67,7 @@ def _is_public(ex: Experience) -> bool:
     )
 
 
-def _enforce_upcoming_cap(db: Session, host_id: Any) -> None:
+def _enforce_workshop_cap(db: Session, host_id: Any) -> None:
     enforce_cap(
         db.query(Experience)
         .filter(
@@ -147,7 +147,7 @@ def submit_experience_for(
 
     # MEH-3022: cap on upcoming (or recurring) experiences this host holds;
     # rejected ones never reach the page and do not count.
-    _enforce_upcoming_cap(db, host.id)
+    _enforce_workshop_cap(db, host.id)
     # MEH-3898: a course signs up once, against its first meeting.
     meetings = course_svc.normalise_meetings(
         [m.model_dump() for m in data.course_meetings or []], None
@@ -465,7 +465,7 @@ def _cap_returning_to_upcoming(
     def counted(day: Any, recurring: Any) -> bool:
         return bool(recurring) or (day is not None and day >= israel_today())
 
-    # A rejected one holds no slot (_enforce_upcoming_cap), whatever its date,
+    # A rejected one holds no slot (_enforce_workshop_cap), whatever its date,
     # and takes one only by an edit that sends it back to review (_needs_review).
     rejected = ex.status == "rejected"
     if rejected and not set(payload) - _NON_CONTENT_FIELDS - scheduling:
@@ -476,7 +476,7 @@ def _cap_returning_to_upcoming(
         payload.get("is_recurring", ex.is_recurring),
     ):
         return
-    _enforce_upcoming_cap(db, ex.host_user_id)
+    _enforce_workshop_cap(db, ex.host_user_id)
 
 
 def update_experience_row(

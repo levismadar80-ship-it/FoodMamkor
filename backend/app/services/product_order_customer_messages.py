@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.models.models import Producer
 from app.models.product_orders import ProductOrder
+from app.models.utc_datetime import as_utc
 from app.services import product_order_copy
 from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
@@ -33,7 +34,7 @@ from app.services.hour_ranges import text_ranges_ltr
 from app.services.review_invite import review_invite_url
 from app.services.seller_details import seller_line
 from app.services.whatsapp_template_bodies import META_BODIES, META_BUTTONS
-from app.utils.clock import ISRAEL_TZ, israel_today
+from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 # The order every preview is filled with: pickup tomorrow 10:00–12:00, 120 ₪.
 SAMPLE_ORDER_ID = UUID("00000000-0000-4000-8000-000000000000")
@@ -84,6 +85,19 @@ def _preview_place(db: Session, producer: Producer) -> str | None:
     return facts.one_line(primary_pickup_address(db, producer.id))
 
 
+def _preview_cancel(db: Session, order: ProductOrder) -> str:
+    """«אפשר לבטל עד …» by the business's own notice, as outbox._cancel_line:
+    the sample order has no status to read it from."""
+    from app.services.product_order_actions import (  # import cycle
+        cancel_deadline,
+        cutoff_hours,
+    )
+
+    start = as_utc(order.slot_start)  # type: ignore[arg-type]
+    until = cancel_deadline(start, cutoff_hours(db, order))
+    return outbox.cancel_text(until) if utc_now() <= until else ""
+
+
 def _render(template: wt.WhatsAppTemplate) -> str:
     """The body as Meta shows it: {{n}} is the n-th field of the template."""
     body = META_BODIES[template.name]
@@ -128,8 +142,17 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     # MEH-4066: the «נשלחה» email a buyer with an account gets, by the
     # sender's own builder.
     # The owner reads it on a page, not through the email frame.
-    received = text_ranges_ltr(
-        outbox.received_body(order, name, link, seller_line(db, producer))
+    seller = seller_line(db, producer)
+    received = text_ranges_ltr(outbox.received_body(order, name, link, seller))
+    # MEH-4467: a buyer with an account gets the confirmation by email as well.
+    confirmed = text_ranges_ltr(
+        outbox.confirmed_body(
+            order, name, link, seller, place, _preview_cancel(db, order)
+        )
+    )
+    after = next(i for i, row in enumerate(rows) if row["kind"] == "confirmed") + 1
+    rows.insert(
+        after, {"kind": "confirmed_email", "channel": "email", "text": confirmed}
     )
     # First in the list: it is the first message the buyer gets.
     rows.insert(0, {"kind": "received", "channel": "email", "text": received})

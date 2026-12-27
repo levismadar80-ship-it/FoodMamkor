@@ -506,7 +506,7 @@
           "read_failed": "We could not read the menu. Try a straighter, sharper photo, or continue with regular sign-up.",
           "back": "Back",
           "preview_title": "This is how your shop will look",
-          "preview_note": "This is a draft, and we check the shop before it goes live. The products wait in your dashboard, in this browser, until you approve them.",
+          "preview_note": "This is a draft, and we check the shop before it goes live. The products wait in your dashboard, in this browser, for 14 days.",
           "preview_name_placeholder": "No name yet",
           "preview_products": "{count, plural, one {One product} other {# products}}",
           "preview_more": "{count, plural, one {and one more product} other {and # more products}}",
@@ -2257,6 +2257,7 @@
       "member_my_groups": "All my group buys",
       "pay_line": "Nothing to pay now. You arrange payment directly with the business when you coordinate the order.",
       "pay_line_prepay": "Nothing to pay now. Once the group reaches its goal, a link to pay the business directly will appear here.",
+      "pay_line_prepay_final": "You don't pay now. Once joining closes and the final price is set, a link to pay the business directly appears here.",
       "add_to_calendar": "Add to calendar",
       "calendar_title": "Pickup: {title}",
       "pickup_code_line": "Your pickup code: {code}. Show it at the business when you collect.",
@@ -2325,7 +2326,7 @@
         "max_units_tooltip": "How many units you can supply in total. Once they run out nobody can join, and people can go on a waitlist. Leave empty for no limit.",
         "max_units_placeholder": "e.g. 40",
         "tiers_toggle": "The price drops for everyone as the group grows (optional)",
-        "tiers_help": "Up to 3 tiers. When the group's total units reach the quantity you set, the price drops for everyone. They can't be changed after the group opens.",
+        "tiers_help": "Up to 3 tiers. When the units ordered through the site reach the quantity you set, the price drops for everyone. They can't be changed after the group opens.",
         "tier_units_label": "When total units reach",
         "tier_units_placeholder": "e.g. 30",
         "tier_price_label": "Price per unit",
@@ -3471,7 +3472,7 @@
         "load_error": "The check failed..",
         "empty": "No other page shares a phone, email, website, Instagram or Facebook with this one.",
         "merge": "Merge into this page",
-        "confirm_fill": "Merge «{other}» into this page? What is already here stays. Only details missing here, products not here, and pickup or delivery set-up if there is none here move over. The other page is deleted and its account ({email}) is unlinked from the business. Both owners get an email. This cannot be undone.",
+        "confirm_fill": "Merge «{other}» into this page? What is already here stays. Only details missing here, products not here, events, group buys and recipes, and pickup or delivery set-up if there is none here move over. The other page is deleted and its account ({email}) is unlinked from the business. Both owners get an email. This cannot be undone.",
         "confirm_remove_only": "This page was already reviewed, so nothing from «{other}» moves into it. The other page is deleted and its account ({email}) is unlinked from the business. Both owners get an email. This cannot be undone.",
         "confirm_yes": "Merge",
         "done": "The pages were merged",
@@ -5329,6 +5330,7 @@
       "submit_cta": "Submit for review",
       "toast_submitted": "Workshop or experience submitted for review",
       "toast_published": "Workshop or experience published on the site",
+      "toast_waiting": "Workshop or experience is ready. It will show on the site once the shop is live",
       "error_title_short": "The name is too short. Add a few more words",
       "error_description_short": "Description must be at least 20 characters",
       "error_date_required": "A date is required",
@@ -6094,7 +6096,7 @@
     "submit": "Send recommendation",
     "success_title": "Thank you, we got your recommendation",
     "success": "We'll check it and reach out to the business.",
-    "success_wants_update": "If the business joins, we'll email you.",
+    "success_wants_update": "If the business joins, we'll try to email you.",
     "error_name_missing": "Enter the business name",
     "error_city_missing": "Choose a town",
     "error_website_invalid": "That website address isn't valid",
@@ -7298,7 +7300,7 @@
       "reviews": {
         "title": "11. Reviews",
         "p1": "11.1. Anyone who contacted a business or ordered from it through the site can write a review of it. The review is shown with the first name and the initial of the last name.",
-        "p2": "11.2. Every review is checked before it is published. An offensive review will not be published. Neither will a review by someone with an interest in the business, such as its owner or the owner of a business in the same field.",
+        "p2": "11.2. Every review goes through an automatic check. An offensive review will be removed. So will a review by someone with an interest in the business, such as its owner or the owner of a business in the same field.",
         "p3": "11.3. The business can reply to a review. The reply is shown below the review."
       },
       "ai_orders": {
@@ -9121,7 +9123,7 @@
       },
       "dietaryScope": {
         "heading": "Diet",
-        "helper": "We cross-check these answers against the catalog before publishing.",
+        "helper": "We check that these answers fit the kinds of products you sell.",
         "q_vegan": "Is everything the business sells vegan?",
         "q_vegetarian": "Is everything the business sells vegetarian?",
         "q_gluten": "Is gluten present in the production facility?",
@@ -9939,12 +9941,13 @@
         "sold_out": {
           "button": "Mark sold out",
           "button_label": "Mark sold out: {name}",
-          "confirm": "Remove {name} from every open order for {day}? Each order's total is updated. An order with only {name} in it is cancelled, and its customer gets a message about it.",
+          "confirm": "Remove {name} from every open order for {day}? Each order's total is updated. An order with only {name} in it is cancelled, and a customer who ordered on the site gets a message about it.",
           "confirm_menu": "The product is also marked «sold out» on the site, for every day, until you mark it available again.",
           "yes": "Yes, remove from the orders",
           "none": "No open order has {name} on this day, so there is no one to tell.",
           "changed": "{count, plural, one {Removed {name} from one order; its total went down.} other {Removed {name} from # orders; their totals went down.}}",
           "closed": "{count, plural, one {One order was cancelled because it had only {name}. The customer is sent a message about it.} other {# orders were cancelled because they had only {name}. The customers are sent a message about it.}}",
+          "closed_own": "{count, plural, one {One order you added yourself was cancelled because it had only {name}. The customer is not sent a message, so let them know.} other {# orders you added yourself were cancelled because they had only {name}. The customers are not sent a message, so let them know.}}",
           "skipped": "{count, plural, one {One order was not changed because it needs your own attention: it waits for an answer to a change you proposed, its final price is set, or a payment is already logged. On the order's card you can propose a new total without {name}.} other {# orders were not changed because they need your own attention: they wait for an answer to a change you proposed, their final price is set, or a payment is already logged. On each order's card you can propose a new total without {name}.}}",
           "marked": "{name} is now marked «sold out» on the site. When it is back in stock, mark it available again in the products list.",
           "not_marked": "{name} can still be ordered on the site. The business owner can mark it «sold out» in the products list.",
@@ -10097,7 +10100,7 @@
           "lead_time_hours": "How long before pickup or delivery an order must be placed, so you have time to prepare. If your shop already says how many days ahead to order, changing it here updates that too. Picked less than 24 hours? That sentence comes off the shop.",
           "windows": "The days and hours when orders can be picked up or delivered.",
           "product_ids": "Which products customers can order from your shop.",
-          "business_id_number": "Why is this needed? The Consumer Protection Law (section 14C) requires a remote seller to give the customer, before the order, their name, dealer or ID number and address, and to send them in the confirmation too. Of your address, only the city is shown today. Customers see the number only if they tap «Seller details» on an order, a group buy, a surprise bag or a paid sign-up, and in the confirmation they get. It does not appear in the shop."
+          "business_id_number": "Why is this needed? The Consumer Protection Law (section 14C) requires a remote seller to give the customer, before the order, their name, dealer or ID number and address, and to send them in the confirmation too. Of your address, only the city is shown today. Customers see the number only if they tap «Seller details» on an order, a group buy, a surprise bag or a paid sign-up, and on the order's page and in the emails about the order or sign-up. It does not appear in the shop."
         },
         "preview_link": "How customers see it",
         "ring_toggle": "Sound on a new order, while this page is open",
@@ -10354,7 +10357,7 @@
       },
       "weekly_summary": {
         "heading": "Weekly summary by email",
-        "helper": "A short email with the numbers, every week your shop had views. When Sunday is a holiday, it is skipped.",
+        "helper": "A short email with the numbers, in a week when your shop had at least 5 views, or when someone contacted you from it. When Sunday is a holiday, it is skipped.",
         "label": "Get the weekly summary"
       },
       "closed_day_orders": {
@@ -10771,7 +10774,7 @@
         "open": "Change email address",
         "new_label": "New email address",
         "save": "Save address",
-        "sent": "We sent a verification email to {email}. Click the link in it, and from then on our emails will go to the new address."
+        "sent": "From now on our emails will go to {email}. To get emails about your own orders too, click the link we sent there."
       },
       "field_phone_label": "Phone",
       "field_phone_hint": "For WhatsApp updates from businesses you follow",
@@ -11277,7 +11280,7 @@
         "submit_cta": "Delete the account",
         "submit_deleting": "Deleting…",
         "business_warning": "Deleting your account also deletes {name}: the shop, products, events, reviews and photos. Open group buys will be cancelled and participants notified. The shop address will not be reused. This cannot be undone.",
-        "pause_offer": "Just need a break? Switch to \"On break\", with or without a return date. Your shop stays up, marked as on break, but is hidden from search until you return.",
+        "pause_offer": "Just need a break? Switch to \"On break\", with or without a return date. Your shop stays up, marked as on break, and is left out of the lists until you return. People who type its name in search still see it in the suggestions.",
         "pause_cta": "Go on break",
         "admin_blocked": "A system admin account can't be deleted from here. The main admin must first remove its admin permission.",
         "super_admin_blocked": "This is the site's main account and it can't be deleted.",
@@ -11701,7 +11704,7 @@
       "body": "It may be more than 14 days since it was sent, or it was copied only in part. Write to us and we will send a new link.",
       "contact": "Contact us",
       "new_link": "Send me a new link",
-      "new_link_sent": "Got it. We will send you a new link."
+      "new_link_sent": "We got your request. If we recognize the link, a new one will reach you."
     },
     "claimed": {
       "title": "This shop is already linked to an account",
@@ -11972,7 +11975,7 @@
         "image_failed": "We couldn't upload the photo. Try again.",
         "reason": "Why it's available",
         "reason_none": "No reason",
-        "price_from_product": "Your shop's regular price appears struck through next to the price.",
+        "price_from_product": "Your shop's regular price appears struck through next to the price, if it is higher and the product has a single per-unit price.",
         "price_free_typed": "The regular price you type below shows struck through beside the price, if it is higher.",
         "personal_text_note": "A cake with a name or a personal message: remove or cover the writing before you photograph and hand it over.",
         "regular_price": "Regular price (optional)",
@@ -13119,7 +13122,7 @@
       },
       "ready": {
         "title": "The order is ready for pickup",
-        "body": "Tap <b>“{ready}”</b>, and the customer gets a WhatsApp, and an email too if they have an account on the site. Deliveries skip this step."
+        "body": "Tap <b>“{ready}”</b>, and the customer gets a WhatsApp, or an email if a WhatsApp can't reach them and they have an account on the site. Deliveries skip this step."
       },
       "handed": {
         "title": "The customer has the order",
@@ -13159,7 +13162,7 @@
     "more_copy_title": "A copy of your orders by WhatsApp or email",
     "more_copy_body": "In «Orders», «Settings» tab, add a WhatsApp number or an email in the «Send orders to someone else too» card. They confirm once, and from then on every new order reaches them too. You can choose to send only the pickup orders of one point, or only deliveries, and to send there only orders you did not answer within {remindHours} hours. A copy gives no access to the site: you or a team member confirm the order.",
     "more_courier_title": "A courier or delivery company",
-    "more_courier_body": "A courier who takes deliveries by WhatsApp or email? Add their number or email exactly as above, and choose “Deliveries only”. Once they confirm, every new delivery reaches them with the customer's address and phone. An automatic link to a delivery company's system doesn't exist yet.",
+    "more_courier_body": "A courier who takes deliveries by WhatsApp or email? Add their number or email exactly as above, and choose “Deliveries only”. Once they confirm, every new delivery reaches them. Only the email has the customer's address and phone, so email is the better choice for a courier. An automatic link to a delivery company's system doesn't exist yet.",
     "share_title": "Now tell your customers",
     "share_body": "The same screen has a ready message called “What's on this week”: what can be ordered, on which days, and a link to your shop. Tap “Send on WhatsApp” and choose who gets it, a group or your status.",
     "share_repeat": "Have regular customers? Tell them that once they sign in, they can tick “Order this again every week” in the order form. The order will reach you every week, for the same day of the week. It is not offered with alcohol, with a product ordered more than a week ahead, or for a parcel sent across the country.",
@@ -14689,7 +14692,7 @@
       "meta_title": "How to cancel a transaction",
       "meta_description": "Where to cancel a transaction made on Mehamakor, and what to do when the link is missing.",
       "intro": "Your transaction is with the business. You cancel it here on the site or with the business.",
-      "order_body": "With an account: in “<link>My orders</link>”, with the “{button}” button. Without an account: through the link you got by email or WhatsApp.",
+      "order_body": "With an account: in “<link>My orders</link>”, with the “{button}” button. Without an account: on the page that opened after you sent the order, or through the WhatsApp link that comes once the business confirms.",
       "registration_title": "A workshop, event or experience",
       "registration_body": "Through the link in the confirmation email, with the “{button}” button.",
       "group_buy_body": "On the group's page, with the “{button}” button.",

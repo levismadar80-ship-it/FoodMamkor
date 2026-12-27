@@ -7,7 +7,8 @@ Purpose:  The one owner of the waitlist's two writes — adding an entry
           delivery areas (PUT /producers/me → BackgroundTasks → notify_cities).
           MEH-4467: notify_reached is the daily catch-up for every other way a
           city is reached (the page came back to the site, an admin's edit,
-          nationwide delivery turned on); delivery_waitlist_job runs it.
+          nationwide delivery turned on); run_delivery_waitlist_catchup
+          runs it at 10:20 Israel, never on Shabbat or a festival.
 Touches:  delivery_waitlist rows; services.email.send_email (Resend, fail-open).
 Does NOT: decide whether a business is live (that is `is_business()` from
           producer_listing, composed here exactly as the favorite alerts do —
@@ -37,11 +38,14 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.data.cities import city_key, city_variants, town_key
 from app.database import end_transaction
+from app.market import MARKET
 from app.models import DeliveryWaitlistEntry, Producer, User
+from app.sentry import capture_background_exception
 from app.services.email import send_email
 from app.services.email_layout import MAX_LABEL, MUTED, frame, greeting_html
 from app.services.registration_emails import _button
 from app.services.listing_delivery_filters import _delivery_city_condition
+from app.services.job_heartbeat import cron_monitor_config, heartbeat
 from app.services.producer_listing import is_business
 from app.services.signup_race import canonical_email
 from app.utils.clock import utc_now
@@ -447,3 +451,49 @@ def claim_host_confirm_send(
         return "limit_reached"
     entry.host_confirm_sent_at = now  # type: ignore[assignment]
     return "send"
+
+
+# ---------- the daily catch-up (MEH-4467) ----------
+
+WAITLIST_CATCHUP_CRON = "20 10 * * *"
+WAITLIST_CATCHUP_TZ = MARKET.time_zone
+
+
+# REUSES: app/services/document_expiry_email.py — heartbeat + fresh session,
+# never raises into the scheduler thread.
+@heartbeat(
+    "delivery-waitlist-daily",
+    cron_monitor_config(WAITLIST_CATCHUP_CRON, timezone=WAITLIST_CATCHUP_TZ),
+)
+def run_delivery_waitlist_catchup() -> None:
+    from app.database import SessionLocal
+    from app.services.hebrew_calendar import is_rest_day
+    from app.utils.clock import israel_today
+
+    if is_rest_day(israel_today()):
+        return
+    db = SessionLocal()
+    try:
+        due = notify_reached(db)
+        logger.info("[DELIVERY-WAITLIST] run complete, %d due", due)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="delivery_waitlist_catchup")
+        logger.error("[DELIVERY-WAITLIST] run crashed", exc_info=True)
+    finally:
+        db.close()
+
+
+def register_delivery_waitlist_catchup(scheduler: Any) -> None:
+    """MEH-4467: daily at 10:20 Israel."""
+    from apscheduler.triggers.cron import CronTrigger
+
+    scheduler.add_job(
+        run_delivery_waitlist_catchup,
+        CronTrigger.from_crontab(WAITLIST_CATCHUP_CRON, timezone=WAITLIST_CATCHUP_TZ),
+        id="meh_4467_delivery_waitlist_daily",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=3600,
+    )

@@ -486,6 +486,7 @@ class CustomerMessageOut(BaseModel):
         "review_request",
         # MEH-4066: the buyer's «נשלחה» and «closed» emails.
         "received",
+        "confirmed_email",
         "closed_email",
         "ready_email",  # MEH-4113
         "ready",  # MEH-4113

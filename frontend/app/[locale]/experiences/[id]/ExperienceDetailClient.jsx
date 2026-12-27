@@ -312,7 +312,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           {/* MEH-4150: the AI approved it, so it went up at once. */}
           {justSubmitted && ex.status === "approved" && (
             <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
-              {t("just_published")}
+              {hostBiz ? t("just_published") : tForm("toast_waiting")}
             </div>
           )}
 

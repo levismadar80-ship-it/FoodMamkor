@@ -63,6 +63,9 @@ export function SoldOutResult({ done, onClose }) {
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
   useEffect(() => box.current?.focus(), []);
   const { result, name, dayName } = done;
+  // The site messages only a buyer who ordered on it, never one the business added itself.
+  const own = result.closed.filter((/** @type {any} */ order) => order.source === "owner").length;
+  const told = result.closed.length - own;
   const nothing = result.changed.length + result.closed.length + result.skipped === 0;
   // A waiting order's buyer sees the new lines when she confirms it; a confirmed one needs her word now.
   const tell = result.changed.filter((/** @type {any} */ order) => order.status !== "pending");
@@ -70,7 +73,8 @@ export function SoldOutResult({ done, onClose }) {
     <div ref={box} tabIndex={-1} className="space-y-2 rounded-md border border-border p-3 text-sm focus-ring" data-testid="sold-out-result">
       {nothing && <p>{t("none", { name })}</p>}
       {result.changed.length > 0 && <p>{t("changed", { count: result.changed.length, name })}</p>}
-      {result.closed.length > 0 && <p>{t("closed", { count: result.closed.length, name })}</p>}
+      {told > 0 && <p>{t("closed", { count: told, name })}</p>}
+      {own > 0 && <p>{t("closed_own", { count: own, name })}</p>}
       {result.skipped > 0 && <p>{t("skipped", { count: result.skipped, name })}</p>}
       <p className="text-fg-muted">{t(result.marked ? "marked" : "not_marked", { name })}</p>
       {tell.length > 0 && (
