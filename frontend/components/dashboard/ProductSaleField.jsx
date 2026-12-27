@@ -142,7 +142,7 @@ function SaleForm({ productId, onSaved }) {
         }} />
       <DateField label={t("until_label")} value={lastDay} onChange={setPicked} required
         min={today} max={addDays(today, LAST_DAY_AHEAD)} testId="product-sale-until" />
-      <Button type="button" size="sm" busy={busy} onClick={save} data-testid="product-sale-save">{t("save")}</Button>
+      <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-sale-save">{t("save")}</Button>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>
   );
