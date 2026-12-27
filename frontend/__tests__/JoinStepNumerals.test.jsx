@@ -38,10 +38,10 @@ import JoinPage from "@/app/[locale]/join/page";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
 describe("MEH-2564 · /join step numerals", () => {
-  it("renders 1–4 as small brand-green badges in the body font", async () => {
+  it("renders 1–3 as small brand-green badges in the body font", async () => {
     render(await JoinPage({ params: Promise.resolve({ locale: "he" }) }));
     const nums = screen.getAllByTestId("join-step-numeral");
-    expect(nums.map((n) => n.textContent)).toEqual(["1", "2", "3", "4"]);
+    expect(nums.map((n) => n.textContent)).toEqual(["1", "2", "3"]);
     for (const n of nums) {
       const cls = n.className.split(/\s+/);
       expect(cls).toContain("text-primary-dark");

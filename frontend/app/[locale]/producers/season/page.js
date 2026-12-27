@@ -29,6 +29,7 @@ import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { withoutSeasonBadge } from "@/lib/badges";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { landingMetadata } from "@/lib/landing-listing";
@@ -144,8 +145,9 @@ export default async function SeasonHubPage({ params, searchParams }) {
       <PageTitle kind="page">{t("heading")}</PageTitle>
       <p className="mt-3 max-w-read text-base leading-relaxed text-fg-muted">{t("intro")}</p>
 
-      <section className="mt-10" aria-labelledby="season-businesses">
-        <SectionHeading id="season-businesses">{t("businesses_heading")}</SectionHeading>
+      <section className="mt-3" aria-labelledby="season-businesses">
+        {/* The page title says the same just above, so it is for screen readers only. */}
+        <SectionHeading id="season-businesses" className="sr-only">{t("businesses_heading")}</SectionHeading>
         <p className="mt-2 max-w-read text-sm text-fg-muted">{t("businesses_note")}</p>
         {items.length === 0 ? (
           <div className="mt-6 max-w-3xl" data-testid="season-empty">
@@ -155,7 +157,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
         ) : (
           <div className="mt-6 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="season-grid">
             {items.map((p) => (
-              <ProducerCard key={p.id} producer={p} referrer="season-hub" />
+              <ProducerCard key={p.id} producer={withoutSeasonBadge(p)} referrer="season-hub" />
             ))}
           </div>
         )}

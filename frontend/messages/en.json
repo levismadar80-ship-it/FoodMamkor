@@ -5086,7 +5086,7 @@
   "events": {
     "list": {
       "title": "What's on at local businesses",
-      "subtitle": "Weekend after weekend, straight from the source",
+      "subtitle": "Markets, workshops and experiences",
       "subtitle_experiences": "Learn, taste, and discover at local businesses",
       "h1_experiences": "Food experiences & workshops",
       "breadcrumb_events": "Events",
@@ -6513,15 +6513,13 @@
     "trust_hint": "The shop is free",
     "how": {
       "eyebrow": "How it works",
-      "heading": "How it works in four steps",
+      "heading": "How it works in three steps",
       "step1_title": "Sign up",
       "step1_text": "A short form about your business and contact details. About 3 minutes. Photos come later, from the dashboard.",
       "step2_title": "Complete your shop",
       "step2_text": "In the dashboard you add a photo, add one product or one workshop, verify your phone and email, then press «Send for review».",
       "step3_title": "We check before your shop goes live",
       "step3_text": "Our team goes over the business and the story, and reaches out for a short intro if needed. Your business is usually on the site within 3 business days of you sending it.",
-      "step4_title": "Customers reach you directly",
-      "step4_text": "The contact button in the shop opens a direct conversation with you: WhatsApp, phone, or another channel. Contact and payment stay strictly between you and your customers.",
       "process_link": "The full acceptance process"
     },
     "prepare": {
@@ -6581,6 +6579,7 @@
       "question": "Have a question before you join?"
     },
     "meta_line": "The shop is free · about 3 minutes to sign up · usually live within 3 business days of sending it for review",
+    "sticky_line": "About 3 minutes to sign up · usually live within 3 business days of sending it for review",
     "guide_link": "How orders work",
     "guide_links": {
       "rescue_bags": "How to sell surprise bags",
@@ -6593,7 +6592,7 @@
       "found_title": "Easy to find",
       "found_text": "Your shop appears on Mehamakor's map and in its search.",
       "direct_title": "Customers contact you directly",
-      "direct_text": "A button in your shop opens a chat with you, on WhatsApp, by phone or the channel you choose. Your customers stay yours.",
+      "direct_text": "A button in your shop opens a chat with you, on WhatsApp, by phone or the channel you choose. Your customers stay yours, and they pay you directly.",
       "one_place_title": "Everything in one place",
       "one_place_text": "Orders, delivery areas and reviews, all in one dashboard. Everything is free during the launch."
     },
