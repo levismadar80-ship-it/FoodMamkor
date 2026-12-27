@@ -206,17 +206,22 @@ def step_up_options(
 def register_options(
     request: Request,
     proof: StepUp,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> CeremonyOptions:
     _require_enabled()
-    if len(pk.passkeys_of(db, user)) >= pk.MAX_PASSKEYS:
+    keyed = len(pk.passkeys_of(db, user))
+    if keyed >= pk.MAX_PASSKEYS:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=api_error_detail("admin_passkey_limit_reached", _CAP),
         )
     _check_step_up(db, user, proof)
     db.commit()  # a recovery code spent as step-up stays spent
+    if keyed and proof.recovery_code:
+        # Now, not when the key is added: whoever holds the code may stop here.
+        _tell_her(background_tasks, user, "code_used")
     options, ticket = pk.registration_options(db, user)
     return CeremonyOptions(ticket=ticket, options=options)
 

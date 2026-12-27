@@ -569,6 +569,23 @@ def test_a_recovery_code_adds_a_passkey_from_a_second_device(client, db, passkey
     assert db.query(AdminPasskey).filter_by(user_id=admin.id).count() == 2
 
 
+def test_a_code_spent_on_adding_a_passkey_is_told_even_if_she_stops_there(
+    client, db, passkeys_on, access_mails
+):
+    admin = make_user(db, role="admin")
+    _pc, h, codes = _enroll(client, admin)
+    access_mails.clear()
+    url = "/auth/passkey/register/options"
+    assert (
+        client.post(url, json={"recovery_code": "no-such-code"}, headers=h).status_code
+        == 403
+    )
+    assert _changes(access_mails, admin) == []
+    r = client.post(url, json={"recovery_code": codes[0]}, headers=h)
+    assert r.status_code == 200, r.text
+    assert _changes(access_mails, admin) == ["code_used"]
+
+
 def test_adding_a_passkey_signs_every_other_device_out(client, db, passkeys_on):
     """A new passkey is a new way into an admin account, so every session
     opened before it ends, as logout-all and an email change do (MEH-3425).

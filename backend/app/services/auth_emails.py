@@ -477,12 +477,14 @@ def send_passkey_notice(email: str, *, added: bool, test_cause: bool = False) ->
     )
 
 
-# MEH-4873: the four sentences, approved by Sapir 26/12/2026.
+# MEH-4873: the first four sentences, approved by Sapir 26/12/2026; the fifth
+# under her «הנוסחים אתה תבדוק ותאשר», 27/12/2026.
 ADMIN_ACCESS_CHANGES = {
     "added": "עכשיו נוסף מפתח גישה לחשבון הניהול של מהמקור.",
     "removed": "עכשיו הוסר מפתח גישה מחשבון הניהול של מהמקור.",
     "codes": "עכשיו נוצרו קודי שחזור חדשים לחשבון הניהול של מהמקור.",
     "recovery": "עכשיו נכנסו לחשבון הניהול של מהמקור עם קוד שחזור.",
+    "code_used": "עכשיו השתמשו בקוד שחזור כדי להוסיף מפתח גישה לחשבון הניהול של מהמקור.",
 }
 
 
