@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1432 columns.
+112 tables, 1433 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -130,7 +130,7 @@
 | `social_posts` | 17 | producers |
 | `static_pages` | 5 | — |
 | `user_phone_otp_tokens` | 10 | users |
-| `users` | 31 | producers |
+| `users` | 32 | producers |
 
 ### `admin_audit_log`
 
@@ -3090,6 +3090,7 @@
 | `google_id` | `VARCHAR(200)` | yes |  | UNIQUE | technical |
 | `apple_id` | `VARCHAR(200)` | yes |  | UNIQUE | technical |
 | `is_blocked` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | identity |
+| `locale` | `VARCHAR(2)` | yes |  |  | identity |
 | `is_test` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | identity |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | identity |
 | `last_active_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
@@ -3110,6 +3111,10 @@
 | `rescue_block_cleared_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `group_buy_block_cleared_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | identity |
+
+**CHECK**
+
+- `users_locale_check`: `locale ~ '^[a-z]{2}$'`
 
 **UNIQUE**
 

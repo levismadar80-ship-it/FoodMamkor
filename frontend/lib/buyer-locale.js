@@ -23,6 +23,16 @@ export function buyerLocaleOptions(locale) {
   return locale && locale !== routing.defaultLocale ? { params: { locale } } : {};
 }
 
+/**
+ * The language of the page she is on, read from the address: for code that runs
+ * where there is no useLocale. A page with no language in its address is Hebrew.
+ * @returns {string}
+ */
+export function pageLocale() {
+  const first = window.location.pathname.split("/")[1];
+  return routing.locales.find((locale) => locale === first) ?? routing.defaultLocale;
+}
+
 /** Requests whose answer reaches the person by email (backend/app/services/auth_emails.py). */
 const ACCOUNT_EMAIL_PATHS = new Set([
   "/auth/register",
@@ -39,14 +49,12 @@ const ACCOUNT_EMAIL_PATHS = new Set([
 /**
  * Adds the page's language to a request about her account that sends an email.
  * One place for all of them, because a button for the same request stands on
- * several screens. Reads the address: it runs outside React, where there is no
- * useLocale.
+ * several screens.
  * @param {{ url?: string, method?: string, params?: any }} config
  */
 export function addAccountEmailLocale(config) {
   if (typeof window === "undefined" || (config.method ?? "get").toLowerCase() === "get") return;
   if (!ACCOUNT_EMAIL_PATHS.has(config.url ?? "")) return;
-  const first = window.location.pathname.split("/")[1];
-  const { params } = buyerLocaleOptions(routing.locales.find((locale) => locale === first));
+  const { params } = buyerLocaleOptions(pageLocale());
   if (params) config.params = { ...config.params, ...params };
 }

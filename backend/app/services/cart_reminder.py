@@ -31,6 +31,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.data.site_languages import DEFAULT_LANGUAGE
 from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.models.product_orders import ProductOrder, ProductOrderItem
@@ -42,11 +43,12 @@ from app.models.saved_carts import (
 )
 from app.services.product_order_guards import order_settings
 from app.services import email_link_token
-from app.services.advertising_mail import (
-    ADVERTISING_PREFIX,
-    ADVERTISING_REPLY_TO,
-    SENDER_LINE,
-    sender_line_html,
+from app.services.advertising_mail import ADVERTISING_REPLY_TO
+from app.services.buyer_language import (
+    notice_words,
+    site_url,
+    user_language,
+    words_in,
 )
 from app.services.email import send_email_result
 from app.services.email_layout import button, frame, keep_quantities, note_row
@@ -293,7 +295,10 @@ def _line_product_id(key: str) -> UUID | None:
 
 
 def orderable_lines(
-    db: Session, producer: Producer, picks: dict[str, int]
+    db: Session,
+    producer: Producer,
+    picks: dict[str, int],
+    locale: str = DEFAULT_LANGUAGE,
 ) -> list[tuple[str, str, int]]:
     """(key, the line as an order writes it, qty) for every line still on the
     menu and in stock now, in the cart's order. Empty = nothing to remind her
@@ -318,11 +323,13 @@ def orderable_lines(
     for key, qty in picks.items():
         product = products.get(_line_product_id(key))
         if product is not None:
-            lines.append((key, _line_text(key, product, int(qty)), int(qty)))
+            lines.append((key, _line_text(key, product, int(qty), locale), int(qty)))
     return lines
 
 
-def _line_text(key: str, product: Product, qty: int) -> str:
+def _line_text(
+    key: str, product: Product, qty: int, locale: str = DEFAULT_LANGUAGE
+) -> str:
     """The cart line in the order's own words: its weight for a weighed
     product, and the size she picked. The key is `product~size~add-ons`
     (frontend/lib/product-variants.js); the add-ons are not named here, the
@@ -335,24 +342,35 @@ def _line_text(key: str, product: Product, qty: int) -> str:
             qty=qty,
             price_unit=product.price_unit,
             variant_name=names.get(size),
-        )
+        ),
+        words_in(locale),
     )
 
 
-# --- the email (copy under Sapir's «מאשרת לעשות הכל בנוסף», 14/12) -------------
+# --- the email (texts: services/notice_copy*.py) -------------------------------
 
 
-def _items_text(lines: list[tuple[str, str, int]]) -> str:
+def _items_text(
+    lines: list[tuple[str, str, int]], locale: str = DEFAULT_LANGUAGE
+) -> str:
     shown = [line for _, line, _ in lines[:SHOWN_ITEMS]]
     more = len(lines) - SHOWN_ITEMS
     text = ", ".join(shown)
-    return f"{text} ועוד {more}" if more > 0 else text
+    return (
+        str(notice_words(locale).CART_MORE.format(items=text, count=more))
+        if more > 0
+        else text
+    )
 
 
-def page_link(producer: Producer, lines: list[tuple[str, str, int]]) -> str:
+def page_link(
+    producer: Producer,
+    lines: list[tuple[str, str, int]],
+    locale: str = DEFAULT_LANGUAGE,
+) -> str:
     """The business page with the cart in its `?cart=` query, so it fills on
     any device, not only the browser that kept it (lib/order-link.js)."""
-    page = f"{settings.frontend_url.rstrip('/')}/producer/{producer.id}"
+    page = f"{site_url(locale)}/producer/{producer.id}"
     linked = []
     for key, _, qty in lines:
         if (m := _LINK_KEY.match(key)) is not None:
@@ -366,43 +384,45 @@ def page_link(producer: Producer, lines: list[tuple[str, str, int]]) -> str:
     return cart_link(page, linked) if linked else page
 
 
-def reminder_subject(business: str) -> str:
-    return f"{ADVERTISING_PREFIX}ההזמנה שהתחלתם אצל {business} עוד מחכה"
+def reminder_subject(business: str, locale: str = DEFAULT_LANGUAGE) -> str:
+    return str(notice_words(locale).CART_SUBJECT.format(business=business))
 
 
 def render_reminder(
-    business: str, lines: list[tuple[str, str, int]], link: str, stop_url: str
+    business: str,
+    lines: list[tuple[str, str, int]],
+    link: str,
+    stop_url: str,
+    locale: str = DEFAULT_LANGUAGE,
 ) -> tuple[str, str]:
     """(plain, html). Plural address, as the site writes to buyers."""
-    items = _items_text(lines)
-    intro = f"בחרתם אצל {business}: {items}. ההזמנה עוד לא נשלחה."
-    why = (
-        "קיבלתם את המייל הזה כי הסכמתם לקבל מייל פרסומת על הזמנה שלא שלחתם. "
-        "לא יותר ממייל אחד בשבוע."
-    )
+    words = notice_words(locale)
+    intro = words.CART_LEAD.format(business=business, items=_items_text(lines, locale))
     plain = (
-        f"{intro}\n\n[להמשיך להזמנה]\n{link}\n\n{why}\n"
-        f"להפסקת מיילי הפרסומת על הזמנות שלא שלחתם: {stop_url}\n\n{SENDER_LINE}\n\nצוות מהמקור"
+        f"{intro}\n\n[{words.CART_BUTTON}]\n{link}\n\n{words.CART_WHY}\n"
+        f"{words.CART_STOP}: {stop_url}\n\n{words.SENDER_LINE}\n\n{words.SIGN_OFF}"
     )
     para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
     small = 'style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;"'
     stop = (
         f'<a href="{html_escape(stop_url)}" style="color:#4B4840;'
-        f'text-decoration:underline;">להפסקת מיילי הפרסומת על הזמנות שלא שלחתם</a>'
+        f'text-decoration:underline;">{words.CART_STOP}</a>'
     )
     html = frame(
-        f"ההזמנה שהתחלתם אצל {html_escape(business)} עוד מחכה",
+        words.CART_TITLE.format(business=html_escape(business)),
         f"<p {para}>{html_escape(keep_quantities(intro))}</p>",
-        button(link, "להמשיך להזמנה")
-        + note_row(f"<p {small}>{html_escape(why)}</p><p {small}>{stop}</p>"),
-        footer_html=sender_line_html(),
+        button(link, words.CART_BUTTON)
+        + note_row(
+            f"<p {small}>{html_escape(words.CART_WHY)}</p><p {small}>{stop}</p>"
+        ),
+        footer_html=html_escape(words.SENDER_LINE),
+        lang=locale,
     )
     return plain, html
 
 
-def _stop_url(token: str) -> str:
-    base = settings.frontend_url.rstrip("/")
-    return f"{base}{UNSUBSCRIBE_PATH}?{urlencode({'token': token})}"
+def _stop_url(token: str, locale: str = DEFAULT_LANGUAGE) -> str:
+    return f"{site_url(locale)}{UNSUBSCRIBE_PATH}?{urlencode({'token': token})}"
 
 
 def reminder_unsubscribe_headers(token: str) -> dict[str, str]:
@@ -475,10 +495,11 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
     producer = db.get(Producer, cart.producer_id)
     if producer is None or not takes_site_orders(db, producer):
         return "closed"
-    lines = orderable_lines(db, producer, dict(cart.picks or {}))
+    user = db.get(User, cart.user_id)
+    locale = user_language(user)
+    lines = orderable_lines(db, producer, dict(cart.picks or {}), locale)
     if not lines:
         return "empty"
-    user = db.get(User, cart.user_id)
     if user is None or not user.email:
         return "taken"
     before = _claim_cart(db, cart, now)
@@ -487,11 +508,15 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
     token = reminder_unsubscribe_token(user.id)
     business = str(producer.name)
     plain, html = render_reminder(
-        business, lines, page_link(producer, lines), _stop_url(token)
+        business,
+        lines,
+        page_link(producer, lines, locale),
+        _stop_url(token, locale),
+        locale,
     )
     outcome = send_email_result(
         str(user.email),
-        reminder_subject(business),
+        reminder_subject(business, locale),
         plain,
         html=html,
         test_cause=bool(user.is_test) or bool(getattr(producer, "is_test", False)),

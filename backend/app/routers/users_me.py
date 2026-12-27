@@ -71,7 +71,11 @@ from app.services.auth_emails import (
     send_password_changed_notice,
     send_verify_email,
 )
-from app.services.buyer_language import SiteLocale, page_language  # MEH-4467
+from app.services.buyer_language import (  # MEH-4467
+    SiteLocale,
+    known_language,
+    page_language,
+)
 from app.services.password_policy import validate_password
 from app.utils.clock import utc_now
 from app.utils.db_worker import run_db_worker_for_session
@@ -438,6 +442,23 @@ def confirm_user_phone_otp(
     if not user_phone_verify.confirm(db, user, body.code):
         raise HTTPException(status_code=400, detail=_BAD_CODE)
     return {"detail": "הטלפון אומת"}
+
+
+@router.put("/locale", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("30/hour")
+def keep_site_language(
+    request: Request,
+    locale: SiteLocale = None,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """The language of the page she is on, for the emails that come later
+    (MEH-4467). DO NOT read a missing or unknown one as Hebrew: here it changes
+    nothing, or a page newer than the server would reset her."""
+    known = known_language(locale)
+    if known is not None and known != user.locale:
+        user.locale = known  # type: ignore[assignment]
+        db.commit()
 
 
 @router.get("/email-status", response_model=EmailStatusOut)

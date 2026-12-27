@@ -1136,6 +1136,7 @@ users.is_blocked	identity	a user account
 users.is_producer	identity	a user account
 users.is_test	identity	a user account
 users.last_active_at	technical	sign-in and security data of the account
+users.locale	identity	the language of the site she last used while signed in (such as en), so that emails that come later are in it; part of her account (MEH-4467)
 users.name	identity	a user account
 users.password_changed_at	technical	sign-in and security data of the account
 users.password_hash	technical	sign-in and security data of the account

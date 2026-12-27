@@ -9,7 +9,8 @@ Does NOT: choose for a business or an admin: they read Hebrew whatever
 Related:  app/data/site_languages.py (the list), product_order_copy.py and
           product_order_copy_en.py (the texts), product_order_outbox.py,
           product_order_repeat.py, product_order_no_show_email.py,
-          auth_emails.py and auth_email_copy*.py (the account)
+          auth_emails.py and auth_email_copy*.py (the account),
+          notice_copy*.py (back in stock, a freed time, a cart, a block)
 History:  MEH-4467 (creation)
 """
 
@@ -48,6 +49,13 @@ def buyer_locale(order: Any) -> str:
     return page_language(getattr(order, "buyer_locale", None))
 
 
+def user_language(user: Any) -> str:
+    """The language of the site this account last used while signed in
+    (users.locale). NULL is Hebrew. For an email she did not ask for at that
+    moment: one that answers a request reads the page instead."""
+    return page_language(getattr(user, "locale", None))
+
+
 def words_in(locale: str) -> ModuleType:
     """The texts file of a language in LANGUAGES."""
     return import_module(f"app.services.{LANGUAGES[locale].texts}")
@@ -63,7 +71,14 @@ def account_words(locale: str) -> ModuleType:
     return import_module(f"app.services.{LANGUAGES[locale].account_texts}")
 
 
+def notice_words(locale: str) -> ModuleType:
+    """The texts of the emails that come later, in a language in LANGUAGES."""
+    return import_module(f"app.services.{LANGUAGES[locale].notice_texts}")
+
+
 def site_url(locale: str) -> str:
     """The site in this language, with no slash at its end: Hebrew pages have
     no prefix in our links."""
-    return settings.frontend_url + ("" if locale == DEFAULT_LANGUAGE else f"/{locale}")
+    return settings.frontend_url.rstrip("/") + (
+        "" if locale == DEFAULT_LANGUAGE else f"/{locale}"
+    )

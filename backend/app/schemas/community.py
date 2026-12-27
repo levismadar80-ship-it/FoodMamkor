@@ -24,6 +24,9 @@ class UserOut(BaseModel):
     name: str
     city: str | None = None
     phone: str | None = None
+    # MEH-4467: the site language kept for her later emails; None = Hebrew. The
+    # page compares it with its own and sends PUT /users/me/locale on a change.
+    locale: str | None = None
     # MEH-3302: the current phone was verified with a WhatsApp code. WhatsApp
     # alerts are paused until it is (string 19). Timestamps are never exposed.
     phone_verified: bool = False

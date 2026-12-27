@@ -54,6 +54,7 @@ erDiagram
         uuid producer_id FK "nullable, links to owned producer; ON DELETE SET NULL (MEH-773)"
         string google_id UK
         string apple_id UK
+        string locale "MEH-4467: a language code (en), the site she last used signed in; NULL reads as Hebrew"
         boolean is_blocked
         boolean is_test "MEH-2952 — NOT NULL default false; seeded test identity; never in a response"
         timestamp created_at
