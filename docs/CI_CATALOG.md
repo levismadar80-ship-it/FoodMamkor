@@ -34,7 +34,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
 <!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
-36 workflows · 34 פעילים · 2 כבויים ב-GitHub · 16 רצים על PR · 14 מתוזמנים · 3 ידניים בלבד.
+37 workflows · 35 פעילים · 2 כבויים ב-GitHub · 17 רצים על PR · 14 מתוזמנים · 3 ידניים בלבד.
 
 ### שער מיזוג
 
@@ -89,6 +89,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | קובץ | שם | מה זה בודק | מתי רץ | jobs | ריצה חדשה מבטלת ישנה | חוסם מיזוג | מי מטפלת באדום | מצב |
 |---|---|---|---|---|---|---|---|---|
 | `cancel-closed-pr-runs.yml` | Cancel runs of a closed PR | כש-PR נסגר או ממוזג, מבטל את הריצות שלו שעדיין ממתינות או רצות (רק אירועי pull_request של הענף שלו). | PR (closed) | 1 | לא | לא | קפטן המיזוג | פעיל |
+| `close-train-members.yml` | Close a landed train's members | כשרכבת מיזוג נכנסת ל-staging, סוגר כל PR שהיא לקחה ושלא השתנה מאז. מי שהשתנה נשאר פתוח עם אזהרה (`scripts/pr/close-train-members.py`). | PR → staging (closed) | 1 | לא | לא | קפטן המיזוג | פעיל |
 | `pr-reconcile.yml` | PR reconcile (Linear) | השוואה שבועית בין PRs לכרטיסי Linear (dry-run). | תזמון `0 6 * * 0` UTC<br>ידני | 1 | לא | לא | thread תחזוקה | פעיל |
 | `stale-pr-runs.yml` | Reclaim stale PR checks | מבטל בדיקות ישנות שממתינות בתור אחרי מיזוג, החלפת גרסה או מעבר לטיוטה. הפעלה ידנית מציגה דוח בלבד. | תזמון `23 * * * *` UTC<br>ידני | 1 | לא | לא | צוות הפיתוח | פעיל |
 | `stale.yml` | Stale PR sweep | מסמן PR שלא זז 7 ימים, וסוגר אחרי 7 נוספים. | תזמון `0 6 * * *` UTC<br>ידני | 1 | — | לא | — | פעיל |
@@ -281,6 +282,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`text-map-guard.sh`](../scripts/checks/text-map-guard.sh) | FAIL a pull request that changes code a user-facing text describes (the privacy policy, the terms, the cookie notice, the owner guides, the outreach facts sheet) and whose body does not say, for each such text, whether it was updated. | Repo guards |
 | [`text-wrap-guard.sh`](../scripts/checks/text-wrap-guard.sh) | Fail when frontend code uses `break-all`, which splits an email or a web address after any letter, or when a new page sends people to our mailbox instead of /contact (MEH-2109). | Repo guards |
 | [`tool-copy-sync-guard.sh`](../scripts/checks/tool-copy-sync-guard.sh) | A PR that adds a file to an existing tool's `codeRef` in frontend/lib/business-features.js must change that tool's copy too (business_features.items.<id> in frontend/messages/he.json) — the /join list and the site assistant both read it — or say why not in… | Repo guards |
+| [`train-members-guard.sh`](../scripts/checks/train-members-guard.sh) | BLOCKING. A merge train's PR body lists every PR it carries with the commit it took, so close-train-members.yml can close the members when the train lands (MEH-4440, Sapir 26/12/2026: «אז איך תדע לשים את החוק הזה פעם הבאה»). | Repo guards |
 | [`typed-new-modules.sh`](../scripts/checks/typed-new-modules.sh) | New code is type-checked from its first commit, so an AI agent gets a red on a wrong type instead of a runtime bug. | Repo guards |
 | [`ui-pattern-guard.sh`](../scripts/checks/ui-pattern-guard.sh) | Fail when a business-dashboard page hand-rolls an empty state, a back link or a text arrow that a shared component already owns (MEH-999). | Repo guards |
 | [`unwired-route-guard.sh`](../scripts/checks/unwired-route-guard.sh) | fail when a backend route has no caller in frontend/ and is not in unwired-route-baseline.txt with a reason — a server feature with no button on the site (MEH-3523). | Repo guards |
