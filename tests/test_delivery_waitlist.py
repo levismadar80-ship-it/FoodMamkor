@@ -242,6 +242,26 @@ class TestNotify:
         assert svc.notify_reached(db) == 0
         assert len(sent) == 1
 
+    def test_two_runs_at_once_send_one_email(self, db, monkeypatch):
+        """MEH-4467: the daily run meets the owner's own save in the middle."""
+        from sqlalchemy.orm import Session
+
+        p = make_producer(db)
+        svc.add_entry(db, p, email="x@example.com", city="חיפה", user=None)
+        db.commit()
+        producer_id, sent = p.id, []
+
+        def _send(to, *a, **k):
+            sent.append(to)
+            if len(sent) == 1:
+                with Session(db.get_bind()) as other:
+                    svc.notify_cities(other, producer_id, ["חיפה"])
+
+        monkeypatch.setattr("app.services.delivery_waitlist.send_email", _send)
+        svc.notify_cities(db, producer_id, ["חיפה"])
+        assert sent == ["x@example.com"]
+        assert _entries(db, producer_id)[0].notified_at is not None
+
     def test_send_failure_does_not_mark_notified(self, db, monkeypatch):
         # Pins the defensive branch only: the real send_email never raises
         # (fail-open), so a Resend failure is reported to Sentry, not retried.

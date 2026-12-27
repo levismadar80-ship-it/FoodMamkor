@@ -119,8 +119,10 @@ class TestItemFromTheProductList:
     ):
         cake = _product(db, shop["producer"], name="עוגת רום")
         offer_id = _post(client, shop, product_id=str(cake.id), price_agorot=2000).json()["id"]
+        assert len(_public(client)) == 1
         cake.contains_alcohol = True
         db.commit()
+        assert _public(client) == []
         buyer = make_user(db)
         r = client.post(
             "/rescue/orders", json={"offer_id": offer_id, "qty": 1}, headers=auth_header(buyer)

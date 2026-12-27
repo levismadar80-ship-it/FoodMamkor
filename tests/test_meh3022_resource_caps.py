@@ -476,6 +476,13 @@ def test_a_past_workshop_moved_to_a_new_date_meets_the_cap(client, db):
         headers=auth_header(user),
     )
     assert r.status_code == 409, r.text
+    # Cancelling it leaves it rejected, so the cap has nothing to say.
+    r = client.put(
+        f"/experiences/{rejected.id}",
+        json={"is_active": False},
+        headers=auth_header(user),
+    )
+    assert r.status_code == 200, r.text
     # One that already holds a slot moves freely, and a free slot is usable.
     ok = client.put(
         f"/experiences/{rows[0].id}", json={"event_date": day}, headers=auth_header(user)

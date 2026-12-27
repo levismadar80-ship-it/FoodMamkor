@@ -118,7 +118,8 @@ const ORDER_BY_WINDOW_HOURS = 24;
 export function orderByDeadline(slotStart, { leadHours, now = Date.now(), closesAt = [] }) {
   const start = Date.parse(slotStart);
   if (Number.isNaN(start)) return null;
-  const ends = closesAt.filter(Boolean).map((at) => Date.parse(/** @type {string} */ (at)));
+  // A cutoff later than the slot itself (Friday 12:00 for a Friday 10:00) closes nothing.
+  const ends = closesAt.map((at) => Date.parse(at ?? "")).filter((at) => at < start);
   if (leadHours) ends.push(start - leadHours * HOUR_MS);
   if (ends.length === 0) return null;
   const by = Math.min(...ends);

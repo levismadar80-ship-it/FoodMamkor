@@ -327,6 +327,10 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(by(12)).toBe("2026-11-19T19:00:00.000Z"); // the cutoff, not 20:00
     expect(by(0)).toBe("2026-11-19T19:00:00.000Z"); // no notice: the cutoff still holds
     expect(by(13.5)).toBe("2026-11-19T18:30:00.000Z"); // the notice comes first
+    // A cutoff on the day itself, after the hour: it never names a time past the slot.
+    const late = slotCutoffs({ ...FRI_10, location_id: "p" }, { locations: [{ id: "p", order_cutoff_day: "שישי", order_cutoff_time: "12:00" }] }, "");
+    expect(late).toEqual(["2026-11-20T10:00:00.000Z"]);
+    expect(orderByDeadline(FRI_10.start, { leadHours: 0, now, closesAt: late })).toBeNull();
   });
 
   it("slots: the days as a row, then the times of the day in view; each button still carries the full day and time", () => {

@@ -298,8 +298,8 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
     )
     if producer is None:
         return
-    entries = (
-        db.query(DeliveryWaitlistEntry)
+    waiting = (
+        db.query(DeliveryWaitlistEntry.id)
         .filter(
             DeliveryWaitlistEntry.producer_id == producer_id,
             DeliveryWaitlistEntry.city_key.in_(keys),
@@ -307,7 +307,22 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
         )
         .all()
     )
-    for entry in entries:
+    for (entry_id,) in waiting:
+        # MEH-4467: held until it is stamped, so the daily run and an owner's
+        # save at the same minute never mail one person twice.
+        entry = (
+            db.query(DeliveryWaitlistEntry)
+            .filter(
+                DeliveryWaitlistEntry.id == entry_id,
+                DeliveryWaitlistEntry.notified_at.is_(None),
+            )
+            .with_for_update(skip_locked=True)
+            .populate_existing()
+            .first()
+        )
+        if entry is None:
+            db.commit()
+            continue
         subject, body, html = _email_copy(
             producer.name,  # type: ignore[arg-type]
             entry.city,  # type: ignore[arg-type]
@@ -329,6 +344,7 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
             logger.warning(
                 "delivery_waitlist: send failed for entry %s: %s", entry.id, exc
             )
+            db.commit()  # lets the row go, still un-notified
             continue
         entry.notified_at = utc_now()  # type: ignore[assignment]
         db.commit()

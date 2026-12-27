@@ -456,7 +456,7 @@ def _moderate_again(ex: Experience) -> bool:
 
 
 def _cap_returning_to_upcoming(
-    db: Session, ex: Experience, payload: dict[str, Any]
+    db: Session, ex: Experience, payload: dict[str, Any], scheduling: set[str]
 ) -> None:
     """MEH-4467: an edit that brings a past or a rejected workshop back into the
     upcoming set takes a slot, so it meets the cap of a new one (REUSES: event_writes.py
@@ -465,8 +465,12 @@ def _cap_returning_to_upcoming(
     def counted(day: Any, recurring: Any) -> bool:
         return bool(recurring) or (day is not None and day >= israel_today())
 
-    # A rejected one holds no slot (_enforce_upcoming_cap), whatever its date.
-    holds_slot = ex.status != "rejected" and counted(ex.event_date, ex.is_recurring)
+    # A rejected one holds no slot (_enforce_upcoming_cap), whatever its date,
+    # and takes one only by an edit that sends it back to review (_needs_review).
+    rejected = ex.status == "rejected"
+    if rejected and not set(payload) - _NON_CONTENT_FIELDS - scheduling:
+        return
+    holds_slot = not rejected and counted(ex.event_date, ex.is_recurring)
     if holds_slot or not counted(
         payload.get("event_date", ex.event_date),
         payload.get("is_recurring", ex.is_recurring),
@@ -523,7 +527,7 @@ def update_experience_row(
         stored_max=ex.max_participants,
     )
     _check_method_edit(db, ex, payload)
-    _cap_returning_to_upcoming(db, ex, payload)
+    _cap_returning_to_upcoming(db, ex, payload, set(scheduling))
     # MEH-3180: only an edit that MAKES it a paid site sign-up asks.
     capabilities.require_paid_signup(
         db,
