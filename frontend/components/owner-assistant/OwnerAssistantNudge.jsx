@@ -35,13 +35,9 @@ export default function OwnerAssistantNudge({ producer, variant = "card" }) {
       <p data-testid="owner-assistant-nudge" data-variant="link" className="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
         <Sparkle size={16} aria-hidden="true" className="text-primary shrink-0" />
         <span>{t("body")}</span>
-        <button
-          type="button"
-          onClick={() => openOwnerAssistant("next_step")}
-          className="inline-flex min-h-touch items-center font-medium text-primary underline underline-offset-2 focus-ring rounded"
-        >
+        <Button variant="text" size="sm" onClick={() => openOwnerAssistant("next_step")} className="!px-0 underline underline-offset-2">
           {t("cta")}
-        </button>
+        </Button>
       </p>
     );
   }
