@@ -58,11 +58,11 @@ describe("ProductVariantsField (MEH-3617)", () => {
 
   describe("what each option costs the owner", () => {
     const one = { id: S, name: "קטנה", price_agorot: 4500, in_stock: true };
-    const costOf = (i) => document.getElementById(variantCostId(P, [S, L][i]));
+    const costOf = (i) => screen.queryAllByLabelText("cost_label")[i];
 
     it("the admin's editor has no cost field and sends none", () => {
       render(<ProductVariantsField productId={P} variants={[one]} onSaved={() => {}} />);
-      expect(costOf(0)).toBeNull();
+      expect(costOf(0)).toBeUndefined();
       fireEvent.click(screen.getByTestId("product-variant-save"));
       expect(api.put.mock.calls[0][1].variants[0]).not.toHaveProperty("cost_agorot");
     });
@@ -70,6 +70,7 @@ describe("ProductVariantsField (MEH-3617)", () => {
     it("the owner's: saved in agorot, blank clears it, and the profit shows as she types", () => {
       render(<ProductVariantsField productId={P} variants={[{ ...one, cost_agorot: 1250 }, { id: L, name: "גדולה", price_agorot: null, cost_agorot: null, in_stock: true }]} withCost productPrice={7000} onSaved={() => {}} />);
       expect(costOf(0).value).toBe("12.50");
+      expect([0, 1].map((i) => costOf(i).id)).toEqual([S, L].map((id) => variantCostId(P, id))); // the reminder jumps to it by id
       expect(screen.getAllByTestId("option-left")).toHaveLength(1);
       fireEvent.change(costOf(1), { target: { value: "70" } }); // sold at the product's price
       expect(screen.getByTestId("option-loss").textContent).toBe("cost_nothing");
