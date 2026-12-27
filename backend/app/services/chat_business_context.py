@@ -39,6 +39,7 @@ from app.data.cities import (
     ISRAEL_CITIES,
     canonical_city,
     town_key,
+    town_keys,
 )
 from app.models import Producer
 from app.schemas.catalog import ProductOut
@@ -315,15 +316,15 @@ def _delivers_to(producer: Any, city: str) -> bool | None:
     # not a delivery (producer_listing's «משלוחים» filter reads it the same way).
     if not producer.offers_delivery:
         return False
-    key = town_key(city)
+    keys = town_keys(city)
     if producer.delivery_nationwide:
         excluded = {town_key(c) for c in (producer.delivery_excluded_cities or [])}
-        return key not in excluded
+        return excluded.isdisjoint(keys)
     # MEH-3972: «משלוחים» with no cities is «משלוחים בתיאום מראש» on the page.
     # No list means no answer for one city — None, never a «no».
     if not producer.delivery_areas:
         return None
-    return any(town_key(a.city) == key for a in producer.delivery_areas)
+    return any(town_key(a.city) in keys for a in producer.delivery_areas)
 
 
 # ---------- the facts ----------

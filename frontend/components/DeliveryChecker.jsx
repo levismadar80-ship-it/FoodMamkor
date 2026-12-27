@@ -13,7 +13,7 @@ import { daysOfRow, cutoffOfRow, upcomingOfRows } from "@/lib/next-delivery";
 import DeliveryTerms from "@/components/DeliveryTerms"; // MEH-3511
 import { formatPrice } from "@/lib/utils";
 import { isDeliveryCheckerUsable } from "@/lib/delivery-coverage";
-import { canonicalCity } from "@/data/cities";
+import { findByTown, townKey, townKeys } from "@/lib/town-key";
 import CitySearch from "@/components/CitySearch";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -70,7 +70,7 @@ import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 // (producer_listing.py:436). The checker was the one surface that did not, so
 // a business holding a pre-MEH-2602 «בנימינה» told a visitor who picked the
 // only spelling the autocomplete offers that it does not deliver there.
-const norm = (s) => canonicalCity(s).toLowerCase();
+// The comparison itself: lib/town-key.js, shared with the order form.
 
 /**
  * Pure match logic, exported for unit coverage. Returns null while the field is
@@ -83,20 +83,22 @@ const norm = (s) => canonicalCity(s).toLowerCase();
  * echoes the producer's own spelling rather than the visitor's casing.
  */
 export function matchDeliveryCity({ city, nationwide, excluded = [], areas = [] }) {
-  const q = norm(city);
-  if (!q) return null;
+  if (townKeys(city).length === 0) return null;
   const typed = (city || "").trim();
 
   // MEH-1255: nationwide is an EXCLUSION model — everywhere except the list.
   if (nationwide) {
-    const hit = excluded.find((c) => norm(c) === q);
-    if (hit) return { status: "no", city: hit };
-    // MEH-3511: a zone city gets its zone's terms; any other city «כל הארץ».
-    const zone = areas.find((a) => a?.zone_name && norm(a.city) === q);
-    if (!zone) return { status: "yes_nationwide", city: typed };
+    // Her own town first, then the town it is part of.
+    for (const key of townKeys(city)) {
+      const hit = excluded.find((name) => townKey(name) === key);
+      if (hit) return { status: "no", city: hit };
+      // MEH-3511: a zone city gets its zone's terms; any other city «כל הארץ».
+      if (areas.some((a) => a?.zone_name && townKey(a.city) === key)) break;
+    }
+    if (!findByTown(areas.filter((a) => a?.zone_name), (a) => a.city, city)) return { status: "yes_nationwide", city: typed };
   }
 
-  const area = areas.find((a) => norm(a?.city) === q);
+  const area = findByTown(areas, (a) => a?.city, city);
   if (!area) return { status: "no", city: typed };
   return {
     status: "yes",
