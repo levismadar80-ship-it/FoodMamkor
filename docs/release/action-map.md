@@ -584,14 +584,14 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 519 | GET | `/producers/{producer_id}/restock-requests/mine` | `product_restock.get_my_restock_requests` | registered user | `tests/test_meh4000_restock_requests.py:102` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:134` | 4 |
 | 520 | PUT | `/products/{product_id}/restock-request` | `product_restock.put_restock_request` | registered user · verified email | `tests/test_meh4000_restock_requests.py:74` | `tests/test_meh4000_restock_requests.py:139` | — | 6 |
 | 521 | DELETE | `/products/{product_id}/restock-request` | `product_restock.delete_restock_request` | registered user | `tests/test_meh4000_restock_requests.py:351` | GAP | — | 9 |
-| 522 | PUT | `/users/me/saved-carts/{producer_id}` | `saved_carts.put_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:353` | `tests/test_meh4069_cart_reminder.py:435` | — | 6 |
-| 523 | DELETE | `/users/me/saved-carts/{producer_id}` | `saved_carts.delete_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:356` | GAP | — | 9 |
-| 524 | GET | `/users/me/cart-reminder` | `saved_carts.get_cart_reminder` | registered user | `tests/test_meh4069_cart_reminder.py:440` | GAP | — | 4 |
-| 525 | PUT | `/users/me/cart-reminder` | `saved_carts.put_cart_reminder` | registered user · verified email | `tests/test_meh4069_cart_reminder.py:441` | `tests/test_meh4069_cart_reminder.py:477` | — | 4 |
-| 526 | DELETE | `/users/me/cart-reminder` | `saved_carts.delete_cart_reminder` | registered user | `tests/test_meh4069_cart_reminder.py:443` | GAP | — | 7 |
-| 527 | POST | `/cart-reminders/unsubscribe` | `saved_carts.unsubscribe_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:484` | n/a | — | 4 |
-| 528 | POST | `/cart-reminders/unsubscribe/one-click` | `saved_carts.one_click_unsubscribe_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:492` | n/a | — | 4 |
-| 529 | GET | `/cart-reminders/unsubscribe/one-click` | `saved_carts.one_click_landing_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:500` | n/a | — | 1 |
+| 522 | PUT | `/users/me/saved-carts/{producer_id}` | `saved_carts.put_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:401` | `tests/test_meh4069_cart_reminder.py:483` | — | 6 |
+| 523 | DELETE | `/users/me/saved-carts/{producer_id}` | `saved_carts.delete_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:404` | GAP | — | 9 |
+| 524 | GET | `/users/me/cart-reminder` | `saved_carts.get_cart_reminder` | registered user | `tests/test_meh4069_cart_reminder.py:488` | GAP | — | 4 |
+| 525 | PUT | `/users/me/cart-reminder` | `saved_carts.put_cart_reminder` | registered user · verified email | `tests/test_meh4069_cart_reminder.py:489` | `tests/test_meh4069_cart_reminder.py:525` | — | 4 |
+| 526 | DELETE | `/users/me/cart-reminder` | `saved_carts.delete_cart_reminder` | registered user | `tests/test_meh4069_cart_reminder.py:491` | GAP | — | 7 |
+| 527 | POST | `/cart-reminders/unsubscribe` | `saved_carts.unsubscribe_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:532` | n/a | — | 4 |
+| 528 | POST | `/cart-reminders/unsubscribe/one-click` | `saved_carts.one_click_unsubscribe_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:540` | n/a | — | 4 |
+| 529 | GET | `/cart-reminders/unsubscribe/one-click` | `saved_carts.one_click_landing_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:548` | n/a | — | 1 |
 | 530 | GET | `/producers/{producer_id}/slot-alerts/mine` | `product_order_slot_alerts.get_my_slot_alerts` | registered user | `tests/test_slot_alerts.py:104` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:134` | 4 |
 | 531 | PUT | `/producers/{producer_id}/slot-alert` | `product_order_slot_alerts.put_slot_alert` | registered user · verified email | `tests/test_slot_alerts.py:72` | `tests/test_slot_alerts.py:142` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 6 |
 | 532 | DELETE | `/producers/{producer_id}/slot-alert` | `product_order_slot_alerts.delete_slot_alert` | registered user | `tests/test_slot_alerts.py:173` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 9 |

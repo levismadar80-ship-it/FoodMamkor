@@ -24,8 +24,8 @@ Claude Code may name `main` as the base branch (GitHub issue #24516); use `stagi
 - Hebrew in Python comments is allowed, and Hebrew in `detail=` is required ([backend/app/routers/CLAUDE.md](./backend/app/routers/CLAUDE.md)). Automated reviewers flag both; decline those findings (MEH-1823).
 
 ## Branch strategy
-`feature/* → staging → main`. Branch from `staging`. Hotfixes are back-merged to `staging` at once. Setup: [.claude/rules/deployment.md](./.claude/rules/deployment.md) + [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).
-- A PR description ends with `Closes MEH-XX` for Linear auto-close ([docs/CONTRIBUTING.md](./docs/CONTRIBUTING.md)).
+`feature/* → staging → main`. Branch from `staging`. Hotfixes are back-merged to `staging` at once. Setup: `.claude/rules/deployment.md` + `docs/DEPLOYMENT.md`.
+- A PR description ends with `Closes MEH-XX` for Linear auto-close (`docs/CONTRIBUTING.md`).
 - staging → main happens only on Sapir's «go merge» ([docs/RELEASE_CHECKLIST.md](./docs/RELEASE_CHECKLIST.md)).
 
 ## Which rules to read, and when
@@ -54,6 +54,8 @@ Only this file, [core.md](./.claude/rules/core.md) and [security.md](./.claude/r
 
 ## Documentation map
 Every doc and its content: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) §4 «Linkouts». Sapir's standing working rules: [docs/STANDING_RULES.md](./docs/STANDING_RULES.md). Before a dashboard UI task: [dashboard-field-guidance-audit.md](./docs/audits/dashboard-field-guidance-audit.md) (MEH-1539) and [2026-08-business-shape-matrix.md](./docs/audits/2026-08-business-shape-matrix.md) (MEH-1822).
+
+Who calls a function (cloud, 5-minute timeout): `python3 scripts/code_map.py callers <name>`. It can miss uses: `rg` too before a delete or rename.
 
 ## Known Bug Patterns / Gotchas
 
