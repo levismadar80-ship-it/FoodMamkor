@@ -166,6 +166,14 @@ describe("inline gate: a remembered «קרוב אליי» is a filter (probe #81
     window.localStorage.removeItem("mehamakor_home_near_me");
     window.localStorage.removeItem("user_location");
   });
+  it("the script's copies of the keys equal the client modules' own", async () => {
+    const gate = await import("@/lib/home-filter-gate-inline");
+    const nearMe = await import("@/lib/home-near-me");
+    const location = await import("@/lib/user-location");
+    expect(gate.GATE_NEAR_ME_KEY).toBe(nearMe.NEAR_ME_KEY);
+    expect(gate.GATE_NEAR_ME_MAX_AGE_MS).toBe(nearMe.NEAR_ME_MAX_AGE_MS);
+    expect(gate.GATE_USER_LOCATION_KEY).toBe(location.STORAGE_KEY);
+  });
   it("holds the bare home URL and reserves the chip row, as rememberedNearMe() will filter it", async () => {
     near(Date.now());
     const { rememberedNearMe } = await import("@/lib/home-near-me");
