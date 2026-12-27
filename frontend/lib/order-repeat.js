@@ -12,7 +12,8 @@
  * Related:  components/public/OrderSheetRepeat.jsx,
  *           app/[locale]/order/[id]/OrderRepeatBlock.jsx,
  *           components/dashboard/orders/OrderRepeatControl.jsx
- * History:  MEH-3933 (creation, 27/11/2026) · MEH-4467 (canRepeatWeekly)
+ * History:  MEH-3933 (creation, 27/11/2026) · MEH-4467 (canRepeatWeekly; its line above
+ *           the products was removed 27/12/2026, Sapir: nothing under «מוצרים»)
  */
 
 import api from "@/lib/api";
