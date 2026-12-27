@@ -45,7 +45,7 @@ def test_the_oauth_scheme_lists_the_scopes_the_server_enforces(client):
     assert flow["authorizationUrl"] == "https://mehamakor.co.il/oauth/authorize"
     assert flow["tokenUrl"] == "https://mehamakor.co.il/api/oauth/token"
     assert set(flow["scopes"]) == {*SCOPES, *CUSTOMER_SCOPES}
-    assert len(flow["scopes"]) == 4
+    assert len(flow["scopes"]) == 5
     assert all(flow["scopes"].values())
 
 

@@ -226,7 +226,8 @@ class RescuePaidIn(BaseModel):
 
 class RescueReviewCreate(BaseModel):
     """The buyer's review of a collected bag. Every field but `rating` is
-    optional — chunk 4's screen submits one star row and nothing else."""
+    optional. The form sends the text and one photo only when the rating goes
+    public (`RescueMyOrderOut.review_goes_public`)."""
 
     rating: int = Field(ge=1, le=5)
     contents_tags: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
@@ -235,6 +236,9 @@ class RescueReviewCreate(BaseModel):
     # MEH-4242: the same 500 as the review form, so the business review never
     # cuts it; a shorter-than-10 comment stays with the bag (reviews.py).
     comment: str | None = Field(default=None, max_length=500)
+    # What the form told her, so a rating promised as private never goes
+    # public. Left out: a page from before the field, which promised public.
+    public: bool = True
 
 
 class RescueReviewOut(BaseModel):
@@ -431,6 +435,9 @@ class RescueMyOrderOut(RescueOrderCreatedOut):
     """
 
     reviewed: bool = False
+    # MEH-4467: rating this bag writes her public review of the business (she
+    # has none yet). The form then takes a text and a photo, and says so.
+    review_goes_public: bool = False
     # The business the bag belongs to. The public list drops a sold-out offer,
     # so the buyer of the last bag cannot find her order through `offer_id`
     # alone — the business page matches on this instead.

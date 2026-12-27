@@ -53,11 +53,11 @@ from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_order_copy import (
     _no_links,  # noqa: PLC2701 — a name cannot become a button in the email
 )
-from app.services.product_order_outbox import (
+from app.services.product_order_facts import (
     _day,  # noqa: PLC2701 — an order's day and hour, written one way
     _hhmm,  # noqa: PLC2701
-    order_people,
 )
+from app.services.product_order_outbox import order_people
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)

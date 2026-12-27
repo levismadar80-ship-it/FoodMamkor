@@ -29,7 +29,7 @@ import { useEffect } from "react";
 // wrapper too — the boot-401 push("/login") was dropping an /en session onto
 // the default-locale page (same fix as edit/page.js:37).
 import { usePathname, Link, useRouter } from "@/i18n/navigation";
-import { useTranslations, useLocale } from "next-intl";
+import { NextIntlClientProvider, useTranslations, useLocale, useMessages } from "next-intl";
 import { useDashboardTitle } from "@/lib/use-dashboard-title";
 import {
   SquaresFour,
@@ -53,6 +53,8 @@ import { useNewTools } from "@/hooks/useWhatsNew";
 import { dashboardTabForHref } from "@/lib/business-features";
 import OwnerAssistant from "@/components/owner-assistant/OwnerAssistant";
 import Pressable from "@/components/ui/Pressable";
+import DashboardSearch from "@/components/producer/DashboardSearch";
+import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 
 // Tab order is the source of truth for the persistent nav (locked design
 // order: Overview / Edit / Insights / Tools). `exact` marks the index route
@@ -150,7 +152,7 @@ function DashboardChromeSkeleton({ label }) {
       <div data-top-bar="always" className="[container:dashboard-tabs/inline-size] sticky top-[calc(var(--chrome-top,82px)-max(0px,(1rem-20px)*999))] z-10 bg-background border-b border-border">
         <div className={`max-w-5xl mx-auto px-2 sm:px-4 flex gap-1 ${WRAPS_AT_BIG_TEXT}`}>
           {TABS.map((tab) => (
-            <div key={tab.key} className="flex-1 sm:flex-none flex justify-center sm:px-4 pt-2 pb-2.5 sm:pt-3 sm:pb-3.5">
+            <div key={tab.key} className="flex-1 sm:flex-none flex justify-center sm:px-1 md:px-2.5 lg:px-4 pt-2 pb-2.5 sm:pt-3 sm:pb-3.5">
               {/* On a phone the real tab is an icon over a word: a taller row. */}
               <SkeletonBlock as="div" className="h-[42px] sm:h-5 w-12 sm:w-20 rounded-sm" />
             </div>
@@ -183,6 +185,11 @@ function TabIcon({ tab, active, count }) {
   );
 }
 
+// One look for every name in the row, the view link included: Sapir 26/12, it
+// kept its own width and spacing and stood out from the tabs beside it.
+const ROW_ITEM = "inline-flex flex-auto sm:flex-none min-w-0 min-[360px]:min-w-11 flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-1 md:gap-1.5 lg:gap-2 sm:px-1 md:px-2.5 lg:px-4 py-2 sm:py-3 text-compact max-[359px]:text-2xs sm:text-sm font-medium border-b-2 transition-colors focus-ring";
+const ROW_ITEM_QUIET = "border-transparent text-fg-muted hover:text-text";
+
 export default function ProducerDashboardLayout({ children }) {
   const t = useTranslations("dashboard.producer.nav");
   const tDenied = useTranslations("errors.access_denied.producer");
@@ -206,6 +213,23 @@ export default function ProducerDashboardLayout({ children }) {
   const titleTab = tabsFor(user, orders.visible).find((tab) => tabIsActive(tab, pathname));
   // MEH-4467: a screen opened from a tab is named by its own heading.
   useDashboardTitle(titleTab ? t(titleTab.key) : null, locale, pathname, orders.pending, titleTab?.href !== pathname);
+
+  // MEH-4467: the header's search looks for tools and guides on every owner
+  // page. Order staff and organizers have no tools to find, so theirs stays
+  // the site search. The header holds only the root messages, so the panel
+  // carries the dashboard's.
+  const messages = useMessages();
+  const tSearch = useTranslations("search.offer_scope");
+  useMobileDiscoveryToolbar({
+    route: pathname,
+    enabled: user?.role === "producer" && user.producer_kind !== "organizer",
+    searchLabel: tSearch("owner_label"),
+    scopedSearch: ({ close, searchSite }) => (
+      <NextIntlClientProvider locale={locale} messages={messages}>
+        <DashboardSearch label={tSearch("owner_label")} canAsk={Boolean(user?.producer_id)} ordersTab={orders.visible} close={close} searchSite={searchSite} />
+      </NextIntlClientProvider>
+    ),
+  });
 
   // MEH-1599: 401 and 403 are DIFFERENT outcomes and must not share a branch.
   //   - unauthenticated (401) → /login, now carrying ?redirect= so she lands
@@ -310,10 +334,10 @@ export default function ProducerDashboardLayout({ children }) {
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 data-testid={`dashboard-tab-${tab.key}`}
-                className={`inline-flex flex-auto sm:flex-none min-w-0 min-[360px]:min-w-11 flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-2 sm:px-4 py-2 sm:py-3 text-compact max-[359px]:text-2xs sm:text-sm font-medium border-b-2 transition-colors focus-ring ${
+                className={`${ROW_ITEM} ${
                   active
                     ? "border-primary text-primary"
-                    : "border-transparent text-fg-muted hover:text-text"
+                    : ROW_ITEM_QUIET
                 }`}
               >
                 <TabIcon tab={tab} active={active} count={tab.key === "orders" ? orders.pending : 0} />
@@ -364,7 +388,7 @@ export default function ProducerDashboardLayout({ children }) {
               // MEH-3745: below sm the label sits under the icon like the tabs
               // beside it (MEH-2429 had dropped it; a bare eye was not read as
               // "my page"). sm+ keeps the inline row.
-              className="sm:ms-auto shrink-0 inline-flex flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-1.5 min-w-touch sm:px-3 py-2 sm:py-3 text-compact max-[359px]:min-w-0 max-[359px]:text-2xs max-[359px]:px-0.5 sm:text-sm font-medium text-fg-muted hover:text-primary border-b-2 border-transparent transition-colors focus-ring"
+              className={`${ROW_ITEM} ${ROW_ITEM_QUIET} sm:ms-auto`}
             >
               <Eye size={18} aria-hidden="true" />
               <span data-testid="dashboard-view-page-label">{t("view_page")}</span>

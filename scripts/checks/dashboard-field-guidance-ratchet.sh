@@ -85,6 +85,17 @@ run() {
 
   echo "${label}: baseline ${count} audited fields (derived) · $(printf '%s\n' "$writable" | grep -c .) writable · $(printf '%s\n' "$grandfathered" | grep -c . || true) grandfathered"
 
+  # A grandfathered field that got its row, or is not writable any more, fails:
+  # the line would let the same field lose its row again unseen (MEH-4467).
+  local stale
+  stale="$(LC_ALL=C comm -13 <(printf '%s\n' "$unguided" | grep . | LC_ALL=C sort -u) \
+                          <(printf '%s\n' "$grandfathered" | grep . | LC_ALL=C sort -u))"
+  if [ -n "$stale" ]; then
+    echo "::error::${label}: baseline line(s) that allow nothing any more; run --update-baseline:" >&2
+    printf '  - %s\n' $stale >&2
+    return 1
+  fi
+
   if [ -n "$(printf '%s' "$new_unguided" | tr -d '[:space:]')" ]; then
     echo "::error::${label}: owner-writable field(s) with no row in the guidance audit:" >&2
     # A locator, per CI review on #3305: these fields have no line of their own
@@ -136,12 +147,16 @@ case "${1:-}" in
     if ! run "$tmp/audit.md" "$tmp/router.py" "$tmp/base.txt" "selftest/grandfathered" >/dev/null 2>&1; then
       echo "SELF-TEST FAIL: a grandfathered field did not pass" >&2; exit 1
     fi
+    printf 'gamma\ndelta\n' > "$tmp/base.txt"
+    if run "$tmp/audit.md" "$tmp/router.py" "$tmp/base.txt" "selftest/stale" >/dev/null 2>&1; then
+      echo "SELF-TEST FAIL: a baseline line for a field that is gone passed" >&2; exit 1
+    fi
     # The control itself: an audit whose shape broke must fail, not pass empty.
     printf 'no table here\n' > "$tmp/audit.md"
     if run "$tmp/audit.md" "$tmp/router.py" "$tmp/base.txt" "selftest/void" >/dev/null 2>&1; then
       echo "SELF-TEST FAIL: an unparseable audit passed instead of failing loudly" >&2; exit 1
     fi
-    echo "self-test: 4/4 (unaudited reds · audited passes · grandfathered passes · unparseable fails)"
+    echo "self-test: 5/5 (unaudited reds · audited passes · grandfathered passes · stale reds · unparseable fails)"
     exit 0
     ;;
 esac

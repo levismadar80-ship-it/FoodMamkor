@@ -16,7 +16,7 @@ import json
 from types import SimpleNamespace
 
 from app.routers import chat
-from app.services import chat_db_tools
+from app.services import chat_db_tools, chat_search_tools
 from app.services import chat_intent_router as router
 
 SLUGS = {"bread", "cheese"}
@@ -92,8 +92,8 @@ def test_decision_params_are_trimmed_and_scoped():
 def test_every_accepted_tool_is_a_real_tool():
     assert set(router.ROUTE_SCHEMA["properties"]["tool"]["enum"]) == set(
         chat_db_tools.TOOL_NAMES
-    ) | {router.NO_TOOL}
-    assert router.NO_TOOL not in chat_db_tools.TOOL_NAMES
+    ) | set(chat_search_tools.TOOL_NAMES) | {router.NO_TOOL}
+    assert router.NO_TOOL not in router.TOOL_NAMES
 
 
 # ---------- classify: fake client ----------

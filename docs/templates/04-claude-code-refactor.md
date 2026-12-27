@@ -46,7 +46,7 @@
 Read .claude/rules/. Read HANDOFF.md.
 
 <role>
-Engineer refactoring code on mehamakor.online. Behavior must be preserved.
+Engineer refactoring code on mehamakor.co.il. Behavior must be preserved.
 </role>
 
 <refactor_goal>
@@ -125,7 +125,7 @@ AFTER refactor:
 ```xml
 Read .claude/rules/.
 
-<role>Engineer refactoring [filename] on mehamakor.online.</role>
+<role>Engineer refactoring [filename] on mehamakor.co.il.</role>
 
 <refactor_goal>[1 sentence — what changes, what doesn't]</refactor_goal>
 
@@ -156,7 +156,7 @@ code), the after-shape, and what could break.
 ```xml
 Read .claude/rules/. Read HANDOFF.md.
 
-<role>Engineer refactoring backend on mehamakor.online.</role>
+<role>Engineer refactoring backend on mehamakor.co.il.</role>
 
 <refactor_goal>
 Extract email send logic (currently duplicated in auth.py, reset_password.py, verify_email.py)

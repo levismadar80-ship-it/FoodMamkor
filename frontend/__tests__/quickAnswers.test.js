@@ -21,7 +21,7 @@ vi.mock("next-intl", () => ({
 // Phosphor icons → inert spans.
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
-  return { CaretDown: Stub, ChatCircle: Stub, ArrowDown: Stub };
+  return { CaretDown: Stub, WhatsappLogo: Stub, ArrowDown: Stub };
 });
 
 import WhatsAppQuestionChips from "@/components/WhatsAppQuestionChips";
@@ -188,12 +188,13 @@ describe("WhatsAppQuestionChips (MEH-1302)", () => {
     render(
       <WhatsAppQuestionChips producer={{ phone: PHONE, city: "תל אביב", delivery_nationwide: true }} />,
     );
-    const toggle = screen.getByRole("button", { name: /אפשר משלוח ל/ });
+    const toggle = screen.getByTestId("quick-answer");
+    expect(toggle).toHaveTextContent(/אפשר משלוח ל/);
     // MEH-3666: the only answer-first question on the page starts open.
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle.open).toBe(true);
     expect(screen.getByText("כן, יש משלוחים לכל הארץ")).toBeInTheDocument();
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(screen.getByTestId("quick-answer-toggle"));
+    expect(toggle.open).toBe(false);
   });
 
   // Sapir 19/11 (screenshot, prod): «משלוחים ל: … + עוד 44» answered with a
@@ -244,7 +245,7 @@ describe("WhatsAppQuestionChips (MEH-1302)", () => {
     );
     expect(screen.queryByText(/איך מזמינים/)).not.toBeInTheDocument();
     // positive control: the block itself rendered
-    expect(screen.getByRole("button", { name: /אפשר משלוח/ })).toBeInTheDocument();
+    expect(screen.getByText(/אפשר משלוח/)).toBeInTheDocument();
   });
 
   it("no delivery data → Q1 falls back to a WhatsApp link", () => {

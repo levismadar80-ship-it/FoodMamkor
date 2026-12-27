@@ -98,3 +98,120 @@ test.describe("Home card grids — every card fills its grid cell (MEH-2802)", (
     }
   });
 });
+
+/**
+ * Sapir 26/12/2026: the town and the description stood at different heights on
+ * neighbouring cards.
+ * Whether a row shows it depends on its names and ratings, so the test makes
+ * the uneven row itself: on the real page it gives the first card of a row a
+ * two-line name and one more line under its town, and the second a one-word name
+ * with no rating, then measures. The row is the first with two towns in it.
+ * Nothing is mocked; only text on the page is changed.
+ *
+ * `/` puts the card straight in the grid, `/producers` wraps it once: the two
+ * shapes the rule in globals.css («Align within each row only») has to hold.
+ */
+const LONG_NAME = "מאפיית הלחם והחלות של משפחת אברהמי מהגליל העליון";
+const SHORT_NAME = "דבש";
+
+test.describe("Neighbouring business cards — one height for the description, the town and the details", () => {
+  for (const { path, grid, width } of [
+    { path: "/", grid: "home-producers-grid", width: 390 },
+    { path: "/", grid: "home-producers-grid", width: 1280 },
+    { path: "/producers", grid: "producers-grid", width: 390 },
+    { path: "/producers", grid: "producers-grid", width: 1280 },
+  ]) {
+    test(`${path} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      const list = page.getByTestId(grid).filter({ visible: true }).first();
+      await expect(list.getByTestId("producer-card").nth(1)).toBeVisible({ timeout: 15_000 });
+      await page.evaluate(() => document.fonts.ready);
+
+      const row = await list.evaluate(
+        (el, names) => {
+          const cards = [...el.querySelectorAll<HTMLElement>('[data-testid="producer-card"]')];
+          const top = (n: Element) => Math.round(n.getBoundingClientRect().top);
+          const town = (c: Element) => c.querySelector('[data-testid="card-place"]');
+          const rowOf = (card: Element) => cards.filter((c) => top(c) === top(card));
+          const start = cards.find((c) => rowOf(c).filter(town).length >= 2) ?? cards[0];
+          const first = rowOf(start).sort((a, b) => Number(!town(a)) - Number(!town(b)));
+          first.slice(0, 2).forEach((card, i) => {
+            card.querySelector("h3")!.textContent = names[i];
+          });
+          // As a rating that has no room beside a long town: it takes the next line.
+          const extra = document.createElement("span");
+          extra.textContent = names[1];
+          extra.style.flexBasis = "100%";
+          town(first[0])?.closest('[data-testid="card-context"]')?.append(extra);
+          first[1]?.querySelector('[data-testid="card-rating"]')?.remove();
+          const lines = (sel: string, edge: "top" | "bottom") =>
+            first.flatMap((c) => [...c.querySelectorAll(sel)].map((n) => n.getBoundingClientRect()[edge]));
+          return {
+            cards: first.length,
+            nameHeights: first.slice(0, 2).map((c) => c.querySelector("h3")!.getBoundingClientRect().height),
+            texts: lines('[data-testid="card-context-zone"]', "top"),
+            towns: lines('[data-testid="card-place"]', "bottom"),
+            details: lines('[data-testid="card-logistics"]', "top"),
+          };
+        },
+        [LONG_NAME, SHORT_NAME],
+      );
+
+      expect(row.cards, "cards side by side in the measured row").toBeGreaterThanOrEqual(MIN_CARDS);
+      expect(row.nameHeights[0], "the test made one name longer than its neighbour").toBeGreaterThan(row.nameHeights[1]);
+      expect(spread(row.texts), `descriptions at ${row.texts}`).toBeLessThanOrEqual(TOLERANCE_PX);
+      expect(row.towns.length, "cards in the row that show a town").toBeGreaterThanOrEqual(MIN_CARDS);
+      expect(spread(row.towns), `town lines at ${row.towns}`).toBeLessThanOrEqual(TOLERANCE_PX);
+      expect(spread(row.details), `details rows at ${row.details}`).toBeLessThanOrEqual(TOLERANCE_PX);
+    });
+  }
+});
+
+/** Two cards in a row at 200% text left about one word a line, and names cut to it. */
+test.describe("Business cards on a phone with enlarged text", () => {
+  // Enlarging the text after load moves the page on purpose (as in 44-text-scale); page errors still fail.
+  test.use({ loadGuard: "errors" });
+
+  for (const { path, grid } of [
+    { path: "/", grid: "home-producers-grid" },
+    { path: "/producers", grid: "producers-grid" },
+  ]) {
+    test(`${path} on a phone: two in a row, one in a row when the text is enlarged`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 900 });
+      await page.goto(path);
+      const cards = page.getByTestId(grid).filter({ visible: true }).first().getByTestId("producer-card");
+      await expect(cards.nth(1)).toBeVisible({ timeout: 15_000 });
+      const inFirstRow = () =>
+        cards.evaluateAll((all) => {
+          const tops = all.map((c) => Math.round(c.getBoundingClientRect().top));
+          return tops.filter((t) => t === tops[0]).length;
+        });
+      expect(await inFirstRow(), "cards in a row at the normal text size").toBe(2);
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "200%";
+      });
+      await expect.poll(inFirstRow, { message: "cards in a row at 200% text" }).toBe(1);
+    });
+  }
+
+  // The rule above once caught the side-scrolling rows too (the holiday shelf,
+  // «עוד בתי עסק»): its first cards came out narrower than the rest, with a
+  // white gap under their photos. Which rows a page has depends on the day, so
+  // the test turns the first cards of /producers into one.
+  test("a side-scrolling row keeps one card width on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto("/producers");
+    const list = page.getByTestId("producers-grid").filter({ visible: true }).first();
+    await expect(list.getByTestId("producer-card").nth(2)).toBeVisible({ timeout: 15_000 });
+    const widths = await list.evaluate((el) => {
+      el.setAttribute("class", "grid");
+      el.style.gridAutoFlow = "column";
+      el.style.gridAutoColumns = "78%";
+      el.setAttribute("data-card-rail", "");
+      return [...el.querySelectorAll('[data-testid="producer-card"]')].slice(0, 3).map((c) => c.getBoundingClientRect().width);
+    });
+    expect(widths).toHaveLength(3);
+    expect(spread(widths), `card widths ${widths}`).toBeLessThanOrEqual(TOLERANCE_PX);
+  });
+});

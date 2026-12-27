@@ -69,11 +69,8 @@ class EmailEvent(UpdatedAt, Base):
     created_at = Column(UtcDateTime, nullable=False, default=utc_now)
 
 
-# What happened when we handed the email to Resend. `redirected` = outside
-# production, sent to ADMIN_EMAIL instead of the recipient (MEH-3402).
-EMAIL_LOG_OUTCOMES = ("sent", "redirected", "failed")
-
-
+# `outcome`: what happened when we handed the email to Resend. `redirected` =
+# outside production, sent to ADMIN_EMAIL instead of the recipient (MEH-3402).
 class EmailLog(Base):
     """MEH-3404: one row per email we sent or failed to send, 30 days.
 

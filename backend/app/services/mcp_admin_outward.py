@@ -46,7 +46,7 @@ from app.routers.admin_outreach import THANKABLE_STATUS
 from app.routers.producer_claim import _has_owner
 from app.routers.producer_draft_preview import _ownerless_draft
 from app.routers.producer_owner_invite import _INVITABLE_STATUSES, _email_taken
-from app.services.invite_gate import content_gaps
+from app.services.invite_gate import GAP_PHOTO, GAP_RECEIVING, content_gaps
 from app.services.leads_sync import _iso
 from app.services.mcp_directory import ToolInputError, site_url
 from app.schemas.schemas import EMAIL_MAX_LENGTH
@@ -139,7 +139,7 @@ def admin_prepare_owner_invite(ctx: Any, arguments: dict[str, Any]) -> dict[str,
         problems.append("This business already has an owner account.")
     elif producer.owner_invite_accepted_at is not None:
         problems.append("An owner invite was already accepted for this business.")
-    if content_gaps(db, producer):
+    if GAP_PHOTO in content_gaps(db, producer):
         problems.append("The page has no photo yet. Add at least one first.")
 
     email = canonical_email(str(arguments.get("email") or "")) or None
@@ -237,7 +237,7 @@ def admin_prepare_publish_with_consent(
     ctx: Any, arguments: dict[str, Any]
 ) -> dict[str, Any]:
     """Mirror of publish_draft_with_consent's refusals (ownerless producer
-    draft, the photo gate, the English address), without publishing."""
+    draft, the content gates, the English address), without publishing."""
     _require_read_scope(ctx)
     db: Session = ctx.db
     producer = _business_for_check(db, arguments)
@@ -247,8 +247,15 @@ def admin_prepare_publish_with_consent(
             "Only a business draft with no owner account can be published with "
             "the owner's consent."
         )
-    if not producer.images:
+    gaps = content_gaps(db, producer)
+    if GAP_PHOTO in gaps:
         problems.append("The page has no photo yet. Add at least one first.")
+    if GAP_RECEIVING in gaps:
+        problems.append(
+            "The page does not say how customers receive the goods. Fill one: "
+            "opening hours, by_arrangement, a pickup point, a market stand, "
+            "delivery cities or partner stores. Never guess; ask the business."
+        )
     # Not stripped: the endpoint takes the query value as typed.
     raw_slug = arguments.get("slug")
     slug = str(raw_slug) if raw_slug else None

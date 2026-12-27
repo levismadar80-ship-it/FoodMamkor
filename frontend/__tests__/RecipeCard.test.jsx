@@ -77,16 +77,14 @@ describe("RecipeCard", () => {
     expect(seed.getAttribute("data-seed-color")).toBe(seedColorFor(BASE.id).fill);
   });
 
-  // MEH-3006 (option B): a medium card that sits in a sideways strip on
-  // phones — capped width, never the full-width square that filled a screen.
-  it("is a capped-width strip card on phones, not a full-width square", () => {
+  // MEH-4467: the row sets the width (CardRail). When the card carried the
+  // row's own 62%, it kept it in the grids of /favorites and /producers/season.
+  it("leaves its width to the row or grid it sits in, and is never a square", () => {
     render(<RecipeCard slug="my-shop" recipe={BASE} />);
     const card = screen.getByTestId("recipe-card");
-    expect(card.className).toMatch(/(^|\s)w-\[62%\](\s|$)/);
-    expect(card.className).toMatch(/(^|\s)max-w-\[240px\](\s|$)/);
-    expect(card.className).toMatch(/\bsnap-start\b/);
+    expect(card.className).not.toMatch(/(^|[\s:])(max-)?w-/);
     expect(document.querySelector(".aspect-square")).toBeNull();
-    expect(screen.getByRole("img").getAttribute("sizes")).toBe("(max-width: 767px) min(62vw, 240px), (max-width: 1023px) calc(33.33vw - 21.33px), 246px");
+    expect(screen.getByRole("img").getAttribute("sizes")).toBe("(max-width: 767px) 62vw, (max-width: 1023px) 40vw, 360px");
   });
 
   it("does not repeat the «מתכון» eyebrow under the section heading", () => {

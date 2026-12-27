@@ -39,7 +39,7 @@ def sent(monkeypatch):
 
 @pytest.fixture
 def approve_all(monkeypatch):
-    import app.routers.experiences as ex_router
+    import app.services.experience_writes as ex_router
 
     verdict = {"status": "APPROVED", "reason": None, "suggestion": None}
     monkeypatch.setattr(ex_router, "validate_experience", lambda _: verdict)

@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_admin
 from app.database import get_db
-from app.models import Producer, Product, User
+from app.models import Product, User
 from app.rate_limit import limiter
 from app.schemas.product_organize import (
     GroupMovesIn,
@@ -50,6 +50,7 @@ from app.services.owner_products import apply_product_update
 from app.services import product_organize as svc
 from app.services.product_source import set_product_source
 from app.services.product_source_match import suggestions_for
+from app.services.producer_queries import get_producer_or_404
 from app.api_errors import api_error_detail
 from app.utils.clock import utc_now
 
@@ -58,20 +59,10 @@ logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/admin/producers", tags=["admin-product-organize"])
 
 
-def _producer(db: Session, producer_id: UUID) -> Producer:
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if producer is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית העסק לא נמצא"),
-        )
-    return producer
-
-
 def _scoped_product(
     db: Session, producer_id: UUID, product_id: UUID, *, published_only: bool = False
 ) -> Product:
-    _producer(db, producer_id)
+    get_producer_or_404(db, producer_id)
     # IDOR: scoped to the business in the PATH — another business's product is a 404.
     q = db.query(Product).filter(
         Product.id == product_id, Product.producer_id == producer_id
@@ -93,7 +84,7 @@ def admin_list_product_groups(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
-    return svc.groups_of(_producer(db, producer_id))
+    return svc.groups_of(get_producer_or_404(db, producer_id))
 
 
 @router.put("/{producer_id}/product-groups", response_model=list[ProductGroupOut])
@@ -105,7 +96,7 @@ def admin_replace_product_groups(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
-    return svc.replace_groups(db, _producer(db, producer_id), body)
+    return svc.replace_groups(db, get_producer_or_404(db, producer_id), body)
 
 
 @router.put("/{producer_id}/product-order", response_model=list[ProductOut])
@@ -119,7 +110,7 @@ def admin_set_product_order(
 ) -> list[Product]:
     """Every product of the business, published AND draft — the admin builds
     the page before approval. The exact-set 409 applies to that whole set."""
-    _producer(db, producer_id)
+    get_producer_or_404(db, producer_id)
     return svc.set_order(db, producer_id, body.product_ids, include_drafts=True)
 
 
@@ -136,7 +127,11 @@ def admin_set_product_group(  # noqa: PLR0913 — FastAPI-injected parameters
     # IDOR: the product must belong to the business in the PATH — the service
     # filters on producer_id, so another business's product answers 404.
     return svc.assign_group(
-        db, _producer(db, producer_id), product_id, body.group_id, include_drafts=True
+        db,
+        get_producer_or_404(db, producer_id),
+        product_id,
+        body.group_id,
+        include_drafts=True,
     )
 
 
@@ -152,7 +147,9 @@ def admin_move_products_between_groups(
     db: Session = Depends(get_db),
 ) -> list[Product]:
     moves = [(m.group_id, m.product_ids) for m in body.moves]
-    return svc.assign_many(db, _producer(db, producer_id), moves, include_drafts=True)
+    return svc.assign_many(
+        db, get_producer_or_404(db, producer_id), moves, include_drafts=True
+    )
 
 
 # MEH-3478: an AI suggestion for the products in no group. Saves nothing; one
@@ -167,7 +164,9 @@ def admin_suggest_product_groups(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
-    return svc.suggestion_for(db, _producer(db, producer_id), include_drafts=True)
+    return svc.suggestion_for(
+        db, get_producer_or_404(db, producer_id), include_drafts=True
+    )
 
 
 # MEH-3942: the admin sets or clears any product's price (drafts included), also on an
@@ -263,7 +262,7 @@ def admin_product_source_suggestions(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> list[dict[str, object]]:
-    _producer(db, producer_id)
+    get_producer_or_404(db, producer_id)
     return [
         {
             "product_id": s.product_id,

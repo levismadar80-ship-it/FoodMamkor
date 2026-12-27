@@ -43,6 +43,7 @@ from app.models.models import (
     ProducerRecipe,
 )
 
+from app.models.product_orders import NOT_A_SALE
 from app.services import agent_usage
 from app.services.analytics import (
     count_by_town,
@@ -230,7 +231,6 @@ def build_analytics(db: Session) -> dict[str, Any]:
 SITE_ORDERS_DAYS = 30
 _HANDED = ("handed",)
 _OPEN = ("pending", "confirmed", "change_proposed", "ready")
-_NOT_DONE = ("declined", "cancelled", "expired", "no_show")
 
 
 def site_orders(db: Session, now: datetime) -> dict[str, Any]:
@@ -260,7 +260,7 @@ def site_orders(db: Session, now: datetime) -> dict[str, Any]:
         "businesses": len({pid for _, pid, _ in rows}),
         "handed": sum(1 for st, _, _ in rows if st in _HANDED),
         "open": sum(1 for st, _, _ in rows if st in _OPEN),
-        "not_done": sum(1 for st, _, _ in rows if st in _NOT_DONE),
+        "not_done": sum(1 for st, _, _ in rows if st in NOT_A_SALE),
         "via_ai": sum(1 for _, _, via in rows if via),
     }
 

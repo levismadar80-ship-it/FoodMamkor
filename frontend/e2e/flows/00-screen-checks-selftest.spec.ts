@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { buttonGroupChecks, loneButtonChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { buttonGroupChecks, loneButtonChecks, navRowChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -496,6 +496,31 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect((await loneButtonChecks(page)).metrics.measured).toBe(false);
   });
 
+  // The dashboard tabs of 26/12: «צפייה בחנות» with its own padding, the assistant in green.
+  test("a name in a row of tabs with its own size, colour or spacing is flagged; an even row is not", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const tab = (text: string, style = "", attrs = "") => `<a href="#" ${attrs} style="padding:12px 16px;font-size:14px;color:#4b4840;${style}">${text}</a>`;
+    const row = (last: string, tag = "nav") => `<${tag} style="display:flex">${tab("סקירה", "color:#2e6853;font-weight:700", 'aria-current="page"')}${tab("עריכה")}${tab("הזמנות")}${tab("כלים")}${last}</${tag}>`;
+    const details = async (html: string) => {
+      await load(page, doc(html));
+      const r = await navRowChecks(page);
+      expect(r.metrics.names, html).toBeGreaterThan(3);
+      return r.out.map((f) => f.detail).join("\n");
+    };
+    expect(await details(row(tab("צפייה בחנות", "padding:12px 8px")))).toContain('"צפייה בחנות" space beside the words 8, the others 16');
+    expect(await details(row(tab("העוזרת", "color:#2e6853")))).toContain('"העוזרת" colour');
+    expect(await details(row(tab("העוזרת", "font-size:18px")))).toContain('"העוזרת" text size 18');
+    expect((await screenChecks(page, "nav-row")).problems.join("\n")).toContain("One name in a row of tabs or links looks different");
+
+    expect(await details(row(tab("צפייה בחנות")))).toBe("");
+    // The phone's bottom bar: equal widths, so a short word has more space beside it.
+    expect(await details(`<nav style="display:grid;grid-template-columns:repeat(4,1fr)">${["חיפוש", "מפה", "עגלה", "התחברות לחשבון"].map((t) => tab(t, "text-align:center")).join("")}</nav>`)).toBe("");
+    // A boxed call to action, and a row broken into two lines of one look.
+    expect(await details(row(`<a href="#" style="padding:12px 24px;background:#2e6853;color:#fff">הצטרפות</a>`))).toBe("");
+    await load(page, doc(row(tab("צפייה בחנות", "padding:12px 8px"), "div")));
+    expect(await navRowChecks(page)).toEqual({ out: [], metrics: { names: 0 } });
+  });
+
   // The order card of 25/12: a filled WhatsApp button over an outlined one, from two components.
   const orderCard = (inner: string) => `<div style="border:1px solid #ccc;padding:16px;width:340px">${inner}</div>`;
   const btn = (text: string, width: string, look: "filled" | "outlined", height = 48) =>
@@ -573,5 +598,34 @@ test.describe("screenChecks self-test: layout shift", () => {
     const r = await screenChecks(page, "shift");
     expect(r.discovery.metrics.cls).toBeGreaterThan(0.1);
     expect(r.problems.join("\n")).toContain("Layout shift");
+  });
+});
+
+/** MEH-4467 (Sapir 26/12: «למה כתוב פעמיים 3 ישוביים»). */
+test.describe("repeatedFactChecks self-test (MEH-4467)", () => {
+  const SUMMARY = "<p>ל־3 יישובים</p>";
+  for (const [what, body, found] of [
+    ["a count in a row's summary and in its button is said twice", `<section>${SUMMARY}<button>לכל אזורי המשלוח (3 יישובים)</button></section>`, 1],
+    ["«שני» and «2» are the same number", "<section><p>לשני יישובים</p><p>2 יישובים</p></section>", 1],
+    ["the noun with and without «ה» is the same", "<section><p>6 ביקורות</p><p>כל 6 הביקורות כאן</p></section>", 1],
+    ["two cards may say the same", "<ul><li><p>3 מוצרים</p></li><li><p>3 מוצרים</p></li></ul>", 0],
+    ["the same number of something else", `<section>${SUMMARY}<p>3 מוצרים</p></section>`, 0],
+    ["a weekday is not a number", "<section><p>יום שני 28.12</p><p>ימי שני ושלישי</p></section>", 0],
+    ["nor is a weekday before its hours", "<section><p>משלוח ביום שני בשעות 10:00</p><p>איסוף ביום שני בשעות 12:00</p></section>", 0],
+    ["a «show all» button names what it opens", "<section><p>6 ביקורות</p><button>הצגת כל 6 הביקורות</button></section>", 0],
+    ["a number and its noun in two spans are one text", "<section><p><b>3</b> <span>יישובים</span></p><p>ל־3 יישובים</p></section>", 1],
+    ["words that are not painted do not count", `<section>${SUMMARY}<p style="display:none">3 יישובים</p></section>`, 0],
+    ["a length of time may be the same twice", "<section><p>הכנה: 3 ימים</p><p>משלוח: 3 ימים</p></section>", 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      const r = await repeatedFactChecks(page);
+      expect(r.out.map((f) => f.detail)).toHaveLength(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(`${CLEAN}<section>${SUMMARY}<p>משלוח ל-3 יישובים</p></section>`));
+    expect((await screenChecks(page, "facts")).problems.join("\n")).toContain("Same fact twice");
   });
 });

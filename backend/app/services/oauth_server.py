@@ -70,7 +70,7 @@ MCP_OWNER_PATH = "/api/mcp/owner"
 # names no business and opens only her own orders.
 OWNER = "owner"
 CUSTOMER = "customer"
-CUSTOMER_SCOPES = ("orders:read", "orders:write")
+CUSTOMER_SCOPES = ("orders:read", "orders:write", "signups:write")
 MCP_CUSTOMER_PATH = "/api/mcp/customer"
 MAX_CUSTOMER_CONNECTIONS = 10
 # Admin server (10/12/2026): Sapir's admin account. Shorter tokens than the

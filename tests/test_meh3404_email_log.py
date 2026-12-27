@@ -459,7 +459,11 @@ def test_kinds_built_at_runtime_are_listed():
     built = {
         *_COMPOSERS,
         *(f"onboarding_{step}" for step, *_ in onboarding_followup._FOLLOWUP_STEPS),
-        *(f"order_{k}" for k in product_order_outbox._BUSINESS_KINDS),
+        *(
+            f"order_{k}"
+            for k, row in product_order_outbox.KINDS.items()
+            if row.to_business
+        ),
         admin_digest.DIGEST_KIND,
         cart_reminder.EMAIL_KIND,
         document_expiry_email.KIND,
@@ -518,3 +522,73 @@ def test_every_kind_has_a_name_on_the_screen(locale):
     )
     names = messages["admin"]["emails"]["kinds"]
     assert set(names) - {"other"} == set(email_log.EMAIL_KINDS)
+
+
+# Kinds the admin may send again that hold no customer's name, phone or address:
+# to the person themselves, to the admin, or about the business alone. Read the
+# email before adding a kind here; one with a customer's details goes in
+# CUSTOMER_DETAIL_KINDS instead (MEH-4467).
+_WITHOUT_CUSTOMER_DETAILS = frozenset(
+    {
+        "welcome",
+        "submission_received",
+        "producer_approved",
+        "producer_changes_requested",
+        "producer_rejected",
+        "page_merged",
+        "owner_detach",
+        "recipe_approved",
+        "recipe_changes",
+        "recipe_rejected",
+        "experience_approved",
+        "experience_changes",
+        "experience_rejected",
+        "kashrut_approved",
+        "kashrut_rejected",
+        "video_approved",
+        "video_rejected",
+        "review_reply",
+        "brand_post_live",
+        "brand_post_failed",
+        "order_received",
+        "order_confirmed",
+        "order_closed",
+        "order_no_show",
+        "order_repeat_skipped_buyer",
+        "order_repeat_stopped_buyer",
+        "blocked_orders_customer",
+        "rescue_no_show",
+        "group_buy_join_confirmed",
+        "group_buy_goal_reached",
+        "group_buy_closed_business",
+        "group_buy_cancelled",
+        "group_buy_expired",
+        "group_buy_final_price",
+        "group_buy_allergens_changed",
+        "group_buy_no_show",
+        "visitor_confirmation",
+        "waitlist_confirmation",
+        "registration_dropped",
+        "suggester_thanks",
+        "contact_message",
+        "admin_report",
+        "admin_new_business",
+        "admin_business_ready",
+        "admin_business_resubmitted",
+        "admin_sensitive_edit",
+        "admin_claim_link_request",
+    }
+)
+
+
+def test_every_kind_sent_again_is_sorted_by_customer_details():
+    """A resend of an email with a customer's details is checked against the
+    account it goes to (_can_resend). A new kind left out of both lists would
+    go again to an address that no longer runs the business."""
+    again = {kind for kind, ok in email_log.EMAIL_KINDS.items() if ok}
+    both = email_log.CUSTOMER_DETAIL_KINDS & _WITHOUT_CUSTOMER_DETAILS
+    assert not both, f"on both lists: {sorted(both)}"
+    unsorted = again - email_log.CUSTOMER_DETAIL_KINDS - _WITHOUT_CUSTOMER_DETAILS
+    assert not unsorted, f"read these emails and sort them: {sorted(unsorted)}"
+    assert email_log.CUSTOMER_DETAIL_KINDS <= set(email_log.EMAIL_KINDS)
+    assert _WITHOUT_CUSTOMER_DETAILS <= again

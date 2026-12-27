@@ -17,6 +17,7 @@ import { Link } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import { buttonLook } from "@/components/ui/button-look";
 
 /** @param {{ moment: import("@/lib/first-moments").Moment, onClose: () => void }} props */
 export default function FirstMomentCard({ moment, onClose }) {
@@ -45,7 +46,7 @@ export default function FirstMomentCard({ moment, onClose }) {
             href={moment.href}
             onClick={onClose}
             data-testid="first-moment-cta"
-            className="min-h-touch inline-flex items-center rounded-full px-4 bg-primary text-background text-sm font-medium hover:bg-primary-dark transition focus-ring"
+            className={buttonLook("primary", "sm")}
           >
             {t(`${moment.key}.cta`)}
           </Link>

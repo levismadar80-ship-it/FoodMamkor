@@ -43,12 +43,12 @@ export function ServerPageLinks({ page, totalPages }) {
       {prev ? (
         <Link
           href={prev}
-          className="border border-border bg-surface text-text px-4 py-2 rounded-md hover:bg-green-50 transition"
+          className={buttonLook("outlined", "sm")}
         >
           {t("prev")}
         </Link>
       ) : (
-        <span className="border border-border text-fg-muted px-4 py-2 rounded-md opacity-50">
+        <span className={`${buttonLook("outlined", "sm")} pointer-events-none opacity-50`}>
           {t("prev")}
         </span>
       )}
@@ -56,12 +56,12 @@ export function ServerPageLinks({ page, totalPages }) {
       {next ? (
         <Link
           href={next}
-          className="border border-border bg-surface text-text px-4 py-2 rounded-md hover:bg-green-50 transition"
+          className={buttonLook("outlined", "sm")}
         >
           {t("next")}
         </Link>
       ) : (
-        <span className="border border-border text-fg-muted px-4 py-2 rounded-md opacity-50">
+        <span className={`${buttonLook("outlined", "sm")} pointer-events-none opacity-50`}>
           {t("next")}
         </span>
       )}

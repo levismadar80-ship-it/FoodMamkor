@@ -19,12 +19,11 @@ duplicate	12	וואטסאפ
 duplicate	12	חזרה לדף הבית
 duplicate	12	משלוח
 duplicate	13	אינסטגרם
-duplicate	13	סגירה
 duplicate	14	הקישור הזה כבר לא פעיל
 duplicate	14	נשמר
-duplicate	15	בטעינה…
 duplicate	15	טלפון
-duplicate	15	שמירה
+duplicate	16	שמירה
+duplicate	17	סגירה
 duplicate	18	מייל
 duplicate	2	(חובה)
 duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון' = Claude סימן בעיה אבל לא חסם. 'ממתין' = עבר pre-check, מחכה לאישור ידני שלך.
@@ -32,6 +31,7 @@ duplicate	2	{commits} הצטרפו
 duplicate	2	{commits} מתוך {min} הצטרפו
 duplicate	2	{count, plural, =0 {אין בתי עסק מקומיים באזור} one {בית עסק מקומי אחד באזור} two {שני בתי עסק מקומיים באזור} other {# בתי עסק מקומיים באזור}}
 duplicate	2	אגוזים
+duplicate	2	אוטומטי
 duplicate	2	אוכל טוב לא שומרים לעצמנו
 duplicate	2	אושרה
 duplicate	2	אחד הבעלים משרת במילואים
@@ -69,7 +69,6 @@ duplicate	2	בישול ואפייה
 duplicate	2	בית העסק מציע שינוי
 duplicate	2	בית העסק עצר את ההצטרפות לקבוצה הזאת
 duplicate	2	בית עסק לא נמצא
-duplicate	2	בית עסק מאומת
 duplicate	2	בלי מחיר
 duplicate	2	במחיקה…
 duplicate	2	בקשות קטגוריה
@@ -82,7 +81,7 @@ duplicate	2	גיל 18 ומעלה, והסכמה
 duplicate	2	גלו בתי עסק
 duplicate	2	גררו לכאן או לחצו להעלאה · JPG / PNG / WebP
 duplicate	2	דברו איתנו ←
-duplicate	2	דיווח על עסק
+duplicate	2	דיווח על בית עסק
 duplicate	2	דקות
 duplicate	2	דרוש תיקון
 duplicate	2	האירוע לא נמצא.
@@ -132,7 +131,6 @@ duplicate	2	הפרופיל בגוגל
 duplicate	2	הפרטים הועתקו מ«{title}». נשאר לבחור תאריך.
 duplicate	2	הפרטים נשמרו בחנות שלכם.
 duplicate	2	הצגה במפה
-duplicate	2	הצגת תוצאות
 duplicate	2	הצטרפות לרשימת ההמתנה
 duplicate	2	הקבוצה הגיעה ליעד
 duplicate	2	הקובץ גדול מדי. מקסימום 4MB
@@ -165,7 +163,6 @@ duplicate	2	חנות אונליין לעוגות ולקינוחים
 duplicate	2	חפשי בגוגל
 duplicate	2	חשבון
 duplicate	2	חשבון שנמחק
-duplicate	2	טוענים…
 duplicate	2	טופז שנפ.
 duplicate	2	טיקטוק
 duplicate	2	טיקטוק (שם משתמש או קישור)
@@ -211,7 +208,6 @@ duplicate	2	לבטל את ההזמנה
 duplicate	2	לבתי העסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
 duplicate	2	לדחות
-duplicate	2	להזמנה באתר של העסק
 duplicate	2	להרשמה ←
 duplicate	2	להשלמת החנות שלכם
 duplicate	2	לוח הבקרה
@@ -237,12 +233,10 @@ duplicate	2	מדיניות הפרטיות
 duplicate	2	מדיניות פרטיות
 duplicate	2	מדריכים לבתי עסק
 duplicate	2	מה אומרים התגים
-duplicate	2	מה זה מהמקור?
 duplicate	2	מה חדש במהמקור
 duplicate	2	מה כדאי להכין
 duplicate	2	מה להציג
 duplicate	2	מה מחכה לטיפול
-duplicate	2	מה קורה אם לא אספתי?
 duplicate	2	מה שנשלח כאן מיועד לפרסום באתר, אחרי בדיקה, גם של בינה מלאכותית (Anthropic).
 duplicate	2	מהמקור / Mehamakor.
 duplicate	2	מובילת קהילה
@@ -259,7 +253,7 @@ duplicate	2	מותססים וכבושים
 duplicate	2	מזומן
 duplicate	2	מחוברים בתור <addr>{email}</addr>.
 duplicate	2	מחיקת החשבון
-duplicate	2	מחיר ליחידה
+duplicate	2	מחיר
 duplicate	2	מחירים
 duplicate	2	מחפשת…
 duplicate	2	מחקי
@@ -282,7 +276,7 @@ duplicate	2	מפתח גישה
 duplicate	2	מצב ההזמנה
 duplicate	2	מקום איסוף
 duplicate	2	משהו השתבש, נסו שוב
-duplicate	2	משלוח חינם מעל (₪)
+duplicate	2	משלוח חינם מעל
 duplicate	2	משלוח ל{city}
 duplicate	2	משלוח לכל הארץ: החבילה יוצאת ב{day}
 duplicate	2	משלוחים ואיסוף
@@ -299,6 +293,7 @@ duplicate	2	נרות וארומה
 duplicate	2	נשלחה
 duplicate	2	נשלחה בקשה לשינויים
 duplicate	2	סבונים טבעיים
+duplicate	2	סגור
 duplicate	2	סה״כ
 duplicate	2	סה״כ: {total} ₪
 duplicate	2	סויה
@@ -402,6 +397,7 @@ duplicate	2	תעודת כשרות
 duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
 duplicate	2	✓ תקין
 duplicate	20	בשמירה…
+duplicate	21	בטעינה…
 duplicate	27	ביטול
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	3	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
@@ -412,6 +408,7 @@ duplicate	3	איפוס סיסמה
 duplicate	3	בחירת עיר
 duplicate	3	בטלו
 duplicate	3	ביצים
+duplicate	3	בית עסק מאומת
 duplicate	3	דירוג
 duplicate	3	הגיעה ליעד
 duplicate	3	ההעתקה לא הצליחה. אפשר לסמן את הקישור ולהעתיק ידנית.
@@ -421,11 +418,9 @@ duplicate	3	היי {name}, הגעתי דרך מהמקור
 duplicate	3	המועדפים שלי
 duplicate	3	הסטטוס עודכן
 duplicate	3	הסיסמה חייבת להכיל לפחות {min} תווים
-duplicate	3	הסרה
 duplicate	3	הסתירו סיסמה
 duplicate	3	העלאת התמונה נכשלה. נסו שוב.
 duplicate	3	העתקה
-duplicate	3	העתקת הקישור
 duplicate	3	הפעולה לא הצליחה. נסו שוב.
 duplicate	3	הצגת פחות
 duplicate	3	הציגו סיסמה
@@ -513,13 +508,14 @@ duplicate	4	דחייה
 duplicate	4	הגדרות
 duplicate	4	החלפת חשבון
 duplicate	4	החנות שלכם
+duplicate	4	הסרה
 duplicate	4	הסרת תמונה
+duplicate	4	העתקת הקישור
 duplicate	4	הצהרת נגישות
 duplicate	4	הקישור הועתק
 duplicate	4	חזרה
 duplicate	4	חינם
 duplicate	4	טבעוני
-duplicate	4	טוען…
 duplicate	4	טופס הזמנות
 duplicate	4	טעימות
 duplicate	4	כותרת
@@ -529,8 +525,8 @@ duplicate	4	כתבו לנו
 duplicate	4	לכל בתי העסק
 duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
-duplicate	4	ללא סוכר מוסף
 duplicate	4	מופיע בחנות שלכם
+duplicate	4	מחיר ליחידה
 duplicate	4	משהו השתבש. נסו שוב בעוד רגע.
 duplicate	4	משהו נתקע. נסו שוב.
 duplicate	4	משלוחים
@@ -556,6 +552,7 @@ duplicate	5	הזמנות
 duplicate	5	חזרה לכלים
 duplicate	5	לא הצלחנו לשמור. נסו שוב.
 duplicate	5	לא חובה
+duplicate	5	ללא סוכר מוסף
 duplicate	5	משלוח חינם
 duplicate	5	נדחה
 duplicate	5	סטטוס
@@ -570,13 +567,12 @@ duplicate	6	אשרי
 duplicate	6	בוטלה
 duplicate	6	הזמנת מקום
 duplicate	6	היום
-duplicate	6	חיפוש
 duplicate	6	לפי הצהרת בית העסק
-duplicate	6	סגור
 duplicate	6	סיסמה
 duplicate	6	קטגוריות
 duplicate	6	שומרים…
 duplicate	6	תאריך
+duplicate	7	חיפוש
 duplicate	7	מאומת
 duplicate	7	שם מלא
 duplicate	8	אירועים

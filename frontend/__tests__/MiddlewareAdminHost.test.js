@@ -37,6 +37,7 @@ describe("MEH-4467 admin host", () => {
     "/reset-password?token=x",
     `/experiences/${ID}?preview=1`,
     `/group-buys/${ID}?preview=1`,
+    `/producer/${ID}?preview=1`,
   ])("%s is served here, and never indexed", async (path) => {
     const res = await open("admin.mehamakor.co.il", path);
     expect(res.headers.get("location")).toBeNull();

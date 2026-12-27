@@ -128,6 +128,13 @@ test.describe("Producers search — a failed hydration (MEH-4710)", () => {
       await route.fallback();
     });
     await page.goto("/producers", { waitUntil: "commit" });
+    // The plain form shows only once the page has loaded and the app is still
+    // not running 4 s later (lib/reveal-gate-inline.js, data-app-coming, 26/12):
+    // a slow script draws nothing that would leave again. The held scripts hold
+    // the real `load`, so the test sends it: the gate then gives up as it does
+    // in the field when hydration is late, and the form is there to type in.
+    await expect(page.locator("#producers-search-input").first()).toBeAttached({ timeout: 15_000 });
+    await page.evaluate(() => window.dispatchEvent(new Event("load")));
     const input = page.locator("#producers-search-input:visible").first();
     await expect(input).toBeVisible({ timeout: 15_000 });
     const hydratedBeforeTyping = await input.evaluate((el) =>

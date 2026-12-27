@@ -15,7 +15,8 @@ Does NOT: run on a clock (services/cart_reminder_job.py), or read the
 Related:  app/models/saved_carts.py, app/routers/saved_carts.py,
           app/services/holiday_campaigns.py (the same s. 30A shape),
           app/services/mcp_orders.cart_link (the `?cart=` link the email uses)
-History:  Refs MEH-4069 (creation, 14/12/2026)
+History:  Refs MEH-4069 (creation, 14/12/2026; 27/12: an order she sent
+          signed out, to her verified phone, also holds the reminder back)
 """
 
 import logging
@@ -23,7 +24,6 @@ import re
 from datetime import datetime, timedelta
 from html import escape as html_escape
 from typing import Any
-from urllib.parse import urlencode
 from uuid import UUID
 
 from sqlalchemy import and_, func, or_
@@ -51,6 +51,7 @@ from app.services.advertising_mail import (
 from app.services.email import send_email_result
 from app.services.email_layout import button, frame, keep_quantities, note_row
 from app.services.mcp_orders import cart_link
+from app.services.product_order_buyer_scope import verified_order_phone
 from app.services.product_order_clock import rest_end_if_inside
 from app.services.product_order_copy import order_item_text
 from app.services.product_order_menu import menu_product_clause, takes_site_orders
@@ -270,18 +271,39 @@ def _not_reminded_lately(now: datetime) -> Any:
     )
 
 
-def _ordered_since(db: Session, cart: SavedCart) -> bool:
-    """She sent an order to this business after starting the cart: the page
-    clears the cart then, so a row left over means a missed clear."""
+def _order_since(db: Session, cart: SavedCart, hers: Any) -> bool:
     return (
         db.query(ProductOrder.id)
         .filter(
-            ProductOrder.user_id == cart.user_id,
+            hers,
             ProductOrder.producer_id == cart.producer_id,
             ProductOrder.created_at >= cart.created_at,
         )
         .first()
         is not None
+    )
+
+
+def _ordered_since(db: Session, cart: SavedCart) -> bool:
+    """She sent an order to this business from the account after starting the
+    cart: the page clears the cart then, so a row left over is a missed clear."""
+    return _order_since(db, cart, ProductOrder.user_id == cart.user_id)
+
+
+def _maybe_ordered_since(db: Session, cart: SavedCart, user: User) -> bool:
+    """An order sent signed out on the site, to her verified phone. A number
+    can change hands, so this only holds the reminder back and the cart stays;
+    that is why, unlike own_orders_clause, it takes orders made after she
+    verified. One a business wrote down (source='owner') proved no phone."""
+    phone = verified_order_phone(user)
+    return phone is not None and _order_since(
+        db,
+        cart,
+        and_(
+            ProductOrder.user_id.is_(None),
+            ProductOrder.source == "site",
+            ProductOrder.customer_phone == phone,
+        ),
     )
 
 
@@ -377,8 +399,8 @@ def render_reminder(
     items = _items_text(lines)
     intro = f"בחרתם אצל {business}: {items}. ההזמנה עוד לא נשלחה."
     why = (
-        "קיבלתם את המייל הזה כי הסכמתם לקבל מייל פרסומת על הזמנה שלא שלחתם. "
-        "לא יותר ממייל אחד בשבוע."
+        "קיבלתם את המייל הזה כי הסכמתם לקבל פרסומת על הזמנה שלא שלחתם. "
+        "לא יותר מפעם אחת בשבוע."
     )
     plain = (
         f"{intro}\n\n[להמשיך להזמנה]\n{link}\n\n{why}\n"
@@ -398,21 +420,6 @@ def render_reminder(
         footer_html=sender_line_html(),
     )
     return plain, html
-
-
-def _stop_url(token: str) -> str:
-    base = settings.frontend_url.rstrip("/")
-    return f"{base}{UNSUBSCRIBE_PATH}?{urlencode({'token': token})}"
-
-
-def reminder_unsubscribe_headers(token: str) -> dict[str, str]:
-    """RFC 8058 one-click, so the mail client offers its own button."""
-    # REUSES: services/order_destination_outbox.py _unsubscribe_headers.
-    base = settings.frontend_url.rstrip("/")
-    return {
-        "List-Unsubscribe": f"<{base}/api{ONE_CLICK_PATH}?{urlencode({'token': token})}>",
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-    }
 
 
 def _claim_cart(db: Session, cart: SavedCart, now: datetime) -> datetime | None | bool:
@@ -469,8 +476,13 @@ _RETRY = frozenset({"failed", "unconfigured"})
 def _send(db: Session, cart: SavedCart, now: datetime) -> str:
     """What happened to one cart: sent / ordered / closed / empty /
     taken (this run's week or cart was claimed) or Resend's own outcome."""
-    if _ordered_since(db, cart):
+    user = db.get(User, cart.user_id)
+    if user is None or not user.email:
+        return "taken"
+    ordered = _ordered_since(db, cart)
+    if ordered:
         forget(db, cart.user_id, cart.producer_id)  # type: ignore[arg-type]
+    if ordered or _maybe_ordered_since(db, cart, user):
         return "ordered"
     producer = db.get(Producer, cart.producer_id)
     if producer is None or not takes_site_orders(db, producer):
@@ -478,16 +490,16 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
     lines = orderable_lines(db, producer, dict(cart.picks or {}))
     if not lines:
         return "empty"
-    user = db.get(User, cart.user_id)
-    if user is None or not user.email:
-        return "taken"
     before = _claim_cart(db, cart, now)
     if before is False:
         return "taken"
     token = reminder_unsubscribe_token(user.id)
     business = str(producer.name)
     plain, html = render_reminder(
-        business, lines, page_link(producer, lines), _stop_url(token)
+        business,
+        lines,
+        page_link(producer, lines),
+        email_link_token.token_page(UNSUBSCRIBE_PATH, token),
     )
     outcome = send_email_result(
         str(user.email),
@@ -496,7 +508,7 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
         html=html,
         test_cause=bool(user.is_test) or bool(getattr(producer, "is_test", False)),
         kind=EMAIL_KIND,
-        headers=reminder_unsubscribe_headers(token),
+        headers=email_link_token.one_click_headers(ONE_CLICK_PATH, token),
         reply_to=ADVERTISING_REPLY_TO,
     )
     if outcome in _RETRY:

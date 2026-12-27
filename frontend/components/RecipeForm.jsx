@@ -55,6 +55,7 @@ import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { SkeletonRows } from "@/components/Skeleton";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 // MEH-1128 Wave B: single-line fields render via ui/Input; the textareas via
 // ui/Textarea since MEH-4467.
@@ -196,6 +197,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
     >
       {/* The edit page's title already says «עריכת מתכון». */}
       {mode !== "edit" && <Heading level={2} size={3}>{t("heading_create")}</Heading>}
+      <RequiredNote />
       {/* The up-front notice is create-only: the edit PATCH is not gated.
           It comes before the fill box too (MEH-3138: above the first field). */}
       {(unverifiedHits > 0 || (emailUnverified && mode === "create")) && (

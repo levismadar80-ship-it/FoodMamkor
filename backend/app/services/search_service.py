@@ -166,7 +166,12 @@ def search(db: Session, filters: SearchFilters) -> tuple[list[Producer], int]:
 
 
 def search_result(
-    db: Session, filters: SearchFilters, *, as_typed: bool = False
+    db: Session,
+    filters: SearchFilters,
+    *,
+    as_typed: bool = False,
+    log_search: bool = True,
+    ai_fallbacks: bool = True,
 ) -> SearchResult:
     """The public business list for these filters, and the corrected query
     when the rows are for one.
@@ -177,13 +182,18 @@ def search_result(
     MEH-1665 step) → _semantic_fallback (MEH-4369) → _llm_fallback
     (MEH-4341). Each step runs only when the one before found nothing, and
     each fails open to the zero. `as_typed` («לחפש בכל זאת») skips the
-    spelling step, as `as_typed` does on GET /search.
+    spelling step, as `as_typed` does on GET /search. `log_search=False` leaves
+    the words out of the search report (the chat keeps no questions), and
+    `ai_fallbacks=False` stops before the last two steps: they send the words
+    to Google and to a second paid model call, which the chat never says.
 
     # DO NOT move the spelling step after the meaning-based fallback: meaning
     # returns at most semantic_search.TOP_K businesses, so a typo of a word
     # with more businesses than that lost the rest («שמן זיית»: 4 of 9).
     """
-    rows, total = build_producers_query(db, **filters.as_kwargs())
+    rows, total = build_producers_query(
+        db, log_search=log_search, **filters.as_kwargs()
+    )
     text = (filters.search_q or "").strip()
     if total or not text:
         return SearchResult(rows, total)
@@ -191,6 +201,8 @@ def search_result(
         corrected = _spelling_fallback(db, filters, text)
         if corrected is not None:
             return corrected
+    if not ai_fallbacks:
+        return SearchResult(rows, total)
     try:
         found = _semantic_fallback(db, filters)
     except Exception:  # noqa: BLE001 — fail-open: the 0 stands (MEH-4369)

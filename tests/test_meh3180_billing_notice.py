@@ -1053,4 +1053,6 @@ def test_the_joiners_reminder_says_the_rate_ends_and_not_that_it_begins(
     assert "העמלה המופחתת שלכם נגמרת ב-31.05.2028" in body
     assert "מתחילה עמלה" not in body
     # «No commission until then» is for a business that was never charged.
-    assert "בלי עמלה" not in body and "עוד חלה העמלה המופחתת" in body
+    assert "בלי עמלה" not in body
+    # The last day of the reduced rate is said once (Sapir, 26/12/2026).
+    assert "עוד חלה העמלה המופחתת" not in body

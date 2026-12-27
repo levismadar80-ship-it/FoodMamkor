@@ -88,6 +88,7 @@ from app.services.business_owner import owner_email as business_email
 from app.services.address_line import address_line  # MEH-3959
 from app.services.email_dates import day_he  # MEH-4467
 from app.services.booking_cancellations import experience_place  # MEH-4361
+from app.utils.clock import utc_now
 
 _log = logging.getLogger(__name__)
 router = APIRouter(tags=["registrations"])
@@ -261,6 +262,20 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
         waitlist.refuse_if_waitlist_full(db, column, item_id, *scope)
     existing = waitlist.active_row(db, column, item_id, data.email, *scope)
     item: dict[str, Any] = {column.key: item_id, **on}
+    if (
+        full
+        and existing is not None
+        and existing.status == "waitlisted"
+        and existing.waitlist_offered_at is not None
+    ):
+        # MEH-4467: she was offered a place, missed it and joins again. An offer
+        # is made once, so without this her row waited for an email that never
+        # came. She is next in line from now, behind whoever is waiting.
+        existing.waitlist_offered_at = None  # type: ignore[assignment]
+        existing.created_at = utc_now()  # type: ignore[assignment]
+        existing.party_size = data.party_size  # type: ignore[assignment]
+        db.commit()
+        return None
     if existing is not None and (full or existing.status == "registered"):
         db.rollback()  # releases the FOR UPDATE lock on the item row
         return None
@@ -337,6 +352,14 @@ def register_for_event(
     db: Session = Depends(get_db),
 ) -> RegistrationCreatedOut:
     require_human(request, "registration")
+    return sign_up_for_event(db, event_id, data)
+
+
+def sign_up_for_event(
+    db: Session, event_id: UUID, data: RegistrationCreate
+) -> RegistrationCreatedOut:
+    """The sign-up after the route's own checks; commits. The customer MCP
+    server calls it too (services/mcp_customer_signups.py)."""
     event = _event_for_signup(db, event_id)
     # Capacity before the duplicate check: the other order answers 201 for an
     # email already signed up and 409 for a new one on a full item, which
@@ -521,6 +544,14 @@ def register_for_experience(
     db: Session = Depends(get_db),
 ) -> RegistrationCreatedOut:
     require_human(request, "registration")
+    return sign_up_for_experience(db, experience_id, data)
+
+
+def sign_up_for_experience(
+    db: Session, experience_id: UUID, data: RegistrationCreate
+) -> RegistrationCreatedOut:
+    """The sign-up after the route's own checks; commits. The customer MCP
+    server calls it too (services/mcp_customer_signups.py)."""
     ex = _experience_for_signup(db, experience_id)
     # MEH-4019: «בתיאום מראש» with no date yet — an interest, not a place.
     if interest.takes_interest(ex):
@@ -681,6 +712,8 @@ def get_registration(
         title=item.title,
         event_date=signup_day(reg, item),
         status=reg.status,
+        waitlist_offered=reg.status == "waitlisted"
+        and reg.waitlist_offered_at is not None,
     )
 
 

@@ -26,6 +26,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import CityName from "@/components/i18n/CityName";
 import { CheckCircle, Warning } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
@@ -112,7 +113,7 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
     >
       {showName && (
         <p id={nameId} className="text-sm font-medium text-text">
-          {loc.label || loc.city || tKind(loc.kind)}
+          {loc.label || (loc.city ? <CityName city={loc.city} /> : tKind(loc.kind))}
         </p>
       )}
       <LocationHoursField

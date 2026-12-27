@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	לחיצה על קישור או כפתור באמצע גלילה חלקה: הדף החדש נפתח מלמעלה	walk	1	passed	2026-12-26	0b0836aaf	project-files:next-train/phone-desktop-same-scroll/evidence		מחשב בלבד, שם יש גלילה חלקה. בדיקה קבועה: e2e/flows/98-glide-gives-way

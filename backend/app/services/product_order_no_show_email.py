@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app import pricing
 from app.models import Producer, User
 from app.models.product_orders import ProductOrder, ProductOrderNotification
+from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services.product_order_copy import no_show_text
 from app.services.buyer_language import buyer_words
@@ -64,12 +65,12 @@ def write_no_show(
         return "switched_off"
     if contests_no_show(order):
         return "answered"
-    address, link = outbox._buyer_address(buyer), outbox.buyer_link(order)
+    address, link = outbox._buyer_address(buyer), facts.buyer_link(order)
     if address is None or link is None:
         return "no_address"
     words = buyer_words(order)
-    name = outbox.wa_param(str(producer.name))
-    day = outbox._day(order.slot_start, words)
+    name = facts.wa_param(str(producer.name))
+    day = facts._day(order.slot_start, words)
     subject, body = no_show_text(
         name, day, link, NO_SHOW_LIMIT, NO_SHOW_WINDOW.days, words
     )

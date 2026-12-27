@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+state	חלונות ושורות סגורות: הטעינה נכשלה או מתעכבת	look	2	passed	2026-12-26	d8fbda559e	project-files:next-train/every-screen/README.md		כפתורי 161 מסכים נלחצו בטלפון בלי רשת ועם רשת איטית. נשארו בכוונה: בוחרי מוצרים שנעלמים כשהקריאה נכשלת

@@ -225,7 +225,7 @@ describe("the quiz waits for a large catalogue (Sapir 7/12)", () => {
   });
 });
 
-describe("usePersonalMatch — «לא מצאנו עסק שמתאים לכל התשובות»", () => {
+describe("usePersonalMatch — «לא מצאנו בית עסק שמתאים לכל התשובות»", () => {
   const NO_MATCH = he.producers.personal_match.no_match;
   beforeEach(() => {
     localStorage.clear();
@@ -234,7 +234,7 @@ describe("usePersonalMatch — «לא מצאנו עסק שמתאים לכל הת
   });
 
   it("the approved copy", () => {
-    expect(NO_MATCH).toBe("לא מצאנו עסק שמתאים לכל התשובות");
+    expect(NO_MATCH).toBe("לא מצאנו בית עסק שמתאים לכל התשובות");
   });
 
   it("answers just applied, 0 matches: one toast", async () => {

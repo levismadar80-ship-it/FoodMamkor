@@ -59,6 +59,7 @@ from app.services.menu_reader import read_menu
 from app.services.owner_products import apply_product_update, own_product_or_404
 from app.services.product_import import _Groups, _group_name, _name_key  # MEH-3478
 from app.services.product_tags import sync_owner_tags
+from app.services.producer_queries import get_producer_or_404
 
 router = APIRouter(prefix="/producers/me/menu-import", tags=["producer-management"])
 logger = logging.getLogger(__name__)
@@ -327,9 +328,7 @@ def publish_my_menu(
     # Moderate BEFORE taking the row lock: the AI call takes seconds and must
     # not hold a lock and a pool slot (approved_edit_moderation.py). Then the
     # duplicates and the cap are decided again under the lock.
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if producer is None:
-        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
+    producer = get_producer_or_404(db, user.producer_id)
     for item in body.products:
         assert_own_new_images(user, item.image_url)  # MEH-3247
     updates = [p for p in body.products if p.update_id is not None]

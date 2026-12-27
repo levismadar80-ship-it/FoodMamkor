@@ -105,6 +105,12 @@ def compare(found: dict[str, int], base: dict[str, int]) -> tuple[list[str], lis
     return grown, shrunk
 
 
+def gone_pairs(found: dict[str, int], base: dict[str, int]) -> list[str]:
+    """Baseline pairs that share no code any more. They fail: a line left behind
+    would let the same two files copy from each other again unseen (MEH-4467)."""
+    return sorted(p for p in base if not found.get(p, 0))
+
+
 def self_test() -> int:
     """Control: a copied block between two fake files must be found; boilerplate must not."""
     block = "\n".join(f"const value{i} = compute(input, {i});" for i in range(WINDOW))
@@ -123,7 +129,8 @@ def self_test() -> int:
     assert len(grown) == 1 and shrunk == []
     grown, shrunk = compare({}, {"a.js|b.js": 1})
     assert grown == [] and shrunk == ["a.js|b.js"]
-    print("clone-ratchet self-test: ok (copy found, boilerplate ignored, grow → red, shrink → note)")
+    assert gone_pairs({"a.js|b.js": 1}, {"a.js|b.js": 2, "c.js|d.js": 1}) == ["c.js|d.js"]
+    print("clone-ratchet self-test: ok (copy found, boilerplate ignored, grow → red, shrink → note, gone → red)")
     return 0
 
 
@@ -141,9 +148,13 @@ def main(argv: list[str]) -> int:
         write_baseline(baseline, found)
         print(f"clone-ratchet: baseline written, {len(found)} pairs.")
         return 0
-    grown, shrunk = compare(found, read_baseline(baseline))
+    base = read_baseline(baseline)
+    grown, shrunk = compare(found, base)
     for pair in shrunk:
         print(f"  note: {pair.replace('|', '  ↔  ')} shrank — run with --update-baseline to lock it in.")
+    gone = gone_pairs(found, base)
+    for pair in gone:
+        print(f"  STALE  {baseline.name}: {pair} shares no code any more — run with --update-baseline.")
     if grown:
         print("clone-ratchet: code copied between files (8+ lines the same). Use the existing one,")
         print("or extract a shared helper / component; see frontend/components/CLAUDE.md.")
@@ -151,6 +162,7 @@ def main(argv: list[str]) -> int:
         print("and say so in the PR body.")
         for line in grown:
             print(f"  NEW  {line}")
+    if grown or gone:
         return 1
     print(f"clone-ratchet: ok — {len(files)} files, {len(found)} known pairs, no new copy.")
     return 0

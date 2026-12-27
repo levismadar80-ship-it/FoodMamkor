@@ -624,7 +624,7 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "public contact form",
     ),
     # --- MEH-3535: the email outbox ---
-    ("routers/registrations.py", "register_for_event", "_queue_mail"): (
+    ("routers/registrations.py", "sign_up_for_event", "_queue_mail"): (
         2,
         CON,
         "producer.is_test (visitor + owner emails)",

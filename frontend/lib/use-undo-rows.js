@@ -24,19 +24,12 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { focusMain } from "@/lib/offer-undo";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import useRevealRow from "@/lib/reveal-row";
 import { showToast } from "@/lib/toast";
 
 const NOT_FOUND = 404;
-
-/** The toast closed with the focus on it, and its row is gone. */
-function focusMain() {
-  const main = document.querySelector("main");
-  if (!main) return;
-  if (!main.hasAttribute("tabindex")) main.tabIndex = -1;
-  main.focus({ preventScroll: true });
-}
 
 /**
  * @template {{ id: string }} Row

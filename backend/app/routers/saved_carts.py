@@ -15,7 +15,6 @@ Related:  app/services/cart_reminder.py,
 History:  Refs MEH-4069 (creation, 14/12/2026)
 """
 
-from urllib.parse import urlencode
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
@@ -24,7 +23,6 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.auth import get_current_user, require_verified_email
-from app.config import settings
 from app.database import get_db
 from app.models.models import Producer, User
 from app.rate_limit import limiter
@@ -36,6 +34,7 @@ from app.schemas.saved_carts import (
 from app.services import cart_reminder
 from app.services.indexnow import is_public_business
 from app.services.product_order_menu import takes_site_orders
+from app.services.email_link_token import token_page
 
 router = APIRouter(tags=["saved-carts"])
 
@@ -181,8 +180,6 @@ def one_click_landing_cart_reminders(
 ) -> RedirectResponse:
     """A client that opens the header's URL lands on the email link's page,
     which POSTs on its own. Always our own page; the token is only quoted."""
-    base = settings.frontend_url.rstrip("/")
-    query = urlencode({"token": token[:_MAX_TOKEN]})
     return RedirectResponse(
-        f"{base}{cart_reminder.UNSUBSCRIBE_PATH}?{query}", status_code=303
+        token_page(cart_reminder.UNSUBSCRIBE_PATH, token[:_MAX_TOKEN]), status_code=303
     )
