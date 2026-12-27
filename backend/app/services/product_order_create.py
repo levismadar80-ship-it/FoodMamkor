@@ -40,6 +40,7 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.config import settings
 from app.data.cities import canonical_city
 from app.models.models import Producer, Product, User
@@ -126,6 +127,10 @@ KEY_REUSED_DETAIL = "ההזמנה הזאת כבר נשלחה"
 # Approved copy (14/11): the business page line for a Shabbat-observant business.
 RESTING_DETAIL = "ההזמנות נפתחות שוב במוצאי שבת"
 TOO_LARGE_DETAIL = "ההזמנה גדולה מדי להזמנה באתר. צריך לפנות ישירות לבית העסק"
+PRICE_CHANGED_DETAIL = api_error_detail(
+    "order_price_changed",
+    "המחיר השתנה בינתיים, וההזמנה לא נשלחה. צריך לבדוק את הסכום החדש ולשלוח שוב",
+)
 # MEH-3691: the copy lives with the one check (services/own_business.py).
 OWN_BUSINESS_DETAIL = own_business.OWN_BUSINESS_DETAIL
 CODE_USED_DETAIL = phone_codes.CODE_WRONG_DETAIL
@@ -747,6 +752,13 @@ def _checked_subtotal(
     return subtotal
 
 
+def _refuse_changed_price(body: OrderCreateIn, total: int) -> None:
+    """409 when the order no longer costs what the form showed (MEH-3216)."""
+    expected = body.expected_total_agorot
+    if expected is not None and expected != total:
+        raise _conflict(PRICE_CHANGED_DETAIL)
+
+
 def _insert_order(db: Session, order: ProductOrder) -> None:
     db.add(order)
     try:
@@ -839,6 +851,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     has_alcohol = _check_alcohol(body, lines, slot)
     subtotal = _checked_subtotal(row, lines, owner)
     fee, city, address = _delivery_fee(db, producer, row, body, subtotal)
+    _refuse_changed_price(body, subtotal + fee)
     place = order_places.order_place(
         db, producer.id, slot, place_known, _city_zone(db, producer.id, body)
     )

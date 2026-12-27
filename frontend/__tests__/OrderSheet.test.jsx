@@ -185,6 +185,52 @@ describe("OrderSheet", () => {
     expect(sent).not.toHaveProperty("total_agorot");
   });
 
+  describe("a price that changed while the sheet was open (MEH-3216)", () => {
+    const KNOWS = { ...QUOTE, takes_expected_total: true };
+    const RAISED = { ...KNOWS, subtotal_agorot: 8000, total_agorot: 8000 };
+    /** The server as it is: an order whose expected sum is not today's is refused. */
+    const server = (/** @type {any[]} */ ...quotes) => vi.mocked(api.post).mockImplementation(async (url, body) => {
+      if (url === "/product-orders/quote") return { data: quotes.length > 1 ? quotes.shift() : quotes[0] };
+      if (body.expected_total_agorot !== undefined && body.expected_total_agorot !== quotes[0].total_agorot) {
+        throw { response: { status: 409, data: { detail: { code: "order_price_changed", message: PRICE_CHANGED, params: {} } } } };
+      }
+      return { data: { id: ORDER, status_token: TOKEN } };
+    });
+    const PRICE_CHANGED = he.error.api.order_price_changed;
+    const orders = () => vi.mocked(api.post).mock.calls.filter(([url]) => url === "/product-orders").map(([, body]) => /** @type {any} */ (body));
+    const press = async () => {
+      await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
+      fireEvent.submit(screen.getByTestId("order-sheet"));
+    };
+    const open = (onStale = vi.fn()) => {
+      renderSheet(undefined, undefined, onStale);
+      pick("order-sheet-slot", "2026-11-20T08:00:00Z");
+      return onStale;
+    };
+
+    it("is said, with the new sum on the button, and ordered only at a second press", async () => {
+      server(KNOWS, RAISED);
+      const onStale = open();
+      await press();
+      expect(await screen.findByText(PRICE_CHANGED)).toBeInTheDocument();
+      expect(push).not.toHaveBeenCalled();
+      await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toContain("80"));
+      expect(screen.getByText(PRICE_CHANGED)).toBeInTheDocument(); // the new sum does not wipe the reason
+      expect(onStale).not.toHaveBeenCalled(); // a failed menu read there would empty the cart
+      await press();
+      await waitFor(() => expect(push).toHaveBeenCalledWith(`/order/${ORDER}#t=${TOKEN}`));
+      expect(orders().map((body) => body.expected_total_agorot)).toEqual([QUOTE.total_agorot, 8000]);
+    });
+
+    it("sends no sum to a server that did not say it takes one", async () => {
+      server(QUOTE);
+      open();
+      await press();
+      await waitFor(() => expect(orders()).toHaveLength(1));
+      expect(orders()[0]).not.toHaveProperty("expected_total_agorot");
+    });
+  });
+
   it("never shows a pickup total for a delivery, and sends only after the matching total", async () => {
     vi.mocked(api.post).mockImplementation(async (url, body) =>
       body.fulfilment === "delivery"

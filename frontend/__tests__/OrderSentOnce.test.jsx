@@ -174,6 +174,11 @@ describe("sendOnce", () => {
     expect(await keyOf({ customer_name: "רות" })).not.toBe(first);
   });
 
+  it("matches the same order after its price changed, so a lost answer is still found (MEH-3216)", async () => {
+    const first = await keyOf({ expected_total_agorot: 5600 });
+    expect(await keyOf({ expected_total_agorot: 8000 })).toBe(first);
+  });
+
   it("sends from a browser without Array.toSorted (Chrome before 110, Firefox before 115)", async () => {
     const own = Object.getOwnPropertyDescriptor(Array.prototype, "toSorted");
     delete Array.prototype.toSorted;

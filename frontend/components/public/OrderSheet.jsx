@@ -340,7 +340,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     try {
       const [kind, send] = manual ? SEND.owner : SEND.customer; // MEH-4200
       const href = await sendOnce(
-        { kind, body: orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, free }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
+        { kind, body: orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, free, quote }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
         send,
       );
       if ((delivery || shipping) && addressChoice && saveChoice === addressChoice) {
@@ -359,11 +359,17 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
       setError(sendFailedText(res, t));
+      // MEH-3216: the price changed since the sum on the button was read.
+      // Nothing was ordered; ask for the sum again and wait for her press.
+      const priceChanged = res?.data?.detail?.code === "order_price_changed";
       const slotGone = res?.data?.detail?.code === "order_slot_gone" || res?.data?.detail === SLOT_GONE_DETAIL;
-      if (res?.status === CONFLICT && slotGone) {
-        const rejected = JSON.stringify([fulfilment, slot, place]);
-        setRejectedSlots((old) => new Set([...old, rejected]));
-        setForm((old) => old.slot === slot ? { ...old, slot: "" } : old);
+      if (priceChanged) retryQuote();
+      if (res?.status === CONFLICT && (slotGone || priceChanged)) {
+        if (slotGone) {
+          const rejected = JSON.stringify([fulfilment, slot, place]);
+          setRejectedSlots((old) => new Set([...old, rejected]));
+          setForm((old) => old.slot === slot ? { ...old, slot: "" } : old);
+        }
         // A transient menu-read failure must not close this sheet or clear
         // the basket. Keep the prior menu minus the rejected slot in that case.
         const fresh = await (manual ? loadOwnerMenuPreview() : loadOrderMenu(producer.id));

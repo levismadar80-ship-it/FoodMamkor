@@ -110,4 +110,5 @@ def quote_order(
         total_agorot=subtotal + fee,
         has_estimate=any(bool(line.price_is_estimate) for line in lines),
         free_above_agorot=free_above,
+        takes_expected_total=True,  # MEH-3216
     )

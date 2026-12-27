@@ -15227,6 +15227,18 @@
             ],
             "title": "Delivery Zone Name"
           },
+          "expected_total_agorot": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Total Agorot"
+          },
           "fulfilment": {
             "enum": [
               "pickup",
@@ -16853,6 +16865,17 @@
           "subtotal_agorot": {
             "title": "Subtotal Agorot",
             "type": "integer"
+          },
+          "takes_expected_total": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Takes Expected Total"
           },
           "total_agorot": {
             "title": "Total Agorot",
@@ -18701,6 +18724,18 @@
               }
             ],
             "title": "Delivery Zone Name"
+          },
+          "expected_total_agorot": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Total Agorot"
           },
           "free_items": {
             "items": {
