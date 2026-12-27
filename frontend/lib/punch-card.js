@@ -57,3 +57,17 @@ export function punchCardsOf(orders) {
   }
   return [...seen.values()].sort((a, b) => Number(b.card.full) - Number(a.card.full));
 }
+
+/**
+ * The business's orders after one of them changed. A customer has one card
+ * and all her orders carry it, so a gift marked on one order is no longer
+ * waiting on her other ones: nobody hands it over twice.
+ * @param {any[]} orders @param {any} changed
+ */
+export function withChangedOrder(orders, changed) {
+  return orders.map((o) => {
+    if (o.id === changed.id) return changed;
+    const hers = o.punch_card && changed.punch_card && o.customer_phone && o.customer_phone === changed.customer_phone;
+    return hers ? { ...o, punch_card: changed.punch_card } : o;
+  });
+}

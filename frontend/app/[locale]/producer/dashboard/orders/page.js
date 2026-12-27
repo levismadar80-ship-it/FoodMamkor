@@ -76,6 +76,7 @@ import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { ORDERS_CHANGED_EVENT, isSetUp, loadOrders, loadSettings, loadWindows } from "@/lib/product-orders";
 import { ORDER_STYLES, defaultStyleId, styleOf } from "@/lib/order-style";
 import { prepayLink } from "@/lib/payment-info"; // MEH-4199
+import { withChangedOrder } from "@/lib/punch-card";
 import { loadProductsOrdering } from "@/lib/orderable-products";
 import { loadOwnerToolItems, loadStaffToolItems, toolLists } from "@/lib/owner-tool-items"; // MEH-4464, MEH-4461
 import { loadPrepList } from "@/lib/daily-stock-owner";
@@ -218,7 +219,7 @@ export default function OrdersPage() {
     window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT));
     return setData((/** @type {any} */ old) => ({
       ...old,
-      orders: old.orders.map((/** @type {any} */ o) => (o.id === updated.id ? updated : o)),
+      orders: withChangedOrder(old.orders, updated),
     }));
   };
 

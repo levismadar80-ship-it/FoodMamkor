@@ -185,9 +185,9 @@ def tool_mark_punch_gift(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         raise _stale()
 
     def save(_tasks: Any) -> ProductOrder:
-        done = punch.set_gift_given(db, order, given)
+        punch.set_gift_given(db, order, given)
         db.commit()
-        return done
+        return order
 
     _apply(ctx, arguments.get("confirm_token"), save)
     return {

@@ -346,10 +346,11 @@ def save_card(  # noqa: PLR0913 — the save, its actor and one check
     return settings_view(db, producer.id, row)
 
 
-def set_gift_given(db: Session, order: ProductOrder, given: bool) -> ProductOrder:
+def set_gift_given(db: Session, order: ProductOrder, given: bool) -> bool:
     """Record that the gift for the card this order filled was handed over, or
-    take the mark back (a mis-tap). Marking twice changes nothing: the second
-    tap names the same order. The caller commits."""
+    take the mark back (a mis-tap). False when it already was that way: the
+    gift was marked from another device or card, and must not be handed over
+    again. The caller commits."""
     # One lock for each business: two taps on two cards of one customer would
     # otherwise both read the card before either wrote.
     row = (
@@ -361,7 +362,7 @@ def set_gift_given(db: Session, order: ProductOrder, given: bool) -> ProductOrde
     )
     db.refresh(order, ["punch_gift_at"])
     if given == (order.punch_gift_at is not None):
-        return order
+        return False
     rules = punch_rules_of(row)
     phone = str(order.customer_phone or "")
     card = (
@@ -378,4 +379,4 @@ def set_gift_given(db: Session, order: ProductOrder, given: bool) -> ProductOrde
         if card is None or card.last_gift != order.id:
             raise _punch_conflict(GIFT_LOCKED_DETAIL)
         order.punch_gift_at = None  # type: ignore[assignment]
-    return order
+    return True

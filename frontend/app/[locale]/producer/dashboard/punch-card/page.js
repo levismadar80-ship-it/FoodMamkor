@@ -75,6 +75,7 @@ function PunchCardEditor({ saved, name, onSaved }) {
   const isNew = saved.needed === null;
   const needed = parseLimit(form.needed, RANGE);
   const raised = !isNew && typeof needed === "number" && needed > saved.needed;
+  const lowered = !isNew && typeof needed === "number" && needed < saved.needed;
   // The server refuses it too: a card must not move away from a customer.
   const raisedWhileOn = raised && saved.active && form.active;
   const reward = form.reward.trim();
@@ -119,7 +120,7 @@ function PunchCardEditor({ saved, name, onSaved }) {
             value={form.needed}
             onChange={(e) => change({ needed: e.target.value })}
             error={needed === undefined || (needed === null && form.active) ? t("needed_range", RANGE) : raisedWhileOn ? t("needed_down_only") : undefined}
-            helperText={saved.active && form.active ? t("needed_down_only") : raised ? t("needed_raised") : undefined}
+            helperText={lowered ? t("needed_lowered") : saved.active && form.active ? t("needed_down_only") : raised ? t("needed_raised") : undefined}
             data-testid="punch-card-needed"
           />
           <Input

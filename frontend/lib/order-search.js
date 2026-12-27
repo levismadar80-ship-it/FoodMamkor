@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import api from "@/lib/api";
 import { ListBusinessOrdersProducersMeProductOrdersGetResponse } from "@/lib/generated/api.zod";
 import { PAGE_LIMIT } from "@/lib/product-orders";
+import { withChangedOrder } from "@/lib/punch-card";
 
 // The server's bounds (product_order_search.py SEARCH_MIN / SEARCH_MAX).
 const SEARCH_MIN = 2;
@@ -62,7 +63,7 @@ export function useOrderSearch() {
   };
   /** A card changed (confirmed, paid…): show the new state in the results. */
   const replace = (/** @type {any} */ order) =>
-    setFound((f) => (f && f.orders ? { ...f, orders: f.orders.map((o) => (o.id === order.id ? order : o)) } : f));
+    setFound((f) => (f && f.orders ? { ...f, orders: withChangedOrder(f.orders, order) } : f));
   return {
     query,
     setQuery: type,

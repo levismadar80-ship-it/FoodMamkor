@@ -9,6 +9,8 @@ sets and marks.
 
 import importlib
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import timedelta
 
 import pytest
@@ -223,6 +225,10 @@ def test_the_gift_starts_the_next_card_and_loses_no_stamp(client, db):
     assert given.json()["punch_card"]["stamps"] == 1
     again = _gift(client, shop, orders[2].id)  # a double tap
     assert again.json()["punch_gift_at"] == given.json()["punch_gift_at"]
+    assert (given.json()["already_given"], again.json()["already_given"]) == (
+        False,
+        True,
+    )
     # A mis-tap is taken back, and the card is full again.
     undone = _gift(client, shop, orders[2].id, given=False).json()
     assert undone["punch_gift_at"] is None
@@ -235,6 +241,23 @@ def test_the_gift_starts_the_next_card_and_loses_no_stamp(client, db):
     assert seen["last_gift_order_id"] == str(later.id)
     locked = _gift(client, shop, orders[2].id, given=False)
     assert locked.json()["detail"]["code"] == "punch_card_gift_locked"
+
+
+def test_two_marks_at_once_give_one_gift(client, db):
+    """The second mark waits for the first and hears it was already given."""
+    shop = Shop(db)
+    _on(client, db, shop)
+    full = [_handed(db, shop, d) for d in (16, 15, 14)][-1]
+    # This session marks first and has not committed yet.
+    assert punch.set_gift_given(db, full, True) is True
+    db.flush()
+    with ThreadPoolExecutor(1) as pool:
+        second = pool.submit(_gift, client, shop, full.id)
+        with pytest.raises(FutureTimeout):
+            second.result(timeout=1)
+        db.commit()
+        answer = second.result(timeout=20)
+    assert answer.status_code == 200 and answer.json()["already_given"] is True
 
 
 def test_a_stranger_cannot_mark_and_staff_can(client, db):

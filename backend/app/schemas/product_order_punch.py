@@ -53,4 +53,6 @@ class PunchGiftOut(BaseModel):
 
     order_id: UUID
     punch_gift_at: datetime | None
+    # The gift was marked before this request: it is not to be given again.
+    already_given: bool
     punch_card: OwnerPunchCardOut | None

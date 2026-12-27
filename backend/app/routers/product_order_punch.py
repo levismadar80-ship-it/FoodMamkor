@@ -121,12 +121,13 @@ def mark_punch_gift(  # noqa: PLR0913 — FastAPI dependencies, not arguments
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=actions.NOT_FOUND_DETAIL
         )
-    punch.set_gift_given(db, order, body.given)
+    changed = punch.set_gift_given(db, order, body.given)
     db.commit()
     response.headers["Cache-Control"] = "no-store"
     seen = punch.owner_cards(db, access.producer_id, [str(order.customer_phone)])
     return {
         "order_id": order.id,
         "punch_gift_at": order.punch_gift_at,
+        "already_given": body.given and not changed,
         "punch_card": seen.get(str(order.customer_phone)),
     }

@@ -8,9 +8,9 @@
  *           handed over (with an undo for a mis-tap).
  * Touches:  POST /producers/me/product-orders/{id}/punch-gift (lib/punch-card.js).
  * Does NOT: show a card that is not full: the business has nothing to do
- *           about it here. Does NOT call `onChanged` with the answer for
- *           another order: the mark sits on the order that FILLED the card,
- *           which is usually an earlier one than the order on screen.
+ *           about it here. Does NOT put the mark on the order on screen
+ *           unless it is the one that FILLED the card, usually an earlier one;
+ *           the customer's new card goes to every order of hers on the board.
  * Related:  backend/app/services/product_order_punch.py owner_card
  * History:  Sapir 26/12/2026 (the Shopify comparison, item 4).
  */
@@ -42,12 +42,14 @@ export default function OrderPunchGift({ order, onChanged }) {
   const tRescue = useTranslations("rescue.dashboard");
   // The order marked from this card, so it can be taken back until a reload.
   const [marked, setMarked] = useState(/** @type {string | null} */ (null));
+  // Marked before, from another device: say so, or it is handed over again.
+  const [already, setAlready] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const done = marked ?? (order.punch_gift_at ? order.id : null);
   const waiting = done ? null : giftToGive(order);
   // An older mark cannot be undone: a later card was closed after it.
-  const canUndo = marked !== null || order.punch_card?.last_gift_order_id === order.id;
+  const canUndo = !already && (marked !== null || order.punch_card?.last_gift_order_id === order.id);
   if (!done && !waiting) return null;
 
   const press = async (/** @type {string} */ id, /** @type {boolean} */ given) => {
@@ -56,7 +58,8 @@ export default function OrderPunchGift({ order, onChanged }) {
     try {
       const saved = await markPunchGift(id, given);
       setMarked(given ? id : null);
-      if (id === order.id) onChanged({ ...order, punch_gift_at: saved.punch_gift_at, punch_card: saved.punch_card });
+      setAlready(saved.already_given);
+      onChanged({ ...order, punch_card: saved.punch_card, ...(id === order.id && { punch_gift_at: saved.punch_gift_at }) });
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tActions("failed"));
     } finally {
@@ -75,7 +78,7 @@ export default function OrderPunchGift({ order, onChanged }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2" aria-live="polite">
         {done ? (
           <>
-            <span className="text-sm font-medium text-primary" data-testid="punch-gift-given">{`✓ ${t("given")}`}</span>
+            <span className="text-sm font-medium text-primary" data-testid="punch-gift-given">{already ? t("already") : `✓ ${t("given")}`}</span>
             {canUndo && (
               <Button variant="text" size="sm" loading={busy} onClick={() => press(done, false)} data-testid="punch-gift-undo">
                 {tRescue("unmark_paid")}

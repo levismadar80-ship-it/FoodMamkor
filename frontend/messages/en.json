@@ -8005,6 +8005,7 @@
         "needed_range": "A number from {min} to {max}",
         "needed_down_only": "While the card is on, this number can only go down.",
         "needed_raised": "Raising the number starts a new card for every customer.",
+        "needed_lowered": "Customers who already reached the new number get the gift right away, sometimes more than one.",
         "turn_on": "Turn on the card",
         "reward": "The gift",
         "reward_placeholder": "For example: a free sourdough loaf",
@@ -8018,6 +8019,7 @@
         "order": {
           "due": "The card is full. The customer gets: {reward}",
           "mark": "Mark the gift as given",
+          "already": "This gift was already marked as given. No need to give it again.",
           "given": "Gift given"
         }
       },

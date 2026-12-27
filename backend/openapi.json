@@ -34098,6 +34098,10 @@
       "PunchGiftOut": {
         "description": "The mark on the order that filled the card, and the customer's card now.",
         "properties": {
+          "already_given": {
+            "title": "Already Given",
+            "type": "boolean"
+          },
           "order_id": {
             "format": "uuid",
             "title": "Order Id",
@@ -34129,6 +34133,7 @@
         "required": [
           "order_id",
           "punch_gift_at",
+          "already_given",
           "punch_card"
         ],
         "title": "PunchGiftOut",

@@ -13,7 +13,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
-import { punchCardsOf } from "@/lib/punch-card";
+import { punchCardsOf, withChangedOrder } from "@/lib/punch-card";
 import PunchCard from "@/components/public/PunchCard";
 import OrderPunchGift from "@/components/dashboard/orders/OrderPunchGift";
 import PunchCardPage from "@/app/[locale]/producer/dashboard/punch-card/page";
@@ -98,6 +98,14 @@ describe("the settings page", () => {
     expect(screen.getByText(T.reward_changes_all)).toBeTruthy();
   });
 
+  it("a lower number: says who gets the gift right away", async () => {
+    serve({ card: ON });
+    await openPage();
+    fireEvent.change(screen.getByLabelText(T.needed), { target: { value: "5" } });
+    expect(screen.getByText(T.needed_lowered)).toBeTruthy();
+    expect(screen.getByTestId("punch-card-save").disabled).toBe(false);
+  });
+
   it("a higher number: locked while on, and once off says everyone starts a new card", async () => {
     serve({ card: ON });
     await openPage();
@@ -168,7 +176,7 @@ const O1 = "0a000000-0000-4000-8000-000000000001";
 const O2 = "0a000000-0000-4000-8000-000000000002";
 // What the server answers: the mark, and the customer's next card.
 const ANSWER = {
-  order_id: O1, punch_gift_at: "2026-12-27T08:00:00Z",
+  order_id: O1, punch_gift_at: "2026-12-27T08:00:00Z", already_given: false,
   punch_card: { stamps: 0, needed: 10, reward: "לחם", gift_order_id: null, last_gift_order_id: O1 },
 };
 const live = (over = {}) => ({
@@ -192,7 +200,7 @@ describe("the gift on the business's order card", () => {
     expect(screen.getByTestId("punch-gift-mark")).toBeTruthy();
   });
 
-  it("marks the order that filled the card, offers an undo, and leaves the order on screen alone", async () => {
+  it("marks the order that filled the card, offers an undo, and puts no mark on the order on screen", async () => {
     const onChanged = vi.fn();
     api.post.mockResolvedValue({ data: ANSWER });
     wrap(<OrderPunchGift order={live()} onChanged={onChanged} />);
@@ -202,7 +210,21 @@ describe("the gift on the business's order card", () => {
     fireEvent.click(await screen.findByTestId("punch-gift-undo"));
     expect(await screen.findByTestId("punch-gift-mark")).toBeTruthy();
     expect(api.post).toHaveBeenLastCalledWith(`/producers/me/product-orders/${O1}/punch-gift`, { given: false });
-    expect(onChanged).not.toHaveBeenCalled();
+    expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ id: O2, punch_gift_at: null, punch_card: ANSWER.punch_card }));
+  });
+
+  it("already marked from another device: says not to give it again, with no undo", async () => {
+    api.post.mockResolvedValue({ data: { ...ANSWER, already_given: true } });
+    wrap(<OrderPunchGift order={live()} onChanged={() => {}} />);
+    fireEvent.click(screen.getByTestId("punch-gift-mark"));
+    expect(await screen.findByText(T.order.already)).toBeTruthy();
+    expect(screen.queryByTestId("punch-gift-undo")).toBeNull();
+  });
+
+  it("the customer's other open order stops asking; another customer's does not change", () => {
+    const [a, b, c] = [live({ id: "a", customer_phone: "1" }), live({ id: "b", customer_phone: "1" }), live({ id: "c", customer_phone: "2" })];
+    const after = withChangedOrder([a, b, c], { ...a, punch_card: ANSWER.punch_card });
+    expect(after.map((o) => o.punch_card.gift_order_id)).toEqual([null, null, O1]);
   });
 
   it("marked on the very order that filled the card: the board gets the answer", async () => {
