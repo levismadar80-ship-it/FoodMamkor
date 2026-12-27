@@ -71,6 +71,7 @@ from app.services.auth_emails import (
     send_password_changed_notice,
     send_verify_email,
 )
+from app.services.buyer_language import SiteLocale, page_language  # MEH-4467
 from app.services.password_policy import validate_password
 from app.utils.clock import utc_now
 from app.utils.db_worker import run_db_worker_for_session
@@ -140,7 +141,11 @@ def _change_email(
 
 
 def _queue_email_change_mails(
-    background_tasks: BackgroundTasks, user: User, old_email: str, verify_token: str
+    background_tasks: BackgroundTasks,
+    user: User,
+    old_email: str,
+    verify_token: str,
+    language: str,
 ) -> None:
     """After the commit, off the request path.
 
@@ -155,6 +160,7 @@ def _queue_email_change_mails(
         old_email,
         user.email,  # type: ignore[arg-type]
         test_cause=test_cause,
+        locale=language,
     )
     if user.email_verify_token:
         background_tasks.add_task(
@@ -163,6 +169,7 @@ def _queue_email_change_mails(
             user.name,  # type: ignore[arg-type]
             verify_token,
             test_cause=test_cause,
+            locale=language,
         )
 
 
@@ -185,6 +192,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     response: Response,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> UserOut:
     """Update the current user's name and/or email.
 
@@ -263,7 +271,9 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     )
 
     if email_changed:
-        _queue_email_change_mails(background_tasks, user, old_email, email_changed)
+        _queue_email_change_mails(
+            background_tasks, user, old_email, email_changed, page_language(locale)
+        )
         # MEH-3425: token_version moved, so re-arm THIS device only (the
         # change_password / logout-all pattern); other devices get 401.
         _set_refresh_cookie(response, user)
@@ -291,6 +301,7 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
     background_tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> None:
     """Change the current user's password.
 
@@ -354,6 +365,7 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
         user.email,  # type: ignore[arg-type]
         test_cause=bool(user.is_test),
         passkeys=passkeys,
+        locale=page_language(locale),
     )
     # MEH-306: Set-Cookie on the 204 response. Body stays empty (frontend
     # auth-context.js:145 contract preserved); fresh cookies arrive in the

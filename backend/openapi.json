@@ -48698,6 +48698,25 @@
       "post": {
         "description": "Authenticate with Apple ID token.",
         "operationId": "apple_auth_auth_apple_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -48794,6 +48813,25 @@
       "post": {
         "description": "Send a password-reset email. Always returns 200 to prevent email enumeration.",
         "operationId": "forgot_password_auth_forgot_password_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -48834,6 +48872,25 @@
       "post": {
         "description": "Authenticate with Google ID token.",
         "operationId": "google_auth_auth_google_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -49059,6 +49116,25 @@
       "post": {
         "description": "Delete user account and all associated data.\n\nMEH-3248: refused for admin accounts (account_guards.assert_deletable,\nchecked first), then the caller proves she owns the account: password, or\na fresh Google/Apple id_token for an account without one\n(account_guards.verify_deletion_credentials).\n\nRequired by Apple App Store Guidelines; also closes the GDPR /\nחוק הגנת הפרטיות gap in MEH-249 — before this fix, a producer who\ndeleted her account left the Producer row behind in the public\ndirectory (the /producers list, /map, and search), with reviews,\nfollowers, and page-view analytics still referencing her.\n\nNow, if the user owns a Producer, that Producer is hard-deleted\nbefore the user row. Producer-linked tables cascade via the FKs\ndefined in models.py (all have ondelete=CASCADE):\n  - ProducerCategory, DeliveryArea, Product\n  - ProducerReview, Favorite\n  - ProducerPageView, ProducerWhatsAppClick\n  - Report (on producer), Event, Experience\n\nMEH-1150: the user's ProducerReview rows on THIRD-PARTY businesses also\ncascade on the user delete. Those businesses' denormalized avg_rating /\nreviews_count (maintained only in reviews.py) are recomputed after the\ndeletion commits so they don't keep counting reviews that no longer exist.",
         "operationId": "delete_account_auth_me_delete_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -49905,6 +49981,25 @@
     "/auth/register": {
       "post": {
         "operationId": "register_auth_register_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -50039,6 +50134,25 @@
       "post": {
         "description": "Re-send verification email. 3/hour per IP, plus 3/hour and 10/day\nper account (MEH-2906, services/resend_verify_cap.py).",
         "operationId": "resend_verify_auth_resend_verify_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -50047,6 +50161,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "security": [
@@ -50064,6 +50188,25 @@
       "post": {
         "description": "Consume a reset token and update the password. Token is single-use, expires 1 hour.",
         "operationId": "reset_password_auth_reset_password_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -66050,6 +66193,25 @@
       "patch": {
         "description": "Update the current user's name and/or email.\n\n- Name is trimmed and must be non-empty.\n- Email uniqueness is re-checked; collisions are rejected with 409.\n- MEH-3095: a changed email is an unproved one. The account goes back to\n  unverified and a fresh link is mailed to the NEW address.\n- MEH-3104: the OLD address gets a notice that the address changed.",
         "operationId": "update_profile_users_me_patch",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -66567,6 +66729,25 @@
       "patch": {
         "description": "Change the current user's password.\n\nRejects OAuth-only accounts (no existing password_hash) with a\n400 so the frontend can render a \"you signed in with Google/Apple\"\nexplainer instead of a generic error.\n\nMEH-306: 204 body contract preserved. Set-Cookie headers re-issue\nthe refresh + fingerprint cookies so the same device can recover\nvia POST /auth/refresh — without these, the rotated\npassword_changed_at would invalidate the caller's existing refresh\ncookie (cookie.iat < password_changed_at → /auth/refresh 401),\nand the user would be forced to re-login. Other devices are still\nkicked because their refresh cookies are unchanged and pre-date\npassword_changed_at (MEH-305 iat gate).",
         "operationId": "change_password_users_me_password_patch",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {

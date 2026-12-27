@@ -45,6 +45,7 @@ from app.services.auth_emails import (
     send_verify_email as _send_verify_email,
     send_welcome_email as _send_welcome_email,
 )
+from app.services.buyer_language import SiteLocale, page_language, site_url  # MEH-4467
 from app.services.account_guards import (  # MEH-3248
     AccountDeleteRequest,
     assert_deletable,
@@ -312,6 +313,7 @@ async def register(
     data: UserRegister,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> RegisterAck:
     # MEH-328: timing-equalised anti-enumeration. Both the "new email" and
     # the "email already registered" branches MUST execute the same
@@ -349,7 +351,13 @@ async def register(
     # MEH-4715: the lookup, the insert and the commit run in a thread, off
     # the event loop (this route is async only for HIBP and bcrypt above).
     return await run_db_worker_for_session(
-        db, _register_rows, db, data, pwd_hash, (response, background_tasks)
+        db,
+        _register_rows,
+        db,
+        data,
+        pwd_hash,
+        (response, background_tasks),
+        page_language(locale),
     )
 
 
@@ -358,6 +366,7 @@ def _register_rows(
     data: UserRegister,
     pwd_hash: str,
     reply: tuple[Response, BackgroundTasks],
+    language: str,
 ) -> RegisterAck:
     """POST /auth/register after the password checks: steps 3-5 above.
     Sync, so the route runs it in a thread (MEH-4715)."""
@@ -405,6 +414,7 @@ def _register_rows(
             verify_token,
             test_cause=bool(user.is_test),
             claim_code=data.claim_code,  # MEH-3975
+            locale=language,
         )
         background_tasks.add_task(
             _send_welcome_email,
@@ -412,6 +422,7 @@ def _register_rows(
             user.name,  # type: ignore[arg-type]
             "consumer",
             test_cause=bool(user.is_test),
+            locale=language,
         )
     else:
         # MEH-328: never reveal which auth method the existing account uses
@@ -440,6 +451,7 @@ def _register_rows(
                 existing_user.name,  # type: ignore[arg-type]
                 provider,
                 test_cause=bool(existing_user.is_test),  # MEH-2952
+                locale=language,
             )
 
     # MEH-3087: same cookie on both branches (see set_signup_marker).
@@ -472,6 +484,7 @@ def google_auth(
     data: GoogleAuthRequest,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> GoogleAuthResponse | PasskeyRequired:
     """Authenticate with Google ID token."""
     # MEH-253 — distinguish "Google OAuth isn't configured on this server"
@@ -555,6 +568,7 @@ def google_auth(
             user.name,  # type: ignore[arg-type]
             "consumer",
             test_cause=bool(user.is_test),  # MEH-2952
+            locale=page_language(locale),
         )
     email_expected = bool(is_new and settings.resend_api_key)
     # MEH-3305: an admin with a passkey finishes signing in at
@@ -719,6 +733,7 @@ def apple_auth(
     data: AppleAuthRequest,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> AppleAuthResponse | PasskeyRequired:
     """Authenticate with Apple ID token."""
     # MEH-253 — 503 when the provider isn't configured (see google_auth).
@@ -776,6 +791,7 @@ def apple_auth(
             user.name,  # type: ignore[arg-type]
             "consumer",
             test_cause=bool(user.is_test),  # MEH-2952
+            locale=page_language(locale),
         )
     email_expected = bool(is_new and settings.resend_api_key)
     # MEH-3305: an admin with a passkey finishes signing in at
@@ -824,6 +840,7 @@ def forgot_password(
     data: ForgotPasswordRequest,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> dict[str, Any]:
     """Send a password-reset email. Always returns 200 to prevent email enumeration."""
     # MEH-4467: before the lookup, so a refusal says nothing about the address.
@@ -840,13 +857,15 @@ def forgot_password(
             user.id,
             user.reset_token_expires_at,
         )
-        reset_link = f"{settings.frontend_url}/reset-password?token={token}"
+        language = page_language(locale)
+        reset_link = f"{site_url(language)}/reset-password?token={token}"
         background_tasks.add_task(
             _send_reset_email,
             user.email,  # type: ignore[arg-type]
             user.name,  # type: ignore[arg-type]
             reset_link,
             test_cause=bool(user.is_test),  # MEH-2952
+            locale=language,
         )
     return {"detail": "אם המייל קיים במערכת, ישלח קישור לאיפוס"}
 
@@ -863,6 +882,7 @@ async def reset_password(
     data: ResetPasswordRequest,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> dict[str, Any]:
     """Consume a reset token and update the password. Token is single-use, expires 1 hour."""
     # MEH-4715: the token lookup and the commit run in a thread, off the
@@ -898,6 +918,7 @@ async def reset_password(
         user.email,  # type: ignore[arg-type]
         test_cause=bool(user.is_test),
         passkeys=passkeys,
+        locale=page_language(locale),
     )
     return {"detail": "הסיסמה עודכנה בהצלחה"}
 
@@ -1022,6 +1043,7 @@ def resend_verify(
     request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> dict[str, Any]:
     """Re-send verification email. 3/hour per IP, plus 3/hour and 10/day
     per account (MEH-2906, services/resend_verify_cap.py)."""
@@ -1038,6 +1060,7 @@ def resend_verify(
         user.name,  # type: ignore[arg-type]
         token,
         test_cause=bool(user.is_test),
+        locale=page_language(locale),
     )  # MEH-2952
     return {"detail": "מייל אימות נשלח"}
 
@@ -1053,6 +1076,7 @@ def delete_account(
     background_tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> dict[str, Any]:
     """Delete user account and all associated data.
 
@@ -1090,6 +1114,11 @@ def delete_account(
     delete_user_and_data(db, user, background_tasks, context="auth.delete_account")
 
     # Send confirmation email
-    _send_deletion_email(user_email, user_name, test_cause=user_is_test)  # type: ignore[arg-type]
+    _send_deletion_email(
+        user_email,  # type: ignore[arg-type]
+        user_name,  # type: ignore[arg-type]
+        test_cause=user_is_test,
+        locale=page_language(locale),
+    )
 
     return {"detail": "Account deleted successfully"}

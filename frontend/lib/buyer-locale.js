@@ -1,14 +1,15 @@
 // @ts-check
 /**
  * Module:   buyer-locale
- * Purpose:  Tells the server which site a buyer orders from, so the emails
- *           about her order come in the language she read.
+ * Purpose:  Tells the server which site a customer orders from, or signs up
+ *           from, so the emails about it come in the language she read.
  * Does NOT: put it in the order's body: the server refuses a field it does not
  *           know, and on a release this page can be live minutes before the new
  *           server. A server that does not know `?locale=` ignores it.
  *           Does NOT send anything on the Hebrew site: Hebrew is the default.
  * Related:  lib/order-sheet.js sendOrder, lib/custom-request.js
  *           sendCustomRequest, backend/app/routers/product_order_buyer.py
+ *           The account's requests get it in lib/api.js, from the page's address.
  * History:  MEH-4467 (creation)
  */
 import { routing } from "@/i18n/routing";
@@ -20,4 +21,32 @@ import { routing } from "@/i18n/routing";
  */
 export function buyerLocaleOptions(locale) {
   return locale && locale !== routing.defaultLocale ? { params: { locale } } : {};
+}
+
+/** Requests whose answer reaches the person by email (backend/app/services/auth_emails.py). */
+const ACCOUNT_EMAIL_PATHS = new Set([
+  "/auth/register",
+  "/auth/google",
+  "/auth/apple",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/auth/resend-verify",
+  "/auth/me/delete",
+  "/users/me",
+  "/users/me/password",
+]);
+
+/**
+ * Adds the page's language to a request about her account that sends an email.
+ * One place for all of them, because a button for the same request stands on
+ * several screens. Reads the address: it runs outside React, where there is no
+ * useLocale.
+ * @param {{ url?: string, method?: string, params?: any }} config
+ */
+export function addAccountEmailLocale(config) {
+  if (typeof window === "undefined" || (config.method ?? "get").toLowerCase() === "get") return;
+  if (!ACCOUNT_EMAIL_PATHS.has(config.url ?? "")) return;
+  const first = window.location.pathname.split("/")[1];
+  const { params } = buyerLocaleOptions(routing.locales.find((locale) => locale === first));
+  if (params) config.params = { ...config.params, ...params };
 }

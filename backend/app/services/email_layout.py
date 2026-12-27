@@ -75,7 +75,8 @@ INLINE_URL_LABEL = "לקישור"
 MAX_LINK_WORDS = 70
 # The frame's footer already signs «צוות מהמקור»; a text body that ends with
 # the same sign-off would print it twice in the HTML part.
-_SIGNOFF = "צוות מהמקור"
+# The closing line of a plain-text letter: the frame signs under the card itself.
+_SIGNOFFS = frozenset(language.team for language in LANGUAGES.values())
 
 
 def frame(  # noqa: PLR0913 — the parts of one page, all but two optional
@@ -525,8 +526,8 @@ def _lone_facts_as_text(
 
 
 def _drop_signoff(paras: list[list[str]]) -> list[list[str]]:
-    """Remove a closing «צוות מהמקור» (and a «בברכה,» right above it) only."""
-    if not paras or paras[-1][-1] != _SIGNOFF:
+    """Remove a closing «צוות מהמקור», in any language (and a «בברכה,» right above it) only."""
+    if not paras or paras[-1][-1] not in _SIGNOFFS:
         return paras
     last = paras[-1][:-1]
     if last and last[-1].rstrip(",") in ("בברכה", "תודה"):
@@ -550,7 +551,7 @@ def _split_stop_links(
         stops = [(m["label"].strip(), m["url"]) for m in links if m] + stops
         end -= 1
     # Without a sign-off above them they belong to the letter itself.
-    if not stops or not end or paras[end - 1][-1] != _SIGNOFF:
+    if not stops or not end or paras[end - 1][-1] not in _SIGNOFFS:
         return paras, []
     return paras[:end], stops
 
