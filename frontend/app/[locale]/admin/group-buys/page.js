@@ -26,6 +26,7 @@ import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
 import StatePill from "@/components/ui/StatePill";
+import { chipLook } from "@/components/ui/chip-look";
 
 // Status class map; labels resolved via t() in render
 const STATUS_TONE = {
@@ -109,9 +110,7 @@ export default function AdminGroupBuysPage() {
       <div className="flex gap-2 mb-6 flex-wrap">
         <Pressable
           onClick={() => setStatusFilter("")}
-          className={`min-h-touch md:min-h-8 px-4 py-1.5 rounded-full text-sm border transition ${
-            !statusFilter ? "bg-primary text-white border-primary" : "bg-surface text-fg-muted border-border"
-          }`}
+          className={chipLook(!statusFilter)}
         >
           {t("group_buys.all")}
         </Pressable>
@@ -119,9 +118,7 @@ export default function AdminGroupBuysPage() {
           <Pressable
             key={s}
             onClick={() => setStatusFilter(s)}
-            className={`min-h-touch md:min-h-8 px-4 py-1.5 rounded-full text-sm border transition ${
-              statusFilter === s ? "bg-primary text-white border-primary" : "bg-surface text-fg-muted border-border"
-            }`}
+            className={chipLook(statusFilter === s)}
           >
             {statusLabel(s)}
           </Pressable>

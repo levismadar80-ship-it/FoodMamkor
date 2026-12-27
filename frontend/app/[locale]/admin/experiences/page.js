@@ -24,6 +24,7 @@ import Button from "@/components/ui/Button";
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
 import AdminEmpty from "@/components/admin/AdminEmpty";
+import { chipLook } from "@/components/ui/chip-look";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
 const TAB_VALUES = ["pending", "changes_requested", "approved", "rejected", "all"];
@@ -142,16 +143,12 @@ export default function AdminExperiencesPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 overflow-x-auto">
+      <div className="flex gap-2 overflow-x-auto py-1">
         {TAB_VALUES.map((value) => (
           <Pressable
             key={value}
             onClick={() => setTab(value)}
-            className={`min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm whitespace-nowrap transition ${
-              tab === value
-                ? "bg-primary text-white"
-                : "bg-surface border border-border text-text hover:bg-green-50"
-            }`}
+            className={chipLook(tab === value)}
           >
             {t(`experiences.tabs.${value}`)}
           </Pressable>

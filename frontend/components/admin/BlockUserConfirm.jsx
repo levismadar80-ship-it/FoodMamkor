@@ -51,7 +51,6 @@ function OwnOrders({ impact, cancelOrders, onChange, busy }) {
         <div data-testid="block-confirm-own-orders">
           <p className="text-sm">{t("users.confirm.block_own_orders", { count: orders })}</p>
           <Checkbox
-            className="text-sm"
             checked={cancelOrders}
             disabled={busy}
             onChange={(/** @type {import("react").ChangeEvent<HTMLInputElement>} */ e) => onChange(e.target.checked)}

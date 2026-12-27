@@ -110,7 +110,7 @@ export default function AdminBusinessExperiencesPanel({ producerId, hasOwner = n
   return (
     <Card as="section" padding="wide" className="my-6" data-testid="admin-business-experiences">
       {/* Panel heading at 18px, like the events panel above it (design sweep 21/12). */}
-      <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{t("title")}</Heading>
+      <Heading level={2} size={3} variant="sans" tone="primary" className="mb-2">{t("title")}</Heading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
       {isLoading && <SkeletonRows count={2} className="divide-y divide-border mb-4" label={tCommon("loading")} />}
       {error && !data && (

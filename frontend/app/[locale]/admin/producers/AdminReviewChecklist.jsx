@@ -122,7 +122,7 @@ export default function AdminReviewChecklist({
                   <li key={item.id}>
                     {/* label wraps the input → no id needed, a11y intact */}
                     <Checkbox
-                      className="flex items-start gap-2 text-xs"
+                      className="flex items-start gap-2"
                       boxClassName="mt-0.5"
                       checked={isChecked}
                       disabled={checksRead !== "ok"}

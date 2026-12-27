@@ -97,7 +97,7 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
       data-testid="consent-publish-panel"
       className="mb-6 max-w-4xl"
     >
-      <Heading level={2} size={3} className="mb-2 text-primary">{t("title")}</Heading>
+      <Heading level={2} size={3} tone="primary" className="mb-2">{t("title")}</Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
 
       <form onSubmit={publish} className="flex flex-col gap-4">
@@ -150,7 +150,7 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
           )}
         </div>
         <Checkbox
-          className="flex items-start gap-2 text-sm"
+          className="flex items-start gap-2"
           boxClassName="mt-0.5"
           data-testid="consent-publish-consent"
           checked={consent}

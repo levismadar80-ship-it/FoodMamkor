@@ -88,7 +88,6 @@ export default function AdminHelpPage() {
           onChange={(e) => onSearch(e.target.value)}
           placeholder={t("help.search_placeholder")}
           startAdornment={<MagnifyingGlass size={18} aria-hidden="true" />}
-          className="text-base"
         />
       </div>
 

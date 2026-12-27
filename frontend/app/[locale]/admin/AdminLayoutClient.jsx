@@ -46,6 +46,7 @@ import BackLink from "@/components/ui/BackLink";
 import Pressable from "@/components/ui/Pressable";
 import Dialog from "@/components/ui/Dialog";
 import { useStoredValue } from "@/lib/use-client-store";
+import Button from "@/components/ui/Button";
 
 // MEH-3818: the longest the home's logout button waits for the counts (the
 // same 2.5 s cap as the settings page).
@@ -359,13 +360,14 @@ function AdminShell({ children }) {
       {/* Phone: the menu button, in the header. The page's own heading below
           is the only place that names the page. */}
       {headerSlot && createPortal(
-        <Pressable
-          type="button"
+        <Button
+          variant="outlined"
+          size="sm"
           data-testid="admin-menu-toggle"
           aria-haspopup="dialog"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpenOn(pathname)}
-          className="shrink-0 flex items-center min-h-touch gap-2 px-3 rounded-full border border-border text-sm text-text focus-ring"
+          className="shrink-0"
         >
           <List size={18} aria-hidden="true" />
           {t("layout.menu")}
@@ -377,7 +379,7 @@ function AdminShell({ children }) {
               {pendingCount}
             </span>
           )}
-        </Pressable>,
+        </Button>,
         headerSlot
       )}
       {menuOpen && (

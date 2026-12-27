@@ -48,7 +48,7 @@ export default function AdminDuplicateMatches({ matches, total = matches.length,
       variant="box"
       size="inherit"
       data-testid="admin-duplicate-matches"
-      className="rounded-md p-4 space-y-3"
+      className="p-4 space-y-3"
     >
       <p className="font-semibold">{t("title")}</p>
       <p className="text-sm text-muted">{t("intro")}</p>

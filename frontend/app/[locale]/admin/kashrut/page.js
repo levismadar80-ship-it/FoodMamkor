@@ -27,7 +27,6 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
-import Pressable from "@/components/ui/Pressable";
 import DataTable from "@/components/ui/DataTable";
 
 function shortDate(iso, locale) {
@@ -249,13 +248,14 @@ export default function AdminKashrutPage() {
                       )}
                       {statusFilter === "approved" && (
                         <td className="px-4 py-3" data-cell="actions">
-                          <Pressable
+                          <Button
+                            variant="dangerOutlined"
+                            size="sm"
                             onClick={() => { setRevokeModal(row.id); setRevokeNotes(""); }}
                             busy={busy}
-                            className="bg-surface border border-danger-300 text-danger-600 text-xs px-3 py-1.5 rounded-full hover:bg-danger-50 transition disabled:opacity-50"
                           >
                             {t("kashrut.actions.revoke")}
-                          </Pressable>
+                          </Button>
                         </td>
                       )}
                     </tr>
@@ -405,14 +405,14 @@ export default function AdminKashrutPage() {
             <Heading level={2} size={4}>{t("kashrut.reminders.title")}</Heading>
             <p className="text-xs text-fg-muted mt-0.5">{t("kashrut.reminders.subtitle")}</p>
           </div>
-          <Pressable
-            type="button"
+          <Button
+            variant="outlined"
+            size="sm"
             onClick={() => runReminders(false)}
             disabled={remindersBusy}
-            className="min-h-touch md:min-h-0 bg-surface border border-border text-text text-sm px-4 py-2 rounded-full hover:border-primary hover:text-primary transition disabled:opacity-50"
           >
             {remindersBusy ? t("kashrut.reminders.loading") : t("kashrut.reminders.preview")}
-          </Pressable>
+          </Button>
         </div>
 
         {reminders && (

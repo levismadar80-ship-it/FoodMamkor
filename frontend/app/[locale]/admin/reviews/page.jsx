@@ -290,7 +290,7 @@ export default function AdminReviewsPage() {
           <option value="5">★ 5</option>
         </Select>
         <Checkbox
-          className="inline-flex items-center gap-2 text-sm text-muted whitespace-nowrap"
+          className="inline-flex items-center gap-2 whitespace-nowrap"
           checked={flaggedOnly}
           onChange={(e) => setFlaggedOnly(e.target.checked)}
           data-testid="review-ai-flag-filter"
