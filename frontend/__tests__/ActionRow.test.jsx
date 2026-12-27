@@ -32,7 +32,7 @@ describe("ActionRow", () => {
   it("stacks on a phone and makes equal columns from sm", () => {
     render(<ActionRow data-testid="row"><button type="button">א</button><button type="button">ארוך יותר</button></ActionRow>);
     const cls = screen.getByTestId("row").className.split(" ");
-    expect(cls).toEqual(expect.arrayContaining(["grid", "grid-cols-1", "sm:w-fit", "sm:grid-cols-none", "sm:grid-flow-col", "sm:auto-cols-fr", "sm:self-start", "sm:justify-self-start"]));
+    expect(cls).toEqual(expect.arrayContaining(["grid", "grid-cols-1", "sm:w-fit", "sm:grid-cols-none", "sm:grid-flow-col", "sm:auto-cols-[minmax(min-content,1fr)]", "sm:self-start", "sm:justify-self-start"]));
     expect(screen.getByTestId("row").hasAttribute("data-action-row")).toBe(true);
   });
 
