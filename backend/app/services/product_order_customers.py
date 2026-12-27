@@ -24,7 +24,7 @@ History:  MEH-3561 (creation); MEH-4038 (each row carries the business's note);
 """
 
 from collections.abc import Iterable
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from typing import Any, TypedDict
 from uuid import UUID
 
@@ -35,7 +35,7 @@ from sqlalchemy.orm import Session
 from app.models.product_order_notes import ProducerCustomerNote
 from app.models.product_orders import ProductOrder
 from app.models.utc_datetime import as_utc
-from app.utils.clock import utc_now
+from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 # MEH-3561: an order she declined, that expired unanswered, or that was
 # cancelled is not a purchase; it does not make anyone a customer.
@@ -123,8 +123,12 @@ def list_customers(db: Session, producer_id: UUID) -> list[CustomerRow]:
 def customer_numbers(db: Session, producer_id: UUID, quiet_days: int) -> dict[str, int]:
     """How many customers, with nothing about any one of them (refs MEH-2109:
     what an AI agent may know). A customer is what list_customers calls one.
-    «Quiet» is someone who ordered at least twice, not in the last quiet_days."""
+    «Quiet» is someone who ordered at least twice, not in the last quiet_days,
+    counted in Israel calendar days."""
     now = utc_now()
+    quiet_since = datetime.combine(
+        israel_today() - timedelta(days=quiet_days - 1), time.min, ISRAEL_TZ
+    )
     month = now - timedelta(days=30)
     per_customer = (
         db.query(
@@ -143,9 +147,7 @@ def customer_numbers(db: Session, producer_id: UUID, quiet_days: int) -> dict[st
             func.count().filter(c.orders >= 2),
             func.count().filter(c["last"] >= month),
             func.count().filter(c["first"] >= month),
-            func.count().filter(
-                c.orders >= 2, c["last"] < now - timedelta(days=quiet_days)
-            ),
+            func.count().filter(c.orders >= 2, c["last"] < quiet_since),
         )
         .select_from(per_customer)
         .one()

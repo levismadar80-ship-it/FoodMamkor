@@ -5,11 +5,12 @@ producer filter → the isolation case goes red; put a customer's name, phone or
 note in the answer → the last case goes red.
 """
 
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 import pytest
 from app.models.product_order_notes import ProducerCustomerNote
-from app.utils.clock import utc_now
+from app.config import settings
+from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 from _test_meh3263_order_route__common import Shop, stored_order
 from test_meh2109_owner_mcp_product_setup import setup  # noqa: F401
 from test_owner_mcp_orders import _error, _ok, flag_on  # noqa: F401
@@ -40,20 +41,22 @@ def test_every_group_is_counted_once_per_phone(s):
     _order(s, "972520000002", 90)
     _order(s, "972520000002", 3)  # came back
     _order(s, "972520000003", 5)  # new
+    _order(s, "972520000006", 9)
+    _order(s, "972520000006", 4)  # new too, with two orders
     _order(s, "972520000004", 80)  # one old order: not «quiet»
     _order(s, "972520000005", 1, "declined")  # never a customer
     _order(s, "", 1)  # deleted her account
     out = _ok(s.call(TOOL, {}))
     assert {k: v for k, v in out.items() if k != "dashboard_url"} == {
-        "customers": 4,
-        "ordered_more_than_once": 2,
-        "ordered_last_30_days": 2,
-        "first_order_last_30_days": 1,
+        "customers": 5,
+        "ordered_more_than_once": 3,
+        "ordered_last_30_days": 3,
+        "first_order_last_30_days": 2,
         "came_back_last_30_days": 1,
         "quiet_customers": 1,
         "quiet_days": 60,
     }
-    assert _ok(s.call(TOOL, {"quiet_days": 120}))["quiet_customers"] == 0
+    assert _ok(s.call(TOOL, {"quiet_days": 180}))["quiet_customers"] == 0
 
 
 def test_no_orders_and_another_business(s):
@@ -62,7 +65,7 @@ def test_no_orders_and_another_business(s):
     assert _ok(s.call(TOOL, {}))["customers"] == 0
 
 
-@pytest.mark.parametrize("days", [13, 366, "60", True, 60.5])
+@pytest.mark.parametrize("days", [31, 0, 365, "60", True, 60.5])
 def test_quiet_days_out_of_range_are_refused(s, days):
     assert "quiet_days" in _error(s.call(TOOL, {"quiet_days": days}))
 
@@ -80,3 +83,23 @@ def test_nothing_about_anyone_is_in_the_answer(s):
     assert all(isinstance(v, int) for k, v in out.items() if k != "dashboard_url")
     for told in ("דנה", "9876543", "אלרגית", "טובה"):
         assert told not in str(out)
+
+
+def test_quiet_starts_on_the_israel_day(s):
+    """60 calendar days ago is quiet whatever the hour; 59 is not."""
+    start = datetime.combine(israel_today(), time(23, 50), ISRAEL_TZ)
+    for phone, days in (("972520000001", 60), ("972520000002", 59)):
+        for ago in (days, days + 30):
+            stored_order(
+                s.db,
+                s.shop,
+                "handed",
+                customer_phone=phone,
+                created_at=start - timedelta(days=ago),
+            )
+    assert _ok(s.call(TOOL, {}))["quiet_customers"] == 1
+
+
+def test_refused_while_ordering_is_off(s, monkeypatch):
+    monkeypatch.setattr(settings, "product_orders_enabled", False, raising=False)
+    assert "not switched on" in _error(s.call(TOOL, {}))

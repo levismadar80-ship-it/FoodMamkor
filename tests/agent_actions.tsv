@@ -47,7 +47,7 @@ GET /auth/owner-passkey	-	no: signing in, signing up or proving who she is is do
 GET /events/mine	owner	tool: list_my_events
 GET /events/{event_id}/registrations	owner	no: names, phones and emails given for the sign-up only and deleted after 30 days (/privacy); list_my_events has how many (Sapir 27/12)
 GET /experiences/mine	owner	tool: list_my_workshops
-GET /experiences/{experience_id}/registrations	owner	no: names, phones and emails given for the sign-up only and deleted after 30 days (/privacy); list_my_workshops has how many (Sapir 27/12)
+GET /experiences/{experience_id}/registrations	owner	no: names, phones and emails given for the sign-up only and deleted after 30 days, 180 by appointment (/privacy); list_my_workshops has how many (Sapir 27/12)
 GET /oauth/connections	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
 GET /producers/me	owner	tool: get_my_page
 GET /producers/me/alert-reach	owner	todo: how many people get her updates
