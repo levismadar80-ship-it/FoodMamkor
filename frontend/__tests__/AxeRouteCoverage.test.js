@@ -9,7 +9,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { NOT_SCANNED, OWN_TEST, SCANNED } from "../e2e/axe-routes";
+import { EXAMPLE_PAGES, NOT_SCANNED, OWN_TEST, PREVIEW_PAGE, REDIRECTS, SCANNED } from "../e2e/axe-routes";
 
 const APP = path.resolve(__dirname, "..", "app", "[locale]");
 
@@ -63,7 +63,15 @@ describe("the real pages", () => {
     expect(pages).toContain("/events"); // sits in a route group on disk
   });
 
+  const withExample = Object.values(EXAMPLE_PAGES).flat().map((e) => e.route);
+
+  it("is in one list only", () => {
+    const all = [...Object.values(SCANNED).flat().map((e) => e.route), ...withExample, ...Object.keys(REDIRECTS), PREVIEW_PAGE.route];
+    const twice = all.filter((r, i) => all.indexOf(r) !== i);
+    expect(twice).toEqual(["/settings"]); // the owner's and the customer's
+  });
+
   it("is in the accessibility scan, or says why not: e2e/axe-routes.ts", () => {
-    expect(coverage(pages, { ownTest: OWN_TEST, scanned: SCANNED, notScanned: NOT_SCANNED })).toEqual(CLEAN);
+    expect(coverage(pages, { ownTest: [...OWN_TEST, PREVIEW_PAGE.route, ...withExample, ...Object.keys(REDIRECTS)], scanned: SCANNED, notScanned: NOT_SCANNED })).toEqual(CLEAN);
   });
 });

@@ -7,6 +7,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import PageTitle from "@/components/ui/PageTitle";
 
 /** @param {Element | null} el */
 function rect(el) {
@@ -77,7 +78,7 @@ export default function ViewportProbe({ bare = false }) {
 
       <div
         data-testid="viewport-readout"
-        className={`${bare ? "fixed inset-x-2 pointer-events-none" : "sticky"} top-20 z-cookie-banner rounded-lg bg-black/85 p-3 font-mono text-label-sm text-white`}
+        className={`${bare ? "fixed inset-x-2 pointer-events-none" : "sticky"} top-20 z-cookie-banner min-h-[297px] rounded-lg bg-black/85 p-3 font-mono text-label-sm text-white`}
       >
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3">
@@ -88,6 +89,7 @@ export default function ViewportProbe({ bare = false }) {
       </div>
 
       {!bare && (<>
+      <PageTitle kind="page" className="mt-4">Viewport readout</PageTitle>
       <p className="mt-4 text-sm">
         Scroll down fast, then up a little, until the bottom bar floats. Take a
         screenshot with the panel and the red line both visible.

@@ -104,10 +104,13 @@ page of the site it can open. `moderate`/`minor` violations are logged to the
 console (for triage) but do NOT fail the run.
 
 **The list of pages is `frontend/e2e/axe-routes.ts`** (since 23/12/2026,
-MEH-4467): `SCANNED`, per role (guest, business owner, customer, admin), and
-`NOT_SCANNED`, each page with its reason (a one-time token, a flag that is off
-in the E2E build, a redirect). `frontend/__tests__/AxeRouteCoverage.test.js`
-fails a PR that adds a page and names it in neither, so **a new page = a line in
+MEH-4467): `SCANNED`, per role (guest, business owner, customer, admin);
+`EXAMPLE_PAGES`, the pages that open only from a personal link, with a row a run
+makes or with the rescue flag on, opened by the nightly job «Every form» after
+`backend/scripts/example_links.py` made their addresses; `REDIRECTS`, checked for
+where they land; and `NOT_SCANNED`, for a page no built site opens.
+`frontend/__tests__/AxeRouteCoverage.test.js`
+fails a PR that adds a page and names it in none, so **a new page = a line in
 that file**. Until then the list was typed into the spec and held about 30 of 153
 pages; scanning the rest found real faults: a link and a button inside a
 `<summary>` in two guides, a dark text on the green upload button in the owner's

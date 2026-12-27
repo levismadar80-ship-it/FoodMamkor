@@ -17,7 +17,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, type Page, type Request } from "@playwright/test";
-import { OWN_TEST, SCANNED, type ScanEntry } from "../axe-routes";
+import { EXAMPLE_LINKS, OWN_TEST, pagesOf, type ScanEntry } from "../axe-routes";
 import { stableCatalog } from "./_stable-catalog";
 
 export type SignedInRole = "producer" | "consumer" | "admin";
@@ -28,9 +28,9 @@ const OWN_ADDRESS: Record<string, Pick<ScanEntry, "api" | "href">> = {
 };
 
 /** Every page a visitor can open with no login, the ones with a test of their own in spec 12 included. */
-export const GUEST_PAGES: ScanEntry[] = [
+export const GUEST_PAGES: ReturnType<typeof pagesOf> = [
   ...OWN_TEST.map((route) => ({ route, ...OWN_ADDRESS[route] })),
-  ...SCANNED.guest,
+  ...pagesOf("guest"),
 ];
 
 /** The site's own reads that have not been answered yet. Call it before the page opens. */
@@ -56,9 +56,14 @@ export async function expectLoaded(page: Page, reads: () => string[], target: st
   await expect(page.locator('[data-testid$="load-error"]:visible'), `${target} loaded, it does not say it failed`).toHaveCount(0);
 }
 
-/** The address to open: fixed, or built from the first stable row of a feed. */
+/** The address to open: fixed, made for this run (EXAMPLE_PAGES), or built from the first stable row of a feed. */
 export async function resolvePath(page: Page, entry: ScanEntry): Promise<string> {
-  if (!entry.api || !entry.href) return entry.path ?? entry.route;
+  if (!entry.api || !entry.href) {
+    const address = entry.path ?? ("details" in entry ? EXAMPLE_LINKS[entry.route] : undefined) ?? entry.route;
+    // «/c/[token]» opened as it is written shows «the link is not valid».
+    expect(address, `${entry.route} has an address: a path in axe-routes.ts, or a line of backend/scripts/example_links.py`).not.toContain("[");
+    return address;
+  }
   const res = await page.request.get(entry.api);
   expect(res.ok(), `GET ${entry.api} must respond 2xx`).toBeTruthy();
   const rows = stableCatalog((await res.json()) as Array<{ id: string }>);

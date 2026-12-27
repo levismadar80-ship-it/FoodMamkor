@@ -73,8 +73,8 @@ export default function RescueLeftoverCard({ total, donated, businessName, city 
             </Pressable>
           </p>
         ) : (
-          <div className="flex items-end gap-3">
-            <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="flex-1 min-w-24">
               <Select label={t("leftover_qty_label")} value={qty} onChange={(/** @type {any} */ e) => setPicked(Number(e.target.value))} data-testid="rescue-leftover-qty" size="md">
                 {Array.from({ length: total }, (_, i) => i + 1).map((n) => (
                   <option key={n} value={n}>{n}</option>
