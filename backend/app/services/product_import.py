@@ -99,19 +99,19 @@ _SAME_MARK = str.maketrans(
     {
         **dict.fromkeys("״“”„", '"'),
         **dict.fromkeys("׳’‘`´", "'"),
-        **dict.fromkeys("־‐‑‒–—―−", "-"),
+        **dict.fromkeys("־‐‑‒–—―−", "-"),  # dash-ok: the dash kinds folded to one
     }
 )
 
 
-def _fold(name: str) -> str:
+def _fold_spaces(name: str) -> str:
     """Case-folded, inner whitespace collapsed; punctuation as typed."""
     return re.sub(r"\s+", " ", name).strip().casefold()
 
 
 def _name_key(name: str) -> str:
-    """Duplicate key: `_fold`, with each mark in one spelling."""
-    return _fold(name).translate(_SAME_MARK)
+    """Duplicate key: `_fold_spaces`, with each mark in one spelling."""
+    return _fold_spaces(name).translate(_SAME_MARK)
 
 
 def _parse_price(raw: str | bool | float | None) -> Decimal | None:

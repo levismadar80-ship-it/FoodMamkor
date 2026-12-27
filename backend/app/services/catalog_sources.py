@@ -23,7 +23,7 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 
 from app.services.catalog_ingest import EXTERNAL_ID_MAX, SourceItem
-from app.services.product_import import _fold, _parse_price
+from app.services.product_import import _fold_spaces, _parse_price
 
 # ADR-044 §6: 5 MB, 10 s. The timeout is per network read; FETCH_DEADLINE_S
 # bounds the whole fetch, every redirect hop included.
@@ -144,7 +144,7 @@ def _read_capped(chunks, deadline: float) -> bytes:  # type: ignore[no-untyped-d
 
 # Header → field. Compared after strip + lowercase + dropping quote marks, so
 # «מק"ט», «מק״ט» and «מקט» are one header; a currency and the brackets are
-# dropped too («מחיר (₪)»), any other word is kept («מחיר מבצע»).
+# dropped too («מחיר (₪)»), any other word is kept («מחיר מבצע»). guard-ok: Israeli sheet headers
 _HEADERS = {
     "name": (
         "שם",
@@ -185,7 +185,7 @@ _CURRENCY = {"שח", "בשח", "שקלים", "בשקלים", "ils", "nis"}
 
 def _header_key(cell: str) -> str:
     text = re.sub(r"[\"'״׳”“’]", "", (cell or "").lower())
-    words = re.sub(r"[()\[\]₪]", " ", text).split()
+    words = re.sub(r"[()\[\]₪]", " ", text).split()  # guard-ok: the shekel sign in an Israeli sheet header
     return " ".join(w for w in words if w not in _CURRENCY)
 
 
@@ -268,9 +268,9 @@ def _row_item(row: list[str], columns: dict[str, int]) -> SourceItem | str:
     name = cell("name")
     if not name:
         return "missing_name"
-    # _fold, not the duplicate key: ids already stored must not change. A mark
+    # _fold_spaces, not the duplicate key: ids already stored must not change. A mark
     # typed another way makes a new id, and the ingest re-keys it by name.
-    ext = cell("external_id") or f"name:{_fold(name)}"
+    ext = cell("external_id") or f"name:{_fold_spaces(name)}"
     if len(ext) > EXTERNAL_ID_MAX:
         return "id_too_long"
     try:
