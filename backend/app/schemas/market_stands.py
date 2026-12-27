@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.limits import cap_list
 from app.services.sanitization import sanitize_text
-from app.utils.letters import count_letters
+from app.schemas.identity_check import count_letters
 
 MAX_MARKET_STANDS = 5
 MAX_MARKET_STANDS_DETAIL = f"אפשר לרשום עד {MAX_MARKET_STANDS} דוכנים"

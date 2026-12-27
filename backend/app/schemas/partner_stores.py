@@ -17,7 +17,7 @@ from typing import Any
 
 from app.limits import cap_list
 from app.services.sanitization import sanitize_text
-from app.utils.letters import count_letters
+from app.schemas.identity_check import count_letters
 
 MAX_PARTNER_STORES = 10
 MAX_PARTNER_STORE_NAME = 60

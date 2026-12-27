@@ -13,11 +13,25 @@ import unicodedata
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from app.utils.letters import count_letters, is_letter
+# Letters in any script: «Наташа» and «ليلى» are names; "12345", "???" and a run
+# of tatweel are not (MEH-4467: a buyer who wrote her name in Russian read
+# «צריך למלא שם»). Not Lm: it holds tatweel and other signs that only look like
+# letters. frontend/lib/manual-free-lines.js counts the same way.
+_LETTER_CATEGORIES = frozenset({"Lu", "Ll", "Lt", "Lo"})
 
 # MEH-4096: what a person's name carries besides letters and their marks. The
 # ways a phone and a pasted name write ' " and - are here too (MEH-4467).
 _NAME_SIGNS = frozenset(" -'\"׳״’‘”“־–")
+
+
+def is_letter(char: str) -> bool:
+    return unicodedata.category(char) in _LETTER_CATEGORIES
+
+
+def count_letters(text: str) -> int:
+    """How many letters a name or a note holds; how many are enough is the
+    caller's to say."""
+    return sum(map(is_letter, text))
 
 
 def _in_a_name(char: str) -> bool:

@@ -31,7 +31,7 @@ from app.schemas.product_options import OrderLineOptionOut  # MEH-4572
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
 from app.models.utc_datetime import as_utc
-from app.utils.letters import count_letters
+from app.schemas.identity_check import count_letters
 
 Fulfilment = Literal["pickup", "delivery"]
 # MEH-4293 stage 0: an order (not a window, not a custom request) may also be

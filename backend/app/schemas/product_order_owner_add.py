@@ -27,7 +27,7 @@ from app.schemas.product_order_buy import (
     _clean,
 )
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
-from app.utils.letters import count_letters
+from app.schemas.identity_check import count_letters
 
 FREE_NAME_MIN = 2
 FREE_NAME_MAX = 80

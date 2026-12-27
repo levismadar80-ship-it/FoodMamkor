@@ -15,7 +15,7 @@ from app.schemas.product_order_buy import OrderCreateIn
 from app.services.mcp_activities import _text_match
 from app.services.search_service import dropdown_producers
 from app.utils import hebrew_search
-from app.utils.letters import count_letters
+from app.schemas.identity_check import count_letters
 from tests import test_meh3263_order_route as route
 from tests.conftest import make_producer
 from tests.test_meh3263_order_route import Shop, stored_order

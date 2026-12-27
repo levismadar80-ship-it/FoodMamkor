@@ -25,7 +25,7 @@ from app.schemas.product_order_buy import (
     _MIN_NAME_LETTERS,
     _MIN_NOTE_LETTERS,
 )
-from app.utils.letters import count_letters
+from app.schemas.identity_check import count_letters
 
 REQUEST_TEXT_DETAIL = "צריך לכתוב מה תרצו שנכין"
 GUESTS_DETAIL = f"מספר המוזמנים צריך להיות בין 1 ל-{CUSTOM_REQUEST_MAX_GUESTS}"
