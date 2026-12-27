@@ -14,7 +14,7 @@ existing discount_agorot.
 
 Expand-only per ADR-007: one nullable column, no backfill. The CHECK is added
 NOT VALID and then validated in the same transaction, as squawk asks
-(precedent: c3a7e1f9d5b2).
+(precedent: d8b2f4a6c0e3).
 
 downgrade() drops exactly what upgrade() adds; the discounts are lost (an
 order's stored savings stay).

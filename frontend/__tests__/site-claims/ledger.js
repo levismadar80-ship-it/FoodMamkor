@@ -1281,4 +1281,26 @@ export const SITE_CLAIMS = {
       { says: "a branch keeps its own opening hours", check: "pytest:tests/test_owner_mcp_hours.py::test_list_shows_each_place_with_its_hours" },
     ],
   },
+  "holiday_pages.order_by": {
+    sha: "1c0cc55271ac",
+    claims: [
+      { says: "the last day to order is the one the business closes orders on", check: "pytest:tests/test_meh4870_holiday_order_by.py::test_a_stated_cutoff_before_a_saturday_holiday" },
+      { says: "a line with no hour ends with that day", check: "vitest:__tests__/HolidayOrderBy.test.js::in English" },
+    ],
+  },
+  "holiday_pages.order_by_time": {
+    sha: "52dbbdfe6271",
+    claims: [
+      { says: "the hour is the one orders close at", check: "pytest:tests/test_meh4870_holiday_order_by.py::test_site_orders_count_the_notice_from_the_last_slot" },
+      { says: "several areas: the earliest that is still open", check: "pytest:tests/test_meh4870_holiday_order_by.py::test_several_areas_take_the_earliest_still_open" },
+    ],
+  },
+  "holiday_pages.order_closed": {
+    sha: "35566816f373",
+    claims: [
+      { says: "shown only once the moment passed", check: "pytest:tests/test_meh4870_holiday_order_by.py::test_closed_once_the_moment_passes" },
+      { says: "a business that never closed is not called closed", check: "pytest:tests/test_meh4870_holiday_order_by.py::test_an_area_with_no_closing_time_is_not_called_closed" },
+      { says: "it is the closed line", check: "vitest:__tests__/HolidayOrderBy.test.js::says which lines are closed, for the quieter colour" },
+    ],
+  },
 };

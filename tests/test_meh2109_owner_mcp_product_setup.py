@@ -103,7 +103,7 @@ def test_what_the_dashboard_skips_in_silence_is_refused(setup):
         ({"sale_days": ["someday"]}, "sale_days"),
         ({"per_day": 0}, "per_day"),
         ({"days_ahead": True}, "days_ahead"),
-        ({"min_order_qty": 1}, "from 2 to 99"),
+        ({"min_order_qty": 1}, "min_order_qty"),
         ({"can_order": "no"}, "can_order"),
         ({"clear": ["ships"]}, "not one of"),
     ],
