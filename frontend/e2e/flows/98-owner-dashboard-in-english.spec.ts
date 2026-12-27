@@ -17,7 +17,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import { CUT_ON_PURPOSE, cutLabels } from "./_cut-labels";
 import { hebrewLeft, pickupLabels, shownTexts } from "./_en-place-names";
-import { barePath, FLAGGED, OWNER_FRAME, PAGES, settled, watchFailedReads } from "./_owner-sweep";
+import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, watchFailedReads } from "./_owner-sweep";
 import { signInAs } from "./_real-session";
 
 const OWNER = PAGES.filter((p) => !p.endsWith("/preview") && !FLAGGED[p]);
@@ -30,6 +30,7 @@ test.describe("the owner dashboard in English, on a phone (MEH-4467)", () => {
     test(`/en${path}`, async ({ page, baseURL }) => {
       if (!baseURL) throw new Error("playwright config must set baseURL");
       await signInAs(page, "producer");
+      await answerOrderSeen(page);
       watchFailedReads(page, new URL(baseURL).origin);
       const answer = await page.goto(`/en${path}`);
       expect(answer?.status(), "control: the page answered").toBe(200);
@@ -58,6 +59,7 @@ test.describe("the owner dashboard in English, on a phone (MEH-4467)", () => {
   // was up to 147px wider than the page, on every screen of the dashboard.
   test("the row of tabs is never wider than the page, in both languages", async ({ page }) => {
     await signInAs(page, "producer");
+    await answerOrderSeen(page);
     for (const lang of ["", "/en"]) {
       await page.goto(`${lang}/producer/dashboard/tools`);
       await settled(page);
