@@ -368,8 +368,10 @@ class _BuyerFacts:
         link = order_prepay_link(producer, order)  # MEH-4199
         usable = order.status in PRODUCT_ORDER_CODE_STATUSES
         now = utc_now()  # one reading: the button and its deadline agree
+        common = _common(order)
         return {
-            **_common(order),
+            **common,
+            "items": _lines_with_storage(order, common["items"]),  # MEH-4866
             "producer_name": name or "",
             # MEH-4066: the row photo in «ההזמנות שלי» (same pick as the cards).
             "producer_image_url": first_image(producer.images)
@@ -404,6 +406,22 @@ class _BuyerFacts:
             if link and producer
             else None,
         }
+
+
+def _lines_with_storage(
+    order: ProductOrder, lines: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """MEH-4866: once the order is in her hands, each line also carries its
+    product's «אחסון ותוקף» as the owner wrote it today (read live, like the
+    line photo). Before that, and for a line with no product or no text,
+    nothing: the page shows the line only."""
+    if order.status != "handed":
+        return lines
+    for line, row in zip(order.items, lines, strict=True):
+        product = line.product if line.product_id is not None else None
+        text = (getattr(product, "storage_info", None) or "").strip()
+        row["storage_info"] = text or None
+    return lines
 
 
 def _producers(db: Session, ids: set[Any]) -> dict[Any, Producer]:

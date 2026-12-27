@@ -13432,6 +13432,7 @@
     "custom_photo": "The example photo you sent",
     "line": "{qty} × {name}",
     "line_note": "Note: {note}",
+    "line_storage": "Storage and shelf life: {text}",
     "back": "Back",
     "failed": "That didn't work. Please try again.",
     "write_review": "Write a review",
