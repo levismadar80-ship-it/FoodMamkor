@@ -319,7 +319,7 @@ describe("what changed in the saved cart since the last visit", () => {
     await fill({ [BREAD]: 1, [CHEESE]: 2, [JAM]: 1 }, [bread, cheese, jam]);
     const dearer = [product(BREAD, "חלה", { price_min_agorot: 3000, price_max_agorot: 3000 }), product(JAM, "ריבה", { price_min_agorot: 2550, price_max_agorot: 2550 })];
     (await visit(dearer)).unmount();
-    expect(said()).toEqual(["לא זמין כרגע, ולכן ירד מהעגלה: גבינה. המחיר השתנה מאז הביקור הקודם: חלה (עכשיו 30 ₪), ריבה (עכשיו 25.50 ₪)."]);
+    expect(said()).toEqual(["לא זמין כרגע, ולכן ירד מהעגלה: גבינה. המחיר השתנה מאז הביקור הקודם: חלה (עכשיו 30 ₪), ריבה (עכשיו 25.50 ₪)."]);
     await visit(dearer);
     expect(said()).toEqual([]);
   });
@@ -342,6 +342,6 @@ describe("what changed in the saved cart since the last visit", () => {
     await fill({ [BREAD]: 1 }, [bread, cheese]);
     saveCart(SHOP, { [BREAD]: 1, [CHEESE]: 1 });
     await visit([product(BREAD, "חלה", { price_min_agorot: 3000, price_max_agorot: 3000 }), cheese]);
-    expect(said()).toEqual(["המחיר השתנה מאז הביקור הקודם: חלה (עכשיו 30 ₪)."]);
+    expect(said()).toEqual(["המחיר השתנה מאז הביקור הקודם: חלה (עכשיו 30 ₪)."]);
   });
 });

@@ -208,7 +208,7 @@ describe("OrderSheet", () => {
     it("a new sum: nothing is sent, she reads it, and a second tap sends", async () => {
       const { onStale, clock } = await later(31_000, async () => ({ data: { ...QUOTE, subtotal_agorot: 6000, total_agorot: 6000 } }));
       try {
-        expect((await screen.findByTestId("order-send-error")).textContent).toContain("הסכום המעודכן הוא 60 ₪");
+        expect((await screen.findByTestId("order-send-error")).textContent).toContain("הסכום המעודכן הוא 60 ₪");
         expect(sends()).toHaveLength(0);
         expect(onStale).toHaveBeenCalled();
         expect(screen.getByTestId("order-sheet-send").textContent).toBe("שליחת הבקשה · 60\u00a0₪");
