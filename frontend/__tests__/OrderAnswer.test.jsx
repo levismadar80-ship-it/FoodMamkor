@@ -161,7 +161,7 @@ describe("the business's order card", () => {
 
   it("on a delivery nobody «came»: she was at the address", () => {
     card(true, { fulfilment: "delivery" });
-    expect(screen.getByTestId("order-buyer-says-came").textContent).toMatch(/שהיה בכתובת ולא קיבל את ההזמנה/);
+    expect(screen.getByTestId("order-buyer-says-came").textContent).toMatch(/לא נכון/);
   });
 
   it("says nothing otherwise", () => {

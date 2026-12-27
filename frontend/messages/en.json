@@ -9881,7 +9881,7 @@
           "cancel_note": "Note to the customer (optional)",
           "no_show_title": "The customer didn't come?",
           "no_show_lead": "The order will be closed. A customer who doesn't come twice within 90 days can't order on the site from this number.",
-          "no_show_contest": "If the customer tells us they came, this time won't count.",
+          "no_show_contest": "If the customer tells us this is a mistake, this time won't count.",
           "no_show_lead_manual": "The order will be closed.",
           "no_show_confirm": "Yes, they didn't come",
           "undo_no_show": "Undo «The customer did not come»",
@@ -10303,7 +10303,7 @@
         "arrival_cant": "They tapped «Can't make it» on WhatsApp. Get back to them to rearrange.",
         "arrival_unanswered": "No answer yet to the WhatsApp reminder",
         "buyer_says_came": "The customer wrote that they came. If the no-show mark was a mistake, you can undo it.",
-        "buyer_says_came_delivery": "The customer says they were at the address and did not get the order. If «no-show» was marked by mistake, you can undo it.",
+        "buyer_says_came_delivery": "The customer says the no-show mark is wrong. If you marked it by mistake, you can undo it.",
         "calendar": {
           "mode_label": "How to show the orders",
           "mode_status": "By status",
@@ -13425,7 +13425,7 @@
     "cancel_go": "Cancel order",
     "change": "Change the order",
     "change_confirm": "Change the order?",
-    "change_body": "This order will be cancelled, and {business_name}'s menu will open with the same items to fix and send again. You'll pick the day, time and notes again, and the time you chose may no longer be free. The business will be told it was cancelled.",
+    "change_body": "The order will be cancelled, and {business_name}'s menu will open with the same items. You'll pick the time and notes again, and the previous time may be taken. The business will be told it was cancelled.",
     "change_go": "Cancel and fix",
     "change_no_storage": "We could not move the items to the menu, so the order was not cancelled. You can cancel it and order again from the menu.",
     "change_scope": "This is a weekly order. What should change?",
@@ -13606,7 +13606,7 @@
       "declined": "Not accepted",
       "cancelled": "Cancelled",
       "expired": "No reply in time",
-      "no_show": "Not collected"
+      "no_show": "Not handed over"
     },
     "section_active": "Active",
     "section_past": "Past",

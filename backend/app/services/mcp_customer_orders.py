@@ -121,7 +121,7 @@ STATUS_HE = {
     "declined": "לא אושרה",
     "cancelled": "בוטלה",
     "expired": "לא נענתה בזמן",
-    "no_show": "לא נאספה",
+    "no_show": "לא נמסרה",
 }
 
 
