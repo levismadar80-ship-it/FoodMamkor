@@ -119,7 +119,9 @@ def _open_times(ctx: Any, fulfilment: Any) -> dict[str, Any]:
     }
 
 
-def _body(ctx: Any, arguments: dict[str, Any], key: uuid.UUID) -> OwnerOrderCreateIn:
+def _phone_order_body(
+    ctx: Any, arguments: dict[str, Any], key: uuid.UUID
+) -> OwnerOrderCreateIn:
     given = {
         k: arguments[k] for k in sorted(_ORDER_KEYS) if arguments.get(k) is not None
     }
@@ -132,25 +134,25 @@ def _body(ctx: Any, arguments: dict[str, Any], key: uuid.UUID) -> OwnerOrderCrea
     return body
 
 
-def _refused(ctx: Any, exc: HTTPException) -> ToolInputError:
+def _as_tool_error(ctx: Any, exc: HTTPException) -> ToolInputError:
     ctx.db.rollback()
     return ToolInputError(detail_text(exc.detail))
 
 
-def _checked(ctx: Any, body: OwnerOrderCreateIn, actor: Actor) -> Checked:
+def _checked_order(ctx: Any, body: OwnerOrderCreateIn, actor: Actor) -> Checked:
     try:
         return check_order(
             ctx.db, body, ctx.session.user, owner=actor, free_items=body.free_items
         )
     except HTTPException as exc:
-        raise _refused(ctx, exc) from None
+        raise _as_tool_error(ctx, exc) from None
 
 
 def _is_estimate(checked: Checked) -> bool:
     return any(line["price_is_estimate"] for line in _preview_lines(checked))
 
 
-def _subject(body: OwnerOrderCreateIn, checked: Checked) -> list[Any]:
+def _her_yes_covers(body: OwnerOrderCreateIn, checked: Checked) -> list[Any]:
     """What her yes covers: the whole order and the price she was shown."""
     return [
         "add_order",
@@ -161,7 +163,9 @@ def _subject(body: OwnerOrderCreateIn, checked: Checked) -> list[Any]:
     ]
 
 
-def _preview(body: OwnerOrderCreateIn, checked: Checked, token: str) -> dict[str, Any]:
+def _order_preview(
+    body: OwnerOrderCreateIn, checked: Checked, token: str
+) -> dict[str, Any]:
     return {
         "preview": True,
         "applied": False,
@@ -220,10 +224,12 @@ def _add(
 ) -> dict[str, Any]:
     # Checked under a throwaway key: the real one may be another press of the
     # same button, committed a moment ago, and create_order answers that.
-    body = _body(ctx, arguments, uuid.uuid4())
-    checked = _checked(ctx, body, actor)
+    body = _phone_order_body(ctx, arguments, uuid.uuid4())
+    checked = _checked_order(ctx, body, actor)
     grant_id = ctx.session.grant.id
-    if not confirm_token.valid(_PURPOSE, grant_id, _subject(body, checked), token):
+    if not confirm_token.valid(
+        _PURPOSE, grant_id, _her_yes_covers(body, checked), token
+    ):
         raise _stale()
     try:
         created = create_order(
@@ -235,7 +241,7 @@ def _add(
             agreed=(checked.subtotal_agorot, checked.delivery_fee_agorot),
         )
     except HTTPException as exc:
-        raise _refused(ctx, exc) from None
+        raise _as_tool_error(ctx, exc) from None
     except Exception:
         ctx.db.rollback()
         logger.exception("owner MCP add_order failed")
@@ -256,10 +262,10 @@ def tool_add_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     actor = Actor("business", access.user.id)  # type: ignore[arg-type]
     grant_id = ctx.session.grant.id
     if not confirm:
-        body = _body(ctx, arguments, uuid.uuid4())
-        checked = _checked(ctx, body, actor)
-        token = confirm_token.issue(_PURPOSE, grant_id, _subject(body, checked))
-        return _preview(body, checked, token)
+        body = _phone_order_body(ctx, arguments, uuid.uuid4())
+        checked = _checked_order(ctx, body, actor)
+        token = confirm_token.issue(_PURPOSE, grant_id, _her_yes_covers(body, checked))
+        return _order_preview(body, checked, token)
     token = str(arguments.get("confirm_token"))
     # One token makes one order: a retry after a lost answer finds it by its
     # key. Looked up before the checks, which the order itself may now fail

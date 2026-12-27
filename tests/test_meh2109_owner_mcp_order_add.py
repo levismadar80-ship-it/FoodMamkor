@@ -99,7 +99,7 @@ def test_two_confirms_at_once_record_one(s, monkeypatch):
     order = stored_order(s.db, s.shop, "confirmed")
     args = _pay(order, 2000)
     preview = _ok(s.call(PAY, args))
-    real, reads = mcp_owner_payments._recorded, []
+    real, reads = mcp_owner_payments._paid_so_far, []
 
     def recorded(db, order_id):
         reads.append(1)
@@ -115,7 +115,7 @@ def test_two_confirms_at_once_record_one(s, monkeypatch):
             db.commit()
         return real(db, order_id)
 
-    monkeypatch.setattr(mcp_owner_payments, "_recorded", recorded)
+    monkeypatch.setattr(mcp_owner_payments, "_paid_so_far", recorded)
     assert "after the preview" in _error(s.confirm(PAY, args, preview))
     assert _payments(s, order) == [2000]
 

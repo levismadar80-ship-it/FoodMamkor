@@ -61,13 +61,13 @@ _CHANGED = (
 )
 
 
-def _recorded(db: Session, order_id: Any) -> tuple[int, int]:
+def _paid_so_far(db: Session, order_id: Any) -> tuple[int, int]:
     """(how many payments the order has, their sum in agorot)."""
     rows = payments_by_order(db, [order_id]).get(str(order_id), [])
     return len(rows), sum(row["amount_agorot"] for row in rows)
 
 
-def _refuse_impossible(order: ProductOrder, body: OrderPaymentIn, count: int) -> None:
+def _refuse_unrecordable(order: ProductOrder, body: OrderPaymentIn, count: int) -> None:
     """Say at the preview what add_payment would refuse at the confirm."""
     detail = None
     if order.status not in PAYABLE_STATUSES:
@@ -80,7 +80,7 @@ def _refuse_impossible(order: ProductOrder, body: OrderPaymentIn, count: int) ->
         raise ToolInputError(detail_text(detail))
 
 
-def _effect(order: ProductOrder, before: int, amount: int) -> str:
+def _payment_effect(order: ProductOrder, before: int, amount: int) -> str:
     owed = to_pay_agorot(order)
     after = before + amount
     if after > owed:
@@ -128,17 +128,17 @@ def tool_record_payment(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             return _already(order)
         if not _attempt_ok(("record_payment", _ATTEMPTS), order.producer_id):
             raise ToolInputError("Too many payments recorded this hour. Try later.")
-    count, before = _recorded(ctx.db, order.id)
+    count, before = _paid_so_far(ctx.db, order.id)
     if not arguments.get("confirm"):
-        _refuse_impossible(order, body, count)
+        _refuse_unrecordable(order, body, count)
     # In `effect`: the dashboard assistant puts its own next_step.
-    effect = f"{_effect(order, before, body.amount_agorot)} {_READ_BACK}"
+    effect = f"{_payment_effect(order, before, body.amount_agorot)} {_READ_BACK}"
 
     def apply(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
         # A payment does not touch the order's updated_at, so the token alone
         # would let a repeated confirm record it twice. `_run` holds the
         # business and order locks here: nothing is added after this check.
-        if _recorded(db, order_id) != (count, before):
+        if _paid_so_far(db, order_id) != (count, before):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_CHANGED)
         return add_payment(
             db, order_id, body.amount_agorot, body.method, day, actor.user_id
