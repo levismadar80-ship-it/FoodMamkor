@@ -37,7 +37,7 @@ _KOSHER = (
 # פרטית». Any other «בהשגחת…» is read as a kashrut body.
 _OTHER_WATCH = r"(?!\s+(?:וטרינר|הורי|הורה|ההורי|רפואי|רופא|חקלאי|צמודה|פרטית|אישית|אגרונו|מבוגר|משרד|מדריכ))"
 _SUPERVISED = (
-    r"(?<![א-ת])ו?(?:[הבלמ]?בד(?:[\"״”“']|'')?ץ|גלאט|[בה]?השגח[הת]"
+    r"(?<![א-ת])ו?(?:[הבלמ]?בד(?:[\"״”“']|'')?[ץצ]|גלאט|[בה]?השגח[הת]"
     + _OTHER_WATCH
     + r"|(?<!רחוב )(?<!רח' )(?<!ליד )(?<!מול )[הבלמ]?רבנות)(?![א-ת])"
 )
@@ -59,10 +59,11 @@ _DENIAL_RE = re.compile(
 # at a line break, or at a list mark. A dot after one letter is an initial («הרב
 # א. כהן»). Captured, so the gate puts back every separator it does not drop.
 _SENTENCE_SPLIT = re.compile(
-    r"((?<![\s(][א-ת])[.!?]+(?:\s+|(?=[א-ת]))"
-    r"|\n+|\s*[✓✔✅•▪|]\s*)"
+    r"((?<![\s(.][א-ת])[.!?]+(?:\s+|(?=[א-ת]))"
+    r"|\n+|(?<!\s)\s*[✓✔✅•▪|]\s*)"
 )
 _CLAUSE_SPLIT = re.compile(r",|(?<![א-ת])אבל(?![א-ת])")
+_MARKS = " \t✓✔✅•▪|"
 _MIN_WORDS = 3
 _LEAD = (
     r"(?:(?:לצערנו|לצערי|כרגע|כיום|עדיין|עוד|בינתיים|אנחנו|אני|אנו|הכול|זה)[\s,]+){0,3}"
@@ -71,6 +72,9 @@ _SAYS_NO = re.compile(
     _LEAD + r"(?:לא(?!\s+רק)|אין(?!\s+(?:ספק|בעיה|שאלה))|no\b)(?![א-ת])",
     re.IGNORECASE,
 )
+
+
+_SAYS_YES = re.compile(r"(?<![א-ת])(?:כן|ברור|בטח|בוודאי|ספק|דאגה)(?![א-ת])")
 
 
 def _sentences(text: str) -> list[str]:
@@ -142,8 +146,11 @@ def strip_kashrut_claims(text: str | None) -> str | None:
         elif before := _before_claim(sentence):
             stop = "." if not sep.strip() and sentence.rstrip().endswith(".") else ""
             kept.append(before + stop + sep)
-        elif "\n" in sep and kept and "\n" not in kept[-1]:
-            kept[-1] = kept[-1].rstrip() + "\n"  # the line it ended still ends
+        elif kept and (not sep or "\n" in sep):
+            # The list mark of what went goes with it; the line still ends.
+            kept[-1] = kept[-1].rstrip(_MARKS)
+            if sep and kept[-1] and "\n" not in kept[-1]:
+                kept[-1] = kept[-1].rstrip() + "\n"
     return "".join(kept).strip() or None
 
 
@@ -153,7 +160,7 @@ def faq_claims(question: str, answer: str) -> bool:
     if text_claims(answer):
         return True
     says_no = _SAYS_NO.match(answer.strip()) or _DENIAL_RE.search(answer)
-    return text_claims(question) and not says_no
+    return text_claims(question) and (not says_no or bool(_SAYS_YES.search(answer)))
 
 
 def text_claims(text: str) -> bool:
