@@ -126,11 +126,11 @@ def _forget_if_unchanged(
     ).delete(synchronize_session=False)
 
 
-def push_test(db: Session, producer_id: Any, endpoint: str) -> bool:
+def push_test(db: Session, producer_id: Any, endpoint: str) -> str | None:
     """Push «התראת ניסיון» to one browser of this business, the one it was asked
-    from. False = it did not go out, or the browser is not one of hers. Names
-    no waiting count, so the number on the app icon stays as it is."""
-    from app.services.push import PUSH_GONE, PUSH_SENT, send_push_notification
+    from. Returns the sender's outcome; None = the browser is not one of hers.
+    Names no waiting count, so the number on the app icon stays as it is."""
+    from app.services.push import PUSH_GONE, send_push_notification
 
     row = (
         eligible_subscriptions(db, producer_id)
@@ -138,7 +138,7 @@ def push_test(db: Session, producer_id: Any, endpoint: str) -> bool:
         .one_or_none()
     )
     if row is None:
-        return False
+        return None
     payload = dict(row.subscription)
     seen = (row.id, producer_id, row.user_id, row.updated_at)
     # No transaction stays open while a slow push service answers.
@@ -154,7 +154,7 @@ def push_test(db: Session, producer_id: Any, endpoint: str) -> bool:
     if outcome == PUSH_GONE:
         _forget_if_unchanged(db, *seen)
         db.commit()
-    return outcome == PUSH_SENT
+    return outcome
 
 
 def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:

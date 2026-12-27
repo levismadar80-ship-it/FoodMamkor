@@ -142,7 +142,9 @@ def test_device_status_fingerprint_stays_scoped_and_cacheless(client, db, flag_o
 
 
 @pytest.mark.parametrize("inactive", ["revoked", "blocked"])
-def test_device_status_reflects_eligibility_and_can_reassign(client, db, flag_on, inactive):
+def test_device_status_reflects_eligibility_and_can_reassign(
+    client, db, flag_on, inactive
+):
     shop = Shop(db)
     staff = staff_member(db, shop)
     saved = add_device(db, shop, staff)
@@ -728,7 +730,8 @@ def test_a_gone_device_is_removed_and_a_failed_one_stays(
     assert ask_test(client, shop).status_code == 502
     assert len(devices(db)) == 1
     outcome["value"] = push.PUSH_GONE
-    assert ask_test(client, shop).status_code == 502
+    # Told apart from a passing failure, so the page can drop the dead one.
+    assert ask_test(client, shop).status_code == 410
     assert devices(db) == []
 
 

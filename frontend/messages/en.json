@@ -10306,7 +10306,7 @@
         "push_unavailable": "This browser does not support notifications. On iPhone: add the site to the Home Screen and open it from the new icon.",
         "push_save_error": "Could not save the setting. Try again.",
         "push_test": "Send a test notification to this device",
-        "push_test_sent": "Sent. Not there within a minute? Check in the device settings that notifications from the browser are on.",
+        "push_test_sent": "Sent. Not there within a minute? Check in the device settings that notifications from Mehamakor or Chrome are on.",
         "push_test_limited": "You sent several test notifications. You can try again in an hour.",
         "waiting": {
           "answer_by": "Answer by {when}",

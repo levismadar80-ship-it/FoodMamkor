@@ -36,6 +36,7 @@ from app.schemas.business_push import (
 )
 from app.services.business_push import eligible_subscriptions, push_test
 from app.services.order_access import OrderAccess, require_order_access
+from app.services.push import PUSH_GONE, PUSH_SENT
 
 router = APIRouter(
     prefix="/producers/me/push-subscription",
@@ -186,8 +187,13 @@ def send_test_push(
 ) -> Response:
     """«שליחת התראת ניסיון למכשיר הזה»: one push to this browser. Another
     business's browser gets the same answer as a failed send, so it does not
-    say whether the endpoint exists. No order, email or WhatsApp."""
-    if not push_test(db, access.producer_id, body.endpoint):
+    say whether the endpoint exists. 410 = the push service no longer knows
+    her browser: the page drops the dead subscription, so turning the switch on
+    makes a new one. No order, email or WhatsApp."""
+    outcome = push_test(db, access.producer_id, body.endpoint)
+    if outcome == PUSH_GONE:
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail=TEST_FAILED_DETAIL)
+    if outcome != PUSH_SENT:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY, detail=TEST_FAILED_DETAIL
         )

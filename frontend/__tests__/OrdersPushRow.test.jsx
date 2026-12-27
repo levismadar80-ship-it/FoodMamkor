@@ -172,6 +172,20 @@ describe("OrdersPushRow", () => {
       expect(screen.queryByTestId("orders-push-test-result")).toBeNull();
     });
 
+    it("drops a subscription the push service calls gone, and only that one", async () => {
+      const { unsubscribe } = browser({ subscribed: SUB.endpoint });
+      unsubscribe.mockResolvedValue(true);
+      apiMock.post.mockRejectedValueOnce({ response: { status: 502 } });
+      render(intl(<OrdersPushRow />));
+      fireEvent.click(await theTest());
+      expect(await answer()).toBe(he.error.api.push_test_failed);
+      expect(unsubscribe).not.toHaveBeenCalled();
+      apiMock.post.mockRejectedValueOnce({ response: { status: 410 } });
+      fireEvent.click(await theTest());
+      await waitFor(() => expect(unsubscribe).toHaveBeenCalledTimes(1));
+      expect(await answer()).toBe(he.error.api.push_test_failed);
+    });
+
     it("while the state is read again after a failure, nothing can be switched", async () => {
       apiMock.post.mockRejectedValue({ response: { status: 502 } });
       render(intl(<OrdersPushRow />));

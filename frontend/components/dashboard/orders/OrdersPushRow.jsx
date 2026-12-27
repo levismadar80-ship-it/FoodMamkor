@@ -80,6 +80,7 @@ async function turnOff() {
 }
 
 const TOO_MANY = 429;
+const GONE = 410;
 
 /**
  * «שליחת התראת ניסיון למכשיר הזה»: what the last trial came to, in words. The
@@ -94,13 +95,18 @@ function useTestPush(readAgain) {
     if (sending) return;
     setSending(true);
     setResult(null);
+    let sub = null;
     try {
-      const sub = await currentSubscription();
+      sub = await currentSubscription();
       if (!sub) throw new Error("No push subscription in this browser");
       await api.post("/producers/me/push-subscription/test", { endpoint: sub.endpoint });
       setResult("sent");
     } catch (error) {
-      const limited = /** @type {any} */ (error)?.response?.status === TOO_MANY;
+      const status = /** @type {any} */ (error)?.response?.status;
+      const limited = status === TOO_MANY;
+      // Dead for every alert in this browser. Kept, it would be saved again by
+      // the next switch-on (subscribeToPush reuses it) and never deliver.
+      if (status === GONE) await sub?.unsubscribe().catch(() => {});
       setResult(limited ? "limited" : "failed");
       if (!limited) readAgain();
     } finally {
