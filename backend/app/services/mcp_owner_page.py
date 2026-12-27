@@ -129,6 +129,10 @@ def _product_view(product: Product) -> dict[str, Any]:
         "may_contain": list(product.may_contain or []),
         "no_allergens": bool(product.no_allergens),
         "storage_info": product.storage_info,
+        "gluten_detail": product.gluten_detail,
+        "nuts_detail": product.nuts_detail,
+        "vegan": bool(product.is_vegan),
+        "vegetarian": bool(product.is_vegetarian),
     }
 
 

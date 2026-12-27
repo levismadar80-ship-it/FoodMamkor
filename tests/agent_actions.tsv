@@ -19,7 +19,7 @@ DELETE /oauth/connections/{grant_id}	-	no: the plumbing of the agents and webhoo
 DELETE /producers/me/catalog-connections/{connection_id}	owner	todo: disconnect a product sheet
 DELETE /producers/me/faqs/{faq_id}	owner	todo: remove a question and answer
 DELETE /producers/me/locations/{location_id}	owner	todo: remove a place or pickup point
-DELETE /producers/me/option-groups/{group_id}	owner	todo: remove an add-on group
+DELETE /producers/me/option-groups/{group_id}	owner	tool: delete_addon_group
 DELETE /producers/me/order-destinations/{destination_id}	owner	no: changes where her orders are sent, proven with a code; she does it herself
 DELETE /producers/me/orders-calendar	owner	no: makes a secret calendar link to her orders, shown once; she copies it herself
 DELETE /producers/me/orders/handover-link	owner	no: makes a secret link she hands to a helper; a person passes it on
@@ -68,7 +68,7 @@ GET /producers/me/holiday-hours	owner	partial: get_my_page — the special dates
 GET /producers/me/kashrut-requests	owner	todo: read where her kashrut request stands
 GET /producers/me/locations	owner	tool: list_my_locations
 GET /producers/me/name-change-requests	owner	todo: read her name-change requests
-GET /producers/me/option-groups	owner	todo: read add-on groups and their ids
+GET /producers/me/option-groups	owner	tool: list_addon_groups
 GET /producers/me/order-destinations	owner	no: changes where her orders are sent, proven with a code; she does it herself
 GET /producers/me/order-menu/preview	owner	todo: the order menu as customers will see it, with sizes and add-ons
 GET /producers/me/order-settings	owner	tool: get_order_settings
@@ -86,7 +86,7 @@ GET /producers/me/product-orders/export	owner	todo: orders and payments of one m
 GET /producers/me/product-orders/month	owner	todo: orders of a month
 GET /producers/me/product-orders/{order_id}/history	owner	todo: the history of one order
 GET /producers/me/products	owner	tool: list_my_products
-GET /producers/me/products/ordering	owner	todo: read ordering settings of products
+GET /producers/me/products/ordering	owner	tool: get_product_settings
 GET /producers/me/push-subscription	owner	no: registers her phone or browser for alerts; only that device can do it
 GET /producers/me/recipes	owner	tool: list_my_recipes
 GET /producers/me/recipes/{recipe_id}	owner	tool: list_my_recipes
@@ -119,7 +119,7 @@ GET /users/me/saved/ids	customer	no: tells the site which hearts to fill; GET /u
 PATCH /group-buys/{group_buy_id}/commit	customer	todo: change her share in a group buy
 PATCH /group-buys/{group_buy_id}/settings	owner	todo: change a group buy's settings
 PATCH /group-buys/{group_buy_id}/status	owner	tool: set_group_buy_status
-PATCH /producers/me/products/ordering	owner	todo: ordering settings of several products
+PATCH /producers/me/products/ordering	owner	tool: update_product_settings
 PATCH /producers/me/recipes/{recipe_id}	owner	tool: update_recipe
 PATCH /producers/me/weekly-summary	owner	no: notification settings decide what reaches her; she sets them herself
 PATCH /registrations/{registration_id}/attendance	owner	todo: mark who came to a workshop or event
@@ -226,7 +226,7 @@ POST /producers/me/locations	owner	todo: add a place or pickup point
 POST /producers/me/menu-import/publish	owner	no: publishes what the menu reader found; an agent adds the products itself with create_product
 POST /producers/me/menu-import/read	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
 POST /producers/me/name-change-requests	owner	todo: ask to change the business name (Sapir approves each one)
-POST /producers/me/option-groups	owner	todo: create an add-on group (sauces, toppings)
+POST /producers/me/option-groups	owner	tool: save_addon_group
 POST /producers/me/order-destinations	owner	no: changes where her orders are sent, proven with a code; she does it herself
 POST /producers/me/order-destinations/{destination_id}/sample	owner	no: changes where her orders are sent, proven with a code; she does it herself
 POST /producers/me/order-destinations/{destination_id}/send-code	owner	no: changes where her orders are sent, proven with a code; she does it herself
@@ -252,7 +252,7 @@ POST /producers/me/product-orders/{order_id}/propose-change	owner	tool: propose_
 POST /producers/me/product-orders/{order_id}/ready	owner	tool: update_order_status — action=ready
 POST /producers/me/product-orders/{order_id}/repeat/stop	owner	tool: update_order_status — action=stop_repeat
 POST /producers/me/product-orders/{order_id}/undo-no-show	owner	tool: update_order_status — action=undo_no_show
-POST /producers/me/products	owner	partial: create_product — the fields in PRODUCT_UNDECIDED, tests/test_meh2109_owner_mcp_write_parity.py (photo, sale days, diet marks)
+POST /producers/me/products	owner	tool: create_product — photo and the health and kashrut claims stay in the dashboard
 POST /producers/me/push-subscription	owner	no: registers her phone or browser for alerts; only that device can do it
 POST /producers/me/recipes	owner	tool: create_recipe
 POST /producers/me/request-review	owner	todo: tell Mehamakor she fixed what was asked and wants a re-check
@@ -321,9 +321,9 @@ PUT /producers/me/faqs/{faq_id}	owner	todo: edit a question and answer
 PUT /producers/me/google-profile	owner	todo: link the Google business profile
 PUT /producers/me/kashrut-none	owner	todo: say the business has no kashrut certificate (a «no», never a «yes»)
 PUT /producers/me/locations/{location_id}	owner	partial: update_opening_hours — the address, pickup notes and other fields of a place
-PUT /producers/me/option-groups/{group_id}	owner	todo: edit an add-on group
-PUT /producers/me/option-groups/{group_id}/options/{option_id}/stock	owner	todo: an add-on is out of stock
-PUT /producers/me/option-groups/{group_id}/products	owner	todo: which products an add-on group is on
+PUT /producers/me/option-groups/{group_id}	owner	tool: save_addon_group
+PUT /producers/me/option-groups/{group_id}/options/{option_id}/stock	owner	tool: set_addon_stock
+PUT /producers/me/option-groups/{group_id}/products	owner	tool: save_addon_group
 PUT /producers/me/order-settings	owner	tool: update_order_settings
 PUT /producers/me/order-windows	owner	todo: hand-over times for orders
 PUT /producers/me/product-groups	owner	todo: product sections of the menu
@@ -331,9 +331,9 @@ PUT /producers/me/product-groups/assign	owner	todo: put products into sections
 PUT /producers/me/product-order	owner	todo: the order products appear in
 PUT /producers/me/product-orders/customers/note	owner	todo: her private note on a customer
 PUT /producers/me/product-orders/{order_id}/owner-note	owner	todo: her private note on an order
-PUT /producers/me/products/{product_id}	owner	partial: update_product — the fields in PRODUCT_UNDECIDED, tests/test_meh2109_owner_mcp_write_parity.py (photo, sale days, diet marks)
+PUT /producers/me/products/{product_id}	owner	tool: update_product, update_product_settings — photo and the health and kashrut claims stay in the dashboard
 PUT /producers/me/products/{product_id}/group	owner	todo: move a product to a section
-PUT /producers/me/products/{product_id}/ordering	owner	todo: ordering settings of one product (per day, days ahead)
+PUT /producers/me/products/{product_id}/ordering	owner	tool: update_product_settings
 PUT /producers/me/rescue/locations/{location_id}/schedule	owner	todo: set the weekly surprise-bag schedule
 PUT /producers/me/rescue/locations/{location_id}/schedule/skips/{day}	owner	todo: skip one day of the schedule
 PUT /producers/me/rescue/offers/{offer_id}/donated	owner	todo: mark leftovers donated
@@ -342,9 +342,9 @@ PUT /producers/me/rescue/typical-items	owner	todo: what a bag usually holds
 PUT /producers/me/social-consent	owner	no: consent to appear in Mehamakor's social posts must be her own click
 PUT /producers/me/video	owner	todo: set the page video
 PUT /producers/{producer_id}/slot-alert	customer	todo: tell me when an order slot opens
-PUT /products/{product_id}/option-groups	owner	todo: which add-on groups a product has
+PUT /products/{product_id}/option-groups	owner	tool: save_addon_group
 PUT /products/{product_id}/restock-request	customer	todo: tell me when a product is back
-PUT /products/{product_id}/variants	owner	todo: sizes of a product
+PUT /products/{product_id}/variants	owner	tool: set_product_sizes
 PUT /reviews/{review_id}/reply	owner	tool: reply_to_review
 PUT /users/me/cart-reminder	customer	no: notification settings decide what reaches her; she sets them herself
 PUT /users/me/favorites/{producer_id}/alerts	customer	no: notification settings decide what reaches her; she sets them herself

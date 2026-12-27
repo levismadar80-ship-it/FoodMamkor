@@ -395,6 +395,12 @@ TASKS: list[Task] = [
         {"product_id": P_JAM},
     ),
     Task(
+        "product_limits",
+        "את לחם המחמצת אפשר להזמין רק יומיים מראש, ועד 12 ביום.",
+        "update_product_settings",
+        {"product_ids": [P_BREAD], "days_ahead": 2, "per_day": 12},
+    ),
+    Task(
         "payment",
         "אפשר לשלם אצלי בביט או במזומן, בזמן האיסוף.",
         "update_page_details",
