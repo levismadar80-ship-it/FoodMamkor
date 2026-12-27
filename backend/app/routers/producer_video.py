@@ -80,7 +80,15 @@ def parse_video_or_422(raw: str) -> ParsedVideo:
 
 
 def _locked_producer(db: Session, producer_id: object) -> Producer:
-    p = db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
+    # populate_existing: a caller that read the row before waiting for the lock
+    # must decide on what it holds now, e.g. a video approved meanwhile.
+    p = (
+        db.query(Producer)
+        .filter(Producer.id == producer_id)
+        .with_for_update()
+        .populate_existing()
+        .first()
+    )
     if p is None:
         raise business_not_found()
     return p

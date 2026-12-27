@@ -312,14 +312,19 @@ def tool_publish_update(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     args = {"text": new.body, "days": new.days}
     action = f"Post an update on her page for {new.days} days"
 
-    def held() -> dict[str, int]:
-        return {"updates": live_post_count(db, producer.id)}
+    # On the page or not decides whether an alert goes out, so the yes binds it.
+    alerts = producer.status == "approved"
+
+    def held() -> dict[str, Any]:
+        return {"updates": live_post_count(db, producer.id), "alerts": alerts}
 
     if not _confirm_flag(arguments):
         with _refusals():
             enforce_cap(held()["updates"], "posts")
-        preview = _page_preview(ctx, tool, action, args, held(), args)
-        preview["effect"] = _ALERT if producer.status == "approved" else None
+        now = held()
+        shown = {"updates": now["updates"]}
+        preview = _page_preview(ctx, tool, action, args, shown, args, bound=now)
+        preview["effect"] = _ALERT if alerts else None
         return preview
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, held(), token):
@@ -371,6 +376,22 @@ def tool_delete_update(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 # ------------------------------------------------------ the page video
 
 
+def _video_effect(parsed: Any, now: dict[str, Any]) -> str:
+    waiting = now["waiting_for_check"]
+    if parsed is None:
+        return "The video, and one that waits for a check, are removed."
+    if parsed.url == now["on_page"]:
+        dropped = " The one that waits for a check is dropped." if waiting else ""
+        return f"This video is already on her page and stays there.{dropped}"
+    if parsed.url == waiting:
+        return "This video already waits for Mehamakor's check; nothing changes."
+    replaced = " It replaces the one that waits for a check now." if waiting else ""
+    return (
+        "Mehamakor checks a new video before it is on the page. Until then the "
+        f"page stays as it is.{replaced}"
+    )
+
+
 def tool_set_page_video(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known_page_args(arguments, {"url", "remove"})
     _require_write(ctx)
@@ -394,15 +415,17 @@ def tool_set_page_video(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     confirmed = _confirm_flag(arguments)
     if confirmed:
         _lock_producer_updates(db, producer.id)
-        db.refresh(producer)
+        # The row lock too: the admin's approve and reject take only that one.
+        db.refresh(producer, with_for_update=True)
     before = _video_state(producer)
     if not confirmed:
         preview = _page_preview(ctx, tool, action, args, before, args)
-        preview["effect"] = (
-            "Mehamakor checks a new video before it is on the page. Until "
-            "then the page stays as it is."
-            if parsed
-            else "The video, and one that waits for a check, are removed."
+        preview["effect"] = _video_effect(parsed, before)
+        # Not the shared line: a new video does not go live when applied.
+        preview["next_step"] = (
+            "Tell the owner what is in effect, in her language. Only if she "
+            "says yes, call this tool again with the same arguments, "
+            "confirm=true and this confirm_token."
         )
         return preview
     token = arguments.get("confirm_token")
@@ -455,7 +478,7 @@ PAGE_CONTENT_TOOLS: list[dict[str, Any]] = [
         "title": "Add or change a question and answer",
         "description": (
             "Without faq_id: add a question and its answer; topic, when it "
-            "answers one from asked_without_answer. With faq_id (from "
+            "answers one from asked_without_answer (it then leaves that list). With faq_id (from "
             "list_my_faqs): change the question, the answer or both. faq_id "
             "alone says an old answer is still right. Write only what the "
             "owner said; never make up a fact about her business. Preview "

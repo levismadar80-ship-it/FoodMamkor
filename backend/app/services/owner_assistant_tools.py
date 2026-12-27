@@ -156,6 +156,7 @@ _PROSE_KEYS = {
     "title", "description", "short_description", "owner_bio", "storage_info",
     "requirements", "instructions", "ingredients", "item_description", "reason",
     "fulfillment_note", "pickup_note", "delivery_note", "note", "reply",
+    "question", "answer", "text",
 }  # fmt: skip
 
 

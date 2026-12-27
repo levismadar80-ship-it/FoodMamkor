@@ -15,7 +15,7 @@ from app.limits import MAX_FAQS, MAX_LIVE_POSTS
 from app.models import Producer
 from app.models.producer_faqs import ProducerFaq
 from app.models.producer_posts import ProducerPost
-from app.routers import producer_posts
+from app.routers import producer_posts, producer_video
 from app.services import approved_edit_moderation
 from app.utils.clock import utc_now
 from _test_meh3263_order_route__common import Shop
@@ -182,6 +182,43 @@ def test_a_rejected_update_is_not_posted(s):
     assert _count(s, ProducerPost) == 0 and s.alerts == []
 
 
+def test_approved_after_the_preview_needs_a_new_yes_for_the_alert(s):
+    mine = s.db.query(Producer).filter_by(id=s.shop.producer.id)
+    mine.update({"status": "pending"})
+    s.db.commit()
+    preview = _ok(s.call("publish_update", {"text": "לחם"}))
+    assert preview.get("effect") is None
+    mine.update({"status": "approved"})
+    s.db.commit()
+    sent = {"text": "לחם", "confirm": True, "confirm_token": preview["confirm_token"]}
+    assert "current preview" in _error(s.call("publish_update", sent))
+    assert _count(s, ProducerPost) == 0 and s.alerts == []
+
+
+@pytest.mark.parametrize(
+    ("tool", "args", "model"),
+    [("save_faq", FAQ, ProducerFaq), ("publish_update", {"text": "לחם"}, ProducerPost)],
+)
+def test_one_yes_saves_once_and_only_what_she_saw(s, monkeypatch, tool, args, model):
+    sent = _yes(s, tool, args)
+    _ok(s.call(tool, sent))
+    s.db.query(model).delete()
+    s.db.commit()
+    assert "current preview" in _error(s.call(tool, sent))
+
+    # Another row lands while the AI reads the text. Other words: the same ones
+    # within one second would carry the token just spent.
+    sent = _yes(s, tool, {k: v + " היום" for k, v in args.items()})
+
+    def moderate(texts, surface):
+        (_faq if model is ProducerFaq else _post)(s)
+        return "APPROVED"
+
+    monkeypatch.setattr(approved_edit_moderation, "moderate", moderate)
+    assert "current preview" in _error(s.call(tool, sent))
+    assert _count(s, model) == 1
+
+
 @pytest.mark.parametrize("args", [{}, {"text": " "}, {"text": "לחם", "days": 8}])
 def test_a_wrong_update_is_refused(s, args):
     assert _error(s.call("publish_update", args))
@@ -205,6 +242,41 @@ def test_a_video_waits_for_the_check_and_can_be_removed(s):
     _, done = _do(s, "set_page_video", {"remove": True})
     assert done["video"]["waiting_for_check"] is None
     assert s.db.get(Producer, s.shop.producer.id).video_pending_id is None
+
+
+def test_the_video_preview_says_what_happens_to_the_others(s):
+    mine = s.db.query(Producer).filter_by(id=s.shop.producer.id)
+    _do(s, "set_page_video", {"url": VIDEO})
+    again = _ok(s.call("set_page_video", {"url": VIDEO}))
+    assert "already waits" in again["effect"]
+    assert "goes live" not in "".join(again["next_step"].split("\n"))
+    other = _ok(s.call("set_page_video", {"url": VIDEO[:-1] + "A"}))
+    assert "replaces the one that waits" in other["effect"]
+    mine.update(
+        {
+            "video_provider": "youtube",
+            "video_id": VIDEO[-11:],
+            "video_verified_at": utc_now(),
+            "video_pending_id": VIDEO[-11:-1] + "A",
+        }
+    )
+    s.db.commit()
+    preview, done = _do(s, "set_page_video", {"url": VIDEO})
+    assert "already on her page" in preview["effect"] and "dropped" in preview["effect"]
+    assert done["video"]["waiting_for_check"] is None
+    assert VIDEO[-11:] in done["video"]["on_page"]
+
+
+def test_a_video_approved_meanwhile_is_seen_under_the_lock(s):
+    producer = s.db.get(Producer, s.shop.producer.id)
+    assert producer.video_id is None
+    s.db.query(Producer).filter_by(id=producer.id).update(
+        {"video_provider": "youtube", "video_id": VIDEO[-11:]},
+        synchronize_session=False,
+    )
+    producer_video.drop_video(s.db, producer.id)
+    s.db.expire_all()
+    assert s.db.get(Producer, producer.id).video_id is None
 
 
 @pytest.mark.parametrize(
