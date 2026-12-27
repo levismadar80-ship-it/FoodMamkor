@@ -5404,6 +5404,17 @@
             ],
             "title": "Pickup Navigation Address"
           },
+          "pickup_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Note"
+          },
           "place_label": {
             "anyOf": [
               {
@@ -15548,6 +15559,17 @@
               }
             ],
             "title": "Pickup Navigation Address"
+          },
+          "pickup_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Note"
           },
           "place_label": {
             "anyOf": [

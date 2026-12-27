@@ -138,6 +138,19 @@ function headlineOf(order) {
 }
 
 /**
+ * MEH-3593: «כדאי לבדוק שכל מה שהזמנתם נמצא», for the hand-over still ahead.
+ * Pickup: once the order is ready. A delivery has no «מוכנה» (the server
+ * refuses it, product_order_state.py), so it shows from the yes. Not once her
+ * time passed and the page asks whether she got it, nor when she can't come.
+ * @param {any} order
+ */
+function checkLine(order) {
+  if (order.cant_come || order.answer_options?.length) return null;
+  if (order.fulfilment === "pickup") return order.status === "ready" ? "check_pickup" : null;
+  return order.status === "confirmed" || order.status === "ready" ? "check_delivery" : null;
+}
+
+/**
  * What the page says for this order, as message keys under `order_status`.
  * One headline per status; `when` = the confirmed hand-over line; `code` =
  * the pickup code block; `cancel` = the cancel button, or `too_late` when
@@ -162,6 +175,7 @@ export function statusView(order) {
     // business's primary address still waits for the yes, as before.
     requestedWhere: order.status === "pending" ? ((order.fulfilment !== "pickup" ? order.delivery_city : order.place_label) || null) : null,
     code: committed && Boolean(order.pickup_code),
+    check: checkLine(order),
     proposal: order.status === "change_proposed" && Boolean(order.proposal),
     // A proposal shows its own total; a second, older one beside it would
     // leave her guessing which to pay.

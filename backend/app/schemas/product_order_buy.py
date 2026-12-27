@@ -333,6 +333,9 @@ class BuyerOrderOut(_OrderOut):
     # approximate location, a pickup point by its name first (MEH-4186)
     # (services/product_order_views.pickup_address).
     pickup_address: str | None = None
+    # MEH-3593: the «הוראות איסוף» of that place; never for an approximate
+    # one (services/product_order_views._BuyerFacts.pickup_note).
+    pickup_note: str | None = None
     # An agreed (confirmed/ready) pickup at a still-published exact address;
     # display text is never a route.
     pickup_navigation_address: str | None = None

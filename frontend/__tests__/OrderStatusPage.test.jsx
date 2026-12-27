@@ -212,6 +212,45 @@ describe("what each status shows", () => {
     expect(screen.getByText("לתשלום לבית העסק: 56 ₪")).toBeTruthy();
   });
 
+  // MEH-3593: the place's «הוראות איסוף», under the line that names the place,
+  // so a buyer without an account (WhatsApp only) reads them too.
+  it("confirmed pickup: the pickup instructions under the address line", () => {
+    show(order({ status: "confirmed", pickup_code: "4821", pickup_address: "הרצל 12, רחובות", pickup_note: "נכנסים מהכניסה האחורית" }));
+    expect(screen.getByTestId("order-pickup-note").textContent.replace(/[\u2066-\u2069]/g, "")).toBe("הוראות איסוף: נכנסים מהכניסה האחורית");
+    const when = screen.getByTestId("order-when");
+    expect(when.nextElementSibling).toBe(screen.getByTestId("order-pickup-note"));
+  });
+
+  it.each([
+    ["no note (or an approximate place, which the API sends none for)", { status: "confirmed", pickup_address: "רחובות", pickup_note: null }],
+    ["a delivery", { status: "confirmed", fulfilment: "delivery", pickup_address: null, pickup_note: "נכנסים מהכניסה האחורית" }],
+    ["a pending order", { status: "pending", pickup_address: null, pickup_note: "נכנסים מהכניסה האחורית" }],
+  ])("no pickup instructions for %s", (_name, over) => {
+    show(order(over));
+    expect(screen.queryByTestId("order-pickup-note")).toBeNull();
+  });
+
+  // MEH-3593: the reminder to check the order at the hand-over.
+  it.each([
+    ["a pickup that is ready", { status: "ready" }, he.order_status.check_pickup],
+    ["a delivery the business approved", { status: "confirmed", fulfilment: "delivery" }, he.order_status.check_delivery],
+    ["a parcel the business approved", { status: "confirmed", fulfilment: "shipping" }, he.order_status.check_delivery],
+  ])("%s: the reminder to check the order, after the code", (_name, over, text) => {
+    show(order({ pickup_code: "4821", ...over }));
+    expect(screen.getByTestId("order-check").textContent).toBe(text);
+  });
+
+  it.each([
+    ["a pickup not ready yet", { status: "confirmed" }],
+    ["a pickup the buyer can't come to", { status: "ready", cant_come: true }],
+    ["an order whose time passed, when the page asks if it arrived", { status: "ready", answer_options: ["received", "not_received"] }],
+    ["a pending delivery", { status: "pending", fulfilment: "delivery" }],
+    ["an order already handed over", { status: "handed" }],
+  ])("no reminder to check the order for %s", (_name, over) => {
+    show(order(over));
+    expect(screen.queryByTestId("order-check")).toBeNull();
+  });
+
   // MEH-4199: the server sends the link only while the order is owed for at
   // its final amount; the page shows it with the code to write in the note.
   it("a prepay link: «מעבר לתשלום» to the business's own page, with the pickup code", () => {

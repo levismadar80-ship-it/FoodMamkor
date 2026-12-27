@@ -422,6 +422,10 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
       {view.when && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
       )}
+      {/* MEH-3593: the place's «הוראות איסוף», under the line that names it (the API sends none for an approximate place). */}
+      {view.when === "when_pickup" && order.pickup_address && order.pickup_note && (
+        <p className="text-fg-muted" data-testid="order-pickup-note">{t("pickup_note", { note: isolate(order.pickup_note) })}</p>
+      )}
       {/* Under the agreed time it explains: «אושרה» is not «מוכנה», and a business may skip «מוכנה». */}
       {order.fulfilment === "pickup" && (order.status === "confirmed" || (order.status === "ready" && order.cant_come)) && (
         <p className="text-fg-muted" data-testid="order-confirmed-pickup">{t(order.cant_come ? "cant_come" : "confirmed_pickup_guidance")}</p>
@@ -449,6 +453,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
           <p className="text-sm text-fg-muted">{t(order.fulfilment === "delivery" ? "code_delivery" : "code")}</p>
         </Card>
       )}
+      {/* MEH-3593: after the code, in the order she does it: says the code, then checks the bag. */}
+      {view.check && <p className="text-fg-muted" data-testid="order-check">{t(view.check)}</p>}
       {/* MEH-4773: on pickup day, a ready WhatsApp message to the business. */}
       <OrderPickupDay order={order} />
       {view.proposal && (

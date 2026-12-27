@@ -404,6 +404,9 @@ class _BuyerFacts:
             else None,
             "review_url": review_url(producer, order),
             "pickup_address": self.pickup_address(order),
+            # MEH-3593: under the address on the order page, so a buyer
+            # without an account (WhatsApp only) gets it too.
+            "pickup_note": self.pickup_note(order),
             "pickup_navigation_address": self.pickup_navigation_address(order),
             "phone_masked": mask_phone(str(order.customer_phone)),
             "pickup_code": order.pickup_code if usable else None,
