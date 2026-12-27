@@ -250,7 +250,7 @@ def test_the_funded_email_names_a_pickup_time_sent_in_the_same_save(
     monkeypatch.setattr(
         group_buys_router,
         "send_funded_notifications",
-        lambda *a, **kw: sent.append(kw["pickup"]),
+        lambda *a, **kw: sent.append(kw["pickup"]["he"]),
     )
     monkeypatch.setattr(capacity_router, "send_pickup_changed", lambda *a, **kw: None)
     gb, owner = _group(db, min_participants=2)
