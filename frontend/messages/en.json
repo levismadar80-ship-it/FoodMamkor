@@ -5321,6 +5321,7 @@
       "sessions_remove": "Remove this date",
       "sessions_max": "You can add up to 12 upcoming dates.",
       "sessions_remove_confirm": "{count, plural, one {One person is signed up for this date. Removing it cancels the sign-up, and they will get an email.} other {# people are signed up for this date. Removing it cancels their sign-ups, and they will get an email.}}",
+      "sessions_remove_all_confirm": "{count, plural, one {Saving removes the previous dates and cancels the sign-up of one person. They will get an email.} other {Saving removes the previous dates and cancels the sign-ups of # people. They will get an email.}}",
       "cancel": "Cancel",
       "submitting": "Submitting…",
       "cannot_publish": "Cannot publish",

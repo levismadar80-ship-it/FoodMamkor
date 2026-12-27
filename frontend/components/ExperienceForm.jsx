@@ -69,6 +69,7 @@ import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError, fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
@@ -136,6 +137,13 @@ function sessionsPayload(rows) {
   return rows
     .filter((s) => s.date && s.time)
     .map((s) => ({ date: s.date, time: s.time, participants_count: s.participants_count ?? 0 }));
+}
+
+/** The people on the saved dates. Saving as one date removes every one of them,
+ * and the server cancels the sign-ups and emails each person
+ * (experience_writes._sessions_edit). */
+function peopleOnDates(saved) {
+  return (saved?.sessions ?? []).reduce((sum, s) => sum + (s.registered ?? 0), 0);
 }
 
 function seed(initial) {
@@ -337,6 +345,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const [unverifiedHits, setUnverifiedHits] = useState(0); // MEH-2918: 403 count, re-mounts the notice
   const debounceRef = useRef(null);
   const isEdit = mode === "edit";
+  const { ask, question } = useAskFirst();
 
   const setField = fieldSetter(setForm, setFieldErrors);
 
@@ -492,6 +501,23 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         form.registration_method === "external_url" ? form.registration_url.trim() || null : null,
     };
 
+    // The × of one date asks before it cancels people; so does leaving them all.
+    const losing = isEdit && !form.is_recurring ? peopleOnDates(initial) : 0;
+    if (losing > 0) {
+      ask({
+        title: t("sessions_remove_all_confirm", { count: losing }),
+        confirm: t("save_cta"),
+        // Not awaited: the question closes, and the form shows the save and its error.
+        run: () => {
+          send(payload);
+        },
+      });
+      return;
+    }
+    await send(payload);
+  };
+
+  const send = async (payload) => {
     setSubmitting(true);
     try {
       // REUSES: components/EventForm.jsx (MEH-3873) — the admin routes take the
@@ -996,6 +1022,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         onCancel={onCancel}
         cancelHref={cancelHref}
       />
+      {question}
     </form>
   );
 }
