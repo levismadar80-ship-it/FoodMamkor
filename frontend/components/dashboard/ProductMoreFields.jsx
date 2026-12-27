@@ -67,9 +67,10 @@ export function hasMoreDetails(f, variants) {
  *   tErr?: (k: string) => string,
  *   saleProduct?: import("@/components/dashboard/ProductDiscountField").DiscountProduct,
  *   onSaleSaved?: (product: any) => void,
+ *   sharePage?: import("@/components/dashboard/DiscountShare").SharePage | null,
  * }} props `saleProduct` = the saved product (edit form only). `tErr` = upload errors for the package-stamp photo (MEH-4254). `children` = the edit form's sizes field (it saves on its own).
  */
-export default function ProductMoreFields({ idPrefix, form, setForm, tForm, variants, children, tErr, saleProduct, onSaleSaved }) {
+export default function ProductMoreFields({ idPrefix, form, setForm, tForm, variants, children, tErr, saleProduct, onSaleSaved, sharePage }) {
   const [userOpen, setUserOpen] = useState(() => hasMoreDetails(form, variants) || Boolean(saleProduct && hasDiscount(saleProduct)));
   // A mask with no day blocks the save; never hide the field that says why.
   // MEH-3962: nor a cost that is not an amount, or the save would stop on a hidden field.
@@ -108,7 +109,7 @@ export default function ProductMoreFields({ idPrefix, form, setForm, tForm, vari
             ? <p className="text-xs text-fg-muted" data-testid="product-cost-by-option">{tForm("cost_by_option")}</p>
             : <ProductCostFields idPrefix={idPrefix} form={form} set={set} tForm={tForm} />}
           {saleProduct && onSaleSaved && (
-            <ProductDiscountField product={saleProduct} cost={unitCostAgorot(form)} priceEdited={isPriceEdited(form, saleProduct)} onSaved={onSaleSaved}
+            <ProductDiscountField product={saleProduct} cost={unitCostAgorot(form)} priceEdited={isPriceEdited(form, saleProduct)} onSaved={onSaleSaved} sharePage={sharePage}
               onAddCost={() => document.getElementById(addCostTarget(idPrefix, saleProduct))?.focus()} />
           )}
         </div>

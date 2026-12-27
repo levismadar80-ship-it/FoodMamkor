@@ -19,6 +19,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import RadioCard from "@/components/ui/RadioCard";
+import DiscountShare from "@/components/dashboard/DiscountShare";
 import { DealForm, SetDeal } from "@/components/dashboard/ProductMultiBuyField";
 import { PercentForm, SetPercent } from "@/components/dashboard/ProductQtyPercentField";
 import { RunningSale, SaleForm } from "@/components/dashboard/ProductSaleField";
@@ -45,7 +46,7 @@ import { useNow } from "@/lib/use-israel-today";
  * }} DiscountProduct
  */
 /** @typedef {"sale" | "set" | "percent"} Kind */
-/** @typedef {{ product: DiscountProduct, cost: number | null, priceEdited?: boolean, onAddCost: () => void, onSaved: (product: any) => void }} Props `cost` = one unit's cost in agorot, as typed in the form now; `priceEdited` = the form around holds another price, not saved yet */
+/** @typedef {{ product: DiscountProduct, cost: number | null, priceEdited?: boolean, onAddCost: () => void, onSaved: (product: any) => void, sharePage?: import("@/components/dashboard/DiscountShare").SharePage | null }} Props `sharePage` = set when customers can open the page and see this product; `cost` = one unit's cost in agorot, as typed in the form now; `priceEdited` = the form around holds another price, not saved yet */
 
 /** @param {DiscountProduct} p */
 export const hasDiscount = (p) => Boolean(p.sale || p.multi_buy_qty || p.set_qty_discounts?.length);
@@ -78,7 +79,7 @@ export const isPriceEdited = (form, p) =>
   priceOrNull(form.price_min) !== priceOrNull(p.price_min) || priceOrNull(form.price_max) !== priceOrNull(p.price_max) || (form.price_unit || "unit") !== (p.price_unit || "unit");
 
 /** @param {Props} props */
-export default function ProductDiscountField({ product, cost, priceEdited, onAddCost, onSaved: onSavedProduct }) {
+export default function ProductDiscountField({ product, cost, priceEdited, onAddCost, onSaved: onSavedProduct, sharePage }) {
   const t = useTranslations("settings.products.discount");
   const heading = useRef(/** @type {HTMLHeadingElement | null} */ (null));
   // The pressed button goes away after a save, a removal or «ביטול»; focus
@@ -99,6 +100,7 @@ export default function ProductDiscountField({ product, cost, priceEdited, onAdd
       <h4 ref={heading} tabIndex={-1} className="font-body-sm text-sm font-semibold text-text-primary focus:outline-none">{t("heading")}</h4>
       {sale && <RunningSale productId={product.id} sale={sale} onSaved={onSaved} />}
       {quantity && <QuantityDiscount product={product} onSale={Boolean(product.sale)} onSaved={onSaved} />}
+      {sharePage && (sale || !product.sale) && <DiscountShare product={product} page={sharePage} />}
       {!sale && !quantity && <AddDiscount product={product} cost={cost} priceEdited={priceEdited} onAddCost={onAddCost} onSaved={onSaved} onCancel={refocus} />}
     </section>
   );

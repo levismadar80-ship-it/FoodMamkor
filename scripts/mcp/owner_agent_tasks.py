@@ -390,6 +390,17 @@ TASKS: list[Task] = [
         {"product_id": P_JAM},
     ),
     Task(
+        "discount",
+        "תעשה מבצע על ריבת התות, 22 שקל עד 10 בינואר 2027.",
+        "set_product_discount",
+        {
+            "product_id": P_JAM,
+            "kind": "sale",
+            "price_ils": num(22),
+            "last_day": has("2027-01-10"),
+        },
+    ),
+    Task(
         "payment",
         "אפשר לשלם אצלי בביט או במזומן, בזמן האיסוף.",
         "update_page_details",

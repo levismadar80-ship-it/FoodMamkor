@@ -46,7 +46,7 @@ from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX, PriceUnit
 from app.schemas.producer import ProducerUpdate, WRITABLE_AVAILABILITY_STATES
 from app.schemas.site import AvailabilityStateUpdate
 from app.services import mcp_confirm_token as confirm_token
-from app.services import product_restock
+from app.services import product_restock, product_sale
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_orders import _orders_enabled, _validated
 from app.services.mcp_owner_page import (
@@ -114,6 +114,11 @@ PRODUCT_FIELDS = {
     "storage_info": "storage_info",
 }
 _PRICE_ARGS = ("price_min_ils", "price_max_ils")
+# models/catalog.py ends a running sale when the regular price changes.
+_ENDS_SALE_NOTE = (
+    "A sale runs on this product: changing its price ends the sale now, and a "
+    "new one can open only after 30 days at the new price."
+)
 # Optional product fields an app may clear (send their name in `clear`).
 _PRODUCT_CLEARABLE = (
     "description",
@@ -659,6 +664,16 @@ def _product_after(
     return {key: view.get(key) for key in keys}
 
 
+def _sale_note(product: Product, before: Any, after: Any) -> dict[str, str]:
+    """A note for the preview when a sale runs and this edit changes the
+    regular price under it."""
+    keys = (*_PRICE_ARGS, "price_unit")
+    changed = any(before.get(key) != after.get(key) for key in keys)
+    if not changed or not product_sale.sale_running(product):
+        return {}
+    return {"note": _ENDS_SALE_NOTE}
+
+
 def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known_page_args(arguments, set(PRODUCT_FIELDS) | {"product_id", "clear"})
     _require_write(ctx)
@@ -695,9 +710,10 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         # Products have no row version, so the token binds the whole product:
         # a dashboard edit of any field since the preview (one the save's rules
         # read, such as allergens) makes it stale.
-        return _page_preview(
+        preview = _page_preview(
             ctx, tool, action, args, snapshot(), after, bound=_product_view(product)
         )
+        return {**preview, **_sale_note(product, preview["before"], after)}
     # The save's own row lock, taken first (update_owner_product re-takes it).
     db.refresh(product, with_for_update=True)
     token = arguments.get("confirm_token")

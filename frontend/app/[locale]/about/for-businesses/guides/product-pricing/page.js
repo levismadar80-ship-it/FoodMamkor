@@ -29,6 +29,9 @@ const BLOCKS_STRUCTURE = [
   { type: "ol", key: "s0", count: 6 },
   { type: "details", key: "s1", list: { type: "p", key: "s2" } },
   { type: "details", key: "s3", list: { type: "p", key: "s4" } },
+  // 27/12/2026, refs MEH-4896: the order of the list, and where a discount is set.
+  { type: "details", key: "s5", list: { type: "p", key: "s6" } },
+  { type: "details", key: "s7", list: { type: "p", key: "s8" } },
 ];
 
 // MEH-4124: the calculator sits right after the jam-jar example (b3), and

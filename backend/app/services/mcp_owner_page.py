@@ -26,8 +26,10 @@ from decimal import Decimal
 from typing import Any, Callable
 
 from app.models import Product
+from app.services import product_multi_buy, product_sale
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
+from app.utils.clock import ISRAEL_TZ
 
 PRODUCTS_MAX = 50
 _DAYS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
@@ -115,6 +117,47 @@ def _ils_text(value: Any) -> str | None:
     return format(Decimal(value).normalize(), "f")
 
 
+def _agorot_text(agorot: Any) -> str | None:
+    return None if agorot is None else _ils_text(Decimal(int(agorot)) / 100)
+
+
+def discount_view(product: Product) -> dict[str, Any] | None:
+    """The product's one discount, as the dashboard holds it, or None. A
+    quantity price the page does not apply now (the regular price changed
+    under it, or a sale runs) says so in `applies_now`."""
+    sale = product_sale.public_sale(product)
+    if sale is not None:
+        # A percent sale is on options with prices of their own: no one price.
+        one_price = sale.get("percent") is None
+        return {
+            "kind": "sale",
+            "price_ils": _agorot_text(sale["price_agorot"]) if one_price else None,
+            "regular_price_ils": (
+                _agorot_text(sale["regular_agorot"]) if one_price else None
+            ),
+            "percent": sale.get("percent"),
+            "last_day": sale["ends_at"].astimezone(ISRAEL_TZ).date().isoformat(),
+            "applies_now": True,
+        }
+    if product.multi_buy_qty is not None:
+        return {
+            "kind": "set",
+            "units": int(product.multi_buy_qty),
+            "price_ils": _agorot_text(product.multi_buy_price_agorot),
+            "applies_now": product_multi_buy.deal_of(product) is not None,
+        }
+    if product.qty_discounts:
+        return {
+            "kind": "quantity_percent",
+            "steps": [
+                {"from_units": int(s["min_qty"]), "percent": int(s["percent"])}
+                for s in product.qty_discounts
+            ],
+            "applies_now": product_multi_buy.public_steps(product) is not None,
+        }
+    return None
+
+
 def _product_view(product: Product) -> dict[str, Any]:
     return {
         "id": str(product.id),
@@ -129,6 +172,7 @@ def _product_view(product: Product) -> dict[str, Any]:
         "may_contain": list(product.may_contain or []),
         "no_allergens": bool(product.no_allergens),
         "storage_info": product.storage_info,
+        "discount": discount_view(product),
     }
 
 

@@ -4515,6 +4515,10 @@
       "site_orders_open": "Still open",
       "site_orders_not_done": "Did not happen (declined, cancelled, customer did not come)",
       "site_orders_via_ai": "Of these, {count, plural, one {1 was} other {# were}} sent through an AI agent.",
+      "discounts_title": "Product discounts",
+      "discounts_hint": "Discounts shown on the site now, without the test businesses. One business can be in more than one row.",
+      "discounts_empty": "No business has a product discount right now.",
+      "discounts_total": "{count, plural, one {1 business} other {# businesses}} of {all} on the site",
       "agent_usage_hint": "How many requests AI agents like Claude and ChatGPT sent the site in the last 30 days: a search, opening a business page or pricing an order. Our own team's questions count too, except the admin tools.",
       "agent_usage_empty": "No AI agent asked the site anything in the last 30 days.",
       "agent_usage_total": "{count, plural, one {1 question} other {# questions}}, on {days, plural, one {1 day} other {# days}} out of 30",
@@ -7733,7 +7737,11 @@
         "s1": "Example: a jar of jam",
         "s2": "A jar of jam: ingredients ₪9, jar and label ₪4, and 15 minutes of work at ₪60 an hour, which is ₪15. Together ₪28. With 25% for fixed costs and profit, the price is ₪35.",
         "s3": "Your price came out higher than others'?",
-        "s4": "Don't lower it right away. Say in your shop what makes your product different: where the ingredients come from, how you make it and how long it takes. For a box, list what's inside and how much of each. And a price change goes down easily when you tell regular customers ahead of time."
+        "s4": "Don't lower it right away. Say in your shop what makes your product different: where the ingredients come from, how you make it and how long it takes. For a box, list what's inside and how much of each. And a price change goes down easily when you tell regular customers ahead of time.",
+        "s5": "Which product goes first?",
+        "s6": "Start the list with the products you most want people to see. Change the order with the «Order and groups» button, in the products area.",
+        "s7": "Want to give a discount on a product?",
+        "s8": "When you edit a product, under «More details», choose «Add a discount» and pick one: a lower price until a date, several units for one price, or a percent off by quantity. If you filled in what a unit costs you, you'll see there how much you earn after the discount."
       }
     },
     "getting_found": {
@@ -11171,7 +11179,14 @@
         "no_cost": "To see how much you earn after the discount, fill in what one unit costs you",
         "no_cost_options": "To see what you earn on each option, fill in what it costs you and save the options",
         "add_cost": "Fill in the cost",
-        "price_edited": "You changed the price or its unit. To add a discount, save the product first"
+        "price_edited": "You changed the price or its unit. To add a discount, save the product first",
+        "share": {
+          "open": "A ready message for customers",
+          "sale": "{product} for {price} instead of {regular}, until {date}",
+          "sale_percent": "{product} at {percent}% off, until {date}",
+          "set": "{product}: {qty} units for {price}",
+          "link": "At {business}'s shop: {url}"
+        }
       }
     },
     "locations": {

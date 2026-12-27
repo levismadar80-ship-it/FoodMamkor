@@ -1122,4 +1122,19 @@ export const GUIDE_CLAIMS = {
       { says: "people sign up in advance", check: "vitest:__tests__/ExperienceByArrangementVisitor.test.jsx::a date open → the normal «הרשמה לסדנה», no interest note" },
     ],
   },
+  "guides.product_pricing.body.s5": { sha: "ac8d70e075ad", noClaim: "a heading" },
+  "guides.product_pricing.body.s6": {
+    sha: "c202b80f86d4",
+    claims: [
+      { says: "the owner changes the order of the products", check: "vitest:__tests__/ProductOrganizer.test.jsx::an arrow moves a product and saves the whole order" },
+    ],
+  },
+  "guides.product_pricing.body.s7": { sha: "c2f69e55ebbd", noClaim: "a heading" },
+  "guides.product_pricing.body.s8": {
+    sha: "59cddd1c5382",
+    claims: [
+      { says: "a product offers three kinds of discount", check: "vitest:__tests__/ProductDiscountField.test.jsx::open: three choices, no form until one is picked; «ביטול» closes" },
+      { says: "with a cost, the profit after the discount is shown", check: "vitest:__tests__/ProductDiscountField.test.jsx::a sale: per unit, next to what is left today" },
+    ],
+  },
 };

@@ -448,6 +448,8 @@ asks. The public server above is untouched and stays anonymous.
 | `get_my_profile` | `business:read` | the page's texts (description, the short line under the name, about the owner) and contact details (phones, main contact button, email, Instagram, website, Facebook, TikTok) |
 | `update_business_profile` | `business:write` | change those texts and contact details (the dashboard's own save: sanitising, AI review of a live page, the admin ping on a phone change); `clear` removes any of them except the description, the phone and the main button. Name, address and photos stay in the dashboard (Sapir, 13/12) |
 | `delete_product` | `business:write` | remove one product (the dashboard's delete: a product a connected shop still sends is hidden, not deleted). Cannot be undone |
+| `set_product_discount` | `business:write` | the one discount of a product: a sale until a date, several units for one price, or a percent off by quantity (`kind`). The dashboard's own rules (30 days at the regular price before a sale, 30 days at most); a second kind is refused |
+| `remove_product_discount` | `business:write` | end the sale or remove the quantity price of one product |
 | `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand), each with its regular opening hours |
 | `update_opening_hours` | `business:write` | change or clear one place's regular opening hours (the dashboard's location save, AI check of a live page included). Address, kind and the main place stay in the dashboard |
 | `list_my_events` | `business:read` | her events, cancelled ones included, with sign-up counts and each `event_id` |
