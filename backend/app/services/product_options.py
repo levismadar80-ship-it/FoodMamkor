@@ -24,6 +24,7 @@ from uuid import UUID
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail, detail_text
 from app.limits import enforce_cap
 from app.models.catalog import Product, ProductOptionGroup, ProductOptionLink
 from app.schemas.product_order_buy import MAX_LINE_OPTIONS
@@ -39,9 +40,15 @@ from app.services.edit_conflict import (  # MEH-3625
 )
 
 # Hebrew for the buyer and the owner (routers/CLAUDE.md: detail= in Hebrew).
-OPTION_REQUIRED_DETAIL = "צריך לבחור בתוספות של המנה"
-OPTION_GONE_DETAIL = "תוספת שנבחרה כבר לא זמינה. צריך לעדכן את ההזמנה"
-OPTION_TOO_MANY_DETAIL = "נבחרו יותר תוספות ממה שאפשר במנה הזאת"
+OPTION_REQUIRED_DETAIL = api_error_detail(
+    "order_option_required", "צריך לבחור בתוספות של המנה"
+)
+OPTION_GONE_DETAIL = api_error_detail(
+    "order_option_gone", "תוספת שנבחרה כבר לא זמינה. צריך לעדכן את ההזמנה"
+)
+OPTION_TOO_MANY_DETAIL = api_error_detail(
+    "order_option_too_many", "נבחרו יותר תוספות ממה שאפשר במנה הזאת"
+)
 GROUP_NOT_FOUND_DETAIL = "קבוצת התוספות לא נמצאה"
 OPTION_NOT_FOUND_DETAIL = "התוספת לא נמצאה"
 PRODUCT_NOT_FOUND_DETAIL = "המוצר לא נמצא"
@@ -51,8 +58,8 @@ TOO_MANY_REQUIRED_DETAIL = (
 
 
 class OptionRefused(Exception):
-    def __init__(self, detail: str, status_code: int) -> None:
-        super().__init__(detail)
+    def __init__(self, detail: str | dict[str, Any], status_code: int) -> None:
+        super().__init__(detail_text(detail))
         self.detail = detail
         self.status_code = status_code
 

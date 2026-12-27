@@ -25,6 +25,7 @@ from typing import Any, cast
 from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session, aliased
 
+from app.api_errors import api_error_detail
 from app.market import MARKET  # MEH-4443
 from app.data.cities import canonical_city
 from app.models.models import DeliveryArea, Producer
@@ -32,27 +33,34 @@ from app.utils.money import shekels_text
 
 AGOROT_PER_SHEKEL = 100
 
-NO_DELIVERY_DETAIL = "בית העסק לא עושה משלוחים"
-CITY_NOT_SERVED_DETAIL = "בית העסק לא עושה משלוחים לעיר הזאת"
-FEE_NOT_PUBLISHED_DETAIL = (
-    "בית העסק עוד לא פרסם דמי משלוח, ולכן אפשר להזמין ממנו רק באיסוף"
+NO_DELIVERY_DETAIL = api_error_detail("order_no_delivery", "בית העסק לא עושה משלוחים")
+CITY_NOT_SERVED_DETAIL = api_error_detail(
+    "city_not_served", "בית העסק לא עושה משלוחים לעיר הזאת"
+)
+FEE_NOT_PUBLISHED_DETAIL = api_error_detail(
+    "order_delivery_fee_unpublished",
+    "בית העסק עוד לא פרסם דמי משלוח, ולכן אפשר להזמין ממנו רק באיסוף",
 )
 
 
-def minimum_detail(min_shekels: int, subtotal_agorot: int) -> str:
+def minimum_detail(min_shekels: int, subtotal_agorot: int) -> dict[str, Any]:
     """MEH-3971: the minimum and what is missing, both in shekels. No «לעיר
     הזאת» (MEH-3511): the minimum may be the business-wide one."""
     missing = min_shekels * AGOROT_PER_SHEKEL - subtotal_agorot
-    return (
-        # A no-break space keeps «₪» with its number (it wrapped alone at 390).
-        f"המינימום להזמנה במשלוח הוא {min_shekels}\u00a0{MARKET.currency_symbol}. "
-        f"חסרים עוד {shekels_text(missing)}\u00a0{MARKET.currency_symbol}."
+    # A no-break space keeps «₪» with its number (it wrapped alone at 390).
+    return api_error_detail(
+        "order_delivery_minimum",
+        "המינימום להזמנה במשלוח הוא {minimum}\u00a0{currency}. "
+        "חסרים עוד {missing}\u00a0{currency}.",
+        minimum=str(min_shekels),
+        missing=shekels_text(missing),
+        currency=MARKET.currency_symbol,
     )
 
 
 class DeliveryRefused(Exception):
-    def __init__(self, detail: str) -> None:
-        super().__init__(detail)
+    def __init__(self, detail: dict[str, Any]) -> None:
+        super().__init__(detail["message"])
         self.detail = detail
 
 
@@ -172,7 +180,7 @@ def can_price_some_city_clause(producer_id: Any) -> ColumnElement[bool]:
     )
 
 
-def unpriced_detail(producer: Producer) -> str:
+def unpriced_detail(producer: Producer) -> dict[str, Any]:
     """The refusal for a delivery when can_price_some_city is False — the
     same words quote() would give, so a weekly repeat that is skipped still
     says why (fresh review of MEH-3970)."""

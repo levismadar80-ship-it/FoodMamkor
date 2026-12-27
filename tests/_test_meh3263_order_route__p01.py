@@ -208,7 +208,7 @@ def test_a_number_that_is_not_an_israeli_mobile_is_refused(client, db, flag_on, 
         json={"producer_id": shop.id, "phone": "04-8123456"},
     )
     assert res.status_code == 422
-    assert phone_codes.PHONE_INVALID_DETAIL in res.text
+    assert res.json()["detail"] == phone_codes.PHONE_INVALID_DETAIL
     assert sent == []
 
 
@@ -330,7 +330,7 @@ def test_a_wrong_code_is_counted_even_though_the_request_fails(
     # Five wrong tries burn the code: the right one no longer works.
     res = client.post("/product-orders", json=valid_order_payload(shop, slot, code))
     assert res.status_code == 422
-    assert phone_codes.CODE_WRONG_DETAIL in res.text
+    assert res.json()["detail"] == phone_codes.CODE_WRONG_DETAIL
     assert db.query(ProductOrder).count() == 0
 
 
@@ -429,7 +429,7 @@ def test_the_fourth_open_order_from_one_phone_is_refused(client, db, flag_on, se
     assert send(client, shop, sent).status_code == 201
     res = send(client, shop, sent)
     assert res.status_code == 409
-    assert create_module.TOO_MANY_OPEN_DETAIL in res.text
+    assert res.json()["detail"] == create_module.TOO_MANY_OPEN_DETAIL
     assert send(client, shop, sent, phone=OTHER_PHONE).status_code == 201
 
 
@@ -444,7 +444,7 @@ def test_two_recent_no_shows_close_ordering_to_that_phone(client, db, flag_on, s
     db.commit()
     res = send(client, shop, sent)
     assert res.status_code == 403
-    assert create_module.PHONE_BLOCKED_DETAIL in res.text
+    assert res.json()["detail"] == create_module.PHONE_BLOCKED_DETAIL
 
 
 def test_a_business_with_too_many_open_orders_takes_no_more(
@@ -455,7 +455,7 @@ def test_a_business_with_too_many_open_orders_takes_no_more(
     stored_order(db, shop, "ready", customer_phone="972500000000")
     res = send(client, shop, sent)
     assert res.status_code == 409
-    assert create_module.BUSINESS_FULL_DETAIL in res.text
+    assert res.json()["detail"] == create_module.BUSINESS_FULL_DETAIL
 
 
 # --- what can be ordered, and when -------------------------------------------
@@ -468,7 +468,7 @@ def test_a_slot_the_business_does_not_offer_is_refused(client, db, flag_on, sent
     assert off_grid != offered
     res = send(client, shop, sent, slot_start=off_grid)
     assert res.status_code == 409
-    assert create_module.SLOT_GONE_DETAIL in res.text
+    assert res.json()["detail"] == create_module.SLOT_GONE_DETAIL
     # A pickup slot is not a delivery slot. The business does deliver to the
     # city, so only the slot can be what refuses; then drop the delivery windows.
     shop.producer.offers_delivery = True
@@ -486,7 +486,7 @@ def test_a_slot_the_business_does_not_offer_is_refused(client, db, flag_on, sent
         delivery_address="הרצל 1",
     )
     assert res.status_code == 409
-    assert create_module.SLOT_GONE_DETAIL in res.text
+    assert res.json()["detail"] == create_module.SLOT_GONE_DETAIL
 
 
 @pytest.mark.parametrize("case", ["not_orderable", "out_of_stock", "other_business"])
@@ -504,7 +504,7 @@ def test_a_product_that_cannot_be_ordered_fails_the_whole_order(
     db.commit()
     res = send(client, shop, sent, items=[{"product_id": str(product.id), "qty": 1}])
     assert res.status_code == 409
-    assert create_module.PRODUCT_GONE_DETAIL in res.text
+    assert res.json()["detail"] == create_module.PRODUCT_GONE_DETAIL
     assert db.query(ProductOrder).count() == 0
 
 
@@ -523,7 +523,7 @@ def test_alcohol_needs_a_licensed_business_a_declaration_and_a_day_slot(
     wine = [{"product_id": str(shop.wine.id), "qty": 1}]
     unlicensed = send(client, shop, sent, items=wine, age_declared=True)
     assert unlicensed.status_code == 409
-    assert create_module.PRODUCT_GONE_DETAIL in unlicensed.text
+    assert unlicensed.json()["detail"] == create_module.PRODUCT_GONE_DETAIL
 
     db.query(ProducerOrderSettings).update({"alcohol_licensed": True})
     db.add(
@@ -538,11 +538,11 @@ def test_alcohol_needs_a_licensed_business_a_declaration_and_a_day_slot(
     db.commit()
     undeclared = send(client, shop, sent, items=wine)
     assert undeclared.status_code == 422
-    assert create_module.AGE_DETAIL in undeclared.text
+    assert undeclared.json()["detail"] == create_module.AGE_DETAIL
     night = slot_of(client, shop, alcohol_ok=False)
     at_night = send(client, shop, sent, items=wine, age_declared=True, slot_start=night)
     assert at_night.status_code == 409
-    assert create_module.ALCOHOL_SLOT_DETAIL in at_night.text
+    assert at_night.json()["detail"] == create_module.ALCOHOL_SLOT_DETAIL
 
     shop2 = Shop(db, alcohol_licensed=True)
     wine2 = [{"product_id": str(shop2.wine.id), "qty": 1}]
@@ -615,7 +615,7 @@ def test_a_delivery_order_stores_the_city_the_fee_and_the_address(
     assert missing.status_code == 422
     unserved = send(client, shop, sent, delivery_city="אילת", **going)
     assert unserved.status_code == 409
-    assert delivery.CITY_NOT_SERVED_DETAIL in unserved.text
+    assert unserved.json()["detail"] == delivery.CITY_NOT_SERVED_DETAIL
 
     res = send(client, shop, sent, delivery_city=" עכו ", **going)
     assert res.status_code == 201, res.text
@@ -911,12 +911,12 @@ def test_a_buyer_cancels_freely_before_confirmation_and_until_the_cutoff_after(
     assert client.post("/product-orders/status", json=ref).json()["can_cancel"] is False
     late = client.post("/product-orders/status/cancel", json=ref)
     assert late.status_code == 409
-    assert actions.CUTOFF_PASSED_DETAIL in late.text
+    assert late.json()["detail"] == actions.CUTOFF_PASSED_DETAIL
 
     set_order("ready", 30)  # packed: the buyer cannot cancel at all
     packed = client.post("/product-orders/status/cancel", json=ref)
     assert packed.status_code == 409
-    assert actions.CUTOFF_PASSED_DETAIL in packed.text
+    assert packed.json()["detail"] == actions.CUTOFF_PASSED_DETAIL
 
     set_order("confirmed", 2.1)  # outside the cutoff
     assert client.post("/product-orders/status", json=ref).json()["can_cancel"] is True
@@ -995,7 +995,7 @@ def test_confirming_sets_the_final_total_and_a_pickup_code(client, db, flag_on, 
     # A weighed product: the business must say what it actually came to.
     blind = client.post(url, json={}, headers=shop.headers)
     assert blind.status_code == 422
-    assert actions.NEEDS_FINAL_TOTAL_DETAIL in blind.text
+    assert blind.json()["detail"] == actions.NEEDS_FINAL_TOTAL_DETAIL
     res = client.post(url, json={"final_total_agorot": 11850}, headers=shop.headers)
     assert res.status_code == 200, res.text
     assert (res.json()["status"], res.json()["final_total_agorot"]) == (

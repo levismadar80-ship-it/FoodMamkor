@@ -22,10 +22,13 @@ from typing import Any
 
 from fastapi import HTTPException, status
 
+from app.api_errors import api_error_detail
 from app.models.models import User
 
 # MEH-3691: approved word for word by Sapir, 22/11.
-OWN_BUSINESS_DETAIL = "אי אפשר להזמין מבית עסק בבעלות החשבון הזה"
+OWN_BUSINESS_DETAIL = api_error_detail(
+    "order_own_business", "אי אפשר להזמין מבית עסק בבעלות החשבון הזה"
+)
 
 # Every non-admin write route that names a business (in its path or its body)
 # and is not the business's own action. A route that buys says which test
@@ -104,7 +107,9 @@ def is_own_business(user: User | None, producer_id: Any) -> bool:
 
 
 def refuse_own_business(
-    user: User | None, producer_id: Any, detail: str = OWN_BUSINESS_DETAIL
+    user: User | None,
+    producer_id: Any,
+    detail: str | dict[str, Any] = OWN_BUSINESS_DETAIL,
 ) -> None:
     """403 when the caller would buy from her own business."""
     if is_own_business(user, producer_id):

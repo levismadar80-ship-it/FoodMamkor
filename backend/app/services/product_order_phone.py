@@ -25,6 +25,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.models.product_orders import ProductOrderPhoneCode
 from app.services import one_time_secret
 from app.utils.clock import utc_now
@@ -41,16 +42,28 @@ MAX_WRONG_TRIES = 5
 CODES_PER_PHONE_PER_HOUR = 3
 CODES_PER_DAY_SITE_WIDE = 500
 
-PHONE_INVALID_DETAIL = "צריך מספר טלפון נייד ישראלי תקין"
-TOO_MANY_CODES_DETAIL = "נשלחו כבר כמה קודים למספר הזה. אפשר לנסות שוב בעוד שעה"
-CODES_UNAVAILABLE_DETAIL = "אי אפשר לשלוח קוד כרגע. נסו שוב מאוחר יותר"
-CODE_WRONG_DETAIL = "הקוד לא נכון או שפג תוקפו. אפשר לבקש קוד חדש"
+PHONE_INVALID_DETAIL = api_error_detail(
+    "order_phone_invalid", "צריך מספר טלפון נייד ישראלי תקין"
+)
+TOO_MANY_CODES_DETAIL = api_error_detail(
+    "order_phone_too_many_codes",
+    "נשלחו כבר כמה קודים למספר הזה. אפשר לנסות שוב בעוד שעה",
+)
+CODES_UNAVAILABLE_DETAIL = api_error_detail(
+    "order_phone_codes_unavailable", "אי אפשר לשלוח קוד כרגע. נסו שוב מאוחר יותר"
+)
+CODE_WRONG_DETAIL = api_error_detail(
+    "order_phone_code_wrong", "הקוד לא נכון או שפג תוקפו. אפשר לבקש קוד חדש"
+)
 
 # DO NOT purge a used code row before 30 days: a guest's remembered device
 # points at it (MEH-3684, product_order_device.py).
 
 # No code came with the order: a form that expected none, and was refused.
-CODE_NEEDED_DETAIL = "צריך לאשר את הטלפון בקוד. אפשר לבקש אותו בכפתור ליד מספר הטלפון"
+CODE_NEEDED_DETAIL = api_error_detail(
+    "order_phone_code_needed",
+    "צריך לאשר את הטלפון בקוד. אפשר לבקש אותו בכפתור ליד מספר הטלפון",
+)
 
 
 def canonical_phone(raw: str | None) -> str:

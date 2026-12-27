@@ -45,7 +45,7 @@ def test_a_proposed_change_becomes_the_order_when_the_buyer_accepts(
     off_grid = {"slot_start": new_slot.replace(":00:00", ":20:00"), "note": "מועד אחר"}
     refused = client.post(url, json=off_grid, headers=shop.headers)
     assert refused.status_code == 409
-    assert actions.PROPOSED_SLOT_DETAIL in refused.text
+    assert refused.json()["detail"] == actions.PROPOSED_SLOT_DETAIL
 
     res = client.post(
         url,
@@ -302,7 +302,7 @@ def test_an_order_whose_slot_has_passed_cannot_be_confirmed(client, db, flag_on)
     act = f"/producers/me/product-orders/{order.id}"
     late = client.post(f"{act}/confirm", json={}, headers=shop.headers)
     assert late.status_code == 409
-    assert actions.SLOT_PASSED_DETAIL in late.text
+    assert late.json()["detail"] == actions.SLOT_PASSED_DETAIL
     # ...and so it can never be turned into a no-show against the buyer.
     assert client.post(f"{act}/no-show", headers=shop.headers).status_code in (403, 409)
     db.expire_all()
@@ -323,7 +323,7 @@ def test_a_proposal_whose_slot_has_passed_cannot_be_accepted(client, db, flag_on
     )
     late = client.post("/product-orders/status/accept-change", json={"token": token})
     assert late.status_code == 409
-    assert actions.PROPOSAL_PASSED_DETAIL in late.text
+    assert late.json()["detail"] == actions.PROPOSAL_PASSED_DETAIL
     db.expire_all()
     assert db.query(ProductOrder).one().status == "change_proposed"
 
@@ -335,7 +335,7 @@ def test_the_business_cannot_set_a_total_the_buyer_never_saw(client, db, flag_on
     for total in (0, 5600, 9_900_000):
         res = client.post(url, json={"final_total_agorot": total}, headers=shop.headers)
         assert res.status_code == 422, total
-        assert actions.FINAL_TOTAL_FIXED_DETAIL in res.text
+        assert res.json()["detail"] == actions.FINAL_TOTAL_FIXED_DETAIL
 
     weighed = send(
         client, shop, sent, items=[{"product_id": str(shop.cheese.id), "qty": 1}]
@@ -343,7 +343,7 @@ def test_the_business_cannot_set_a_total_the_buyer_never_saw(client, db, flag_on
     url = f"/producers/me/product-orders/{weighed['id']}/confirm"
     above = client.post(url, json={"final_total_agorot": 13001}, headers=shop.headers)
     assert above.status_code == 422
-    assert actions.FINAL_TOTAL_TOO_HIGH_DETAIL in above.text
+    assert above.json()["detail"] == actions.FINAL_TOTAL_TOO_HIGH_DETAIL
     at_most = client.post(url, json={"final_total_agorot": 13000}, headers=shop.headers)
     assert at_most.status_code == 200, at_most.text
     db.expire_all()
@@ -391,7 +391,7 @@ def test_an_order_too_large_for_the_site_is_refused_not_crashed(
         client, shop, sent, items=[{"product_id": str(shop.bread.id), "qty": 99}]
     )
     assert res.status_code == 409
-    assert create_module.TOO_LARGE_DETAIL in res.text
+    assert res.json()["detail"] == create_module.TOO_LARGE_DETAIL
     assert db.query(ProductOrder).count() == 0
 
 
@@ -408,7 +408,7 @@ def test_a_twin_request_that_loses_the_race_gets_409_not_500(
     monkeypatch.setattr(create_module, "_replayed", lambda *a: None)
     twin = send(client, shop, sent, phone=OTHER_PHONE, idempotency_key=key)
     assert twin.status_code == 409
-    assert create_module.KEY_REUSED_DETAIL in twin.text
+    assert twin.json()["detail"] == create_module.KEY_REUSED_DETAIL
     assert db.query(ProductOrder).count() == 1
 
 

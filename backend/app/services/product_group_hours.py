@@ -21,6 +21,7 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.models.models import Product, Producer
 from app.utils.clock import ISRAEL_TZ
 from app.models.utc_datetime import as_utc
@@ -40,11 +41,15 @@ def hours_by_group(producer: Producer) -> dict[str, dict[str, str]]:
     }
 
 
-def outside_detail(name: str, hours: dict[str, str]) -> str:
+def outside_detail(name: str, hours: dict[str, str]) -> dict[str, Any]:
     """The 409 of an order whose slot is outside a dish's serving hours."""
-    return (
-        f"«{name}» מוגש רק בין {hours['start']} ל-{hours['end']}. "
-        "צריך לבחור מועד אחר או להסיר אותו מההזמנה"
+    return api_error_detail(
+        "order_product_outside_hours",
+        "«{name}» מוגש רק בין {start} ל-{end}. "
+        "צריך לבחור מועד אחר או להסיר אותו מההזמנה",
+        name=name,
+        start=hours["start"],
+        end=hours["end"],
     )
 
 
