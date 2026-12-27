@@ -519,9 +519,11 @@ export default function LocationsEditor({
       </p>
 
       {locations.length === 0 && !adding ? (
-        // Enlarged text needs the empty state's own side padding for its words.
+        // Enlarged text needs the empty state's own side padding for its words:
+        // it takes back the card body's px-5 (EditAccordionCard), no more, or it
+        // runs past a 375 screen at 200% text (spec 94, 27/12).
         <div className="[container:no-locations/inline-size]">
-          <div className="[@container_no-locations_(max-width:12rem)]:-mx-6">
+          <div className="[@container_no-locations_(max-width:12rem)]:-mx-5">
             <EmptyState
               icon={MapPin}
               title={t("empty_title")}
