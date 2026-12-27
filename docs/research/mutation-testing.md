@@ -104,7 +104,7 @@ table), and pastes the `SCOPE:` lines with it.
 
 `scripts/mutation/changed.py` compares each listed file with its merge base on
 staging and picks the mutants of every function that differs. A change outside a
-function (a constant, a class attribute, an import removed or pointed elsewhere)
+function (a constant, a class attribute, an import removed or pointed elsewhere, a function removed or renamed)
 brings the whole file. Mutants are still generated for the whole set, and the
 selected tests run once for the map of tests to functions.
 

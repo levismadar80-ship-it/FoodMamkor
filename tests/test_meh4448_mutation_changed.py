@@ -60,11 +60,47 @@ class Month:
         ("import os\n", "import os\nfrom app.z import min\n"),
         ("def cap(n):", "def min(*a):\n    return 0\n\n\ndef cap(n):"),
         ("LIMIT = 5\n", "LIMIT = 5\nif os.name:\n    LIMIT = 7\n"),
+        # Removed or renamed: no mutant is left under the old name.
+        ("def days(self):", "def length(self):"),
+        ("def cap(n):", "def ceiling(n):"),
     ],
 )
 def test_a_change_outside_a_function_brings_the_whole_file(before, after):
     assert OLD.count(before) == 1
     assert changed.changed_functions(OLD, OLD.replace(before, after)) is None
+
+
+def test_a_method_an_unchanged_method_calls():
+    # `days` moves from the base class into Month: `total` did not change, but
+    # it now runs another function.
+    base = "class Month(Base):\n    def total(self):\n        return self.days()\n"
+    own = base + "\n    def days(self):\n        return 30\n"
+    assert changed.changed_functions(base, own) is None
+    assert changed.changed_functions(own, base) is None
+    renamed = own.replace("def days", "def length")
+    assert changed.changed_functions(own, renamed) is None
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("from app.x import rate", "from app.y import rate"),
+        ("from app.x import rate", "rate = None"),
+        ("from app.x import rate", "def rate():\n    return 1"),
+    ],
+)
+def test_lines_whose_order_decides_the_name(first, second):
+    body = "\n\n\ndef fee(n):\n    return n * rate()\n"
+    old, new = f"{first}\n{second}{body}", f"{second}\n{first}{body}"
+    assert changed.changed_functions(old, new) is None
+
+
+def test_imports_sorted_another_way_change_nothing():
+    swapped = OLD.replace(
+        "import os\nfrom app.x import rate", "from app.x import rate\nimport os"
+    )
+    assert swapped != OLD
+    assert changed.changed_functions(OLD, swapped) == set()
 
 
 @pytest.mark.parametrize(
