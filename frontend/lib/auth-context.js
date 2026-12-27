@@ -38,6 +38,7 @@ import {
 import { forgetPersonalStorage, forgetWhoLeft, lastSignOut, leftOpen, markLeftOpen, markSignedOut } from "./browser-storage"; // MEH-4467
 import { clearOrderAgainHint } from "./order-again-hint";
 import { runSignOutCleanups } from "./sign-out-cleanup";
+import { bringOrderPushBack, endOrderPushHere } from "./order-push-sign-out";
 import { setViewer } from "./viewer"; // MEH-4467
 import { forgetPageUse, pageInUse, pausePage, watchPageUse } from "./page-in-use"; // MEH-4467
 
@@ -225,7 +226,11 @@ export function AuthProvider({ children }) {
     if (signedInId) signOutSeen.current = lastSignOut();
   }, [signedInId, user, loading]);
   // Every way in ends here, the ones that store a token themselves included.
-  useEffect(() => { if (signedInId) forgetWhoLeft(signedInId); }, [signedInId]);
+  useEffect(() => {
+    if (!signedInId) return;
+    forgetWhoLeft(signedInId);
+    bringOrderPushBack(signedInId);
+  }, [signedInId]);
   useEffect(() => watchPageUse(), []);
   useEffect(() => () => pausePage(false), []); // the cover goes with this provider, so the pause goes too
 
@@ -459,6 +464,9 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    // Before the token goes: this browser stops getting the business's orders.
+    // eslint-disable-next-line no-restricted-syntax -- the session token, read to send a request; it is never painted
+    const pushEnded = endOrderPushHere(localStorage.getItem("token"), user?.id);
     markSignedOut();
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -475,7 +483,11 @@ export function AuthProvider({ children }) {
     forgetPersonalStorage();
     clearGuestFavorites(); // MEH-4785: a save that never reached this account must not reach the next one
     forgetInThisTab();
-    api.post("/auth/logout").catch(() => {});
+    const endSession = () => api.post("/auth/logout").then(() => {}, () => {});
+    // The server ends the session, so its last request goes first. A caller
+    // that leaves the page next awaits this; nothing to end = sent at once.
+    if (pushEnded) return pushEnded.then(endSession);
+    endSession();
   };
 
   // MEH-16 — profile update. Backend returns the full UserOut so we

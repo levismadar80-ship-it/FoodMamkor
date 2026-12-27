@@ -15,6 +15,7 @@
  *           Does NOT show the notification: public/sw.js does, and a tap
  *           opens the orders page it names.
  * Related:  backend/app/routers/business_push.py, lib/push.js,
+ *           lib/order-push-sign-out.js (off at sign-out, back at sign-in),
  *           components/AlertPrefsPanel.jsx (the consumer side of the same SW)
  * History:  MEH-4650 (creation, 17/12/2026)
  */
