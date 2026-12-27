@@ -125,7 +125,7 @@ describe("the line under the button", () => {
     await act(async () => { fireEvent.click(screen.getByTestId("faq-from-site-read")); });
     expect(note()).toHaveTextContent(W.minute);
     // Words on the button, so the «still working» toast of a bare spinner stays away.
-    expect(screen.getByTestId("faq-from-site-read")).toHaveTextContent(he.dashboard.producer.faq.from_site_reading);
+    expect(screen.getByTestId("faq-from-site-read")).toHaveTextContent(W.reading_site);
     await answer({ status: "none", items: [] });
     expect(note()).toBeNull();
   });

@@ -884,7 +884,7 @@ Concrete applications:
   flash. A placeholder that replaces one already on the screen goes under
   `loader-instant`, which skips that wait. The words stay for screen readers.
 - **Long work (tens of seconds: reading a menu or a site):** `ui/LongWaitNote`
-  under the button while it runs, «זה יכול לקחת עד דקה. כדאי להשאיר את הדף
+  by the button while it runs, «זה יכול לקחת עד דקה. כדאי להשאיר את הדף
   פתוח.», and only where the reading is really cut by a minute. Count what is
   known («קוראים חלק 2 מתוך 3…», «מעלה תמונה 2 מתוך 5…»). No percent and no
   «כמעט סיימנו» where the server answers once, at the end (Sapir 27/12/2026).

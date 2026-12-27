@@ -498,7 +498,6 @@
           "url_label": "Website address",
           "url_hint": "Your business's own website. An Instagram or Wolt page can't be read here.",
           "scan_cta": "Read the website",
-          "scanning": "Reading the website…",
           "scan_failed": "We could not read the website. Try another link, or continue with regular sign-up.",
           "scan_empty": "We found nothing on the website to import. You can continue with regular sign-up.",
           "file_cta": "Choose a file",
@@ -9329,7 +9328,6 @@
         "delete_error": "Couldn't delete it. Try again.",
         "conflict": "This answer doesn't seem to match what your shop says about {about}. Check which is right and fix it.",
         "from_site_cta": "Import from your website",
-        "from_site_reading": "Reading the website…",
         "from_site_found": "{count, plural, one {We found one question with an answer on your website.} other {We found # questions with answers on your website.}} Open it, check that the answer is right, and save it.",
         "from_site_pick": "Check and save",
         "from_site_pick_aria": "Check and save: {question}",
@@ -11222,6 +11220,7 @@
     }
   },
   "long_wait": {
+    "reading_site": "Reading the website…",
     "minute": "This can take up to a minute. Please keep this page open.",
     "each_part": "Each part can take up to a minute. Please keep this page open.",
     "reading_part": "Reading part {n} of {total}…"

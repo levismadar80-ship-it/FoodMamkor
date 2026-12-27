@@ -40,6 +40,7 @@ const NOTES = { none: "from_site_none", all_here: "from_site_all_here" };
  */
 export default function FaqFromSite({ taken, locked, onPick }) {
   const t = useTranslations("dashboard.producer.faq");
+  const tWait = useTranslations("long_wait");
   const [reading, setReading] = useState(false);
   const [rows, setRows] = useState(/** @type {SiteFaq[]} */ ([]));
   const [note, setNote] = useState(/** @type {string | null} */ (null));
@@ -69,7 +70,7 @@ export default function FaqFromSite({ taken, locked, onPick }) {
   if (left.length === 0) {
     return (
       <div className="mb-3" data-testid="faq-from-site">
-        <Button variant="text" size="sm" onClick={read} loading={reading} loadingText={t("from_site_reading")} disabled={locked} data-testid="faq-from-site-read">
+        <Button variant="text" size="sm" onClick={read} loading={reading} loadingText={tWait("reading_site")} disabled={locked} data-testid="faq-from-site-read">
           <DownloadSimple size={16} aria-hidden="true" />
           {t("from_site_cta")}
         </Button>

@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Module:   LongWaitNote
- * Purpose:  Under a button whose work can run for tens of seconds: how long it
+ * Purpose:  By a button whose work can run for tens of seconds: how long it
  *           can take, and to keep the page open (MEH-4316, Sapir 27/12/2026).
  *           Render it only while the work runs.
  * Does NOT: guess how much is left. No percent and no «almost done»: the

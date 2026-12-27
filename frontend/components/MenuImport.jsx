@@ -267,13 +267,13 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     <>
       {/* Above the buttons: a picked file is sent at once. */}
       <AiNotice kind="ai_fill_file" testId="menu-import-notice" className="col-span-full" />
+      {/* Above the row: it touches the button that reads on every width. */}
+      {phase === "reading" && <LongWaitNote part={part} className="col-span-full" />}
       <Button type="button" variant="outlined" size="sm" loading={phase === "reading"} loadingText={readingText}
         leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
         onClick={() => inputRef.current?.click()} disabled={phase === "reading"}>
         {t("button")}
       </Button>
-      {/* On a phone right under the button that reads; from sm under the row, so the buttons stay side by side. */}
-      {phase === "reading" && <LongWaitNote part={part} className="col-span-full sm:order-last" />}
       <ScreenshotEntries busy={phase === "reading"} busyText={readingText} onFiles={onFiles} />
       <input ref={inputRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
         aria-hidden="true" data-testid="menu-file-input" onChange={(e) => onFiles(e.target.files)} />

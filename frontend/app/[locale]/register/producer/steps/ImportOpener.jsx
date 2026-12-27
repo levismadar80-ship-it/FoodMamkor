@@ -283,7 +283,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         {ownerBox}
         {message}
         <ActionRow>
-          <Button type="submit" loading={busy} loadingText={t("scanning")} disabled={busy} data-testid="import-scan">
+          <Button type="submit" loading={busy} loadingText={tWait("reading_site")} disabled={busy} data-testid="import-scan">
             {t("scan_cta")}
           </Button>
           <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
