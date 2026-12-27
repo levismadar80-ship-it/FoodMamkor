@@ -239,6 +239,7 @@ POST /producers/me/product-groups/suggest	owner	no: an AI helper inside the dash
 POST /producers/me/product-orders/bulk	owner	partial: confirm_order, update_order_status — several orders in one go; each goes one by one, with its own preview
 POST /producers/me/product-orders/manual	owner	todo: add an order she took by phone
 POST /producers/me/product-orders/manual/quote	owner	todo: price an order she took by phone
+POST /producers/me/product-orders/seen	owner	no: the dashboard sends it when the owner's own screen showed the order; an agent reading the list is not her seeing it
 POST /producers/me/product-orders/sold-out	owner	tool: sold_out_for_day
 POST /producers/me/product-orders/{order_id}/cancel	owner	tool: update_order_status — action=cancel
 POST /producers/me/product-orders/{order_id}/confirm	owner	tool: confirm_order
