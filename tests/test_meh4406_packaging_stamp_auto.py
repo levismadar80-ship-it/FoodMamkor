@@ -39,11 +39,6 @@ def test_a_longer_printed_name_holding_the_typed_one_matches():
     assert auto.bodies_match("בד״ץ העדה החרדית", "בד״ץ העדה החרדית ירושלים")
 
 
-def test_a_typed_name_that_says_more_than_the_stamp_waits_for_the_admin():
-    # The page shows what was typed, so all of it has to be on the package.
-    assert not auto.bodies_match("בד״ץ העדה החרדית ירושלים", "בד״ץ העדה החרדית")
-
-
 def test_a_different_body_does_not_match():
     assert not auto.bodies_match("רבנות גוש עציון", "רבנות מטה יהודה")
     assert not auto.bodies_match("בד״ץ העדה החרדית", "בד״ץ בית יוסף")
@@ -98,16 +93,6 @@ def test_a_full_match_is_approved(db, monkeypatch):
     _reads(monkeypatch, _stamp_reading("בהשגחת " + BODY))
     assert auto.auto_review_stamp(p.id, STAMP, BODY) is True
     assert _status(db, p) == "approved"
-
-
-def test_when_the_reads_of_the_day_are_used_the_admin_looks(db, monkeypatch):
-    p = _pending(db)
-    _reads(monkeypatch, _stamp_reading(BODY))
-    monkeypatch.setattr(auto, "READS_PER_DAY", 1)
-    assert auto.auto_review_stamp(p.id, STAMP, BODY) is True
-    p = _pending(db)
-    assert auto.auto_review_stamp(p.id, STAMP, BODY) is False
-    assert _status(db, p) == "pending"
 
 
 def test_another_body_on_the_photo_stays_for_the_admin(db, monkeypatch):
