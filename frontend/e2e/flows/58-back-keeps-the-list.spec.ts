@@ -439,7 +439,8 @@ test("mobile header keeps the same search slot as the filters load", async ({ pa
   expect(samples.every((r) => Math.abs(r[0] - samples[0][0]) <= 1 && Math.abs(r[1] - samples[0][1]) <= 1)).toBe(true);
   await expect(page.getByTestId("header-search-mobile")).toBeInViewport();
   await page.getByTestId("header-search-mobile").click();
-  await expect(page.getByTestId("offer-scoped-search").getByRole("searchbox")).toBeFocused();
+  // The site's own search opens here, not a list's «offer-scoped-search».
+  await expect(page.getByTestId("header-search-sheet").getByRole("combobox")).toBeFocused();
 });
 
 test("mobile home, directory and map show the same active services above categories", async ({ page }) => {
