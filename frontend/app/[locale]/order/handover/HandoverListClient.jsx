@@ -12,7 +12,8 @@
  *           choose the fields: the server sends only what the holder may see.
  * Related:  components/dashboard/orders/HandoverLinkCard.jsx (makes the link),
  *           OrderDayRow.jsx (the owner's fuller row)
- * History:  MEH-4232 (creation, 22/12/2026)
+ * History:  MEH-4232 (creation, 22/12/2026);
+ *           MEH-4467 (27/12/2026: the list reads itself again while it is open)
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -36,6 +37,10 @@ import { readHandoverList } from "@/lib/order-handover";
 import { dayLabel, handoverOf, hhmm, localPhone, rangeEnds, shekelsText } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
 import useWeighedLine from "@/lib/use-weighed-line";
+
+// The holder looks at this page all day: an order added, cancelled or handed
+// over since must not wait for a tap on «רענון הרשימה».
+const CHECK_EVERY_MS = 60_000;
 
 /** @param {{ order: any }} props */
 function When({ order }) {
@@ -190,6 +195,22 @@ export default function HandoverListClient() {
     window.addEventListener("hashchange", reopen);
     return () => window.removeEventListener("hashchange", reopen);
   }, [load]);
+
+  // A read that fails keeps the list and says it did not load; the next one
+  // that works clears it. A link that stopped working ends the checks.
+  const shown = Boolean(state.list);
+  useEffect(() => {
+    if (!shown) return undefined;
+    const check = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    const timer = setInterval(check, CHECK_EVERY_MS);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [shown, load]);
 
   const refresh = () => {
     setState((was) => ({ ...was, busy: true }));

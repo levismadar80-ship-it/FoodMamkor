@@ -2,7 +2,8 @@
  * MEH-4232 — what a pickup host and a driver see behind the link.
  *
  * Matrix: 0 / 1 / many orders; host vs driver; a dead link; a failed read
- * (first load, and a refresh that keeps the list on screen).
+ * (first load, and a refresh that keeps the list on screen); the list reads
+ * itself again every minute and on return to the tab (MEH-4467).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -145,5 +146,47 @@ describe("HandoverListClient", () => {
     fireEvent.click(screen.getByTestId("handover-retry"));
     expect(await screen.findByTestId("handover-row")).toBeInTheDocument();
     expect(screen.queryByTestId("handover-failed")).toBeNull();
+  });
+
+  describe("reads itself again while it is open", () => {
+    const seen = (value) => Object.defineProperty(document, "visibilityState", { configurable: true, value });
+    const minute = () => act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+    afterEach(() => { vi.useRealTimers(); delete document.visibilityState; });
+
+    it("an order that joined shows with no tap; a failed check keeps the list, and the next one clears the message", async () => {
+      vi.mocked(api.post).mockResolvedValueOnce(list()).mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValue(list({ orders: [order(), order({ customer_name: "נועם" })] }));
+      show();
+      await screen.findByTestId("handover-row");
+      await minute();
+      expect(screen.getByTestId("handover-failed")).toBeInTheDocument();
+      expect(screen.getAllByTestId("handover-row")).toHaveLength(1);
+      await minute();
+      expect(screen.getAllByTestId("handover-row")).toHaveLength(2);
+      expect(screen.queryByTestId("handover-failed")).toBeNull();
+    });
+
+    it("asks nothing while the tab is hidden, and once on return", async () => {
+      vi.mocked(api.post).mockResolvedValue(list());
+      show();
+      await screen.findByTestId("handover-row");
+      seen("hidden");
+      await minute();
+      expect(api.post).toHaveBeenCalledTimes(1);
+      seen("visible");
+      await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+      expect(api.post).toHaveBeenCalledTimes(2);
+    });
+
+    it("a link that stopped takes the list off and ends the checks", async () => {
+      vi.mocked(api.post).mockResolvedValueOnce(list()).mockRejectedValue({ response: { status: 404 } });
+      show();
+      await screen.findByTestId("handover-row");
+      await minute();
+      expect(screen.getByTestId("handover-dead")).toBeInTheDocument();
+      await minute();
+      expect(api.post).toHaveBeenCalledTimes(2);
+    });
   });
 });
