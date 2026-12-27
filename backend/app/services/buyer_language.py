@@ -82,9 +82,11 @@ def notice_day(words: ModuleType, day: date) -> str:
     return f"{words.DATED_DAYS[day.weekday()]}, {day:%d.%m.%Y}"
 
 
+def language_prefix(locale: str) -> str:
+    """What stands before a page's path: Hebrew pages have no prefix in our links."""
+    return "" if locale == DEFAULT_LANGUAGE else f"/{locale}"
+
+
 def language_site_url(locale: str) -> str:
-    """The site in this language, with no slash at its end: Hebrew pages have
-    no prefix in our links."""
-    return settings.frontend_url.rstrip("/") + (
-        "" if locale == DEFAULT_LANGUAGE else f"/{locale}"
-    )
+    """The site in this language, with no slash at its end."""
+    return settings.frontend_url.rstrip("/") + language_prefix(locale)

@@ -20,6 +20,7 @@ import ModerationStatusChip from "@/components/admin/ModerationStatusChip";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import DataTable from "@/components/ui/DataTable";
+import AdminEmpty from "@/components/admin/AdminEmpty";
 
 /**
  * Admin recipes moderation queue (MEH-997 seed fix).
@@ -160,12 +161,9 @@ export default function AdminRecipesPage() {
         <SkeletonTable rows={5} cols={5} label={t("common.loading_f")} />
       ) : rows.length === 0 ? (
         !list.error && (
-          <div
-            data-testid="admin-recipes-empty"
-            className="bg-surface border border-border rounded-lg p-8 text-center text-fg-muted"
-          >
+          <AdminEmpty testId="admin-recipes-empty">
             {t("recipes.empty")}
-          </div>
+          </AdminEmpty>
         )
       ) : (
         // overflow-x-auto (never -hidden) keeps the actions reachable between

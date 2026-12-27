@@ -96,9 +96,9 @@ def test_nobody_else_can(client, db, flag_on, sent, shop, who):
         headers=headers,
     )
     assert code.status_code == 404 and sent == []
-    # The page the public opens says "no orders", and the lists leave it out.
+    # The page does not exist for the public, and the lists leave it out.
     page = client.get(f"/producers/by-slug/{shop.producer.slug}", headers=headers)
-    assert page.status_code == 200 and page.json()["takes_site_orders"] is False
+    assert page.status_code == 404
     assert shop.producer.name not in client.get("/producers", headers=headers).text
 
 

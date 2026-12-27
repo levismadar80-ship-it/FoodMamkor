@@ -25,15 +25,15 @@ SIGN_OFF = "צוות מהמקור"
 
 # «לעדכן אותי» on a product (Sapir 29/11/2026, «מאשרת כל מה שתחליט»)
 RESTOCK_TITLE = "{product} שוב במלאי אצל {business}"
-RESTOCK_LEAD = "{product} שוב במלאי אצל {business}, ואפשר להזמין שוב מהדף של העסק."
-RESTOCK_BUTTON = "לדף של {business}"
+RESTOCK_LEAD = "אפשר להזמין את {product} בעמוד של בית העסק."
+RESTOCK_BUTTON = "לעמוד של {business}"
 RESTOCK_ONCE = "המייל נשלח פעם אחת בלבד, לפי בקשה לעדכון על המוצר הזה."
 
 # «לעדכן אותי אם יתפנה» on a full order time (Sapir 15/12/2026)
 SLOT_KIND = {"pickup": "איסוף", "delivery": "משלוח"}
 SLOT_SUBJECT = "התפנה מקום במועד שביקשתם אצל {business}"
 SLOT_TITLE = "התפנה מקום אצל {business}"
-SLOT_LEAD = "התפנה מקום במועד שביקשתם אצל {business}: {when}."
+SLOT_LEAD = "המועד שביקשתם: {when}."
 SLOT_HOLD = "המקום לא שמור, ומי שמזמין ראשון מקבל אותו."
 SLOT_BUTTON = "לעמוד של בית העסק"
 SLOT_ONCE = "קיבלתם את המייל כי ביקשתם עדכון על המועד הזה. הוא נשלח פעם אחת בלבד."
@@ -45,8 +45,8 @@ CART_LEAD = "בחרתם אצל {business}: {items}. ההזמנה עוד לא נ�
 CART_MORE = "{items} ועוד {count}"
 CART_BUTTON = "להמשיך להזמנה"
 CART_WHY = (
-    "קיבלתם את המייל הזה כי הסכמתם לקבל מייל פרסומת על הזמנה שלא שלחתם. "
-    "לא יותר ממייל אחד בשבוע."
+    "קיבלתם את המייל הזה כי הסכמתם לקבל פרסומת על הזמנה שלא שלחתם. "
+    "לא יותר מפעם אחת בשבוע."
 )
 CART_STOP = "להפסקת מיילי הפרסומת על הזמנות שלא שלחתם"
 

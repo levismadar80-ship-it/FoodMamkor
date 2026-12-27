@@ -127,6 +127,13 @@ def test_a_group_buy_names_its_seller_while_it_is_on_sale(client, db):
     gb.deadline = utc_now() + timedelta(days=1)
     db.commit()
     assert client.get(f"/group-buys/{gb.id}/seller").status_code == 200
+    # The business closed joining: nobody new can buy.
+    gb.joins_closed_at = utc_now()
+    db.commit()
+    assert client.get(f"/group-buys/{gb.id}/seller").status_code == 404
+    gb.joins_closed_at = None
+    db.commit()
+    assert client.get(f"/group-buys/{gb.id}/seller").status_code == 200
     gb.status = "cancelled"
     db.commit()
     assert client.get(f"/group-buys/{gb.id}/seller").status_code == 404

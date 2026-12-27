@@ -39,7 +39,7 @@ vi.mock("@/lib/toast", () => {
   showToast.success = vi.fn();
   showToast.error = vi.fn();
   showToast.info = vi.fn();
-  return { showToast };
+  return { showToast, dismissToast: vi.fn() };
 });
 
 // LoginPromptModal is FavoriteButton's logged-out path; stub it to an

@@ -21,6 +21,7 @@ import he from "../messages/he.json";
  * Verified by running each mutation before this file was committed.
  */
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/",
   Link: ({ href, children, ...rest }) => (
     <a href={typeof href === "string" ? href : "#"} {...rest}>
       {children}

@@ -346,7 +346,7 @@ class TestOwnerStatusChange:
         # Every (current, requested) pair over the four statuses, minus the
         # table: derived, not listed, so no pair can be forgotten (13 today,
         # incl. cancelled→cancelled, the repeat cancel that would email twice).
-        from app.routers.group_buys import OWNER_TRANSITIONS
+        from app.services.group_buy_state import OWNER_TRANSITIONS
 
         statuses = ("open", "funded", "cancelled", "fulfilled")
         pairs = [
@@ -475,7 +475,7 @@ class TestExpectedStatus:
     def test_dashboard_saw_open_but_group_funded_meanwhile_is_409(self, client, db):
         producer, owner = _producer_user(db, email="exp1@test.com")
         gb = _make_group_buy(db, producer, status="funded")
-        with mock.patch("app.routers.group_buys.send_cancelled_notifications") as send:
+        with mock.patch("app.services.group_buy_writes.send_cancelled_notifications") as send:
             resp = self._patch(
                 client, gb, {"status": "cancelled", "expected_status": "open"}, owner
             )

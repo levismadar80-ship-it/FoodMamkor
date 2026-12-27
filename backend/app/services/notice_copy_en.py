@@ -22,17 +22,14 @@ DATED_DAYS = DAYS
 SIGN_OFF = "The Mehamakor team"
 
 RESTOCK_TITLE = "{product} is back in stock at {business}"
-RESTOCK_LEAD = (
-    "{product} is back in stock at {business}, "
-    "and you can order it again on the business's page."
-)
+RESTOCK_LEAD = "You can order {product} on the business's page."
 RESTOCK_BUTTON = "{business}'s page"
 RESTOCK_ONCE = "We send this email only once, because you asked about this product."
 
 SLOT_KIND = {"pickup": "pickup", "delivery": "delivery"}
 SLOT_SUBJECT = "The time you wanted at {business} has room again"
 SLOT_TITLE = "There is room again at {business}"
-SLOT_LEAD = "The time you wanted at {business} has room again: {when}."
+SLOT_LEAD = "The time you wanted: {when}."
 SLOT_HOLD = "It isn't reserved for you. The first to order gets it."
 SLOT_BUTTON = "The business's page"
 SLOT_ONCE = (
@@ -45,8 +42,8 @@ CART_LEAD = "You chose at {business}: {items}. The order hasn't been sent yet."
 CART_MORE = "{items} and {count} more"
 CART_BUTTON = "Continue the order"
 CART_WHY = (
-    "You got this email because you agreed to get an advertising email about an "
-    "order you didn't send. No more than one email a week."
+    "You got this email because you agreed to get advertising about an order "
+    "you didn't send. No more than once a week."
 )
 CART_STOP = "Stop advertising emails about orders you did not send"
 SENDER_LINE = (

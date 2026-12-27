@@ -168,7 +168,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
       {recipes.length > 0 && (
         <section className="mt-12" aria-labelledby="season-recipes" data-testid="season-recipes">
           <SectionHeading id="season-recipes">{tHome("heading")}</SectionHeading>
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+          <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
             {recipes.map((r) => (
               <RecipeCard key={r.id} slug={r.producer_slug} recipe={r} byline={tHome("byline", { business: r.producer_name })} />
             ))}

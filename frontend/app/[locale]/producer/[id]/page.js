@@ -51,6 +51,11 @@ export async function generateMetadata(props) {
   // the status — in Next 16 generateMetadata streams too, so it measured 200
   // on production (13/11). The real 404 is minted by middleware.js (the
   // /producer/<id> existence check, MEH-3024) before the page runs.
+  // An admin opening a hidden test business (lib/owner-preview.js): the
+  // anonymous read cannot see it, so say nothing indexable.
+  if (!producer && isOwnerPreview(await props.searchParams)) {
+    return { title: { absolute: buildEntityTitle(null, locale) }, robots: { index: false, follow: false } };
+  }
   if (!producer) notFound();
 
   const path = producer ? buildPageUrl(producer).replace(SITE_URL, "") : `/producer/${id}`;
@@ -109,11 +114,13 @@ export default async function ProducerPage(props) {
   const params = await props.params;
   const producer = await getProducer(params.id);
   // generateMetadata already 404s this case; belt-and-braces for the body.
+  const searchParams = (await props.searchParams) || {};
+  // The browser asks again with the admin's own token; the backend decides.
+  if (!producer && isOwnerPreview(searchParams)) return <ProducerDetail key={params.id} />;
   if (!producer) notFound();
   // MEH-3708: the real 308 is minted by middleware.js; this covers the
   // requests it skips (a router prefetch, a fail-open lookup). ?preview=1
   // stays here, as in the middleware.
-  const searchParams = (await props.searchParams) || {};
   const servable = producer.slug && isSlugShaped(producer.slug) &&
     !staticRoutes.routes.includes(producer.slug.toLowerCase());
   if (servable && !isOwnerPreview(searchParams)) {

@@ -157,7 +157,7 @@ if baseline_path.exists():
         path, cp, n = line.split("\t")
         frozen[f"{path}\t{cp}"] = int(n)
 
-errors, notes = [], []
+errors = []
 for k, n in sorted(current.items()):
     allowed = frozen.get(k, 0)
     if n > allowed:
@@ -167,14 +167,10 @@ for k, allowed in sorted(frozen.items()):
     n = current.get(k, 0)
     if n < allowed:
         path, cp = k.split("\t")
-        # A warning, not a red: open PRs that rewrite these emails (#5101,
-        # #5080, #5124) would otherwise turn staging red the moment they land.
-        notes.append(f"  shrank: {path} now has {n} × {cp}, baseline says {allowed}. Run with --update-baseline to lock the drop in.")
+        errors.append(f"  STALE: {path} now has {n} × {cp}, baseline says {allowed}. Run with --update-baseline to lock the drop in.")
 
 total = sum(current.values())
 print(f"no-emoji-backend: {len(files)} files scanned · {total} emoji in string literals · baseline {sum(frozen.values())}")
-if notes:
-    print("\n".join(notes))
 if errors:
     print("\n".join(errors))
     sys.exit(1)

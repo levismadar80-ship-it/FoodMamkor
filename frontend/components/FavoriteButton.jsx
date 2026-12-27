@@ -5,8 +5,7 @@ import { useEffect, useState } from "react";
 import { HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
-import { showToast } from "@/lib/toast";
-import { setFavorite, takeFirstSaveHint } from "@/lib/favorite-save";
+import { useHeartSave } from "@/lib/use-heart-save";
 import { watchFavorited } from "@/lib/watch-favorited";
 import { useGuestHeart } from "@/lib/use-guest-heart";
 import LoginPromptModal from "./LoginPromptModal";
@@ -74,8 +73,7 @@ function ProducerFavoriteButton({
   businessAction = false,
 }) {
   const t = useTranslations("favorites.button");
-  // MEH-848: shared generic error copy (collapsed from favorites.button.error_generic).
-  const tError = useTranslations("error");
+  const save = useHeartSave();
   const { user } = useAuth();
   const [accountFavorited, setFavorited] = useState(false);
   const guest = useGuestHeart(producerId);
@@ -103,15 +101,15 @@ function ProducerFavoriteButton({
     // Seeds open from the heart on a save only; an unsave stays quiet.
     if (next) playSaveBloom(e?.currentTarget);
     setLoading(true);
-    const result = await setFavorite(producerId, next, setFavorited);
+    // MEH-2535: a page that handles the save itself (onFavorited opens the
+    // business page's «קבלת עדכונים» dialog) gets no toast on top of it —
+    // two confirmations for one tap, and on a phone the toast covers the
+    // dialog.
+    const result = await save.business(producerId, next, setFavorited, { quiet: Boolean(onFavorited) });
     setLoading(false);
-    if (result === "failed") {
-      showToast.error(tError("generic"));
-      return;
-    }
+    if (result === "failed") return;
     if (!next) {
       setShowAlertPanel(false);
-      if (result === "done") showToast.success(t("removed_toast"));
       return;
     }
     // MEH-1334: quiet (header actions row) suppresses the inline panel
@@ -122,16 +120,6 @@ function ProducerFavoriteButton({
     // suppressed above are precisely the ones that need it, and only on a
     // save the server accepted.
     onFavorited?.();
-    // MEH-2535: a page that handles the save itself (onFavorited opens the
-    // business page's «קבלת עדכונים» dialog) gets no toast on top of it —
-    // two confirmations for one tap, and on a phone the toast covers the
-    // dialog. The first-time hint is not spent here.
-    if (onFavorited) return;
-    const first = takeFirstSaveHint();
-    showToast.success(t(first ? "saved_toast_first_time" : "saved_toast"), {
-      icon: <HeartStraight size={18} weight="fill" />,
-      ...(first ? { duration: 4000 } : {}),
-    });
   };
 
   const label = labelWithItem(favorited ? t("remove_aria") : t("add_aria"), producerName);

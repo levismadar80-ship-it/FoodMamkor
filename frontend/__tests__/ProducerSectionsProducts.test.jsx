@@ -25,6 +25,7 @@ vi.mock("next/image", () => ({
 // page now loads lazily resolve to the real components, so the tests still see them.
 // optionalChunk passes the loader through, so the mock below still reads its source (MEH-3946).
 vi.mock("@/lib/optional-chunk", () => ({ optionalChunk: (load) => load }));
+vi.mock("@/components/ui/window-chunk", () => ({ windowChunk: (load) => load, WindowLoading: () => null }));
 vi.mock("next/dynamic", async () => ({
   default: (await import("./helpers/real-dynamic")).realDynamic(),
 }));
@@ -1303,7 +1304,7 @@ describe("ProducerSections products — photos or rows", () => {
     show(Array.from({ length: 10 }, (_, i) => ({ id: i + 1, name: `מוצר ${i + 1}`, image_url: PHOTO })));
     const items = screen.getAllByRole("listitem");
     expect(items).toHaveLength(9);
-    expect(items.filter((li) => li.classList.contains("hidden"))).toHaveLength(3);
+    expect(items.filter((li) => li.classList.contains("max-md:!hidden"))).toHaveLength(3);
     fireEvent.click(screen.getByTestId("products-toggle"));
     expect(screen.getAllByRole("listitem")).toHaveLength(10);
   });

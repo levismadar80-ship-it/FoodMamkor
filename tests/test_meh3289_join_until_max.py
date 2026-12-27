@@ -14,7 +14,7 @@ from datetime import timedelta
 
 import pytest
 
-import app.routers.group_buys as gb_router
+import app.services.group_buy_join_mails as gb_router
 from app.models.models import GroupBuyCommit
 from app.utils.clock import utc_now
 from conftest import auth_header, make_user

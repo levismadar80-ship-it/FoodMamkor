@@ -166,15 +166,23 @@ def attach_upcoming(result: Any, producer: Any, now: datetime) -> None:
 
 def _attach(result: Any, producer: Any, now: datetime) -> None:
     # Late import: product_order_menu imports the ORM models.
+    from app.schemas.catalog import UpcomingHandover
     from app.services.order_places import ORDER_POINT_KINDS  # MEH-4206
     from app.services.product_order_menu import closed_days
 
     closed = closed_days(producer)
     business = window_cutoff(producer.order_window)
+
+    def dates(days: list[str] | None, own: Cutoff | None) -> list[UpcomingHandover]:
+        # The schema's own type, not dicts: a dict in a model field serializes
+        # with a Pydantic warning on every business page (MEH-4467).
+        found = upcoming_dates(days, own or business, closed, now)
+        return [UpcomingHandover(**d) for d in found]
+
     for loc in result.locations:
         if loc.kind in ORDER_POINT_KINDS:
             own = row_cutoff(loc.order_cutoff_day, loc.order_cutoff_time)
-            loc.upcoming = upcoming_dates(loc.pickup_days, own or business, closed, now)
+            loc.upcoming = dates(loc.pickup_days, own)
     for area in result.delivery_areas:
         own = row_cutoff(area.order_cutoff_day, area.order_cutoff_time)
-        area.upcoming = upcoming_dates(area.delivery_days, own or business, closed, now)
+        area.upcoming = dates(area.delivery_days, own)

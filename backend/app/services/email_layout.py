@@ -356,6 +356,11 @@ def note_row(html: str) -> str:
     )
 
 
+def hi_line(first_name: str | None) -> str:
+    """«היי דנה,», or «היי,» when there is no name to greet."""
+    return f"היי {first_name}," if (first_name or "").strip() else "היי,"
+
+
 def greeting_html(greeting: str) -> str:
     """«שלום דנה,» as the first line of the body, escaped here. A greeting is
     never the heading: the heading says what the email is about (screen survey

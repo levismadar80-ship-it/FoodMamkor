@@ -27,6 +27,7 @@ from app.data.site_languages import DEFAULT_LANGUAGE
 from app.services.buyer_language import account_words, language_site_url
 from app.services.email import send_email, send_email_result
 from app.services.email_layout import (
+    hi_line,
     button,
     button_table,
     frame,
@@ -591,13 +592,13 @@ def send_owner_invite_email(
     the response and can send it by WhatsApp, which is the whole reason the
     response carries it.
     """
-    greeting = f"היי {first_name}," if (first_name or "").strip() else "היי,"
+    greeting = hi_line(first_name)
     privacy_url = f"{settings.frontend_url}{_PRIVACY_PATH}"
     subject = f"החנות של {business} במהמקור מוכנה, נשאר רק לאשר"
     body = (
         f"{greeting}\n\n"
         f"כמו שסיכמנו, הכנתי את החנות של {business} במהמקור.\n\n"
-        f"נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את התקנון ואת הצהרת "
+        f"נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את תנאי השימוש ואת הצהרת "
         f"הרישוי. אחרי האישור החנות באוויר, ואפשר לנהל אותה ישירות.\n\n"
         f"[בדיקה ואישור החנות]\n"
         f"{link}\n\n"
@@ -618,7 +619,7 @@ def send_owner_invite_email(
         greeting_html(greeting)
         + f"""\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;">כמו שסיכמנו, הכנתי את החנות של {business_html} במהמקור.</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את התקנון ואת הצהרת הרישוי. אחרי האישור החנות באוויר, ואפשר לנהל אותה ישירות.</p>
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את תנאי השימוש ואת הצהרת הרישוי. אחרי האישור החנות באוויר, ואפשר לנהל אותה ישירות.</p>
         """,
         button(link, "בדיקה ואישור החנות")
         + note_row(

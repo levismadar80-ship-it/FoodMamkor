@@ -24,6 +24,7 @@
 import { useCallback, useRef, useState } from "react";
 import api from "@/lib/api";
 import { useUserApi } from "@/lib/use-api";
+import { toggleInSet } from "@/lib/toggle-in-set";
 
 export function useReviewChecklist(approve) {
   const [openId, setOpenId] = useState(null);
@@ -127,9 +128,7 @@ export function useReviewChecklist(approve) {
       if (!current || checksRead[producerId] !== "ok") return;
       const seq = (checksSeq.current[producerId] = (checksSeq.current[producerId] ?? 0) + 1);
       const isLatest = () => checksSeq.current[producerId] === seq;
-      const next = new Set(current);
-      if (next.has(itemId)) next.delete(itemId);
-      else next.add(itemId);
+      const next = toggleInSet(current, itemId);
 
       setChecked((cur) => ({ ...cur, [producerId]: next }));
       setSaving((cur) => ({ ...cur, [producerId]: true }));

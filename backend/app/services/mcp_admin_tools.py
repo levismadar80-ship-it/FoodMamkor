@@ -36,15 +36,15 @@ from fastapi import HTTPException
 from sqlalchemy import ColumnElement, false, func, or_
 from sqlalchemy.orm import Session
 
-from app.models import Event, Producer, User
-from app.models.admin_ops import AdminAuditLog, OutreachLead
+from app.models import Event, Producer
+from app.models.admin_ops import OutreachLead
 from app.routers.admin_outreach import VALID_STATUSES, _with_matching_pages
 from app.services.admin_producer_reads import (
     admin_producer_list,
     admin_producer_or_404,
     admin_stats,
 )
-from app.services import mcp_admin_reads, mcp_apps_admin
+from app.services import admin_audit, mcp_admin_reads, mcp_apps_admin
 from app.services.listing_delivery_filters import city_contains
 from app.services.mcp_admin_draft_sections import SECTION_HANDLERS, SECTION_TOOLS
 from app.services.mcp_admin_outward import OUTWARD_HANDLERS, OUTWARD_TOOLS
@@ -353,17 +353,7 @@ def admin_list_audit_log(
 ) -> dict[str, Any]:
     _require_admin_scope(ctx, "admin:read")
     limit = int(arguments.get("limit") or AUDIT_LIMIT)
-    rows = (
-        ctx.db.query(AdminAuditLog)
-        .order_by(AdminAuditLog.created_at.desc(), AdminAuditLog.id.desc())
-        .limit(limit)
-        .all()
-    )
-    actor_ids = {r.actor_id for r in rows}
-    emails: dict[Any, Any] = {}
-    if actor_ids:
-        found = ctx.db.query(User.id, User.email).filter(User.id.in_(actor_ids)).all()
-        emails = {row_id: email for row_id, email in found}
+    rows, emails = admin_audit.page(ctx.db, limit)
     return {
         "items": [
             {

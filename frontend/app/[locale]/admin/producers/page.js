@@ -117,6 +117,7 @@ function ProducersAdminPage() {
       <AdminProducersTable
         rows={h.pagedVisible}
         loadError={h.loadError}
+        reading={h.reading}
         onRetryLoad={() => h.loadAllProducers()}
         incompleteOnly={h.incompleteOnly}
         storyCardOpenId={h.storyCardOpenId}

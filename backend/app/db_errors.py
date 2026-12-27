@@ -46,7 +46,7 @@ def _sqlstate(exc: DataError) -> str | None:
     return getattr(orig, "pgcode", None) or getattr(orig, "sqlstate", None)
 
 
-def _plain_422(request: Request, detail: str) -> Response:
+def _plain_422(request: Request, detail: object) -> Response:
     return as_problem(
         request, JSONResponse(status_code=422, content={"detail": detail})
     )
@@ -90,9 +90,7 @@ async def data_error(request: Request, exc: Exception) -> Response:
             "text_too_long_plain",
             "השמירה לא הושלמה: אחד השדות ארוך מדי. צריך לקצר אותו ולשמור שוב.",
         )
-    return as_problem(
-        request, JSONResponse(status_code=422, content={"detail": detail})
-    )
+    return _plain_422(request, detail)
 
 
 async def nul_in_value(request: Request, exc: Exception) -> Response:

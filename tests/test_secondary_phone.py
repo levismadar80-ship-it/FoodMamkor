@@ -173,6 +173,7 @@ def test_admin_create_keeps_the_second_number(client, db):
             "phone": "0522518862",
             "secondary_phone": "0522723011",
             "secondary_phone_label": "להזמנות",
+            "by_arrangement": True,
         },
         headers=auth_header(make_user(db, role="admin")),
     )

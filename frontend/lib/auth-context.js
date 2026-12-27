@@ -75,6 +75,7 @@ export function AuthProvider({ children }) {
   const [signInAgain, setSignInAgain] = useState(false);
   const awaited = useRef(/** @type {any} */ (null));
   const t = useTranslations("auth.toasts");
+  const tHeart = useTranslations("favorites.button");
 
   // MEH-434 — keep the Sentry launch_cohort tag in sync with the signed-in
   // user (derived client-side from user.created_at). Observability only.
@@ -325,6 +326,7 @@ export function AuthProvider({ children }) {
       showToast.success(t("favoritesMoved"), {
         id: "favorites-moved",
         icon: <HeartStraight size={18} weight="fill" />,
+        action: { label: tHeart("see_list"), href: "/favorites" },
       });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -7,20 +7,25 @@ Purpose:  A full event or one-off workshop takes a waitlist through the same
           it, and a waitlisted visitor who signs up keeps her row (promoted).
 Touches:  registrations (status 'waitlisted', waitlist_offered_at), Resend via
           registration_emails (queued by the caller after the commit).
-Does NOT: decide visibility (routers/registrations.py does), and offers
-          nothing when the host raises the cap — only a cancel, or a lower
-          «נרשמו מחוץ לאתר» (MEH-4800), frees a spot here.
+          A workshop also offers what an edit opened (MEH-4801): a lower
+          off-site number, a higher cap, a page back from review.
+Does NOT: decide visibility (routers/registrations.py does). An event offers
+          only after a cancel or a lower «נרשמו מחוץ לאתר» (MEH-4800).
           A recurring workshop's waitlist is offered like any other.
 Related:  routers/registrations.py::register_for_event / ::cancel_registration;
           services/booking_cancellations.py::_active_registrations (an item
-          cancelled by its business mails the waitlist too)
+          cancelled by its business mails the waitlist too);
+          routers/experiences.py::update_experience_row and
+          services/content_publish.py::publish_experience (offer_open_places)
 History:  MEH-3314 (creation); MEH-3441 (scope: one date of a workshop);
-          MEH-4800 (places_to_offer moved here from the router)
+          MEH-4800 (places_to_offer moved here from the router);
+          MEH-4801 (a workshop's places opened by an edit)
 """
 
 from __future__ import annotations
 
-from datetime import date, time
+import sys
+from datetime import date, time, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -35,6 +40,7 @@ from app.services import capabilities  # MEH-3180
 from app.services.booking_cancellations import _host_name_for, _message, is_test_item
 from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services.date_rules import has_started
+from app.services.experience_interest import page_is_up
 from app.services.registration_emails import RegistrantEmail, send_waitlist_offer
 from app.services.registrations import registered_counts
 from app.utils.clock import utc_now
@@ -42,6 +48,10 @@ from app.utils.clock import utc_now
 # MEH-3022: nothing grows without bound — a waitlist longer than this would
 # never be reached, and every row is a stranger's contact details.
 WAITLIST_MAX = 50
+
+# How long an edit counts a place as offered to somebody. After it, or when a
+# stranger took the place meanwhile, the next in line is asked.
+OFFER_STANDS = timedelta(hours=24)
 
 _WAITLIST_FULL = {"code": "waitlist_full", "message": "רשימת ההמתנה מלאה"}
 
@@ -229,3 +239,73 @@ def offer_next(
     message = _message(reg, item, _host_name_for(item))
     offer: Offer = (str(reg.email), message, item_url(item), is_test_item(item))
     return offer, int(reg.party_size or 1)
+
+
+def offer_open_places(db: Session, ex: Experience) -> list[Offer]:
+    """MEH-4801: offer the places a workshop has open now to whoever is still
+    waiting for them. A waitlist exists only because a date was full, so an
+    open place with somebody waiting means an edit opened it, and no cancel
+    will ever offer it. A place offered in the last day (OFFER_STANDS) is not
+    offered again, so any edit may call this. Only while the page is
+    up and takes sign-ups. The caller commits, then `queue_offers`."""
+    if ex.registration_method != "site_form" or not page_is_up(db, ex):
+        return []
+    if paid_stopped(db, ex):  # MEH-3180: the form would refuse her
+        return []
+    db.flush()  # the session does not autoflush; the counts below read rows
+    offers: list[Offer] = []
+    for scope, left in _open_places(db, ex):
+        # No cap any more: there is a place for the whole list.
+        places = sys.maxsize if left is None else left
+        offers += offer_places(db, ex, places - _on_offer(db, ex, scope), *scope)
+    return offers
+
+
+def queue_offers(background_tasks: BackgroundTasks, offers: list[Offer]) -> None:
+    """The offer emails. After the commit: the row is stamped by then."""
+    for to, message, url, test_cause in offers:
+        background_tasks.add_task(
+            send_waitlist_offer, to, message, url, test_cause=test_cause
+        )
+
+
+def _open_places(
+    db: Session, ex: Experience
+) -> list[tuple[tuple[Any, ...], int | None]]:
+    """[(scope, places left)]: one per upcoming date, or the one pool of a
+    workshop without dates that is still ahead."""
+    if sessions_svc.has_sessions(ex):
+        return [
+            (
+                sessions_svc.scope(
+                    date.fromisoformat(s["date"]), time.fromisoformat(s["time"])
+                ),
+                s["spots_left"],
+            )
+            for s in sessions_svc.public_list(db, ex)
+        ]
+    if not ex.is_recurring and (
+        ex.event_date is None
+        or sessions_svc._started((ex.event_date, ex.event_time or time.max))  # type: ignore[arg-type]
+    ):
+        return []
+    left = None
+    if ex.max_participants is not None:
+        signed = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)  # type: ignore[call-overload,list-item]
+        left = int(ex.max_participants) - int(ex.participants_count or 0) - signed
+    return [(sessions_svc.scope(None, None), left)]
+
+
+def _on_offer(db: Session, ex: Experience, scope: tuple[Any, ...]) -> int:
+    """Places offered lately to people who have not signed up yet."""
+    held = (
+        db.query(func.sum(Registration.party_size))
+        .filter(
+            Registration.experience_id == ex.id,
+            Registration.status == "waitlisted",
+            Registration.waitlist_offered_at > utc_now() - OFFER_STANDS,
+            *scope,
+        )
+        .scalar()
+    )
+    return int(held or 0)

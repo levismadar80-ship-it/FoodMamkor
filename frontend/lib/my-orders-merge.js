@@ -12,10 +12,12 @@
  *           backend/app/routers/product_order_buyer.py (orders),
  *           backend/app/routers/group_buy_mine.py (group buys),
  *           backend/app/services/rescue_reads.py `my_reservation_history` (bags)
- * History:  MEH-3698 (creation); MEH-4066 (what + image per row)
+ * History:  MEH-3698 (creation); MEH-4066 (what + image per row);
+ *           MEH-4467 (a group buy closed to joins)
  */
 
 import { parseNaiveUtc } from "@/lib/dates";
+import { groupBuyJoinState } from "@/lib/group-buy-join";
 
 /** An order in one of these is over: nothing more will happen to it. */
 export const ORDER_CLOSED = new Set(["handed", "declined", "cancelled", "expired", "no_show"]);
@@ -71,6 +73,17 @@ function orderRow(o) {
   };
 }
 
+/**
+ * MEH-4467: "open" is only the group's stage. A row says «open to join» while
+ * people really can; a deadline that passed before the daily job says nothing.
+ * @param {any} gb @param {Date} now @returns {string}
+ */
+function groupBuyStatus(gb, now) {
+  if (gb.status !== "open") return gb.status;
+  const state = groupBuyJoinState(gb, now);
+  return state === "open" && gb.full ? "full" : state;
+}
+
 /** @param {any} gb @param {Date} now @returns {MyOrderRow} */
 function groupBuyRow(gb, now) {
   // The schema requires a deadline; a value that does not parse still must
@@ -86,7 +99,7 @@ function groupBuyRow(gb, now) {
     // A group always has a title; the business name can be missing (MEH-4066:
     // then the row prints the title once, not twice).
     business: gb.producer_name || "", what: gb.title ? { name: gb.title, more: 0 } : null,
-    image: gb.producer_image_url ?? null, status: gb.status,
+    image: gb.producer_image_url ?? null, status: groupBuyStatus(gb, now),
     when: at, sortAt: at.getTime(), active,
   };
 }

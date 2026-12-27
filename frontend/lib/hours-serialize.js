@@ -16,7 +16,8 @@
  *           HoursCard field (MEH-1242 PR5); serializer keeps the stored string
  *           byte-compatible so DB/API/parseHours never change.
  */
-import { DAY_ABBR, parseHours, readsWholeWeek, clockToMinutes } from "./hours";
+import { dayRangeRules } from "./day-ranges";
+import { DAY_ABBR, parseHours, readsWholeWeek } from "./hours";
 
 // Sensible defaults for a freshly-opened day row (editor UX only — never
 // persisted unless the row is toggled open).
@@ -41,40 +42,14 @@ function emptyRange() {
   return { from: DEFAULT_OPEN, to: DEFAULT_CLOSE };
 }
 
-const MINUTES_IN_DAY = 24 * 60;
-const NEW_RANGE_LENGTH_MIN = 2 * 60;
+// «24:00» is a legal close here («until midnight», lib/hours.js), so the shape is all that is checked.
 const HHMM_RE = /^\d{2}:\d{2}$/;
 
-const toHHMM = (min) =>
-  `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-
-/**
- * The range to append after `last` — starts where it ended (adjacency is legal
- * in this grammar) and runs two hours, clamped to the end of the day. Appending
- * the generic 09:00 default instead would collide with any existing morning
- * block, so the owner would meet a validation error she did not cause.
- */
-export function nextRange(last) {
-  if (!last || !HHMM_RE.test(last.to ?? "")) return emptyRange();
-  const from = clockToMinutes(last.to);
-  // No room left in the day. Returning {from: "23:59", to: "23:59"} here would
-  // hand the owner a row that fails validation the moment it appears — an
-  // unsaveable form she did not break. `canAddRange` hides the control instead.
-  if (from >= MINUTES_IN_DAY - 1) return null;
-  return { from: toHHMM(from), to: toHHMM(Math.min(from + NEW_RANGE_LENGTH_MIN, MINUTES_IN_DAY - 1)) };
-}
-
-/**
- * Whether "+ range" should be offered for this row: under the cap AND with
- * room left in the day after the last range. Both conditions, because the cap
- * alone would still offer an append that cannot produce a valid range.
- */
-export function canAddRange(day) {
-  if (!day?.open) return false;
-  const ranges = day.ranges ?? [];
-  if (ranges.length >= MAX_RANGES_PER_DAY) return false;
-  return nextRange(ranges[ranges.length - 1]) !== null;
-}
+export const { nextRange, canAddRange, dayIssues } = dayRangeRules({
+  max: MAX_RANGES_PER_DAY,
+  clock: HHMM_RE,
+  firstRange: emptyRange,
+});
 
 // Build the 7-row editor model (index 0=Sun … 6=Sat) from an existing
 // opening_hours string. Unparseable / empty → all-closed rows. Callers detect
@@ -112,47 +87,6 @@ export function rowsHoldAll(raw) {
 // Per-day validity. Returns the indices of the offending rows (empty = valid).
 export function invalidDayIndices(days) {
   return dayIssues(days).map((issue) => issue.index);
-}
-
-/**
- * MEH-1870: the same rule set, but keeping WHY the row is bad so the editor can
- * name the actual mistake. A pair that ends before it starts and two ranges
- * that overlap are different errors; one shared message would describe at most
- * one of them correctly.
- *
- * Ordering and overlap are one comparison: a later range starting before the
- * previous one ended is unrepresentable either way. Adjacency (13:00 → 13:00)
- * is allowed — it is a contiguous stretch, not an overlap.
- *
- * @returns {Array<{index: number, reason: "invalid_range"|"invalid_overlap"}>}
- */
-export function dayIssues(days) {
-  const issues = [];
-  days.forEach((day, i) => {
-    if (!day?.open) return;
-    const ranges = day.ranges ?? [];
-    if (ranges.length === 0 || ranges.length > MAX_RANGES_PER_DAY) {
-      issues.push({ index: i, reason: "invalid_range" });
-      return;
-    }
-    let prevTo = null;
-    for (const range of ranges) {
-      if (
-        !HHMM_RE.test(range?.from ?? "") ||
-        !HHMM_RE.test(range?.to ?? "") ||
-        clockToMinutes(range.to) <= clockToMinutes(range.from)
-      ) {
-        issues.push({ index: i, reason: "invalid_range" });
-        return;
-      }
-      if (prevTo !== null && clockToMinutes(range.from) < prevTo) {
-        issues.push({ index: i, reason: "invalid_overlap" });
-        return;
-      }
-      prevTo = clockToMinutes(range.to);
-    }
-  });
-  return issues;
 }
 
 /** The range list of one editor row, rendered as "09:00-13:00 16:00-19:00". */

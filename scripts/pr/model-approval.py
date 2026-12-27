@@ -445,6 +445,17 @@ def report(since):
             found = look if is_look else full
             if not found:
                 continue
+            later = ""
+            if found[0] == "UNREADABLE":
+                # `answer` refuses then. Here an ordinary comment after an OK must
+                # not take the PR off the list she picks from.
+                # One that says «verdict», or was edited, may be an objection and stays.
+                only = [c for c in comments if re.search("verdict", c["body"] or "", re.I)
+                        or c.get("updated_at") != c.get("created_at")]
+                for form in (VERDICT, LOOK_VERDICT):
+                    alone = verdict_in(only, form)
+                    if only and alone and alone[0] != "UNREADABLE":
+                        found, is_look, later = alone, form is LOOK_VERDICT, ", a comment came after it"
             back = sum(bool(m) and m[1] != "OK" for c in comments for rx in (VERDICT, LOOK_VERDICT)
                        for m in [rx.fullmatch(c["body"] or "")])
             pr, commits = api(f"pulls/{n}"), all_pages(f"pulls/{n}/commits")
@@ -453,7 +464,7 @@ def report(since):
             what = outcome(found[0], pr, changed, bool(undone))
             counts[what] = counts.get(what, 0) + 1
             passed += [n] if found[0] == "OK" else []
-            print(f"#{n} {'look ' if is_look else ''}{found[0]}: {what}" + (f", sent back {back} times" if back else ""))
+            print(f"#{n} {'look ' if is_look else ''}{found[0]}: {what}" + later + (f", sent back {back} times" if back else ""))
     except (OSError, ValueError, KeyError) as e:
         print(f"UNREAD: {e}")
         return 2
