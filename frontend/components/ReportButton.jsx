@@ -3,6 +3,7 @@
 
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -14,7 +15,11 @@ import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import { optionalChunk } from "@/lib/optional-chunk";
+import { usePreviewMode } from "@/lib/preview-mode";
 import SHARED from "@/lib/server-constants.json";
+
+const BusinessReportDialog = dynamic(optionalChunk(() => import("@/components/BusinessReportDialog"), "BusinessReportDialog"), { ssr: false });
 
 // MEH-2999: `quiet` = the business page's fine-print row — same small grey
 // underlined link as its neighbours, led by a « · » separator. The red trigger
@@ -24,6 +29,8 @@ import SHARED from "@/lib/server-constants.json";
 // /reports/{kind}/{itemId}, its own trigger label, always the quiet look and
 // no separator (it stands alone at the end of the item's page, as Airbnb's
 // and Eventbrite's «report this listing / event» do).
+// MEH-1266, 27/12/2026: a business is reported by anyone, in its own dialog
+// (BusinessReportDialog, loaded on the press); an item only by a signed-in visitor.
 /**
  * @param {{ producerId?: string, quiet?: boolean, kind?: "recipe" | "experience" | "event" | "group_buy", itemId?: string, className?: string }} props
  */
@@ -31,6 +38,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
   const t = useTranslations("report");
   const tMissing = useTranslations("forms.missing");
   const user = useOptionalAuth()?.user;
+  const preview = usePreviewMode();
   const [showModal, setShowModal] = useState(false);
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -38,7 +46,8 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
   const [sending, setSending] = useState(false);
 
 
-  if (!user) return null;
+  // A hidden page has nobody to report it: the server answers a guest 404 there.
+  if (!user && (kind || preview)) return null;
 
   // Any way out of the thank-you (the button, Escape, the backdrop) leaves an
   // empty form for the next report; an unsent text is kept.
@@ -56,8 +65,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
     setSending(true);
     setError("");
     try {
-      if (kind) await api.post(`/reports/${kind}/${itemId}`, { reason });
-      else await api.post(`/producers/${producerId}/report`, { reason });
+      await api.post(`/reports/${kind}/${itemId}`, { reason });
       setSubmitted(true);
     } catch (err) {
       // MEH-959: detailToMessage collapses a 422 array detail to one string
@@ -87,7 +95,10 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
         {label}
       </Pressable>
 
-      {showModal && (
+      {showModal && !kind && producerId && (
+        <BusinessReportDialog producerId={producerId} onClose={() => setShowModal(false)} />
+      )}
+      {showModal && kind && (
         <Dialog labelledBy="report-dialog-title" mobileSheet onClose={close}>
             {submitted ? (
               <DoneMessage
@@ -98,7 +109,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
               />
             ) : (
               <form onSubmit={handleSubmit}>
-                <Heading level={3} size={3} id="report-dialog-title" className="mb-4">{kind ? label : t("form_heading")}</Heading>
+                <Heading level={3} size={3} id="report-dialog-title" className="mb-4">{label}</Heading>
                 <Textarea inline size="sm" rows={2}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}

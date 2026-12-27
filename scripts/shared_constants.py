@@ -361,6 +361,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
         "ReviewReportCreate": ("details", "reporter_email"),
         "ProducerInfoReportCreate": ("message", "reporter_email"),
         "ReportCreate": ("reason",),
+        "BusinessReportCreate": ("reason", "reporter_email"),
     },
     "app.schemas.reviews": {
         "ReviewReplyUpdate": ("reply",),

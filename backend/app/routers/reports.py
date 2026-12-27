@@ -1,8 +1,9 @@
 """
 Module:   reports
-Purpose:  A signed-in visitor reports a business (MEH-1266) or one of its
-          items — a recipe, an experience, an event or a group buy
-          (MEH-4182) — and the admin works the open reports at /admin/reports.
+Purpose:  A visitor reports a business (MEH-1266), with or without an account,
+          or a signed-in one reports one of its items — a recipe, an
+          experience, an event or a group buy (MEH-4182) — and the admin works
+          the open reports at /admin/reports.
 Touches:  reports table; Resend via report_notifications (admin email).
 Does NOT: report a review or wrong details — those are email-only, no row
           (routers/report_info.py, MEH-3260 / MEH-1443).
@@ -10,10 +11,12 @@ Related:  models/engagement.py Report + REPORT_TARGETS; the public gates
           reused per kind: saved_items._visible_recipes / _visible_events,
           visible_experiences_query, public_group_buys_query.
 History:  MEH-1266; MEH-773 (409 + race backstop); MEH-3223 (admin email);
-          MEH-4182 (item reports).
+          MEH-4182 (item reports); 27/12/2026 a business report is open to
+          guests, with a category (Sapir 26/12: food safety).
 """
 
 from collections.abc import Callable
+from datetime import timedelta
 from typing import Any, Literal
 from uuid import UUID
 
@@ -24,7 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.services.producer_queries import business_not_found
 from app.api_errors import api_error_detail
-from app.auth import get_current_user, require_admin
+from app.auth import get_current_user, get_current_user_optional, require_admin
 from app.database import get_db
 from app.models import Event, Experience, Producer, ProducerRecipe, Report, User
 from app.models.models import GroupBuy
@@ -32,7 +35,8 @@ from app.rate_limit import limiter
 from app.services.offer_supply import visible_experiences_query
 from app.services.offer_supply import public_group_buys_query
 from app.routers.saved_items import _visible_events, _visible_recipes
-from app.schemas.schemas import ReportCreate
+from app.schemas.schemas import BusinessReportCreate, ReportCreate
+from app.services.human_check import require_human
 from app.services.report_notifications import notify_admin_new_report
 from app.utils.clock import utc_now
 
@@ -46,21 +50,32 @@ AUTO_FLAG_THRESHOLD = 3
 
 
 @router.post("/producers/{producer_id}/report", status_code=201, response_model=None)
-@limiter.limit("5/hour")
+@limiter.limit("5/hour;10/day")
 def report_producer(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3223 added background_tasks
     request: Request,
     producer_id: UUID,
-    data: ReportCreate,
+    data: BusinessReportCreate,
     background_tasks: BackgroundTasks,
-    user: User = Depends(get_current_user),
+    user: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
+    """Anyone may report a business. What an account used to give (one report per
+    person) is replaced for a guest by the robot check, the per-address limit
+    and dropping a resend of the same words; her report never moves the 3+ flag
+    or the public count, and nothing here hides a page."""
+    if user is None:
+        require_human(request, "report")
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
+    # A guest reaches only a public page, so this never tells that a hidden id exists.
+    if not producer or (user is None and producer.status != "approved"):
         raise business_not_found()
 
+    if user is None:
+        if _guest_resend(db, producer_id, data):
+            return {"detail": "Report submitted", "flagged_for_review": False}
+
     # Check if user already reported this producer
-    existing = (
+    existing = user is not None and (
         db.query(Report)
         .filter(
             Report.reporter_id == user.id,
@@ -75,9 +90,10 @@ def report_producer(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-322
         raise HTTPException(status_code=409, detail="כבר דיווחת על בית עסק זה")
 
     report = Report(
-        reporter_id=user.id,
+        reporter_id=user.id if user is not None else None,
         producer_id=producer_id,
         reason=data.reason,
+        category=data.category,
     )
     db.add(report)
     # MEH-773: the unique index backstops the check-then-act (MEH-4182: now
@@ -101,15 +117,37 @@ def report_producer(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-322
         str(data.reason),
         int(count or 0),
         test_cause=bool(producer.is_test),  # MEH-2952
+        category=data.category,
+        guest=user is None,
+        reporter_email=data.reporter_email,
     )
 
     return {"detail": "Report submitted", "flagged_for_review": flagged}
 
 
+def _guest_resend(db: Session, producer_id: UUID, data: BusinessReportCreate) -> bool:
+    """The same words about the same business within a day: a second press, or
+    someone filling the queue. Read from the rows, not from memory, so a send
+    that failed half way is not mistaken for one that arrived."""
+    return (
+        db.query(Report.id)
+        .filter(
+            Report.producer_id == producer_id,
+            Report.reporter_id.is_(None),
+            Report.reason == data.reason,
+            Report.category.is_not_distinct_from(data.category),
+            Report.created_at > utc_now() - timedelta(days=1),
+        )
+        .first()
+        is not None
+    )
+
+
 def _open_reporters(db: Session, producer_id: Any) -> int:
     """How many people have an OPEN report on this business or its items
     (MEH-1266: closed reports drop out). MEH-4182: people, not rows — one
-    visitor reporting four items must not reach the 3+ flag alone."""
+    visitor reporting four items must not reach the 3+ flag alone. COUNT
+    DISTINCT skips NULL, so guests, who cannot be told apart, do not count."""
     return int(
         db.query(func.count(func.distinct(Report.reporter_id)))
         .filter(Report.producer_id == producer_id, Report.status == OPEN_STATUS)
@@ -293,6 +331,8 @@ def _admin_row(r: Report, producer: Producer | None) -> dict[str, Any]:
     return {
         "id": str(r.id),
         "reason": r.reason,
+        "category": r.category,
+        "guest": r.reporter_id is None,
         "created_at": r.created_at.isoformat(),
         "target_kind": kind,
         "target_title": r.target_title,

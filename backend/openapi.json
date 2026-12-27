@@ -4986,6 +4986,52 @@
         "title": "BusinessOrdersOut",
         "type": "object"
       },
+      "BusinessReportCreate": {
+        "description": "A report on a business, from anyone. `category` is optional only for a\npage opened before the dialog asked for it.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "food_safety",
+                  "misleading",
+                  "order",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "reporter_email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "maxLength": 254,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reporter Email"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "BusinessReportCreate",
+        "type": "object"
+      },
       "BusinessSuggestionAck": {
         "description": "The ENTIRE public response to POST /business-suggestions: `{\"ok\": true}`.\n\nThis model exists so the no-leak guarantee is structural rather than a\npromise about what the router happens to return. A duplicate suggestion and\na brand-new one produce byte-identical bodies, so the endpoint cannot be\nused to probe whether a business is already in the outreach queue; and\nthere is no field here that could ever carry a lead id or the suggester's\nemail.\n\n# DO NOT add fields to this model — every addition is a disclosure on an\n#        unauthenticated endpoint (MEH-2633).",
         "properties": {
@@ -62669,6 +62715,7 @@
     },
     "/producers/{producer_id}/report": {
       "post": {
+        "description": "Anyone may report a business. What an account used to give (one report per\nperson) is replaced for a guest by the robot check, the per-address limit\nand dropping a resend of the same words; her report never moves the 3+ flag\nor the public count, and nothing here hides a page.",
         "operationId": "report_producer_producers__producer_id__report_post",
         "parameters": [
           {
@@ -62686,7 +62733,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReportCreate"
+                "$ref": "#/components/schemas/BusinessReportCreate"
               }
             }
           },

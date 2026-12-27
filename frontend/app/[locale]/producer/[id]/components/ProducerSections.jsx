@@ -923,8 +923,8 @@ export default function ProducerSections({
           >
             {t("producer.detail.contact_card.report_info_link")}
           </Pressable>
-          {/* Signed-in only (ReportButton returns null for a guest), so it
-              carries its own leading separator. */}
+          {/* Nothing for a guest on a preview, so it carries its own leading
+              separator. */}
           <ReportButton producerId={producer.id} quiet />
         </div>
       </div>
