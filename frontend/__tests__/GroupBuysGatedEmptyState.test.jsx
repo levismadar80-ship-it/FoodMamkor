@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { uuidFor } from "./helpers/contract-row";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 // MEH-1709 — the producer group-buys dashboard, seen by a business owner in
 // the window between registering and being approved.
@@ -172,12 +172,11 @@ describe("group-buys dashboard — gated empty state (MEH-1709)", () => {
       fixture.groupBuys = count ? [groupBuy()] : [];
       render(<ProducerGroupBuysPage />);
       await screen.findByText(count ? K.openForm : K.emptyCta);
-      const trigger = screen.getByTestId("whats-this-group-buy");
-      const guide = screen.getByTestId("group-buys-guide-link");
-      expect(guide.parentElement).toBe(trigger.parentElement);
-      const panel = document.getElementById(trigger.getAttribute("aria-controls"));
-      expect(trigger.parentElement.contains(panel)).toBe(false);
-      expect(trigger.parentElement.nextElementSibling).toBe(panel);
+      const row = screen.getByTestId("whats-this-group-buy-row");
+      expect(within(row).getByTestId("group-buys-guide-link")).toBeInTheDocument();
+      fireEvent.click(within(row).getByTestId("whats-this-group-buy"));
+      expect(screen.getByText("whats_this.group_buy")).toBeVisible();
+      expect(within(row).queryByText("whats_this.group_buy")).not.toBeInTheDocument();
     });
   });
 

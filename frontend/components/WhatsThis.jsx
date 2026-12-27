@@ -40,7 +40,9 @@ export default function WhatsThis({ content, label, className = "", testId, besi
     <div className={className}>
       {/* MEH-1115: ≥44px tap target (DESIGN.md interactive sizing minimums);
           text-sm meets the ≥14px interactive-text floor. */}
-      <div className="flex flex-wrap items-center gap-x-4">
+      {/* Only with a neighbour: a flex row drops the few pixels of the text
+          line, and «מה להכין» then ran into the heading above at 200% text. */}
+      <div data-testid={testId && `${testId}-row`} className={beside ? "flex flex-wrap items-center gap-x-4" : undefined}>
         <Pressable
           type="button"
           data-testid={testId}
