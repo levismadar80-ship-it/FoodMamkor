@@ -49,7 +49,6 @@
       "login": "Sign in",
       "terms": "Terms of Use",
       "cancel_deal": "Cancel a transaction",
-      "open_source": "Open-source licences",
       "business_terms": "Terms for businesses",
       "privacy_short": "Privacy",
       "accessibility": "Accessibility",
@@ -1519,6 +1518,7 @@
           "groups_other": "More products",
           "groups_aria": "Filter products by group",
           "groups_popular": "Most ordered",
+          "most_ordered": "Most ordered",
           "search_label": "Search products",
           "search_placeholder": "e.g. focaccia",
           "search_empty": "No product matches “{query}”.",
@@ -1777,8 +1777,11 @@
         "amount": "₪{amount}",
         "amount_estimate": "up to ₪{amount}",
         "delivery_free": "Free",
+        "free_delivery_short": "{sum} more for free delivery",
+        "free_delivery_reached": "You've reached free delivery",
         "order_by": "To get it on {day}, send the request by {by}.",
         "after_send": "After you send it, the business confirms the order and we message you on WhatsApp.",
+        "not_paying_now": "Nothing to pay now.",
         "auto_title": "Automatic confirmation",
         "auto_after_send": "Your order is confirmed as soon as you send it, and we message you on WhatsApp.",
         "payment_line": "You pay the business directly ({methods}), not on the site.",
@@ -7202,6 +7205,7 @@
     "meta_description": "Terms of use for Mehamakor, which connects local food businesses with shoppers in Israel: the rules for using the site and what each side is responsible for.",
     "heading": "Terms of Use",
     "date_label": "Last updated: {date}",
+    "open_source": "The site is also built with open-source software. <link>See the licences</link>",
     "sections": {
       "operator": {
         "title": "Site operator details",
@@ -13025,6 +13029,7 @@
     "action_confirm_body": "The customer gets a confirmation on WhatsApp",
     "action_propose_body": "Another time or another price",
     "action_decline_body": "If you can't make it",
+    "owner_seen": "When an order waiting for approval appears on your screen, the customer’s order page says “The business has seen it”. They don’t see the time.",
     "owner_estimate": "Products sold by weight show “Estimated price”. You write the final price after weighing.",
     "after_title": "After you approve",
     "after_intro": "From here the order moves through these steps. We send the messages to the customer; you only tap the right button.",
@@ -13261,7 +13266,8 @@
     "link_inactive": "The link to this order no longer works. If you sent it from your account on the site, it is under <orders>My orders</orders>. For any question about it, contact the business directly.",
     "progress": {
       "label": "Order progress",
-      "sent": "Sent"
+      "sent": "Sent",
+      "seen": "The business has seen it"
     },
     "pickup_day": {
       "lead": "Let {business_name} know with a ready WhatsApp message:",
@@ -13279,6 +13285,8 @@
       "us_only": "For help with this order,"
     },
     "sent": "Request sent, waiting for approval",
+    "sent_to": "Your request went straight to {name}",
+    "sent_to_business": "Your request went straight to the business",
     "waiting": "We'll message you as soon as there's an answer. If there's no answer by {deadline}, the request is cancelled.",
     "confirmed": "Order confirmed",
     "when_pickup": "Pickup on {day}, {from}–{until} · {address}",
@@ -13783,7 +13791,7 @@
   "mcp_docs": {
     "meta_title": "Mehamakor for AI assistants (MCP)",
     "meta_description": "How to connect Claude, ChatGPT or any MCP client to Mehamakor. Search local food businesses with no login, and order or manage a business page by signing in to your account.",
-    "heading": "Mehamakor inside {assistants}",
+    "heading": "Mehamakor inside AI assistants",
     "install": {
       "cursor": "Add to <ui>Cursor</ui>",
       "vscode": "Add to <ui>VS Code</ui>",
