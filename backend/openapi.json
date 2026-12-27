@@ -1703,8 +1703,20 @@
         "type": "object"
       },
       "AdminPackagingStampApproveIn": {
-        "description": "Approve exactly what admin reviewed: the photo she saw (`stamp_url`,\n409 if the owner replaced it meanwhile) and the body's name as it will be\nshown — the owner's, or her correction to match the print.",
+        "description": "Approve exactly what admin reviewed: the photo and the product's name\nshe saw (409 if the owner changed either meanwhile) and the body's name as it will be\nshown — the owner's, or her correction to match the print.",
         "properties": {
+          "product_name": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
           "stamp_url": {
             "maxLength": 500,
             "minLength": 1,
@@ -9541,6 +9553,18 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
           }
         },
         "required": [
@@ -14402,6 +14426,26 @@
           "credential"
         ],
         "title": "LoginVerify",
+        "type": "object"
+      },
+      "LogoutAllIn": {
+        "additionalProperties": false,
+        "description": "The optional body of /auth/logout-all-devices: this browser's push\naddress, so its order notifications stay on while every other device's end.",
+        "properties": {
+          "keep_endpoint": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep Endpoint"
+          }
+        },
+        "title": "LogoutAllIn",
         "type": "object"
       },
       "MarketStandIn": {
@@ -24137,11 +24181,6 @@
             ],
             "title": "Rejection Reason Code"
           },
-          "report_count": {
-            "default": 0,
-            "title": "Report Count",
-            "type": "integer"
-          },
           "requested_changes": {
             "anyOf": [
               {
@@ -26464,11 +26503,6 @@
           "products_count": {
             "default": 0,
             "title": "Products Count",
-            "type": "integer"
-          },
-          "report_count": {
-            "default": 0,
-            "title": "Report Count",
             "type": "integer"
           },
           "rescue_today": {
@@ -29849,6 +29883,11 @@
               }
             ]
           },
+          "kashrut_text_hidden": {
+            "default": false,
+            "title": "Kashrut Text Hidden",
+            "type": "boolean"
+          },
           "kashrut_verified_at": {
             "anyOf": [
               {
@@ -30155,11 +30194,6 @@
               }
             ],
             "title": "Rejection Reason Code"
-          },
-          "report_count": {
-            "default": 0,
-            "title": "Report Count",
-            "type": "integer"
           },
           "requested_changes": {
             "anyOf": [
@@ -32519,6 +32553,11 @@
             ],
             "title": "Image Url"
           },
+          "in_stock": {
+            "default": true,
+            "title": "In Stock",
+            "type": "boolean"
+          },
           "min_order_qty": {
             "anyOf": [
               {
@@ -33310,6 +33349,11 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "in_stock": {
+            "default": true,
+            "title": "In Stock",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",
@@ -36169,7 +36213,7 @@
         "type": "object"
       },
       "RescueHandedOut": {
-        "description": "MEH-4461: one reservation, as the counter gets it back after «נמסר».\n\nThe same fields as `RescueOrderOut` minus `user_id`: order staff mark bags\nhanded too, and the business sees codes, never who (MEH-1651).",
+        "description": "MEH-4461: one reservation, as the business gets it back after a mark.\n\nThe same fields as `RescueOrderOut` minus `user_id`: order staff mark bags\nhanded too, and the business sees codes, never who (MEH-1651).",
         "properties": {
           "cancelled_at": {
             "anyOf": [
@@ -43253,6 +43297,23 @@
               ],
               "title": "Expected Status"
             }
+          },
+          {
+            "in": "query",
+            "name": "seen_updated_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seen Updated At"
+            }
           }
         ],
         "responses": {
@@ -49178,6 +49239,23 @@
               ],
               "title": "Expected Status"
             }
+          },
+          {
+            "in": "query",
+            "name": "seen_updated_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seen Updated At"
+            }
           }
         ],
         "responses": {
@@ -51124,8 +51202,25 @@
     },
     "/auth/logout-all-devices": {
       "post": {
-        "description": "Invalidate all existing sessions by incrementing token_version.\n\nReturns a new token for the current session so the caller stays\nauthenticated. All other devices receive 401 on their next request.",
+        "description": "Invalidate all existing sessions by incrementing token_version.\n\nReturns a new token for the current session so the caller stays\nauthenticated. All other devices receive 401 on their next request,\nand none of them hears the business's new orders any more (MEH-4650):\nonly this browser's notification, named in the body, stays on.",
         "operationId": "logout_all_devices_auth_logout_all_devices_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/LogoutAllIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -51136,6 +51231,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "security": [
@@ -54114,6 +54219,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -54129,6 +54235,7 @@
             "required": false,
             "schema": {
               "default": "open",
+              "maxLength": 20,
               "title": "Status",
               "type": "string"
             }
@@ -68152,7 +68259,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RescueOrderOut"
+                  "$ref": "#/components/schemas/RescueHandedOut"
                 }
               }
             },
@@ -68211,7 +68318,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RescueOrderOut"
+                  "$ref": "#/components/schemas/RescueHandedOut"
                 }
               }
             },

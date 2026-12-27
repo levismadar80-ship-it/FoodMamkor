@@ -187,6 +187,7 @@
 
 | משתנה | קבצים (`frontend/`) |
 |---|---|
+| `CALENDAR_TZ_CHILD` | `__tests__/CalendarView.test.jsx` |
 | `CI` | `e2e/flows/82-random-taps.spec.ts`, `e2e/flows/97-every-form.spec.ts`, `e2e/flows/_every-page.ts` +5 |
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +2 |
 | `DEMO_CONSUMER_PASSWORD` | `__tests__/RedactReporter.test.js`, `e2e/flows/_persona-shared.ts` |

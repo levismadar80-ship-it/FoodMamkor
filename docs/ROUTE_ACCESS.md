@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-608 routes. admin: 177 · verified business owner: 21 · business owner: 129 · signed in: 119 · anyone (sign-in optional): 28 · anyone: 134
+608 routes. admin: 177 · verified business owner: 22 · business owner: 128 · signed in: 119 · anyone (sign-in optional): 28 · anyone: 134
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -338,8 +338,8 @@
 | POST | `/owner-emails/unsubscribe/one-click` | anyone | 300 per 1 hour |
 | POST | `/page-freshness/confirm` | anyone | 20 per 1 hour |
 | GET | `/partner-stores` | anyone | 60 per 1 minute |
-| POST | `/pricing/ai-fill` | anyone | 300 per 1 day; 60 per 1 day; 20 per 1 hour |
-| POST | `/pricing/ai-fill-image` | anyone | 40 per 1 day; 3 per 1 hour; 6 per 1 day |
+| POST | `/pricing/ai-fill` | anyone | 20 per 1 hour; 60 per 1 day; 300 per 1 day |
+| POST | `/pricing/ai-fill-image` | anyone | 3 per 1 hour; 6 per 1 day; 40 per 1 day |
 | POST | `/producer-access-request` | anyone (sign-in optional) | 10 per 1 day; 3 per 1 hour |
 | POST | `/producer-claim` | signed in | 10 per 1 hour |
 | POST | `/producer-claim/new-link-request` | anyone | 5 per 1 hour |
@@ -511,7 +511,7 @@
 | GET | `/producers/me/social-consent` | business owner | 60 per 1 minute |
 | PUT | `/producers/me/social-consent` | business owner | 10 per 1 minute |
 | GET | `/producers/me/staff` | business owner | 60 per 1 minute |
-| POST | `/producers/me/staff` | business owner | 10 per 1 hour |
+| POST | `/producers/me/staff` | verified business owner | 10 per 1 hour |
 | DELETE | `/producers/me/staff/{staff_id}` | business owner | 30 per 1 hour |
 | PATCH | `/producers/me/staff/{staff_id}` | business owner | 60 per 1 hour |
 | POST | `/producers/me/submit-for-review` | business owner | 5 per 1 hour |
@@ -529,7 +529,7 @@
 | POST | `/producers/search-impressions` | anyone | 30 per 1 minute |
 | GET | `/producers/{producer_id}` | anyone (sign-in optional) | 120 per 1 minute |
 | POST | `/producers/{producer_id}/contact-click` | anyone | 10 per 1 minute |
-| POST | `/producers/{producer_id}/delivery-waitlist` | anyone (sign-in optional) | 10 per 1 minute |
+| POST | `/producers/{producer_id}/delivery-waitlist` | anyone (sign-in optional) | 10 per 1 minute; 30 per 1 hour |
 | GET | `/producers/{producer_id}/google-rating` | anyone | 60 per 1 minute |
 | POST | `/producers/{producer_id}/item-click` | anyone (sign-in optional) | 20 per 1 minute |
 | GET | `/producers/{producer_id}/kashrut-cert/{badge_code}` | anyone | 30 per 1 minute |

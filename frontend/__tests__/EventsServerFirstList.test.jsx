@@ -191,6 +191,18 @@ describe("server-first list (MEH-2233)", () => {
     expect(api.get.mock.calls[0][1].params.city).toBe("חיפה");
   });
 
+  // The live site on 26/12/2026: no events at all, and a link with ?city=. The
+  // town's row had no place in the HTML, so the page moved 106px on a phone.
+  it("a link with a city to an empty tab: the town's place is in the HTML", async () => {
+    const empty = { events: [], experiences: [] };
+    expect(renderToString(<EventsClient initialRows={empty} />)).toContain("data-offer-city-slot");
+    window.history.replaceState(null, "", "/?city=%D7%97%D7%99%D7%A4%D7%94");
+    api.get.mockResolvedValue({ data: [] });
+    render(<EventsClient initialRows={empty} />, { wrapper: FreshSwr });
+    const pill = await screen.findByTestId("events-active-city");
+    expect(pill.closest("[data-offer-city-slot]")).not.toBeNull();
+  });
+
   it("no server rows → one client request, as before", async () => {
     render(<EventsClient initialRows={{ events: null, experiences: null }} />, { wrapper: FreshSwr });
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));

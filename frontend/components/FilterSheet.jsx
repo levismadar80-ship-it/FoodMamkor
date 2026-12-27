@@ -450,12 +450,15 @@ export default function FilterSheet({
   const overlay = (
     <div>
       {/* Backdrop — dimmed scrim on mobile, invisible click-away layer on
-          desktop (the anchored panel needs outside-click close, not dimming). */}
+          desktop (the anchored panel needs outside-click close, not dimming).
+          Its height is named from lg up: the panel sits in the header, a size
+          container, and an older Safari measures fixed children from the
+          container's box (WebKit bug 277122), so inset-0 was the bar alone. */}
       <Pressable
         type="button"
         aria-label={t("filters.sheet.close_aria")}
         onClick={onClose}
-        className="fixed inset-0 z-filter-sheet bg-black/40 enter-scrim lg:bg-transparent"
+        className="fixed inset-0 z-filter-sheet bg-black/40 enter-scrim lg:bottom-auto lg:h-dvh lg:bg-transparent"
       />
       <div
         ref={panelRef}

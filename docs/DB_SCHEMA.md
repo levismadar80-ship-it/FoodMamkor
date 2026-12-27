@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1471 columns.
+113 tables, 1472 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -110,7 +110,7 @@
 | `product_order_phone_codes` | 8 | — |
 | `product_order_repeats` | 20 | producer_locations, producers, users |
 | `product_order_slot_alerts` | 10 | producers, users |
-| `product_orders` | 60 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 61 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 10 | products |
@@ -2539,6 +2539,7 @@
 | `via_app` | `VARCHAR(200)` | yes |  |  | orders |
 | `channel` | `VARCHAR(10)` | yes |  |  | orders |
 | `buyer_locale` | `VARCHAR(2)` | yes |  |  | orders |
+| `cancel_cutoff_hours` | `INTEGER` | yes |  |  | orders |
 | `is_custom` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | orders |
 | `guests` | `SMALLINT` | yes |  |  | orders |
 | `inspiration_image_url` | `VARCHAR(500)` | yes |  |  | orders |
@@ -2689,7 +2690,7 @@
 | `packaging_stamp_url` | `TEXT` | yes |  |  | business |
 | `packaging_stamp_status` | `VARCHAR(10)` | yes |  |  | business |
 | `sale_price_agorot` | `INTEGER` | yes |  |  | business |
-| `sale_percent` | `SMALLINT` | yes |  |  | — missing — |
+| `sale_percent` | `SMALLINT` | yes |  |  | business |
 | `sale_started_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `sale_ends_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `price_changed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |

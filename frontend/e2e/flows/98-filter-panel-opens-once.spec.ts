@@ -36,12 +36,12 @@ const SHEET = "#filter-sheet-panel";
 const PENDING = "filter-sheet-choices-pending";
 const TRIGGER = [
   "header-discovery-filters",
+  "header-filters-button",
   "home-hero-filter-button",
   "home-filters-button",
-  "producers-filters-button",
 ]
   .map((id) => `[data-testid="${id}"]:visible`)
-  .concat('[data-discovery-slot="filter"] button:visible', '[data-discovery-fallback="map"] button:visible')
+  .concat('[data-discovery-slot="filter"] button:visible')
   .join(", ");
 const HEIGHT_SLACK_PX = 24;
 

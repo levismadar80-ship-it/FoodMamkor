@@ -29,6 +29,7 @@ import FilterSheetSection from "@/components/FilterSheetSection";
 // eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps, and the city button offers it from the first frame (spec 49)
 import { useUserCityInRender } from "@/lib/use-user-city";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
+import { cityMatchKey } from "@/lib/order-delivery-days";
 import { WHEN_CHIP_PREFIX, WHEN_KEYS, rowsWhen } from "@/lib/event-date-filter";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
 import useIsraelToday from "@/lib/use-israel-today";
@@ -56,7 +57,6 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_CHIP_ICON, DISCOVERY_SWITCH, DISCOVERY_SWITCH_TAB } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
-import { cityMatchKey } from "@/lib/order-delivery-days";
 import { releaseOfferCityGate } from "@/lib/offer-city-gate-inline";
 
 // MEH-134: S10 "The Almanac" visual port. Events API + filter logic +
@@ -578,24 +578,21 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           empty dataset there is nothing to filter and nothing to re-view, so
           the whole control layer is withheld; on a filtered-to-zero it stays,
           because it is the only way back. */}
-      {!datasetEmpty && (
-        <>
-          {searchQuery && <div className="max-w-7xl mx-auto px-4 pt-2" aria-live="polite"><AppliedFilterPill
-            label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
-            testId="events-active-search" /></div>}
-          <div data-offer-city-slot="">
-          {(city || appliedChips.length > 0) && (
-            <div className="max-w-7xl mx-auto px-4 pt-2 flex flex-wrap gap-2" data-testid="events-applied-filters">
-              {city && <AppliedFilterPill label={cityLabel(city)} onRemove={() => setCity("")} testId="events-active-city" />}
-              {appliedChips.map((chip) => (
-                <AppliedFilterPill key={chip.key} label={chip.label} onRemove={() => onChipClick(chip.key)}
-                  testId={`events-active-${chip.key}`} />
-              ))}
-            </div>
-          )}
-          </div>
-        </>
+      {!datasetEmpty && searchQuery && <div className="max-w-7xl mx-auto px-4 pt-2" aria-live="polite"><AppliedFilterPill
+        label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
+        testId="events-active-search" /></div>}
+      {/* In the HTML of an empty tab too: it holds the town's row (offer-city-gate-inline). */}
+      <div data-offer-city-slot="">
+      {!datasetEmpty && (city || appliedChips.length > 0) && (
+        <div className="max-w-7xl mx-auto px-4 pt-2 flex flex-wrap gap-2" data-testid="events-applied-filters">
+          {city && <AppliedFilterPill label={cityLabel(city)} onRemove={() => setCity("")} testId="events-active-city" />}
+          {appliedChips.map((chip) => (
+            <AppliedFilterPill key={chip.key} label={chip.label} onRemove={() => onChipClick(chip.key)}
+              testId={`events-active-${chip.key}`} />
+          ))}
+        </div>
       )}
+      </div>
 
       {mobileFilters.open && <FilterSheet
         open
