@@ -849,6 +849,8 @@
       "kashrut_cert_reader_unavailable": "Automatic reading is not available right now, you can type the date",
       "kashrut_cert_business_missing": "We could not find the business",
       "owner_photo_daily": "You've reached today's number of photos. You can continue tomorrow.",
+      "request_photo_full": "This photo can't be added today. You can send the request without it.",
+      "newsletter_full": "We couldn't send a confirmation email today. You can try again tomorrow.",
       "video_link_unsupported": "This link doesn't look like a YouTube, Instagram or Facebook video. Paste a link to one video.",
       "video_nothing_pending": "There is no video waiting for approval.",
       "video_pending_changed": "The business changed the link meanwhile. Refresh and check the new video.",

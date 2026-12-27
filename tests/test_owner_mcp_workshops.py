@@ -4,6 +4,9 @@ paths (refs MEH-2109; Sapir 13/12/2026 «שבית העסק יוכל לעשות �
 
 import uuid
 from datetime import timedelta
+from types import SimpleNamespace
+
+import pytest
 
 from app.models import Experience
 from app.utils.clock import israel_today
@@ -174,3 +177,52 @@ def test_another_hosts_workshop_is_unreachable(client, db, monkeypatch):
                 {"workshop_id": target, "duration_minutes": 60},
             )
         )
+
+
+def test_every_refused_try_counts_like_the_dashboard(client, db, monkeypatch):
+    """MEH-4900: a refused save already paid for the text review."""
+    from fastapi import HTTPException
+
+    from app.services import mcp_owner_workshops as mod
+
+    def refuse(*_a, **_k):
+        raise HTTPException(status_code=409, detail="יש כבר יותר מדי סדנאות")
+
+    _, _, token = _setup(client, db, monkeypatch)
+    monkeypatch.setattr(mod, "submit_experience_for", refuse)
+    args = {
+        "title": "סדנת לחם",
+        "description": "תיאור ארוך מספיק כדי לעבור את הבדיקה של הטופס.",
+        "location_type": "public",
+        "city": "חדרה",
+        "event_date": _day(20),
+        "event_time": "17:00",
+        "price_per_person": 180,
+        "registration_method": "external_url",
+        "registration_url": "https://example.com/signup",
+    }
+    preview = _ok(_call(client, token, "create_workshop", args))
+    confirm = {**args, "confirm": True, "confirm_token": preview["confirm_token"]}
+    for _ in range(10):
+        assert "יותר מדי" in _error(_call(client, token, "create_workshop", confirm))
+    assert "Too many tries" in _error(_call(client, token, "create_workshop", confirm))
+
+
+def test_a_tool_with_no_limit_of_its_own_counts_tries_too(client, db, monkeypatch):
+    from fastapi import HTTPException
+
+    from app.services import mcp_owner_page_writes as writes
+
+    def refuse(_tasks):
+        raise HTTPException(status_code=409, detail="לא")
+
+    shop, _, _ = _setup(client, db, monkeypatch)
+    monkeypatch.setattr(writes, "TRY_BUDGET", "2/hour")
+    ctx = SimpleNamespace(db=db, session=SimpleNamespace(producer=shop.producer))
+    messages = []
+    for _ in range(3):
+        with pytest.raises(writes.ToolInputError) as caught:
+            writes._apply(ctx, "token", refuse)
+        messages.append(str(caught.value))
+    assert messages[:2] == ["לא", "לא"]
+    assert "Too many changes" in messages[2]

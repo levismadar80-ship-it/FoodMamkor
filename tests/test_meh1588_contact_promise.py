@@ -17,6 +17,7 @@ monkeypatched at its module surface (the same technique
 tests/test_onboarding_followup.py uses for send_email), so no Resend HTTP call
 is attempted from the test process.
 """
+
 from __future__ import annotations
 
 import logging
@@ -25,6 +26,8 @@ import pytest
 
 from app.routers import marketing
 from app.api_errors import detail_text
+from app.models.email_outbox import EmailOutbox
+from app.services import admin_digest
 
 # The exact string the endpoint must return. Locked by the MEH-1588 spec —
 # if this test needs editing to pass, the copy changed and that needs sign-off.
@@ -159,3 +162,23 @@ def test_fail_open_holds_for_any_exception_type(client, monkeypatch, raiser):
     monkeypatch.setattr(marketing, "_send_contact_email", boom)
 
     assert client.post("/contact", json=_payload()).status_code == 200
+
+
+def test_past_the_daily_count_the_message_is_kept_and_not_mailed(
+    client, db, monkeypatch
+):
+    """MEH-4900: the open form shares the mail plan with password mails."""
+    mailed = []
+    monkeypatch.setattr(marketing, "_send_contact_email", lambda *a: mailed.append(a))
+    monkeypatch.setattr(marketing, "CONTACT_MAILS_PER_DAY", 1)
+    monkeypatch.setattr(admin_digest.settings, "admin_email", "admin@example.com")
+    for _ in range(2):
+        res = client.post("/contact", json=_payload())
+        assert res.status_code == 200
+        assert detail_text(res.json()["detail"]) == EXPECTED_DETAIL
+    assert len(mailed) == 1
+    assert db.query(marketing.ContactMessage).count() == 2
+    # The second one is still read: it waits for the morning email, in one line.
+    (line,) = db.query(EmailOutbox).filter_by(kind=admin_digest.DIGEST_KIND)
+    assert _payload()["email"] in line.body
+    assert "\n" not in line.body

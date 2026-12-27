@@ -16,7 +16,8 @@ History:  MEH-2955 (creation — local load test 11/11: 60+ concurrent requests
           traffic kept arriving); MEH-3297 (body read before the slot, with a
           deadline and a size cap — a slow body no longer holds a slot);
           incident 07/12/2026 (MCP calls that never finished filled every
-          slot: an MCP cap and an MCP deadline, see MCP_PATH).
+          slot: an MCP cap and an MCP deadline, see MCP_PATH); MEH-4900 (the
+          AI chat has places of its own too).
 
 Why a gate and not a bigger pool: sync endpoints and their response
 validation share anyio's default threadpool (40 tokens). In a burst every
@@ -127,6 +128,16 @@ MCP_WAIT_SECONDS = 3.0
 MCP_MAX_WAITING = 16
 MCP_DEADLINE_SECONDS = 20.0
 
+# MEH-4900: a chat answer is a few model calls in a row, 10-30 s in one slot, so
+# a dozen at once would hold the whole gate. Like MCP, chat has places of its
+# own and waits for one of them, never for a visitor's slot. No deadline: the
+# calls run in a thread a cancel cannot stop, and each has its own timeout.
+# Only the open chat: an owner's assistant (/chat/owner) is behind a sign-in and
+# per-business counts, and must not wait for visitors' answers.
+AI_CHAT_PATH = "/chat"
+AI_CHAT_MAX_IN_FLIGHT = 8
+AI_CHAT_MAX_WAITING = 16
+
 
 def gate_limit(pool_total: int, thread_tokens: int) -> int:
     """Requests allowed in flight: never more than the connections left after
@@ -137,6 +148,31 @@ def gate_limit(pool_total: int, thread_tokens: int) -> int:
 
 # nginx's code for a client that left before the answer; not a server error.
 CLIENT_CLOSED_REQUEST = 499
+
+
+class _Lane:
+    """Places of its own for slow calls. A call waits here for one before it
+    asks for a gate slot, so until then it costs a coroutine and never stands
+    in front of a visitor (MEH-4560)."""
+
+    def __init__(self, places: int, wait_seconds: float, max_waiting: int) -> None:
+        self.semaphore = asyncio.Semaphore(places)
+        self.wait_seconds = wait_seconds
+        self.max_waiting = max_waiting
+        self.waiting = 0  # one event loop: no lock
+
+    async def enter(self) -> bool:
+        """True: holds a place, the caller releases it. False: shed."""
+        if self.semaphore.locked() and self.waiting >= self.max_waiting:
+            return False
+        self.waiting += 1
+        try:
+            await asyncio.wait_for(self.semaphore.acquire(), self.wait_seconds)
+        except TimeoutError:
+            return False
+        finally:
+            self.waiting -= 1
+        return True
 
 
 class DbBulkheadMiddleware:
@@ -173,13 +209,15 @@ class DbBulkheadMiddleware:
         self.semaphore = asyncio.Semaphore(limit)
         # Read at construction, not bound as defaults, so a test can patch them.
         # Never the whole gate, even with a small pool.
-        self.mcp_semaphore = asyncio.Semaphore(
-            max(1, min(MCP_MAX_IN_FLIGHT, limit - 1))
+        self.mcp = _Lane(
+            max(1, min(MCP_MAX_IN_FLIGHT, limit - 1)), MCP_WAIT_SECONDS, MCP_MAX_WAITING
+        )
+        self.ai_chat = _Lane(
+            max(1, min(AI_CHAT_MAX_IN_FLIGHT, limit - 1)),
+            wait_seconds,
+            AI_CHAT_MAX_WAITING,
         )
         self.mcp_deadline_seconds = MCP_DEADLINE_SECONDS
-        self.mcp_wait_seconds = MCP_WAIT_SECONDS
-        self.mcp_max_waiting = MCP_MAX_WAITING
-        self.mcp_waiting = 0  # one event loop: no lock
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope["path"] in _BYPASS_PATHS:
@@ -262,26 +300,21 @@ class DbBulkheadMiddleware:
             raise
 
     async def _admit(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if not _is_mcp(scope["path"]):
-            await self._admit_gated(scope, receive, send, self.app)
+        app = self.app
+        if _is_under(scope["path"], MCP_PATH):
+            lane, app = self.mcp, self._with_deadline
+        elif scope["path"] == AI_CHAT_PATH:
+            lane = self.ai_chat
+        else:
+            await self._admit_gated(scope, receive, send, app)
             return
-        # The wait holds an MCP place only once it has one; until then it costs
-        # a coroutine and takes no gate slot (MEH-4560).
-        if self.mcp_semaphore.locked() and self.mcp_waiting >= self.mcp_max_waiting:
+        if not await lane.enter():
             await _send_busy(send)
             return
-        self.mcp_waiting += 1
         try:
-            await asyncio.wait_for(self.mcp_semaphore.acquire(), self.mcp_wait_seconds)
-        except TimeoutError:
-            await _send_busy(send)
-            return
+            await self._admit_gated(scope, receive, send, app)
         finally:
-            self.mcp_waiting -= 1
-        try:
-            await self._admit_gated(scope, receive, send, self._with_deadline)
-        finally:
-            self.mcp_semaphore.release()
+            lane.semaphore.release()
 
     async def _admit_gated(
         self, scope: Scope, receive: Receive, send: Send, app: ASGIApp
@@ -343,8 +376,8 @@ def _content_length(scope: Scope) -> int | None:
     return None
 
 
-def _is_mcp(path: str) -> bool:
-    return path == MCP_PATH or path.startswith(MCP_PATH + "/")
+def _is_under(path: str, base: str) -> bool:
+    return path == base or path.startswith(base + "/")
 
 
 def _has_body(scope: Scope) -> bool:
