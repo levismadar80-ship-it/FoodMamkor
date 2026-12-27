@@ -101,6 +101,7 @@ describe("the order form in the preview", () => {
     expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
     const send = screen.getByTestId("order-sheet-send");
     expect(send.textContent).toBe(he.producer.detail.order_sheet.practice_send);
+    expect(screen.queryByTestId("order-sheet-after-send")).toBeNull();
     await waitFor(() => expect(send.disabled).toBe(false), { timeout: 3000 });
     fireEvent.click(send);
     await waitFor(() => expect(push).toHaveBeenCalledWith("/producer/dashboard/orders/practice"));
@@ -138,6 +139,16 @@ describe("the practice screen", () => {
     expect(screen.getByTestId("practice-again").textContent).toBe(text.practice.again);
     const steps = vi.mocked(api.post).mock.calls.at(-1)[1].steps.map((s) => s.action);
     expect(steps).toEqual(["confirm", "ready", "handed"]);
+  });
+
+  it("is never reported as seen: that route marks real orders", async () => {
+    const watched = vi.fn();
+    vi.stubGlobal("IntersectionObserver", class { constructor() { watched(); } observe() {} disconnect() {} });
+    await sendPractice(order);
+    wrap(<PracticeOrderClient />);
+    expect(screen.getByTestId("order-actions")).toBeTruthy();
+    expect(watched).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it("offers nothing that belongs to a real order", async () => {
