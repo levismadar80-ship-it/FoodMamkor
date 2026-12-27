@@ -60,6 +60,7 @@ import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderShe
 import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
 import CollectionNotice from "@/components/CollectionNotice"; // MEH-4467
+import { PREPAY_TIMINGS } from "@/lib/payment-info"; // MEH-4864
 import AutoConfirmNote from "@/components/public/AutoConfirmNote"; // MEH-4467
 import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
@@ -401,7 +402,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // Where the sum goes: the sum, or why there is none.
   const totals = quoteError && !cityRefused
     ? <QuoteError text={quoteError.text} onRetry={retryQuote} />
-    : <OrderTotals quote={quote} delivery={delivery || shipping} />;
+    : <OrderTotals quote={quote} delivery={delivery || shipping} manual={manual} />;
   return (
     <Dialog mobileSheet onClose={onClose} labelledBy="order-sheet-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="order-sheet">
       {/* MEH-4002: a close at the top, so she need not scroll the whole form to
@@ -523,8 +524,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           except on a short (sideways) screen — see DialogFooter. */}
       <DialogFooter testId="order-sheet-footer">
         {!noTimes && confirmationKey && (confirmationKey === "auto_after_send"
-          ? <AutoConfirmNote title={t("auto_title")} body={t(confirmationKey)} />
-          : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(confirmationKey)}</p>)}
+          ? <AutoConfirmNote title={t("auto_title")} body={afterSendText(confirmationKey, producer, t)} />
+          : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{afterSendText(confirmationKey, producer, t)}</p>)}
         {/* Wraps when the text is enlarged (MEH-4467). */}
         <div className="flex flex-wrap gap-3">
           {!noTimes && <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-[999_1_10rem]">
@@ -573,6 +574,15 @@ function afterSendKey(menu, quote, manual) {
   if (manual) return "manual_after_send";
   if (!menu.auto_confirm || quote?.has_estimate === true) return "after_send";
   return quote?.has_estimate === false ? "auto_after_send" : null;
+}
+
+/** MEH-4864: «לא משלמים עכשיו.» opens the line, so a hesitating buyer reads by
+ * the button that sending is not paying. Not for a business that takes payment
+ * ahead: its page says «משלמים מראש, עם ההזמנה», and an order it confirms by
+ * itself asks for the money right after. Not when the owner adds the order. */
+function afterSendText(key, producer, t) {
+  const paidAhead = PREPAY_TIMINGS.includes(producer?.payment_info?.timing);
+  return key === "manual_after_send" || paidAhead ? t(key) : `${t("not_paying_now")} ${t(key)}`;
 }
 
 /** «שליחת הבקשה · 56 ₪» once the server priced what is on the form (MEH-3658).
