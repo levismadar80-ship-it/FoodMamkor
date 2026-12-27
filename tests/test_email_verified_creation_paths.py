@@ -201,6 +201,7 @@ class TestCreateAdminVerified:
 
         # A passkey that signed the account in alone is not an admin's passkey.
         user_id = db.query(User.id).filter(User.email == email).scalar()
+        version = db.query(User.token_version).filter(User.id == user_id).scalar()
         db.add(AdminPasskey(user_id=user_id, credential_id=b"x", public_key=b"k"))
         db.commit()
 
@@ -213,6 +214,9 @@ class TestCreateAdminVerified:
         assert user.role == "admin"
         assert user.email_verified is True
         assert db.query(AdminPasskey).filter_by(user_id=user_id).count() == 0
+        # Whoever was signed in with the old password is out.
+        assert user.token_version > (version or 0)
+        assert user.password_changed_at is not None
 
     def test_an_admin_keeps_the_passkey_when_the_password_is_reset(self, db, monkeypatch):
         email = "admin-with-key@example.com"

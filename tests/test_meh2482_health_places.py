@@ -12,9 +12,11 @@ History:  MEH-2482 (creation) — the 403 of 28/10/2026 ran unnoticed for two
 from unittest.mock import patch
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from app.routers import health as health_mod
+from app.services import credential_probes
 
 HEALTH = health_mod
 URL = "/health/places"
@@ -25,6 +27,23 @@ def _resp(status: int, body) -> httpx.Response:
     if isinstance(body, (dict, list)):
         return httpx.Response(status, json=body, request=req)
     return httpx.Response(status, text=body, request=req)
+
+
+@pytest.fixture(autouse=True)
+def _nothing_kept_from_another_test():
+    credential_probes._cache.clear()
+    yield
+    credential_probes._cache.clear()
+
+
+def test_many_questions_ask_google_once(client: TestClient, monkeypatch):
+    monkeypatch.setattr(HEALTH.settings, "google_places_api_key", "test-key-not-real")
+    with patch.object(
+        HEALTH.httpx, "post", return_value=_resp(200, {"suggestions": []})
+    ) as post:
+        answers = [client.get(URL).json() for _ in range(3)]
+    assert answers == [{"status": "ok"}] * 3
+    assert post.call_count == 1
 
 
 def test_disabled_when_no_server_key(client: TestClient, monkeypatch):

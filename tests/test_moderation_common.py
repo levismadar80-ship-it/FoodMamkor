@@ -53,6 +53,13 @@ def test_parse_strips_fences_and_prose() -> None:
         mc.parse_verdict_json("no json here")
 
 
+def test_a_no_that_was_cut_in_its_reason_is_still_a_no() -> None:
+    cut = '{"status": "REJECTED", "reason": "הטקסט כולל פרסו'
+    assert mc.parse_verdict_json(cut) == {"status": "REJECTED"}
+    with pytest.raises(ValueError):
+        mc.parse_verdict_json('{"status": "APPROVED", "reason": "הטק')
+
+
 def test_safe_decimal() -> None:
     assert mc.safe_decimal("12.50", "[t]") == 12.5
     assert mc.safe_decimal(None, "[t]") is None

@@ -220,10 +220,13 @@ _sleep = time.sleep
 
 
 def live_verdict(repo: str) -> Verdict:
-    runs = _req("GET", f"/repos/{repo}/actions/workflows/{E2E_WORKFLOW}/runs"
-                       f"?branch={BASE}&per_page={RUN_WINDOW}")["workflow_runs"]
-    # branch=staging also returns release-PR runs (head_branch=staging);
-    # _decide_prefix drops every event outside STAGING_EVENTS (MEH-4175).
+    # One window per event: with one window for all, runs of PRs whose branch is
+    # also called staging (a release PR, MEH-4175) could fill it.
+    runs = []
+    for event in STAGING_EVENTS:
+        runs += _req("GET", f"/repos/{repo}/actions/workflows/{E2E_WORKFLOW}/runs"
+                            f"?branch={BASE}&event={event}&per_page={RUN_WINDOW}")["workflow_runs"]
+    runs.sort(key=lambda run: run.get("created_at") or "", reverse=True)
     return decide(runs, lambda run: _req(
         "GET", f"/repos/{repo}/actions/runs/{run['id']}/jobs?filter=latest&per_page=100")["jobs"])
 
@@ -517,6 +520,24 @@ def _paging_self_test() -> int:
                 page = int(re.search(r"[?&]page=(\d+)", req.full_url + "&page=1").group(1))
                 return _Page(rows[(page - 1) * 100:page * 100])
             return _Page({"workflow_runs": []})
+
+        # 50 pull request runs from a branch called staging, then one real run.
+        crowd = [{"id": n, "event": "pull_request", "status": "completed",
+                  "created_at": f"2026-12-27T10:{n:02d}:00Z"} for n in range(50)]
+        real = {"id": 99, "event": "push", "status": "completed",
+                "created_at": "2026-12-27T09:00:00Z", "head_sha": "abc1234"}
+
+        def _crowded(req, timeout=None):
+            if "/jobs?" in req.full_url:
+                return _Page({"jobs": [{"name": PLAYWRIGHT_PREFIX, "conclusion": "success"}]})
+            event = re.search(r"[?&]event=(\w+)", req.full_url)
+            rows = [r for r in [*crowd, real] if not event or r["event"] == event.group(1)]
+            return _Page({"workflow_runs": rows[:RUN_WINDOW]})
+
+        _urlopen = _crowded
+        seen = live_verdict("o/r").state
+        status |= seen != "green"
+        print(f"  [{'ok' if seen == 'green' else 'XX'}] 50 newer runs of other branches called staging: {seen}")
 
         _urlopen = _site
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):

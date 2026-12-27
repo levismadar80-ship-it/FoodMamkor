@@ -45,6 +45,8 @@ ROBOTS_FAIL_CACHE_S = 5 * 60
 # Every step of one fetch together: robots.txt, the hops, the body.
 TOTAL_S = 20.0
 MAX_ROBOTS_BYTES = 512 * 1024
+ROBOTS_CACHE_HOSTS = 500
+ROBOTS_CACHE_CHARS = 32 * 1024  # what is kept; a longer file is still obeyed
 USER_AGENT = f"MehamakorSiteScan/1.0 (+https://{MARKET.site_domain})"
 # The token robots.txt rules are matched against.
 ROBOTS_AGENT = "MehamakorSiteScan"
@@ -346,9 +348,11 @@ def _robots_for(
     else:
         parser.parse(text.splitlines())
     answered = status < 500
-    if len(_robots_cache) > 1000:
+    if len(_robots_cache) >= ROBOTS_CACHE_HOSTS:
         _robots_cache.clear()
-    _robots_cache[host] = (time.monotonic() + keep, parser, answered)
+    # A long file is read again next time: kept, a few of them fill the memory.
+    if len(text) <= ROBOTS_CACHE_CHARS:
+        _robots_cache[host] = (time.monotonic() + keep, parser, answered)
     return parser, answered
 
 

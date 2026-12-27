@@ -210,6 +210,14 @@ def test_scan_of_an_unreachable_site_says_why(client, monkeypatch):
     assert r.json()["products"] == []
 
 
+def test_scan_says_the_same_of_every_host_that_is_not_on_the_internet(client, monkeypatch):
+    from app.services.site_scan import SiteScan
+
+    monkeypatch.setattr(route, "scan_site", lambda url: SiteScan(url=url, ok=False, reason="private_address"))
+    r = client.post("/register/producer/import/scan", json={"url": SHOP_URL, "owner_confirmed": True})
+    assert r.json()["reason"] == "unresolvable"
+
+
 @pytest.fixture
 def fake_reader(monkeypatch):
     seen: dict[str, object] = {}
