@@ -10999,7 +10999,7 @@
         "result_skipped": "Not updated: {count}. For example a product you already typed, or a big change in name or price. Make such a change on the product itself.",
         "aborted": "The list has far fewer products than last time, so we changed nothing. If the list is right, confirm and update.",
         "aborted_confirm": "The list is right, update",
-        "row_errors_title": "Rows we skipped:",
+        "row_errors_title": "Rows to check:",
         "row_line": "Row {row}: {reason}",
         "reason": {
           "missing_name": "No product name",

@@ -53,8 +53,8 @@ Geresh and gershayim (token_patterns only)
 ------------------------------------------
 Phones and keyboards type them differently (' ׳ ’ and " ״ ”). A variant that
 holds one matches any single character there (LIKE `_`), so the stored mark,
-whichever it is, still matches; the word without the mark is one more
-variant. token_variants and the browser's copy are unchanged: the browser
+whichever it is, still matches; a word under three letters tries each spelling
+instead. The word without the mark is one more variant. token_variants and the browser's copy are unchanged: the browser
 drops the marks on both sides.
 
 Query normalisation (MEH-3415, applied by tokenize before any rule)
@@ -330,16 +330,20 @@ def token_variants(token: str) -> list[str]:
     return variants
 
 
-def _pattern(variant: str) -> str:
-    """One variant as a LIKE pattern; a mark becomes the one-character wildcard.
+def _patterns(variant: str) -> list[str]:
+    """One variant as LIKE patterns; a mark becomes the one-character wildcard.
 
-    Under two other characters it stays literal: «'» alone or «ג'» as a
-    wildcard would match almost every name.
+    Under three letters a wildcard matches too much («ג'ם» would find every
+    «גרם»), so a short word tries each spelling of its mark instead.
     """
     parts = _MARKS.split(variant)
-    if len("".join(parts)) < 2:
-        return f"%{escape_like(variant)}%"
-    return "%" + "_".join(escape_like(part) for part in parts) + "%"
+    if len(parts) == 1 or len("".join(parts)) >= _MIN_LEN - 1:
+        return ["%" + "_".join(escape_like(part) for part in parts) + "%"]
+    spellings = [variant]
+    for kinds in ("'׳’", '"״”'):
+        if any(mark in kinds for mark in variant):
+            spellings += [re.sub(f"[{kinds}]", mark, variant) for mark in kinds]
+    return [f"%{escape_like(spelling)}%" for spelling in spellings]
 
 
 def _unmarked(token: str) -> list[str]:
@@ -360,4 +364,5 @@ def token_patterns(token: str) -> list[str]:
     """
     variants = token_variants(token)
     variants[1:1] = _unmarked(token)
-    return list(dict.fromkeys(_pattern(v) for v in variants))[:MAX_VARIANTS]
+    patterns = (pattern for v in variants for pattern in _patterns(v))
+    return list(dict.fromkeys(patterns))[:MAX_VARIANTS]
