@@ -164,6 +164,13 @@ def test_a_json_ld_answer_is_cut_before_it_is_read():
     assert [len(answer) for _, answer in pairs] == [site._RAW_ANSWER_MAX]
 
 
+def test_indentation_does_not_use_up_an_answer():
+    """MEH-4891: a deeply indented page keeps the end of its answer."""
+    rows = "".join(f"\n{' ' * 400}<div>\n{' ' * 400}<span>מילה</span></div>" for _ in range(40))
+    html = f"<details><summary>א?</summary>{rows}<p>סוף.</p></details>"
+    assert _pairs(site.read_questions(html)[0])[0][1].endswith("סוף.")
+
+
 def test_an_answer_buffer_holds_text_only_and_is_bounded():
     """MEH-4891: empty blocks before an answer are not collected."""
     reader = site._FaqReader()

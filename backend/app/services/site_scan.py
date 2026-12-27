@@ -125,8 +125,9 @@ class _PageReader(HTMLParser):
 # are not page text; a page that names one is read as UTF-8.
 _PAGE_ENCODINGS = {
     *("utf-8", "utf-8-sig", "utf-16", "utf-16-le", "utf-16-be", "ascii"),
-    *("cp1250", "cp1251", "cp1252", "cp1255", "cp1256", "cp862"),
+    *("cp1250", "cp1251", "cp1252", "cp1253", "cp1255", "cp1256", "cp862"),
     *("iso8859-1", "iso8859-2", "iso8859-5", "iso8859-6", "iso8859-8", "iso8859-15"),
+    "koi8-r",
 }
 
 

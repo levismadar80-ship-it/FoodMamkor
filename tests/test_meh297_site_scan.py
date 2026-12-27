@@ -447,27 +447,27 @@ def test_a_compression_we_did_not_ask_for_is_refused(encoding: str) -> None:
     assert exc.value.reason == "unreachable"
 
 
-def test_slow_headers_end_at_the_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
-    """MEH-4891: the deadline holds while the headers are still arriving. A
-    real local server: the timeout of httpx is per read and passes a stub."""
+def _local_answer(monkeypatch: pytest.MonkeyPatch, first: bytes, drip: bytes) -> str:
+    """The refusal of a fetch with half a second to spend, from a real local
+    server that sends `first` and then `drip` again and again, and closes. (The
+    timeout of httpx is per read, and a stub transport has no socket.)"""
     server = socket.create_server(("127.0.0.1", 0))
     stop = threading.Event()
 
     def serve() -> None:
         conn, _ = server.accept()
         with conn:
-            conn.sendall(b"HTTP/1.1 200 OK\r\n")
-            for i in range(100):  # ends by itself, so a broken cutoff fails, not hangs
+            conn.sendall(first)
+            for _ in range(60):  # ends by itself: a broken cutoff fails, not hangs
                 if stop.wait(0.05):
                     return
                 try:
-                    conn.sendall(f"x-{i}: 1\r\n".encode())
+                    conn.sendall(drip)
                 except OSError:
                     return
             conn.sendall(b"\r\n")
 
-    thread = threading.Thread(target=serve, daemon=True)
-    thread.start()
+    threading.Thread(target=serve, daemon=True).start()
     port = server.getsockname()[1]
     monkeypatch.setattr(outside_fetch, "_pinned_url", lambda url, address: f"http://127.0.0.1:{port}/")
     try:
@@ -475,10 +475,21 @@ def test_slow_headers_end_at_the_deadline(monkeypatch: pytest.MonkeyPatch) -> No
             outside_fetch._get_once(
                 client, "https://example.co.il/", ("example.co.il", "127.0.0.1"), 1000, outside_fetch._Deadline(0.5)
             )
-        assert exc.value.reason == "timeout"
+        return exc.value.reason
     finally:
         stop.set()
         server.close()
+
+
+def test_slow_headers_end_at_the_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
+    """MEH-4891: the deadline holds while the headers are still arriving."""
+    assert _local_answer(monkeypatch, b"HTTP/1.1 200 OK\r\n", b"x-a: 1\r\n") == "timeout"
+
+
+def test_a_body_that_stalls_is_not_taken_for_a_whole_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    """MEH-4891: what arrived before the deadline is half a page, not the page."""
+    first = b"HTTP/1.1 200 OK\r\nconnection: close\r\n\r\nUser-agent: *\n"
+    assert _local_answer(monkeypatch, first, b"") == "timeout"
 
 
 @pytest.mark.parametrize("charset", ["punycode", "unicode_escape", "utf-7", "nonsense"])

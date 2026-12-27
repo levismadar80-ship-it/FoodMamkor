@@ -276,6 +276,11 @@ def _read_body(response: httpx.Response, max_bytes: int, deadline: _Deadline) ->
         if len(body) > max_bytes:
             raise FetchRefused("too_large")
         deadline.check()  # a body sent one byte at a time stops here
+        if unpack is not None and unpack.eof:
+            break  # whatever follows the compressed page is not the page
+    # A connection the cutoff ended can look like the end of the page: half a
+    # page, or half a robots.txt, is not an answer.
+    deadline.check()
     return bytes(body)
 
 

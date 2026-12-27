@@ -54,10 +54,11 @@ _PARTS = {"main", "article", "section"}
 _NOWHERE = re.compile(r"\s*(?:#|javascript:|$)", re.I)
 # Read at most this much: ten questions reach the owner (MAX_FAQS).
 _MAX_PAIRS = 60
-_RAW_ANSWER_MAX = 10_000
+_RAW_ANSWER_MAX = 20_000
 _RAW_QUESTION_MAX = 2000
 # MEH-4891: and this much answer text from one page, all questions together.
 _RAW_PAGE_MAX = 200_000
+_SPACES = re.compile(r"\s+")
 _LINE_END = re.compile(r"<(?:br|/p|/li|/div)\b[^<>]{0,200}>", re.I)
 
 
@@ -93,11 +94,15 @@ class _FaqReader(HTMLParser):
         self._kind = "headed"
 
     def _keep(self, text: str) -> None:
-        """Adds to the text being read, up to what one answer may hold. White
-        space before the first word is dropped, so an empty _buf means that
+        """Adds to the text being read, up to what one answer may hold. A run
+        of white space counts once (the page's own indentation is not text),
+        and none is kept before the first word, so an empty _buf means that
         nothing was said yet."""
+        text = _SPACES.sub(lambda m: "\n" if "\n" in m[0] else " ", text)
         if not self._buf:
             text, self._kept = text.lstrip(), 0
+        elif self._buf[-1].endswith("\n"):
+            text = text.lstrip()
         text = text[: _RAW_ANSWER_MAX - self._kept]
         if text:
             self._buf.append(text)
