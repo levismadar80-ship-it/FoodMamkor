@@ -16,6 +16,7 @@ import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { focusWhenShown } from "@/lib/focus-when-shown";
+import { heldByUnreadNumber } from "@/lib/number-comma";
 import { showToast } from "@/lib/toast";
 import { cancelUntilText, pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3610 · MEH-3734
 import { Link } from "@/i18n/navigation";
@@ -69,7 +70,9 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
   // way to her other groups.
   const off = gb.status === "cancelled";
 
-  const save = async () => {
+  const save = async (/** @type {import("react").MouseEvent<HTMLElement>} */ e) => {
+    // An unreadable quantity has the value "", which would be saved as 1.
+    if (heldByUnreadNumber(e.currentTarget)) return;
     setError("");
     setSaving(true);
     try {

@@ -29,6 +29,7 @@ import Select from "@/components/ui/Select";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect"; // MEH-3823
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import { Link as LocaleLink } from "@/i18n/navigation";
+import { shekelsToAgorot } from "@/lib/money";
 import { RESCUE_CANCEL_CUTOFFS, RESCUE_MAX_QTY, shekels } from "@/lib/rescue";
 import { MARKET } from "@/lib/site-region";
 
@@ -54,7 +55,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
   const isItem = item.kind === "item";
   const set = (/** @type {Partial<PublishForm>} */ patch) => setForm({ ...form, ...patch });
   const cutoff = RESCUE_CANCEL_CUTOFFS.find(([minutes]) => minutes === Number(form.cancelMin)) ?? RESCUE_CANCEL_CUTOFFS[0];
-  const labels = { n: Number(form.qty_total) || 0, price: shekels(Number(form.price) * 100) ?? form.price };
+  const labels = { n: Number(form.qty_total) || 0, price: shekels(shekelsToAgorot(Number(form.price))) ?? form.price };
   const blocked = !ready || itemIncomplete(item);
   return (
     <section id="rescue-publish-form" className={`${RESCUE_CARD} space-y-3`} data-notice-scope="publish" data-testid="rescue-publish-form" aria-label={t("publish_title")}>

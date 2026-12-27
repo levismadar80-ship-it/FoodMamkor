@@ -33,6 +33,7 @@ import {
   MyPilotLocationsProducersMeRescuePilotLocationsGetResponse as PilotLocationsOut,
 } from "@/lib/generated/api.zod";
 import { detailToMessage, errorMessage, isUnverifiedEmailError } from "@/lib/errors";
+import { shekelsToAgorot } from "@/lib/money";
 import { rescueDay } from "@/lib/rescue-day";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
@@ -365,13 +366,13 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
         producer_location_id: location.id,
         date, // Israel calendar day, not UTC (MEH-2678)
         qty_total: Number(form.qty_total),
-        price_agorot: Number(form.price) * 100,
+        price_agorot: shekelsToAgorot(Number(form.price)),
         pickup_start: iso(form.from),
         pickup_end: iso(form.to),
         cancel_until: cancelUntil,
         // Buyers see a worth only above the price (worthAgorot), so one at
         // or below it is not sent at all.
-        ...(!isItem && Number(form.worth) > Number(form.price) ? { value_min_agorot: Math.round(Number(form.worth) * 100) } : {}),
+        ...(!isItem && Number(form.worth) > Number(form.price) ? { value_min_agorot: shekelsToAgorot(Number(form.worth)) } : {}),
         ...itemPayload(item),
       });
       setItem(EMPTY_ITEM);
