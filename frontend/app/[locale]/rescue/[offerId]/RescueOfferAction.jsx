@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
@@ -69,6 +69,7 @@ export default function RescueOfferAction({ offer, reservation }) {
   // comes up only once the card's own button has scrolled away (the event
   // page rule), so the two buttons are never on screen together.
   const buttonRef = useRef(null);
+  const [asked, setAsked] = useState(false); // reserved here and now, not read back on a later visit
   // MEH-3691 (04/12): the business's own account does not reserve its own
   // bag (the reserve route answers 403); it gets a line to the dashboard.
   const user = useOptionalAuth()?.user;
@@ -77,7 +78,7 @@ export default function RescueOfferAction({ offer, reservation }) {
   const buttonInView = useInView(buttonRef, available);
 
   if (order) {
-    return <ReservedBag offer={offer} order={order} busy={busy} errorKey={errorKey} reviewed={reviewed} onReviewed={() => setReviewed(true)} onCancel={cancel} />;
+    return <ReservedBag offer={offer} order={order} busy={busy} errorKey={errorKey} reviewed={reviewed} onReviewed={() => setReviewed(true)} onCancel={cancel} justReserved={asked} />;
   }
 
   const price = shekels(offer.price_agorot);
@@ -88,7 +89,7 @@ export default function RescueOfferAction({ offer, reservation }) {
   const cancelUntil = rescueCancelText(offer.cancel_until, t, day); // MEH-3702
   const cutoffPassed = new Date(offer.cancel_until) <= now;
   const button = (label, testId) => (
-    <Button type="button" onClick={() => reserve(offer.id)} busy={busy} data-testid={testId} variant="primary" size="lg" className="w-full">
+    <Button type="button" onClick={() => { setAsked(true); reserve(offer.id); }} busy={busy} data-testid={testId} variant="primary" size="lg" className="w-full">
       {label}
     </Button>
   );
@@ -137,14 +138,15 @@ export default function RescueOfferAction({ offer, reservation }) {
 }
 
 /** The reserved bag: the confirmation and code, its calendar entry, and the review once it was handed.
- * @param {{ offer: any, order: any, busy: boolean, errorKey: any, reviewed: boolean, onReviewed: () => void, onCancel: () => any }} props */
-function ReservedBag({ offer, order, busy, errorKey, reviewed, onReviewed, onCancel }) {
+ * @param {{ offer: any, order: any, busy: boolean, errorKey: any, reviewed: boolean, onReviewed: () => void, onCancel: () => any, justReserved: boolean }} props */
+function ReservedBag({ offer, order, busy, errorKey, reviewed, onReviewed, onCancel, justReserved }) {
   const t = useTranslations("rescue");
   const pickupLine = addressLine(offer.producer?.location_address, offer.producer?.location_city) || null;
   return (
     <div className="space-y-4" data-testid="rescue-offer-reserved">
       <RescueConfirmation
         order={order}
+        justReserved={justReserved}
         onCancel={onCancel}
         cancelling={busy}
         place={{ name: offer.producer?.name, address: pickupLine }} // MEH-3704

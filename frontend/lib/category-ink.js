@@ -12,12 +12,12 @@ import { COLOR } from "./color-tokens";
 // Same hue, full saturation, lightened in OKLCH to 4.6:1 on the night card.
 // Mixing with white read as washed out, so each colour has its own value.
 const NIGHT = Object.freeze({
-  "#c04040": "#e4625e",
+  "#b85f4d": "#ce7360",
   [COLOR.primary.toLowerCase()]: "#5d9780",
-  "#3b72ad": "#578fcc",
+  "#4283a5": "#5293b5",
   [COLOR.accent.toLowerCase()]: "#a78746",
   "#a8681a": "#bf7d35",
-  "#9b59b6": "#b471d0",
+  "#6c3256": "#b9789e",
 });
 
 /**

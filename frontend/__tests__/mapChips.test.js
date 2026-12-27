@@ -55,10 +55,10 @@ describe("CATEGORY_CHIPS + TOGGLE_CHIPS", () => {
     // Reset chip is never tinted.
     expect(byKey.all.iconColor).toBeUndefined();
     // Aggregate chips carry the category colour (mirrors map-categories.js —
-    // dairy uses the WCAG-safe textColor #3b72ad, produce = produce-green).
-    expect(byKey.meat.iconColor).toBe("#c04040");
+    // dairy uses the WCAG-safe textColor #4283a5, produce = produce-green).
+    expect(byKey.meat.iconColor).toBe("#b85f4d");
     expect(byKey.produce.iconColor).toBe("#2e6853");
-    expect(byKey.dairy.iconColor).toBe("#3b72ad");
+    expect(byKey.dairy.iconColor).toBe("#4283a5");
     expect(byKey.bread.iconColor).toBe("#785a12");
   });
 

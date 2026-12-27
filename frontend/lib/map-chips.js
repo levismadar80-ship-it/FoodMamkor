@@ -55,15 +55,15 @@ import { slugsInGroup } from "./category-taxonomy";
 // Category-tint: `iconColor` tints the INACTIVE chip's glyph with the group
 // colour (ChipScrollRow applies it only when !active; the active chip stays
 // white), the WCAG-safe value of lib/category-registry.js CATEGORY_GROUP_STYLES
-// (.textColor ?? .color): meat #c04040 · produce the primary green · dairy
-// #3b72ad · bread the accent. All ≥3:1 on white (WCAG 1.4.11).
+// (.textColor ?? .color): meat #b85f4d · produce the primary green · dairy
+// #4283a5 · bread the accent. All ≥3:1 on white (WCAG 1.4.11).
 export const CATEGORY_CHIPS = [
   { key: "all", slugs: null },
   // MEH-927: fish folded into the meat chip for launch.
-  { key: "meat", slugs: slugsInGroup("meat"), glyphSlug: "meat", iconColor: "#c04040" },
+  { key: "meat", slugs: slugsInGroup("meat"), glyphSlug: "meat", iconColor: "#b85f4d" },
   { key: "produce", slugs: slugsInGroup("produce"), glyphSlug: "veg", iconColor: COLOR.primary },
   // MEH-2783: eggs join dairy («חלב וביצים», the Market Wagon "Dairy & Eggs" department).
-  { key: "dairy", slugs: slugsInGroup("dairy"), glyphSlug: "dairy", iconColor: "#3b72ad" },
+  { key: "dairy", slugs: slugsInGroup("dairy"), glyphSlug: "dairy", iconColor: "#4283a5" },
   { key: "bread", slugs: slugsInGroup("bread"), glyphSlug: "bread", iconColor: COLOR.accent },
   // MEH-2783 (Sapir 06/11, «6 קבוצות שמכסות הכל»): two departments so every DB
   // category has a chip — the farm-marketplace pattern (Market Wagon: Pantry +
