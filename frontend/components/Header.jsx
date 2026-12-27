@@ -608,7 +608,8 @@ export default function Header() {
               locationTestId="header-bar-location"
               searchTestId="header-search"
               searchLabel={desktopSearchLabel}
-              searchAriaLabel={searchActionLabel}
+              // With the short word in it, which a narrow bar shows instead.
+              searchAriaLabel={mobileSearchName}
               filterTestId="header-filters-button" />
             {/* Where the page's «סינון» panel opens from lg up (FilterSheet). */}
             <div id={DISCOVERY_FILTER_ANCHOR_ID} className="absolute inset-x-0 bottom-0" />
