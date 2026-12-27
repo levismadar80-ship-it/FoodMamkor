@@ -60860,7 +60860,7 @@
     },
     "/producers/me/push-subscription/test": {
       "post": {
-        "description": "«שליחת התראת ניסיון למכשיר הזה»: one push to this browser. Another\nbusiness's browser gets the same answer as a failed send, so it does not\nsay whether the endpoint exists. No order, email or WhatsApp.",
+        "description": "«שליחת התראת ניסיון למכשיר הזה»: one push to this browser. Another\nbusiness's browser gets the same answer as a failed send, so it does not\nsay whether the endpoint exists. 410 = the push service no longer knows\nher browser: the page drops the dead subscription, so turning the switch on\nmakes a new one. No order, email or WhatsApp.",
         "operationId": "send_test_push_producers_me_push_subscription_test_post",
         "requestBody": {
           "content": {
