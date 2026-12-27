@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-4900 PR)
 """
 Module:   pdf_pages
 Purpose:  How many pages an uploaded PDF holds, without a PDF library. Files
