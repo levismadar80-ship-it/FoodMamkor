@@ -639,7 +639,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         await route.continue();
       });
       await page.goto("/producers");
-      const trigger = page.locator('[data-testid="producers-filters-button"]:visible');
+      const trigger = page.locator('[data-testid="header-filters-button"]:visible');
       await hydrated(trigger, "«סינון»");
       await expect(trigger).toBeInViewport();
       await trigger.click();
