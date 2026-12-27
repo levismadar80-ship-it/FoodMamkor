@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
+import { spawnSync } from "node:child_process";
+import path from "node:path";
 
 // MEH-785: prove the date sites are locale-aware.
 // `mockLocale` is mutable so each case drives he/en through useLocale().
@@ -189,4 +191,43 @@ describe("CalendarView month list (MEH-2771)", () => {
     expect(rows[0]).toHaveTextContent("ev2");
     expect(rows[0]).toHaveAttribute("data-selected", "false");
   });
+});
+
+// A date-only string read with `new Date()` is UTC midnight, the day before
+// west of UTC. CI runs in UTC, where the two readings agree, and a vitest
+// worker ignores a `process.env.TZ` set from inside it. So the case runs in a
+// child vitest that starts in New York (format-date.test.js does the same
+// with plain node).
+const IN_NEW_YORK = process.env.CALENDAR_TZ_CHILD === "1";
+const CHILD_TIMEOUT_MS = 60_000;
+
+describe("CalendarView west of UTC", () => {
+  if (IN_NEW_YORK) {
+    it("puts an event on its own day", () => {
+      expect(new Date("2026-06-16").getDate()).toBe(15); // the zone took effect
+      render(<CalendarView items={[ev(1, 16)]} renderItem={renderItem} />);
+      expect(cell(16)).toHaveAttribute("data-has-events", "true");
+      expect(cell(15)).toHaveAttribute("data-has-events", "false");
+      expect(screen.getByTestId("calendar-list-item")).toHaveAttribute("data-day", iso(16));
+    });
+    return;
+  }
+
+  it(
+    "holds for a browser in New York",
+    () => {
+      vi.useRealTimers();
+      const root = path.resolve(__dirname, "..");
+      const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("VITEST")));
+      const run = spawnSync(
+        process.execPath,
+        [path.join(root, "node_modules/vitest/vitest.mjs"), "run", "__tests__/CalendarView.test.jsx", "-t", "puts an event on its own day"],
+        { cwd: root, encoding: "utf8", env: { ...env, TZ: "America/New_York", CALENDAR_TZ_CHILD: "1", NO_COLOR: "1" } },
+      );
+      const out = `${run.stdout}\n${run.stderr}`;
+      expect(out).toMatch(/Tests\s+1 passed/);
+      expect(run.status).toBe(0);
+    },
+    CHILD_TIMEOUT_MS,
+  );
 });
