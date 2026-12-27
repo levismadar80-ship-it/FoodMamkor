@@ -7,7 +7,9 @@ leads kept her email / phone forever, because none of them points at
 users.id with a cascade.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+import pytest
 
 from conftest import (
     auth_header,
@@ -28,6 +30,8 @@ from app.models.models import (
 from app.auth import create_access_token
 from app.models.email_events import EmailLog
 from app.services.email_log import address_hash
+from app.services.user_phone_verify import is_opted_out
+from app.utils.clock import utc_now
 
 
 def _trail(db, *, email, phone_stored, producer, user_id=None):
@@ -120,6 +124,30 @@ def test_delete_account_erases_contact_trail(client, db):
         db.query(OutreachLead).filter_by(suggested_by_email="keep@example.com").count()
         == 1
     )
+
+
+@pytest.mark.parametrize("verified, left", [(False, ["הסר"]), (True, [])])
+def test_the_opt_out_of_a_phone_she_never_proved_stays(client, db, verified, left):
+    """Any number can be typed on an account. Its holder asked for no more
+    messages, and that must outlive an account of someone else."""
+    user = make_user(db, email="typed-a-number@example.com")
+    user.phone = "0501234567"
+    user.phone_verified_at = utc_now() if verified else None
+    for body, minutes in (("היי", 9), ("הסר", 5)):
+        db.add(
+            InboundMessage(
+                from_phone="972501234567",
+                body=body,
+                received_at=utc_now() - timedelta(minutes=minutes),
+            )
+        )
+    db.commit()
+    r = client.post(
+        "/auth/me/delete", json={"password": "Zx7Yp9Mq2Lr4"}, headers=auth_header(user)
+    )
+    assert r.status_code in (200, 204), r.text
+    assert [row.body for row in db.query(InboundMessage)] == left
+    assert is_opted_out(db, "972501234567") is not verified
 
 
 def test_owner_delete_erases_business_phone_inbox(client, db):
