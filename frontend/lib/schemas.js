@@ -381,7 +381,7 @@ export const ProducerListSchema = z.object({
   // `z.string()` and not `z.enum()` on the two availability fields — a new
   // backend state value must cost a dot, never a producer.
   trust_tier: z.number().nullable().optional(),              // → TrustBadge ("מובילת קהילה"; tier 5 retired MEH-2509), ProducerCard.jsx:353-354 gate `>= 4`
-  favorites_count: z.number().nullable().optional(),         // → heart counter seed, ProducerCard.jsx:161/:166
+  favorites_count: z.number().nullable().optional(),         // no card shows it since 26/12/2026 (Sapir: it helps no visitor); kept for the row contract
   short_description: z.string().nullable().optional(),       // → card description line, ProducerCard.jsx:202
   // MEH-2137: the featured-product vote by IDENTITY. Declared even though no
   // card reads it yet — z.object strips undeclared keys silently, so a field
@@ -501,8 +501,8 @@ export const ProducerListSchema = z.object({
   // `.nullable()`, not a truthiness-friendly default: delivery_fee=0 is a
   // VALUE ("משלוח חינם"), not an absence — same distinction DeliveryBlock.jsx
   // and MEH-1942 already pin for the per-area field. Both declared even
-  // though ProducerCard only renders delivery_fee (free_delivery_above stays
-  // a detail-page-only display, PR body §"card scope") — declaring is what
+  // though at first ProducerCard rendered only delivery_fee (since 26/12 it
+  // also states free_delivery_above, «חינם מעל») — declaring is what
   // stops the strip; a field can be declared without being rendered here.
   delivery_fee: z.number().nullable().optional(),
   free_delivery_above: z.number().nullable().optional(),

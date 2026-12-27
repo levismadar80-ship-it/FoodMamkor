@@ -4,7 +4,7 @@
  * Purpose:  The owner's extra order addresses (ADR-045): the API calls behind
  *           «לשלוח הזמנות גם למישהו נוסף», each response parsed, and the
  *           status a row shows.
- * Touches:  GET/POST/DELETE /producers/me/order-destinations,
+ * Touches:  GET/POST/PATCH/DELETE /producers/me/order-destinations,
  *           POST /producers/me/order-destinations/{id}/send-code,
  *           POST /producers/me/order-destinations/{id}/sample.
  * Does NOT: send anything itself (the backend sends the confirm email; the
@@ -16,15 +16,19 @@
 
 import api from "@/lib/api";
 import {
+  ChangeMyOrderDestinationProducersMeOrderDestinationsDestinationIdPatchResponse,
   AddMyOrderDestinationProducersMeOrderDestinationsPostResponse,
   ListMyOrderDestinationsProducersMeOrderDestinationsGetResponse,
   ResendMyOrderDestinationCodeProducersMeOrderDestinationsDestinationIdSendCodePostResponse,
   SendMyOrderDestinationSampleProducersMeOrderDestinationsDestinationIdSamplePostResponse,
 } from "@/lib/generated/api.zod";
 
+/** `step` of an address that is told only of an order the business did not answer. */
+export const BACKUP_STEP = 2;
+
 /**
- * @typedef {{ id: string, channel: string, address: string, label?: string | null,
- *   verified_at?: string | null, paused_at?: string | null, pause_reason?: string | null }} OrderDestination
+ * @typedef {{ id: string, channel: string, address: string, label?: string | null, step?: number,
+ *   orders_scope?: string, pickup_location_id?: string | null, verified_at?: string | null, paused_at?: string | null, pause_reason?: string | null }} OrderDestination
  * @typedef {{ destination: OrderDestination, verify_code?: string | null,
  *   verify_link?: string | null, email_sent?: boolean }} DestinationStarted
  */
@@ -36,13 +40,24 @@ export async function loadDestinations() {
 }
 
 /**
- * @param {{ channel: "whatsapp" | "email", address: string, label: string }} input
+ * Everything but the two typed fields goes as it is: which orders (lib/order-scope.js `scopeBody`) and when (`step`).
+ * @param {{ channel: "whatsapp" | "email", address: string, label: string, step?: number, orders_scope?: string, pickup_location_id?: string }} input
  * @returns {Promise<DestinationStarted>}
  */
-export async function addDestination({ channel, address, label }) {
-  const body = { channel, address: address.trim(), label: label.trim() || null };
+export async function addDestination({ address, label, ...rest }) {
+  const body = { ...rest, address: address.trim(), label: label.trim() || null };
   const { data } = await api.post("/producers/me/order-destinations", body);
   return AddMyOrderDestinationProducersMeOrderDestinationsPostResponse.parse(data);
+}
+
+/**
+ * Which orders this address gets from now on, or when; what is left out stays, and it need not confirm again.
+ * @param {string} id @param {{ orders_scope?: string, pickup_location_id?: string, step?: number }} change
+ * @returns {Promise<OrderDestination>}
+ */
+export async function changeDestination(id, change) {
+  const { data } = await api.patch(`/producers/me/order-destinations/${id}`, change);
+  return ChangeMyOrderDestinationProducersMeOrderDestinationsDestinationIdPatchResponse.parse(data);
 }
 
 /** @param {string} id @returns {Promise<DestinationStarted>} */

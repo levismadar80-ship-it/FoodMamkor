@@ -15,6 +15,7 @@ import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import SHARED from "@/lib/server-constants.json";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 function countLetters(s) {
   return (s.match(/[א-תa-zA-Z]/g) || []).length;
@@ -70,6 +71,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
         </Heading>
 
         <form noValidate onSubmit={handleSubmit} className="space-y-4">
+          <RequiredNote />
           <Input
             size="sm"
             id="cat-req-name"

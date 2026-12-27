@@ -28,11 +28,8 @@ from app import pricing
 from app.api_errors import api_error_detail
 from app.auth import require_admin, require_producer, require_verified_producer
 from app.database import get_db
-from app.models import Producer, User
+from app.models import User
 from app.rate_limit import limiter
-from app.routers.producer_me_weekly_summary import (
-    _own_producer,  # noqa: PLC2701 — the caller's own business, one lookup
-)
 from app.schemas.billing import (
     BillingAccountOut,
     BillingNoticeOut,
@@ -53,7 +50,7 @@ from app.services import (
 from app.services.billing_statement import YEARLY_MONTHS, add_months
 from app.services.billing_summary import Month
 from app.services.capabilities import billing_state
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404
 from app.utils.clock import ISRAEL_TZ, israel_today
 
 router = APIRouter(tags=["billing"])
@@ -160,7 +157,7 @@ def my_billing_account(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    return _account(db, _own_producer(user, db))
+    return _account(db, get_producer_or_404(db, user.producer_id))
 
 
 @router.post("/producers/me/billing/track", response_model=BillingAccountOut)
@@ -171,7 +168,7 @@ def choose_billing_track(
     user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = _own_producer(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     user_id: Any = user.id
     try:
         billing_notice.record_choice(
@@ -211,7 +208,7 @@ def save_billing_receipt_details(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """On whose name the caller's receipts are issued and where they are sent."""
-    producer = _own_producer(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     user_id: Any = user.id
     try:
         billing_receipt_details.save_receipt_details(db, producer, body, user_id)
@@ -278,9 +275,7 @@ def admin_send_billing_notice(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Send one business the written notice of business terms §4. Once per business."""
-    producer = db.get(Producer, producer_id)
-    if producer is None:
-        raise business_not_found()
+    producer = get_producer_or_404(db, producer_id)
     try:
         notice: Any = billing_notice.send_start_notice(db, producer)
     except (

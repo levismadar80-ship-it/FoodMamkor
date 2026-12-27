@@ -57,11 +57,13 @@ from app.services.submission_gate import (
     MISSING_LOCATION,
     MISSING_PHONE_VERIFIED,
     MISSING_PRODUCT,
+    MISSING_RECEIVING,
     ORGANIZER_MISSING_DESCRIPTION,
     ORGANIZER_MISSING_EVENT,
     is_host_page,
     submission_missing_items,
 )
+from app.services.email_layout import hi_line
 
 logger = logging.getLogger(__name__)
 
@@ -246,6 +248,11 @@ _MISSING_ITEM_LOCATION = (
     "• מיקום או אזורי משלוח: בוחרים כתובת מתוך ההצעות או מסמנים לאן "
     "אתם שולחים, וכך לקוחות מוצאים אתכם במפה ובחיפוש לפי עיר."
 )
+# MEH-4467: opens with the checklist's own label, like the lines around it.
+_MISSING_ITEM_RECEIVING = (
+    "• איך הלקוחות מקבלים מכם: מוסיפים שעות פתיחה, נקודת איסוף או אזורי משלוח, "
+    "או מסמנים «בתיאום מראש». בלי זה לקוחות לא יודעים איך לקנות מכם."
+)
 _MISSING_ITEM_DESCRIPTION = (
     "• כמה מילים על השוק או האירועים. זה מה שמבקרים קוראים בעמוד שלכם לפני שהם מגיעים."
 )
@@ -279,14 +286,15 @@ assert _BODY_ORGANIZER != _BODY, "the organizer body twin must differ"
 # draft missing only that was stamped and mailed nothing. Opens with the
 # checklist's own label for the code, like the lines above.
 _MISSING_ITEM_EMAIL = (
-    "• אישור כתובת המייל: לוחצים על הקישור שבמייל האישור ששלחנו. "
-    "לא מוצאים אותו? בלוח הבקרה אפשר לבקש מייל חדש."
+    "• אישור כתובת המייל: לוחצים על הקישור ששלחנו. "
+    "לא מוצאים אותו? בלוח הבקרה אפשר לבקש קישור חדש."
 )
 
 _ITEM_COPY: dict[str, str] = {
     MISSING_IMAGE: _MISSING_ITEM_PHOTO,
     MISSING_PRODUCT: _MISSING_ITEM_PRODUCT,
     MISSING_LOCATION: _MISSING_ITEM_LOCATION,
+    MISSING_RECEIVING: _MISSING_ITEM_RECEIVING,
     ORGANIZER_MISSING_DESCRIPTION: _MISSING_ITEM_DESCRIPTION,
     ORGANIZER_MISSING_EVENT: _MISSING_ITEM_UPCOMING_EVENT,
     MISSING_PHONE_VERIFIED: _MISSING_ITEM_PHONE,
@@ -295,19 +303,6 @@ _ITEM_COPY: dict[str, str] = {
 
 
 # ---------- helpers ----------
-
-
-def _greeting(first_name: str) -> str:
-    """Build the opening Hebrew greeting line ("Hi X,"). Falls back to the
-    bare greeting ("Hi,") when the user has no parseable first name
-    (User.name None/empty/whitespace-only).
-
-    Mirrors onboarding_followup._greeting. Deliberately re-declared rather
-    than imported: that symbol is private to a module frozen under MEH-1587,
-    and reaching into another module's underscore API to save four lines
-    creates a coupling nobody would expect to be load-bearing.
-    """
-    return f"היי {first_name}," if first_name else "היי,"
 
 
 def _missing_items(producer: Producer) -> list[str]:
@@ -431,7 +426,7 @@ def _build_email(
     subjects = _SUBJECT_BY_MARK_ORGANIZER if organizer else _SUBJECT_BY_MARK
     body = _BODY_ORGANIZER if organizer else _BODY
     return _with_count(subjects[mark], len(items)), body.format(
-        greeting=_greeting(first_name),
+        greeting=hi_line(first_name),
         missing_items="\n".join(items),
         frontend_url=settings.frontend_url,
         site_domain=SITE_DOMAIN,
@@ -444,7 +439,7 @@ def _build_submit_email(
     """(subject, body) for a draft that has everything and was not submitted."""
     page, sent = ("העמוד", "נשלח") if host_page else ("החנות", "נשלחה")
     return _SUBMIT_SUBJECT.format(page=page), _SUBMIT_BODY.format(
-        greeting=_greeting(first_name),
+        greeting=hi_line(first_name),
         name=name,
         page=page,
         sent=sent,

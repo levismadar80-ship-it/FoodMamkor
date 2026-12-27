@@ -200,6 +200,10 @@ plugins = ["pydantic.mypy"]
 # STOP-condition (a) triggered: auth.py + schemas/ = 57 errors > 50 threshold.
 # Scoped to auth.py only per MEH-562 spec §STOP-a. schemas/ deferred to follow-up ticket.
 files = [
+    "app/listing_filters.py",
+    "app/services/favorite_undo.py",
+    "app/services/mcp_customer_signups.py",
+    "app/services/mcp_listing_args.py",
     "app/services/human_check.py",  # MEH-4467
     "app/services/available_on.py",
     "app/services/item_interest.py",  # MEH-4623 opens per product and photo

@@ -238,12 +238,13 @@ def main(argv: list[str]) -> int:
     for k, f, ln in new:
         kind = k.split(" ", 1)[0]
         print(f"{f}:{ln}: {kind} — {k}")
-    for k in sorted(baseline - keys):
-        print(f"WARNING: baseline line no longer found (fixed? delete it): {k}")
+    stale = sorted(baseline - keys)
+    for k in stale:
+        print(f"{baseline_path}:1: baseline line no longer found, delete it: {k}")
     print(
         f"test-honesty: {len(found)} findings, {len(found) - len(new)} in baseline, {len(new)} new"
     )
-    return 1 if new or grown else 0
+    return 1 if new or grown or stale else 0
 
 
 if __name__ == "__main__":

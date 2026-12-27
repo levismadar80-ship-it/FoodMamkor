@@ -25,14 +25,14 @@ Run these once at the top of every `/batch` invocation. Abort the batch if any c
 For each MEH-XXX in the batch list, execute in order. On a STOP condition, apply Section 5 — most park the **item** and the batch continues.
 
 1. `get_issue(MEH-XXX)` — full description from Linear.
-2. **Authority gate (ADR-032 §1).** The card carries `cc-queue`, so it is in the envelope; classify the *work* to know which obligations attach. GREEN/YELLOW (frontend, copy, docs, tests, single-file) → straight through. RED (auth, security, business logic, additive Alembic) → also autonomous, but only with ADR-032 §2's proof obligations met: an exploit-proving test that **fails before and passes after**, an industry-standard solution cited as `Decision: … — Source: …`, additive-only Alembic with a tested downgrade, and one PR per RED fix. §2.5: a RED item **stops before merge** until the adversarial reviewer has run. §2.6: the proving test asserts **behaviour**, never that the prescribed change was applied. Hit a §3 hard stop → Section 5, condition (e).
+2. **Authority gate (ADR-032 §1).** The card carries `cc-queue`, so it is in the envelope; classify the *work* to know which obligations attach. GREEN/YELLOW (frontend, copy, docs, tests, single-file) → straight through. RED (auth, security, business logic, additive Alembic) → also autonomous, but only with ADR-032 §2's proof obligations met: an exploit-proving test that **fails before and passes after**, an industry-standard solution cited as `Decision: … — Source: …`, additive-only Alembic with a tested downgrade, and one PR per RED fix. §2.5: a RED item that owes a review (money, sign-in, privacy, data) **stops before merge** until the reviewer has run. §2.6: the proving test asserts **behaviour**, never that the prescribed change was applied. Hit a §3 hard stop → Section 5, condition (e).
 3. **Branch.** `git fetch origin staging && git checkout -b feature/meh-XX-<slug> origin/staging`.
 4. **Implement** per task spec. Skeptic Mode (MEH-450) — surface scope mismatches before editing.
-5. **Pre-commit.** `cd frontend && npm run lint` then `pytest tests/test_api.py` — both must pass before commit. ESLint hook is `--max-warnings=0`.
+5. **Pre-commit.** `cd frontend && npm run lint` then `pytest tests/test_api.py` — both must pass before commit.
 6. **Commit.** Conventional commit with `Closes MEH-XX` in the message body so Linear auto-closes on merge.
 7. **Push.** `git push -u origin feature/meh-XX-<slug>`.
 8. **Open PR.** Auto-generate description from Linear ticket + diffstat. Base = `staging`. Draft mode by default.
-9. **Wait for Vercel READY.** Poll `list_deployments(projectId, since=<push_timestamp>)` until `state === "READY"` or `ERROR`/`CANCELED`. Cap at 10 minutes.
+9. **Wait for Vercel READY** (only when a commit says `[preview]`). Poll `list_deployments(projectId, since=<push_timestamp>)` until `state === "READY"` or `ERROR`/`CANCELED`. Cap at 10 minutes.
 10. **Linear comment.** `save_comment(issueId=MEH-XXX, body=<PR URL + CI status + Vercel URL>)`.
 
 ---
@@ -46,7 +46,7 @@ Three specific CI failures we have seen repeatedly. Fix autonomously; escalate a
 - Fix: `cd frontend && npm install && git add package-lock.json && git commit -m "chore(MEH-XX): sync package-lock <pkg> (preempt CI drift)" && git push`.
 - **Preemptive**: if any branch in the batch is older than 24h relative to `origin/staging`, run lock-sync **before** opening CI to avoid the cache time-bomb (lesson 6 from the 2026-05-10 batch).
 
-🔧 **Pattern 2 — ESLint warnings on `--max-warnings=0`.**
+🔧 **Pattern 2 — ESLint fails.**
 - Trigger: `npm run lint` fails on the pre-commit hook.
 - Fix: `npm run lint -- --fix` first; if not auto-fixable → STOP and surface to Smadar (manual judgment required for stylistic warnings).
 

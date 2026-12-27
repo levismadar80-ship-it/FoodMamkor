@@ -167,3 +167,11 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     `scripts/checks/fix-proof-guard.sh` (Repo guards) warns until 29/12/2026
     and blocks from 30/12. It reads the lines; whether the cause is the real one
     and the search wide enough, the rule-5a reviewer reads.
+
+---
+
+51. **Changed code is simplified before each commit (Sapir 26/12/2026).** Run the
+    `simplify` skill on the changed files, except in a commit of docs or tests
+    only. It changes no behaviour. Claude Code asks for it by itself because the
+    skill sits in the repo (code.claude.com/docs/en/skills, «Run your checks
+    before each commit»); no check here proves that it ran.

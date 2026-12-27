@@ -8,9 +8,10 @@
  * Touches:  nothing — pure. No React, no I/O, no i18n: every user-visible
  *           string is passed IN by the caller (see `labels` below), which is
  *           also what keeps this byte-identical to the public page.
- * Does NOT: render, translate, build hrefs, or decide the ORDER the public page
- *           caps at three-plus-expander — that is presentation and belongs to
- *           WhatsAppQuestionChips.jsx. It also does not read the DOM: this is
+ * Does NOT: render, translate, build hrefs, or cap the list at three plus an
+ *           expander — that is presentation and belongs to
+ *           WhatsAppQuestionChips.jsx. The order here copies the page's: its
+ *           own answers first, then the questions that open WhatsApp. It also does not read the DOM: this is
  *           derivation from the same producer payload the page receives.
  * Related:  frontend/components/WhatsAppQuestionChips.jsx (the public renderer
  *           this mirrors), frontend/lib/quick-answers.js:41,103,
@@ -239,6 +240,9 @@ export function resolveProducerQuestions(producer, labels) {
   }
 
   // MEH-3460 (20/11): no escalation row — it repeated the primary CTA.
+
+  // The page shows its own answers first, then what leaves for WhatsApp (26/12).
+  items.sort((a, b) => Number(b.answered) - Number(a.answered));
 
   return { items, usesCustom, customCount: custom.length };
 }

@@ -239,6 +239,10 @@ async function createBusiness(
       // otherwise; a licence number is not required since MEH-3026). The
       // photo is the one the other flows use.
       images: [TEST_IMAGE],
+      // MEH-4467: a page created live says how customers get the goods
+      // (services/admin_producer_writes.py, 422 admin_create_no_receiving);
+      // the backend fixtures answer «בתיאום מראש» the same way (tests/conftest.py).
+      by_arrangement: true,
     },
   });
   expect(r.status(), `admin create -> ${r.status()} ${await r.text()}`).toBeLessThan(300);

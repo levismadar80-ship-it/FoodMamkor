@@ -8,7 +8,7 @@ by where each stands now. Behaviour only: rows in, GET /admin/analytics out.
 from datetime import timedelta
 
 from app.models import ProductOrder
-from app.models.product_orders import PRODUCT_ORDER_STATUSES
+from app.models.product_orders import NOT_A_SALE, PRODUCT_ORDER_STATUSES
 from app.services import admin_dashboard
 from app.utils.clock import utc_now
 from tests.conftest import auth_header, make_producer, make_user
@@ -87,7 +87,7 @@ def test_every_order_status_is_in_exactly_one_bucket():
     buckets = (
         admin_dashboard._HANDED,
         admin_dashboard._OPEN,
-        admin_dashboard._NOT_DONE,
+        NOT_A_SALE,
     )
     flat = [s for bucket in buckets for s in bucket]
     assert sorted(flat) == sorted(PRODUCT_ORDER_STATUSES)

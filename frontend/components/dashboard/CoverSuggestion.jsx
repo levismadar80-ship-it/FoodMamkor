@@ -17,7 +17,7 @@
  *           grid so its late arrival never moves a thumbnail under a finger.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { rankGallery } from "@/lib/photo-rank-browser";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -90,11 +90,11 @@ export default function CoverSuggestion({ images, onMove, paused = false, rank =
   }, [seen, key, rank]);
 
   const pair = result && result.key === key ? `${images[0]}>${images[result.suggest]}` : null;
-  const dismiss = useCallback(() => {
+  const dismiss = () => {
     if (!pair) return;
     setClosed(pair);
     rememberDismissed(pair);
-  }, [pair]);
+  };
 
   const hide =
     paused || !pair || !result || pair === closed || !FLAWS.has(result.flaw) || dismissedRaw.includes(JSON.stringify(pair));

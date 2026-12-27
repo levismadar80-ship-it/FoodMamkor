@@ -115,6 +115,21 @@ describe("ui/Input", () => {
     expect(input.className).not.toContain("px-3");
   });
 
+  it.each([["md", {}], ["sm", { size: "sm" }], ["inline xs", { size: "xs", inline: true, label: undefined, "aria-label": "מחיר" }]])(
+    "a unit is drawn in the field and read out with it (%s)", (_, props) => {
+      render(<Input label="מחיר" startAdornment="₪" aria-describedby="help" {...props} />);
+      const input = screen.getByLabelText("מחיר");
+      const ids = input.getAttribute("aria-describedby").split(" ");
+      expect(ids).toContain("help");
+      expect(document.getElementById(ids.at(-1))).toHaveTextContent("₪");
+      expect(input.className).toMatch(/\bps-(7|10)\b/);
+    });
+
+  it("an icon stays decoration: no description", () => {
+    render(<Input label="טלפון" startAdornment={<svg />} />);
+    expect(screen.getByLabelText("טלפון")).not.toHaveAttribute("aria-describedby");
+  });
+
   it("keeps px-3 and renders no adornment wrapper without startAdornment", () => {
     const { container } = render(<Input label="רגיל" />);
     expect(screen.getByLabelText("רגיל").className).toContain("px-3");

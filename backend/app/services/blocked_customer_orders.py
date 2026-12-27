@@ -42,10 +42,8 @@ from app.services.email_outbox import enqueue_email
 from app.services.group_buy_delist import withdraw_user_commits
 from app.services.prepay_refunds import group_buy_leave_mails, queue_mails
 from app.services.product_order_buyer_scope import own_orders_clause
-from app.services.product_order_outbox import (
-    _local,  # one Israel-clock owner
-    _no_links,  # a name the buyer typed
-)
+from app.services.product_order_copy import _no_links  # a name the buyer typed
+from app.services.product_order_facts import _local  # one Israel-clock owner
 from app.services.product_order_paid import CUSTOMER_BLOCKED_NOTE
 from app.services.product_order_repeat import active_repeats_query
 from app.services.product_order_state import SYSTEM, apply_transition

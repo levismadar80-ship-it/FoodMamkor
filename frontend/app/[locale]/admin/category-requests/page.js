@@ -16,6 +16,7 @@ import Button from "@/components/ui/Button";
 import DataTable from "@/components/ui/DataTable";
 import FoldCard from "@/components/ui/FoldCard";
 import StatePill from "@/components/ui/StatePill";
+import AdminEmpty from "@/components/admin/AdminEmpty";
 
 export default function AdminCategoryRequestsPage() {
   const t = useTranslations("admin");
@@ -214,9 +215,9 @@ export default function AdminCategoryRequestsPage() {
       </div>
 
       {groups.length === 0 && (
-        <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
+        <AdminEmpty>
           {t("category_requests.empty")}
-        </div>
+        </AdminEmpty>
       )}
 
       <AdminPagedList rows={waiting} className="space-y-6">

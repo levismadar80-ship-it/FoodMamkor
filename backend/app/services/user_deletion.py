@@ -33,10 +33,12 @@ from app.models.models import (
     NewsletterSubscriber,
     OutboundMessage,
     OutreachLead,
+    ProducerLocation,
     ProducerReview,
     Report,
     RescueOffer,
     RescueOrder,
+    RescueReview,
     ReviewPhoto,
 )
 from app.sentry import capture_background_exception
@@ -309,6 +311,25 @@ def _review_photo_urls(db: Session, user: User, producer_id: UUID | None) -> lis
     return [str(url) for (url,) in photos.all()]
 
 
+def _bag_photo_urls(db: Session, user: User, producer_id: UUID | None) -> list[str]:
+    """MEH-4467: the photos kept with a bag rating, hers and those on bags of
+    her own business (both cascade, as in `_review_photo_urls`)."""
+    photos = (
+        db.query(RescueReview.photo_url)
+        .join(RescueOrder, RescueReview.order_id == RescueOrder.id)
+        .join(RescueOffer, RescueOrder.offer_id == RescueOffer.id)
+        .join(ProducerLocation, RescueOffer.producer_location_id == ProducerLocation.id)
+        .filter(
+            RescueReview.photo_url.isnot(None),
+            or_(
+                RescueOrder.user_id == user.id,
+                ProducerLocation.producer_id == producer_id,
+            ),
+        )
+    )
+    return [str(url) for (url,) in photos.all()]
+
+
 def _capture_image_urls(
     db: Session, user: User, producer_id: UUID | None
 ) -> tuple[list[str], str | None]:
@@ -326,6 +347,7 @@ def _capture_image_urls(
     for hp in db.query(HomeProduct).filter(HomeProduct.user_id == user.id).all():
         captured_urls += [url for url in [hp.photo, *(hp.images or [])] if url]
     captured_urls += _review_photo_urls(db, user, producer_id)
+    captured_urls += _bag_photo_urls(db, user, producer_id)
     return captured_urls, old_story_card_url
 
 

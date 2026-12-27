@@ -69,7 +69,7 @@ describe("ProductPhotoGrid", () => {
     show({ products: [product("a"), product("b")], collapsed: true, phoneCount: 1 });
     const [first, second] = screen.getAllByRole("listitem");
     expect(first).not.toHaveClass("hidden");
-    expect(second).toHaveClass("hidden", "md:block");
+    expect(second).toHaveClass("max-md:!hidden");
   });
 
   // MEH-4863

@@ -135,7 +135,7 @@ def test_admin_adds_a_pickup_point_and_the_public_page_shows_it(client, db):
 
 
 def test_admin_list_edit_delete_round_trip(client, db):
-    producer = make_producer(db)
+    producer = make_producer(db, by_arrangement=True)
     h = auth_header(_admin(db))
     loc = client.post(_list_url(producer.id), json=_pickup(), headers=h).json()
 

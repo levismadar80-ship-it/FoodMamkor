@@ -27,16 +27,19 @@ import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import SHARED from "@/lib/server-constants.json";
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 export default function ReportInfoModal({ open, onClose, producerSlug }) {
   const t = useTranslations("modals.report_info");
   const tMissing = useTranslations("forms.missing");
-  const [message, setMessage] = useState("");
-  const [email, setEmail] = useState("");
+  // Kept while the window is closed: the page draws it only while it is open.
+  const [message, setMessage, forgetMessage] = useKeptDraft(`report-info:${producerSlug}`, "");
+  const [email, setEmail, forgetEmail] = useKeptDraft(`report-info-email:${producerSlug}`, "");
   // MEH-3112: a signed-in visitor's own email, still editable.
-  const refillEmail = useAccountPrefillValue(setEmail, "email");
+  useAccountPrefillValue(setEmail, "email");
   const [loading, setLoading] = useState(false);
 
   const badEmail = email.trim() !== "" && !validateEmail(email);
@@ -59,9 +62,8 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
         reporter_email: email.trim() || null,
       }, ...(await humanCheck("report", host)));
       showToast.success(t("toasts.success"), { duration: 4000 });
-      setMessage("");
-      setEmail("");
-      refillEmail();
+      forgetMessage();
+      forgetEmail();
       onClose();
     } catch (err) {
       showToast.error(robotRefusal(err) || t("toasts.error"));
@@ -88,6 +90,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
         </Heading>
 
         <form noValidate onSubmit={handleSubmit} className="space-y-4">
+          <RequiredNote />
           <Textarea
             id="report-info-message"
             error={missing.of("report-info-message")}

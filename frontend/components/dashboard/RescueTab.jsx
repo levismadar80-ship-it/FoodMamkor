@@ -21,6 +21,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useCityLabel } from "@/lib/place-names-context";
 import { Link as LocaleLink } from "@/i18n/navigation";
 
 import api from "@/lib/api";
@@ -64,6 +65,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   const today = useIsraelToday(); // MEH-3805: «מחר» becomes «היום» at midnight without a reload
   const now = useNow().getTime();
   const t = useTranslations("rescue.dashboard");
+  const cityLabel = useCityLabel();
   const tItem = useTranslations("rescue.dashboard.item");
   const tError = useTranslations("error");
   const tSection = useTranslations("dashboard.producer.section_errors");
@@ -470,7 +472,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     // MEH-2921 (c): exact point, but its town is not open for bags yet.
     <section className={`${RESCUE_CARD} space-y-2`} data-testid="rescue-not-in-pilot">
       <Heading level={2} size={3}>{t("publish_title")}</Heading>
-      <p className="text-sm text-text">{t("not_in_pilot", { city: exactLocation?.city || "" })}</p>
+      <p className="text-sm text-text">{t("not_in_pilot", { city: cityLabel(exactLocation?.city) || "" })}</p>
     </section>
   ) : (
     <div className="space-y-3">

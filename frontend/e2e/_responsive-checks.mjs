@@ -270,6 +270,7 @@ export async function collectLayout(page, { openSheet = true } = {}) {
     .first();
   if (openSheet && await opener.count().catch(() => 0)) {
     const panel = page.locator("#filter-sheet-panel").filter({ visible: true });
+    // eslint-disable-next-line e2e-sticky/visible-before-click -- a best-effort probe of the sheet: the click may fail and is caught, and the report says when the sheet did not open
     await opener.click({ timeout: 5_000 }).catch(() => {});
     if (await panel.waitFor({ timeout: 5_000 }).then(() => true, () => false)) {
       sheet = await panel.evaluate((el, sel) => {

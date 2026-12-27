@@ -19,10 +19,13 @@ import type { Page } from "@playwright/test";
 //   4. the URL and the selected tab follow the switch, and Back restores both.
 
 const HUB = '[data-testid="listing-hub-tabs"]';
+// The hub's own box is `display: contents` on a computer (its bar sticks to the
+// page), so «on screen» is asked of the row a visitor sees.
+const ROW = '[role="tablist"]';
 const FRAMES = 90; // ~1.5 s at 60 fps — counted in frames, not milliseconds
 
-async function startSampler(page) {
-  await page.evaluate((frames) => {
+async function startSampler(page: Page) {
+  await page.evaluate(({ frames, hub, row }) => {
     const w = window as unknown as { __hubSamples: Array<{ hub: boolean }>; __hubDone: boolean };
     w.__hubSamples = [];
     w.__hubDone = false;
@@ -30,7 +33,7 @@ async function startSampler(page) {
     const tick = () => {
       w.__hubSamples.push({
         // A hidden copy (see liveHub) must not count as "the row is on screen".
-        hub: [...document.querySelectorAll('[data-testid="listing-hub-tabs"]')].some((el) =>
+        hub: [...document.querySelectorAll(`${hub} ${row}`)].some((el) =>
           (el as HTMLElement).checkVisibility()
         ),
       });
@@ -39,10 +42,10 @@ async function startSampler(page) {
       else w.__hubDone = true;
     };
     requestAnimationFrame(tick);
-  }, FRAMES);
+  }, { frames: FRAMES, hub: HUB, row: ROW });
 }
 
-async function readSamples(page) {
+async function readSamples(page: Page) {
   await page.waitForFunction(() => (window as unknown as { __hubDone: boolean }).__hubDone === true);
   return page.evaluate(() => (window as unknown as { __hubSamples: Array<{ hub: boolean }> }).__hubSamples);
 }
@@ -52,9 +55,11 @@ async function readSamples(page) {
 // and the hidden one could appear after the count had already read 1). The
 // user only ever sees one, so every locator and the marker address the
 // visible row; nothing here asserts how many hidden copies exist.
-const liveHub = (page: Page) => page.locator(HUB).filter({ visible: true });
+const liveHub = (page: Page) => page.locator(HUB).filter({ has: page.locator(ROW).filter({ visible: true }) });
+const keptHub = (page: Page) =>
+  page.locator(`${HUB}[data-meh2980="kept"]`).filter({ has: page.locator(ROW).filter({ visible: true }) });
 // MEH-3080 (Sapir 15/12): one city control. Phone: the top bar's city button
-// shows the city; desktop: the page's city row. «סינון» is not opened here: a
+// shows the city; desktop: the same bar's city part. «סינון» is not opened here: a
 // town whose events offer no choice has no «סינון» button (EventsClient
 // showChipRow), so its sheet is checked on the whole list, below.
 async function expectCity(page: Page, value: string) {
@@ -62,7 +67,7 @@ async function expectCity(page: Page, value: string) {
   if (mobile) {
     await expect(page.getByTestId("header-discovery-location").filter({ visible: true })).toContainText(value);
   } else {
-    await expect(page.getByTestId("events-bar-location").filter({ visible: true })).toContainText(value);
+    await expect(page.getByTestId("header-bar-location").filter({ visible: true })).toContainText(value);
   }
 }
 // MEH-3773: the hidden copy carries HubShell's <h1> too, so a bare "h1" can
@@ -93,10 +98,10 @@ for (const locale of ["he", "en"] as const) {
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
 
     // Marker on the live node: survives only if the hub is NOT remounted.
-    await page.evaluate((sel) => {
-      const live = [...document.querySelectorAll(sel)].find((el) => (el as HTMLElement).checkVisibility());
+    await page.evaluate(({ hub, row }) => {
+      const live = [...document.querySelectorAll(hub)].find((el) => el.querySelector(row)?.checkVisibility());
       (live as HTMLElement).dataset.meh2980 = "kept";
-    }, HUB);
+    }, { hub: HUB, row: ROW });
 
     const listCalls: string[] = [];
     page.on("request", (req) => {
@@ -112,7 +117,7 @@ for (const locale of ["he", "en"] as const) {
     await expect(hub.locator('[data-tab-value="events"]')).toHaveAttribute("aria-selected", "true");
     expect(samples).toHaveLength(FRAMES);
     expect(samples.filter((s) => !s.hub), "tab row vanished during the switch").toEqual([]);
-    await expect(page.locator(`${HUB}[data-meh2980="kept"]`).filter({ visible: true }), "hub remounted on switch").toHaveCount(1);
+    await expect(keptHub(page), "hub remounted on switch").toHaveCount(1);
     await expect.poll(() => listCalls.length).toBe(1);
     expect(listCalls[0]).toMatch(/\/events\/?$/);
     const eventsTitle = await page.title();
@@ -125,7 +130,7 @@ for (const locale of ["he", "en"] as const) {
     await expect(page).toHaveURL(new RegExp(`${prefix}/experiences$`));
     await expect(hub.locator('[data-tab-value="experiences"]')).toHaveAttribute("aria-selected", "true");
     expect(back.filter((s) => !s.hub), "tab row vanished on Back").toEqual([]);
-    await expect(page.locator(`${HUB}[data-meh2980="kept"]`).filter({ visible: true }), "hub remounted on Back").toHaveCount(1);
+    await expect(keptHub(page), "hub remounted on Back").toHaveCount(1);
     // One more list request for the Back — read after the 90-frame window, so
     // a late duplicate would already be in the array.
     expect(listCalls, "list fetched more than once on Back").toHaveLength(2);
@@ -239,6 +244,7 @@ test.describe("/events with its one row fixed", () => {
     await expect(page.getByText(WHATS_ON_ROW_TITLE).filter({ visible: true }).first()).toBeVisible();
     const trigger = page.getByTestId("header-discovery-filters").filter({ visible: true });
     await expect(trigger).toHaveCount(1);
+    await expect(trigger).toBeInViewport();
     await trigger.click();
     const sheet = page.locator("#filter-sheet-panel");
     await expect(sheet.getByTestId("events-sheet-refinements")).toBeVisible();
@@ -260,7 +266,8 @@ const reachResults: Record<string, (page: Page) => Promise<void>> = {
       .evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
   },
 };
-for (const route of ["/", "/producers", "/map", "/group-buys"]) {
+// /group-buys has no «סינון»: its one choice stands on the row (Sapir 26/12).
+for (const route of ["/", "/producers", "/map"]) {
   test(`mobile discovery opens a single Header filter panel on ${route}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(route);

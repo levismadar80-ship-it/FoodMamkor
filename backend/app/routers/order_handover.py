@@ -25,7 +25,6 @@ from app.database import get_db
 from app.models.models import Producer, User
 from app.rate_limit import limiter
 from app.services.product_order_guards import (
-    NO_BUSINESS_DETAIL,
     require_product_orders_enabled,
 )
 from app.schemas.order_handover import (
@@ -36,6 +35,7 @@ from app.schemas.order_handover import (
     HandoverTokenIn,
 )
 from app.services import order_handover as service
+from app.services.producer_queries import get_producer_or_404
 
 router = APIRouter(
     tags=["product-orders"],
@@ -52,12 +52,7 @@ _ME = "/producers/me/orders/handover-link"
 def _list_business(
     user: User = Depends(require_producer), db: Session = Depends(get_db)
 ) -> Producer:
-    producer = db.get(Producer, user.producer_id) if user.producer_id else None
-    if producer is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
-        )
-    return producer
+    return get_producer_or_404(db, user.producer_id)
 
 
 @router.get(_ME, response_model=HandoverLinkStateOut)

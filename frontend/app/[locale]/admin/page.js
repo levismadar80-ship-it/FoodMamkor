@@ -124,7 +124,7 @@ export default function AdminHome() {
             {pending.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 text-sm py-2.5">
                 <div className="min-w-0">
-                  <p className="font-medium truncate">{p.name}</p>
+                  <p className="font-medium truncate own-direction">{p.name}</p>
                   <p className="text-xs text-muted">{p.city || "—"}</p>
                 </div>
                 <Link

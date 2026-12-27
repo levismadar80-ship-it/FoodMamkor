@@ -13,12 +13,10 @@
 import { useEffect, useRef } from "react";
 
 import { addDragSample, releaseVelocity, shouldCloseSheet } from "@/lib/drag-release";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 const SETTLE = "transform 200ms cubic-bezier(0.32, 0.72, 0, 1)";
 const LEAVE_MS = 160;
-
-const prefersStill = () =>
-  Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 
 /**
  * Spread the result on the sheet's handle. The panel is moved through its own
@@ -80,7 +78,7 @@ export default function useDragToClose({ panelRef, onClose }) {
       return;
     }
     startY.current = null;
-    if (prefersStill()) {
+    if (prefersReducedMotion()) {
       onClose();
       return;
     }
