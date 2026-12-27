@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "../_cloudinary-stub";
+import { test, expect, type Locator, type Page } from "../_cloudinary-stub";
 import { signInAs } from "../_real-session";
 import { layoutSettled } from "../_layout-settled";
 import { openRowMenu } from "../_row-menu";
@@ -464,7 +464,21 @@ test.describe("products card — edit flow", () => {
   });
 
   // MEH-4821: the menu fitted the window but opened under the cookie notice, so «מחיקה» on a low row took no tap until the notice was answered.
-  for (const { row, where } of [{ row: 1, where: "mid-screen" }, { row: 9, where: "just above the notice" }] as const) {
+  // 40px above it: under the ⋮ the menu fits the window but not the room above the notice. Closer, it flips up either way and this proves nothing.
+  // The scroll closes the menu, so it is opened again there.
+  const reopenJustAboveNotice = async (trigger: Locator) => {
+    await trigger.evaluate((el) => {
+      const top = document.querySelector('[data-testid="cookie-banner"]')!.getBoundingClientRect().top;
+      window.scrollBy({ top: el.getBoundingClientRect().bottom - top + 40, behavior: "instant" });
+    });
+    await layoutSettled(trigger);
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await trigger.click();
+  };
+  for (const { row, where, place } of [
+    { row: 1, where: "mid-screen", place: async () => {} },
+    { row: 9, where: "just above the notice", place: reopenJustAboveNotice },
+  ]) {
     test(`the ⋮ of row ${row}, ${where}, opens where every item takes the tap while the cookie notice is up`, async ({ page }) => {
       const writes: Rec[] = [];
       await stubEdit(page, Array.from({ length: 9 }, (_, i) => product({ id: i + 1, name: `מוצר מספר ${i + 1}` })), writes);
@@ -474,17 +488,7 @@ test.describe("products card — edit flow", () => {
       const name = `מוצר מספר ${row}`;
       const trigger = rowOf(page, name).getByRole("button", { name: `אפשרויות עבור: ${name}` });
       await openRowMenu(trigger);
-      if (where === "just above the notice") {
-        // 40px above it: under the ⋮ the menu fits the window but not the room above the notice. Closer, it flips up either way and this proves nothing.
-        // The scroll closes the menu, so it is opened again there.
-        await trigger.evaluate((el) => {
-          const top = document.querySelector('[data-testid="cookie-banner"]')!.getBoundingClientRect().top;
-          window.scrollBy({ top: el.getBoundingClientRect().bottom - top + 40, behavior: "instant" });
-        });
-        await layoutSettled(trigger);
-        await expect(trigger).toHaveAttribute("aria-expanded", "false");
-        await trigger.click();
-      }
+      await place(trigger);
       const menu = page.getByRole("menu");
       await expect(menu).toBeVisible();
       await layoutSettled(menu);

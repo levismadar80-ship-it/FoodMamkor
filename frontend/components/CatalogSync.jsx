@@ -67,6 +67,24 @@ function toConnections(data) {
 }
 
 /**
+ * Not connected, panel closed: the entry button, or only the last result when
+ * the host's import list is folded (no empty gap when there is none).
+ * @param {{ folded: boolean, hasResult: boolean, label: string, onOpen: () => void, children: import("react").ReactNode }} props
+ */
+function CatalogEntry({ folded, hasResult, label, onOpen, children }) {
+  if (folded) return <div className={hasResult ? "mb-4" : undefined}>{children}</div>;
+  return (
+    <div data-testid="catalog-button" className="mb-4">
+      <Button type="button" variant="outlined" size="sm" leadingIcon={<Table size={16} aria-hidden="true" />}
+        className="w-full sm:w-auto" onClick={onOpen}>
+        {label}
+      </Button>
+      {children}
+    </div>
+  );
+}
+
+/**
  * `hidden`: a product form is open; the entry button steps aside, a panel in
  * progress stays. `onSynced`: a run changed products — the parent reloads.
  * `folded`: the host's «ייבוא מוצרים» is closed (MEH-4821): only the entry
@@ -322,16 +340,11 @@ export default function CatalogSync({ onSynced, hidden = false, folded = false, 
   }
   if (!open) {
     if (hidden || connections === null) return null;
-    if (folded) return resultBlock ? <div className="mb-4">{resultBlock}</div> : null;
     return (
-      <div data-testid="catalog-button" className="mb-4">
-        <Button type="button" variant="outlined" size="sm" leadingIcon={<Table size={16} aria-hidden="true" />}
-          className="w-full sm:w-auto"
-          onClick={() => { beforeWrite?.(); setOpen(true); setError(""); setResult(null); }}>
-          {t("button")}
-        </Button>
+      <CatalogEntry folded={folded} hasResult={result !== null} label={t("button")}
+        onOpen={() => { beforeWrite?.(); setOpen(true); setError(""); setResult(null); }}>
         {resultBlock}
-      </div>
+      </CatalogEntry>
     );
   }
 
