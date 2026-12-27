@@ -3,6 +3,7 @@
 # «no UI file in the diff» green is only true if the list is whole.
 #
 #   bash scripts/ci/pr-changed-files.sh <pr-number> [<head-sha>] > files.txt
+#   gh api repos/O/R/commits/SHA/status | bash scripts/ci/pr-changed-files.sh --cached-green
 #   bash scripts/ci/pr-changed-files.sh --self-test
 #
 # Fails closed (exit 1, nothing judged) when:
@@ -32,16 +33,32 @@ list_files() {
     printf '%s\n' "$chunk" >> "$out"
   done
   got=$(grep -c . "$out" || true)
-  if [ "$got" -ne "$total" ]; then
-    echo "::error::read ${got} of ${total} changed files of PR #${number}; refusing to judge an incomplete diff" >&2
+  uniq=$(grep . "$out" | sort -u | grep -c . || true)
+  # Unique paths, not lines: a page that shifted while listing repeats paths
+  # and hides others behind an equal line count.
+  if [ "$got" -ne "$total" ] || [ "$uniq" -ne "$total" ]; then
+    echo "::error::read ${got} paths (${uniq} unique) of ${total} changed files of PR #${number}; refusing to judge an incomplete diff" >&2
     rm -f "$out"; return 1
   fi
-  read -r _ head < <("$GH_BIN" api "repos/${REPO}/pulls/${number}" --jq '"\(.changed_files) \(.head.sha)"')
-  if [ -n "$want_sha" ] && [ "$head" != "$want_sha" ]; then
-    echo "::error::PR #${number} head moved to ${head:0:7} while listing; refusing" >&2
+  local total2
+  read -r total2 head < <("$GH_BIN" api "repos/${REPO}/pulls/${number}" --jq '"\(.changed_files) \(.head.sha)"')
+  if { [ -n "$want_sha" ] && [ "$head" != "$want_sha" ]; } || [ "$total2" != "$total" ]; then
+    echo "::error::PR #${number} changed while listing (head ${head:0:7}, ${total2} files); refusing" >&2
     rm -f "$out"; return 1
   fi
   cat "$out"; rm -f "$out"
+}
+
+# cached_green < commit-status JSON: how many of «PR screenshots» and «Visual
+# review» are a green that can be reused. Not one whose screen states were not
+# checked, and not a «no UI file in the diff» green: before MEH-4467 that came
+# from a list cut at 300 files, so the listing has to run again.
+cached_green() {
+  jq '[.statuses[] | select(.context == "PR screenshots" or .context == "Visual review")
+       | select(.state == "success")
+       | select((.description // "") | startswith("screen states not checked") | not)
+       | select((.description // "") | startswith("no UI file in the diff") | not)
+       | .context] | unique | length'
 }
 
 self_test() {
@@ -79,10 +96,21 @@ STUB
   echo "frontend/app/page.jsx" > "$dir/files"
   if STUB_SHA=def5678 list_files 1 abc1234 >/dev/null 2>&1; then echo "FAIL moved head judged"; fails=$((fails+1)); else echo "ok   moved head fails closed"; fi
 
+  # 5. Duplicate paths: 301 lines, but page 4 repeats a page-3 path and the UI file is lost.
+  { for i in $(seq 1 300); do echo "backend/app/f$i.py"; done; echo "backend/app/f300.py"; } > "$dir/files"
+  if list_files 1 abc1234 >/dev/null 2>&1; then echo "FAIL duplicate paths judged"; fails=$((fails+1)); else echo "ok   duplicate paths fail closed"; fi
+
+  # 6. A reused green: real captures count, a pre-fix «no UI» green does not.
+  st() { printf '{"statuses":[{"context":"PR screenshots","state":"success","description":"%s"},{"context":"Visual review","state":"success","description":"%s"}]}' "$1" "$2"; }
+  if [ "$(st "6 pages captured" "no visible defect" | cached_green)" = 2 ] && [ "$(st "no UI file in the diff, no screenshots needed" "no UI file in the diff, no visual review needed" | cached_green)" = 0 ]; then
+    echo "ok   a «no UI» green is not reused, a real one is"
+  else echo "FAIL cached green"; fails=$((fails+1)); fi
+
   rm -rf "$dir"
-  [ "$fails" -eq 0 ] && echo "pr-changed-files self-test: 4 cases OK" || { echo "pr-changed-files self-test: $fails failed"; return 1; }
+  [ "$fails" -eq 0 ] && echo "pr-changed-files self-test: 6 cases OK" || { echo "pr-changed-files self-test: $fails failed"; return 1; }
 }
 
 if [ "${1:-}" = "--self-test" ]; then self_test; exit $?; fi
+if [ "${1:-}" = "--cached-green" ]; then cached_green; exit $?; fi
 [ $# -ge 1 ] || { echo "usage: $0 <pr-number> [<head-sha>] | --self-test" >&2; exit 2; }
 list_files "$1" "${2:-}"
