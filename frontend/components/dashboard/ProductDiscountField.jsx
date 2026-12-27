@@ -58,12 +58,12 @@ function hasOneFixedPrice(p) {
 }
 
 /** @param {unknown} raw */
-const amount = (raw) => (raw === null || raw === undefined || raw === "" ? null : Number(raw));
+const priceOrNull = (raw) => (raw === null || raw === undefined || raw === "" ? null : Number(raw));
 
 /** Whether the form holds a price or a unit that differs from the saved product: a discount counts from the saved one.
  * @param {Record<string, any>} form @param {DiscountProduct} p */
 export const isPriceEdited = (form, p) =>
-  amount(form.price_min) !== amount(p.price_min) || amount(form.price_max) !== amount(p.price_max) || (form.price_unit || "unit") !== (p.price_unit || "unit");
+  priceOrNull(form.price_min) !== priceOrNull(p.price_min) || priceOrNull(form.price_max) !== priceOrNull(p.price_max) || (form.price_unit || "unit") !== (p.price_unit || "unit");
 
 /** @param {Props} props */
 export default function ProductDiscountField({ product, cost, priceEdited, onAddCost, onSaved: onSavedProduct }) {
