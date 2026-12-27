@@ -23,6 +23,7 @@ from app.models.product_orders import (
 from app.services import hebrew_calendar as cal
 from app.services import product_order_copy as order_copy
 from app.services import product_order_outbox as outbox
+from app.services import product_order_sweeper as sweeper
 from app.services import whatsapp
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.services.product_order_create import status_token_for
@@ -467,6 +468,29 @@ def test_an_unanswered_request_expires_and_the_buyer_is_told(db):
     ]
     # MEH-4467: and the business, by email (test_order_answer_emails).
     assert owed(db, late.id) == [("closed", "whatsapp"), ("expired", "email")]
+
+
+def test_an_order_that_cannot_be_closed_does_not_hold_back_the_rest(db, monkeypatch):
+    """MEH-4467: the oldest goes first, so one that raises stopped the sweep
+    before every later order, again on each tick."""
+    shop = Shop(db)
+    stuck, late = (
+        due_order(db, shop, "pending", expires_at=utc_now() - timedelta(minutes=ago))
+        for ago in (9, 1)
+    )
+    stuck_id = stuck.id
+    close = sweeper.apply_transition
+
+    def fail_one(session, order, *args):
+        if order.id == stuck_id:
+            raise RuntimeError("cannot close")
+        return close(session, order, *args)
+
+    monkeypatch.setattr(sweeper, "apply_transition", fail_one)
+    assert expire_due(db) == 1
+    db.expire_all()
+    assert db.get(ProductOrder, stuck_id).status == "pending"
+    assert db.get(ProductOrder, late.id).status == "expired"
 
 
 def test_an_observant_business_takes_no_order_during_a_festival(
