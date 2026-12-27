@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1431 columns.
+112 tables, 1432 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -115,7 +115,7 @@
 | `product_variants` | 10 | products |
 | `products` | 47 | catalog_connections, producers |
 | `registrations` | 18 | events, experiences |
-| `reports` | 15 | events, experiences, group_buys, producer_recipes, producers, users |
+| `reports` | 16 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 5 | — |
 | `rescue_offers` | 21 | producer_locations, products |
 | `rescue_orders` | 13 | rescue_offers, users |
@@ -2730,7 +2730,7 @@
 | column | type | null | default | key | privacy |
 |---|---|---|---|---|---|
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | ugc |
-| `reporter_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | ugc |
+| `reporter_id` | `UUID` | yes |  | FK → `users.id` ON DELETE CASCADE | ugc |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | ugc |
 | `target_kind` | `VARCHAR(16)` | NOT NULL | server: `'business'`<br>app: `'business'` |  | not-personal |
 | `target_title` | `TEXT` | yes |  |  | ugc |
@@ -2739,6 +2739,7 @@
 | `event_id` | `UUID` | yes |  | FK → `events.id` ON DELETE SET NULL | ugc |
 | `group_buy_id` | `UUID` | yes |  | FK → `group_buys.id` ON DELETE SET NULL | ugc |
 | `reason` | `TEXT` | yes |  |  | ugc |
+| `category` | `VARCHAR(20)` | yes |  |  | ugc |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | ugc |
 | `status` | `VARCHAR` | NOT NULL | server: `'open'`<br>app: `'open'` |  | ugc |
 | `resolved_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | ugc |
@@ -2747,6 +2748,7 @@
 
 **CHECK**
 
+- `ck_report_category`: `category IN ('food_safety', 'misleading', 'order', 'other')`
 - `ck_report_target_column`: `(recipe_id IS NULL OR target_kind = 'recipe') AND (experience_id IS NULL OR target_kind = 'experience') AND (event_id IS NULL OR target_kind = 'event') AND (group_buy_id IS NULL OR target_kind = 'group_buy')`
 - `ck_report_target_kind`: `target_kind IN ('business', 'recipe', 'experience', 'event', 'group_buy')`
 - `ck_reports_reason_len`: `char_length(reason) <= 500`
