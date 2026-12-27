@@ -158,6 +158,17 @@ describe("/cart", () => {
     expect(screen.queryByTestId("cart-delivery-later")?.textContent ?? null).toBe(shown ? he.cart.delivery_fee_later : null);
   });
 
+  // The header has no menu: it leaves out what the card's read found gone.
+  it.each([
+    ["a product gone from the menu", BAKERY, { [BREAD]: 2, [GONE]: 3 }, "2"],
+    ["a business that stopped taking orders", CLOSED, { [GONE]: 3 }, null],
+  ])("the header's number leaves out %s", async (_case, id, picks, shown) => {
+    saveCart(id, picks);
+    show(<><HeaderCartLink /><CartClient /></>);
+    await waitFor(() => expect(screen.queryByTestId("header-cart-count")?.textContent ?? null).toBe(shown));
+    expect(listSavedCarts()[0].picks).toEqual(picks);
+  });
+
   it("the stepper saves the new quantity, and − to 0 takes the cart out", async () => {
     saveCart(BAKERY, { [BREAD]: 1 });
     show(<CartClient />);

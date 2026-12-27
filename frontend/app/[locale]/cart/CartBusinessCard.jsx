@@ -11,7 +11,8 @@
  *           open on the same cart, MEH-4821) and «לרוקן».
  * Touches:  GET /producers/{id} (name, page link) and
  *           GET /producers/{id}/order-menu (what is orderable now, prices);
- *           localStorage through saveCart / clearSavedCart.
+ *           localStorage through saveCart / clearSavedCart, and
+ *           noteUnavailable: what the menu read found gone, for the header.
  * Does NOT: send an order or pick a time: the order is sent from the business
  *           page (OrderSheet), which checks everything again. Prices here use
  *           the same rules as the business page's bar (lib/order-cart.js).
@@ -32,7 +33,7 @@
 
 import { CaretLeft, Trash } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import OrderSheetLines from "@/components/public/OrderSheetLines";
@@ -49,7 +50,7 @@ import { keepOrderable, multiBuySavingAgorot, pickedLine, pickedTotalAgorot, set
 import { openOrderPath } from "@/lib/order-link";
 import { fulfilmentsOffered, withShippable } from "@/lib/order-sheet";
 import { splitKey } from "@/lib/product-variants";
-import { clearSavedCart, restoreCartLine, saveCart } from "@/lib/order-cart-saved";
+import { clearSavedCart, noteUnavailable, readSavedCart, restoreCartLine, saveCart } from "@/lib/order-cart-saved";
 import { dismissToast, showToast } from "@/lib/toast";
 import NoOpenTimes from "@/components/public/NoOpenTimes";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
@@ -134,6 +135,16 @@ export default function CartBusinessCard({ producerId, picks }) {
   const { data, error, isLoading, isValidating, mutate } = useApi(`/producers/${producerId}/order-menu`, { transform: parseMenu, view: "cart-menu" });
   const menu = error ? null : data;
   const retryableError = error && error.response?.status !== 404;
+  // The header's number leaves out what this read found gone (a 404: all).
+  const stopped = error?.response?.status === 404;
+  // Keyed on which lines there are, not on `picks`: a note is itself a storage
+  // write, and two /cart tabs with menus of different ages would answer each
+  // other's note for ever.
+  const lineKeys = Object.keys(picks).join();
+  useEffect(() => {
+    if (menu) noteUnavailable(producerId, keepOrderable(readSavedCart(producerId) ?? {}, menu.products));
+    else if (stopped) noteUnavailable(producerId, {});
+  }, [producerId, lineKeys, menu, stopped]);
   const href = producer ? producerPath(producer) : null;
   const name = producer?.name ?? tShare("wa_message_business_fallback");
   const priced = menu ? cartLines(picks, menu) : null;
