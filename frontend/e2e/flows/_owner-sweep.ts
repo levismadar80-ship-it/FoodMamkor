@@ -48,6 +48,16 @@ for (const [sub, parent] of Object.entries(DASHBOARD_SUBPAGES)) {
   if (FLAGGED[parent]) FLAGGED[sub] = FLAGGED[parent];
 }
 
+/**
+ * The orders board reports the pending cards on screen on its own (MEH-4858,
+ * lib/use-order-seen.js), only when the demo owner has one and it was in view
+ * for 800 ms. A sweep that signs in with signInAs() answers it here, so the
+ * demo order is not stamped and the spec does not fail on some runs only.
+ */
+export async function stubOrdersSeen(page: Page): Promise<void> {
+  await page.route("**/api/producers/me/product-orders/seen", (route) => route.fulfill({ json: { seen: 0 } }));
+}
+
 export async function buildHasFlagOn(request: APIRequestContext, publicPage: string): Promise<boolean> {
   const res = await request.get(publicPage, { maxRedirects: 5 });
   return res.status() !== 404;

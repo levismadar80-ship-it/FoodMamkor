@@ -129,6 +129,12 @@ describe("the gate — one flipped input per row", () => {
     expect(screen.getByTestId("business-qr-print-card").getAttribute("href")).toBe(
       "/producer/dashboard/qr-card",
     );
+    // MEH-4821: print is the one action in sight; both files wait in the fold.
+    const formats = screen.getByTestId("business-qr-formats");
+    expect(formats.open).toBe(false);
+    expect(formats.contains(screen.getByTestId("business-qr-download-svg"))).toBe(true);
+    expect(formats.contains(screen.getByTestId("business-qr-download-png"))).toBe(true);
+    expect(formats.contains(screen.getByTestId("business-qr-print-card"))).toBe(false);
     await waitFor(() => expect(toString).toHaveBeenCalled());
     const [url, opts] = toString.mock.calls[0];
     expect(url).toBe(`${SITE_URL}/producer/${ID}?utm_source=qr&utm_medium=print`);

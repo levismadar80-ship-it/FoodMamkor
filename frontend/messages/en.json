@@ -3251,7 +3251,6 @@
         "create": "Create preview link",
         "creating": "Creating link…",
         "url_label": "Link",
-        "copy": "Copy",
         "copied": "Copied",
         "copy_failed": "Copying failed. You can select the link and copy it manually.",
         "expires": "Valid until {date}",
@@ -6537,12 +6536,11 @@
           "website": {
             "label": "Another site you have",
             "how": "Paste the code into your shop, and the badge leads to your shop on Mehamakor.",
-            "copy": "Copy the code",
             "badge_alt": "Featured on Mehamakor"
           },
-          "copy": "Copy the link",
+          "copy": "Copy",
           "copied": "Copied",
-          "done": "Done"
+          "done_hint": "Tick what you have already done."
         }
       },
       "caption_from": "{name} from {city}"
@@ -8419,6 +8417,7 @@
         "body": "Print it and put it by the till, on your stall or on your packaging. Anyone who scans it lands straight in your Mehamakor shop.",
         "download_svg": "Download for print (SVG)",
         "download_png": "Download as image (PNG)",
+        "more_formats": "Download the code as a file",
         "print_card": "Print card",
         "hint": "Before you print a lot, scan it once with your phone and check the shop opens."
       },
