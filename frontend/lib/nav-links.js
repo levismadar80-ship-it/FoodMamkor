@@ -50,7 +50,7 @@ export function addressNavLinks(...parts) {
 
 // A door code: its word, up to two words between («קוד לבניין 123»), the code.
 // A key or a safe is one too, but not in a street name («רחוב המפתח 5», «שדרות מפתח 3»).
-const CODE_WORD = "(?:ו?(?:מפתח|כספת)|[והב]?(?:קודן|קוד|אינטרקום|לובי)|entry code|code|gate|intercom|lobby)";
+const CODE_WORD = /(?:ו?(?:מפתח|כספת)|[והב]?(?:קודן|קוד|אינטרקום|לובי)|entry code|code|gate|intercom|lobby)/.source;
 const CODE = new RegExp(`(^|[^\\p{L}])${CODE_WORD}(?:\\s+\\p{L}+){0,2}?(?:[\\s:.#*-]*[a-z]*\\d[a-z\\d#*]*)+`, "giu");
 // A longer sentence about a code («קוד לדלת של הבניין 123») goes to its end.
 const CODE_REST = new RegExp(`(^|[^\\p{L}])${CODE_WORD}(?!\\p{L}).*`, "iu");
@@ -66,8 +66,7 @@ const STREET = /^\p{L}[\p{L}\s"'׳״.-]*?\d{1,3}[א-ת]?(?![\p{L}\d#*])/u;
 const STREET_EN = /^\d{1,3}[a-z]?\s+[a-z][a-z\s.'-]*/i;
 
 // A street that is itself a number: «רחוב 29 בנובמבר 5», «6092 12», «רחוב 105 בית 4».
-const MONTH = "ב(?:ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)";
-const STREET_NUMBERED = new RegExp(`^(?:(?:רחוב|רח['׳])\\s+)?(?:ה-?)?\\d{1,4}\\s+(?:(?:${MONTH}|בית)\\s+)?\\d{1,3}[א-ת]?(?![\\p{L}\\d#*])`, "u");
+const STREET_NUMBERED = /^(?:(?:רחוב|רח['׳])\s+)?(?:ה-?)?\d{1,4}\s+(?:(?:ב(?:ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)|בית)\s+)?\d{1,3}[א-ת]?(?![\p{L}\d#*])/u;
 // The house number first: «12 הרצל».
 const STREET_NUMBER_FIRST = /^\d{1,3}[א-ת]?\s+[א-ת][\p{L}\s"'׳״.-]*/u;
 const HOUSE_NUMBER = /^\d{1,3}[א-ת]?$/u;
