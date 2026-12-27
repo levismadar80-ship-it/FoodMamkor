@@ -52,7 +52,10 @@ def menu_product(
         "price_unit": product.price_unit,
         # A weighed product is an estimate even at one price a kilo: the
         # weight is only known when the order is packed.
-        "price_is_estimate": high != low or weighed,  # MEH-2936
+        # MEH-4467: a product priced only by its sizes spans its sizes, and
+        # each of those prices is exact, so that span is no estimate.
+        "price_is_estimate": weighed
+        or (high != low and product.price_min is not None),  # MEH-2936
         # MEH-3617: all variants out = the product is out.
         "in_stock": product_variants.has_stock(product)
         and product_options.orderable(product),  # MEH-4572

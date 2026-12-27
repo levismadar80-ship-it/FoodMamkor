@@ -218,6 +218,22 @@ describe("OrderSheet", () => {
     expect(onStale).toHaveBeenCalled();
   });
 
+  it("ordering switched off on send: the sheet stays open with the sentence and reads nothing again (MEH-4467)", async () => {
+    const onStale = vi.fn();
+    const sentence = he.error.api.orders_not_taking;
+    vi.mocked(api.post).mockImplementation(async (url) => {
+      if (url === "/product-orders/quote") return { data: QUOTE };
+      throw { response: { status: 404, data: { detail: { code: "orders_not_taking", message: sentence, params: {} } } } };
+    });
+    renderSheet(undefined, undefined, onStale);
+    pick("order-sheet-slot", "2026-11-20T08:00:00Z");
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
+    fireEvent.submit(screen.getByTestId("order-sheet"));
+    expect(await screen.findByText(sentence)).toBeTruthy();
+    expect(onStale).not.toHaveBeenCalled();
+    expect(screen.getByTestId("order-sheet")).toBeInTheDocument();
+  });
+
   it("shows the server's Hebrew refusal and stays open", async () => {
     vi.mocked(api.post).mockImplementation(async (url) => {
       if (url === "/product-orders/quote") return { data: QUOTE };
