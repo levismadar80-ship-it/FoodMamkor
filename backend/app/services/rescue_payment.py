@@ -58,10 +58,12 @@ def set_paid(
     producer = location.producer if location else None
     # Only a business that takes payment ahead marks one: a bag paid at the
     # counter would otherwise tell its buyer «בית העסק אישר שהתשלום התקבל».
-    # Undo stays open, so a mark survives the link being removed later.
+    # A reservation made to be paid ahead keeps that when the link goes (the
+    # owner changed, Refs MEH-4467). Undo stays open, so a mark survives too.
     if (
         paid
         and order.paid_at is None
+        and order.prepay_timing not in ("advance", "deposit")
         and (producer is None or prepay_link(producer.payment_info) is None)
     ):
         raise HTTPException(

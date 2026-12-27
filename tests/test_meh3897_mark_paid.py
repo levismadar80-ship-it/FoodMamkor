@@ -195,6 +195,17 @@ def test_a_mark_survives_the_link_being_removed_and_can_still_be_undone(
     assert _paid(client, shop["owner"], oid, paid=False).json()["paid_at"] is None
 
 
+def test_a_bag_reserved_to_be_paid_ahead_is_marked_after_the_link_is_gone(
+    client, db, shop, rescue_on
+):
+    """Refs MEH-4467: the link goes when the business changes hands, and the
+    money for this bag may already be there."""
+    _prepay(db, shop)
+    _, oid = _reserve(client, db, shop)
+    _prepay(db, shop, timing="pickup", link=None)
+    assert _paid(client, shop["owner"], oid).status_code == 200
+
+
 def test_the_list_says_whether_to_offer_the_mark(client, db, shop, rescue_on):
     _reserve(client, db, shop)
 

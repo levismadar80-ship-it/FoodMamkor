@@ -5,6 +5,7 @@ and her hand-over links, but her staff member and the address that got a copy
 of every order were let back in the moment the next owner joined.
 """
 
+# ruff: noqa: F811 — fixtures reused from other test files are injected by name.
 import pytest
 from fastapi import HTTPException
 
@@ -154,6 +155,36 @@ def test_no_buyer_is_sent_to_pay_the_owner_who_left(client, db, flag_on):
     kept = db.get(ProducerOrderSettings, other.producer.id)
     assert (kept.enabled, kept.business_id_number) == (True, "512345678")
     assert other.producer.payment_info == said
+
+
+@pytest.mark.parametrize(
+    "module, path, body",
+    [
+        ("producer_staff", "staff", {"email": "late@example.com"}),
+        (
+            "producer_me_order_destinations",
+            "order-destinations",
+            {"channel": "email", "address": "late@example.com"},
+        ),
+    ],
+)
+def test_both_routes_ask_again_under_the_lock(
+    client, db, flag_on, mails, monkeypatch, module, path, body
+):
+    """The detach that lands between the sign-in check and the write."""
+    shop = Shop(db)
+
+    def detached_meanwhile(session, user, not_found):
+        session.query(User).filter(User.id == user.id).update(
+            {"producer_id": None}, synchronize_session=False
+        )
+        lock_as_owner(session, user, not_found)
+
+    monkeypatch.setattr(f"app.routers.{module}.lock_as_owner", detached_meanwhile)
+    r = client.post(f"/producers/me/{path}", json=body, headers=shop.headers)
+    assert r.status_code == 404, r.text
+    assert db.query(ProducerStaff).count() == 0
+    assert db.query(ProducerOrderDestination).count() == 0
 
 
 def test_a_request_on_its_way_while_she_is_detached_lets_no_one_in(client, db):
