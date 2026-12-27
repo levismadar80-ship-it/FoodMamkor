@@ -94,6 +94,8 @@ test.describe("Search", () => {
         // the session (MEH-4707).
         await page.route("**/api/users/me/favorites", (route) => route.fulfill({ json: [] }));
         await page.route("**/api/users/me/saved/ids", (route) => route.fulfill({ json: [] }));
+        // The account menu asks once whether there are orders to list (use-my-orders-nav-gate).
+        await page.route("**/api/users/me/orders/any", (route) => route.fulfill({ json: { any: false } }));
       }
       await page.setViewportSize({ width: 768, height: 900 });
       await page.goto(`/${slug}`);
