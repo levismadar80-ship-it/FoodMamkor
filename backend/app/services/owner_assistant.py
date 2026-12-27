@@ -224,7 +224,10 @@ def system_prompt(*, rescue_on: bool, site_knowledge: str, locale: str = "he") -
 
 
 ANSWER_LANGUAGE = {
-    "he": "שפת התשובה: עברית, גם כשהמדריך או הנתונים באנגלית.",
+    "he": (
+        "שפת התשובה: עברית, גם כשהמדריך או הנתונים באנגלית, "
+        "וגם כשהיא משתמשת באתר באנגלית."
+    ),
     "en": (
         "Answer language: English, also when the guide, her data or the rules "
         "above are in Hebrew. Paths stay exactly as listed."
@@ -235,11 +238,11 @@ ANSWER_LANGUAGE = {
 LAST_LINE = (
     "כל לשונית, מסך או כרטיס בלוח הבקרה שהתשובה מזכירה: כתבי לידם את הנתיב מהרשימה.\n"
     "חובה בכל תשובה, בכל שפה: השורה האחרונה היא [מדריך: key], עם המפתח של המדריך "
-    "שהתשובה נמצאת בו (המילה הראשונה בכותרת שלו), או [מדריך: none] כשאין מדריך "
+    "שהתשובה נמצאת בו (המילה שאחרי ###), או [מדריך: none] כשאין מדריך "
     "כזה. הקוד מוחק את השורה ומוסיף קישור, אז אל תזכירי אותה."
 )
 
-_LINKS = re.compile(r"\S*(?:://|www\.|@)\S*")
+_LINKS = re.compile(r"\S*(?:://|@|\w\.[A-Za-z]{2})\S*")
 _HEBREW_WORD = re.compile(r"[\u05D0-\u05EA][\u0590-\u05FF״׳\"']*")
 _LATIN_WORD = re.compile(r"[A-Za-z][A-Za-z'’]*")
 _MIN_ENGLISH_WORDS = 2

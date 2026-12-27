@@ -506,6 +506,7 @@ def test_a_tag_of_the_bags_guide_links_only_while_bags_are_on(db, monkeypatch, o
         ("Instagram לא מתחבר", "en", "he"),
         ("Instagram", "he", "he"),
         ("https://www.example.com/my-shop", "he", "he"),
+        ("instagram.com/laluna.bakery", "he", "he"),
         ("050-1234567", "en", "en"),
         ("", "he", "he"),
     ],
@@ -520,6 +521,15 @@ def test_an_english_question_on_the_hebrew_site_is_answered_in_english(db, monke
     reply = _ask(db, user, "How do customers pay me?").reply
     assert calls[0]["system"][-1]["text"].startswith("Answer language: English")
     assert reply.endswith("The full guide: /about/for-businesses/guides/getting-paid")
+
+
+@pytest.mark.parametrize(
+    "tag", ["[מדריך: product-photography]", "[מדריך: orders, rescue]", "[מדריך: pro"]
+)
+def test_a_broken_or_cut_tag_never_reaches_her(db, monkeypatch, tag):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text(f"תשובה.\n{tag}")]])
+    assert _ask(db, user, "שאלה").reply == "תשובה."
 
 
 def test_a_tab_a_guide_names_carries_its_path():

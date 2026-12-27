@@ -336,6 +336,7 @@ def owner_chat(
         (m["content"] for m in reversed(api_messages) if m["role"] == "user"), ""
     )
     answer_lang = owner_assistant.answer_language(question, body.locale)
+    lines = LINES[answer_lang]  # the fixed lines and cards follow her question too
     ctx.topics = owner_assistant.topics(rescue_on)
     prompt = owner_assistant.system_prompt(
         rescue_on=rescue_on,
