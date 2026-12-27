@@ -12961,6 +12961,7 @@
       "sign_in": "Sign in to reserve a bag.",
       "gone": "Surprise bags aren't active right now.",
       "generic": "Something got stuck. Try again.",
+      "no_answer": "It's not clear whether the bag was reserved. You can tap again, and no second bag will be reserved.",
       "cancel_too_late": "The free cancellation time has passed, so your reservation stands."
     },
     "dashboard": {

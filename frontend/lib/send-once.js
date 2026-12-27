@@ -29,7 +29,8 @@
  *           an older browser can still make two there. Details typed
  *           differently after a reload (another spelling of the name) are
  *           another order here.
- * Related:  components/public/OrderSheet.jsx, components/public/CustomRequestSheet.jsx
+ * Related:  components/public/OrderSheet.jsx, components/public/CustomRequestSheet.jsx,
+ *           lib/create-once.js (every other form that adds a row)
  * History:  MEH-4467 (creation, 24/12/2026)
  */
 
@@ -172,7 +173,7 @@ const SERVER_ERROR = 500;
  * failure keeps the key, since an earlier try may have been saved.
  * @template {{ producer_id: string }} Body
  * @template Result
- * @param {{ kind: "order" | "manual" | "custom" | "practice", body: Body, now?: number }} what `kind`: two kinds never share a key
+ * @param {{ kind: string, body: Body, now?: number }} what `kind`: two kinds never share a key
  * @param {(body: Body & { idempotency_key: string }) => Promise<Result>} post
  * @returns {Promise<Result>}
  */
