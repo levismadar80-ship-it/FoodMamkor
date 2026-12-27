@@ -63,7 +63,7 @@ def _on(client, db, shop, days_ago=60, **change):
 def _handed(db, shop, days_ago, **over):
     at = utc_now() - timedelta(days=days_ago)
     over = {"slot_start": at, "slot_end": at + timedelta(hours=1), **over}
-    return stored_order(db, shop, "handed", handed_at=at, **over)
+    return stored_order(db, shop, "handed", **{"handed_at": at, **over})
 
 
 def _open(db, shop, **over):
@@ -177,6 +177,39 @@ def test_what_was_handed_while_off_never_counts(client, db):
     after = _handed(db, shop, 2)
     card = _owner_sees(client, shop, after)["punch_card"]
     assert card["stamps"] == len(before) + 1
+
+
+def test_a_full_card_keeps_the_gift_it_was_promised(client, db):
+    """The gift changes twice, with the card off and on in between."""
+    shop = Shop(db)
+    _on(client, db, shop)
+    full = [_handed(db, shop, d) for d in (16, 15, 14)][-1]
+    assert _save(client, shop, reward="עוגייה").json()["gifts_owed"] == 1
+    assert _save(client, shop, active=False, reward="עוגייה").is_success
+    assert _save(client, shop, reward="ריבה").is_success
+    now = _open(db, shop)
+    assert _owner_sees(client, shop, now)["punch_card"]["reward"] == CARD["reward"]
+    rules = punch.rules_by_business(db, [shop.producer.id])
+    (card,) = punch.cards(db, rules).values()
+    buyer = punch.buyer_card(rules[shop.producer.id], card, utc_now())
+    assert (buyer["full"], buyer["reward"]) == (True, CARD["reward"])
+    # Given late: the next card is for the gift of today.
+    given = _gift(client, shop, full.id).json()
+    assert (given["already_given"], given["punch_card"]["reward"]) == (False, "ריבה")
+    assert _gift(client, shop, full.id).json()["already_given"] is True
+
+
+def test_orders_for_two_days_marked_in_one_sitting_are_two_stamps(client, db):
+    """And two for one day are one, on whichever day each was marked."""
+    shop = Shop(db)
+    _on(client, db, shop)
+    marked = utc_now() - timedelta(hours=1)
+    for days in (6, 5):
+        _handed(db, shop, days, handed_at=marked)
+    now = _open(db, shop)
+    assert _owner_sees(client, shop, now)["punch_card"]["stamps"] == 2
+    _handed(db, shop, 5)  # the same day again, marked on the day itself
+    assert _owner_sees(client, shop, now)["punch_card"]["stamps"] == 2
 
 
 def test_only_the_owner_reads_and_saves(client, db):

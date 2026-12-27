@@ -15,11 +15,14 @@ Related:  app/routers/product_order_punch.py · app/services/mcp_owner_punch_car
 History:  Sapir 26/12/2026 (the Shopify comparison, item 4).
 
 The rules, in one place:
-- One order handed over = one stamp, at most one for each hand-over day, so a
-  basket split into three orders is one stamp.
+- One order handed over = one stamp, at most one for each day it was ordered FOR,
+  so a basket split into three orders is one stamp. Not the day it was marked:
+  a business that marks a week of orders in one sitting takes no stamp away.
 - Orders handed before the card was switched on do not count.
 - The gift is recorded on the order that FILLED the card. The next card starts
   with the stamp after it, so nothing she earned is lost if it is given late.
+- A full card keeps the gift that was promised when it filled, also after the
+  business changed the gift.
 - A full card never expires, also after the business switched the card off.
 """
 
@@ -77,6 +80,8 @@ class PunchRules:
     stopped_at: datetime | None
     # Switched off and on again: what was handed in between does not count.
     off_spans: tuple[tuple[datetime, datetime], ...] = ()
+    # (until when, the gift): what was promised before the gift was changed.
+    past_rewards: tuple[tuple[datetime, str], ...] = ()
 
     @property
     def active(self) -> bool:
@@ -90,6 +95,13 @@ class PunchRules:
             return False
         return self.stopped_at is None or handed <= self.stopped_at
 
+    def reward_at(self, handed_at: datetime) -> str:
+        """The gift that was promised on that day, oldest change first."""
+        handed = as_utc(handed_at)
+        return next(
+            (r for until, r in self.past_rewards if handed < until), self.reward
+        )
+
     def still_shown(self, now: datetime) -> bool:
         return self.stopped_at is None or now < self.stopped_at + SHOWN_AFTER_STOP
 
@@ -102,6 +114,8 @@ class Card:
     stamps: int
     filled_by: Any = None
     last_gift: Any = None
+    # A full card's gift, as it was promised.
+    reward: str | None = None
 
 
 def punch_rules_of(row: ProducerOrderSettings | None) -> PunchRules | None:
@@ -117,6 +131,10 @@ def punch_rules_of(row: ProducerOrderSettings | None) -> PunchRules | None:
         off_spans=tuple(
             (datetime.fromisoformat(off), datetime.fromisoformat(on))
             for off, on in row.punch_card_off_spans or []  # type: ignore[union-attr]
+        ),
+        past_rewards=tuple(
+            (datetime.fromisoformat(until), str(reward))
+            for until, reward in row.punch_card_past_rewards or []  # type: ignore[union-attr]
         ),
     )
 
@@ -149,12 +167,14 @@ def _card(rules: PunchRules, handed: Sequence[Any]) -> Card:
             last_gift = order_id
         elif rules.counts(handed_at) and day not in days:
             days.add(day)
-            open_stamps.append(order_id)
+            open_stamps.append((order_id, handed_at))
     full = len(open_stamps) >= rules.needed
+    filled_by, filled_at = open_stamps[rules.needed - 1] if full else (None, None)
     return Card(
         stamps=min(len(open_stamps), rules.needed),
-        filled_by=open_stamps[rules.needed - 1] if full else None,
+        filled_by=filled_by,
         last_gift=last_gift,
+        reward=rules.reward_at(filled_at) if filled_at is not None else None,
     )
 
 
@@ -212,7 +232,7 @@ def buyer_card(
     return {
         "stamps": card.stamps,
         "needed": rules.needed,
-        "reward": rules.reward,
+        "reward": card.reward or rules.reward,
         "full": full,
         "active": rules.active,
     }
@@ -228,7 +248,7 @@ def owner_card(rules: PunchRules | None, card: Card | None) -> dict[str, Any] | 
     return {
         "stamps": card.stamps,
         "needed": rules.needed,
-        "reward": rules.reward,
+        "reward": card.reward or rules.reward,
         "gift_order_id": card.filled_by,
         "last_gift_order_id": card.last_gift,
     }
@@ -299,7 +319,13 @@ def save_settings(
         row.punch_card_started_at = None  # type: ignore[assignment]
         row.punch_card_stopped_at = None  # type: ignore[assignment]
         row.punch_card_off_spans = None  # type: ignore[assignment]
+        row.punch_card_past_rewards = None  # type: ignore[assignment]
         before = None
+    if before is not None and reward != before.reward:
+        row.punch_card_past_rewards = [  # type: ignore[assignment]
+            *(row.punch_card_past_rewards or []),
+            [as_utc(now).isoformat(), before.reward],
+        ]
     row.punch_card_needed = needed  # type: ignore[assignment]
     row.punch_card_reward = reward  # type: ignore[assignment]
     if active:
