@@ -276,7 +276,10 @@ test.describe("MEH-3055 — product group chips", () => {
     await page.goto(`/producer/${producer.id}?preview=1`);
     const chips = page.getByTestId("product-group-chip");
     await expect(chips).toHaveCount(3, { timeout: 20_000 });
-    await page.getByTestId("products-toggle").click();
+    const toggle = page.getByTestId("products-toggle");
+    await toggle.scrollIntoViewIfNeeded();
+    await layoutSettled(toggle);
+    await toggle.click();
     const rows = page.getByTestId("product-row");
     await expect(rows).toHaveCount(SYNTHETIC);
 
@@ -290,6 +293,7 @@ test.describe("MEH-3055 — product group chips", () => {
     await rows.nth(SYNTHETIC - 2).evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
     await expect.poll(gap, { message: "the chips are pinned under the tabs" }).toBeLessThanOrEqual(1);
 
+    await layoutSettled(chips.nth(2));
     await chips.nth(2).click();
     await expect(rows).toHaveCount(1);
     // The one product is right under the chips, not above or below the screen.

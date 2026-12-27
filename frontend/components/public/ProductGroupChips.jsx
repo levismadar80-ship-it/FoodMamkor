@@ -8,7 +8,8 @@
  *           the same way: a short list of the seller's sections as filters.
  *           The row stays under the section tabs while the products scroll, and
  *           leaves with them (Sapir 28/12; the discovery pages pin theirs too,
- *           ui/discovery-chip.js DISCOVERY_PINNED).
+ *           ui/discovery-chip.js DISCOVERY_PINNED). Not on a window under
+ *           500px high (a phone on its side), where three bars fill the screen.
  * Does NOT: decide when it is shown (ProducerSections: 2+ groups with
  *           products) or the order (lib/product-display-order.js).
  * History:  MEH-3055 (creation); MEH-4572 («הכי מוזמנים», second after «הכל»)
@@ -61,13 +62,13 @@ export default function ProductGroupChips({ groups, withUngrouped, withPopular =
         ref={barRef}
         data-testid="product-group-bar"
         data-top-bar="always"
-        className="sticky top-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,49px))] z-20 bg-background -mx-4 px-4 lg:mx-0 lg:px-0 pt-2 pb-1 mb-2"
+        className="[@media(min-height:500px)]:sticky top-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,49px))] z-20 bg-background -mx-4 px-4 lg:mx-0 lg:px-0 pt-2 pb-1 mb-2"
       >
         <div
           role="group"
           aria-label={t("groups_aria")}
           data-testid="product-group-chips"
-          className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1"
+          className="flex gap-2 overflow-x-auto [scrollbar-width:thin] pb-1 -mx-1 px-1"
         >
           {chips.map((chip) => {
             const on = active === chip.id;
