@@ -25,7 +25,7 @@ const field = (name) => screen.getByTestId(`cost-calc-${name}`);
 const type = (name, value) => fireEvent.change(field(name), { target: { value } });
 const fill = (answers) => Object.entries(answers).forEach(([name, value]) => type(name, value));
 const result = () => screen.getByTestId("cost-calc-result").textContent;
-const costOf = (name) => document.getElementById(`new-product-cost-${name}`);
+const costOf = (name) => screen.getByTestId(`product-cost-${name}-input`);
 
 async function openCalculator() {
   api.get.mockResolvedValue({ data: [] });
@@ -35,7 +35,7 @@ async function openCalculator() {
     </NextIntlClientProvider>,
   );
   fireEvent.click(await screen.findByText(P.empty.cta));
-  fireEvent.change(document.getElementById("new-product-name"), { target: { value: "עוגת גבינה" } });
+  fireEvent.change(screen.getByPlaceholderText(F.name_placeholder), { target: { value: "עוגת גבינה" } });
   openMoreDetails();
   fireEvent.click(screen.getByText(F.cost_calc_open));
 }
@@ -128,7 +128,7 @@ describe("CostCalculator in the product form", () => {
   it("a changed price unit does not read a count of units as kilos", async () => {
     await openCalculator();
     fill(BATCH);
-    fireEvent.change(document.getElementById("new-product-price-unit"), { target: { value: "100g" } });
+    fireEvent.change(screen.getByLabelText(F.price_unit_label), { target: { value: "100g" } });
     await waitFor(() => expect(screen.getByLabelText(F.cost_calc_fields_kg.units.label)).toHaveValue(""));
     expect(result()).toBe(F.cost_calc_need);
     fill({ units: "2.5" });
@@ -145,8 +145,8 @@ describe("CostCalculator in the product form", () => {
 
   it("a product priced per kilo is asked in kilos", async () => {
     await openCalculator();
-    fireEvent.change(document.getElementById("new-product-price-unit"), { target: { value: "kg" } });
-    await waitFor(() => expect(screen.getByLabelText(F.cost_calc_fields_kg.units.label)).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText(F.price_unit_label), { target: { value: "kg" } });
+    expect(await screen.findByLabelText(F.cost_calc_fields_kg.units.label)).toBeInTheDocument();
     fill({ ingredients: "90", units: "2.5" });
     expect(result()).toBe("כל קילו עולה לכם 36 ₪ בחומרי גלם ואריזה");
   });
