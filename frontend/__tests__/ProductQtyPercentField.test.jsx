@@ -78,6 +78,17 @@ describe("percent off from a quantity", () => {
     expect(api.put).toHaveBeenCalledWith(ROUTE, { steps: STEPS });
   });
 
+  it("taking off the wrong step clears its error", () => {
+    field();
+    pickDiscount("percent");
+    fireEvent.click(screen.getByTestId("product-percent-add"));
+    type("product-percent-value", ["10", ""]);
+    fireEvent.click(screen.getByTestId("product-percent-save"));
+    expect(screen.getByText(t.percent_invalid)).toBeTruthy();
+    fireEvent.click(screen.getAllByTestId("product-percent-drop")[1]);
+    expect(screen.queryByText(t.percent_invalid)).toBeNull();
+  });
+
   it("three steps at most, and a step can be taken off", () => {
     field();
     pickDiscount("percent");

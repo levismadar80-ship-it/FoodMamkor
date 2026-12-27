@@ -83,6 +83,12 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
     setError("");
     setBadRow(null);
   };
+  /** @param {number} id */
+  const drop = (id) => {
+    setRows((all) => all.filter((row) => row.id !== id));
+    setError("");
+    setBadRow(null);
+  };
   const add = () => setRows((all) => [...all, { id: Math.max(...all.map((row) => row.id)) + 1, qty: "", percent: "" }]);
   const save = async () => {
     const read = readRows(rows);
@@ -112,7 +118,7 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
               onChange={(e) => edit(row.id, { percent: e.target.value })} data-testid="product-percent-value" />
           </div>
           {rows.length > 1 && (
-            <IconButton label={t("percent_drop")} onClick={() => setRows((all) => all.filter((other) => other.id !== row.id))} data-testid="product-percent-drop"
+            <IconButton label={t("percent_drop")} onClick={() => drop(row.id)} data-testid="product-percent-drop"
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-fg-muted hover:text-text">
               <Trash size={18} aria-hidden="true" />
             </IconButton>
