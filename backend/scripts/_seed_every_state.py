@@ -169,10 +169,14 @@ def _seed_product_rules(db: Any, paused: Producer) -> None:
     business, which no visitor sees: a season date moves every day, and on
     the demo page it would move its screenshots too."""
     today = israel_today()
+    oil = Product(producer_id=paused.id, name=COPY["gb_fulfilled"], price_min=160)
+    db.add(oil)
+    db.flush()
     db.add(
         Product(
             producer_id=paused.id,
             name=COPY["gb_expired"],
+            pairs_with=[oil.id],
             price_min=45,
             available_from=today - timedelta(days=30),
             available_until=today + timedelta(days=60),
