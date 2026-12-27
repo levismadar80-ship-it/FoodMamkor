@@ -42,7 +42,7 @@ from app.services.mcp_orders import _slot_rows
 from app.services.mcp_owner_orders import _CONFIRM, _NOTE, _ORDERS_URL, _PURPOSE
 from app.services.mcp_owner_orders import _WRITE, _access, _aware_slot, _iso_time
 from app.services.mcp_owner_orders import _known, _order_detail, _shekels, _validated
-from app.services.mcp_owner_page_writes import _confirm_flag, _stale
+from app.services.mcp_owner_page_writes import _attempt_ok, _confirm_flag, _stale
 from app.services.product_order_create import Checked, check_order, create_order
 from app.services.product_order_guards import order_settings
 from app.services.product_order_menu import takes_orders
@@ -52,6 +52,8 @@ from app.utils.clock import utc_now
 
 logger = logging.getLogger(__name__)
 
+# The dashboard form's own limit (routers/product_order_owner_add.py).
+_ATTEMPTS = "60/hour"
 _KEY_NAMESPACE = uuid.UUID("5d0c3f61-9a1e-4c55-8f0e-2109c0ffee02")
 _ORDER_KEYS = frozenset(
     {
@@ -72,6 +74,10 @@ _NOT_TOLD = (
     "The order is added as confirmed. The site does not write to the customer: "
     "she tells them herself."
 )
+_READ_BACK = (
+    "Read back the customer's name, phone, address and notes as you sent "
+    "them: they are not in this answer, and she must be able to catch a mistake."
+)
 
 
 def _refuse_nul(value: Any, key: str = "text") -> None:
@@ -85,7 +91,7 @@ def _refuse_nul(value: Any, key: str = "text") -> None:
             _refuse_nul(inner, key)
 
 
-def _open_times(ctx: Any) -> dict[str, Any]:
+def _open_times(ctx: Any, fulfilment: Any) -> dict[str, Any]:
     """No slot was given: the free times, to choose one with her."""
     producer = ctx.session.producer
     row = order_settings(ctx.db, producer.id)
@@ -95,13 +101,19 @@ def _open_times(ctx: Any) -> dict[str, Any]:
         )
     menu = menu_body(ctx.db, producer, row, utc_now())
     points = {str(p["id"]): p for p in menu["pickup_points"]}
+    # Hers alone first: the list is cut, and pickups must not crowd out deliveries.
+    fitting = [one for one in menu["slots"] if one["fulfilment"] == fulfilment]
+    slots = _slot_rows(fitting, points)
     return {
         "preview": False,
         "applied": False,
-        "slots": _slot_rows(menu["slots"], points),
+        "slots": slots,
+        "later_slots": len(fitting) - len(slots),
         "next_step": (
             "Nothing was added. Choose the time with her from slots, and call "
-            "again with its start as slot_start."
+            "again with its start as slot_start. later_slots counts free "
+            "times after these: for a time she names that is not listed, try "
+            "it, and the preview says if it is free."
         ),
         "dashboard_url": site_url(_ORDERS_URL),
     }
@@ -134,6 +146,10 @@ def _checked(ctx: Any, body: OwnerOrderCreateIn, actor: Actor) -> Checked:
         raise _refused(ctx, exc) from None
 
 
+def _is_estimate(checked: Checked) -> bool:
+    return any(line["price_is_estimate"] for line in _preview_lines(checked))
+
+
 def _subject(body: OwnerOrderCreateIn, checked: Checked) -> list[Any]:
     """What her yes covers: the whole order and the price she was shown."""
     return [
@@ -141,6 +157,7 @@ def _subject(body: OwnerOrderCreateIn, checked: Checked) -> list[Any]:
         body.model_dump(mode="json", exclude={"idempotency_key"}),
         checked.subtotal_agorot,
         checked.delivery_fee_agorot,
+        _is_estimate(checked),
     ]
 
 
@@ -158,12 +175,12 @@ def _preview(body: OwnerOrderCreateIn, checked: Checked, token: str) -> dict[str
         "goods": _shekels(checked.subtotal_agorot),
         "delivery_fee": _shekels(checked.delivery_fee_agorot),
         "total": _shekels(checked.subtotal_agorot + checked.delivery_fee_agorot),
-        "effect": _NOT_TOLD,
+        "total_is_estimate": _is_estimate(checked),
+        "effect": f"{_NOT_TOLD} {_READ_BACK}",
         "confirm_token": token,
         "next_step": (
-            "Show the owner this order in her language, with the customer's "
-            "name and phone (and address) as you sent them, so she can catch a "
-            "mistake. Only if she says yes, call this tool again with the same "
+            "Show the owner this order in her language. "
+            f"{_READ_BACK} Only if she says yes, call this tool again with the same "
             f"arguments, confirm=true and this confirm_token. {_NOT_TOLD}"
         ),
     }
@@ -184,42 +201,38 @@ def _added(order: ProductOrder, already: bool) -> dict[str, Any]:
     return {
         "preview": False,
         "applied": not already,
-        "already_added": already,
+        "already_applied": already,
         "action": "Add an order she took herself",
-        "effect": _NOT_TOLD,
         "order": _order_detail(order),
         "dashboard_url": site_url(_ORDERS_URL),
+        "next_step": (
+            "This confirmation was already used: no new order was added. The "
+            "order it added is shown as it is now. For another order, call "
+            "without confirm."
+            if already
+            else _NOT_TOLD
+        ),
     }
 
 
-def tool_add_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _known(arguments, set(_ORDER_KEYS | {"confirm", "confirm_token"}))
-    access = _access(ctx, "business:write")
-    confirm = _confirm_flag(arguments)
-    if arguments.get("slot_start") is None:
-        return _open_times(ctx)
-    actor = Actor("business", access.user.id)  # type: ignore[arg-type]
-    grant_id = ctx.session.grant.id
-    if not confirm:
-        body = _body(ctx, arguments, uuid.uuid4())
-        checked = _checked(ctx, body, actor)
-        token = confirm_token.issue(_PURPOSE, grant_id, _subject(body, checked))
-        return _preview(body, checked, token)
-    token = str(arguments.get("confirm_token"))
-    # One token makes one order: a retry after a lost answer finds it by its
-    # key. Looked up before the checks, which the order itself may now fail
-    # (it took the last loaf of the day).
-    key = uuid.uuid5(_KEY_NAMESPACE, f"{grant_id}:{token}")
-    earlier = _added_with(ctx, key)
-    if earlier is not None:
-        return _added(earlier, already=True)
-    body = _body(ctx, arguments, key)
+def _add(
+    ctx: Any, arguments: dict[str, Any], actor: Actor, key: uuid.UUID, token: str
+) -> dict[str, Any]:
+    # Checked under a throwaway key: the real one may be another press of the
+    # same button, committed a moment ago, and create_order answers that.
+    body = _body(ctx, arguments, uuid.uuid4())
     checked = _checked(ctx, body, actor)
+    grant_id = ctx.session.grant.id
     if not confirm_token.valid(_PURPOSE, grant_id, _subject(body, checked), token):
         raise _stale()
     try:
         created = create_order(
-            ctx.db, body, ctx.session.user, owner=actor, free_items=body.free_items
+            ctx.db,
+            body.model_copy(update={"idempotency_key": key}),
+            ctx.session.user,
+            owner=actor,
+            free_items=body.free_items,
+            agreed=(checked.subtotal_agorot, checked.delivery_fee_agorot),
         )
     except HTTPException as exc:
         raise _refused(ctx, exc) from None
@@ -232,6 +245,38 @@ def tool_add_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         ) from None
     ctx.db.refresh(created.order)
     return _added(created.order, already=created.replayed)
+
+
+def tool_add_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    _known(arguments, set(_ORDER_KEYS | {"confirm", "confirm_token"}))
+    access = _access(ctx, "business:write")
+    confirm = _confirm_flag(arguments)
+    if arguments.get("slot_start") is None:
+        return _open_times(ctx, arguments.get("fulfilment"))
+    actor = Actor("business", access.user.id)  # type: ignore[arg-type]
+    grant_id = ctx.session.grant.id
+    if not confirm:
+        body = _body(ctx, arguments, uuid.uuid4())
+        checked = _checked(ctx, body, actor)
+        token = confirm_token.issue(_PURPOSE, grant_id, _subject(body, checked))
+        return _preview(body, checked, token)
+    token = str(arguments.get("confirm_token"))
+    # One token makes one order: a retry after a lost answer finds it by its
+    # key. Looked up before the checks, which the order itself may now fail
+    # (it took the last loaf of the day), and again when they refuse.
+    key = uuid.uuid5(_KEY_NAMESPACE, f"{grant_id}:{token}")
+    earlier = _added_with(ctx, key)
+    if earlier is not None:
+        return _added(earlier, already=True)
+    if not _attempt_ok(("add_order", _ATTEMPTS), ctx.session.producer.id):
+        raise ToolInputError("Too many orders added this hour. Try later.")
+    try:
+        return _add(ctx, arguments, actor, key, token)
+    except ToolInputError:
+        earlier = _added_with(ctx, key)
+        if earlier is None:
+            raise
+        return _added(earlier, already=True)
 
 
 _ID = {"type": "string", "maxLength": 36}

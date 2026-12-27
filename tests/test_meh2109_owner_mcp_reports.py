@@ -6,12 +6,13 @@ last case goes red; compute a figure in the tool instead of taking the
 dashboard's → the comparison with the dashboard's own routes goes red.
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from app.config import settings
 from app.models.product_order_payments import ProductOrderPayment
 from app.models.product_orders import ProductOrderItem
+from app.services import product_daily_stock
 from app.utils.clock import israel_today, utc_now
 from _test_meh3263_order_route__common import Shop, stored_order
 from test_meh2109_owner_mcp_product_setup import setup  # noqa: F401
@@ -68,6 +69,41 @@ def test_prep_adds_up_orders_and_keeps_waiting_apart(s):
     assert (line["name"], line["confirmed"], line["waiting"]) == ("לחם מחמצת", 5, 4)
     assert day["group_buys"] == day["rescue_bags"] == []
     assert "דנה" not in str(out)
+
+
+def test_prep_names_group_buys_and_rescue_bags(s, monkeypatch):
+    start = utc_now().replace(microsecond=0)
+    day = {
+        "day": israel_today(),
+        "lines": [],
+        "group_buys": [
+            {
+                "title": "שמן מהבציר",
+                "product_name": "שמן זית",
+                "unit": "ליטר",
+                "units": 30,
+                "funded": True,
+                "id": "internal",
+            }
+        ],
+        "bags": [
+            {
+                "item_name": "מארז לחם",
+                "qty_total": 5,
+                "reserved": 3,
+                "pickup_start": start,
+                "pickup_end": start + timedelta(hours=1),
+            }
+        ],
+    }
+    monkeypatch.setattr(product_daily_stock, "prep_list", lambda *a: [day])
+    (out,) = _ok(s.call(PREP, {}))["days"]
+    (group,), (bag,) = out["group_buys"], out["rescue_bags"]
+    assert (group["product_name"], group["units"]) == ("שמן זית", 30)
+    assert "id" not in group
+    assert (bag["name"], bag["bags"], bag["reserved"]) == ("מארז לחם", 5, 3)
+    assert datetime.fromisoformat(bag["pickup_start"]) == start
+    assert bag["pickup_end"] > bag["pickup_start"]
 
 
 def test_prep_with_nothing_to_prepare(s):

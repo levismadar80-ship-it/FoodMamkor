@@ -7,14 +7,20 @@ order» goes red; put the phone in an answer → the privacy case goes red; take
 the business's own minimum into account → the minimum case goes red.
 """
 
+import inspect
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 from app.models.product_order_payments import ProductOrderPayment
 from app.models.product_orders import ProductOrder, ProductOrderNotification
-from app.services import mcp_owner_payments, owner_assistant_tools
+from app.routers import chat_owner
+from app.schemas.owner_chat import OwnerConfirmRequest
+from app.services import mcp_owner_order_add, mcp_owner_payments
+from app.services import owner_assistant_tools
 from app.utils.clock import israel_today
 from _test_meh3263_order_route__common import Shop, slot_of, stored_order
+from test_meh3970_delivery_needs_fee import _delivers
 from test_owner_mcp_oauth import _call
 from test_owner_mcp_orders import _error, _ok, _shop_and_token, flag_on  # noqa: F401
 
@@ -78,8 +84,14 @@ def test_a_repeated_confirm_does_not_record_it_twice(s):
     args = _pay(order, 2000)
     preview = _ok(s.call(PAY, args))
     _ok(s.confirm(PAY, args, preview))
-    assert "does not match" in _error(s.confirm(PAY, args, preview))
+    again = _ok(s.confirm(PAY, args, preview))
+    assert (again["applied"], again["already_applied"]) == (False, True)
     assert _payments(s, order) == [2000]
+    # Nor after she deleted it on the order card.
+    s.db.query(ProductOrderPayment).filter_by(order_id=order.id).delete()
+    s.db.commit()
+    assert _ok(s.confirm(PAY, args, preview))["already_applied"] is True
+    assert _payments(s, order) == []
 
 
 def test_two_confirms_at_once_record_one(s, monkeypatch):
@@ -164,7 +176,7 @@ def test_a_phone_order_is_added_confirmed_and_nobody_is_told(s):
     preview = _ok(s.call(ADD, args))
     assert preview["total"].startswith("146 ") and _orders(s) == []
     done = _ok(s.confirm(ADD, args, preview))
-    assert done["applied"] is True and done["already_added"] is False
+    assert done["applied"] is True and done["already_applied"] is False
     (order,) = _orders(s)
     assert (order.status, order.source) == ("confirmed", "owner")
     assert (order.customer_name, order.user_id) == (NAME, None)
@@ -179,7 +191,7 @@ def test_one_confirm_makes_one_order(s):
     preview = _ok(s.call(ADD, args))
     _ok(s.confirm(ADD, args, preview))
     again = _ok(s.confirm(ADD, args, preview))
-    assert (again["applied"], again["already_added"]) == (False, True)
+    assert (again["applied"], again["already_applied"]) == (False, True)
     assert len(_orders(s)) == 1
 
 
@@ -197,12 +209,116 @@ def test_what_changed_after_the_preview_needs_a_new_one(s):
 
 
 def test_name_phone_and_address_are_in_no_answer(s):
-    args = _order_args(s, note="אלרגית לאגוזים")
+    _delivers(s.db, s.shop, fee=20)
+    args = _order_args(
+        s,
+        note="אלרגית לאגוזים",
+        fulfilment="delivery",
+        slot_start=slot_of(s.client, s.shop, "delivery"),
+        delivery_city="חיפה",
+        delivery_address=STREET,
+    )
     preview = _ok(s.call(ADD, args))
     done = _ok(s.confirm(ADD, args, preview))
+    (order,) = _orders(s)
+    assert (order.fulfilment, order.delivery_address) == ("delivery", STREET)
+    assert preview["delivery_fee"].startswith("20 ")
+    assert preview["total"].startswith("76 ")
     for answer in (preview, done):
-        for told in (NAME, "1234567", "אלרגית"):
+        for told in (NAME, "1234567", "אלרגית", STREET):
             assert told not in str(answer)
+
+
+def test_another_press_that_lands_mid_check_is_answered_with_its_order(s, monkeypatch):
+    """The first press commits after the second looked for its order."""
+    args = _order_args(s)
+    preview = _ok(s.call(ADD, args))
+    _ok(s.confirm(ADD, args, preview))
+    real, looks = mcp_owner_order_add._added_with, []
+
+    def late(ctx, key):
+        looks.append(1)
+        return None if len(looks) == 1 else real(ctx, key)
+
+    monkeypatch.setattr(mcp_owner_order_add, "_added_with", late)
+    assert _ok(s.confirm(ADD, args, preview))["already_applied"] is True
+    assert len(_orders(s)) == 1
+
+
+def test_a_price_that_moves_before_the_write_adds_nothing(s, monkeypatch):
+    args = _order_args(s)
+    preview = _ok(s.call(ADD, args))
+    real = mcp_owner_order_add.check_order
+
+    def then_moves(*a, **kw):
+        checked = real(*a, **kw)
+        s.shop.bread.price_min = s.shop.bread.price_max = 40
+        s.db.commit()
+        return checked
+
+    monkeypatch.setattr(mcp_owner_order_add, "check_order", then_moves)
+    assert "המחיר השתנה" in _error(s.confirm(ADD, args, preview))
+    assert _orders(s) == []
+
+
+def test_weighed_goods_say_the_total_is_an_estimate(s):
+    cheese = [{"product_id": str(s.shop.cheese.id), "qty": 1}]
+    assert _ok(s.call(ADD, _order_args(s, items=cheese)))["total_is_estimate"] is True
+    assert _ok(s.call(ADD, _order_args(s)))["total_is_estimate"] is False
+
+
+def test_alcohol_is_left_to_the_dashboard(s):
+    from app.models.product_orders import ProducerOrderSettings
+
+    s.db.query(ProducerOrderSettings).filter_by(producer_id=s.shop.producer.id).update(
+        {"alcohol_licensed": True}
+    )
+    s.db.commit()
+    wine = [{"product_id": str(s.shop.wine.id), "qty": 1}]
+    assert "18" in _error(
+        s.call(
+            ADD,
+            _order_args(
+                s,
+                items=wine,
+                slot_start=slot_of(s.client, s.shop, alcohol_ok=True),
+            ),
+        )
+    )
+
+
+@pytest.mark.parametrize("tool", [PAY, ADD])
+def test_each_tool_has_the_dashboards_hourly_limit(s, monkeypatch, tool):
+    order = stored_order(s.db, s.shop, "confirmed")
+    args = _pay(order, 2000) if tool == PAY else _order_args(s)
+    module = mcp_owner_payments if tool == PAY else mcp_owner_order_add
+    preview = _ok(s.call(tool, args))
+    asked = []
+    monkeypatch.setattr(module, "_attempt_ok", lambda *a: asked.append(a) or False)
+    assert "this hour" in _error(s.confirm(tool, args, preview))
+    limit = "240/hour" if tool == PAY else "60/hour"
+    assert asked == [((tool, limit), s.shop.producer.id)]
+    assert _payments(s, order) == [] and len(_orders(s)) == 1
+
+
+@pytest.mark.parametrize("tool", [PAY, ADD])
+def test_a_second_press_of_her_button_says_saved(s, tool):
+    """«Not saved» here would make her ask again, and pay or order twice."""
+    order = stored_order(s.db, s.shop, "confirmed")
+    args = _pay(order, 2000) if tool == PAY else _order_args(s)
+    ctx = owner_assistant_tools.dashboard_context(s.db, s.shop.owner, s.shop.producer)
+    text, is_error, change = owner_assistant_tools.run_for_model(ctx, tool, args)
+    assert is_error is False
+    assert ("Say which order" if tool == PAY else "Read back") in text
+    body = OwnerConfirmRequest(
+        tool=tool, arguments=change.arguments, confirm_token=change.confirm_token
+    )
+    press = inspect.unwrap(chat_owner.owner_chat_confirm)
+    for _ in range(2):
+        out = press(SimpleNamespace(), body, s.shop.owner, s.db)
+        assert (out.ok, out.reply) == (True, chat_owner.LINES["he"]["change_saved"])
+    assert len(_orders(s)) == (1 if tool == PAY else 2)
+    assert _payments(s, order) == ([2000] if tool == PAY else [])
 
 
 def test_no_slot_lists_the_free_times_and_adds_nothing(s):
@@ -211,6 +327,8 @@ def test_no_slot_lists_the_free_times_and_adds_nothing(s):
     out = _ok(s.call(ADD, args))
     assert "confirm_token" not in out and out["slots"]
     assert _orders(s) == []
+    assert {slot["fulfilment"] for slot in out["slots"]} == {"pickup"}
+    assert out["later_slots"] > 0  # the list is cut, and says so
     # A listed start is taken as it is.
     assert start
     assert _ok(s.call(ADD, {**args, "slot_start": out["slots"][0]["start"]}))["preview"]

@@ -124,6 +124,8 @@ AGE_DETAIL = "להזמנה שיש בה אלכוהול צריך להצהיר על
 ALCOHOL_SLOT_DETAIL = "אי אפשר לקבל הזמנה שיש בה אלכוהול במועד הזה. צריך לבחור מועד אחר"
 KEY_REUSED_DETAIL = "ההזמנה הזאת כבר נשלחה"
 # Approved copy (14/11): the business page line for a Shabbat-observant business.
+# MEH-2109: the price moved between an AI preview's check and the write.
+PRICE_MOVED_DETAIL = "המחיר השתנה בינתיים. צריך לבדוק את ההזמנה שוב לפני שמוסיפים אותה"
 RESTING_DETAIL = "ההזמנות נפתחות שוב במוצאי שבת"
 TOO_LARGE_DETAIL = "ההזמנה גדולה מדי להזמנה באתר. צריך לפנות ישירות לבית העסק"
 # MEH-3691: the copy lives with the one check (services/own_business.py).
@@ -779,6 +781,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     free_items: Sequence[FreeLineIn] = (),
     check_only: bool = False,
     device: str | None = None,
+    agreed: tuple[int, int] | None = None,
 ) -> Created:
     """Write the order and return it with the buyer's status token.
 
@@ -804,7 +807,10 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
 
     MEH-4518: `free_items` are the owner's lines that are not on the menu.
     They join after the checks that belong to a product (day, lead time,
-    daily stock) and count in the total and its cap."""
+    daily stock) and count in the total and its cap.
+
+    MEH-2109: `agreed` is the (goods, delivery) price a preview showed, in
+    agorot; read here under the locks, a different price refuses the order."""
     if owner is None:
         # Checked first, so a refused owner spends no phone code.
         _refuse_own_business(body, user)
@@ -839,6 +845,8 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     has_alcohol = _check_alcohol(body, lines, slot)
     subtotal = _checked_subtotal(row, lines, owner)
     fee, city, address = _delivery_fee(db, producer, row, body, subtotal)
+    if agreed not in (None, (subtotal, fee)):
+        raise _conflict(PRICE_MOVED_DETAIL)
     place = order_places.order_place(
         db, producer.id, slot, place_known, _city_zone(db, producer.id, body)
     )

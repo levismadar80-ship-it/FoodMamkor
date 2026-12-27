@@ -1145,7 +1145,7 @@ OUTPUT_DOCS["get_prep_list"] = {
 
 OUTPUT_DOCS["get_month_summary"] = {
     "month": "The month, YYYY-MM.",
-    "orders": "Orders due that month, without declined, cancelled, expired and no-show ones.",
+    "orders": "Orders due that whole month, future and waiting ones too, without declined, cancelled, expired and no-show ones.",
     "total": "What these orders come to, delivery included.",
     "received": "Payments she recorded with a date in that month. An order marked paid with no payment recorded is not in it.",
     "received_by_method": "The same payments by how they were paid.",
@@ -1178,6 +1178,7 @@ OUTPUT_DOCS["record_payment"] = _owner_write(
         "amount": "This payment.",
         "to_pay": "What the order comes to, delivery included.",
         "paid_before": "Recorded before this payment.",
+        "already_applied": "True: this confirmation was used before; not recorded again.",
     }
 )
 
@@ -1188,7 +1189,8 @@ OUTPUT_DOCS["add_order"] = _owner_write(
             for key, text in OUTPUT_DOCS["send_order"].items()
             if key.startswith("items")
         },
-        "slots": "Only when slot_start was left out: the free times.",
+        "slots": "Only when slot_start was left out: the first free times.",
+        "later_slots": "How many more free times come after these.",
         "slots[].start": "Pass as slot_start, as is.",
         "slots[].end": "When the window ends.",
         "slots[].fulfilment": "pickup, delivery or shipping.",
@@ -1204,8 +1206,9 @@ OUTPUT_DOCS["add_order"] = _owner_write(
         "goods": "The products alone.",
         "delivery_fee": "The delivery fee.",
         "total": "Products and delivery together.",
+        "total_is_estimate": "True: weighed goods; the final price comes at the weighing.",
         "effect": "Who is told. Tell her.",
-        "already_added": "True: this confirmation was used before; no second order was made.",
+        "already_applied": "True: this confirmation was used before; no second order was made.",
         "dashboard_url": "Her orders, in the dashboard.",
     }
 )

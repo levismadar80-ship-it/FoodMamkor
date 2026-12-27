@@ -180,7 +180,7 @@ REPORT_TOOLS: list[dict[str, Any]] = [
                 "month": {
                     "type": "string",
                     "maxLength": 7,
-                    "description": "YYYY-MM. Leave out for this month so far.",
+                    "description": "YYYY-MM. Leave out for the current month.",
                 }
             },
             "additionalProperties": False,
