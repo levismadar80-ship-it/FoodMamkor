@@ -82,7 +82,7 @@ class CartReminderConsent(Base):
     «הסרה» sets `withdrawn_at` and keeps the row. Agreeing again stamps the
     new time and wording; if a reminder went out under the old consent, that
     one is copied to CartReminderPastConsent first. No row, withdrawn, or a
-    wording that is not current = no email."""
+    wording that is neither current nor in CART_REMINDER_STILL_HOLD = no email."""
 
     __tablename__ = "cart_reminder_consents"
 

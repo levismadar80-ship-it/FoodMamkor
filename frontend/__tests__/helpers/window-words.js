@@ -8,7 +8,9 @@
  * Does NOT: count buttons, labels, headings, fields, an error (role=alert), or
  *           what sits behind a line she opens herself («פרטי המוכר»), open or
  *           closed: that is where the rest of the text belongs.
- *           Does NOT see a window that no test opens, or a full page
+ *           Does NOT see a window in a test file whose own afterEach calls
+ *           cleanup() (that runs first, and the library does it anyway: leave
+ *           it out), a window that no test opens, or a full page
  *           (scripts/qa/text-sweep.mjs reads those).
  * Related:  __tests__/setup.js (installs it), __tests__/WindowWords.test.jsx,
  *           scripts/checks/lib/help_length.py, docs/COPY_STYLE.md §9
@@ -32,7 +34,9 @@ export function explainingLines(dialog) {
     .filter(Boolean);
   for (const el of dialog.querySelectorAll("p,span,div,li,dd,small")) {
     const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
-    if (!own || el.closest(NOT_EXPLAINING) || lines.some((l) => l.el.contains(el))) continue;
+    const skipped = el.closest(NOT_EXPLAINING);
+    // Only what is inside the window: a page hidden behind it does not count it out.
+    if (!own || (skipped && skipped !== dialog && dialog.contains(skipped)) || lines.some((l) => l.el.contains(el))) continue;
     if (el.closest("details") && !el.closest("summary")) continue;
     if (behindALine.some((panel) => panel.contains(el))) continue;
     const text = el.textContent.replace(/\s+/g, " ").trim();

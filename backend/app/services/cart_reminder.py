@@ -8,7 +8,8 @@ Touches:  DB tables saved_carts, cart_reminder_consents,
           services/email.send_email_result (List-Unsubscribe headers).
 Does NOT: run on a clock (services/cart_reminder_job.py), or read the
           browser's copy (frontend/lib/order-cart-saved.js). Never sends
-          without a consent row in the current wording: a reminder to buy is
+          without a consent row in the current wording, or in one of
+          CART_REMINDER_STILL_HOLD (saved_carts.py): a reminder to buy is
           advertising under s. 30A of the Communications Law, so it needs
           prior consent to advertising, the sender's name and contact,
           «פרסומת» at the start of the subject and a way out in every email.

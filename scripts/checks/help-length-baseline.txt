@@ -164,7 +164,6 @@ group_buys.dashboard.form.tiers_help	19
 group_buys.dashboard.safety.allergens_help	16
 group_buys.dashboard.settings.caps_hint	15
 group_buys.delivery.waitlist.whatsapp_hint	15
-group_buys.detail.member_next_open	15
 group_buys.list.status_hint_funded	22
 guides.pricing_calculator.ai_fill.intro	26
 guides.pricing_calculator.fields.feePct.helper	15
@@ -192,6 +191,8 @@ page_fill.blocked	15
 page_fill.intro	19
 phone_verify.description	21
 producer.detail.header.gluten_facility.shared	18
+producer.detail.order_sheet.cart_reminder_hint	19
+producer.detail.order_sheet.refund_line	18
 producer.posts.closed_hint	19
 producer.posts.intro	19
 producers.product_results.cart_full	18

@@ -1787,7 +1787,7 @@
         "cancel_line": "You can cancel or change until {cutoff}.",
         "menu_failed": "We couldn't load ordering.",
         "cancel_passed_line": "Once confirmed, it can be cancelled or changed only with the business.",
-        "refund_line": "Fresh food, and food made specially for you, can't be returned. A packaged product can be cancelled under the law.",
+        "refund_line": "Once received, fresh food and food made for you can't be returned. A packaged product that does not spoil can be cancelled under the law.",
         "wrong_item_line": "Damaged or not what you ordered? Contact the business.",
         "send": "Send the request",
         "send_total": "Send the request · ₪{total}",
@@ -1820,7 +1820,7 @@
         "remove_saved_address": "Delete the saved address",
         "remove_saved_address_failed": "The address is still saved. Try deleting it again.",
         "cart_reminder_label": "Email me a reminder if I didn't finish my order (advertisement)",
-        "cart_reminder_hint": "Up to one email a week, for every business on the site. You can cancel in any email.",
+        "cart_reminder_hint": "An email from Mehamakor with a link to the order. Your consent covers every business on the site, up to one email a week. You can cancel in any email.",
         "cart_reminder_error": "Your choice wasn't saved. Please try again.",
         "privacy_line": "To handle the order, your details go to the business and to whoever hands it over, and are kept with us too.",
         "lines_fold_open": "{count, plural, one {# product} other {# products}} in your order",
@@ -10715,7 +10715,7 @@
       "cart_reminder": {
         "heading": "Advertising email about an order you did not send",
         "body": "If you didn't finish an order, Mehamakor will send you an advertising email with a link to continue.",
-        "limits": "Up to one email a week, for every business on the site. You can switch it off here or in any email.",
+        "limits": "Your consent covers every business on the site, up to one email a week. You can switch it off here or in any email.",
         "needs_verified": "To get this email, first verify your email address with the link we sent when you signed up.",
         "error": "We couldn't save your choice. Please try again."
       }
@@ -11210,7 +11210,7 @@
         "confirm_email_label": "Type your email to confirm",
         "submit_cta": "Delete the account",
         "submit_deleting": "Deleting…",
-        "business_warning": "This also deletes {name}, its products, events, reviews and photos. Open group buys will be cancelled. This cannot be undone, and the shop address will not be reused.",
+        "business_warning": "This also deletes {name}, its products, events, reviews and photos. Open group buys will be cancelled and participants notified. This cannot be undone, and the shop address will not be reused.",
         "pause_offer": "Just need a break? Your shop stays, hidden from search until you return.",
         "pause_cta": "Go on break",
         "admin_blocked": "A system admin account can't be deleted from here. The main admin must first remove its admin permission.",
