@@ -217,6 +217,15 @@ def test_a_course_with_a_new_meeting_and_place_sends_one_email(
     assert m.was_place.startswith("הרצל 5, ")
 
 
+def test_taking_the_street_off_does_not_print_it_again(client, db, mails):
+    _, owner = _business(db)
+    ex = _experience(db, owner, address="הרצל 5")
+    _signup(db, ex, "a@example.com")
+    _put(client, owner, ex, address="")
+    [(kind, _, m)] = mails
+    assert "הרצל" not in m.place + (m.was_place or "")
+
+
 # ---------- the words ----------
 
 

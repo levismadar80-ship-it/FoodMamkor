@@ -819,6 +819,8 @@ def _notify_new_place(  # noqa: PLR0913 — what changed and the send context
         and (was_upcoming or bool(getattr(item, "course_meetings", None)))
     )
     host_name = _host_name_for(item)
+    # A date this same edit removed already cancelled its sign-ups (autoflush off).
+    db.flush()
     sent = 0
     for reg in (
         db.query(Registration)
@@ -866,6 +868,8 @@ def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send
     was_upcoming = bool(old_date) and not has_started(old_date, old_time)
     place = _shown_place(item)
     was_place = old_place if place and place != old_place else None
+    if was_place and was_place.endswith(place):
+        was_place = ""  # the street was taken off: do not print it again
     if was_upcoming and item.event_date != old_date:
         _remind_again(db, item)
     if (
