@@ -33,7 +33,7 @@ import { act, agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekels
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import SHARED from "@/lib/server-constants.json";
 
-const REASONS = /** @type {const} */ (["reason_stock", "reason_full", "reason_other"]);
+const REASONS = /** @type {const} */ (["reason_stock", "reason_full", "reason_busy", "reason_closing", "reason_other"]);
 
 /**
  * Posts one action and reports back. Returns [busy, error, run].
