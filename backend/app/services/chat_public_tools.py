@@ -77,11 +77,18 @@ _LEFT_OUT = frozenset(
     }
 )
 
-# The same details where a business typed them into its own text.
+# The same details where a business typed them into its own text. A phone is
+# matched by its shape, so a date with an hour («08.12.2026 10:00») stays.
 _CONTACT_IN_TEXT = re.compile(
     r"(?:https?://|www\.)\S+"
     r"|[\w.+-]+@[\w-]+\.[\w.-]+"
-    r"|(?<![\d+])(?:\+?972[\s.-]?|0)(?:\d[\s.-]?){7,8}\d(?!\d)"
+    r"|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:co\.il|org\.il|com|net|org|me|io)\b(?:/\S*)?"
+    r"|(?<!\d)(?:(?:\+|00)?972[\s.-]*(?:\(0\)|0)?|\(?0)(?:5\d|7\d|[23489])\)?"
+    r"[\s./–-]{0,3}"
+    r"(?:\d{3}[\s.-]?\d{2}[\s.-]?\d{2}|\d{2}[\s.-]?\d{2}[\s.-]?\d{3})(?!\d)"
+    r"|(?<!\d)1[\s-]?[78]00[\s-]?\d{3}[\s-]?\d{3}(?!\d)"
+    r"|\*\d{4}\b",
+    re.IGNORECASE,
 )
 
 # The chat shows one page of results, so it is never offered another.

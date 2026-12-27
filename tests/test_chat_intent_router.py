@@ -217,6 +217,50 @@ def test_a_filter_is_text_and_not_sql(db):
     assert chat_public_tools.run("search_businesses", {})["total"] == 1
 
 
+@pytest.mark.parametrize(
+    "typed",
+    [
+        "052-1234567",
+        "0521234567",
+        "052 123 4567",
+        "052 - 1234567",
+        "052–1234567",
+        "(052) 1234567",
+        "052/1234567",
+        "04-8123456",
+        "+972 52 123 4567",
+        "+972-(0)52-1234567",
+        "00972521234567",
+        "*6789",
+        "1-700-123-456",
+        "1800123456",
+        "a@b.co",
+        "https://b.co/x?y=1",
+        "instagram.com/abc",
+        "b.co.il",
+    ],
+)
+def test_a_typed_contact_is_masked(typed):
+    assert chat_public_tools._without(f"להזמנות {typed} תודה") == "להזמנות … תודה"
+
+
+@pytest.mark.parametrize(
+    "kept",
+    [
+        "05.01.2027 10:00",
+        "כל שלישי 01.02.2026 18:00-20:00",
+        "05-01-2027 09-13",
+        "08.12.2026 9:00",
+        "02/03/2027 10-12",
+        "2027-01-05 08:30",
+        "09:00-13:00, 80.50 ש״ח",
+        "קמח 1.5 ק״ג, 0.5 ליטר",
+    ],
+)
+def test_a_date_an_hour_and_a_price_stay(kept):
+    assert chat_public_tools._without(kept) == kept
+
+
 def test_a_lookup_cannot_write_even_after_an_inner_commit(db, monkeypatch):
     make_producer(db, name="חווה", city="חיפה")
     db.commit()

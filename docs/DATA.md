@@ -4128,7 +4128,7 @@ fails if phone, email, contact name, address or WhatsApp group reach the prompt.
 | SELECT (column-level) | `producers` (id, name, city, slug, status, kind) · `categories` (id, name, slug) · `producer_categories` (producer_id, category_id) · `producer_locations` (producer_id, kind, city) · `events` (producer_id, title, event_date, event_time, city, location, category, is_active) |
 | Everything else | denied — including `producers.phone/contact_email/contact_name/address/whatsapp_group`, `users`, `home_products`, `reports` and all writes |
 | statement_timeout | 5000 ms, per transaction |
-| Tools | `get_site_stats()` only since 27/12/2026 (MEH-2109); the other lookups run through the app's session, READ ONLY, same timeout |
+| Tools | `get_site_stats()` only since 27/12/2026 (MEH-2109); the other lookups run as the app's role in a read-only session of their own (`chat_public_tools._reading`), same timeout |
 
 ### Upload (`app/routers/upload.py`)
 
