@@ -14,12 +14,12 @@ import { useSlowLoading } from "@/lib/slow-loading";
 
 /** @param {{ kind?: import("@/lib/slow-loading").SlowKind }} props */
 export default function SlowLoadingWatch({ kind = "page" }) {
-  const watched = useSlowLoading(true, kind);
+  const watchedRef = useSlowLoading(true, kind);
   return (
     <span
       hidden
       ref={(span) => {
-        watched.current = span?.parentElement ?? null;
+        watchedRef.current = span?.parentElement ?? null;
       }}
     />
   );
