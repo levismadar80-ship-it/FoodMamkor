@@ -31,6 +31,7 @@ from app.schemas.holiday_hours import (
     HolidayHoursResultOut,
 )
 from app.services import holiday_hours as hh
+from app.services.business_owner import link_still_hers  # MEH-3256
 
 router = APIRouter(tags=["holiday-hours"])
 
@@ -109,8 +110,13 @@ def confirm_holiday_hours(
     data: HolidayHoursConfirmIn,
     db: Session = Depends(get_db),
 ) -> HolidayHoursResultOut:
-    producer_id = hh.decode_holiday_token(data.token)
-    producer = hh.live_business(db, producer_id) if producer_id is not None else None
+    link = hh.decode_holiday_token(data.token)
+    # MEH-3256: a link mailed to an owner the business was detached from is dead.
+    producer = (
+        hh.live_business(db, link[0])
+        if link is not None and link_still_hers(db, link[0], link[1])
+        else None
+    )
     if producer is None:
         # One body for every dead link: never reveals whether the business exists.
         raise HTTPException(status_code=404, detail=_DEAD_LINK)

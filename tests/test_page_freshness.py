@@ -280,6 +280,30 @@ class TestConfirm:
         assert good.status_code == 200
 
 
+    @pytest.mark.parametrize("next_owner", [False, True])
+    def test_a_link_dies_when_the_business_leaves_her(self, client, db, next_owner):
+        # MEH-3256: detached by the admin, or handed to the next owner.
+        producer, her = _business(db)
+        token = pf.create_confirm_token(producer.id, owner_id=her.id)
+        assert pf.decode_confirm_link(token)[2] == her.id
+        her.producer_id = None
+        if next_owner:
+            make_user(db, role="producer", email_verified=True).producer_id = producer.id
+        db.commit()
+        res = client.post("/page-freshness/confirm", json={"token": token})
+        assert res.status_code == 404
+        db.refresh(producer)
+        assert producer.last_confirmed_at is None
+
+    def test_the_link_in_the_email_names_her(self, db, sent, enabled, monkeypatch):
+        monkeypatch.setattr(pf, "NO_SEND_WEEKDAYS", ())
+        monkeypatch.setattr(pf, "LAST_SEND_DAY", 31)
+        monkeypatch.setattr(pf.prefs, "rest_day_today", lambda day=None: False)
+        _, her = _business(db)
+        pf.send_freshness_emails(db)
+        assert pf.decode_confirm_link(_token_from(sent[0]["body"]))[2] == her.id
+
+
 class TestAdminStaleView:
     def test_filter_lists_only_unconfirmed_old_pages(self, client, db):
         admin = make_user(db, role="admin")

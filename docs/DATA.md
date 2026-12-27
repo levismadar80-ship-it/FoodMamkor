@@ -3518,11 +3518,14 @@ GET  /cart-reminders/unsubscribe/one-click?token=  public — changes nothing; 3
 POST /page-freshness/confirm     public — { token } → producers.last_confirmed_at = now (page freshness)
                                  rate-limited 20/hour per IP; token scope `page_freshness_confirm`,
                                  sub = producer id, exp 21 days; one 404 body for every dead link
-                                 (expired, other scope, garbage, business no longer live)
+                                 (expired, other scope, garbage, business no longer live, or the
+                                 account the email went to is no longer its owner: claim owner_id,
+                                 MEH-3256; a link without it, sent before 27/12/2026, lives to its exp)
 POST /holiday-hours/confirm      public — { token, choice: as_usual|closed|stop } (MEH-4568): fills the
                                  open season's unset festival days in producers.special_hours, or turns
                                  the reminder off (holiday_hours_reminders.opted_out_at); 20/hour per IP;
-                                 token scope `holiday_hours`, exp 30 days; one 404 body for every dead link
+                                 token scope `holiday_hours`, exp 30 days; one 404 body for every dead link,
+                                 a link whose owner_id is no longer the business's owner included (MEH-3256)
 GET  /producers/me/holiday-hours owner — the open season's unset festival days, or null (MEH-4568)
 POST /producers/me/holiday-hours owner — { choice: as_usual|closed } → same write as above; 20/hour
 POST /contact                    public — { name, email, message, topic? } → contact_messages row

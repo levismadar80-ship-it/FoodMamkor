@@ -41,7 +41,7 @@ from app.services import owner_email_prefs as prefs
 from app.services.email import send_email
 
 # REUSES: services/page_freshness.py _owner — the earliest verified owner.
-from app.services.producer_link_token import make_producer_token, read_producer_token
+from app.services.producer_link_token import make_producer_token, read_producer_link
 from app.services.hebrew_calendar import (
     NISAN,
     SIVAN,
@@ -318,13 +318,16 @@ def apply_choice(
 # ---------------------------------------------------------------------------
 
 
-def create_holiday_token(producer_id: UUID, now: datetime | None = None) -> str:
-    return make_producer_token(producer_id, LINK_SCOPE, LINK_TTL, now)
+def create_holiday_token(
+    producer_id: UUID, now: datetime | None = None, owner_id: UUID | None = None
+) -> str:
+    return make_producer_token(producer_id, LINK_SCOPE, LINK_TTL, now, owner_id=owner_id)
 
 
-def decode_holiday_token(token: str) -> UUID | None:
-    """The producer id, or None on ANY failure. Never raises."""
-    return read_producer_token(token, LINK_SCOPE)
+def decode_holiday_token(token: str) -> tuple[UUID, UUID | None] | None:
+    """The producer id and the account the email went to (None on an older
+    link), or None on ANY failure. Never raises."""
+    return read_producer_link(token, LINK_SCOPE)
 
 
 def _live_clause() -> Any:
@@ -497,7 +500,7 @@ def send_holiday_hours_emails(
                 counters["already"] += 1
                 continue
             claimed = True
-            token = create_holiday_token(pid, now)
+            token = create_holiday_token(pid, now, owner_id=owner.id)
             link = f"{base}{CONFIRM_PATH}?token={token}"
             subject, body = build_holiday_email(
                 season,

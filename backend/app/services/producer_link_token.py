@@ -27,15 +27,22 @@ from app.config import settings
 
 
 def make_producer_token(
-    producer_id: UUID, scope: str, ttl: timedelta, now: datetime | None = None
+    producer_id: UUID,
+    scope: str,
+    ttl: timedelta,
+    now: datetime | None = None,
+    owner_id: UUID | None = None,
 ) -> str:
     now = now or datetime.now(timezone.utc)
-    payload = {
+    payload: dict[str, Any] = {
         "producer_id": str(producer_id),
         "iat": int(now.timestamp()),
         "exp": now + ttl,
         "scope": scope,
     }
+    # MEH-3256: the account it is mailed to (business_owner.link_still_hers).
+    if owner_id is not None:
+        payload["owner_id"] = str(owner_id)
     token: str = jose_jwt.encode({"alg": settings.algorithm}, payload, _jwt_key())
     return token
 
@@ -43,6 +50,13 @@ def make_producer_token(
 def read_producer_token(token: str, scope: str) -> UUID | None:
     """The business id, or None on ANY failure (signature, expiry, missing
     `exp`, other scope, malformed id). Never raises."""
+    link = read_producer_link(token, scope)
+    return link[0] if link is not None else None
+
+
+def read_producer_link(token: str, scope: str) -> tuple[UUID, UUID | None] | None:
+    """The business id and the account the link was mailed to (None on a link
+    made before MEH-3256's follow-up), or None on ANY failure. Never raises."""
     try:
         token_obj = jose_jwt.decode(token, _jwt_key(), algorithms=[settings.algorithm])
         JWTClaimsRegistry(exp={"essential": True}).validate(token_obj.claims)
@@ -52,6 +66,7 @@ def read_producer_token(token: str, scope: str) -> UUID | None:
     if claims.get("scope") != scope:
         return None
     try:
-        return UUID(str(claims.get("producer_id")))
+        owner = claims.get("owner_id")
+        return UUID(str(claims.get("producer_id"))), (UUID(str(owner)) if owner else None)
     except (TypeError, ValueError):
         return None
