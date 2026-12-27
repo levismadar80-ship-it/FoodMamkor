@@ -871,6 +871,7 @@ product_order_items.product_id	orders	a line in an order
 product_order_items.qty	orders	a line in an order
 product_order_items.unit_price_agorot	orders	a line in an order
 product_order_items.unit_labour_agorot	business	the business's own cost for one unit, copied at order time; shown only to the business owner, not to order staff
+product_order_items.discount_agorot	business	what a business's quantity deal took off an order line
 product_order_items.unit_materials_agorot	business	the business's own cost for one unit, copied at order time; shown only to the business owner, not to order staff
 product_order_items.variant_id	orders	a line in an order
 product_order_items.variant_name	orders	a line in an order
@@ -1303,6 +1304,14 @@ products.owner_edited_fields	business	a product a business lists: where it was s
 products.source_seen_at	business	a product a business lists: where it was synced from (MEH-4422)
 products.created_at	business	a product a business lists
 products.updated_at	business	a product a business lists
+products.price_changed_at	business	a product a business lists
+products.sale_ends_at	business	a product a business lists
+products.sale_percent	business	a product a business lists
+products.sale_price_agorot	business	a product a business lists
+products.sale_started_at	business	a product a business lists
+products.multi_buy_qty	business	a product a business lists
+products.multi_buy_price_agorot	business	a product a business lists
+products.qty_discounts	business	a product a business lists
 product_variants.external_id	business	a product a business lists: where it was synced from (MEH-4422)
 product_variants.created_at	business	a product a business lists
 product_variants.updated_at	business	a product a business lists

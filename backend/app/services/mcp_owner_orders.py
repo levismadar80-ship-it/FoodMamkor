@@ -197,6 +197,7 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
                 "price_unit": line.price_unit,  # MEH-3962: kg / 100g steps
                 "unit_price": _shekels(line.unit_price_agorot),
                 "unit_price_agorot": _agorot(line.unit_price_agorot),
+                "deal_saving_agorot": int(line.discount_agorot or 0),
                 "price_is_estimate": bool(line.price_is_estimate),
                 "note": line.note,
             }

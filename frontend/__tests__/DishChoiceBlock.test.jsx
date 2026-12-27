@@ -50,6 +50,34 @@ describe("DishChoiceBlock", () => {
     expect(screen.getByTestId("dish-add")).toHaveTextContent("הוספה להזמנה · 30 ₪");
   });
 
+  it("sizes on a percent sale: both prices on the row, and before a pick the button says the lowest", () => {
+    const row = (id, name, price, was, in_stock = true) => ({ id, name, price_agorot: price, regular_agorot: was, price_is_estimate: false, in_stock });
+    renderBlock({ ...dish, option_groups: [sauce], variants: [row("v0", "אישי", 900, 1000, false), row("v1", "קטן", 1800, 2000), row("v2", "גדול", 3150, 3500)] });
+    expect(screen.getByTestId("dish-add")).toHaveTextContent("18 ₪");
+    expect(screen.getAllByText("במקום", { exact: false })).toHaveLength(2);
+    fireEvent.click(screen.getByLabelText("גדול"));
+    expect(screen.getByTestId("dish-add")).toHaveTextContent("31.50 ₪");
+  });
+
+  it("the button takes the quantity deal off, never off an add-on, and before the required pick too", () => {
+    renderBlock({ ...dish, multi_buy: { qty: 3, price_agorot: 8000 } });
+    const more = screen.getByLabelText(he.dish_choice.qty_more);
+    fireEvent.click(more);
+    expect(screen.getByTestId("dish-add")).toHaveTextContent("60 ₪");
+    fireEvent.click(more);
+    expect(screen.getByTestId("dish-add")).toHaveTextContent("80 ₪");
+    fireEvent.click(screen.getByLabelText("מלא"));
+    expect(screen.getByTestId("dish-add")).toHaveTextContent("89 ₪");
+  });
+
+  it("a percent from a quantity counts on the size's price", () => {
+    const row = (id, name, price) => ({ id, name, price_agorot: price, in_stock: true });
+    renderBlock({ ...dish, option_groups: [sauce], qty_discounts: [{ min_qty: 2, percent: 10 }], variants: [row("v1", "קטן", 2000), row("v2", "גדול", 3000)] });
+    fireEvent.click(screen.getByLabelText("גדול"));
+    fireEvent.click(screen.getByLabelText(he.dish_choice.qty_more));
+    expect(screen.getByTestId("dish-add")).toHaveTextContent("54 ₪");
+  });
+
   it("marks the empty required group and adds nothing", () => {
     const onChange = renderBlock();
     fireEvent.click(screen.getByTestId("dish-add"));

@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-595 routes. admin: 182 · verified business owner: 21 · business owner: 119 · signed in: 115 · anyone (sign-in optional): 26 · anyone: 132
+601 routes. admin: 182 · verified business owner: 21 · business owner: 125 · signed in: 115 · anyone (sign-in optional): 26 · anyone: 132
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -472,7 +472,13 @@
 | DELETE | `/producers/me/products/{product_id}` | business owner | 60 per 1 hour |
 | PUT | `/producers/me/products/{product_id}` | business owner | 60 per 1 hour |
 | PUT | `/producers/me/products/{product_id}/group` | business owner | 120 per 1 hour |
+| DELETE | `/producers/me/products/{product_id}/multi-buy` | business owner | 60 per 1 hour |
+| PUT | `/producers/me/products/{product_id}/multi-buy` | business owner | 60 per 1 hour |
 | PUT | `/producers/me/products/{product_id}/ordering` | business owner | 120 per 1 hour |
+| DELETE | `/producers/me/products/{product_id}/quantity-discounts` | business owner | 60 per 1 hour |
+| PUT | `/producers/me/products/{product_id}/quantity-discounts` | business owner | 60 per 1 hour |
+| DELETE | `/producers/me/products/{product_id}/sale` | business owner | 60 per 1 hour |
+| PUT | `/producers/me/products/{product_id}/sale` | business owner | 60 per 1 hour |
 | DELETE | `/producers/me/push-subscription` | signed in | 30 per 1 hour |
 | GET | `/producers/me/push-subscription` | signed in | — |
 | POST | `/producers/me/push-subscription` | signed in | 30 per 1 hour |

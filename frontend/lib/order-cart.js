@@ -107,7 +107,46 @@ export function pickedTotalAgorot(picks, products) {
     const line = pickedLine(byId, key);
     if (line) total += line.unitAgorot * qty;
   }
-  return total;
+  return total - multiBuySavingAgorot(picks, products);
+}
+
+/**
+ * What the quantity deals («3 ב-100», or a percent off from a quantity) take
+ * off the picks. A product's lines count together; each full set saves
+ * against the unit price, or the highest step reached takes its percent off
+ * every unit, each at its own size's price; add-ons are paid per unit as before. The server's rule: services/product_multi_buy.py.
+ * @param {Picks} picks
+ * @param {MenuProduct[]} products
+ */
+export function multiBuySavingAgorot(picks, products) {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  /** @type {Map<MenuProduct, { units: number, worth: number }>} */
+  const picked = new Map();
+  for (const [key, qty] of Object.entries(picks)) {
+    const line = pickedLine(byId, key);
+    if (!line) continue;
+    const { units, worth } = picked.get(line.product) ?? { units: 0, worth: 0 };
+    // The size's own price, before add-ons: the percent never comes off those.
+    const base = line.variant ? line.variant.price_agorot : unitPriceAgorot(line.product);
+    picked.set(line.product, { units: units + qty, worth: worth + qty * base });
+  }
+  let saving = 0;
+  for (const [product, { units, worth }] of picked) {
+    const deal = product.multi_buy;
+    if (deal) saving += Math.floor(units / deal.qty) * Math.max(0, deal.qty * unitPriceAgorot(product) - deal.price_agorot);
+    else saving += Math.floor((worth * reachedPercent(product, units)) / 100);
+  }
+  return saving;
+}
+
+/**
+ * The percent of the highest step `count` units reach, or 0.
+ * @param {MenuProduct} product
+ * @param {number} count
+ */
+function reachedPercent(product, count) {
+  const reached = (product.qty_discounts ?? []).filter((step) => count >= step.min_qty);
+  return Math.max(0, ...reached.map((step) => step.percent));
 }
 
 /**

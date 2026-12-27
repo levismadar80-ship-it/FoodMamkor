@@ -127,6 +127,7 @@ def _common(order: ProductOrder) -> dict[str, Any]:
                 "note": line.note,  # MEH-4073
                 "qty": line.qty,
                 "unit_price_agorot": line.unit_price_agorot,
+                "discount_agorot": int(line.discount_agorot or 0),  # «3 ב-100»
                 "price_unit": line.price_unit,
                 "price_is_estimate": line.price_is_estimate,
                 "contains_alcohol": line.contains_alcohol,

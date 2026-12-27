@@ -731,6 +731,9 @@ class ProductOrderItem(CreatedAt, UpdatedAt, Base):
             "unit_labour_agorot >= 0 AND unit_labour_agorot <= 1000000",
             name="product_order_items_unit_labour_agorot_check",
         ),
+        CheckConstraint(
+            "discount_agorot >= 0", name="product_order_items_discount_check"
+        ),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -778,6 +781,12 @@ class ProductOrderItem(CreatedAt, UpdatedAt, Base):
     # no cost on the product, a size line, or an order from before.
     unit_materials_agorot = Column(Integer, nullable=True)
     unit_labour_agorot = Column(Integer, nullable=True)
+    # «3 ב-100» (revision d8b2f4a6c0e3): what the deal took off this line.
+    # The line costs unit_price_agorot * qty - discount_agorot; read it through
+    # services/product_multi_buy.line_total_agorot, never by hand.
+    discount_agorot = Column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
 
     order = relationship("ProductOrder", back_populates="items")
     product = relationship("Product")

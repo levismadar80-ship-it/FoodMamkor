@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.product_orders import ProductOrder
 from app.models.utc_datetime import as_utc
+from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 from app.services import whatsapp_templates as wt
 from app.services.address_line import address_line
 from app.services.product_order_copy import (
@@ -208,7 +209,7 @@ def items_block(order: ProductOrder, heading: str = ITEMS_HEADING) -> str:
     for item in order.items:
         line = order_item_text(item) + ITEM_PRICE.format(
             approx="כ-" if item.price_is_estimate else "",
-            price=shekels_text(int(item.unit_price_agorot) * int(item.qty)),
+            price=shekels_text(product_multi_buy.line_total_agorot(item)),
         )
         lines.append(line)
     items = "\n".join([heading, *lines]) + "\n" if lines else ""

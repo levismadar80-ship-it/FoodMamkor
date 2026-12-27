@@ -28,7 +28,12 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models import Producer, Product
 from app.models.product_orders import WEIGHED_PRICE_UNITS
-from app.services import product_options, product_variants
+from app.services import (
+    product_multi_buy,
+    product_options,
+    product_sale,
+    product_variants,
+)
 from app.services.natural_search import (
     TAG_KINDS,
     Group,
@@ -38,6 +43,7 @@ from app.services.natural_search import (
 )
 from app.services.producer_listing import is_business
 from app.services.product_order_menu import attach_takes_site_orders_list
+from app.utils.clock import utc_now
 from app.utils.hebrew_search import token_patterns
 from app.utils.sql import LIKE_ESCAPE
 
@@ -191,6 +197,7 @@ def product_cards(
     attach_takes_site_orders_list(producers, db)
     takes = {p.id for p in producers if getattr(p, "takes_site_orders", False)}
     cards = []
+    now = utc_now()  # one moment for the sale and the deal
     for row in rows:
         product = loaded.get(row.id, row)
         producer = row.producer
@@ -208,6 +215,11 @@ def product_cards(
                 "producer_slug": producer.slug if producer else None,
                 "producer_city": producer.city if producer else None,
                 "can_add": can_add_as_is(product, product.producer_id in takes),
+                # A one-tap add is charged the sale price: the card shows it.
+                "sale": product_sale.public_sale(product, now),
+                # «3 ב-100»: the cart and the order apply it, so the card says it.
+                "multi_buy": product_multi_buy.public_deal(product, now),
+                "qty_discounts": product_multi_buy.public_steps(product, now),
             }
         )
     return cards

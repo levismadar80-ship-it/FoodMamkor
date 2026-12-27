@@ -246,6 +246,8 @@ class OrderQuoteOut(BaseModel):
     # MEH-4857: the total from which delivery or shipping is free, when
     # there is a fee to waive; the sheet shows how much is left to it.
     free_above_agorot: int | None = None
+    # «3 ב-100»: what the deals took off; subtotal_agorot is already after it.
+    deal_saving_agorot: int = 0
 
 
 class BuyerRefIn(BaseModel):
@@ -279,6 +281,9 @@ class OrderLineOut(BaseModel):
     note: str | None = None  # MEH-4073: the buyer's note on this dish
     qty: int
     unit_price_agorot: int
+    # «3 ב-100»: what the deal took off this line; it costs
+    # unit_price_agorot * qty - discount_agorot.
+    discount_agorot: int = 0
     price_unit: str
     price_is_estimate: bool
     contains_alcohol: bool

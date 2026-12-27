@@ -208,7 +208,26 @@ def _product_allergens(p: Any) -> list[str] | None:
     return [] if p.no_allergens else None
 
 
+def sale_by_size(p: Any) -> dict[Any, Any]:
+    """Both prices of each size during a percent sale, by size id; {} else."""
+    sale = getattr(p, "sale", None)
+    return {size.id: size for size in getattr(sale, "sizes", None) or []}
+
+
+def _size_out(v: Any, on_sale: Any) -> dict[str, Any]:
+    price = v.price_agorot if on_sale is None else on_sale.price_agorot
+    out = {
+        "name": v.name,
+        "price_ils": None if price is None else price / AGOROT_PER_SHEKEL,
+        "in_stock": v.in_stock,
+    }
+    if on_sale is not None:  # price_ils is what is charged now
+        out["instead_of_ils"] = on_sale.regular_agorot / AGOROT_PER_SHEKEL
+    return out
+
+
 def product_extra(p: Any) -> dict[str, Any]:
+    on_sale = sale_by_size(p)
     return {
         "diet": product_diet(p),
         "allergens": _product_allergens(p),
@@ -219,20 +238,31 @@ def product_extra(p: Any) -> dict[str, Any]:
         "storage": p.storage_info,
         "available_days": _weekday_names(p.available_weekdays),
         "lead_days": p.lead_days,
-        "variants": [
-            {
-                "name": v.name,
-                "price_ils": v.price_agorot / AGOROT_PER_SHEKEL
-                if v.price_agorot is not None
-                else None,
-                "in_stock": v.in_stock,
-            }
-            for v in p.variants
-        ],
+        "variants": [_size_out(v, on_sale.get(v.id)) for v in p.variants],
         "made_by": {"name": p.source_producer.name, "slug": p.source_producer.slug}
         if p.source_producer
         else None,
         "kosher_stamp": p.packaging_stamp.supervisor if p.packaging_stamp else None,
+        # A running sale: the price now, and the regular price it replaces.
+        "sale": {
+            "price_ils": p.sale.price_agorot / AGOROT_PER_SHEKEL,
+            "instead_of_ils": p.sale.regular_agorot / AGOROT_PER_SHEKEL,
+            "ends_at": p.sale.ends_at.isoformat(),
+            "percent": getattr(p.sale, "percent", None),
+        }
+        if getattr(p, "sale", None)
+        else None,
+        # «3 ב-100»: this many cost price_ils together.
+        "deal": {
+            "qty": p.multi_buy.qty,
+            "price_ils": p.multi_buy.price_agorot / AGOROT_PER_SHEKEL,
+        }
+        if getattr(p, "multi_buy", None)
+        else None,
+        # Percent off every unit once the order has min_qty of the product.
+        "quantity_discounts": [step.model_dump() for step in p.qty_discounts]
+        if getattr(p, "qty_discounts", None)
+        else None,
     }
 
 
@@ -433,6 +463,9 @@ PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(
         "variants",
         "source_producer",
         "packaging_stamp",
+        "sale",
+        "deal",
+        "quantity_discounts",
     }
 )
 

@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1434 columns.
+112 tables, 1443 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -103,7 +103,7 @@
 | `product_option_links` | 5 | product_option_groups, products |
 | `product_order_destination_deliveries` | 11 | producer_order_destinations, product_orders |
 | `product_order_events` | 9 | product_orders, users |
-| `product_order_items` | 17 | product_orders, product_variants, products |
+| `product_order_items` | 18 | product_orders, product_variants, products |
 | `product_order_notifications` | 11 | product_orders |
 | `product_order_payments` | 8 | product_orders, users |
 | `product_order_phone_codes` | 8 | — |
@@ -113,7 +113,7 @@
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 10 | products |
-| `products` | 47 | catalog_connections, producers |
+| `products` | 55 | catalog_connections, producers |
 | `registrations` | 18 | events, experiences |
 | `reports` | 15 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 5 | — |
@@ -2311,11 +2311,13 @@
 | `note` | `VARCHAR(140)` | yes |  |  | orders |
 | `unit_materials_agorot` | `INTEGER` | yes |  |  | business |
 | `unit_labour_agorot` | `INTEGER` | yes |  |  | business |
+| `discount_agorot` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()` |  | orders |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 
 **CHECK**
 
+- `product_order_items_discount_check`: `discount_agorot >= 0`
 - `product_order_items_price_check`: `unit_price_agorot >= 0`
 - `product_order_items_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack', 'jar', 'liter', 'tray', 'pan', 'loaf', 'person')`
 - `product_order_items_qty_check`: `qty >= 1 AND qty <= 99`
@@ -2647,6 +2649,14 @@
 | `packaging_supervisor` | `TEXT` | yes |  |  | business |
 | `packaging_stamp_url` | `TEXT` | yes |  |  | business |
 | `packaging_stamp_status` | `VARCHAR(10)` | yes |  |  | business |
+| `sale_price_agorot` | `INTEGER` | yes |  |  | business |
+| `sale_percent` | `SMALLINT` | yes |  |  | business |
+| `sale_started_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `sale_ends_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `price_changed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `multi_buy_qty` | `SMALLINT` | yes |  |  | business |
+| `multi_buy_price_agorot` | `INTEGER` | yes |  |  | business |
+| `qty_discounts` | `JSONB` | yes |  |  | business |
 | `price_unit` | `VARCHAR(10)` | NOT NULL | server: `'unit'`<br>app: `'unit'` |  | business |
 | `is_orderable` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `in_stock` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
@@ -2677,8 +2687,12 @@
 - `products_cost_materials_agorot_check`: `cost_materials_agorot >= 0 AND cost_materials_agorot <= 1000000`
 - `products_daily_limit_check`: `daily_limit >= 1 AND daily_limit <= 999`
 - `products_lead_days_check`: `lead_days >= 1 AND lead_days <= 30`
+- `products_multi_buy_check`: `(multi_buy_qty IS NULL AND multi_buy_price_agorot IS NULL) OR (multi_buy_qty >= 2 AND multi_buy_qty <= 20 AND multi_buy_price_agorot >= 1 AND multi_buy_price_agorot <= 1000000)`
 - `products_packaging_stamp_status_check`: `packaging_stamp_status IN ('pending', 'approved', 'rejected')`
 - `products_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack', 'jar', 'liter', 'tray', 'pan', 'loaf', 'person')`
+- `products_qty_discounts_check`: `qty_discounts IS NULL OR (jsonb_typeof(qty_discounts) = 'array' AND multi_buy_qty IS NULL)`
+- `products_sale_percent_check`: `sale_percent IS NULL OR (sale_percent >= 1 AND sale_percent <= 90 AND sale_price_agorot IS NULL)`
+- `products_sale_price_agorot_check`: `sale_price_agorot >= 0 AND sale_price_agorot <= 1000000`
 
 **Indexes**
 

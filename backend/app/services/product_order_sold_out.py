@@ -43,6 +43,7 @@ from app.models.product_orders import (
     ProductOrder,
     ProductOrderItem,
 )
+from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 from app.services.order_scope import ALL_ORDERS, OrderScope
 from app.services import product_order_actions as actions
 from app.services.product_daily_stock import _utc_bounds, israel_day
@@ -88,7 +89,7 @@ def _orders_with(
 
 
 def _take_off(order: ProductOrder, lines: list[ProductOrderItem]) -> None:
-    removed = sum(int(ln.unit_price_agorot) * int(ln.qty) for ln in lines)
+    removed = product_multi_buy.lines_total_agorot(lines)
     for line in lines:
         order.items.remove(line)  # delete-orphan: the row goes with it
     estimated: Any = order.estimated_total_agorot

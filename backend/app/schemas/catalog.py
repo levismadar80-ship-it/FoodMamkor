@@ -36,6 +36,11 @@ from app.utils.pii import round_coord  # MEH-4423: an approximate point, ~1 km
 from app.data.cities import canonical_city  # MEH-3484
 from app.allergens import detail_if_declared, drop_contained, normalize_allergens
 from app.services.sanitization import sanitize_text
+from app.schemas.product_sale import (
+    QtyDiscountStep,
+    MultiBuyOut,
+    ProductSaleOut,
+)  # sale price, «3 ב-100» (26/12)
 from app.schemas.packaging_stamp import (  # MEH-4254
     PackagingStampOut,
     PackagingStampStatus,
@@ -1225,6 +1230,14 @@ class ProductOut(BaseModel):
     packaging_stamp: PackagingStampOut | None = Field(
         None, validation_alias="public_packaging_stamp"
     )
+    # A running sale «במקום X», read from Product.public_sale; None otherwise.
+    sale: ProductSaleOut | None = Field(None, validation_alias="public_sale")
+    # «3 ב-100» while it applies (not during a sale); None otherwise.
+    multi_buy: MultiBuyOut | None = Field(None, validation_alias="public_multi_buy")
+    # Percent off from a quantity, while it applies; None otherwise.
+    qty_discounts: list[QtyDiscountStep] | None = Field(
+        None, validation_alias="public_qty_discounts"
+    )
 
     model_config = {"from_attributes": True}
 
@@ -1252,6 +1265,18 @@ class OwnerProductOut(ProductOut):
     # MEH-3926: set when the admin hid the product from her page. The
     # dashboard marks it; she cannot clear it (no owner write takes it).
     hidden_by_admin_at: datetime | None = None
+    # Sale price: her last sale (running or ended) and when the next may open.
+    sale_price_agorot: int | None = None
+    sale_percent: int | None = None
+    sale_ends_at: datetime | None = None
+    sale_opens_at: datetime | None = None
+    # «3 ב-100» as she set it (kept during a sale, applied after it).
+    multi_buy_qty: int | None = None
+    multi_buy_price_agorot: int | None = None
+    # The percent steps as she set them; `qty_discounts` is what applies now.
+    set_qty_discounts: list[QtyDiscountStep] | None = Field(
+        None, validation_alias="qty_discounts"
+    )
 
 
 class AdminProductOut(ProductOut):

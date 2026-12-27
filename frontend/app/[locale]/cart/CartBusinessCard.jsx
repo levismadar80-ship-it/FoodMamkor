@@ -45,7 +45,7 @@ import RollingAmount from "@/components/ui/RollingAmount";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { useOrderBusiness } from "@/app/[locale]/order/[id]/OrderBusinessLinks";
 import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/generated/api.zod";
-import { keepOrderable, pickedLine, setQty, withDailyStock } from "@/lib/order-cart";
+import { keepOrderable, multiBuySavingAgorot, pickedLine, pickedTotalAgorot, setQty, withDailyStock } from "@/lib/order-cart";
 import { openOrderPath } from "@/lib/order-link";
 import { fulfilmentsOffered, withShippable } from "@/lib/order-sheet";
 import { splitKey } from "@/lib/product-variants";
@@ -80,11 +80,13 @@ function cartLines(picks, menu) {
     const line = pickedLine(byId, key);
     return line ? [{ key, qty, line }] : [];
   });
-  const total = lines.reduce((sum, { qty, line }) => sum + qty * line.unitAgorot, 0);
   const estimate = lines.some(({ line }) => (line.variant ? line.variant.price_is_estimate : line.product.price_is_estimate));
   const shown = Object.fromEntries(lines.map(({ key, qty }) => [key, qty]));
+  // After any «3 ב-100» deal, as the order bar and the server charge it.
+  const total = pickedTotalAgorot(shown, menu.products);
+  const saving = multiBuySavingAgorot(shown, menu.products);
   const short = menu.min_order_agorot != null && total < menu.min_order_agorot ? menu.min_order_agorot - total : 0;
-  return { lines, shown, byId, total, estimate, short, minimum: menu.min_order_agorot, gone: Object.keys(picks).length - lines.length };
+  return { lines, shown, byId, total, saving, estimate, short, minimum: menu.min_order_agorot, gone: Object.keys(picks).length - lines.length };
 }
 
 /**
@@ -229,7 +231,7 @@ export default function CartBusinessCard({ producerId, picks }) {
       {closed && contactable && <div className="mt-3"><PrimaryContactButton producer={producer} /></div>}
 
       {storageFailed && <p role="status" className="mt-2 text-base text-fg-muted">{tError("generic")}</p>}
-      {usable && priced && <CartTotal total={priced.total} estimate={priced.estimate} />}
+      {usable && priced && <CartTotal total={priced.total} saving={priced.saving} estimate={priced.estimate} />}
       {menu && priced && usable && cartDelivers(menu, priced) && (
         <p className="mt-1 text-sm text-fg-muted" data-testid="cart-delivery-later">{t("delivery_fee_later")}</p>
       )}
@@ -268,16 +270,27 @@ function BusinessName({ producer, href, name }) {
   );
 }
 
-/** «סה״כ» and the sum on one row, as the order sheet prints them. @param {{ total: number, estimate: boolean }} props */
-function CartTotal({ total, estimate }) {
+/** «סה״כ» and the sum on one row, as the order sheet prints them; above
+ * them what a quantity deal took off, so the lines add up. @param {{ total: number, saving: number, estimate: boolean }} props */
+function CartTotal({ total, saving, estimate }) {
   const t = useTranslations("producer.detail.order_sheet");
   const amount = shekelsText(total);
   return (
-    <div className="mt-3 pt-3 border-t border-border flex items-center justify-between gap-3 font-semibold text-lg" data-testid="cart-total">
-      <span>{t("total_label")}</span>
-      <span className="tabular-nums">
-        <RollingAmount text={t(estimate ? "amount_estimate" : "amount", { amount })} amount={amount} />
-      </span>
+    <div className="mt-3 pt-3 border-t border-border">
+      {saving > 0 && (
+        <div className="mb-1 flex items-center justify-between gap-3 text-sm text-fg-muted" data-testid="cart-deal-saving">
+          <span>{t("deal_saving_label")}</span>
+          <span className="tabular-nums">
+            {t.rich("deal_saving_amount", { amount: shekelsText(saving), num: (chunks) => <bdi dir="ltr">{chunks}</bdi> })}
+          </span>
+        </div>
+      )}
+      <div className="flex items-center justify-between gap-3 font-semibold text-lg" data-testid="cart-total">
+        <span>{t("total_label")}</span>
+        <span className="tabular-nums">
+          <RollingAmount text={t(estimate ? "amount_estimate" : "amount", { amount })} amount={amount} />
+        </span>
+      </div>
     </div>
   );
 }

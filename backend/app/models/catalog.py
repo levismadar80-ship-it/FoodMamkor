@@ -29,7 +29,8 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
-from sqlalchemy.orm import relationship, validates
+from sqlalchemy import event, inspect as sa_inspect
+from sqlalchemy.orm import Session, relationship, validates
 from sqlalchemy.types import SmallInteger  # MEH-3511: delivery_areas day counts
 
 from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
@@ -137,6 +138,24 @@ class Product(CreatedAt, UpdatedAt, Base):
     packaging_supervisor = Column(Text, nullable=True)
     packaging_stamp_url = Column(Text, nullable=True)
     packaging_stamp_status = Column(String(10), nullable=True)
+    # Sale price «במקום X» (Sapir 26/12/2026, revision f6a2c8e4b1d7). The
+    # prior price is the regular price above, never a typed one; the rules
+    # (30 days at the regular price, at most 30 days of sale) live in
+    # app/services/product_sale.py, which also sets price_changed_at.
+    sale_price_agorot = Column(Integer, nullable=True)
+    # Or a percent off every size, when the sizes have prices of their own
+    # (27/12/2026, revision a5d7f9b1c3e6); a product has one of the two.
+    sale_percent = Column(SmallInteger, nullable=True)
+    sale_started_at = Column(UtcDateTime, nullable=True)
+    sale_ends_at = Column(UtcDateTime, nullable=True)
+    price_changed_at = Column(UtcDateTime, nullable=True)
+    # «3 ב-100» (Sapir 26/12/2026, revision d8b2f4a6c0e3): this many for this
+    # price; both NULL = no deal. Priced in app/services/product_multi_buy.py.
+    multi_buy_qty = Column(SmallInteger, nullable=True)
+    multi_buy_price_agorot = Column(Integer, nullable=True)
+    # Or a percent off from a quantity (Sapir 27/12/2026, revision e4c6a8d0b2f5):
+    # [{"min_qty": 5, "percent": 10}, …], up to three rising steps; NULL = none.
+    qty_discounts = Column(JSONB(none_as_null=True), nullable=True)
 
     @property
     def public_packaging_stamp(self) -> Any:
@@ -144,6 +163,34 @@ class Product(CreatedAt, UpdatedAt, Base):
         from app.schemas.packaging_stamp import public_packaging_stamp  # noqa: PLC0415 — models must not import schemas at load
 
         return public_packaging_stamp(self)
+
+    @property
+    def public_sale(self) -> Any:
+        """The running sale for ProductOut, or None (services/product_sale.py)."""
+        from app.services.product_sale import public_sale  # noqa: PLC0415 — the service imports this model
+
+        return public_sale(self)
+
+    @property
+    def public_multi_buy(self) -> Any:
+        """The «3 ב-100» deal for ProductOut, or None (services/product_multi_buy.py)."""
+        from app.services.product_multi_buy import public_deal  # noqa: PLC0415 — the service imports this model
+
+        return public_deal(self)
+
+    @property
+    def public_qty_discounts(self) -> Any:
+        """The percent steps for ProductOut, or None (services/product_multi_buy.py)."""
+        from app.services.product_multi_buy import public_steps  # noqa: PLC0415 — the service imports this model
+
+        return public_steps(self)
+
+    @property
+    def sale_opens_at(self) -> Any:
+        """When the owner may open the next sale; None = now (services/product_sale.py)."""
+        from app.services.product_sale import opens_at  # noqa: PLC0415 — the service imports this model
+
+        return opens_at(self)
 
     # MEH-3218: on-site ordering (parent MEH-3216). The PRICE stays where it
     # is: `price_min == price_max` is an exact price, a real range means the
@@ -342,6 +389,26 @@ class Product(CreatedAt, UpdatedAt, Base):
             "packaging_stamp_status IN ('pending', 'approved', 'rejected')",  # MEH-4254
             name="products_packaging_stamp_status_check",
         ),
+        CheckConstraint(
+            "sale_price_agorot >= 0 AND sale_price_agorot <= 1000000",
+            name="products_sale_price_agorot_check",
+        ),
+        CheckConstraint(
+            "sale_percent IS NULL OR (sale_percent >= 1 AND sale_percent <= 90 "
+            "AND sale_price_agorot IS NULL)",
+            name="products_sale_percent_check",
+        ),
+        CheckConstraint(
+            "(multi_buy_qty IS NULL AND multi_buy_price_agorot IS NULL) OR "
+            "(multi_buy_qty >= 2 AND multi_buy_qty <= 20 "
+            "AND multi_buy_price_agorot >= 1 AND multi_buy_price_agorot <= 1000000)",
+            name="products_multi_buy_check",
+        ),
+        CheckConstraint(
+            "qty_discounts IS NULL OR "
+            "(jsonb_typeof(qty_discounts) = 'array' AND multi_buy_qty IS NULL)",
+            name="products_qty_discounts_check",
+        ),
         # MEH-4422: one product per source item (revision of meh4422_catalog_sync).
         Index(
             "uq_products_connection_external",
@@ -365,6 +432,38 @@ class Product(CreatedAt, UpdatedAt, Base):
             name="ck_products_amounts",
         ),
     )
+
+
+_REGULAR_PRICE_FIELDS = ("price_min", "price_max", "price_unit")
+
+
+@event.listens_for(Product, "before_insert")
+def _stamp_new_price(_mapper: Any, _conn: Any, product: Product) -> None:
+    """A new product's price starts its 30 days now (services/product_sale.py)."""
+    if product.price_min is not None and product.price_changed_at is None:
+        product.price_changed_at = utc_now()
+
+
+@event.listens_for(Product, "before_update")
+def _stamp_price_change(_mapper: Any, _conn: Any, product: Product) -> None:
+    """Every writer of a price (owner form, admin, MCP, imports) flushes
+    through here, so none can change the regular price and keep a sale whose
+    «במקום» shows the old one: the change is stamped and the sale ends now."""
+    state = sa_inspect(product)
+    if not any(
+        state.attrs[name].history.has_changes() for name in _REGULAR_PRICE_FIELDS
+    ):
+        return
+    _mark_price_changed(product)
+
+
+def _mark_price_changed(product: Product) -> None:
+    """The price a buyer pays changed: its 30 days start again, and a running
+    sale ends now (its «במקום» would no longer be the real price)."""
+    now = utc_now()
+    product.price_changed_at = now  # type: ignore[assignment]
+    if product.sale_ends_at is not None and product.sale_ends_at > now:
+        product.sale_ends_at = now  # type: ignore[assignment]
 
 
 # MEH-3617: the cap on variants per product is MAX_VARIANTS_PER_PRODUCT in
@@ -426,6 +525,47 @@ class ProductVariant(CreatedAt, UpdatedAt, Base):
 # MEH-4572: the caps are in app/limits.py (MAX_OPTION_GROUPS_PER_BUSINESS)
 # and app/schemas/product_options.py (options per group, groups per dish).
 OPTION_NAME_MAX = 40
+
+
+def _priced_by_size(product: Product) -> bool:
+    from app.services.product_variants import priced_by_size  # noqa: PLC0415 — the service imports this model
+
+    return priced_by_size(product)
+
+
+@event.listens_for(Session, "before_flush")
+def _stamp_variant_price(session: Session, _ctx: Any, _instances: Any) -> None:
+    """A size with its own price is what the buyer pays, so adding, changing
+    or removing one changes the product's price too (rule 1 of
+    services/product_sale.py): without this, an owner could price the only
+    size at 100 under a «200» product, drop the size, and open a sale
+    «במקום 200» at once. Runs in before_flush because a mapper event on the
+    variant cannot reliably change the product in the same flush."""
+    seen: set[Any] = set()
+    for variant in [*session.new, *session.dirty, *session.deleted]:
+        if not isinstance(variant, ProductVariant) or variant.product_id is None:
+            continue
+        if variant in session.dirty:
+            if not sa_inspect(variant).attrs.price_agorot.history.has_changes():
+                continue
+        elif variant.price_agorot is None and variant in session.deleted:
+            continue  # it was sold at the product's own price
+        if variant.product_id in seen:
+            continue
+        with session.no_autoflush:
+            product = session.get(Product, variant.product_id)
+            # A new size at the product's own price changes nothing, unless
+            # the other sizes have prices of their own: then nobody was
+            # charged that price, and a sale must not write «במקום» it.
+            if (
+                variant in session.new
+                and variant.price_agorot is None
+                and not (product is not None and _priced_by_size(product))
+            ):
+                continue
+        seen.add(variant.product_id)
+        if product is not None:
+            _mark_price_changed(product)
 
 
 class ProductOptionGroup(Base):

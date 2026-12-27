@@ -1835,7 +1835,9 @@
         "privacy_line": "Your details go to the business so it can handle the order, and we keep them too.",
         "lines_fold_open": "{count, plural, one {# product} other {# products}} in your order",
         "quote_failed": "We couldn't work out the price.",
-        "needs_quote": "Tap “Try again” next to the price to send the request."
+        "needs_quote": "Tap “Try again” next to the price to send the request.",
+        "deal_saving_label": "Quantity deal",
+        "deal_saving_amount": "<num>−₪{amount}</num>"
       },
       "testimonials": {
         "heading": "What customers wrote to us",
@@ -1936,7 +1938,9 @@
       "save_cta": "Save",
       "save_error": "Save failed. Please try again.",
       "card_free_above": "free over {amount}",
-      "card_delivery_sr": "Delivery"
+      "card_delivery_sr": "Delivery",
+      "product_discount": "Want to lower the price of one product?",
+      "product_discount_cta": "To your products"
     },
     "extra_hours": {
       "heading": "More hours",
@@ -10783,6 +10787,22 @@
       }
     },
     "products": {
+      "sale": {
+        "running": "Sale: {price} instead of {regular}, until {date}",
+        "running_percent": "Sale: {percent}% off every option, until {date}",
+        "percent_helper": "Each option will also show its regular price, struck through",
+        "percent_invalid": "A discount from 1 to 90 percent, in whole numbers",
+        "end": "End the sale",
+        "price_label": "Sale price in ₪",
+        "until_label": "End date",
+        "helper": "The regular price will appear struck through next to it",
+        "save": "Save sale",
+        "price_invalid": "Write the price as a number, for example 22",
+        "save_failed": "The sale was not saved, please try again",
+        "end_failed": "The sale is still on, please try ending it again",
+        "end_title": "End the sale now?",
+        "end_body": "The regular price comes back at once. A new sale can open only after 30 days at the regular price."
+      },
       "section_heading": "Products",
       "where": "Your products appear as a list in your shop, with the name, description and price you enter here.",
       "add_cta": "Add product",
@@ -11099,6 +11119,58 @@
         "clear": "Remove link",
         "none": "No business on the site by that name",
         "suggested": "Maybe made by:"
+      },
+      "multi_buy": {
+        "remove": "Remove the quantity price",
+        "paused": "Not applied while the sale is on",
+        "stale": "Not applied now: the product's price changed. Remove it and set it again",
+        "percent_from": "From how many units",
+        "percent_off": "Percent off",
+        "percent_helper": "For example, from 5 units of the product in one order, 10% off all of them",
+        "percent_add": "Add a discount for a larger quantity",
+        "percent_drop": "Remove this row",
+        "percent_save": "Save percent discount",
+        "percent_remove": "Remove the percent discount",
+        "percent_invalid": "A quantity from 2 to 99 and a discount from 1 to 90 percent, in whole numbers",
+        "percent_stale": "The discount isn't applied now: it needs a fixed price for the product, or for each option",
+        "percent_rising": "Each row needs a larger quantity and a larger discount than the row above it",
+        "qty_label": "Number of units",
+        "price_label": "Price for the whole quantity in ₪",
+        "helper": "For example 3 for 100: every 3 units in one order will cost ₪100",
+        "save": "Save quantity price",
+        "qty_invalid": "A quantity from 2 to 20",
+        "invalid": "Write a number, for example 100",
+        "save_failed": "Not saved, please try again",
+        "remove_failed": "Not removed, please try again",
+        "removed": "Discount removed",
+        "undo_failed": "The discount did not come back. You can try again."
+      },
+      "discount": {
+        "heading": "Discount",
+        "open": "Add a discount",
+        "not_eligible": "A discount needs a fixed price for the product, or for each of its options",
+        "one_price": "Only when the product's options have no prices of their own",
+        "size_after": "{name}: {after} instead of {before}",
+        "size_cost": "What is left for you can't be counted: you filled in one cost for all the options",
+        "goal_time": "A lower price for a limited time",
+        "goal_more": "Encourage buying more units",
+        "sale_label": "Sale price",
+        "sale_hint": "For example ₪22 instead of ₪28, until a date you choose",
+        "sale_percent_label": "Percent-off sale",
+        "sale_percent_hint": "For example 10% off every option, until a date you choose",
+        "sale_wait": "Before a sale, the product has to be sold for 30 days at the regular price. A sale can open from {date}",
+        "set_label": "Several units for one price",
+        "set_hint": "For example 3 for ₪100, when one unit costs ₪40",
+        "percent_label": "Percent off by quantity",
+        "percent_hint": "For example 10% off 5 units or more",
+        "weighed": "Only for a product sold by the unit, not by weight",
+        "left": "You earn {left} on each unit after the product's cost, compared to {before} at the regular price",
+        "left_percent": "With {percent}% off, you earn {left} on each unit after the product's cost, compared to {before} at the regular price",
+        "nothing_left": "This price equals the cost of a unit, so you make no profit on it",
+        "loss": "At this price you lose {amount} on every unit",
+        "no_cost": "To see how much you earn after the discount, fill in what one unit costs you",
+        "add_cost": "Fill in the cost",
+        "price_edited": "You changed the price or its unit. To add a discount, save the product first"
       }
     },
     "locations": {
@@ -12919,6 +12991,32 @@
       },
       "video": {
         "label": "A video in your shop: paste a link from YouTube, Instagram or Facebook"
+      },
+      "menu_photo_import": {
+        "label": "Take a photo of your menu or price list, and the products fill in by themselves. You check and publish"
+      },
+      "dish_options": {
+        "label": "Add-ons customers choose for a dish, such as bread or sauces, each with its own price if you like"
+      },
+      "manual_orders": {
+        "label": "An order you took by phone or WhatsApp goes into the same list as orders from the site"
+      },
+      "order_calendar": {
+        "label": "Orders you confirmed appear in your calendar, on Google or iPhone"
+      },
+      "orders_from_ai": {
+        "label": "You can also manage orders and products from Claude or ChatGPT",
+        "tip": "Ask which orders are waiting, for example, or ask to change a price. You see each change first, and it is saved only after you approve it."
+      },
+      "product_discounts": {
+        "label": "Sell more: a sale until a date you choose, or a better price for buying several",
+        "tip": "For example ₪22 instead of ₪28, 3 for ₪100, or 10% off 5 units or more. If you filled in what the product costs you, you see what you will earn on each unit while you set the discount. For an offer on the whole order, such as free delivery, there is a separate tool: an offer for customers."
+      },
+      "order_customers": {
+        "label": "See who ordered from you, and who already came back to order again"
+      },
+      "month_summary": {
+        "label": "A monthly summary of your orders. Filled in what each product costs you? You also see what you earned after that cost"
       }
     },
     "more_tools": "{count, plural, one {# more tool} other {# more tools}}",
@@ -13471,6 +13569,8 @@
     "change_none_available": "The order was cancelled, and its items are not available right now"
   },
   "product_variants": {
+    "instead": "Was <was>{price}</was>",
+    "sale_until": "On sale until {date}",
     "from": "From ",
     "choose": "Choose",
     "chosen": "{count, plural, one {One chosen} other {# chosen}}",
@@ -13492,7 +13592,11 @@
     "save": "Save options",
     "saved": "Options saved",
     "save_failed": "The options were not saved. Please try again.",
-    "price_invalid": "The price must be a number from 1 to 10,000, for example 45"
+    "price_invalid": "The price must be a number from 1 to 10,000, for example 45",
+    "multi_buy": "{qty} for {price}",
+    "qty_discount": "{percent}% off {qty, plural, one {# unit} other {# units}} or more",
+    "nudge_percent": "Add {count, plural, one {# more unit} other {# more units}} for {percent}% off this product",
+    "nudge_set": "Add {count, plural, one {# more unit} other {# more units}} to get {qty} for {price}"
   },
   "product_weekdays": {
     "editor_title": "Days the product is available",

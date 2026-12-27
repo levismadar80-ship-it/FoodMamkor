@@ -215,6 +215,13 @@ erDiagram
         boolean ships "MEH-4293: can go in a nationwide parcel, default false"
         int cost_materials_agorot "MEH-3962: unit cost, materials + packaging, owner-only, CHECK 0..1M (agorot)"
         int cost_labour_agorot "MEH-3962: unit cost, her own work, owner-only, CHECK 0..1M (agorot)"
+        int sale_price_agorot "sale price while sale_started_at..sale_ends_at, CHECK 0..1M (agorot); prior price = price_min (services/product_sale.py)"
+        timestamptz sale_started_at "nullable; when the running or last sale began"
+        timestamptz sale_ends_at "nullable; kept after the end: next sale waits 30 days"
+        timestamptz price_changed_at "nullable = unknown (read as updated_at); last change of the regular price"
+        smallint multi_buy_qty "«3 ב-100»: how many make a set, 2..20; NULL = no deal (services/product_multi_buy.py)"
+        int multi_buy_price_agorot "the set price, CHECK with multi_buy_qty, < qty × price_min"
+        jsonb qty_discounts "percent off from a quantity, up to 3 steps [min_qty, percent]; NULL = none, never with multi_buy_qty"
         uuid connection_id FK "MEH-4422: catalog_connections, SET NULL; nullable"
         string external_id "MEH-4422: id in the source; unique with connection_id"
         string source_hash "MEH-4422: hash of the last synced values"
@@ -564,6 +571,7 @@ erDiagram
         string note "nullable, 140; the buyer's note on this dish (MEH-4073)"
         int unit_materials_agorot "nullable, cost copied at order time (MEH-3962)"
         int unit_labour_agorot "nullable, cost copied at order time (MEH-3962)"
+        int discount_agorot "NOT NULL default 0: the «3 ב-100» saving on this line; line total = unit_price_agorot * qty - discount_agorot"
         jsonb options "nullable; picked add-ons copied at order time [{group, name, price_agorot, qty}] (MEH-4572)"
     }
 

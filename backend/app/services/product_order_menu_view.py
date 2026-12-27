@@ -26,6 +26,8 @@ from app.services import (
     product_daily_stock,
     product_group_hours,
     product_options,
+    product_multi_buy,
+    product_sale,
     product_variants,
 )
 from app.services import product_order_shipping as shipping  # MEH-4293
@@ -35,16 +37,22 @@ from app.services.product_order_menu import (
     open_and_full_slots,
     pickup_needs_place,
 )
-from app.utils.money import agorot_from_shekels as _agorot
 from app.models.utc_datetime import as_utc
+from app.utils.clock import utc_now
 
 
 def menu_product(
     product: Product, group_hours: dict[str, dict[str, str]] | None = None
 ) -> dict[str, Any]:
-    low = _agorot(product.price_min)  # type: ignore[arg-type]
-    high = _agorot(product.price_max) if product.price_max is not None else low  # type: ignore[arg-type]
+    now = utc_now()  # one moment for the price, the sale and the deal
+    low, high = product_sale.price_agorot_now(product, now)  # a running sale
     weighed = product.price_unit in WEIGHED_PRICE_UNITS
+    sizes = product_variants.menu_variants(product, low, high, weighed)
+    on_sale = product_sale.sizes_now(product, now)
+    if on_sale is not None:  # a percent off every size: both prices of each
+        for row in sizes:
+            row["regular_agorot"] = row["price_agorot"]
+            row["price_agorot"] = on_sale[row["id"]]
     return {
         "id": product.id,
         "name": product.name,
@@ -65,9 +73,13 @@ def menu_product(
         "serve_hours": (group_hours or {}).get(str(product.group_id))
         if product.group_id
         else None,
-        "variants": product_variants.menu_variants(product, low, high, weighed),
+        "variants": sizes,
         "option_groups": product_options.dish_groups(product),  # MEH-4572
         "ships": bool(product.ships) and not product.contains_alcohol,  # MEH-4293
+        # The running sale, so the menu shows «במקום X»; None otherwise.
+        "sale": product_sale.public_sale(product, now),
+        "multi_buy": product_multi_buy.public_deal(product, now),  # «3 ב-100»
+        "qty_discounts": product_multi_buy.public_steps(product, now),
     }
 
 

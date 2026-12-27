@@ -67,6 +67,16 @@ export const hasCostError = (form) => notAnAmount(form.cost_materials) || notAnA
 /** @param {Record<string, any>} form */
 export const hasCost = (form) => [form.cost_materials, form.cost_labour].some((raw) => String(raw ?? "").trim() !== "");
 
+/** One unit's cost in agorot as typed now, or null when none is filled or a field is not an amount.
+ * @param {Record<string, any>} form @returns {number | null} */
+export function unitCostAgorot(form) {
+  if (!hasCost(form) || hasCostError(form)) return null;
+  return (costFieldAgorot(form.cost_materials) ?? 0) + (costFieldAgorot(form.cost_labour) ?? 0);
+}
+
+/** The id of the first cost field, for a link that leads to it. @param {string} idPrefix */
+export const costFieldId = (idPrefix) => `${idPrefix}-cost-materials`;
+
 /**
  * @param {{
  *   idPrefix: string,

@@ -1,0 +1,286 @@
+# Every API route a business can use, and the tool of lib/business-features.js it belongs to (MEH-4896).
+# Checked by tests/test_owner_surface_tools.py (routes) and BusinessFeaturesRegistry.test.js (tool ids).
+# A new route needs a row: a tool id, or "none: <why it is not a tool a business should hear about>".
+# In scope: all of /producers/me, and every write or signed-in read outside admin and sign-in, a customer's too.
+POST /business-suggestions	none: customer or visitor action, not a business tool
+POST /cart-reminders/unsubscribe	none: one-click link from an email or a message, no login
+POST /cart-reminders/unsubscribe/one-click	none: one-click link from an email or a message, no login
+POST /category-requests	none: account or page state, not a tool: asks for a missing category
+POST /chat	none: customer or visitor action, not a business tool
+POST /chat/owner	owner_assistant
+POST /chat/owner/confirm	owner_assistant
+POST /chat/owner/product-photo	owner_assistant
+POST /cities/match	none: customer or visitor action, not a business tool
+POST /contact	none: customer or visitor action, not a business tool
+POST /delivery-waitlist/host-confirm	none: one-click link from an email or a message, no login
+POST /delivery-waitlist/unsubscribe	none: one-click link from an email or a message, no login
+GET /events	none: a public read; signing in only adds detail
+POST /events	events
+GET /events/mine	events
+DELETE /events/{event_id}	events
+GET /events/{event_id}	none: a public read; signing in only adds detail
+PUT /events/{event_id}	events
+GET /events/{event_id}/registrations	events
+POST /events/{event_id}/registrations	none: customer or visitor action, not a business tool
+POST /experiences	experiences
+GET /experiences/mine	experiences
+POST /experiences/validate	experiences
+DELETE /experiences/{experience_id}	experiences
+GET /experiences/{experience_id}	none: a public read; signing in only adds detail
+PUT /experiences/{experience_id}	experiences
+GET /experiences/{experience_id}/registrations	experiences
+POST /experiences/{experience_id}/registrations	none: customer or visitor action, not a business tool
+POST /group-buys	group_buys
+GET /group-buys/{group_buy_id}	none: a public read; signing in only adds detail
+DELETE /group-buys/{group_buy_id}/commit	none: customer or visitor action, not a business tool
+PATCH /group-buys/{group_buy_id}/commit	none: customer or visitor action, not a business tool
+POST /group-buys/{group_buy_id}/commit	none: customer or visitor action, not a business tool
+POST /group-buys/{group_buy_id}/commits/{commit_id}/handed	group_buys
+POST /group-buys/{group_buy_id}/commits/{commit_id}/no-show	group_buys
+PATCH /group-buys/{group_buy_id}/settings	group_buys
+PATCH /group-buys/{group_buy_id}/status	group_buys
+DELETE /group-buys/{group_buy_id}/waitlist	none: customer or visitor action, not a business tool
+POST /group-buys/{group_buy_id}/waitlist	none: customer or visitor action, not a business tool
+POST /holiday-hours/confirm	none: one-click link from an email or a message, no login
+POST /newsletter	none: customer or visitor action, not a business tool
+POST /newsletter/confirm	none: customer or visitor action, not a business tool
+POST /newsletter/unsubscribe	none: one-click link from an email or a message, no login
+POST /newsletter/unsubscribe/one-click	none: one-click link from an email or a message, no login
+POST /order-destinations/unsubscribe	none: one-click link from an email or a message, no login
+POST /order-destinations/unsubscribe/one-click	none: one-click link from an email or a message, no login
+POST /order-destinations/verify	none: one-click link from an email or a message, no login
+POST /owner-emails/unsubscribe	none: one-click link from an email or a message, no login
+POST /owner-emails/unsubscribe/one-click	none: one-click link from an email or a message, no login
+POST /page-freshness/confirm	none: one-click link from an email or a message, no login
+POST /pricing/ai-fill	none: fills the price calculator inside a public guide
+POST /pricing/ai-fill-image	none: fills the price calculator inside a public guide
+POST /producer-access-request	draft_claim
+POST /producer-claim	draft_claim
+POST /producer-claim/new-link-request	draft_claim
+POST /producer-claim/phone-code	draft_claim
+POST /producer-claim/preview	draft_claim
+POST /producer-identity-check	draft_claim
+GET /producers/me	none: the page record itself; each field belongs to its own editor, which the editor guard covers
+PUT /producers/me	none: the page record itself; each field belongs to its own editor, which the editor guard covers
+POST /producers/me/ai-fill-image	page_fill
+POST /producers/me/ai-fill/{form}	page_fill
+GET /producers/me/alert-reach	follower_updates
+GET /producers/me/analytics	views
+POST /producers/me/availability-confirm	hours
+POST /producers/me/availability-state	hours
+GET /producers/me/billing/account	none: billing is off and is not a tool; its own page explains it
+POST /producers/me/billing/receipt-details	none: billing is off and is not a tool; its own page explains it
+GET /producers/me/billing/receipts	none: billing is off and is not a tool; its own page explains it
+GET /producers/me/billing/statements	none: billing is off and is not a tool; its own page explains it
+GET /producers/me/billing/statements/{statement_id}	none: billing is off and is not a tool; its own page explains it
+POST /producers/me/billing/statements/{statement_id}/reports	none: billing is off and is not a tool; its own page explains it
+GET /producers/me/billing/summary	none: billing is off and is not a tool; its own page explains it
+POST /producers/me/billing/track	none: billing is off and is not a tool; its own page explains it
+POST /producers/me/bio/generate	ai_writer
+GET /producers/me/catalog-connections	product_details
+POST /producers/me/catalog-connections/csv	product_details
+POST /producers/me/catalog-connections/sheet	product_details
+DELETE /producers/me/catalog-connections/{connection_id}	product_details
+POST /producers/me/catalog-connections/{connection_id}/run	product_details
+GET /producers/me/dashboard	none: reads the dashboard home as a whole
+PUT /producers/me/dismissed-hints	none: account or page state, not a tool: which hints she closed
+POST /producers/me/faqs	faq_answers
+POST /producers/me/faqs/check	faq_answers
+POST /producers/me/faqs/from-site	faq_answers
+DELETE /producers/me/faqs/{faq_id}	faq_answers
+PUT /producers/me/faqs/{faq_id}	faq_answers
+POST /producers/me/faqs/{faq_id}/confirm	faq_answers
+GET /producers/me/google-profile	google_profile
+PUT /producers/me/google-profile	google_profile
+GET /producers/me/google-profile/candidates	google_profile
+GET /producers/me/google-profile/check	google_profile
+GET /producers/me/group-buys	group_buys
+GET /producers/me/group-buys/{group_buy_id}/pickups	group_buys
+GET /producers/me/holiday-hours	hours
+POST /producers/me/holiday-hours	hours
+PUT /producers/me/kashrut-none	kashrut_verified
+POST /producers/me/kashrut-request	kashrut_verified
+GET /producers/me/kashrut-requests	kashrut_verified
+GET /producers/me/locations	multi_locations
+POST /producers/me/locations	multi_locations
+DELETE /producers/me/locations/{location_id}	multi_locations
+PUT /producers/me/locations/{location_id}	multi_locations
+POST /producers/me/menu-import/publish	menu_photo_import
+POST /producers/me/menu-import/read	menu_photo_import
+GET /producers/me/name-change-requests	none: account or page state, not a tool: a request to change the business name
+POST /producers/me/name-change-requests	none: account or page state, not a tool: a request to change the business name
+GET /producers/me/option-groups	dish_options
+POST /producers/me/option-groups	dish_options
+DELETE /producers/me/option-groups/{group_id}	dish_options
+PUT /producers/me/option-groups/{group_id}	dish_options
+PUT /producers/me/option-groups/{group_id}/options/{option_id}/stock	dish_options
+PUT /producers/me/option-groups/{group_id}/products	dish_options
+GET /producers/me/order-destinations	product_orders
+POST /producers/me/order-destinations	product_orders
+DELETE /producers/me/order-destinations/{destination_id}	product_orders
+POST /producers/me/order-destinations/{destination_id}/sample	product_orders
+POST /producers/me/order-destinations/{destination_id}/send-code	product_orders
+GET /producers/me/order-menu/preview	product_orders
+GET /producers/me/order-settings	product_orders
+PUT /producers/me/order-settings	product_orders
+GET /producers/me/order-windows	product_orders
+PUT /producers/me/order-windows	product_orders
+DELETE /producers/me/orders-calendar	order_calendar
+GET /producers/me/orders-calendar	order_calendar
+POST /producers/me/orders-calendar	order_calendar
+DELETE /producers/me/orders/handover-link	product_orders
+GET /producers/me/orders/handover-link	product_orders
+POST /producers/me/orders/handover-link	product_orders
+GET /producers/me/orders/prep	product_orders
+POST /producers/me/page-fill/read	page_fill
+GET /producers/me/posts	posts
+POST /producers/me/posts	posts
+DELETE /producers/me/posts/{post_id}	posts
+POST /producers/me/product-description/suggest	ai_writer
+GET /producers/me/product-groups	product_details
+PUT /producers/me/product-groups	product_details
+PUT /producers/me/product-groups/assign	product_details
+POST /producers/me/product-groups/suggest	product_details
+PUT /producers/me/product-order	product_details
+GET /producers/me/product-orders	product_orders
+GET /producers/me/product-orders/board	product_orders
+POST /producers/me/product-orders/bulk	product_orders
+GET /producers/me/product-orders/customer-messages	product_orders
+GET /producers/me/product-orders/customers	order_customers
+PUT /producers/me/product-orders/customers/note	order_customers
+GET /producers/me/product-orders/export	month_summary
+POST /producers/me/product-orders/manual	manual_orders
+POST /producers/me/product-orders/manual/quote	manual_orders
+GET /producers/me/product-orders/month	month_summary
+POST /producers/me/product-orders/seen	product_orders
+POST /producers/me/product-orders/sold-out	product_orders
+POST /producers/me/product-orders/{order_id}/cancel	product_orders
+POST /producers/me/product-orders/{order_id}/confirm	product_orders
+POST /producers/me/product-orders/{order_id}/decline	product_orders
+POST /producers/me/product-orders/{order_id}/handed	product_orders
+GET /producers/me/product-orders/{order_id}/history	product_orders
+POST /producers/me/product-orders/{order_id}/no-show	product_orders
+PUT /producers/me/product-orders/{order_id}/owner-note	product_orders
+POST /producers/me/product-orders/{order_id}/paid	product_orders
+POST /producers/me/product-orders/{order_id}/payments	product_orders
+DELETE /producers/me/product-orders/{order_id}/payments/{payment_id}	product_orders
+POST /producers/me/product-orders/{order_id}/propose-change	product_orders
+POST /producers/me/product-orders/{order_id}/ready	product_orders
+POST /producers/me/product-orders/{order_id}/repeat/stop	standing_orders
+POST /producers/me/product-orders/{order_id}/undo-no-show	product_orders
+GET /producers/me/products	product_details
+POST /producers/me/products	product_details
+GET /producers/me/products/ordering	product_orders
+PATCH /producers/me/products/ordering	product_orders
+DELETE /producers/me/products/{product_id}	product_details
+PUT /producers/me/products/{product_id}	product_details
+PUT /producers/me/products/{product_id}/group	product_details
+DELETE /producers/me/products/{product_id}/multi-buy	product_discounts
+PUT /producers/me/products/{product_id}/multi-buy	product_discounts
+PUT /producers/me/products/{product_id}/ordering	product_orders
+DELETE /producers/me/products/{product_id}/quantity-discounts	product_discounts
+PUT /producers/me/products/{product_id}/quantity-discounts	product_discounts
+DELETE /producers/me/products/{product_id}/sale	product_discounts
+PUT /producers/me/products/{product_id}/sale	product_discounts
+DELETE /producers/me/push-subscription	product_orders
+GET /producers/me/push-subscription	product_orders
+POST /producers/me/push-subscription	product_orders
+GET /producers/me/recipes	recipes
+POST /producers/me/recipes	recipes
+DELETE /producers/me/recipes/{recipe_id}	recipes
+GET /producers/me/recipes/{recipe_id}	recipes
+PATCH /producers/me/recipes/{recipe_id}	recipes
+POST /producers/me/request-review	none: account or page state, not a tool: sends the page for approval
+GET /producers/me/rescue/history	rescue_bags
+DELETE /producers/me/rescue/locations/{location_id}/schedule	rescue_schedule
+PUT /producers/me/rescue/locations/{location_id}/schedule	rescue_schedule
+DELETE /producers/me/rescue/locations/{location_id}/schedule/skips/{day}	rescue_schedule
+PUT /producers/me/rescue/locations/{location_id}/schedule/skips/{day}	rescue_schedule
+GET /producers/me/rescue/offers	rescue_bags
+PUT /producers/me/rescue/offers/{offer_id}/donated	rescue_bags
+GET /producers/me/rescue/orders	rescue_bags
+GET /producers/me/rescue/pilot-locations	rescue_bags
+GET /producers/me/rescue/schedules	rescue_schedule
+PUT /producers/me/rescue/schedules/skip-range	rescue_schedule
+GET /producers/me/rescue/typical-items	rescue_schedule
+PUT /producers/me/rescue/typical-items	rescue_schedule
+GET /producers/me/review-link	review_request
+GET /producers/me/social-consent	none: account or page state, not a tool: consent to be shown on the brand's social pages
+PUT /producers/me/social-consent	none: account or page state, not a tool: consent to be shown on the brand's social pages
+GET /producers/me/staff	staff_accounts
+POST /producers/me/staff	staff_accounts
+DELETE /producers/me/staff/{staff_id}	staff_accounts
+POST /producers/me/submit-for-review	none: account or page state, not a tool: sends the page for approval
+GET /producers/me/testimonials	testimonial_screenshots
+POST /producers/me/testimonials	testimonial_screenshots
+DELETE /producers/me/testimonials/{testimonial_id}	testimonial_screenshots
+POST /producers/me/verify-phone	none: account or page state, not a tool: proves the phone number
+POST /producers/me/verify-phone/confirm	none: account or page state, not a tool: proves the phone number
+DELETE /producers/me/video	video
+GET /producers/me/video	video
+PUT /producers/me/video	video
+GET /producers/me/weekly-summary	weekly_summary
+PATCH /producers/me/weekly-summary	weekly_summary
+POST /producers/search-impressions	none: customer or visitor action, not a business tool
+GET /producers/{producer_id}	none: a public read; signing in only adds detail
+POST /producers/{producer_id}/contact-click	none: customer or visitor action, not a business tool
+POST /producers/{producer_id}/delivery-waitlist	none: customer or visitor action, not a business tool
+POST /producers/{producer_id}/item-click	none: customer or visitor action, not a business tool
+GET /producers/{producer_id}/order-menu	none: a public read; signing in only adds detail
+POST /producers/{producer_id}/report	none: customer or visitor action, not a business tool
+GET /producers/{producer_id}/restock-requests/mine	none: customer or visitor action, not a business tool
+GET /producers/{producer_id}/reviews	none: a public read; signing in only adds detail
+POST /producers/{producer_id}/reviews	none: customer or visitor action, not a business tool
+DELETE /producers/{producer_id}/slot-alert	none: customer or visitor action, not a business tool
+PUT /producers/{producer_id}/slot-alert	none: customer or visitor action, not a business tool
+GET /producers/{producer_id}/slot-alerts/mine	none: customer or visitor action, not a business tool
+POST /producers/{producer_id}/view	none: customer or visitor action, not a business tool
+POST /producers/{producer_id}/whatsapp-click	none: customer or visitor action, not a business tool
+POST /product-orders	none: customer or visitor action, not a business tool
+POST /product-orders/custom	none: customer or visitor action, not a business tool
+POST /product-orders/handover-list	product_orders
+POST /product-orders/phone-code	none: customer or visitor action, not a business tool
+POST /product-orders/phone-known	none: customer or visitor action, not a business tool
+POST /product-orders/quote	none: customer or visitor action, not a business tool
+POST /product-orders/status	none: customer or visitor action, not a business tool
+POST /product-orders/status/accept-change	none: customer or visitor action, not a business tool
+POST /product-orders/status/cancel	none: customer or visitor action, not a business tool
+POST /product-orders/status/repeat/stop	none: customer or visitor action, not a business tool
+POST /product-orders/status/report	none: customer or visitor action, not a business tool
+PUT /products/{product_id}/option-groups	dish_options
+DELETE /products/{product_id}/restock-request	none: customer or visitor action, not a business tool
+PUT /products/{product_id}/restock-request	none: customer or visitor action, not a business tool
+PUT /products/{product_id}/variants	product_details
+POST /register/producer/import/read	page_fill
+POST /register/producer/import/scan	page_fill
+PATCH /registrations/{registration_id}/attendance	events
+POST /registrations/{token}/cancel	none: customer or visitor action, not a business tool
+POST /reports/producer-info	none: customer or visitor action, not a business tool
+POST /reports/review	none: customer or visitor action, not a business tool
+POST /reports/{kind}/{item_id}	none: customer or visitor action, not a business tool
+POST /rescue/offers	rescue_bags
+POST /rescue/offers/{offer_id}/cancel	rescue_bags
+POST /rescue/orders	none: customer or visitor action, not a business tool
+GET /rescue/orders/history	none: customer or visitor action, not a business tool
+GET /rescue/orders/mine	none: customer or visitor action, not a business tool
+POST /rescue/orders/{order_id}/cancel	none: customer or visitor action, not a business tool
+POST /rescue/orders/{order_id}/handed	rescue_bags
+POST /rescue/orders/{order_id}/no-show	rescue_bags
+POST /rescue/orders/{order_id}/paid	rescue_bags
+POST /rescue/orders/{order_id}/review	none: customer or visitor action, not a business tool
+GET /reviews	none: a public read; signing in only adds detail
+DELETE /reviews/{review_id}	none: customer or visitor action, not a business tool
+PUT /reviews/{review_id}/reply	reviews_contacted
+POST /reviews/{review_id}/reply/suggest	reviews_contacted
+POST /staff-invites/accept	staff_accounts
+POST /staff-invites/preview	staff_accounts
+POST /upload/avatar	none: customer or visitor action, not a business tool
+POST /upload/image	gallery_story
+POST /upload/kashrut-cert	kashrut_verified
+POST /upload/owner-photo	gallery_story
+POST /upload/owner-photo/{producer_id}	gallery_story
+POST /upload/product-image/{product_id}	product_details
+POST /upload/request-photo	none: customer or visitor action, not a business tool
+POST /upload/review-photo	none: customer or visitor action, not a business tool
+POST /weekly-summary/unsubscribe	none: one-click link from an email or a message, no login
+POST /weekly-summary/unsubscribe/one-click	none: one-click link from an email or a message, no login

@@ -1924,6 +1924,16 @@
             ],
             "title": "May Contain"
           },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -2009,6 +2019,30 @@
           "price_unit": {
             "title": "Price Unit",
             "type": "string"
+          },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "source_producer": {
             "anyOf": [
@@ -14676,6 +14710,49 @@
         "title": "MonthTopProductOut",
         "type": "object"
       },
+      "MultiBuyIn": {
+        "additionalProperties": false,
+        "description": "Set or change the deal. The server checks it is below the regular\nprice of that many (services/product_multi_buy.py).",
+        "properties": {
+          "price_agorot": {
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Price Agorot",
+            "type": "integer"
+          },
+          "qty": {
+            "maximum": 20.0,
+            "minimum": 2.0,
+            "title": "Qty",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "qty",
+          "price_agorot"
+        ],
+        "title": "MultiBuyIn",
+        "type": "object"
+      },
+      "MultiBuyOut": {
+        "description": "«3 ב-100»: `qty` of the product cost `price_agorot` together.",
+        "properties": {
+          "price_agorot": {
+            "title": "Price Agorot",
+            "type": "integer"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "qty",
+          "price_agorot"
+        ],
+        "title": "MultiBuyOut",
+        "type": "object"
+      },
       "MyGroupBuyOut": {
         "description": "A group buy the caller joined, and her own quantity in it.",
         "properties": {
@@ -16271,6 +16348,11 @@
             "title": "Contains Alcohol",
             "type": "boolean"
           },
+          "discount_agorot": {
+            "default": 0,
+            "title": "Discount Agorot",
+            "type": "integer"
+          },
           "image_url": {
             "anyOf": [
               {
@@ -16594,6 +16676,16 @@
             ],
             "title": "Lead Days"
           },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -16635,6 +16727,30 @@
             ],
             "title": "Price Unit",
             "type": "string"
+          },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "serve_hours": {
             "anyOf": [
@@ -16833,6 +16949,17 @@
           "price_is_estimate": {
             "title": "Price Is Estimate",
             "type": "boolean"
+          },
+          "regular_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regular Agorot"
           }
         },
         "required": [
@@ -16972,6 +17099,11 @@
       },
       "OrderQuoteOut": {
         "properties": {
+          "deal_saving_agorot": {
+            "default": 0,
+            "title": "Deal Saving Agorot",
+            "type": "integer"
+          },
           "delivery_fee_agorot": {
             "title": "Delivery Fee Agorot",
             "type": "integer"
@@ -19689,6 +19821,38 @@
             ],
             "title": "May Contain"
           },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "multi_buy_price_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Multi Buy Price Agorot"
+          },
+          "multi_buy_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Multi Buy Qty"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -19812,6 +19976,90 @@
           "price_unit": {
             "title": "Price Unit",
             "type": "string"
+          },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sale_ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Ends At"
+          },
+          "sale_opens_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Opens At"
+          },
+          "sale_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Percent"
+          },
+          "sale_price_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Price Agorot"
+          },
+          "set_qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Qty Discounts"
           },
           "source_producer": {
             "anyOf": [
@@ -31114,6 +31362,16 @@
             ],
             "title": "Image Url"
           },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -31181,6 +31439,30 @@
               }
             ],
             "title": "Producer Slug"
+          },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "variants": {
             "default": [],
@@ -32570,6 +32852,16 @@
             ],
             "title": "May Contain"
           },
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -32656,6 +32948,30 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "source_producer": {
             "anyOf": [
               {
@@ -32692,6 +33008,98 @@
           "price_unit"
         ],
         "title": "ProductOut",
+        "type": "object"
+      },
+      "ProductSaleIn": {
+        "additionalProperties": false,
+        "description": "Open a sale, or change the running one. No prior price: the server\ntakes the product's own regular price, and a body that sends one is\nrefused (422). A price for a product with one price; a percent for one\nwhose sizes have their own.",
+        "properties": {
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "price_agorot": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Agorot"
+          }
+        },
+        "required": [
+          "ends_at"
+        ],
+        "title": "ProductSaleIn",
+        "type": "object"
+      },
+      "ProductSaleOut": {
+        "description": "A running sale: the price now, the regular price it replaces, the end.\n\nA percent off a product whose sizes have their own prices also carries the\npercent and every size; the two prices are then the cheapest size's.",
+        "properties": {
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "price_agorot": {
+            "title": "Price Agorot",
+            "type": "integer"
+          },
+          "regular_agorot": {
+            "title": "Regular Agorot",
+            "type": "integer"
+          },
+          "sizes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SaleSizeOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sizes"
+          }
+        },
+        "required": [
+          "price_agorot",
+          "regular_agorot",
+          "ends_at"
+        ],
+        "title": "ProductSaleOut",
         "type": "object"
       },
       "ProductSourceOut": {
@@ -33190,8 +33598,55 @@
         "title": "ProductVariantsIn",
         "type": "object"
       },
-      "ProductVariantsOut": {
+      "ProductVariantsSavedOut": {
+        "description": "The stored list, and the discounts as they stand after it: a changed\nprice of a size ends a running sale and restarts the 30 days.",
         "properties": {
+          "multi_buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiBuyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sale_opens_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Opens At"
+          },
           "variants": {
             "items": {
               "$ref": "#/components/schemas/ProductVariantOut"
@@ -33203,7 +33658,7 @@
         "required": [
           "variants"
         ],
-        "title": "ProductVariantsOut",
+        "title": "ProductVariantsSavedOut",
         "type": "object"
       },
       "ProductsOrderingBulkIn": {
@@ -33588,6 +34043,50 @@
           "keys"
         ],
         "title": "PushSubscriptionIn",
+        "type": "object"
+      },
+      "QtyDiscountIn": {
+        "additionalProperties": false,
+        "description": "Set or replace the percent steps, lowest quantity first. More units\nmust give a bigger discount, or the later step is a mistake.",
+        "properties": {
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/QtyDiscountStep"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "steps"
+        ],
+        "title": "QtyDiscountIn",
+        "type": "object"
+      },
+      "QtyDiscountStep": {
+        "additionalProperties": false,
+        "description": "`percent` off every unit of the product from `min_qty` units up.",
+        "properties": {
+          "min_qty": {
+            "maximum": 99.0,
+            "minimum": 2.0,
+            "title": "Min Qty",
+            "type": "integer"
+          },
+          "percent": {
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Percent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "min_qty",
+          "percent"
+        ],
+        "title": "QtyDiscountStep",
         "type": "object"
       },
       "RecoveryCodes": {
@@ -36989,6 +37488,31 @@
           "slugs"
         ],
         "title": "RunRequest",
+        "type": "object"
+      },
+      "SaleSizeOut": {
+        "description": "One size during a percent sale: its price now and its regular price.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "price_agorot": {
+            "title": "Price Agorot",
+            "type": "integer"
+          },
+          "regular_agorot": {
+            "title": "Regular Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "price_agorot",
+          "regular_agorot"
+        ],
+        "title": "SaleSizeOut",
         "type": "object"
       },
       "SavedCartIn": {
@@ -60984,6 +61508,112 @@
         ]
       }
     },
+    "/producers/me/products/{product_id}/multi-buy": {
+      "delete": {
+        "description": "Remove the deal. Nothing to remove is not an error.",
+        "operationId": "delete_product_multi_buy_producers_me_products__product_id__multi_buy_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Product Multi Buy",
+        "tags": [
+          "producer-management"
+        ]
+      },
+      "put": {
+        "description": "Set or change «3 ב-100»; 409 in Hebrew when\nservices/product_multi_buy.py refuses it.",
+        "operationId": "put_product_multi_buy_producers_me_products__product_id__multi_buy_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MultiBuyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Product Multi Buy",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
     "/producers/me/products/{product_id}/ordering": {
       "put": {
         "description": "Set one product's ordering fields. The lookup is scoped to the caller's\nown business, so another business's product is a 404, not a 403.",
@@ -61040,6 +61670,218 @@
         "summary": "Put Product Ordering",
         "tags": [
           "product-orders"
+        ]
+      }
+    },
+    "/producers/me/products/{product_id}/quantity-discounts": {
+      "delete": {
+        "description": "Remove the percent steps. Nothing to remove is not an error.",
+        "operationId": "delete_product_quantity_discounts_producers_me_products__product_id__quantity_discounts_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Product Quantity Discounts",
+        "tags": [
+          "producer-management"
+        ]
+      },
+      "put": {
+        "description": "Set or replace the percent steps, instead of a «3 ב-100»; 409 in\nHebrew when services/product_multi_buy.py refuses them.",
+        "operationId": "put_product_quantity_discounts_producers_me_products__product_id__quantity_discounts_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QtyDiscountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Product Quantity Discounts",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/products/{product_id}/sale": {
+      "delete": {
+        "description": "End the running sale now. Nothing to end is not an error.",
+        "operationId": "delete_product_sale_producers_me_products__product_id__sale_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Product Sale",
+        "tags": [
+          "producer-management"
+        ]
+      },
+      "put": {
+        "description": "Open a sale or change the running one; 409 in Hebrew when the rules\nof services/product_sale.py refuse it.",
+        "operationId": "put_product_sale_producers_me_products__product_id__sale_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductSaleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Product Sale",
+        "tags": [
+          "producer-management"
         ]
       }
     },
@@ -64367,7 +65209,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProductVariantsOut"
+                  "$ref": "#/components/schemas/ProductVariantsSavedOut"
                 }
               }
             },
