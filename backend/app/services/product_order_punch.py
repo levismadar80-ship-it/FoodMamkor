@@ -306,6 +306,21 @@ def _start_dearer_card(
     row.punch_card_past_rewards = None  # type: ignore[assignment]
 
 
+def _remember_reward(
+    row: ProducerOrderSettings,
+    before: PunchRules | None,
+    reward: str | None,
+    now: datetime,
+) -> None:
+    """The gift is about to change: a card already full keeps the old one."""
+    if before is None or reward == before.reward:
+        return
+    row.punch_card_past_rewards = [  # type: ignore[assignment]
+        *(row.punch_card_past_rewards or []),
+        [as_utc(now).isoformat(), before.reward],
+    ]
+
+
 def save_settings(
     db: Session,
     row: ProducerOrderSettings,
@@ -327,11 +342,7 @@ def save_settings(
     if before is not None and needed is not None and needed > before.needed:
         _start_dearer_card(db, row, before, stays_on=before.active and active)
         before = None
-    if before is not None and reward != before.reward:
-        row.punch_card_past_rewards = [  # type: ignore[assignment]
-            *(row.punch_card_past_rewards or []),
-            [as_utc(now).isoformat(), before.reward],
-        ]
+    _remember_reward(row, before, reward, now)
     row.punch_card_needed = needed  # type: ignore[assignment]
     row.punch_card_reward = reward  # type: ignore[assignment]
     if active:
