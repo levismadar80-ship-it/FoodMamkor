@@ -133,6 +133,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
   const tEventForm = useTranslations("events.form"); // the approved fill intro, one key
+  const tWorkshopForm = useTranslations("experiences.new"); // «min above max», one key
   // MEH-3751 follow-up (04/12): a pasted post fills the fields as a draft;
   // nothing is saved until she presses create. A drafted note answers «איך
   // מקבלים», so its required-message goes, as a typed one would.
@@ -148,7 +149,15 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
     form.price_per_unit_regular !== "" &&
     form.price_per_unit_group !== "" &&
     Number(form.price_per_unit_group) >= Number(form.price_per_unit_regular);
-  const missing = useMissingFields([{ id: "group-buy-price-group", problem: priceInvalid && t("price_helper") }]);
+  // The server's rule (GroupBuyCreate._goal_within_the_caps): a cap below the
+  // goal is a group that can only fail. Each participant takes a unit at least.
+  const belowGoal = (cap) => cap !== "" && form.min_participants !== "" && Number(cap) < Number(form.min_participants);
+  const capProblem = (cap) => belowGoal(cap) && tWorkshopForm("error_min_above_max");
+  const missing = useMissingFields([
+    { id: "group-buy-price-group", problem: priceInvalid && t("price_helper") },
+    { id: "group-buy-max-participants", problem: capProblem(form.max_participants) },
+    { id: "group-buy-max-units", problem: capProblem(form.max_units) },
+  ]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -324,6 +333,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           onChange={set("max_participants")}
           placeholder={t("max_placeholder")}
           dir="ltr"
+          id="group-buy-max-participants"
+          error={missing.of("group-buy-max-participants")}
         />
         {/* MEH-3592: a units cap — one buyer could otherwise take all 100. */}
         <Input
@@ -334,6 +345,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           onChange={set("max_units")}
           placeholder={t("max_units_placeholder")}
           dir="ltr"
+          id="group-buy-max-units"
+          error={missing.of("group-buy-max-units")}
         />
         <GroupBuyPriceTiersFields rows={tierRows} onChange={setExtra("tierRows")} open={tiersOpen} onOpen={() => setExtra("tiersOpen")(true)} />
         <GroupBuyBulkPriceFields value={bulk} onChange={setExtra("bulk")} />

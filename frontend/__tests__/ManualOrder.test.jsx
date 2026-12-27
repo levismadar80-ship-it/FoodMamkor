@@ -49,8 +49,8 @@ const MENU = {
 const t = he.producer.detail.order_sheet;
 const QUOTE = { subtotal_agorot: 2800, delivery_fee_agorot: 0, total_agorot: 2800, has_estimate: false };
 
-function sheet({ manual }) {
-  const tree = <OrderSheet producer={{ id: PRODUCER, name: "מאפייה" }} menu={MENU} picks={{ [BREAD]: 1 }} onClose={() => {}} />;
+function sheet({ manual, menu = MENU }) {
+  const tree = <OrderSheet producer={{ id: PRODUCER, name: "מאפייה" }} menu={menu} picks={{ [BREAD]: 1 }} onClose={() => {}} />;
   return render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
       <PreviewModeProvider ownerOrderMenu manualOrder={manual}>{tree}</PreviewModeProvider>
@@ -108,6 +108,34 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(push).toHaveBeenCalledWith("/producer/dashboard/orders");
     expect(takeOrderSent("orders")).toBe(false); // the flower is the buyer's
     expect(peekAddedOrder()).toEqual({ id: ORDER, token: TOKEN });
+  });
+
+  it("asks the hour of a day order, which is born confirmed, and sends it", async () => {
+    vi.mocked(api.post).mockImplementation(async (path) =>
+      path.endsWith("/quote") ? { data: QUOTE } : { data: { id: ORDER, status_token: TOKEN } });
+    sheet({ manual: true, menu: { ...MENU, time_mode: "day" } });
+    expect(screen.getByText(t.handover_time)).toBeInTheDocument();
+    const hour = screen.getByTestId("order-sheet-handover-time-hour");
+    // Untouched it is empty and the browser refuses the form: never a «00:00»
+    // on the screen that is not sent.
+    expect(hour).toHaveValue("");
+    expect(hour).toBeInvalid();
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
+    fireEvent.change(hour, { target: { value: "17" } });
+    await act(async () => {
+      fireEvent.submit(screen.getByTestId("order-sheet-send").closest("form"));
+    });
+    const [path, body] = vi.mocked(api.post).mock.calls.at(-1);
+    expect(path).toBe("/producers/me/product-orders/manual");
+    expect(body).toMatchObject({ handover_from: "17:00" });
+  });
+
+  it("asks no hour where the slot is the hour, nor in the buyer's form (control)", () => {
+    sheet({ manual: true });
+    expect(screen.queryByTestId("order-sheet-handover-time")).toBeNull();
+    cleanup();
+    sheet({ manual: false, menu: { ...MENU, time_mode: "day" } });
+    expect(screen.queryByTestId("order-sheet-handover-time")).toBeNull();
   });
 
   it("the plain preview still sends nothing (control)", async () => {

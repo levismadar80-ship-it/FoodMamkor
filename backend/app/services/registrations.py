@@ -101,6 +101,7 @@ def refuse_too_few_places(  # noqa: PLR0913 — the item, its cap, its off-site 
     experience_id: UUID | None = None,
     stored_max: Any = None,
     outside: int = 0,
+    fullest: int = 0,
 ) -> None:
     """MEH-2871 (Sapir 18/11): a host may not set fewer places than the
     sign-ups already taken — the extra sign-ups had no way out. Eventbrite and
@@ -123,6 +124,8 @@ def refuse_too_few_places(  # noqa: PLR0913 — the item, its cap, its off-site 
     )
     # MEH-4800: `outside` = an event's sign-ups made off the site.
     taken = (counts.get(item_id, 0) if item_id else 0) + outside
+    # MEH-4467: a workshop's caller counts both itself, per date when it has dates.
+    taken = max(taken, fullest)
     if int(new_max) < taken:
         raise HTTPException(
             status_code=422,

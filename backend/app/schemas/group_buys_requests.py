@@ -81,6 +81,15 @@ BULK_PRICE_ORDER = "המחיר בהנחת כמות צריך להיות נמוך 
 TIERS_FIRST_ABOVE_MIN = "הכמות במדרגה הראשונה צריכה להיות גדולה ממספר המשתתפים המינימלי"
 
 
+# A cap below the goal: the group could never reach it, and the daily job would
+# cancel it for whoever joined. The first is the settings form's own sentence
+# (routers/group_buy_capacity._set_max_participants).
+MAX_BELOW_TARGET = "המקסימום לא יכול להיות קטן מהיעד ({min_participants} משתתפים)"
+MAX_UNITS_BELOW_TARGET = (
+    "מקסימום היחידות לא יכול להיות קטן מהיעד ({min_participants} משתתפים)"
+)
+
+
 class PriceTierIn(BaseModel):
     # The floor is checked in GroupBuyCreate (above min_participants, which is
     # at least 2), so the message is Hebrew; 1 is only a sanity floor here.
@@ -221,6 +230,16 @@ class GroupBuyCreate(BaseModel):
     @classmethod
     def _pickup_to_naive_utc(cls, v: datetime | None) -> datetime | None:
         return _utc_or_none(v)
+
+    @model_validator(mode="after")
+    def _goal_within_the_caps(self) -> Self:
+        goal = self.min_participants
+        if self.max_participants is not None and self.max_participants < goal:
+            raise ValueError(MAX_BELOW_TARGET.format(min_participants=goal))
+        # Each participant takes at least one unit.
+        if self.max_units is not None and self.max_units < goal:
+            raise ValueError(MAX_UNITS_BELOW_TARGET.format(min_participants=goal))
+        return self
 
     @model_validator(mode="after")
     def _price_tiers_in_order(self) -> Self:

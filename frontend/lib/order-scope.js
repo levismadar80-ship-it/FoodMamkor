@@ -33,16 +33,18 @@ export function scopeBody(value) {
 }
 
 /**
- * How this business's orders split: its pickup points, its own address (a
- * pickup window with no point) and deliveries. `split`: two groups or more, so
- * there is something to choose.
+ * How this business's orders split: its pickup points and deliveries, or its
+ * own address and deliveries. With points, a pickup window that names none is
+ * the points' shared week (backend order_places.expand_to_points), so no order
+ * is at her own address. `split`: two groups or more, so there is something to
+ * choose.
  * @param {{ windows?: any[] | null, points?: any[] | null, ships?: boolean }} business
  * @returns {OrderGroups}
  */
 export function orderGroups({ windows, points, ships = false }) {
   const rows = windows ?? [];
   const delivers = ships || rows.some((w) => w.fulfilment === "delivery");
-  const ownAddress = rows.some((w) => w.fulfilment === "pickup" && !w.pickup_location_id);
   const list = points ?? [];
+  const ownAddress = list.length === 0 && rows.some((w) => w.fulfilment === "pickup");
   return { points: list, delivers, split: list.length + Number(delivers) + Number(ownAddress) >= 2 };
 }

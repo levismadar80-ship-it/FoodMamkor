@@ -1556,7 +1556,7 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 
 > **MEH-4518 — order search (09/12/2026):** `GET /producers/me/product-orders?q=` (2–60 characters; read-only, no schema change). A `q` of digits (with spaces, `-`, `+`, brackets) of at least 3 digits matches the stored phone anywhere (a leading `0`, or `9720` from «+972 0…», becomes `972`, so `054…`, `+972 54…`, `+972 054…` and the number's tail all match); a `q` that is blank once trimmed finds nothing; anything else matches part of `customer_name`, case-insensitive, `%` and `_` as plain text (`services/product_order_search.py`). It runs after `visible_orders`, so staff keep their window, and combines with `?status=` and `?payment=`. With `q` the list is newest slot first.
 
-> **MEH-4200 — the business adds an order it took by phone or WhatsApp (03/12/2026):** `product_orders.source` (varchar 10, NOT NULL, default `'site'`, CHECK `site`/`owner`), migration `a4c2e8f1b6d3`, expand-only. `POST /producers/me/product-orders/manual` (the business or its order staff, 60/hour, `no-store`, behind `PRODUCT_ORDERS_ENABLED`) takes the buyer's `OrderCreateIn`; `producer_id` must be the caller's own business (else 404). It runs `create_order` with `owner`: no own-business refusal, no phone code, no phone standing, no minimum order; `code` and `repeat_weekly` are ignored. The slot, the place, the products, the product days, lead days, daily stock, alcohol and the business's open-order limit are checked as for any order. The order is written with `source = 'owner'`, `user_id` NULL, the birth and the confirmation logged with actor `business`, `final_total_agorot` = the estimate, and a pickup code → `OwnerOrderCreatedOut` (the business view + `status_token`, shown once, so the business can send the buyer her order page). `POST /producers/me/product-orders/manual/quote` prices it the same way, without the minimum. **An owner order owes no message** (`product_order_outbox.on_status`): no «new order» to the business and nothing to the buyer, at any move — except the business's email when the buyer cancels through the link. `BusinessOrderOut.source` carries `site` / `owner`.
+> **MEH-4200 — the business adds an order it took by phone or WhatsApp (03/12/2026):** `product_orders.source` (varchar 10, NOT NULL, default `'site'`, CHECK `site`/`owner`), migration `a4c2e8f1b6d3`, expand-only. `POST /producers/me/product-orders/manual` (the business or its order staff, 60/hour, `no-store`, behind `PRODUCT_ORDERS_ENABLED`) takes the buyer's `OrderCreateIn`; `producer_id` must be the caller's own business (else 404). It runs `create_order` with `owner`: no own-business refusal, no phone code, no phone standing, no minimum order; `code` and `repeat_weekly` are ignored. The slot, the place, the products, the product days, lead days, daily stock, alcohol and the business's open-order limit are checked as for any order. The order is written with `source = 'owner'`, `user_id` NULL, the birth and the confirmation logged with actor `business`, `final_total_agorot` = the estimate, and a pickup code → `OwnerOrderCreatedOut` (the business view + `status_token`, shown once, so the business can send the buyer her order page). `POST /producers/me/product-orders/manual/quote` prices it the same way, without the minimum. **An owner order owes no message** (`product_order_outbox.on_status`): no «new order» to the business and nothing to the buyer, at any move — except the business's email when the buyer cancels through the link. `BusinessOrderOut.source` carries `site` / `owner`. **MEH-4467 (27/12/2026):** at a business that works by days the body carries `handover_from` (Israel clock), because the order is born confirmed: the rule and the refusals of `confirm` (`services/product_order_handover.py`; without it 422 `order_handover_needed`). Ignored where the slot is the hour, and for a parcel.
 
 > **MEH-4518 — the orders board in one read (09/12/2026):** `GET /producers/me/product-orders/board` (the business or its staff, 60/min, `Cache-Control: no-store`, behind `PRODUCT_ORDERS_ENABLED`) → `BusinessOrdersOut`: every open order (`pending`, `change_proposed`, `confirmed`, `ready`; soonest first, up to 500 each), the latest 50 of each closed status, and every order still owed (`only_unpaid`), each order once; `total` is how many came. Staff see the same 7-day window as the list (`visible_orders`). It replaces the tab's ~15 reads of `GET /producers/me/product-orders` (one per status, two per closed status, the owed pages), which a few reloads in a minute pushed past that route's 120/minute. Read-only; no schema change. Test: `tests/test_meh4518_order_board.py`.
 
@@ -1764,6 +1764,8 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 
 > **MEH-3225 — rescue bags: verified email first (14/11/2026):** `POST /rescue/orders` now depends on `require_verified_email`: an account with an unverified email gets **403** `{code: "email_unverified", message: "יש לאמת את כתובת המייל תחילה"}` (the same body every verified-only route returns) and no order is created. The pickup code and the no-show mails go to that address. The business page shows the resend notice in place («יש לאמת את כתובת המייל תחילה.», `rescue.errors.unverified`). No schema change.
 
+> **MEH-4467 — orders: the no-show count when an order loses its buyer's details (27/12/2026):** new table `product_order_no_show_tombstones` (migration `c3a7e1f9d5b2`, expand-only): `id`, `phone_hash` (hex HMAC-SHA256 of the canonical phone, keyed with the app secret), `closed_at` (00:00 Israel of the day the order closed), `created_at` and `updated_at` (the same value). No phone, name, business, order or exact time. `services/product_order_no_show.py` is the one authority of the rule (2 in 90 days): `phone_no_shows` counts the orders and these rows, `keep_no_shows` writes one row per no-show that counts at that moment. `services/retention_purge.py` deletes a row 90 days after its `closed_at` (`PurgeResult.order_tombstones_deleted`).
+>
 > **MEH-3225 — rescue bags: the no-show block survives account deletion (14/11/2026):** new table `rescue_no_show_tombstones` (migration `f6c2a8d4e1b7`, expand-only, `EXPECTED_TABLES` 57 after this train): `id`, `email_hash` (hex HMAC-SHA256 of the lower-cased, trimmed email, keyed with the app secret — `services/rescue_no_show.py::email_hash`), `pickup_end`, `created_at`. No email, name, business or order. `services/user_deletion.py` writes one row per no-show still counting (inside 30 days and after `rescue_block_cleared_at`) before the account is deleted, on both doors (`DELETE /auth/me`, admin delete). `active_no_show_counts` — the reserve gate and `/admin/users` — adds the rows matching the user's email hash, under the same window and the same admin release. `services/retention_purge.py` deletes a row 30 days after its `pickup_end` (`PurgeResult.tombstones_deleted`). The privacy policy's retention section names the exception.
 
 > **MEH-2715 — rescue bags: confirmation email (06/11/2026):** `POST /rescue/orders` now queues one email to the buyer after the commit (`app/services/rescue_emails.py`, a FastAPI BackgroundTask fed plain values, never the Session). It carries the pickup code, the total paid at the counter (`price_agorot × qty`), the pickup window and the free-cancel cutoff in Israel time, the pickup address, and a «ביטול השריון» link to `/producer/{id}` (MEH-4337: a quiet line after «אפשר לבטל בחינם עד …», no button and no «לא תוכלו להגיע?» invitation). A refused reservation sends nothing. `send_email` stays fail-open, so a failed send never undoes a reservation. No schema or response change.
@@ -1982,6 +1984,11 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > and `GET /group-buys/{id}` return `pickup_note` and `delivery_note`
 > (`null` on older rows). This supersedes the "required" rule in the MEH-2453
 > note below.
+> MEH-4467 (27/12/2026): `max_participants` or `max_units` below
+> `min_participants` → **422** on create (`GroupBuyCreate._goal_within_the_caps`):
+> such a group could only fail at its deadline. `PATCH /group-buys/{id}/settings`
+> refuses the same for either cap (400, `group_buy_max_below_target` /
+> `group_buy_max_units_below_target`).
 >
 > **MEH-2453 (MEH-2435 chunk 5) — how a participant from another city gets the
 > product.** `POST /group-buys`: `fulfillment_note` is now **required** — a
@@ -2085,6 +2092,9 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > the cancel link. Rows are stamped and committed before sending, so a rerun
 > sends nothing. A recurring workshop with listed dates reminds the sign-ups
 > of tomorrow's date (MEH-3441); one without dates is still skipped. Service: `app/services/registration_reminders.py`.
+> MEH-4467 (27/12/2026): the stamp counts only for the day it was written. A
+> reminder goes out the day before, so an item put off after its reminder is
+> reminded again on the evening before the new date.
 >
 > **MEH-3314 — the waitlist (2026-11-18).** Migration `c9f5a3b7d2e8` adds
 > `registrations.waitlist_offered_at` and `'waitlisted'` to
@@ -2180,6 +2190,10 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > sign-up and mails each registrant once («עדכון על ההרשמה ל"{title}"», with the
 > cancel link). A PUT that also moves the date sends only the «moved» email. Both dashboards keep showing the list while `registered_count`
 > > 0. No schema change.
+> MEH-4467 (27/12/2026): on a workshop the owner's off-site number counts too,
+> per date when there are dates, while her list shows it (approved, active, a cap
+> already set), the edit that opens the dates included; otherwise the new cap
+> trims the number to the places the site's sign-ups left.
 >
 > **MEH-2502 — the admin edit cannot change status.** `PUT
 > /admin/producers/{id}` with `status` in the body → **422** «לא ניתן לשנות

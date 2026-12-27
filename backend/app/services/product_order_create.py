@@ -32,11 +32,11 @@ import hashlib
 import hmac
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import exists, func, select
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -50,7 +50,6 @@ from app.models.product_orders import (
     WEIGHED_PRICE_UNITS,
     ProducerOrderSettings,
     ProductOrder,
-    ProductOrderEvent,
     ProductOrderItem,
     ProductOrderPhoneCode,
 )
@@ -78,10 +77,10 @@ from app.services import product_lead_days  # MEH-3932
 from app.services import product_group_hours  # MEH-4572 chunk D
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services.product_order_actions import assign_pickup_code
-from app.services.product_order_buyer_answer import uncontested  # MEH-3180
 from app.services.product_order_free_lines import free_lines  # MEH-4518
 from app.services.product_order_gift import gift_columns  # MEH-4876
 from app.services.product_order_runs_out import runs_out_choice  # MEH-4875
+from app.services.product_order_handover import set_handover
 from app.services.product_order_margin import line_cost  # MEH-3962
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
 from app.services.one_time_secret import token_hash  # MEH-4258: the one sha256 helper
@@ -91,6 +90,7 @@ from app.services.product_order_menu import (
     offered_slots,
     takes_orders,
 )
+from app.services.product_order_no_show import NO_SHOW_LIMIT, phone_no_shows
 from app.services.product_order_slots import Slot
 from app.services.product_order_state import (
     SYSTEM,
@@ -101,12 +101,10 @@ from app.services.product_order_state import (
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
 
-# Sapir's decisions of 14/11: three open orders to one phone across the site;
-# two no-shows in ninety days close ordering to that phone; a request the
-# business does not answer lapses after a day (the timer is stage 3).
+# Sapir's decisions of 14/11: three open orders to one phone across the site
+# (the no-show rule: product_order_no_show); a request the business does not
+# answer lapses after a day (the timer is stage 3).
 MAX_OPEN_ORDERS_PER_PHONE = 3
-NO_SHOW_LIMIT = 2
-NO_SHOW_WINDOW = timedelta(days=90)
 ANSWER_WINDOW = timedelta(hours=24)
 # The bound that keeps one business's open orders finite (MEH-3022). Far
 # above a real small business's week; closed orders do not count.
@@ -216,44 +214,10 @@ def _replayed(db: Session, body: OrderCreateIn, phone: str) -> ProductOrder | No
     return existing
 
 
-def _marked_by_the_owner() -> Any:
-    """MEH-4467 (approved 24/12/2026): only a «לא הגיע» of the business's own
-    account counts against a phone. The order staff may mark one too, and it
-    closes the order, but two of them would shut a customer out of every
-    business on the site. Read from the log's last mark, so an owner who
-    undoes a staff mark and marks again is counted."""
-    who = (
-        select(ProductOrderEvent.actor_user_id)
-        .where(
-            ProductOrderEvent.order_id == ProductOrder.id,
-            ProductOrderEvent.to_status == "no_show",
-        )
-        .order_by(ProductOrderEvent.created_at.desc())
-        .limit(1)
-        .correlate(ProductOrder)
-        .scalar_subquery()
-    )
-    return exists().where(User.id == who, User.producer_id == ProductOrder.producer_id)
-
-
 def _check_phone_standing(
     db: Session, phone: str, now: datetime, repeat_id: Any = None
 ) -> None:
-    no_shows = (
-        db.query(func.count(ProductOrder.id))
-        .filter(
-            ProductOrder.customer_phone == phone,
-            # MEH-4200 review: an order a business added carries a phone
-            # nobody proved, so it never counts against that phone.
-            ProductOrder.source == "site",
-            ProductOrder.status == "no_show",
-            ProductOrder.closed_at >= now - NO_SHOW_WINDOW,
-            _marked_by_the_owner(),
-            uncontested(),  # MEH-3180: she says she came
-        )
-        .scalar()
-    )
-    if int(no_shows or 0) >= NO_SHOW_LIMIT:
+    if phone_no_shows(db, phone, now) >= NO_SHOW_LIMIT:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=PHONE_BLOCKED_DETAIL
         )
@@ -710,12 +674,17 @@ def _settle_born_order(  # noqa: PLR0913 — the order and how it was born
     lines: list[ProductOrderItem],
     subtotal: int,
     owner: Actor | None,
+    handover: time | None,
 ) -> None:
     """Confirm the order when it is born confirmed: always for an order the
     business added itself (MEH-4200), else when automatic confirmation may."""
     has_estimate = any(line.price_is_estimate for line in lines)
     if owner is None and not _may_auto_confirm(db, row, order, has_estimate):
         return
+    # A day order is confirmed with its hour, as in business_confirm (422
+    # without one). Only the owner's reaches this line: a day order is never
+    # confirmed automatically.
+    set_handover(order, handover, None, bool(row.shabbat_observant))
     apply_transition(db, order, "confirmed", owner or SYSTEM)
     order.final_total_agorot = subtotal  # type: ignore[assignment]
     assign_pickup_code(db, order)
@@ -811,6 +780,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     check_only: bool = False,
     device: str | None = None,
     practice: bool = False,
+    handover: time | None = None,
 ) -> Created:
     """Write the order and return it with the buyer's status token.
 
@@ -841,7 +811,10 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     MEH-4882: `practice` is the owner trying her own order form. No phone
     proof, and it works before the business is open; every other check is a
     buyer's. ONLY services/product_order_practice.py may pass it: that module
-    runs this in a transaction it always rolls back."""
+    runs this in a transaction it always rolls back.
+
+    `handover` is the hour the owner agreed for a day order she
+    adds, required for one: it is born confirmed (Israel clock)."""
     if owner is None:
         # Checked first, so a refused owner spends no phone code.
         _refuse_own_business(body, user)
@@ -938,7 +911,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     record_created(db, order, owner or _creator(user, repeat_id))
     if owner is None:
         _start_repeat_if_asked(db, order, body, repeat_id)
-    _settle_born_order(db, row, order, lines, subtotal, owner)
+    _settle_born_order(db, row, order, lines, subtotal, owner, handover)
     proof_id = spend_code(db, code_row, user, phone)
     db.commit()
     return Created(order, token, guest_proof_id=proof_id)

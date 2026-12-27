@@ -252,6 +252,7 @@ export function productCount(picks) {
  *   pickupLocationId?: string, free?: import("@/lib/manual-free-lines").FreeLine[], channel?: string | null,
  *   quote?: { total_agorot: number, takes_expected_total?: boolean | null } | null,
  *   gift?: import("@/lib/order-gift").GiftForm | null, runsOut?: import("@/components/public/OrderSheetRunsOut").RunsOut,
+ *   handoverFrom?: string,
  * }} f
  */
 export function orderBody(f) {
@@ -262,6 +263,7 @@ export function orderBody(f) {
     ...freeItemsBody(f.free), // MEH-4518
     fulfilment: f.fulfilment,
     slot_start: f.slotStart,
+    ...(f.handoverFrom ? { handover_from: f.handoverFrom } : {}), // the owner's own order only
     customer_name: f.name.trim(),
     phone: f.phone.trim(),
     // MEH-3680: no code for a buyer ordering to her own verified phone.

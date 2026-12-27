@@ -81,6 +81,7 @@ def build() -> dict[str, object]:
         human_check,
         password_policy,
         product_order_create,
+        product_order_no_show,
         product_order_custom,
         product_order_outbox,
         product_order_paid,
@@ -235,10 +236,10 @@ def build() -> dict[str, object]:
         "order_day_before_min_notice_hours": int(
             product_order_outbox.DAY_BEFORE_MIN_NOTICE.total_seconds() // 3600
         ),
-        "order_no_show_limit": product_order_create.NO_SHOW_LIMIT,
+        "order_no_show_limit": product_order_no_show.NO_SHOW_LIMIT,
         "order_slot_gone_detail": product_order_create.SLOT_GONE_DETAIL,
         "order_repeat_lead_days_max": product_order_repeat.REPEAT_LEAD_DAYS_MAX,
-        "order_no_show_window_days": product_order_create.NO_SHOW_WINDOW.days,
+        "order_no_show_window_days": product_order_no_show.NO_SHOW_WINDOW.days,
         "rescue_max_qty_per_offer": rescue.RESCUE_MAX_QTY_PER_OFFER,
         # Per-business caps.
         "max_staff": limits.MAX_STAFF,

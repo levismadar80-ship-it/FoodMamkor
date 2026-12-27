@@ -12,6 +12,8 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           ip_hash and user_id set to NULL, the row kept.
           MEH-3225: also `rescue_no_show_tombstones`, 30 days after the
           bag's pickup_end (the no-show rule's own window).
+          MEH-4467: also `product_order_no_show_tombstones`, 90 days after
+          closed_at (the order rule's own window).
           MEH-3535: also `email_outbox`, 30 days after created_at.
           MEH-3839: also `email_events`, 30 days after created_at.
           MEH-3404: also `email_log`, 30 days after created_at.
@@ -108,7 +110,9 @@ from app.models.models import (
     Registration,
     RescueNoShowTombstone,
 )
+from app.models.order_no_show_tombstones import ProductOrderNoShowTombstone
 from app.services.product_order_device import REMEMBER_FOR
+from app.services.product_order_no_show import NO_SHOW_WINDOW as ORDER_NO_SHOW_WINDOW
 from app.services.product_order_privacy import (
     erase_buyer_details,
     erase_gift_recipient,
@@ -197,6 +201,7 @@ class PurgeResult:
     handover_links_deleted: int = 0
     ended_sessions_deleted: int = 0
     past_consents_deleted: int = 0
+    order_tombstones_deleted: int = 0
     guest_orders_erased: int = 0
     gift_recipients_erased: int = 0
     leads_deleted: int = 0
@@ -700,6 +705,12 @@ def run_purge(
             NewsletterPastConsent,
             NewsletterPastConsent.ended_at,
             now - PAST_CONSENT_RETENTION,
+        ),
+        order_tombstones_deleted=_delete_in_batches(
+            db,
+            ProductOrderNoShowTombstone,
+            ProductOrderNoShowTombstone.closed_at,
+            now - ORDER_NO_SHOW_WINDOW,
         ),
         guest_orders_erased=_erase_guest_orders(db, now),
         gift_recipients_erased=_erase_gift_recipients(db, now),
