@@ -32,8 +32,8 @@ jobs:
             sh -c 'python -m falsegreen tests/ --json || true' > "$RUNNER_TEMP/out/python.json"
       - name: JavaScript tests, no network
         run: |
-          docker run --rm --network none -v "$PWD:/src:ro" -v "$RUNNER_TEMP/tools:/tools:ro" -w /src node:22-slim \
-            sh -c '/tools/js/node_modules/.bin/falsegreen-js frontend/__tests__ frontend/e2e --json || true' > "$RUNNER_TEMP/out/js.json"
+          docker run --rm --network none -v "$PWD:/src:ro" -v "$RUNNER_TEMP/tools:/tools:ro" -v "$RUNNER_TEMP/out:/out" -w /src node:22-slim \
+            sh -c '/tools/js/node_modules/.bin/falsegreen-js frontend/__tests__ frontend/e2e --json > /out/js.json || true'
       - name: Summary
         run: |
           wc -c "$RUNNER_TEMP"/out/*
