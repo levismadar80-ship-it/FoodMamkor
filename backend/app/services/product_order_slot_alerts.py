@@ -237,14 +237,14 @@ def _alert_subject(business: str) -> str:
     return f"התפנה מקום במועד שביקשתם אצל {business}"
 
 
-_LEAD = "התפנה מקום במועד שביקשתם אצל {b}: {w}."
+_LEAD = "המועד שביקשתם: {w}."
 _HOLD = "המקום לא שמור, ומי שמזמין ראשון מקבל אותו."
 _ONCE = "קיבלתם את המייל כי ביקשתם עדכון על המועד הזה. הוא נשלח פעם אחת בלבד."
 
 
 def _alert_body(when: str, business: str, link: str) -> str:
     return (
-        f"{_LEAD.format(b=business, w=when)}\n{_HOLD}\n\n"
+        f"{_LEAD.format(w=when)}\n{_HOLD}\n\n"
         f"[לעמוד של בית העסק]\n{link}\n\n{_ONCE}\n\nצוות מהמקור"
     )
 
@@ -255,6 +255,6 @@ def _alert_html(when: str, business: str, link: str) -> str:
     small = 'style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;"'
     return frame(
         f"התפנה מקום אצל {b}",
-        f"<p {para}>{_LEAD.format(b=b, w=w)}</p><p {para}>{_HOLD}</p>",
+        f"<p {para}>{_LEAD.format(w=w)}</p><p {para}>{_HOLD}</p>",
         button(link, "לעמוד של בית העסק") + note_row(f"<p {small}>{_ONCE}</p>"),
     )

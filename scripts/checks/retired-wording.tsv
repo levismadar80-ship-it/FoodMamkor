@@ -24,3 +24,5 @@ every-business-verified	מאמתות (כל )?בית עסק	«מאשרות»; «�
 reject-needs-licence	(למשל )?התקבל רישיון	«אם משהו השתנה»: a business may join without a licence, without the «מאומת» badge	Sapir 17/11/2026, 25/12/2026	אם המצב השתנה (למשל התקבל רישיון)	-
 claim-link-days	הקישור בתוקף 14 (יום|ימים)	leave the validity out of a message to a business; send a new link when one expired	outreach skill «קישור שפג», Sapir 25/12/2026	בדיקה קצרה. הקישור בתוקף 14 יום.	אחרי שהיא שולחת לבדיקה
 business-was-checked	בודק כל בית עסק|בודקת כל בית עסק|בודקות כל בית עסק|שהעסק נבדק|בדקנו את העסק|נבחר ואושר ידנית|each hand-picked|checks every business	«מאשרות כל בית עסק», and name the document where one was checked	Sapir 22/12/2026, ADR-022	מישהו מהצוות בודק כל בית עסק לפני שהוא עולה לאתר	-
+find-in-business	חיפוש בעסק	«חיפוש בבית העסק»	Sapir 26/12/2026	חיפוש בעסק	-
+theme-by-device	לפי המכשיר	«אוטומטי», the word chosen 06/12/2026 (ThemePicker.jsx)	Sapir 26/12/2026: «לא מובן»	לפי המכשיר	-

@@ -23,8 +23,6 @@ import traverseMod from "@babel/traverse";
 
 const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
-// The products thread (MEH-3021) owns this one; lift when its PR lands.
-const EXEMPT = new Set(["components/public/ProductSheet.jsx"]);
 
 export function dialogIssues(src) {
   if (!src.includes("aria-modal") && !src.includes("<Dialog")) return [];
@@ -124,7 +122,6 @@ describe("MEH-3093 — modal dialog contract", () => {
       const rel = path.relative(ROOT, f).split(path.sep).join("/");
       const src = fs.readFileSync(f, "utf8");
       dialogs += (src.match(/aria-modal="true"|<Dialog\b/g) || []).length;
-      if (EXEMPT.has(rel)) continue;
       const hits = dialogIssues(src);
       if (hits.length) offenders.push(`${rel}: ${hits.join(", ")}`);
     }

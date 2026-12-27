@@ -34,7 +34,7 @@ import {
 // MEH-2369: the "something happening" hubs (and /rescue, MEH-3265) are listed only with supply.
 import { HUBS, getAllHubCounts, hubBelongsInSitemap } from "@/lib/listing-supply";
 // MEH-2478: one owner of "a group buy can still be joined" (open + before deadline).
-import { isGroupBuyLive } from "@/lib/seo";
+import { isGroupBuyLive } from "@/lib/group-buy-join";
 import { liveSitemapStaticPages } from "@/lib/sitemap-static";
 import { storySitemapPages } from "@/lib/stories";
 import { JOIN_TYPES, joinTypePath } from "@/lib/join-types";

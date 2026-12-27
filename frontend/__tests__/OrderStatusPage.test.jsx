@@ -487,13 +487,13 @@ describe("the business photo", () => {
     // The business is named beside it, so the photo is decorative.
     expect(img.getAttribute("alt")).toBe("");
     expect(container.querySelector("[data-testid='order-headline']").textContent).toBe("ההזמנה אושרה");
-    expect(screen.getByTestId("order-business-name").textContent).toBe("\u2068המאפייה של רותי\u2069");
+    expect(screen.getByTestId("order-business-name").textContent).toBe("המאפייה של רותי");
   });
 
   it("names the business once, under the headline, in every status", () => {
     show(order({ status: "cancelled", can_cancel: false, producer_image_url: PHOTO }));
     expect(screen.getByTestId("order-headline").textContent).not.toContain("המאפייה של רותי");
-    expect(screen.getByTestId("order-business-name").textContent).toBe("\u2068המאפייה של רותי\u2069");
+    expect(screen.getByTestId("order-business-name").textContent).toBe("המאפייה של רותי");
   });
 
   it("a cancelled order she may have paid for says whom to ask about the money", () => {

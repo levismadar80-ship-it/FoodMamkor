@@ -24,6 +24,7 @@ import { agorotFromInput } from "@/lib/product-orders";
 import { agorotToShekels } from "@/lib/money";
 import useIsraelToday from "@/lib/use-israel-today";
 import { useMissingFields } from "@/lib/use-missing-fields";
+import { MARKET } from "@/lib/site-region";
 
 /**
  * @param {{
@@ -59,6 +60,7 @@ export default function OrderPaymentForm({ orderId, left, busy, onSave, onCancel
       <Input
         id={`pay-amount-${orderId}`}
         label={t("amount")}
+        startAdornment={MARKET.currencySymbol}
         inputMode="decimal"
         value={amount}
         error={missing.of(`pay-amount-${orderId}`)}

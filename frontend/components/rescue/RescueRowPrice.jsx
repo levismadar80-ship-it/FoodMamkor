@@ -34,9 +34,9 @@ export default function RescueRowPrice({ offer, testId, className = "", priceCla
     return (
       <span className={`text-xs text-fg-muted ${className}`} data-testid={`${testId}-worth`}>
         {t.rich("worth_and_price", /** @type {any} */ ({
-          worth: <span className="numeric">{worthText}</span>,
+          worth: <span key="worth" className="numeric">{worthText}</span>,
           price: (
-            <span className={`text-base ${priceClass}`} data-testid={`${testId}-price`}>
+            <span key="price" className={`text-base ${priceClass}`} data-testid={`${testId}-price`}>
               {priceText}
             </span>
           ),

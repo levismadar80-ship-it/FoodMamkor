@@ -222,7 +222,7 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
       data-selected={selected ? "true" : "false"}
       data-active={active ? "true" : "false"}
       onClick={() => onSelect(group, index)}
-      className="w-[78%] shrink-0 snap-center overflow-hidden rounded-md border border-border bg-surface-card min-[700px]:w-auto"
+      className="flex w-[78%] shrink-0 snap-center flex-col overflow-hidden rounded-md border border-border bg-surface-card min-[700px]:w-auto"
     >
       <Pressable
         type="button"
@@ -246,11 +246,12 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
         <span className="font-semibold leading-tight">{copy.title}</span>
       </Pressable>
       {/* Phone only: media + caption + "more" line. Desktop keeps the list compact. */}
-      <div className="min-[700px]:hidden">
+      <div className="flex flex-1 flex-col min-[700px]:hidden">
         {media}
-        <div className="px-3 py-3">
+        {/* The last line sits at the card's bottom, so it is level with the next card's. */}
+        <div className="flex flex-1 flex-col px-3 py-3">
           <p className="text-sm leading-relaxed text-text/85">{copy.line}</p>
-          <p className="mt-2 text-sm font-medium text-primary">{active ? copy.hint : copy.more}</p>
+          <p className="mt-auto pt-2 text-sm font-medium text-primary">{active ? copy.hint : copy.more}</p>
         </div>
       </div>
     </div>

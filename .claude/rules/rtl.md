@@ -70,8 +70,8 @@ legend:800 → controls/zoom/search:1000 → BottomNav pill:1000 →
 address suggestions:1010 → global header/nav (+ account dropdown):1050 →
 cookie banner:1100 → account scrim + sheet:1110–1111 →
 product sheet:1120 → filter-sheet:1200 → Toaster (toast stack):2000 →
-modals:9000 → interrupt modals:9500 → chat panel + desktop FAB / tooltips:9999 →
-skip link / «sign in again» cover:10000 → custom cursor dot:10001 (top of the scale, MEH-2300)
+modals:9000 → interrupt modals:9500 → toasts over a window:9600 → chat panel + desktop FAB / tooltips:9999 →
+skip link / «sign in again» cover:10000 → custom cursor dot:10001 (top, MEH-2300)
 ```
 
 ### The full live table (MEH-2093 chunk C · MEH-3169 names)
@@ -98,10 +98,11 @@ phantom owner. Why a tier is where it is:
 | `tooltip` | 9999 | 3 | `components/ui/Tooltip.jsx` · `InfoTooltip.jsx` | tooltips |
 | `chat` | 9999 | 2 | `components/ChatWidget.jsx` (inline style) · `components/owner-assistant/OwnerAssistantPanel.jsx` | chat panel; the dashboard assistant's panel (never on screen together) |
 | `modal-interrupt` | 9500 | 1 | `components/ui/Dialog.jsx` (`interrupt`; the sign-in prompt) | **interrupt modals**, above an ordinary modal |
-| `modal` | 9000 | 5 | `components/ui/Dialog.jsx` · `LocationModal.jsx` · `Lightbox.jsx` · `HeaderSearchSheet.jsx` | **ordinary modals**; centred dialogs use the one shell `components/ui/Dialog.jsx` |
-| `toast` | 2000 | 1 | `components/Toaster.jsx` | toast stack — **below** both modal tiers, deliberately |
+| `modal` | 9000 | 6 | `components/ui/Dialog.jsx` · `LocationModal.jsx` · `Lightbox.jsx` · `HeaderSearchSheet.jsx` | **ordinary modals**; centred dialogs use the one shell `components/ui/Dialog.jsx` |
+| `toast` | 2000 | 1 | `components/Toaster.jsx` | toasts, no window open |
+| `toast-over-window` | 9600 | 1 | `components/Toaster.jsx` | toasts over a window |
 | `popover-sheet` | 1210 | 1 | `components/ui/Popover.jsx` | Popover mobile bottom sheet |
-| `filter-sheet` | 1200 | 2 | `components/FilterSheet.jsx` | filter sheet scrim + sheet; portaled to `<body>` below lg (MEH-1075) |
+| `filter-sheet` | 1200 | 3 | `components/FilterSheet.jsx`, `ui/discovery-chip.js` | filter sheet scrim + sheet; portaled to `<body>` below lg (MEH-1075) |
 | `popover-sheet-scrim` | 1200 | 1 | `components/ui/Popover.jsx` | Popover mobile sheet scrim |
 | `alerts-sheet` | 1150 | 3 | `favorites/FavoritesClient.jsx` · `producer/[id]/components/ProducerHeader.jsx` | /favorites + business-page alerts sheet and its scrim (scrim first, so DOM order lifts the sheet) |
 | `minimap-fullscreen` | 1150 | 1 | `components/MiniMap.jsx` | MiniMap fullscreen overlay, a sibling of the isolated map wrapper |

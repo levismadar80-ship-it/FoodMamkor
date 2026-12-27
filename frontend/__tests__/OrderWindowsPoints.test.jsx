@@ -16,11 +16,11 @@ const pickup = { weekday: 0, start_time: "09:00", end_time: "12:00", fulfilment:
 const north = { id: "p-north", label: "הגורן", city: "קריית שמונה" };
 const south = { id: "p-south", label: "המרכז", city: "באר שבע" };
 
-/** @param {any[]} windows @param {any[] | null} pickupPoints */
-function show(windows, pickupPoints) {
+/** @param {any[]} windows @param {any[] | null} pickupPoints @param {string | null} [timeMode] */
+function show(windows, pickupPoints, timeMode = null) {
   render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderWindowsCard windows={windows} orderWindow={null} deliveryPriced pickupPoints={pickupPoints} />
+      <OrderWindowsCard windows={windows} orderWindow={null} deliveryPriced pickupPoints={pickupPoints} timeMode={timeMode} />
     </NextIntlClientProvider>,
   );
 }
@@ -39,9 +39,45 @@ describe("OrderWindowsCard: hours per pickup point (MEH-4187)", () => {
     expect(section()).toBeNull();
   });
 
+  // MEH-4467: a market stand took the whole week from the shop, and nothing said so.
+  const note = () => screen.queryByTestId("order-windows-pickup-note");
+  it("0 points, or many that share the week: no line on where pickup is", () => {
+    show([pickup], []);
+    expect(note()).toBeNull();
+  });
+
+  it("many points that share the week: no line, the points' lead says it", () => {
+    show([pickup], [north, south]);
+    expect(note()).toBeNull();
+  });
+
+  it("1 point: the shared pickup hours are at it, and the way to add another place", () => {
+    show([pickup], [north]);
+    expect(note()).toHaveTextContent("רק בנקודה הזו: הגורן, קריית שמונה");
+    expect(screen.getByRole("link", { name: "להוספת נקודה" })).toHaveAttribute("href", expect.stringContaining("/producer/dashboard/edit#locations"));
+  });
+
+  it("every point has its own hours: the shared pickup hours reach nobody", () => {
+    show([pickup, { ...pickup, weekday: 4, location_id: north.id }], [north]);
+    expect(note()).toHaveTextContent("לא מוצעות ללקוחות");
+    // the list under it must not say the opposite
+    expect(section()).toHaveTextContent("נקודה בלי סימון חוזרת לשעות שלמעלה");
+    expect(section()).not.toHaveTextContent("חלות רק על");
+  });
+
+  it("orders by the day with no pickup hours: pickup is any day, still only at the point", () => {
+    show([{ ...pickup, fulfilment: "delivery" }], [north], "day");
+    expect(note()).toHaveTextContent("רק בנקודה הזו: הגורן, קריית שמונה");
+  });
+
+  it("only shared delivery hours: no line about pickup", () => {
+    show([{ ...pickup, fulfilment: "delivery" }], [north]);
+    expect(note()).toBeNull();
+  });
+
   it("many points, closed: each point listed, unchecked, no own rows", () => {
     show([pickup], [north, south]);
-    expect(section()).toHaveTextContent("השעות שלמעלה חלות על כל נקודות האיסוף");
+    expect(section()).toHaveTextContent("השעות שלמעלה חלות רק על נקודות האיסוף האלה");
     expect(screen.getAllByTestId("order-windows-point")).toHaveLength(2);
     expect(pointBox(0)).toHaveTextContent("הגורן, קריית שמונה");
     expect(within(pointBox(0)).getByRole("checkbox", { name: "שעות אחרות לנקודה הזו" })).not.toBeChecked();

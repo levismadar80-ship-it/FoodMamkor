@@ -18,7 +18,7 @@ vi.mock("next-intl", () => ({
 
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
-  return { CaretDown: Stub, ChatCircle: Stub, ArrowDown: Stub, Wallet: Stub };
+  return { CaretDown: Stub, WhatsappLogo: Stub, ArrowDown: Stub, Wallet: Stub };
 });
 
 import WhatsAppQuestionChips from "@/components/WhatsAppQuestionChips";
@@ -40,7 +40,7 @@ describe("MEH-3972 — unset delivery is not «אין משלוחים»", () => {
     const { container } = render(<WhatsAppQuestionChips producer={base} />);
     const toggle = screen.getByTestId("quick-answer-toggle");
     // The page's only in-page answer may start open (MEH-3666); open it either way.
-    if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
+    if (!screen.getByTestId("quick-answer").open) fireEvent.click(toggle);
     expect(container.textContent).toContain("איסוף עצמי בעמק חפר");
     expect(container.textContent).not.toContain("אין משלוחים");
   });

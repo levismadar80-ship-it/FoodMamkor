@@ -25,8 +25,8 @@ function release(canvas) {
   canvas.height = 0;
 }
 
-/** @param {ImageBitmap} bitmap @param {number} width @param {number} height */
-function readPixels(bitmap, width, height) {
+/** @param {CanvasImageSource} bitmap @param {number} width @param {number} height */
+export function readPixels(bitmap, width, height) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;

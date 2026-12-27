@@ -243,7 +243,7 @@ describe("RegistrationCta — «מועד» on a workshop with dates", () => {
     expect(screen.queryByTestId("registration-session-full")).toBeNull();
     fireEvent.change(select(), { target: { value: "2026-12-14 10:00" } });
     expect(screen.getByTestId("registration-submit").textContent).toBe(S.waitlist_submit);
-    expect(screen.getByTestId("registration-session-full").textContent).toBe(C.full);
+    expect(screen.getByTestId("registration-session-full").textContent).toBe(he.events.no_places);
     fill();
     fireEvent.click(screen.getByTestId("registration-submit"));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
@@ -306,7 +306,7 @@ describe("RegistrationsList — grouped per date", () => {
     expect(titles()[0]).toContain("שני רשומים");
   });
 
-  it("many dates → one group each in date order, undated rows last with no title", async () => {
+  it("many dates → one group each in date order, undated rows last under «בלי תאריך»", async () => {
     await openList([
       row(1, { session_date: "2026-12-14", session_time: "10:00:00" }),
       row(2),
@@ -315,12 +315,20 @@ describe("RegistrationsList — grouped per date", () => {
     ]);
     const groups = screen.getAllByTestId("registrations-group");
     expect(groups).toHaveLength(3);
-    expect(titles()).toHaveLength(2);
+    expect(titles()).toHaveLength(3);
     expect(titles()[0]).toContain("7");
     expect(titles()[1]).toContain("14");
     // the waitlist row sits inside its own date's group
     expect(within(groups[0]).getByTestId("registrations-waitlist")).toBeInTheDocument();
-    expect(within(groups[2]).queryByTestId("registrations-group-title")).toBeNull();
+    expect(titles()[2]).toBe("בלי תאריך (נרשמו לפני שנוספו מועדים) · רשום אחד");
     expect(within(groups[2]).getByText("נרשמת 2")).toBeInTheDocument();
+  });
+
+  it("only interested people have no date → no «בלי תאריך», they have a heading of their own", async () => {
+    await openList([
+      row(1, { session_date: "2026-12-14", session_time: "10:00:00" }),
+      row(2, { status: "interested" }),
+    ]);
+    expect(titles()).toHaveLength(1);
   });
 });

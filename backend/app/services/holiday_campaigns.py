@@ -36,6 +36,7 @@ from app.services.advertising_mail import (
 from app.services.email import send_email_result
 from app.services.email_layout import frame
 from app.services.product_order_clock import rest_end_if_inside
+from app.services.email_link_token import one_click_headers
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
@@ -139,18 +140,6 @@ def render(campaign: HolidayCampaign, unsubscribe_url: str) -> tuple[str, str]:
     return plain, html_body
 
 
-def campaign_unsubscribe_headers(token: str) -> dict[str, str]:
-    """List-Unsubscribe + RFC 8058 one-click, so Gmail and Yahoo show their
-    own «unsubscribe» button."""
-    # REUSES: services/weekly_owner_summary.py unsubscribe_headers (MEH-3212).
-    base = settings.frontend_url.rstrip("/")
-    query = urlencode({"token": token})
-    return {
-        "List-Unsubscribe": f"<{base}/api{ONE_CLICK_PATH}?{query}>",
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-    }
-
-
 def campaign_sender() -> str | None:
     """The address campaigns go out from (Refs MEH-4467), or None for the
     site's usual one. Bulk mail has its own subdomain («news.»), so
@@ -178,7 +167,7 @@ def _send_one(campaign: HolidayCampaign, email: str, sender: str | None = None) 
         plain,
         html=html_body,
         kind=EMAIL_KIND,
-        headers=campaign_unsubscribe_headers(token),
+        headers=one_click_headers(ONE_CLICK_PATH, token),
         sender=sender,
         reply_to=ADVERTISING_REPLY_TO,
     )

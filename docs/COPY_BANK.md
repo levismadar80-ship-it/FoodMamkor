@@ -407,17 +407,18 @@
 ### Newsletter tagline (heading)
 | Field | Value |
 |---|---|
-| **Current** | `אוכל טוב לא שומרים לעצמנו.` |
+| **Current** | `אוכל טוב לא שומרים לעצמנו` |
 | **i18n key** | `nav.footer.newsletter_heading` |
-| **Status** | ✅ |
+| **Status** | ✅ (Sapir kept it, 26/12/2026) |
 | **Why** | Plays on the Hebrew idiom "לא שומרים לעצמנו" — food is social, not kept secret. Core brand voice. Pre-Linear. |
 
-### Newsletter input placeholder
+### Newsletter benefit line, field and button
 | Field | Value |
 |---|---|
-| **Current** | `כתובת מייל` (MEH-3812) |
-| **i18n key** | `nav.footer.newsletter_placeholder` |
-| **Status** | ✅ |
+| **Current** | `לפני החגים: בתי עסק מקומיים להזמין מהם`; inside the field `כתובת מייל`; button `להירשם` |
+| **i18n key** | `nav.footer.newsletter_benefit`, `nav.footer.newsletter_label`, `nav.footer.newsletter_submit` |
+| **Status** | ✅ (MEH-4467, Sapir on a card, 26/12/2026) |
+| **Why** | Says what a subscriber gets, before the field. |
 
 ### Newsletter success message
 | Field | Value |

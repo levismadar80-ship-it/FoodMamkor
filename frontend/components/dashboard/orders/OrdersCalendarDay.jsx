@@ -20,7 +20,6 @@ import { useLocale, useTranslations } from "next-intl";
 import Badge from "@/components/ui/Badge";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
-import { isolate } from "@/lib/bidi";
 import { orderLineName } from "@/lib/product-variants";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 import { dayLabel, hasNoHour, hhmm, orderSumText, shekelsText, toPayAgorot } from "@/lib/product-orders";
@@ -67,7 +66,7 @@ function CalendarOrderRow({ order, open, onToggle }) {
       <span className="font-semibold tabular-nums text-text shrink-0">{hasNoHour(order) ? "—" : hhmm(order.handover_start ?? order.slot_start)}</span>
       <span className="flex-1 basis-28 min-w-0 space-y-0.5">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-text truncate">{isolate(order.customer_name)}</span>
+          <span className="font-semibold text-text truncate own-direction">{order.customer_name}</span>
           <Badge className="max-w-full !whitespace-normal">{t(`status.${order.status}`)}</Badge>
         </span>
         <span className="block text-sm text-fg-muted truncate">{linesText(order, weighed)}</span>

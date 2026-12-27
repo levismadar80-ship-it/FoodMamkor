@@ -1,12 +1,9 @@
 Run adversarial review specialized for code-size drift on central components.
 
 Use this variant when the diff touches any file listed in
-`.claude/central-components.json` (12 files: `MapClient.jsx`, `MapComponent.jsx`,
-`producers/page.jsx`, `app/[locale]/page.js`, `app/[locale]/layout.js`,
-`ProducerCard.jsx`, `Header.jsx`, `BottomNav.jsx`, `Footer.jsx`, `main.py`,
-`auth.py`, `config.py`).
+`.claude/central-components.json` (that file is the list).
 
-The base `/adversarial-review` FINDER doesn't reliably catch the MEH-407 class:
+The base `/adversarial-review` doesn't reliably catch the MEH-407 class:
 4 god-files accumulated 40+ logic-risk issues before the reactive refactor.
 Round 1 shipped: `main.py` 220→50, `ProducerDetail.jsx` 900→181, `MapClient.jsx`
 885→310. Round 2 queued post-launch: `app/[locale]/page.js` (~960 LOC, MEH-437),

@@ -34,8 +34,6 @@ from typing import Sequence, Union
 from alembic import op
 
 # squawk-ok: adding-not-nullable-field — these tables hold hundreds to a few thousand rows, so the scan is milliseconds; lock_timeout is 5 s
-# squawk-ok: updates-rows — only rows where the flag is NULL, set to what NULL already meant (9494f32ec563 did the same); way back: the daily backup, no code reads a NULL flag
-# sapir-ok: https://claude.ai/code/project/chan_012An1cYf6zVpChkmTfa5HWa?thread=cmsg_012An1cYf6zVpChkmTfa5HWaU5eDuffdyMpkZtvrksqgn3#cmsg_012An1cYf6zVpChkmTfa5HWa71dq8oJc1i5254cpL1uykL
 
 revision: str = "344c57283756"
 down_revision: Union[str, None] = "3e34086fbb85"

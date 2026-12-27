@@ -103,7 +103,11 @@ def test_admin_create_keeps_the_opening_date(client, db):
     """A page built before the business opens (the admin builds most pages)."""
     admin = make_user(db, role="admin")
     opens = israel_today() + timedelta(days=30)
-    body = {"name": "מאפיית הפתיחה החדשה", "opening_date": opens.isoformat()}
+    body = {
+        "name": "מאפיית הפתיחה החדשה",
+        "opening_date": opens.isoformat(),
+        "by_arrangement": True,
+    }
     resp = client.post("/admin/producers", json=body, headers=auth_header(admin))
     assert resp.status_code == 201, resp.text
     assert resp.json()["opening_date"] == opens.isoformat()

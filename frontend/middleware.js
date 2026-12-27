@@ -127,9 +127,9 @@ function reportFiveHundredToSentry(url, status) {
 // /organizers/<slug> joined 14/11 (measured 200 on production; backend 404s an
 // unknown slug; app/[locale]/organizers/ holds only [slug]).
 const ENTITY_404_SEGMENTS = new Set(["events", "group-buys", "experiences", "organizers"]);
-// The two of them whose page renders an owner/admin preview (lib/owner-preview.js).
+// Those whose page renders an owner/admin preview (lib/owner-preview.js).
 // /events/<id> has no preview branch, so it keeps its 404 check on ?preview=1.
-const OWNER_PREVIEW_SEGMENTS = new Set(["group-buys", "experiences"]);
+const OWNER_PREVIEW_SEGMENTS = new Set(["group-buys", "experiences", "producer"]);
 
 // MEH-3024: static routes under app/[locale]/producer/ besides [id]. The
 // MEH-3024 case in MiddlewareProducerId404.test.js reads the directory and
@@ -442,7 +442,7 @@ export default async function middleware(request) {
     // be Hebrew (re-encoding it raw would send %25D7… and mint a false 404).
     exists = await entityExists(`${API_URL}/${segs[0]}/${encodeURIComponent(decodeSlugParam(segs[1]))}`);
   } else if (segs.length === 2 && segs[0] === "producer" && segs[1] &&
-    !PRODUCER_STATIC_CHILDREN.has(segs[1]) && !isPrefetch(request)) {
+    !PRODUCER_STATIC_CHILDREN.has(segs[1]) && !isPrefetch(request) && !ownerPreview) {
     // MEH-3024: /producer/<id> — see the MEH-1632 → MEH-3024 note above.
     // MEH-3708: the same lookup also returns the business's slug.
     exists = await producerIdTarget(API_URL, decodeSlugParam(segs[1]), report);

@@ -42,6 +42,7 @@ owner_assistant_open	the dashboard assistant was opened
 owner_assistant_photo	a business owner sent photos to the dashboard assistant
 owner_assistant_saved	a business owner saved what the dashboard assistant suggested
 owner_assistant_unanswered	the dashboard assistant could not answer (with the topic)
+owner_search_no_result	a search in the dashboard found nothing (only the dashboard screen, never what was typed; once per opening)
 personal_match_apply	a visitor set their personal preferences (only that they were set; the answers stay on the device)
 personal_match_clear	a visitor cleared their personal preferences
 presence_check_started	the online-presence check was started (which kinds of places were picked, no business details)

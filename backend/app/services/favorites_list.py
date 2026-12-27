@@ -46,6 +46,10 @@ def favorites_with_cards(
             joinedload(Favorite.producer).selectinload(Producer.products),
             joinedload(Favorite.producer).selectinload(Producer.delivery_areas),
             joinedload(Favorite.producer).selectinload(Producer.locations),
+            # active_offer reads this collection, as on the list pages
+            # (producer_listing.py); without it one SELECT per saved business
+            # (Sentry MEHAMAKOR-BACKEND-39, MEH-4467).
+            joinedload(Favorite.producer).selectinload(Producer.offers),
         )
         # MEH-2465: an organizer is never a business card (ADR-036) — a
         # favorite written before the add-gate below existed stays in the

@@ -57,4 +57,10 @@ if [ -n "$new" ]; then
   echo "real-clock-test-guard: FAIL — $(wc -l <<<"$new") new test file(s) depend on the time of day (MEH-4440)"
   exit 1
 fi
+stale=$(comm -13 <(printf '%s\n' "$now") <(sort -u "$BASELINE") | sed '/^$/d')
+if [ -n "$stale" ]; then
+  sed "s#^#$BASELINE:1: no longer reads the real clock, or is gone: #" <<<"$stale"
+  echo "real-clock-test-guard: FAIL — $(wc -l <<<"$stale") stale line(s); run --update-baseline (MEH-4467)"
+  exit 1
+fi
 echo "real-clock-test-guard: OK — $(printf '%s\n' "$now" | sed '/^$/d' | wc -l) baselined file(s), no new ones"

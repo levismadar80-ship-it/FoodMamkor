@@ -115,7 +115,7 @@ test.describe("manual › /map back-navigation restores camera + selection (MEH-
     await page.goto("/map");
     await waitForMap(page);
     await pickFirstFromList(page);
-    await page.getByTestId("map-selected-card-close").click();
+    await page.getByTestId("map-mobile-shell").getByTestId("map-selected-card-close").click();
     await expect(page.getByTestId("map-selected-card")).toHaveCount(0);
     await expect.poll(async () => (await savedCamera(page))?.selectedId ?? null).toBeNull();
     const before = await settledCamera(page);

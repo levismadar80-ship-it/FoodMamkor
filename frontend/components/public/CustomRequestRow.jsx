@@ -16,6 +16,7 @@
  */
 
 import dynamic from "next/dynamic";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -27,8 +28,7 @@ import { consumePendingAction } from "@/lib/pending-action";
 import { CUSTOM_REQUEST_INTENT, customRequestKey } from "@/lib/custom-request";
 import { keepDraft } from "@/lib/use-kept-draft";
 
-// guard-ok: as the order sheet (optional-chunk-guard REQUIRED), a buyer who tapped must see a failed load, not nothing.
-const CustomRequestSheet = dynamic(() => import("@/components/public/CustomRequestSheet"), { ssr: false });
+const CustomRequestSheet = dynamic(windowChunk(() => import("@/components/public/CustomRequestSheet"), "CustomRequestSheet"), { ssr: false, loading: WindowLoading });
 
 /**
  * @param {{ producer: any, menu?: any, hidden?: boolean }} props

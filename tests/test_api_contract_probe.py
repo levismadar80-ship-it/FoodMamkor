@@ -202,3 +202,10 @@ def test_reads_through_the_shared_data_layer_are_frontend_calls():
     # MEH-4467: the admin list hook reads through useUserApi, so it is a GET caller.
     assert cac.USE_API_CALL_RE.search('useAdminList("/admin/recipes", { params })').group("path") == "/admin/recipes"
     assert not cac.USE_API_CALL_RE.search('useAdminListing("/admin/x")')
+
+
+def test_every_known_dynamic_expansion_still_has_its_caller():
+    """MEH-4467: a line whose call was rewritten allows a path nobody asks for."""
+    used = {(method, path) for method, path, *_ in cac.extract_frontend_calls()}
+    stale = [key for key in cac.KNOWN_DYNAMIC_EXPANSIONS if key not in used]
+    assert not stale, f"KNOWN_DYNAMIC_EXPANSIONS: no such call any more, delete: {stale}"

@@ -35,6 +35,7 @@ from app.services.content_notifications import (
 )
 from app.services.business_owner import owner_email
 from app.services.submission_gate import is_host_page
+from app.services.producer_queries import get_producer_or_404
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
@@ -46,10 +47,7 @@ def _own_producer(user: User, db: Session) -> Producer:
     producer_id = getattr(user, "producer_id", None)
     if producer_id is None:
         raise HTTPException(status_code=403, detail="אין בית עסק משויך לחשבון")
-    producer = db.get(Producer, producer_id)
-    if producer is None:
-        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
-    return producer
+    return get_producer_or_404(db, producer_id)
 
 
 @router.post(
@@ -207,9 +205,7 @@ def review_name_change_request(  # noqa: PLR0913 — FastAPI-injected args
         raise HTTPException(status_code=409, detail="הבקשה כבר נסקרה")
 
     if body.status == "approved":
-        producer = db.get(Producer, row.producer_id)
-        if producer is None:
-            raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
+        producer = get_producer_or_404(db, row.producer_id)
         producer.name = row.requested_name
 
     row.status = body.status  # type: ignore[assignment]

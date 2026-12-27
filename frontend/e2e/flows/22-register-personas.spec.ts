@@ -178,6 +178,7 @@ test.describe("P1 — wizard → approve → public → login → dashboard (MEH
         data: {
           images: ["https://res.cloudinary.com/demo/image/upload/sample.jpg"],
           has_physical_location: true,
+          by_arrangement: true,
           lat: 32.0853,
           lng: 34.7818,
         },

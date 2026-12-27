@@ -22,11 +22,12 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_admin
 from app.database import get_db
-from app.models import Category, Producer, User
+from app.models import Category, User
 from app.rate_limit import limiter
 from app.routers.product_describe import _business_key, _mark_owner  # REUSES
 from app.schemas.page_fill import PageFillIn, PageFillOut
 from app.services.page_filler import read_page
+from app.services.producer_queries import get_producer_or_404
 from app.utils.db_worker import run_db_read_snapshot
 
 router = APIRouter(tags=["producer-management"])
@@ -44,10 +45,8 @@ def _categories(db: Session) -> list[tuple[int, str]]:
 def _categories_for_draft(
     db: Session, producer_id: UUID | None
 ) -> list[tuple[int, str]]:
-    if producer_id is not None and not (
-        db.query(Producer.id).filter(Producer.id == producer_id).first()
-    ):
-        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
+    if producer_id is not None:
+        get_producer_or_404(db, producer_id)
     return _categories(db)
 
 

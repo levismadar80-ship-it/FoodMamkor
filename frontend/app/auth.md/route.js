@@ -28,7 +28,7 @@ approves the connection on the site:
 | Server | For | Scopes |
 |---|---|---|
 | ${SITE_URL}/api/mcp/owner | a business owner, managing her own page and orders | \`business:read\` \`business:write\` |
-| ${SITE_URL}/api/mcp/customer | a customer, ordering and following her own orders (when it is on; otherwise its metadata answers 404) | \`orders:read\` \`orders:write\` |
+| ${SITE_URL}/api/mcp/customer | a customer: her own orders, sign-ups and bag reservations (when it is on; otherwise its metadata answers 404) | \`orders:read\` \`orders:write\` \`signups:write\` |
 
 How a client connects:
 

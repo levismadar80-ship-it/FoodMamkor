@@ -97,8 +97,13 @@ def test_a_cancel_offers_the_spot_to_the_first_waiting_once(client, db, mail):
     _join(client, ev, "w1@example.com")
     _join(client, ev, "w2@example.com")
     mail.clear()
+    waiting = db.query(Registration).filter_by(email="w1@example.com").one()
+    her_link = f"/registrations/{waiting.cancel_token}"
+    assert client.get(her_link).json()["waitlist_offered"] is False
     first = db.query(Registration).filter_by(email="first@example.com").one()
     assert client.post(f"/registrations/{first.cancel_token}/cancel").status_code == 200
+    # MEH-4467: her page no longer promises the email she was just sent.
+    assert client.get(her_link).json()["waitlist_offered"] is True
     offers = [m for m in mail if m[0] == "offer"]
     assert offers == [("offer", "w1@example.com", offers[0][2])]
     assert offers[0][2].endswith(f"/events/{ev.id}")
@@ -106,6 +111,28 @@ def test_a_cancel_offers_the_spot_to_the_first_waiting_once(client, db, mail):
     mail.clear()
     client.post(f"/registrations/{first.cancel_token}/cancel")
     assert [m for m in mail if m[0] == "offer"] == []
+
+
+def test_joining_again_after_a_missed_offer_waits_for_the_next_one(client, db, mail):
+    # MEH-4467: an offer is made once, so her second «הצטרפות» promised an
+    # email that never came.
+    ev = _full_event(client, db, mail)
+    _join(client, ev, "w1@example.com")
+    first = db.query(Registration).filter_by(email="first@example.com").one()
+    client.post(f"/registrations/{first.cancel_token}/cancel")
+    assert _join(client, ev, "quick@example.com").json() == {"status": "registered"}
+    _join(client, ev, "w2@example.com")
+    mail.clear()
+    assert _join(client, ev, "w1@example.com").json() == {"status": "waitlisted"}
+    quick = db.query(Registration).filter_by(email="quick@example.com").one()
+    client.post(f"/registrations/{quick.cancel_token}/cancel")
+    # w2 has waited longer by now; w1 gets the place after that
+    assert [m[1] for m in mail if m[0] == "offer"] == ["w2@example.com"]
+    mail.clear()
+    assert _join(client, ev, "w2@example.com", waitlist=False).status_code == 201
+    second = db.query(Registration).filter_by(email="w2@example.com").one()
+    client.post(f"/registrations/{second.cancel_token}/cancel")
+    assert [m[1] for m in mail if m[0] == "offer"] == ["w1@example.com"]
 
 
 def test_the_offered_visitor_signing_up_keeps_her_row(client, db, mail):
@@ -214,7 +241,7 @@ def test_waitlist_emails_copy(monkeypatch):
     assert s1 == "נכנסתם לרשימת ההמתנה ל«יום פתוח»"
     assert "יציאה מרשימת ההמתנה: https://x/registration/t" in b1
     assert s2 == "התפנה מקום ב«יום פתוח»"
-    assert "התפנה מקום ב«יום פתוח» אצל מאפיית הגליל." in b2
+    assert "המקום אצל מאפיית הגליל." in b2
     assert "להרשמה: https://x/events/1" in b2
 
 

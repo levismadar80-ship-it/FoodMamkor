@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+state	חלון מוצר במחשב: בלי פס גלילה מיותר	look	1	passed	2026-12-26	0b0836aaf	project-files:next-train/phone-desktop-same-scroll/evidence		1280×665, 1280×720, 1536×730 ובטלפון

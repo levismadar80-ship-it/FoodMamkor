@@ -18,7 +18,7 @@ vi.mock("next-intl", () => ({
     const flat = {
       verified_label: "מאומת",
       aria_verified_plain: "בית עסק מאומת",
-      verified_popover_title: "עסק מאומת",
+      verified_popover_title: "בית עסק מאומת",
       verified_popover_body_generic: "בית העסק הציג לנו מסמך.",
       verified_popover_body_license: "בית העסק הציג רישיון בתוקף.",
       verified_popover_body_exemption: "בית העסק הציג אישור פטור מרישיון.",
@@ -90,7 +90,7 @@ describe("ImageGallery masthead verified seal → verification popover (MEH-1358
     const pop = screen.getByTestId("badge-tooltip-verified");
     expect(pop).toBeInTheDocument();
     // Title + body + about-link, byte-same keys as BadgeRow.
-    expect(pop).toHaveTextContent("עסק מאומת");
+    expect(pop).toHaveTextContent("בית עסק מאומת");
     // MEH-1843: the retired absolute sentence claimed every business "operates
     // under licence", which was false for exemption/cosmetics. With no doc type
     // supplied this masthead falls back to the generic claim, which is true.

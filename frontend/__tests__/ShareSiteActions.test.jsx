@@ -79,7 +79,7 @@ describe("ShareSiteActions", () => {
   it("full: «שתפו» + copy link + email — and no WhatsApp action", () => {
     render(<ShareSiteActions layout="full" />);
     expect(screen.getByTestId("share-native")).toHaveTextContent(SHARE);
-    expect(screen.getByTestId("share-copy")).toHaveTextContent("העתיקו קישור");
+    expect(screen.getByTestId("share-copy")).toHaveTextContent("העתקת הקישור");
     expect(screen.getByTestId("share-email")).toHaveTextContent("שתפו במייל");
     noWhatsApp();
   });
