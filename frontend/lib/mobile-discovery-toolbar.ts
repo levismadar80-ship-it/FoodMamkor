@@ -4,7 +4,6 @@
  * Purpose: How a page hands its search, filter and location actions to the shared mobile header.
  */
 import type { ReactNode } from "react";
-import { useMediaQuery } from "@/lib/use-client-store";
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 type ScopedSearch = (actions: { close: () => void; searchSite: (query: string) => void }) => ReactNode;
@@ -28,6 +27,8 @@ type Toolbar = {
   count?: number;
   panelId?: string;
   enabled?: boolean;
+  /** A hand on its way to «סינון»: a stable function that asks for the panel's data early. */
+  onFilterIntent?: () => void;
 };
 
 const entries = new Map<string, { owner: object; data: Toolbar }>();
@@ -62,7 +63,7 @@ function subscribeToToolbar(listener: () => void) {
  * have the connected layout. Without it the first frame shows the fallback
  * row and hydration removes it, which shifts the page (MEH-3080, CLS 0.12
  * on /producers desktop). */
-export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, onLocation, savedCity, filterLabel, open, onOpen, count, panelId, searchQuery, mapHref, onSearch, searchLabel, scopedSearch, askBusiness, enabled = true, connectedOnServer = false }: Toolbar & { connectedOnServer?: boolean }) {
+export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, onLocation, savedCity, filterLabel, open, onOpen, count, panelId, searchQuery, mapHref, onSearch, searchLabel, scopedSearch, askBusiness, onFilterIntent, enabled = true, connectedOnServer = false }: Toolbar & { connectedOnServer?: boolean }) {
   const owner = useRef({});
   const action = useRef(onOpen);
   const place = useRef(onLocation);
@@ -85,7 +86,7 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, on
     entries.set(route, {
       owner: key,
       data: {
-        route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel,
+        route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel, onFilterIntent,
         onLocation: hasLocation ? () => place.current?.() : undefined,
         savedCity: offers ? { city: offeredCity, ready: offerReady, onPick: (city) => pickSaved.current?.(city) } : undefined,
         askBusiness: hasAsk ? (from) => ask.current?.(from) : undefined,
@@ -110,7 +111,7 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, on
         publishToolbarState();
       }
     };
-  }, [route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel, hasFilter, hasSearch, hasScope, hasAsk, hasLocation, offers, offeredCity, offerReady, enabled]);
+  }, [route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel, onFilterIntent, hasFilter, hasSearch, hasScope, hasAsk, hasLocation, offers, offeredCity, offerReady, enabled]);
   return useSyncExternalStore(subscribeToToolbar, () => enabled && Boolean(chrome.get(route)?.size), () => enabled && connectedOnServer);
 }
 
@@ -136,8 +137,8 @@ export function useHeaderDiscoveryToolbar(route: string) {
   return useDiscoveryToolbarState(route);
 }
 
-/** Open a registered filter panel for the current route only. A desktop
- * resize dismisses the mobile sheet so its focus trap cannot outlive it. */
+/** Open a registered filter panel for the current route only; the header's
+ * «סינון» opens it at every width. */
 // `filters: false` registers the city control without a «סינון» button: a page
 // whose sheet would be empty (MEH-3080, /experiences once its city field left).
 export function useMobileDiscoveryPanel({ filters = true, ...options }: Omit<Toolbar, "open" | "onOpen"> & { filters?: boolean }) {
@@ -147,9 +148,7 @@ export function useMobileDiscoveryPanel({ filters = true, ...options }: Omit<Too
   const onOpen = useCallback(() => setOpenRoute(route), [route]);
   const onClose = useCallback(() => setOpenRoute(null), []);
   const connected = useMobileDiscoveryToolbar({ ...options, open, onOpen: filters ? onOpen : undefined });
-  const desktop = useMediaQuery("(min-width: 768px)");
-  // Forget a mobile sheet on navigation or resize. A standalone panel
-  // without connected header controls is also used on desktop.
-  if (openRoute !== null && (!open || (connected && desktop))) setOpenRoute(null);
+  // Forget an open panel on navigation.
+  if (openRoute !== null && !open) setOpenRoute(null);
   return { connected, open, onClose };
 }

@@ -76,12 +76,17 @@ describe("RatingCompactGuard (MEH-3071)", () => {
     }
   });
 
-  // MEH-3080: every surface that shows the card rating also shows the bare
-  // count at 1–2 reviews, so the list card and the map card never disagree.
-  it("every card that shows the rating also uses cardReviewCountOnly", () => {
-    for (const rel of ["components/ProducerCard.jsx", "components/MapProducerCard.jsx", "components/rescue/BagRow.jsx"]) {
-      const src = files.find((f) => f.rel === rel).src;
-      expect(src, rel).toMatch(/cardReviewCountOnly\(/);
+  // Every file that draws the rating, found by a search and not by a list: the
+  // bag page was not on the list and showed an average from one review.
+  // Sapir 26/12: at 1–2 reviews the list card and the map card say nothing;
+  // every other place says how many.
+  it("every file that shows the rating asks hasCardRating, and only the two business cards hide a bare count", () => {
+    const silent = ["components/ProducerCard.jsx", "components/MapProducerCard.jsx"];
+    const users = files.filter((f) => f.rel !== OWNER && /<RatingCompact\b/.test(f.src));
+    expect(users.map((f) => f.rel)).toEqual(expect.arrayContaining([...silent, "components/rescue/BagRow.jsx"]));
+    for (const { rel, src } of users) {
+      expect(src, rel).toMatch(/hasCardRating\(/);
+      expect(/cardReviewCountOnly\(/.test(src), rel).toBe(!silent.includes(rel));
     }
   });
 

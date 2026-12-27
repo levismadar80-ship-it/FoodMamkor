@@ -360,7 +360,7 @@ def send_registrant_moved(
     when += f" (במקום {m.was})" if when and m.was else ""
     rows = [("המועד החדש", when), ("איפה", m.place)]
     rows = [(k, v) for k, v in rows if v]
-    intro = f"{host} שינו את המועד של «{title}»."
+    intro = f"{host} שינו את המועד."
     outro = "ההרשמה שלכם נשארת בתוקף."
     body = (
         f"{subject}\n\n{GREETING}\n{intro}\n"
@@ -397,7 +397,7 @@ def send_registrant_course_changed(
     title = _one_line(m.title)
     host = _one_line(m.host_name)
     subject = f"המפגשים של «{title}» השתנו"
-    intro = f"{host} עדכנו את המפגשים של «{title}». אלה המפגשים עכשיו:"
+    intro = f"{host} עדכנו את הקורס. אלה המפגשים עכשיו:"
     rows = [f"מפגש {i}: {when}" for i, when in enumerate(meetings, 1)]
     if dropped:
         word = "מפגש שבוטל" if len(dropped) == 1 else "מפגשים שבוטלו"
@@ -574,7 +574,7 @@ def send_waitlist_offer(
     host = _one_line(m.host_name)
     subject = f"התפנה מקום ב«{title}»"
     rows = [(k, v) for k, v in _rows(m) if k != "בית העסק"]
-    intro = f"התפנה מקום ב«{title}» אצל {host}."
+    intro = f"המקום אצל {host}."
     note = "המקום פתוח לכל מי שנכנס לדף, ולכן כדאי להירשם בהקדם."
     # MEH-4337: the way off the list stays, as a quiet line, not an invitation.
     body = (

@@ -33,6 +33,8 @@ const DIFFERENT_ROLES = [
   ["dashboard.producer.billing.statements.status.unpaid", "dashboard.producer.orders.calendar.stat_to_collect"],
   // A toast in the dashboard, and the notice line on the group's page, a full sentence with a link after it.
   ["group_buys.dashboard.actions.toast_cancelled", "group_buys.detail.cancelled"],
+  // A card's state tag, and the sentence under «הגענו ליעד» on the group's page (MEH-4467).
+  ["group_buys.card.joins_closed", "group_buys.detail.funded_subtitle_closed"],
 ];
 
 const entries = flat(he).filter(([, v]) => typeof v === "string");
@@ -104,5 +106,40 @@ describe("MEH-3462: one spelling per Hebrew string", () => {
   it("MEH-3465: no en.json value uses three dots for an ellipsis", () => {
     const dots = enEntries.filter(([, v]) => v.includes("...") && !isUrl(v)).map(([k]) => k);
     expect(dots, "use the single «…» character, as he.json does").toEqual([]);
+  });
+});
+
+// MEH-4467 (Sapir 26/12: «עדיף לכתוב חיפוש בבית העסק?»). On the screens a
+// customer chooses a business on, the listing is always «בית עסק»; «עסק»
+// alone stood beside it in the same list. Not here: words to an owner («העסק
+// שלכם», «יש לכם עסק?»), «ימי עסקים», and longer articles (docs/COPY_STYLE.md §2).
+const CUSTOMER_AREAS = [
+  "badges.", "chat.business.", "contact_cta.", "filter_axes.", "filters.", "holidays.",
+  "home.producers.", "map.", "producer.card.badges.", "producers.", "report.",
+];
+const OTHER_WORDS = new Set([
+  "badges.reservist_owned.label", // the badge's own name, on the card and in the filter
+  "map.filter.delivery_context_banner", // «בתי עסק» opens the same line
+  "producers.catalog_empty.add_cta", // to an owner: «הוסיפו את העסק שלכם»
+]);
+const BARE_BUSINESS = /(?<!בית )(?<!בתי )(?<!בעלי )(?<!ימי )(?<!יום )(?<![א-ת])(?:[ושבלמכה]{0,3})עסק(?:ים)?(?![א-ת])/;
+
+describe("MEH-4467: a customer reads «בית עסק» everywhere", () => {
+  const inArea = entries.filter(([k]) => CUSTOMER_AREAS.some((a) => k.startsWith(a)));
+
+  it("control: «עסק» alone is caught, «בית עסק» in every form is not", () => {
+    for (const bad of ["חיפוש בעסק", "לא נמצאו עסקים", "לאתר של העסק", "לעסק יש מוצרים"]) expect(BARE_BUSINESS.test(bad), bad).toBe(true);
+    for (const good of ["חיפוש בבית העסק", "כל בתי העסק", "בית עסק מאומת", "תוך 3 ימי עסקים", "בעלי העסק"]) expect(BARE_BUSINESS.test(good), good).toBe(false);
+    for (const area of CUSTOMER_AREAS) expect(inArea.some(([k]) => k.startsWith(area)), area).toBe(true);
+  });
+
+  it("no customer text says «עסק» alone", () => {
+    const bad = inArea.filter(([k, v]) => !OTHER_WORDS.has(k) && BARE_BUSINESS.test(v)).map(([k, v]) => `${k}: ${v}`);
+    expect(bad, "write «בית עסק» / «בית העסק»").toEqual([]);
+  });
+
+  it("every exception still needs to be one", () => {
+    const values = new Map(entries);
+    expect([...OTHER_WORDS].filter((k) => !BARE_BUSINESS.test(values.get(k) ?? ""))).toEqual([]);
   });
 });

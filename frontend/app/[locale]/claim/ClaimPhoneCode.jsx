@@ -37,9 +37,11 @@ import UiLink from "@/components/ui/Link";
 /**
  * `onUnverified`: the account's email is not verified yet (403) — the parent
  * shows the same resend notice the claim button does.
- * @param {{ token: string, hint: string | null, code: string, codeRefused?: boolean, onCode: (code: string) => void, onUnverified: () => void }} props
+ * `onSent`: a new code is on its way, so the parent drops the refused one with
+ * its error: a full box would not take the new digits.
+ * @param {{ token: string, hint: string | null, code: string, codeRefused?: boolean, onCode: (code: string) => void, onSent: () => void, onUnverified: () => void }} props
  */
-export default function ClaimPhoneCode({ token, hint, code, codeRefused = false, onCode, onUnverified }) {
+export default function ClaimPhoneCode({ token, hint, code, codeRefused = false, onCode, onSent, onUnverified }) {
   const t = useTranslations("claim.phone");
   const tPhone = useTranslations("phone_verify");
   const tClaim = useTranslations("claim");
@@ -72,6 +74,7 @@ export default function ClaimPhoneCode({ token, hint, code, codeRefused = false,
     try {
       await api.post("/producer-claim/phone-code", { token });
       setSent(true);
+      onSent();
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
       setError(sendErrorText(err, { tPhone, resolve: (e) => errorMessage(e, tErr), onUnverified }));
@@ -80,27 +83,28 @@ export default function ClaimPhoneCode({ token, hint, code, codeRefused = false,
     }
   };
 
-  let sendLabel = tPhone("send_cta");
-  if (cooldown > 0) sendLabel = tPhone("resend_in", { seconds: cooldown });
-  else if (sent) sendLabel = tPhone("resend_cta");
-
   return (
     <div data-testid="claim-phone" className="space-y-3">
       <p className="text-sm text-text">
         {t.rich("intro", { hint, num: (chunks) => <bdi dir="ltr">{chunks}</bdi> })}
       </p>
-      <Button
-        type="button"
-        onClick={send}
-        loading={sending}
-        loadingText={tPhone("sending")}
-        disabled={cooldown > 0}
-        data-testid="claim-phone-send"
-        variant="outlined"
-        size="sm"
-      >
-        {sendLabel}
-      </Button>
+      {cooldown > 0 ? (
+        <p data-testid="claim-phone-send" className="flex min-h-touch items-center text-sm font-medium text-fg-muted">
+          {tPhone("resend_in", { seconds: cooldown })}
+        </p>
+      ) : (
+        <Button
+          type="button"
+          onClick={send}
+          loading={sending}
+          loadingText={tPhone("sending")}
+          data-testid="claim-phone-send"
+          variant="outlined"
+          size="sm"
+        >
+          {tPhone(sent ? "resend_cta" : "send_cta")}
+        </Button>
+      )}
       <p className="text-xs text-fg-muted" data-testid="claim-phone-not-mine">
         {t("not_mine")}{" "}
         <ContactUs label={tClaim("invalid.contact")} />

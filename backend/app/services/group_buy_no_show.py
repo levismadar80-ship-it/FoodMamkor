@@ -179,7 +179,7 @@ def require_group_hand_over(db: Session, user: User, gb: GroupBuy) -> None:
     which also gives the refusal here its 403."""
     from app.services.order_access import may_hand_over  # noqa: PLC0415 — router-level import cycle
 
-    if not may_hand_over(db, user, gb.producer_id):
+    if not may_hand_over(db, user, gb.producer_id, gb.pickup_location_id):
         require_owner(user, gb)
 
 

@@ -139,3 +139,28 @@ def test_a_group_of_a_business_no_longer_public_is_left_out(client, db):
     assert client.get("/users/me/group-buys", headers=auth_header(me)).json() == {
         "group_buys": []
     }
+
+
+def test_a_row_says_when_nobody_can_join_any_more(client, db):
+    """MEH-4467: the list tagged a group «open to join» after its business had
+    stopped joins, or with no place left."""
+    producer, _ = _producer_user(db, email="mineowner7@example.com")
+    me = make_user(db, email="mine8@example.com")
+    free = _make_group_buy(db, producer, min_participants=5)
+    closed = _make_group_buy(db, producer, min_participants=5)
+    closed.joins_closed_at = utc_now()
+    no_units = _make_group_buy(db, producer, min_participants=5)
+    no_units.max_units = 2
+    for gb in (free, closed, no_units):
+        _join(db, gb, me, quantity=2)
+    rows = {
+        r["id"]: (r["joins_closed"], r["full"])
+        for r in client.get("/users/me/group-buys", headers=auth_header(me)).json()[
+            "group_buys"
+        ]
+    }
+    assert rows == {
+        str(free.id): (False, False),
+        str(closed.id): (True, False),
+        str(no_units.id): (False, True),
+    }

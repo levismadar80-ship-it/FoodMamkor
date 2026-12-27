@@ -714,6 +714,19 @@ class _BagRating:
     body: str | None
 
 
+class _AlreadyReviewed(Exception):
+    """Her review landed between the check and the insert (edit_on_race=False)."""
+
+
+@dataclass(frozen=True)
+class BagReviewTaken:
+    """What of a bag rating became public. The caller keeps the rest with the
+    bag, so nothing is lost and nothing is kept twice."""
+
+    comment: bool = False
+    photo: bool = False
+
+
 def _save_review(
     db: Session,
     background_tasks: BackgroundTasks,
@@ -768,7 +781,7 @@ def _save_review(
                 # would be here) — don't mask a different integrity error.
                 raise
             if not target.edit_on_race:
-                return review
+                raise _AlreadyReviewed from None
             _apply_review_edit(db, review, text, ai_status)
             db.commit()
             is_new_review = False  # the racing request already announced it
@@ -784,13 +797,24 @@ def _save_review(
 _MIN_BODY = 10
 
 
+def bag_review_goes_public(db: Session, producer_id: UUID, user: User) -> bool:
+    """Whether rating a bag of this business writes her public review. The bag
+    page asks before it shows the form, so the form says «on the business
+    page» only where that will happen."""
+    try:
+        _check_reviewable(db, producer_id, user)
+    except HTTPException:
+        return False
+    return _own_review(db, producer_id, user) is None
+
+
 def review_from_rescue_bag(
     db: Session,
     background_tasks: BackgroundTasks,
     producer_id: UUID,
     user: User,
     bag: RescueReviewCreate,
-) -> bool:
+) -> BagReviewTaken:
     """MEH-4242: a collected rescue bag rates the business, through the same
     writer as every other review. Before, the bag rating lived only in
     rescue_reviews and never reached the business rating, and its comment was
@@ -801,19 +825,17 @@ def review_from_rescue_bag(
     and where she already reviewed this business — a bag rating does not
     overwrite what she wrote (Google, Wolt: one review per person per place).
     The bag chips are saved by the caller either way. A comment the moderator
-    rejects is the 422 of the review form, raised before anything is written.
+    rejects is the 422 of the review form, raised before anything is written,
+    and so is the 403 of a photo that did not go through /upload/review-photo.
 
-    Returns whether her comment became the body of that review. When it did
-    not (no review was written, or the comment is shorter than the form's 10
-    characters, so the review is stars only), the caller keeps the comment
-    with the bag, so no text is lost.
+    A comment shorter than the form's 10 characters does not go public: the
+    review is stars only.
     """
-    try:
-        _check_reviewable(db, producer_id, user)
-    except HTTPException:
-        return False
-    if _own_review(db, producer_id, user) is not None:
-        return False
+    # Told «this stays with us», then her earlier review went: still private.
+    if not (bag.public and bag_review_goes_public(db, producer_id, user)):
+        return BagReviewTaken()
+    photos = [bag.photo_url] if bag.photo_url else []
+    review_photos.check_photos(db, None, user, photos)
     body = sanitize_text(bag.comment, max_length=500) if bag.comment else None
     if body is not None and len(body.strip()) < _MIN_BODY:
         body = None  # the review form's minimum; the bag keeps the text
@@ -821,8 +843,16 @@ def review_from_rescue_bag(
     target = _ReviewTarget(
         producer_id=producer_id, user=user, source="order", edit_on_race=False
     )
-    _save_review(db, background_tasks, target, _BagRating(bag.rating, body), None)
-    return body is not None
+    try:
+        review = _save_review(
+            db, background_tasks, target, _BagRating(bag.rating, body), None
+        )
+    except _AlreadyReviewed:
+        return BagReviewTaken()
+    if photos:
+        review_photos.sync_photos(db, review, user, photos)
+        db.commit()
+    return BagReviewTaken(comment=body is not None, photo=bool(photos))
 
 
 # ---------------------------------------------------------------------------

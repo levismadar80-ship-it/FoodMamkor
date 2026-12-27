@@ -23,6 +23,7 @@ from tests.conftest import (
 
 def _owner(db):
     producer = make_producer(db, name="משק בתיאום")
+    producer.opening_hours = "ראשון 9:00-17:00"  # MEH-4467: unticking leaves a way
     user = make_user(db, role="producer", email=f"o{uuid.uuid4().hex[:8]}@example.com")
     user.producer_id = producer.id
     user.is_producer = True
@@ -103,7 +104,7 @@ def _admin_body(**extra):
 
 def test_admin_create_and_update_store_by_arrangement(client, db):
     admin = make_user(db, role="admin", email=f"a{uuid.uuid4().hex[:8]}@example.com")
-    resp = client.post("/admin/producers", json=_admin_body(by_arrangement=True), headers=auth_header(admin))
+    resp = client.post("/admin/producers", json=_admin_body(by_arrangement=True, partner_stores=["המעדנייה"]), headers=auth_header(admin))
     assert resp.status_code in (200, 201), resp.text
     pid = resp.json()["id"]
     assert _stored(db, pid) is True

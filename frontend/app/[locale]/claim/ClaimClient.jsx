@@ -449,6 +449,12 @@ export default function ClaimClient({ tokenFromPath = null }) {
                 setPhoneCode(next);
                 setCodeRefused(false);
               }}
+              onSent={() => {
+                setPhoneCode("");
+                setCodeRefused(false);
+                setValidation(null);
+                setSubmitError(null);
+              }}
               onUnverified={() => setUnverifiedHits((hits) => hits + 1)}
             />
           )}

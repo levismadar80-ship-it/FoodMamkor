@@ -4,7 +4,8 @@
 /**
  * Module:   AdminViewLink
  * Purpose:  «צפייה» on an admin list row, only where it opens a page: the public
- *           page of an approved business, or a preview link minted on the spot
+ *           page of an approved business (a hidden test business: by id, for
+ *           an admin only), or a preview link minted on the spot
  *           for a draft with no owner. Other rows have no page to show.
  * Touches:  POST /admin/producers/{id}/preview-link (drafts only).
  * Does NOT: decide who may see a preview; the server does (409 otherwise).
@@ -15,8 +16,10 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { producerPath } from "@/lib/producer-path";
 import { ProducerClaimLinkSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
+import { useTestBusinessIds } from "@/lib/use-test-business-ids";
 import Pressable from "@/components/ui/Pressable";
 
 const LOOK = "inline-flex items-center justify-center min-w-8 text-muted hover:text-primary text-xs";
@@ -37,6 +40,10 @@ export default function AdminViewLink({ producer }) {
   const minted = useRef("");
   // A second press would open a second tab and mint a second link.
   const [busy, setBusy] = useState(false);
+  // Until the list of hidden businesses is read, the address by id: it opens
+  // for both kinds, and a hidden one has no page at its short address.
+  const testIds = useTestBusinessIds();
+  const byId = !testIds || testIds.has(String(producer.id));
 
   const openPreview = async () => {
     // Opened during the tap: a tab opened after the request is blocked.
@@ -62,7 +69,7 @@ export default function AdminViewLink({ producer }) {
 
   if (producer.status === "approved" && producer.slug) {
     return (
-      <Link href={`/${producer.slug}`} target="_blank" className={LOOK}>
+      <Link href={byId ? `${producerPath({ id: producer.id })}?preview=1` : producerPath({ slug: producer.slug })} target="_blank" className={LOOK}>
         {tCommon("view")}
       </Link>
     );

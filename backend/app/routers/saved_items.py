@@ -7,9 +7,7 @@ Visibility is the whole security story here. Every type has ONE existing
 definition of "public", and this router calls it instead of re-expressing it
 (MEH-1740 precedent: a copied gate drifts and leaks):
 
-- recipe     — published + approved, by a live business. Same filter as the
-               public recipe routes (producer_recipes.py `get_public_recipe` +
-               `_resolve_producer_by_slug`).
+- recipe     — `public_recipes_query` (services/offer_supply.py).
 - event      — owner (business or organizer) approved. Same rule the public
                `GET /events/{id}` applies to a stranger (events.py `get_event`).
                Past and cancelled events are still served there by direct
@@ -42,27 +40,24 @@ from app.models import (
     User,
 )
 from app.rate_limit import limiter
-from app.routers.events import _serialize as serialize_event
-from app.routers.experiences import _serialize_list
-from app.services.offer_supply import visible_experiences_query
-from app.schemas.schemas import SavedItemRefOut, SavedItemsOut, SavedItemType
-from app.services.producer_listing import is_business, not_test_producer
+from app.services.event_views import _serialize as serialize_event
+from app.services.experience_views import _serialize_list
+from app.services.offer_supply import public_recipes_query, visible_experiences_query
+from app.schemas.schemas import (
+    SavedItemRefOut,
+    SavedItemsOut,
+    SavedItemType,
+    SavedUndoIn,
+)
+from app.services.favorite_undo import saved_moment
+from app.services.producer_listing import not_test_producer
 from app.services.registrations import registered_counts
 
 router = APIRouter(prefix="/users/me/saved", tags=["saved"])
 
 
 def _visible_recipes(db: Session) -> Query[ProducerRecipe]:
-    return (
-        db.query(ProducerRecipe)
-        .options(joinedload(ProducerRecipe.producer))
-        .join(Producer, ProducerRecipe.producer_id == Producer.id)
-        .filter(
-            ProducerRecipe.published.is_(True),
-            ProducerRecipe.moderation_status == "approved",
-            is_business(),
-        )
-    )
+    return public_recipes_query(db).options(joinedload(ProducerRecipe.producer))
 
 
 def _visible_events(db: Session) -> Query[Event]:
@@ -183,10 +178,11 @@ def get_saved(
 # ceiling for a script filling saved_items.
 @router.post("/{item_type}/{item_id}", status_code=201, response_model=None)
 @limiter.limit("60/minute")
-def save_item(
+def save_item(  # noqa: PLR0913 — FastAPI-injected parameters
     request: Request,
     item_type: SavedItemType,
     item_id: UUID,
+    undo: SavedUndoIn | None = None,  # MEH-3135: «ביטול» after a removal
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
@@ -207,7 +203,14 @@ def save_item(
         return {"detail": "Already saved"}
 
     try:
-        db.add(SavedItem(user_id=user.id, item_type=item_type, item_id=item_id))
+        db.add(
+            SavedItem(
+                user_id=user.id,
+                item_type=item_type,
+                item_id=item_id,
+                created_at=saved_moment(undo.saved_at if undo else None),
+            )
+        )
         db.commit()
     except IntegrityError:
         # A concurrent request inserted the same row first — idempotent, as in
@@ -239,6 +242,7 @@ def unsave_item(
     )
     if not row:
         raise HTTPException(status_code=404, detail="הפריט לא שמור")
+    undo = {"saved_at": row.created_at}
     db.delete(row)
     db.commit()
-    return {"detail": "Removed"}
+    return {"detail": "Removed", "undo": undo}

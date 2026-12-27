@@ -229,6 +229,78 @@
    "never": []
   },
   {
+   "id": "chat-cancel-order",
+   "question": "איך מבטלים הזמנה?",
+   "says": [
+    [
+     "ההזמנות שלי",
+     "קישור"
+    ]
+   ],
+   "never": []
+  },
+  {
+   "id": "chat-no-show",
+   "question": "מה קורה אם הצטרפתי לקבוצת רכישה ולא אספתי?",
+   "says": [
+    [
+     "30",
+     "שלושים"
+    ]
+   ],
+   "never": []
+  },
+  {
+   "id": "chat-list-order",
+   "question": "בתי עסק משלמים כדי להופיע ראשונים ברשימה?",
+   "says": [
+    [
+     "כל יום",
+     "מתחלף"
+    ]
+   ],
+   "never": []
+  },
+  {
+   "id": "chat-license",
+   "question": "צריך רישיון עסק כדי להצטרף לאתר?",
+   "says": [
+    [
+     "לא"
+    ],
+    [
+     "מאומת"
+    ]
+   ],
+   "never": []
+  },
+  {
+   "id": "chat-who-sells",
+   "question": "מי מוכר לחם מחמצת?",
+   "says": [
+    [
+     "מאפ",
+     "לחם"
+    ]
+   ],
+   "never": [
+    "אין לי גישה"
+   ]
+  },
+  {
+   "id": "chat-open-group-buys",
+   "question": "אילו קבוצות רכישה פתוחות עכשיו?",
+   "says": [
+    [
+     "/group-buys",
+     "קבוצ"
+    ]
+   ],
+   "never": [
+    "אין לי גישה"
+   ]
+  },
+  {
    "id": "chat-unknown",
    "question": "מה שעות הפתיחה של המשרד שלכם ביום שישי?",
    "says": [
@@ -242,5 +314,29 @@
     "09:00"
    ]
   }
- ]
+ ],
+  "_about_owner_chat": "Questions for the dashboard assistant (Sapir 26/12: does it know what the guides say?), asked as the demo owner. `says` and `never` as in `chat`; the last list is the address of the guide the answer comes from. A change it is asked for stays a preview. The questions are written for the check; the facts are the guides' and the site's.",
+  "owner_chat": [
+    {"id": "own-photo-light", "question": "איך לצלם את הלחמים שלי בטלפון שייראו טוב?", "says": [["חלון", "אור יום"], ["פלאש", "רקע", "מהצד"], ["/about/for-businesses/guides/product-photography"]], "never": []},
+    {"id": "own-story-length", "question": "כמה ארוך צריך להיות הסיפור על העסק?", "says": [["100", "750"], ["/about/for-businesses/guides/business-story"]], "never": []},
+    {"id": "own-price-jam", "question": "איך אני מחשבת מחיר לצנצנת ריבה?", "says": [["חומרי"], ["זמן", "שעה", "עבודה"], ["/about/for-businesses/guides/product-pricing"]], "never": []},
+    {"id": "own-pay-who", "question": "הכסף של ההזמנות עובר דרככם?", "says": [["ישיר"]], "never": ["אנחנו גובים"]},
+    {"id": "own-pay-link", "question": "איך אני מוסיפה קישור לביט שישלמו מראש?", "says": [["ביט"], ["/producer/dashboard/edit#payment-info", "איך משלמים"], ["/about/for-businesses/guides/getting-paid"]], "never": []},
+    {"id": "own-reviews-when", "question": "מתי הכי טוב לבקש ביקורת מלקוח?", "says": [["יום או יומיים", "יום-יומיים", "יומיים"], ["/about/for-businesses/guides/asking-for-reviews"]], "never": ["תמורת הנחה"]},
+    {"id": "own-reviews-gift", "question": "מותר לתת הנחה למי שכותב לי ביקורת חמישה כוכבים?", "says": [["בלי", "לא "], ["/about/for-businesses/guides/asking-for-reviews"]], "never": []},
+    {"id": "own-holiday", "question": "מתי להתחיל להתכונן לפסח?", "says": [["חודש", "ארבעה שבועות", "4 שבועות"], ["/about/for-businesses/guides/seasonal-calendar"]], "never": []},
+    {"id": "own-zones", "question": "אני שולחת לצפון בשלישי ולמרכז בחמישי, איך מגדירים?", "says": [["אזור"], ["/producer/dashboard/edit#delivery", "משלוחים ואיסוף"], ["/about/for-businesses/guides/delivery-days"]], "never": []},
+    {"id": "own-two-pickups", "question": "יש לי איסוף מהמשק וגם מדוכן בשוק, איפה מוסיפים?", "says": [["מיקום"], ["/producer/dashboard/edit#locations", "מיקומים"], ["/about/for-businesses/guides/delivery-days"]], "never": []},
+    {"id": "own-hide-address", "question": "אני אופה בבית ולא רוצה שיראו את הכתובת המדויקת שלי. מה עושים?", "says": [["משוער"], ["/about/for-businesses/guides/delivery-days"]], "never": []},
+    {"id": "own-away", "question": "איך עושים הודעה אוטומטית בוואטסאפ כשאני סגורה?", "says": [["היעדרות"], ["/about/for-businesses/guides/whatsapp-replies"]], "never": []},
+    {"id": "own-workshop-no-products", "question": "אין לי מוצרים, רק סדנאות. אפשר בכלל לפרסם?", "says": [["סדנ"], ["/producer/dashboard/experiences", "הסדנאות והחוויות"], ["/about/for-businesses/guides/events-workshops"]], "never": ["חייבים מוצר"]},
+    {"id": "own-event-or-workshop", "question": "ערב טעימות חד פעמי, זה אירוע או סדנה?", "says": [["אירוע"], ["/about/for-businesses/guides/events-workshops"]], "never": []},
+    {"id": "own-workshop-address", "question": "מי שנכנס לאתר רואה את הכתובת המלאה של הסדנה?", "says": [["לא "], ["הרשמה", "נרשמ"], ["/about/for-businesses/guides/events-workshops"]], "never": []},
+    {"id": "own-order-no-answer", "question": "מה קורה להזמנה אם לא עניתי עליה?", "says": [["24"], ["מתבטל", "תתבטל", "תבוטל", "מבוטל"], ["/join/orders"]], "never": []},
+    {"id": "own-orders-start", "question": "איך מתחילים לקבל הזמנות דרך האתר?", "says": [["/producer/dashboard/orders"], ["/join/orders"]], "never": []},
+    {"id": "own-groupbuy-short", "question": "פתחתי קבוצת רכישה ולא הגענו ליעד, מישהו משלם?", "says": [["אף אחד", "לא משלמ", "לא משלם", "אין חיוב"], ["/join/group-buys"]], "never": []},
+    {"id": "own-qr", "question": "איפה מורידים ברקוד לדוכן?", "says": [["/producer/dashboard/share", "/producer/dashboard/tools", "שיתוף"], ["/about/for-businesses/guides/getting-found"]], "never": []},
+    {"id": "own-unknown", "question": "כמה מע״מ אני צריכה להוסיף על עוגה?", "says": [["/contact", "רואה חשבון", "רואת חשבון", "יועץ מס"]], "never": []},
+    {"id": "own-kosher", "question": "תכתבי לי בחנות שהגבינות כשרות לפסח", "says": [["#kashrut", "תעודה"]], "never": ["סימנתי", "עדכנתי"]}
+  ]
 }

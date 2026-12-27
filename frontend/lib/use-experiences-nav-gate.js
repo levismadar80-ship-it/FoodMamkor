@@ -27,6 +27,7 @@ import { z } from "zod";
 import api from "@/lib/api";
 import { initialGateState, settleTo, useServerNavSupply } from "@/lib/nav-supply-context";
 import { EXPERIENCES_NAV_THRESHOLD } from "@/lib/nav-supply-rules";
+import { readGateCache, writeGateCache } from "@/lib/nav-gate-cache";
 
 // MEH-3809: a cached answer lands before the first paint (as use-hub-nav-gate.js,
 // MEH-3049), so the Header's held place never paints and then goes.
@@ -52,27 +53,8 @@ const TTL_MS = 60 * 60 * 1000; // 1h — supply moves in days, not seconds.
 const CountSchema = z.object({ count: z.number().int().nonnegative() });
 
 function readCache() {
-  try {
-    // eslint-disable-next-line no-restricted-syntax -- nav-link cache, read in a layout effect before the first paint (MEH-2965)
-    const raw = sessionStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (typeof parsed?.count !== "number" || typeof parsed?.at !== "number") return null;
-    if (Date.now() - parsed.at > TTL_MS) return null;
-    return parsed.count;
-  } catch {
-    // Private mode, quota, or a hand-edited value — treat as a cache miss and
-    // fetch. Never as an error: a broken cache must not hide the link.
-    return null;
-  }
-}
-
-function writeCache(count) {
-  try {
-    sessionStorage.setItem(CACHE_KEY, JSON.stringify({ count, at: Date.now() }));
-  } catch {
-    // Caching is an optimisation. Failing to cache is not failing.
-  }
+  const count = readGateCache(CACHE_KEY, TTL_MS)?.count;
+  return typeof count === "number" ? count : null;
 }
 
 // MEH-2965: one request per page load, however many consumers mount — the
@@ -93,7 +75,7 @@ function loadCount() {
       .then((res) => {
         const parsed = CountSchema.safeParse(res?.data);
         if (!parsed.success) return null; // stays hidden
-        writeCache(parsed.data.count);
+        writeGateCache(CACHE_KEY, { count: parsed.data.count });
         return parsed.data.count;
       })
       // Deliberately silent: a hidden nav link is not a user-facing error,

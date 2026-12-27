@@ -31,7 +31,6 @@ describe("filter chips are at least 44px tall", () => {
     ["components/PromotedServiceChips.jsx"],
     ["components/ProducersClient.jsx"],
     ["app/[locale]/home/HomeProducersGrid.jsx"],
-    ["app/[locale]/map/components/FilterChipsBar.jsx"],
   ])("%s uses it", (file) => {
     expect(read(file)).toMatch(/className=(?:\{FILTER_TRIGGER_CLASS\}|\{`[^`]*\$\{(?:DISCOVERY_CHIP|FILTER_TRIGGER_CLASS)\})/);
   });

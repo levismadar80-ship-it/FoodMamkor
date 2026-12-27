@@ -359,13 +359,13 @@ def _producer_rejected_html(
         greeting_html(f"שלום {_single_line(name)},")
         + '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
         'margin:0 0 12px;direction:rtl;">'
-        "תודה על הבקשה להצטרף למהמקור. בשלב זה לא אישרנו אותה.</p>\n"
+        "תודה על הבקשה להצטרף למהמקור.</p>\n"
         f"{reason_block}"
         '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
         'margin:0;direction:rtl;">'
         "אפשר לתקן ולשלוח שוב מלוח הבקרה.</p>\n",
         button(link, "לתיקון ולשליחה מחדש") + '<tr><td style="height:16px;"></td></tr>',
-        preheader="תודה על הבקשה להצטרף למהמקור. בשלב זה לא אישרנו אותה.",
+        preheader="אפשר לתקן ולשלוח שוב מלוח הבקרה.",
     )
 
 

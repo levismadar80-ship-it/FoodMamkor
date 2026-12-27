@@ -26,6 +26,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants";
 import { getPrimaryContactHref, getPrimaryContactLabel, getPrimaryMethod, isPrimaryExternal } from "@/lib/contact-method";
 import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
+import { scrollBehavior } from "@/lib/reduced-motion";
 import { shekelsText } from "@/lib/product-orders";
 import { withReferralParams } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -112,8 +113,7 @@ export function takesSiteOrdersFirst(producer) {
 export function scrollToProducts() {
   const el = typeof document !== "undefined" ? document.getElementById(PRODUCTS_SECTION_ID) : null;
   if (!el) return;
-  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  el.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   // MEH-4467: the keyboard goes where the eye does.
   el.setAttribute("tabindex", "-1");
   el.focus({ preventScroll: true });

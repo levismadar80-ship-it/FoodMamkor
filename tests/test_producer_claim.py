@@ -635,7 +635,7 @@ class TestAdminDraftCreate:
         admin = make_user(db, role="admin")
         r = client.post(
             "/admin/producers",
-            json={"name": "משק ישיר", "city": "חיפה"},
+            json={"name": "משק ישיר", "city": "חיפה", "by_arrangement": True},
             headers=auth_header(admin),
         )
         assert r.status_code == 201, r.text
@@ -650,6 +650,7 @@ class TestAdminDraftCreate:
             "name": "מאפייה בלי רישיון עדיין",
             "city": "חיפה",
             "category_ids": [bread.id],
+            "by_arrangement": True,
         }
         approved = client.post(
             "/admin/producers", json=base, headers=auth_header(admin)

@@ -28,12 +28,12 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models import Experience
-from app.routers.experiences import (
+from app.services.experience_writes import (
     _NON_CONTENT_FIELDS,
-    _serialize_detail,
     submit_experience_for,
     update_experience_row,
 )
+from app.services.experience_views import _serialize_detail
 from app.schemas.experiences import (
     EXPERIENCE_CATEGORIES,
     ExperienceCreate,

@@ -12,8 +12,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
 
+from app.schemas.order_destinations import OrdersScope, OrdersScopeIn
 
-class StaffInviteIn(BaseModel):
+
+class StaffInviteIn(OrdersScopeIn):
+    """Sending again without a choice keeps the one already made."""
+
     email: EmailStr
 
 
@@ -23,6 +27,10 @@ class StaffMemberOut(BaseModel):
     status: Literal["pending", "active"]
     # A pending invite past its 7 days: the owner can send it again.
     expired: bool
+    # A default, so a page newer than the server still reads its answer.
+    orders_scope: OrdersScope = "all"
+    # None with «point»: the point was deleted, the owner has to choose again.
+    pickup_location_id: UUID | None = None
     created_at: datetime
     accepted_at: datetime | None = None
 

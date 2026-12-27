@@ -6,6 +6,7 @@ browser cannot drift to two rules (plan-review.md, invariant 1).
 """
 
 import json
+import warnings
 from datetime import date, datetime
 from pathlib import Path
 
@@ -201,7 +202,11 @@ def test_business_page_carries_the_dates_without_the_closed_one(
         "israel_now",
         lambda: datetime.fromisoformat("2026-11-24T07:00:00+00:00"),
     )
-    body = client.get(f"/producers/{producer.id}").json()
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")
+        body = client.get(f"/producers/{producer.id}").json()
+    # The dates are the schema's type: no Pydantic serializer warning (MEH-4467).
+    assert not [w for w in seen if "UpcomingHandover" in str(w.message)]
     pickup = next(loc for loc in body["locations"] if loc["kind"] == "pickup")
     assert [u["date"] for u in pickup["upcoming"]] == [
         "2026-12-08",

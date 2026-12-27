@@ -233,7 +233,6 @@ describe("matchDeliveryCity — pure logic (MEH-1536)", () => {
     expect(en).toEqual({
       status: "yes",
       city: "Haifa",
-      day: null,
       days: [],
       minOrder: null,
       area: { city: "Haifa" },
@@ -256,13 +255,13 @@ describe("matchDeliveryCity — several days per city (MEH-3484)", () => {
       { city: "קריית ביאליק", delivery_day: "שני", delivery_days: ["שני", "חמישי"], min_order: 120 },
     ];
     const r = matchDeliveryCity({ city: "קריית ביאליק", areas });
-    expect(r).toMatchObject({ status: "yes", day: "שני וחמישי", minOrder: 120 });
+    expect(r).toMatchObject({ status: "yes", days: ["שני", "חמישי"], minOrder: 120 });
   });
 
   it("a row with one day answers as before", () => {
     const one = matchDeliveryCity({ city: "חיפה", areas: [{ city: "חיפה", delivery_day: "שלישי" }] });
-    expect(one.day).toBe("שלישי");
+    expect(one.days).toEqual(["שלישי"]);
     const none = matchDeliveryCity({ city: "חיפה", areas: [{ city: "חיפה", delivery_days: [] }] });
-    expect(none.day).toBeNull();
+    expect(none.days).toEqual([]);
   });
 });

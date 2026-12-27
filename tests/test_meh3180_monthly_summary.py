@@ -601,7 +601,7 @@ def test_an_accepted_report_takes_the_booking_off(client, db, admin, owner, sent
     assert (row.adjustment_agorot, row.total_agorot) == (-1500, 3500)
     assert db.get(BillableEvent, rows[2].id).status == "voided"
     [email] = db.query(EmailOutbox).filter(EmailOutbox.kind == "billing_report_answer")
-    assert "ירדה מהחשבון" in email.body and "35 ₪" in email.body
+    assert "הורדנו את ההזמנה מהסכום לתשלום" in email.body and "35 ₪" in email.body
 
 
 def test_a_report_that_brings_the_month_under_the_threshold_clears_it(

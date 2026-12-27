@@ -340,6 +340,7 @@ def test_admin_create_drops_stands_sent_without_the_flag(client, db):
         "category_ids": [cat.id],
         "has_physical_location": False,
         "offers_delivery": True,
+        "delivery_area_cities": ["חיפה"],
         "market_stands": [STAND],
     }
     resp = client.post("/admin/producers", json=body, headers=auth_header(admin))

@@ -23,6 +23,7 @@ import { z } from "zod";
 
 import api from "@/lib/api";
 import { initialGateState, settleTo, useServerNavSupply } from "@/lib/nav-supply-context";
+import { readGateCache, writeGateCache } from "@/lib/nav-gate-cache";
 
 // MEH-3809: a cached answer lands before the first paint (as use-hub-nav-gate.js,
 // MEH-3049), so the Header's held place never paints and then goes.
@@ -35,25 +36,8 @@ const TTL_MS = 60 * 60 * 1000; // 1h — supply moves in days, not seconds.
 const UpcomingSchema = z.array(z.unknown());
 
 function readCache() {
-  try {
-    // eslint-disable-next-line no-restricted-syntax -- nav-link cache, read in a layout effect before the first paint (MEH-2965)
-    const raw = sessionStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (typeof parsed?.any !== "boolean" || typeof parsed?.at !== "number") return null;
-    if (Date.now() - parsed.at > TTL_MS) return null;
-    return parsed.any;
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(any) {
-  try {
-    sessionStorage.setItem(CACHE_KEY, JSON.stringify({ any, at: Date.now() }));
-  } catch {
-    // Caching is an optimisation. Failing to cache is not failing.
-  }
+  const any = readGateCache(CACHE_KEY, TTL_MS)?.any;
+  return typeof any === "boolean" ? any : null;
 }
 
 // MEH-2965: one request per page load, however many consumers mount. Header,
@@ -76,7 +60,7 @@ function loadAny() {
         const parsed = UpcomingSchema.safeParse(res?.data);
         if (!parsed.success) return null; // stays hidden
         const any = parsed.data.length > 0;
-        writeCache(any);
+        writeGateCache(CACHE_KEY, { any });
         return any;
       })
       // A hidden nav link is not a user-facing error.

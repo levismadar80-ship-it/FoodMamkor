@@ -85,5 +85,5 @@ nothing. Measurements and the documented ways to run hooks in a thread:
   repo is public: never put opt-out names or approvals in it. Hand-editing the
   ledger is a rule-32 violation.
 
-If you genuinely need one of these, run it yourself in Git Bash: the hook only
-governs Claude Code tool calls. How to extend it: `.claude/hooks/README.md`.
+If one of these is genuinely needed, Smadar runs it in Git Bash; Claude does
+not route around the hook. How to extend it: `.claude/hooks/README.md`.

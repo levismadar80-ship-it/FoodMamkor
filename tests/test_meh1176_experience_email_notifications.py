@@ -25,7 +25,7 @@ class TestSubmissionAdminNotification:
         # MEH-4150: a real APPROVED publishes with no admin line; FLAGGED waits.
         _mock_moderation(monkeypatch, status="FLAGGED")
         calls = []
-        import app.routers.experiences as router_mod
+        import app.services.experience_writes as router_mod
 
         monkeypatch.setattr(
             router_mod,
@@ -50,7 +50,7 @@ class TestSubmissionAdminNotification:
     ):
         _mock_moderation(monkeypatch, status="FLAGGED", reason="בדיקה")
         calls = []
-        import app.routers.experiences as router_mod
+        import app.services.experience_writes as router_mod
 
         monkeypatch.setattr(
             router_mod,

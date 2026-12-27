@@ -18,7 +18,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404
 from app.auth import require_admin, require_producer
 from app.database import get_db
 from app.models import Producer, User
@@ -29,17 +29,6 @@ from app.services.social_consent import has_queued_post, set_consent
 log = logging.getLogger(__name__)
 
 router = APIRouter(tags=["producer-social"])
-
-
-def _business_or_404(
-    db: Session, producer_id: object, *, lock: bool = False
-) -> Producer:
-    # REUSES: backend/app/routers/producer_video.py _locked_producer
-    q = db.query(Producer).filter(Producer.id == producer_id)
-    p = (q.with_for_update() if lock else q).first()
-    if p is None:
-        raise business_not_found()
-    return p
 
 
 def _view(db: Session, p: Producer) -> SocialConsentOut:
@@ -58,7 +47,7 @@ def get_my_social_consent(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> SocialConsentOut:
-    return _view(db, _business_or_404(db, user.producer_id))
+    return _view(db, get_producer_or_404(db, user.producer_id))
 
 
 @router.put("/producers/me/social-consent", response_model=SocialConsentOut)
@@ -69,7 +58,7 @@ def set_my_social_consent(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> SocialConsentOut:
-    p = _business_or_404(db, user.producer_id, lock=True)
+    p = get_producer_or_404(db, user.producer_id, lock=True)
     set_consent(db, p, on=body.on, source="dashboard")
     db.commit()
     return _view(db, p)
@@ -87,7 +76,7 @@ def admin_set_social_consent(
     db: Session = Depends(get_db),
 ) -> SocialConsentOut:
     """The admin records the owner's «כן» (or «לא») from WhatsApp."""
-    p = _business_or_404(db, producer_id, lock=True)
+    p = get_producer_or_404(db, producer_id, lock=True)
     set_consent(db, p, on=body.on, source="whatsapp_admin")
     db.commit()
     log.info("[SOCIAL] admin set consent=%s for %s by %s", body.on, p.id, user.id)

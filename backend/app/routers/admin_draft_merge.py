@@ -41,6 +41,7 @@ from app.services.draft_merge_emails import send_owner_draft_merged
 from app.services.product_order_guards import refuse_delete_with_open_orders
 from app.services.review_conflicts import recompute_after_owner_linked
 from app.services.submission_gate import submission_missing_items
+from app.services.producer_queries import get_producer_or_404
 from app.api_errors import api_error_detail
 
 logger = structlog.get_logger("mehamakor.admin_draft_merge")
@@ -56,18 +57,6 @@ KIND_MISMATCH = "הטיוטה והעסק מסוגים שונים, אז אי אפ
 TOO_MANY_PRODUCTS = (
     f"אחרי ההעברה יהיו בטיוטה יותר מ-{MAX_PRODUCTS} מוצרים. צריך למחוק כמה לפני"
 )
-
-
-def _lock(db: Session, producer_id: UUID) -> Producer:
-    producer = (
-        db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
-    )
-    if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית העסק לא נמצא"),
-        )
-    return producer
 
 
 def _owners(db: Session, producer_id: UUID) -> list[User]:
@@ -168,7 +157,10 @@ def merge_draft_into_owner(  # noqa: PLR0913 — request + path + body + three F
             detail=api_error_detail("admin_draft_transfer_same_row", SAME_ROW),
         )
     first, second = sorted((draft_id, body.target_producer_id), key=str)
-    locked = {first: _lock(db, first), second: _lock(db, second)}
+    locked = {
+        first: get_producer_or_404(db, first, lock=True),
+        second: get_producer_or_404(db, second, lock=True),
+    }
     draft, target = locked[draft_id], locked[body.target_producer_id]
     owner = _check(db, draft, target)
     before_status = str(target.status)

@@ -4,7 +4,7 @@
 /**
  * Module:   GroupBuyJoinAction
  * Purpose:  The join button of a group buy, and on a phone a bar above the
- *           bottom nav while that button is off screen (MEH-4821: at 375x812
+ *           bottom nav while the join form is off screen (MEH-4821: at 375x812
  *           it started at y 940). A tap on the bar brings the card's form into
  *           view and does not join: the quantity and when she pays are written
  *           there, and joining is a commitment (review, 25/12).
@@ -16,7 +16,7 @@
  * History:  MEH-4821 (creation).
  */
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import Button from "@/components/ui/Button";
 import { StickyRegistrationBar, useInView } from "@/components/RegistrationOverlays";
 import { useHydrated } from "@/lib/use-client-store";
@@ -26,7 +26,17 @@ import { useHydrated } from "@/lib/use-client-store";
  */
 export default function GroupBuyJoinAction({ label, barLabel, disabled, note }) {
   const buttonRef = useRef(null);
-  const inView = useInView(buttonRef);
+  // The whole form, not the button alone: while its quantity, its total or
+  // its terms are on screen the bar would lie on top of them, a second
+  // primary action over the first (visual review on #8046, 27/12). Read
+  // when the observer attaches, after the form is in the DOM.
+  const formRef = useMemo(() => ({
+    get current() {
+      const el = /** @type {HTMLElement | null} */ (buttonRef.current);
+      return el?.closest("form") ?? el;
+    },
+  }), []);
+  const inView = useInView(formRef);
   const hydrated = useHydrated();
   // In the server HTML and until the observer's first answer the bar shows:
   // on a phone the button is below the first screen. A browser with no

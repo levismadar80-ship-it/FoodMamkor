@@ -30,6 +30,7 @@ import { invalidateApi } from "@/lib/use-api";
 import { formErrorMessage } from "@/lib/errors";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 // The fields sit inside the profile form, and a form inside a form does not
 // work: the browser stops the inner submit before React hears it, reloads the
@@ -150,6 +151,7 @@ export default function EmailChangeForm() {
   return (
     <div id="email-change" className="mt-3 space-y-3" data-testid="email-change">
       {createPortal(<form id={FORM_ID} noValidate onSubmit={submit} />, document.body)}
+      <RequiredNote />
       <Input
         ref={emailRef}
         id="email-change-new"

@@ -12,6 +12,7 @@
  *           signal and a load timeout, so a phone does not fetch a gallery twice).
  */
 
+import { readPixels } from "@/lib/photo-coach-browser";
 import { rankOne, suggestCover } from "@/lib/photo-rank";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 
@@ -55,15 +56,7 @@ function readWork(img) {
   const shrink = Math.min(1, WORK_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
   const width = Math.max(1, Math.round(img.naturalWidth * shrink));
   const height = Math.max(1, Math.round(img.naturalHeight * shrink));
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) throw new Error("no 2d context");
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, width, height);
-  ctx.drawImage(img, 0, 0, width, height);
-  return ctx.getImageData(0, 0, width, height);
+  return readPixels(img, width, height);
 }
 
 /** @param {string} url @returns {Promise<ReturnType<typeof rankOne> | null>} */

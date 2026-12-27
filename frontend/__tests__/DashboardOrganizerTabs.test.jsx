@@ -6,6 +6,7 @@
  * the organizer page arrives in MEH-2461).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { readdirSync } from "node:fs";
 import { render, screen, fireEvent } from "@testing-library/react";
 
 const authState = { user: null };
@@ -14,7 +15,9 @@ const logout = vi.fn();
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: authState.user, loading: false, logout }),
 }));
-vi.mock("next-intl", () => ({ useTranslations: (scope) => (key) => `${scope}.${key}`, useLocale: () => "he" }));
+vi.mock("next-intl", () => ({ useTranslations: (scope) => (key) => `${scope}.${key}`, useLocale: () => "he", useMessages: () => ({}) }));
+const toolbar = vi.hoisted(() => ({ last: null }));
+vi.mock("@/lib/mobile-discovery-toolbar", () => ({ useMobileDiscoveryToolbar: (/** @type {any} */ t) => { toolbar.last = t; } }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => nav.pathname,
@@ -25,6 +28,7 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
+import { pageHasOwnSearch } from "@/lib/page-search";
 import DashboardLayout from "@/app/[locale]/producer/dashboard/DashboardLayoutClient";
 
 const tabKeys = () =>
@@ -157,14 +161,34 @@ describe("MEH-2728 the tab bar sits under the sticky header", () => {
   });
 });
 
-// MEH-4467: «מה תרצו לעשות?» is the home's own row, under what waits for the
-// owner (DashboardHomeOrder.test.jsx). In the layout it sat above everything,
-// so a second one here would show it twice.
-describe("MEH-4467 the layout mounts no search of its own", () => {
-  it("business owner on the home: none from the layout", () => {
+// MEH-4467: one search on every owner page, in the site header. The routes come
+// from the app folder, so a new dashboard page is held to it with no edit here.
+describe("MEH-4467 the owner's search sits in the header of every dashboard page", () => {
+  const ROOT = "app/[locale]/producer/dashboard";
+  const ROUTES = readdirSync(ROOT, { recursive: true })
+    .map(String)
+    .filter((f) => /(^|\/)page\.jsx?$/.test(f))
+    // The folders above page.js, a [param] folder as "1".
+    .map((f) => ["/producer/dashboard", ...f.split("/").slice(0, -1).map((dir) => (dir.startsWith("[") ? "1" : dir))].join("/"));
+
+  it("the folder was really read", () => {
+    expect(ROUTES).toContain("/producer/dashboard");
+    expect(ROUTES.length).toBeGreaterThan(15);
+  });
+
+  it.each(ROUTES)("%s", (route) => {
+    nav.pathname = route;
     authState.user = { role: "producer", producer_id: "p-1", producer_kind: "producer" };
     render(<DashboardLayout><div data-testid="page" /></DashboardLayout>);
-    expect(screen.getByTestId("page")).toBeInTheDocument();
-    expect(screen.queryByTestId("dashboard-search")).not.toBeInTheDocument();
+    expect(toolbar.last).toMatchObject({ route, enabled: true, searchLabel: "search.offer_scope.owner_label" });
+    expect(toolbar.last.scopedSearch).toBeTypeOf("function");
+    expect(screen.queryByTestId("dashboard-search")).not.toBeInTheDocument(); // not a second one in the page
+    expect(pageHasOwnSearch(route)).toBe(false); // «/» opens this one
+  });
+
+  it.each([["organizer", { role: "producer", producer_id: "p-2", producer_kind: "organizer" }], ["signed out", null]])("%s keeps the site's search", (_n, user) => {
+    authState.user = user;
+    render(<DashboardLayout><div /></DashboardLayout>);
+    expect(toolbar.last.enabled).toBe(false);
   });
 });

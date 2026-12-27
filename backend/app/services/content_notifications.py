@@ -217,7 +217,7 @@ def notify_owner_new_review(  # noqa: PLR0913 — +producer_id for the stop link
     body = (
         f"שלום,\n\n"
         f'לקוח השאיר ביקורת חדשה על "{producer_name}" ({stars} מתוך 5).\n'
-        f"אפשר לקרוא אותה ולהגיב מהחנות שלכם.\n\n"
+        f"אפשר לקרוא אותה ולהגיב עליה בחנות שלכם.\n\n"
         f"לביקורת: {_link(path)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )

@@ -18,7 +18,7 @@
  * changing (the form again, filled in, the box unticked) · saving · refused.
  */
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import api from "@/lib/api";
@@ -35,6 +35,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Link from "@/components/ui/Link";
 import SectionHeading from "@/components/ui/SectionHeading";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 /** @typedef {import("@/components/producer/BillingTrackChoice").BillingAccount} BillingAccount */
 
@@ -85,6 +86,7 @@ function DetailsForm({ details, onSaved, onCancel }) {
 
   return (
     <form onSubmit={save} noValidate data-testid="billing-receipt-form" className="space-y-4">
+      <RequiredNote />
       <p className="text-text">{t("intro")}</p>
       <Input
         id={NAME_ID}
@@ -139,10 +141,12 @@ export default function BillingReceiptDetails({ account, onSaved }) {
   const titleId = useId();
   const details = account.receipt_details;
   const [changing, setChanging] = useState(false);
-  // The pressed button is gone once the form opens or closes: the focus follows.
+  // The pressed button is gone once the form opens or closes: the focus follows,
+  // in the same commit (a layout effect), so it never rests on <body> between
+  // the two; a passive effect can run much later on a busy machine.
   const focusNext = useRef(/** @type {"form" | "saved" | null} */ (null));
   const open = !details || changing;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const target = focusNext.current;
     focusNext.current = null;
     if (target === "form") document.getElementById(NAME_ID)?.focus();

@@ -101,7 +101,11 @@ def test_a_missing_photo_is_reported_before_the_address(client, db):
 
 def test_publish_with_consent_asks_for_the_address_too(client, db):
     draft = make_producer(
-        db, status="draft", name="סנדרה פרו", images=[SUBMIT_READY_IMAGE]
+        db,
+        status="draft",
+        name="סנדרה פרו",
+        images=[SUBMIT_READY_IMAGE],
+        by_arrangement=True,
     )
     url = f"/admin/producers/{draft.id}/publish-with-consent"
     resp = client.post(url, json=CONSENT, headers=auth_header(_admin(db)))

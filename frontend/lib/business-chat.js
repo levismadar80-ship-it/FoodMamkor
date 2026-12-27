@@ -35,7 +35,7 @@ const REPLAY_MS = 10_000;
  * @typedef {{ id: string, name: string, prompts: BusinessPrompt[], ask?: string, handoff?: import("@/lib/business-chat-handoff").BusinessHandoff | null }} BusinessChatTarget
  */
 /** business: null = the chat about the whole site.
- * @type {{ business: BusinessChatTarget | null, at: number } | null} */
+ * @type {{ business: BusinessChatTarget | null, ask?: string, at: number } | null} */
 let pending = null;
 
 /** @param {{ id: string, name: string, prompts?: BusinessPrompt[], ask?: string, handoff?: import("@/lib/business-chat-handoff").BusinessHandoff | null }} business
@@ -53,22 +53,35 @@ export function openBusinessChat(business, from = "page") {
 }
 
 /**
+ * Pages of the site chat that keep the corner free, so from md up the way in
+ * is the header's round button, as on a phone. One list for both sides: the
+ * corner button off (ChatWidgetLazy) with no button in the header left these
+ * two pages with no way in on a computer (26/12). A business page has its own.
+ * @param {string | null | undefined} pathname locale-stripped
+ */
+export const assistantInHeaderOnly = (pathname) =>
+  pathname === "/favorites" || pathname === "/map" || !!pathname?.startsWith("/map/");
+
+/**
  * Opens the assistant about the whole site (MEH-4821), and counts where it was
  * opened from.
  * @param {"header" | "search" | "no_results" | "account_menu"} from
+ * @param {string} [ask] what the visitor already typed in the search; sent as
+ *   the panel opens, and never counted (MEH-4467)
  */
-export function openSiteChat(from) {
+export function openSiteChat(from, ask) {
   if (typeof window === "undefined") return;
   trackEvent("assistant_opened", { from, about: "site" });
-  pending = { business: null, at: Date.now() };
-  window.dispatchEvent(new CustomEvent(BUSINESS_CHAT_EVENT, { detail: null }));
+  const words = typeof ask === "string" ? ask.trim().slice(0, CHAT_INPUT_MAX) : "";
+  pending = { business: null, ask: words, at: Date.now() };
+  window.dispatchEvent(new CustomEvent(BUSINESS_CHAT_EVENT, { detail: { ask: words } }));
 }
 
 /**
  * Calls `onOpen({ id, name, prompts })` each time a page asks for the business
- * chat, and `onOpenSite()` each time something asks for the site chat.
+ * chat, and `onOpenSite(ask)` each time something asks for the site chat.
  * @param {(business: BusinessChatTarget) => void} onOpen
- * @param {() => void} onOpenSite
+ * @param {(ask?: string) => void} onOpenSite
  */
 export function useBusinessChatRequest(onOpen, onOpenSite) {
   useEffect(() => {
@@ -78,14 +91,14 @@ export function useBusinessChatRequest(onOpen, onOpenSite) {
       const detail = /** @type {CustomEvent} */ (e).detail;
       pending = null;
       if (detail?.id) onOpen(detail);
-      else onOpenSite();
+      else onOpenSite(detail?.ask);
     };
     window.addEventListener(BUSINESS_CHAT_EVENT, handler);
     if (pending && Date.now() - pending.at < REPLAY_MS) {
-      const { business } = pending;
+      const { business, ask } = pending;
       pending = null;
       if (business) onOpen(business);
-      else onOpenSite();
+      else onOpenSite(ask);
     }
     return () => window.removeEventListener(BUSINESS_CHAT_EVENT, handler);
   }, [onOpen, onOpenSite]);

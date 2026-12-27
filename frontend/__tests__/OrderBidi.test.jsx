@@ -82,9 +82,11 @@ describe("the buyer's page", () => {
     expect(document.body.textContent).toContain(`${FSI}Sourdough 800g${PDI}`);
   });
 
-  it("isolates the business name under the headline", () => {
+  it("gives the business name its own direction under the headline", () => {
     wrap("en", en, <OrderStatusView order={order({ fulfilment: "pickup" })} onChange={() => {}} refOf={() => ({ token: "t" })} />);
-    expect(screen.getByTestId("order-business-name").textContent).toContain(`${FSI}המאפייה${PDI}`);
+    const name = screen.getByTestId("order-business-name");
+    expect(name.textContent).toBe("המאפייה");
+    expect(name.className).toContain("own-direction");
   });
 
   it("isolates the pickup address", () => {

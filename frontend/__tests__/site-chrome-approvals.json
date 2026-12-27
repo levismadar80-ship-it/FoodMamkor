@@ -256,13 +256,13 @@
       "text": "אוכל טוב לא שומרים לעצמנו",
       "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «אוכל טוב — לא שומרים לעצמנו»"
     },
-    "nav.footer.newsletter_label": {
-      "text": "עדכונים במייל",
-      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «מייל לניוזלטר»"
+    "nav.footer.newsletter_benefit": {
+      "text": "לפני החגים: בתי עסק מקומיים להזמין מהם",
+      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
     },
-    "nav.footer.newsletter_placeholder": {
+    "nav.footer.newsletter_label": {
       "text": "כתובת מייל",
-      "approved": "on the live site in v1.5.50"
+      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
     },
     "nav.footer.newsletter_submit": {
       "text": "להירשם",
@@ -447,12 +447,16 @@
       "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «אוכל טוב — לא שומרים לעצמנו»"
     },
     {
-      "item": "nav.footer.newsletter_label",
-      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «מייל לניוזלטר»"
+      "item": "nav.footer.newsletter_benefit",
+      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
     },
     {
-      "item": "nav.footer.newsletter_placeholder",
-      "approved": "on the live site in v1.5.50"
+      "item": "nav.footer.newsletter_label",
+      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
+    },
+    {
+      "item": "nav.footer.newsletter_label",
+      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
     },
     {
       "item": "nav.footer.newsletter_submit",

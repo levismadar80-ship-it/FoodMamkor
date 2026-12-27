@@ -7,12 +7,13 @@
  * History:  23/12/2026, moved out of save-bloom.js when the photo that flies
  *           to the bag became its second user.
  */
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 /** False on the server, without the Web Animations API, and under reduced motion. */
 export function canAnimate() {
   if (typeof window === "undefined" || typeof document === "undefined") return false;
   if (typeof Element === "undefined" || typeof Element.prototype.animate !== "function") return false;
-  return !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  return !prefersReducedMotion();
 }
 
 /** @type {Map<string, HTMLDivElement>} */

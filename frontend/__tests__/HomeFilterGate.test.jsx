@@ -156,3 +156,38 @@ describe("inline gate: JSON written into the <script>", () => {
     for (const bad of ["</", "\u2028", "\u2029"]) expect(HOME_FILTER_GATE_SCRIPT).not.toContain(bad);
   });
 });
+
+describe("inline gate: a remembered «קרוב אליי» is a filter (probe #8102)", () => {
+  const near = (setAt, loc = { lat: 32.8, lng: 35 }) => {
+    window.localStorage.setItem("mehamakor_home_near_me", String(setAt));
+    if (loc) window.localStorage.setItem("user_location", typeof loc === "string" ? loc : JSON.stringify(loc));
+  };
+  afterEach(() => {
+    window.localStorage.removeItem("mehamakor_home_near_me");
+    window.localStorage.removeItem("user_location");
+  });
+  it("the script's copies of the keys equal the client modules' own", async () => {
+    const gate = await import("@/lib/home-filter-gate-inline");
+    const nearMe = await import("@/lib/home-near-me");
+    const location = await import("@/lib/user-location");
+    expect(gate.GATE_NEAR_ME_KEY).toBe(nearMe.NEAR_ME_KEY);
+    expect(gate.GATE_NEAR_ME_MAX_AGE_MS).toBe(nearMe.NEAR_ME_MAX_AGE_MS);
+    expect(gate.GATE_USER_LOCATION_KEY).toBe(location.STORAGE_KEY);
+  });
+  it("holds the bare home URL and reserves the chip row, as rememberedNearMe() will filter it", async () => {
+    near(Date.now());
+    const { rememberedNearMe } = await import("@/lib/home-near-me");
+    expect(rememberedNearMe()).not.toBeNull();
+    expect(runAt("")).toBe(true);
+    expect(html.hasAttribute("data-home-city-filtered")).toBe(true);
+  });
+  it("does not hold for a mark older than a week, a missing or broken location, or no mark", async () => {
+    const { rememberedNearMe } = await import("@/lib/home-near-me");
+    for (const [setAt, loc] of [[Date.now() - 8 * 864e5, { lat: 32.8, lng: 35 }], [Date.now(), null], [Date.now(), "{\"lat\":\"x\"}"], [0, { lat: 1, lng: 2 }]]) {
+      window.localStorage.removeItem("user_location");
+      near(setAt, loc);
+      expect(runAt("")).toBe(false);
+      expect(rememberedNearMe()).toBeNull();
+    }
+  });
+});

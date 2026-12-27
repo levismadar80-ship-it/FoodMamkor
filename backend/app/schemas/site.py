@@ -293,6 +293,17 @@ class AlertPrefsIn(BaseModel):
         return value
 
 
+class SavedUndoIn(BaseModel):
+    """MEH-3135: «ביטול» on a removed save. What the removal answered, sent
+    back as it came (services/favorite_undo.py)."""
+
+    saved_at: datetime | None = None
+
+
+class FavoriteUndoIn(SavedUndoIn):
+    alerts: AlertPrefsIn | None = None
+
+
 class AlertPrefsOut(BaseModel):
     enabled: bool
     notify_new_product: bool
@@ -355,8 +366,16 @@ class ChatRequest(BaseModel):
     producer_id: UUID | None = None
 
 
+class ChatLink(BaseModel):
+    """A name the reply uses and the page it leads to (a path on our site)."""
+
+    text: str
+    href: str
+
+
 class ChatResponse(BaseModel):
     reply: str
+    links: list[ChatLink] = []
 
 
 # --- Marketing (marketing.py) ---

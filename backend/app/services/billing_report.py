@@ -344,7 +344,9 @@ def build_answer_email(
     """(subject, body) of the answer to one report."""
     month = billing_month.month_words(billing_month.month_of(statement))
     result = (
-        "בדקנו, וההזמנה ירדה מהחשבון." if accepted else "בדקנו, וההזמנה נשארת בחשבון."
+        "בדקנו, והורדנו את ההזמנה מהסכום לתשלום."
+        if accepted
+        else "בדקנו, וההזמנה נשארת בסכום לתשלום."
     )
     body = (
         f"שלום {business},\n\n"
