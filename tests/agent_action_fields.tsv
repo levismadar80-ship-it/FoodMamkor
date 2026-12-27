@@ -83,3 +83,5 @@ PUT /producers/me/products/{product_id}/ordering	price_unit	no: update_product h
 PUT /producers/me/products/{product_id}/ordering	variant_limits	no: per_day of each size, in set_product_sizes
 PUT /products/{product_id}/option-groups	group_ids	no: save_addon_group says it from the group's side, with product_ids
 PUT /products/{product_id}/variants	variants	as: sizes
+POST /producers/me/posts	body	as: text
+POST /producers/me/posts	image_url	no: photos are added in the dashboard (Sapir 13/12)

@@ -13689,6 +13689,11 @@
         "save_addon_group": "Add or update an add-on group",
         "set_addon_stock": "Mark an add-on sold out or back in stock",
         "delete_addon_group": "Delete an add-on group",
+        "save_faq": "Add or update a question and answer",
+        "delete_faq": "Delete a question and answer",
+        "publish_update": "Post an update on the shop page",
+        "delete_update": "Delete an update from the shop page",
+        "set_page_video": "Change or remove the shop page video",
         "other": "A change to your shop details"
       }
     },

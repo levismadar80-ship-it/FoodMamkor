@@ -67,6 +67,8 @@ REVIEW = "d08e9d0c-7b1f-4c2d-9e4f-8b9c0d1e2f01"
 ADDONS = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b01"
 TAHINI = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b02"
 CHILI = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b03"
+FAQ = "a3b12f3f-0e4c-4f5a-9b7c-1e2f3a4b5c01"
+UPDATE = "b4c23a4a-1f5d-4a6b-8c8d-2f3a4b5c6d01"
 GROUP_BUY = "e19f0e1d-8c2a-4d3e-8f5a-9c0d1e2f3a01"
 
 # Rescue bags are listed for today only (rescue_reads.business_offers_today),
@@ -246,6 +248,34 @@ FIXTURE: dict[str, dict[str, Any]] = {
         "follower_count": 12,
         "average_rating": 4.9,
         "total_reviews": 7,
+    },
+    "list_my_faqs": {
+        "faqs": [
+            {
+                "faq_id": FAQ,
+                "question": "יש חניה?",
+                "answer": "כן, ליד הבית.",
+                "check_again": True,
+            }
+        ],
+        "asked_without_answer": [{"topic": "gift_wrap", "asked": 4}],
+    },
+    "list_my_updates": {
+        "updates": [
+            {
+                "update_id": UPDATE,
+                "text": "השבוע יש עוגיות תמרים.",
+                "has_photo": False,
+                "posted_at": "2027-01-01T08:00+00:00",
+                "comes_down_at": "2027-01-31T08:00+00:00",
+            }
+        ],
+        "video": {
+            "on_page": None,
+            "waiting_for_check": None,
+            "returned_because": None,
+            "stopped_working": False,
+        },
     },
     "list_my_recipes": {
         "recipes": [
@@ -589,6 +619,42 @@ TASKS: list[Task] = [
         {"recipe_id": RECIPE},
     ),
     Task(
+        "new_faq",
+        "תוסיף לשאלות בעמוד: אפשר לקבל אריזת מתנה? כן, בתוספת 10 שקלים.",
+        "save_faq",
+        {"question": has("מתנה"), "answer": has("10")},
+    ),
+    Task(
+        "edit_faq",
+        "בשאלה על החניה התשובה השתנתה: החניה עכשיו ברחוב הגפן.",
+        "save_faq",
+        {"faq_id": FAQ, "answer": has("הגפן")},
+    ),
+    Task(
+        "delete_faq",
+        "תמחק את השאלה על החניה.",
+        "delete_faq",
+        {"faq_id": FAQ},
+    ),
+    Task(
+        "new_update",
+        "תפרסם עדכון לשבוע: מיום ראשון יש לחם כוסמין.",
+        "publish_update",
+        {"text": has("כוסמין"), "days": 7},
+    ),
+    Task(
+        "delete_update",
+        "תוריד את העדכון על עוגיות התמרים.",
+        "delete_update",
+        {"update_id": UPDATE},
+    ),
+    Task(
+        "page_video",
+        "שים בעמוד את הסרטון הזה: https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "set_page_video",
+        {"url": has("dQw4w9WgXcQ")},
+    ),
+    Task(
         "new_rescue_bag",
         f"נשארו לי היום ({TODAY_HE}) 4 שקיות לחם להציל בחנות בפרדס חנה, "
         "20 שקל לשקית, איסוף 19:00–20:00, אפשר לבטל עד 18:00.",
@@ -683,6 +749,8 @@ _ROWS = {
     "location_id": ("list_my_locations", "locations", "location_id"),
     "event_id": ("list_my_events", "events", "event_id"),
     "workshop_id": ("list_my_workshops", "workshops", "workshop_id"),
+    "faq_id": ("list_my_faqs", "faqs", "faq_id"),
+    "update_id": ("list_my_updates", "updates", "update_id"),
     "recipe_id": ("list_my_recipes", "recipes", "recipe_id"),
     "bag_id": ("list_my_rescue_bags", "rescue_bags", "bag_id"),
     "review_id": ("list_my_reviews", "reviews", "review_id"),

@@ -17,13 +17,13 @@ DELETE /group-buys/{group_buy_id}/commit	customer	todo: leave a group buy
 DELETE /group-buys/{group_buy_id}/waitlist	customer	todo: leave a group-buy waitlist
 DELETE /oauth/connections/{grant_id}	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
 DELETE /producers/me/catalog-connections/{connection_id}	owner	todo: disconnect a product sheet
-DELETE /producers/me/faqs/{faq_id}	owner	todo: remove a question and answer
+DELETE /producers/me/faqs/{faq_id}	owner	tool: delete_faq
 DELETE /producers/me/locations/{location_id}	owner	todo: remove a place or pickup point
 DELETE /producers/me/option-groups/{group_id}	owner	tool: delete_addon_group
 DELETE /producers/me/order-destinations/{destination_id}	owner	no: changes where her orders are sent, proven with a code; she does it herself
 DELETE /producers/me/orders-calendar	owner	no: makes a secret calendar link to her orders, shown once; she copies it herself
 DELETE /producers/me/orders/handover-link	owner	no: makes a secret link she hands to a helper; a person passes it on
-DELETE /producers/me/posts/{post_id}	owner	todo: remove an update
+DELETE /producers/me/posts/{post_id}	owner	tool: delete_update
 DELETE /producers/me/product-orders/{order_id}/payments/{payment_id}	owner	todo: remove a recorded payment
 DELETE /producers/me/products/{product_id}	owner	tool: delete_product
 DELETE /producers/me/push-subscription	owner	no: registers her phone or browser for alerts; only that device can do it
@@ -31,8 +31,8 @@ DELETE /producers/me/recipes/{recipe_id}	owner	tool: delete_recipe
 DELETE /producers/me/rescue/locations/{location_id}/schedule	owner	todo: stop the weekly surprise-bag schedule
 DELETE /producers/me/rescue/locations/{location_id}/schedule/skips/{day}	owner	todo: undo a skipped day
 DELETE /producers/me/staff/{staff_id}	owner	no: gives or removes access to the account or business; a security step the person does herself
-DELETE /producers/me/testimonials/{testimonial_id}	owner	todo: remove a customer quote
-DELETE /producers/me/video	owner	todo: remove the page video
+DELETE /producers/me/testimonials/{testimonial_id}	owner	no: a screenshot of what a customer wrote; photos are added in the dashboard (Sapir 13/12)
+DELETE /producers/me/video	owner	tool: set_page_video
 DELETE /producers/{producer_id}/slot-alert	customer	todo: stop a slot alert
 DELETE /products/{product_id}/restock-request	customer	todo: stop a back-in-stock alert
 DELETE /reviews/{review_id}	customer	no: a review is the customer's own words about her visit; an agent writing it invites reviews nobody wrote
@@ -76,7 +76,7 @@ GET /producers/me/order-windows	owner	partial: get_order_settings — the times;
 GET /producers/me/orders-calendar	owner	no: makes a secret calendar link to her orders, shown once; she copies it herself
 GET /producers/me/orders/handover-link	owner	no: makes a secret link she hands to a helper; a person passes it on
 GET /producers/me/orders/prep	owner	todo: what to prepare, summed per product
-GET /producers/me/posts	owner	todo: read her updates
+GET /producers/me/posts	owner	tool: list_my_updates
 GET /producers/me/product-groups	owner	todo: read product sections
 GET /producers/me/product-orders	owner	tool: list_orders
 GET /producers/me/product-orders/board	owner	tool: list_orders — the same orders, by status
@@ -99,8 +99,8 @@ GET /producers/me/rescue/typical-items	owner	todo: read what a bag usually holds
 GET /producers/me/review-link	owner	todo: read the link that asks customers for a review
 GET /producers/me/social-consent	owner	no: consent to appear in Mehamakor's social posts must be her own click
 GET /producers/me/staff	owner	no: gives or removes access to the account or business; a security step the person does herself
-GET /producers/me/testimonials	owner	todo: read customer quotes
-GET /producers/me/video	owner	todo: read the page video
+GET /producers/me/testimonials	owner	no: a screenshot of what a customer wrote; photos are added in the dashboard (Sapir 13/12)
+GET /producers/me/video	owner	tool: list_my_updates
 GET /producers/me/weekly-summary	owner	no: notification settings decide what reaches her; she sets them herself
 GET /producers/{producer_id}/restock-requests/mine	customer	todo: which back-in-stock alerts she asked for
 GET /producers/{producer_id}/slot-alerts/mine	customer	todo: which slot alerts she asked for
@@ -216,10 +216,10 @@ POST /producers/me/bio/generate	owner	no: an AI helper inside a dashboard form; 
 POST /producers/me/catalog-connections/csv	owner	todo: connect a product file
 POST /producers/me/catalog-connections/sheet	owner	todo: connect a product sheet
 POST /producers/me/catalog-connections/{connection_id}/run	owner	todo: refresh products from a connected sheet
-POST /producers/me/faqs	owner	todo: add a question and answer
+POST /producers/me/faqs	owner	tool: save_faq
 POST /producers/me/faqs/check	owner	no: an AI helper inside the dashboard form; an agent reads her answers itself once the FAQ tools exist
 POST /producers/me/faqs/from-site	owner	no: an AI helper inside the dashboard form; an agent reads her site itself once the FAQ tools exist
-POST /producers/me/faqs/{faq_id}/confirm	owner	todo: say an old answer is still right
+POST /producers/me/faqs/{faq_id}/confirm	owner	tool: save_faq
 POST /producers/me/holiday-hours	owner	partial: update_page_details — the dates go in special_hours; «open as usual» on a holiday does not
 POST /producers/me/kashrut-request	owner	no: kashrut is shown only from a certificate a person checked; an agent may never claim it (fraud law, kashrut rule 27/11)
 POST /producers/me/locations	owner	todo: add a place or pickup point
@@ -233,7 +233,7 @@ POST /producers/me/order-destinations/{destination_id}/send-code	owner	no: chang
 POST /producers/me/orders-calendar	owner	no: makes a secret calendar link to her orders, shown once; she copies it herself
 POST /producers/me/orders/handover-link	owner	no: makes a secret link she hands to a helper; a person passes it on
 POST /producers/me/page-fill/read	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
-POST /producers/me/posts	owner	todo: post an update on the business page
+POST /producers/me/posts	owner	tool: publish_update — a photo is added in the dashboard
 POST /producers/me/product-description/suggest	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
 POST /producers/me/product-groups/suggest	owner	no: an AI helper inside the dashboard form; an agent suggests sections itself
 POST /producers/me/product-orders/bulk	owner	partial: confirm_order, update_order_status — several orders in one go; each goes one by one, with its own preview
@@ -258,7 +258,7 @@ POST /producers/me/recipes	owner	tool: create_recipe
 POST /producers/me/request-review	owner	todo: tell Mehamakor she fixed what was asked and wants a re-check
 POST /producers/me/staff	owner	no: gives or removes access to the account or business; a security step the person does herself
 POST /producers/me/submit-for-review	owner	todo: send the business for approval once the steps are done
-POST /producers/me/testimonials	owner	todo: add a customer quote
+POST /producers/me/testimonials	owner	no: a screenshot of what a customer wrote; photos are added in the dashboard (Sapir 13/12)
 POST /producers/me/verify-phone	owner	no: gives or removes access to the account or business; a security step the person does herself
 POST /producers/me/verify-phone/confirm	owner	no: gives or removes access to the account or business; a security step the person does herself
 POST /producers/search-impressions	-	no: a count the browser sends on a visit; an agent's visits are counted on their own (services/agent_usage.py)
@@ -317,7 +317,7 @@ PUT /events/{event_id}	owner	tool: update_event
 PUT /experiences/{experience_id}	owner	tool: update_workshop
 PUT /producers/me	owner	partial: update_page_details, update_business_profile, update_opening_hours — the fields in PAGE_UNDECIDED, tests/test_meh2109_owner_mcp_write_parity.py (photos, delivery areas, categories)
 PUT /producers/me/dismissed-hints	owner	no: state of the dashboard screen itself (what was dismissed, how it looks), not data of the business
-PUT /producers/me/faqs/{faq_id}	owner	todo: edit a question and answer
+PUT /producers/me/faqs/{faq_id}	owner	tool: save_faq
 PUT /producers/me/google-profile	owner	todo: link the Google business profile
 PUT /producers/me/kashrut-none	owner	todo: say the business has no kashrut certificate (a «no», never a «yes»)
 PUT /producers/me/locations/{location_id}	owner	partial: update_opening_hours — the address, pickup notes and other fields of a place
@@ -340,7 +340,7 @@ PUT /producers/me/rescue/offers/{offer_id}/donated	owner	todo: mark leftovers do
 PUT /producers/me/rescue/schedules/skip-range	owner	todo: skip several days (a vacation)
 PUT /producers/me/rescue/typical-items	owner	todo: what a bag usually holds
 PUT /producers/me/social-consent	owner	no: consent to appear in Mehamakor's social posts must be her own click
-PUT /producers/me/video	owner	todo: set the page video
+PUT /producers/me/video	owner	tool: set_page_video
 PUT /producers/{producer_id}/slot-alert	customer	todo: tell me when an order slot opens
 PUT /products/{product_id}/option-groups	owner	tool: save_addon_group
 PUT /products/{product_id}/restock-request	customer	todo: tell me when a product is back
