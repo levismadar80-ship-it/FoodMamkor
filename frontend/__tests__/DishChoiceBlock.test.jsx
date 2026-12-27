@@ -47,7 +47,37 @@ describe("DishChoiceBlock", () => {
   it("starts with the defaults picked and the price of one dish", () => {
     renderBlock();
     expect(screen.getByLabelText("טחינה")).toBeChecked();
-    expect(screen.getByTestId("dish-add")).toHaveTextContent("הוספה להזמנה · 30 ₪");
+    // The bread group is still empty, so the button counts it, beside the price.
+    expect(screen.getByTestId("dish-add")).toHaveTextContent("נשארה בחירה אחת · 30 ₪");
+  });
+
+  it("says «הוספה» once every required pick is made", () => {
+    renderBlock();
+    fireEvent.click(screen.getByLabelText("מלא"));
+    // 30 + 3 for the dark bread
+    expect(screen.getByTestId("dish-add")).toHaveTextContent("הוספה להזמנה · 33 ₪");
+  });
+
+  it("counts the picks left in Hebrew plural forms, the size included", () => {
+    const two = { ...bread, id: "g-two", name: "סלטים", min_select: 2, max_select: 2,
+      options: [
+        { id: "o-hummus", name: "חומוס", price_agorot: 0, in_stock: true },
+        { id: "o-eggplant", name: "חציל", price_agorot: 0, in_stock: true },
+      ] };
+    const sized = { ...dish, variants: [
+      { id: "s-s", name: "קטנה", price_agorot: 3000, in_stock: true },
+      { id: "s-l", name: "גדולה", price_agorot: 4000, in_stock: true },
+    ], option_groups: [bread, two] };
+    renderBlock(sized);
+    // size + bread + two salads = 4
+    expect(screen.getByTestId("dish-add")).toHaveTextContent(/^נשארו 4 בחירות · /);
+    fireEvent.click(screen.getByLabelText("קטנה"));
+    fireEvent.click(screen.getByLabelText("מלא"));
+    expect(screen.getByTestId("dish-add")).toHaveTextContent(/^נשארו שתי בחירות · /);
+    fireEvent.click(screen.getByLabelText("חומוס"));
+    expect(screen.getByTestId("dish-add")).toHaveTextContent(/^נשארה בחירה אחת · /);
+    fireEvent.click(screen.getByLabelText("חציל"));
+    expect(screen.getByTestId("dish-add")).toHaveTextContent(/^הוספה להזמנה · /);
   });
 
   it("marks the empty required group and adds nothing", () => {

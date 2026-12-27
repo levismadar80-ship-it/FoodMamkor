@@ -9,12 +9,14 @@
  *           Options the owner marked «מסומנת מראש» start picked. A tap on
  *           «הוספה» with a required group still empty marks that group and
  *           moves to it, instead of a disabled button that says nothing
- *           (Wolt, Uber Eats and 10bis do the same).
+ *           (Wolt, Uber Eats and 10bis do the same). Until then the button
+ *           says how many picks are left, with the price (DoorDash).
  * Does NOT: price the order — the server does (product_options.choose_options).
  *           Does NOT hold the cart — ProducerDetail does (use-order-cart).
  * Related:  lib/dish-choice.js (the rules), components/public/ProductOrderBlock.jsx
  *           (picks this or ProductVariantsBlock), lib/product-variants.js::lineKey
- * History:  MEH-4572 (creation)
+ * History:  MEH-4572 (creation); MEH-4572 follow-up 27/12 («נשארה בחירה
+ *           אחת» on the button, Sapir's OK)
  */
 
 import { useId, useRef, useState } from "react";
@@ -34,6 +36,7 @@ import {
   optionPrice,
   optionsAgorot,
   pickedIn,
+  picksLeft,
   tapOption,
 } from "@/lib/dish-choice";
 import { orderSumText, shekelsText } from "@/lib/product-orders";
@@ -73,6 +76,8 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
   const room = roomFor(orderable, size, picks);
   const soldOut = !orderable.in_stock || room === 0;
   const maxQty = Math.min(room ?? MAX_QTY_PER_ITEM, MAX_QTY_PER_ITEM);
+  // What the button still waits for: an unpicked size counts as one.
+  const left = (sizes.length > 1 && !size ? 1 : 0) + picksLeft(groups, counts);
 
   const add = () => {
     setAddedN((x) => x + 1);
@@ -231,8 +236,21 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
               <Plus size={16} weight="bold" aria-hidden="true" />
             </IconButton>
           </span>
-          <Button className="flex-1" onClick={add} data-testid="dish-add">
-            {t("add", { price: shekelsText(unit * qty) })}
+          {/* !px-3: «נשארה בחירה אחת · 30 ₪» fits one line on a 375 phone
+              (218px of text, 207px inside the default padding). */}
+          <Button className="flex-1 !px-3" onClick={add} data-testid="dish-add">
+            {/* While a required pick is missing the button says how many are
+                left, beside the price, and stays tappable: a tap still moves
+                to the first missing group (DoorDash, 27/12). One inline span,
+                so a narrow phone wraps the words and «· 30 ₪» moves whole. */}
+            {left > 0 ? (
+              <span>
+                {t("left", { count: left })}{" "}
+                <span className="whitespace-nowrap">{t("left_price", { price: shekelsText(unit * qty) })}</span>
+              </span>
+            ) : (
+              t("add", { price: shekelsText(unit * qty) })
+            )}
           </Button>
         </div>
       )}

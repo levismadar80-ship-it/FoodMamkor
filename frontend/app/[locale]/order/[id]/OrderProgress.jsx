@@ -13,13 +13,33 @@
  * Related:  ./OrderStatusClient.jsx.
  * History:  MEH-4119 (creation, buyer journey research 01/12); MEH-4034
  *           (a delivery has three steps, 04/12/2026); MEH-4858 («בית העסק
- *           ראה את הבקשה» under «נשלחה» while it waits).
+ *           ראה את הבקשה» under «נשלחה» while it waits); 27/12 a picture
+ *           in each step's circle instead of a dot or a check, as Crumbl's
+ *           order page draws its steps (Sapir's OK).
  */
 
-import { Check } from "@phosphor-icons/react";
+import { HandHeart, HouseLine, PaperPlaneTilt, ShoppingBagOpen, ThumbsUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import { PROGRESS_STEPS, progressStep, progressSteps } from "@/lib/buyer-order";
+
+const ICONS = { PaperPlaneTilt, ThumbsUp, ShoppingBagOpen, HouseLine, HandHeart };
+
+/**
+ * Each step's picture, by name: sent; the business said yes (a thumb, not a
+ * pot or a shop: a farm does not cook and a home kitchen is no shop,
+ * business-type check 27/12); waiting in its bag; and in her hands (a
+ * delivery or a parcel: at her door).
+ * @param {string} key
+ * @param {string | undefined} fulfilment
+ * @returns {keyof typeof ICONS}
+ */
+export function stepIcon(key, fulfilment) {
+  if (key === "sent") return "PaperPlaneTilt";
+  if (key === "confirmed") return "ThumbsUp";
+  if (key === "ready") return "ShoppingBagOpen";
+  return fulfilment === "delivery" || fulfilment === "shipping" ? "HouseLine" : "HandHeart";
+}
 
 /** @param {{ status: string, fulfilment?: string, seen?: boolean, dotRef?: import("react").Ref<HTMLSpanElement> }} props
  *   dotRef: the current step's dot, where the page plays the flower of an order just sent.
@@ -46,6 +66,8 @@ export default function OrderProgress({ status, fulfilment, seen = false, dotRef
       {steps.map((key, i) => {
         const done = i < at || (i === at && key === "handed");
         const current = i === at;
+        const icon = stepIcon(key, fulfilment);
+        const Icon = ICONS[icon];
         return (
           <li
             key={key}
@@ -60,7 +82,7 @@ export default function OrderProgress({ status, fulfilment, seen = false, dotRef
             {i > 0 && (
               <span
                 aria-hidden="true"
-                className="absolute top-3 end-1/2 h-0.5 w-full -translate-y-1/2 bg-border"
+                className="absolute top-4 end-1/2 h-0.5 w-full -translate-y-1/2 bg-border"
               >
                 <span
                   className="block h-full origin-right ltr:origin-left bg-primary motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out"
@@ -69,14 +91,18 @@ export default function OrderProgress({ status, fulfilment, seen = false, dotRef
                 />
               </span>
             )}
+            {/* Done and current are filled; the current one also gets a
+                ring, so it reads as «here» without a check mark. */}
             <span
               ref={current ? dotRef : undefined}
               aria-hidden="true"
-              className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 motion-safe:transition-colors motion-safe:duration-300 ${
-                done ? "border-primary bg-primary text-white" : current ? "border-primary bg-surface" : "border-border bg-surface"
-              }`}
+              className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 motion-safe:transition-colors motion-safe:duration-300 ${
+                done || current ? "border-primary bg-primary text-white" : "border-border bg-surface text-fg-muted"
+              } ${current && !done ? "ring-4 ring-primary/20" : ""}`}
+              data-testid={`order-progress-icon-${key}`}
+              data-icon={icon}
             >
-              {done ? <Check size={14} weight="bold" /> : current ? <span className="h-2.5 w-2.5 rounded-full bg-primary" /> : null}
+              <Icon size={16} weight={done || current ? "fill" : "regular"} />
             </span>
             <span className={`text-compact ${current ? "font-semibold text-text" : done ? "text-text" : "text-fg-muted"}`}>
               {key === "sent" ? t("sent") : tStatus(key)}

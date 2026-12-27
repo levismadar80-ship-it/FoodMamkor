@@ -14438,6 +14438,8 @@
     "add": "Add to order · ₪{price}",
     "added": "{count, plural, one {Added to the order: {name}} other {Added # to the order: {name}}}",
     "cart_full": "One order can hold up to {max} different items. To add this dish, remove another item from the order.",
+    "left": "{count, plural, one {1 choice left} other {# choices left}}",
+    "left_price": "· ₪{price}",
     "line_full": "You reached the most of this dish one order can hold."
   },
   "place_features": {
