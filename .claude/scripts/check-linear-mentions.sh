@@ -89,8 +89,8 @@
 #
 # The closing-line check DOES set a non-zero exit (3). It also prints a
 # whole-word `WARNING` line so run-all-style surfacing (scripts/checks/run-all.sh
-# WARN_TOKEN) shows it even where the caller swallows the exit code — which the live workflow job
-# `Linear mention guard (rule 29, warn-only)` does: the step ends in `|| true`
+# WARN_TOKEN) shows it even where the caller swallows the exit code — which the live workflow step
+# `Linear mentions in the title and body` (job `Repo guards`) does: the step ends in `|| true`
 # under `continue-on-error: true`. Whether that stays warn-only is the
 # workflow's decision (docs/ci/meh-2244.patch.md), not this script's.
 #

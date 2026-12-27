@@ -88,7 +88,7 @@ The reviewer is rule 5a.
    harness-assigned one included: re-cut `git checkout -B
    feature/meh-XXXX-<slug> origin/staging` per ticket before the first commit
    (lowercase slug, `meh-<number>`; `levismadar80/` also passes).
-   Held by `check-branch-name.sh` + `Branch name gate`.
+   Held by `check-branch-name.sh` + a step of CI `Repo guards`.
 4. **Plan before coding + interview mode.** Propose in plain text, wait for
    `go`. A card worked from the queue needs none: its description is the
    approved spec (ADR-032). **When Sapir is away (MEH-4378)** the thread decides
