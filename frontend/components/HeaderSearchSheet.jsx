@@ -20,8 +20,9 @@ import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
 import { useCityLabel } from "@/lib/place-names-context";
 
-const SHELL_BUSINESS = { panel: "max-h-dvh rounded-b-xl pb-3 shadow-xl", row: "", field: "relative", role: undefined };
-const SHELL_SITE = { panel: "h-dvh", row: "relative md:static", field: "md:relative", role: "search" };
+// `close`: level with the field. A page's own search has one line of label above it.
+const SHELL_BUSINESS = { panel: "max-h-dvh rounded-b-xl pb-3 shadow-xl", row: "", field: "relative", role: undefined, close: "mt-[1.625rem]" };
+const SHELL_SITE = { panel: "h-dvh", row: "relative md:static", field: "md:relative", role: "search", close: "mt-1.5" };
 
 /** Has the visitor narrowed the home page? @param {any} homeScope */
 const narrowsHome = (homeScope) =>
@@ -80,9 +81,9 @@ function scopeLabelFor({ mapScope, homeScope }, t, cityLabel) {
  * Related:  components/Header.jsx (opens it), components/HeroSearch.jsx,
  *           hooks/useDialogFocus.js (the modal contract, DialogContractGuard).
  *
- * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, scopeSearchLabel?: string, onDraftChange?: (query: string) => void, onSearch?: (query: string) => void, scopedSearch?: (actions: { close: () => void, searchSite: (query: string) => void }) => import("react").ReactNode, onAskAssistant?: (from: "search" | "no_results") => void }} props
+ * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, scopeSearchLabel?: string, ownerTools?: boolean, onDraftChange?: (query: string) => void, onSearch?: (query: string) => void, scopedSearch?: (actions: { close: () => void, searchSite: (query: string) => void }) => import("react").ReactNode, onAskAssistant?: (from: "search" | "no_results", ask?: string) => void }} props
  */
-export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, scopeSearchLabel, onDraftChange, onSearch, scopedSearch, onAskAssistant }) {
+export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, scopeSearchLabel, ownerTools = false, onDraftChange, onSearch, scopedSearch, onAskAssistant }) {
   const t = useTranslations();
   const cityLabel = useCityLabel();
   const [siteQuery, setSiteQuery] = useState(/** @type {string | null} */ (null));
@@ -123,8 +124,9 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
         className={`overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl ${shell.panel}`}
       >
         {/* MEH-1812: /en visitors learn before typing that listings are Hebrew.
-            Above the field: the suggestions open with it and cover what is below. */}
-        {(!businessMode || scopeSearchLabel) && <EnSearchNotice className="mb-2 px-2 text-fg-muted" />}
+            Above the field: the suggestions open with it and cover what is below.
+            Not over the owner's tools (ownerTools): nothing there is a listing. */}
+        {(!businessMode || (scopeSearchLabel && !ownerTools)) && <EnSearchNotice className="mb-2 px-2 text-fg-muted" />}
         <div className={`flex items-start gap-2 ${shell.row}`}>
           <div className={`${shell.field} flex-1 min-w-0`} role={shell.role}>
             {businessMode ? scopedSearch?.({ close: onClose, searchSite: setSiteQuery }) : (
@@ -144,15 +146,15 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
                 resultsHref={resultsHref}
                 // The sheet closes first, so its focus trap has let go when
                 // the chat takes the focus.
-                onAskAssistant={onAskAssistant ? (from) => {
+                onAskAssistant={onAskAssistant ? (from, ask) => {
                   onClose();
-                  requestAnimationFrame(() => onAskAssistant(from));
+                  requestAnimationFrame(() => onAskAssistant(from, ask));
                 } : undefined}
               />
             )}
           </div>
           <Pressable onClick={onClose}
-            className="mt-1.5 shrink-0 flex items-center justify-center min-h-touch min-w-touch rounded-full focus-ring text-primary font-medium md:text-fg-muted md:hover:bg-primary/5"
+            className={`${shell.close} shrink-0 flex items-center justify-center min-h-touch min-w-touch rounded-full focus-ring text-primary font-medium md:text-fg-muted md:hover:bg-primary/5`}
             data-testid="header-search-sheet-close">
             {/* On a phone the word: beside a field an X reads as «clear». */}
             <span className="md:hidden">{t("sweep_tail.event_new.cancel")}</span>

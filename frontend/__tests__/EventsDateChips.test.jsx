@@ -8,7 +8,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor, within } from "@testing-library/react";
-import { renderWithTopBar as withTopBar } from "./helpers/top-bar";
+import { withTopBar } from "./helpers/top-bar";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
@@ -79,13 +79,13 @@ import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 import Pressable from "@/components/ui/Pressable";
 
-const render = withTopBar("/", FreshSwr);
+const show = withTopBar("/", FreshSwr);
 
 const chip = (k) => document.querySelector(`[data-key="${k}"]`);
 const keysIn = (testId) => [...screen.getByTestId(testId).querySelectorAll("[data-key]")].map((b) => b.dataset.key);
 const shown = () => ROWS.map((r) => r.id).filter((id) => screen.queryByText(`event ${id}`));
 const mount = async () => {
-  render(<EventsClient />);
+  show(<EventsClient />);
   await screen.findByText("event today");
 };
 
@@ -209,7 +209,7 @@ describe("the chips on the list", () => {
     api.get.mockResolvedValue({
       data: [row("today", "2026-11-18", "אחר"), row("next-fri", "2026-11-27", "טעימות")],
     });
-    render(<EventsClient />);
+    show(<EventsClient />);
     await screen.findByText("event today");
     expect(await when("when:today")).not.toBeNull();
     expect(chip("when:tomorrow")).toBeNull();
@@ -226,7 +226,7 @@ describe("the chips on the list", () => {
           : [row("today", "2026-11-18", "אחר"), row("next-fri", "2026-11-27", "טעימות")],
       }),
     );
-    render(<EventsClient />);
+    show(<EventsClient />);
     await screen.findByText("event today");
     fireEvent.click(await when("when:today"));
     fireEvent.click(chip("טעימות"));
@@ -248,7 +248,7 @@ it("uses the connected mobile sheet for date filters and keeps applied choices r
     const filters = useHeaderDiscoveryToolbar("/");
     return <Pressable onClick={filters?.onOpen}>Open event filters</Pressable>;
   }
-  render(<><HeaderTrigger /><EventsClient /></>);
+  show(<><HeaderTrigger /><EventsClient /></>);
   await screen.findByText("event today");
   // The phone takes city and «סינון» from the top bar; the categories stay on
   // the page, under the header, at every width (Sapir 26/12).
@@ -271,4 +271,27 @@ it("uses the connected mobile sheet for date filters and keeps applied choices r
   fireEvent.click(within(applied).getByTestId("events-active-when:tomorrow"));
   expect(shown()).toContain("today");
   expect(screen.queryByTestId("events-applied-filters")).toBeNull();
+});
+
+describe("a recurring workshop's coming dates", () => {
+  it("«מחר» lists a workshop whose first date passed and whose next is tomorrow", async () => {
+    const weekly = { ...row("weekly", "2026-11-05"), is_recurring: true, sessions: [{ date: "2026-11-19", time: "18:00" }] };
+    api.get.mockResolvedValue({ data: [...ROWS, weekly] });
+    await mount();
+    await openFilters();
+    fireEvent.click(chip("when:tomorrow"));
+    expect(await screen.findByText("event weekly")).toBeInTheDocument();
+    expect(screen.queryByText("event today")).toBeNull();
+  });
+
+  it("«מחר» dates the card by tomorrow's session when there is one today too", async () => {
+    const weekly = { ...row("weekly", "2026-11-05"), is_recurring: true, sessions: [{ date: "2026-11-18", time: "08:15" }, { date: "2026-11-19", time: "18:45" }] };
+    api.get.mockResolvedValue({ data: [...ROWS, weekly] });
+    await mount();
+    await openFilters();
+    fireEvent.click(chip("when:tomorrow"));
+    expect(await screen.findByText("event weekly")).toBeInTheDocument();
+    expect(screen.getByText(/18:45/)).toBeInTheDocument();
+    expect(screen.queryByText(/08:15/)).toBeNull();
+  });
 });

@@ -19,9 +19,9 @@ itself with one exit code instead of a human re-running each gate by hand.
 - Any time you want a single deterministic answer to "is the working tree
   DoD-clean?".
 
-Not a replacement for `/adversarial-review` (rule 5a) — that is a judgment
+Not a replacement for the rule-5a reviewer — that is a judgment
 pass a script can't encode. This gate covers the mechanical half of the DoD;
-run `/adversarial-review` for the rest.
+start the reviewer for the rest where rule 5a owes one.
 
 ## How to run
 

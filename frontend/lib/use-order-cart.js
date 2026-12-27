@@ -101,7 +101,7 @@ const NO_PICKS = Object.freeze({});
 const NO_FREE = [];
 
 /**
- * @param {{ id?: string, takes_site_orders?: boolean, noindex?: boolean } | null | undefined} producer
+ * @param {{ id?: string, takes_site_orders?: boolean } | null | undefined} producer
  * @returns {OrderCart}
  */
 export function useOrderCart(producer) {
@@ -217,9 +217,7 @@ export function useOrderCart(producer) {
   // browser, so a cached `takes_site_orders` (the /[slug] page's 60 s) is not
   // what decides this toast.
   useEffect(() => {
-    // Refs MEH-4467: a hidden test business (`noindex`) says "no orders" until
-    // an admin's browser has asked again; the stash waits for that answer.
-    if (!producerId || takesOrders || producer?.noindex) return;
+    if (!producerId || takesOrders) return;
     takeOpenOrder(); // nothing to open: only clean the address
     if (takeCartLink() || takeOrderAgain(producerId)) showToast.info(t("not_taking"));
     // eslint-disable-next-line react-hooks/exhaustive-deps

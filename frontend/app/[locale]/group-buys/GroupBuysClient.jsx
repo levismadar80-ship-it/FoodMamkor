@@ -36,7 +36,8 @@ import HubAlertHint from "@/components/HubAlertHint";
 import HostAddCta from "@/components/HostAddCta";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 import { SkeletonBlock } from "@/components/Skeleton";
-import { groupBuyDaysLeft } from "@/lib/group-buy-deadline";
+import GroupBuyTimeLeft from "@/components/group-buy/GroupBuyTimeLeft";
+import { groupBuyJoinState } from "@/lib/group-buy-join";
 import StruckPrice from "@/components/ui/StruckPrice";
 import OfferListMedia from "@/components/ui/OfferListMedia";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
@@ -79,7 +80,8 @@ function GroupBuyCard({ gb, wide = false }) {
   const funded = gb.status === "funded";
   const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
   const pct = groupBuyProgressPct(joined, gb.min_participants);
-  const daysLeft = groupBuyDaysLeft(gb.deadline, now.getTime());
+  // Full or stopped: the card must not ask for more people (MEH-4467).
+  const noMoreJoins = ["full", "closed"].includes(groupBuyJoinState(gb, now));
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const remaining = Math.max(0, gb.min_participants - joined);
   const imgSrc = gb.producer_image_url
@@ -92,6 +94,7 @@ function GroupBuyCard({ gb, wide = false }) {
     <Link
       href={`/group-buys/${gb.id}`}
       data-testid="group-buy-card"
+      data-row-card={wide ? undefined : ""}
       className={`group ${CARD_SURFACE} ${CARD_SURFACE_HOVER} flex flex-col focus-ring${wide ? " md:flex-row" : ""}`}
     >
       <OfferListMedia variant="cover" data-testid="group-buy-card-image" className={`bg-green-50${wide ? " md:w-1/2 md:shrink-0 md:aspect-auto md:min-h-[320px]" : ""}`}>
@@ -128,7 +131,10 @@ function GroupBuyCard({ gb, wide = false }) {
         )}
       </OfferListMedia>
 
-      <div className={`p-4 flex flex-col gap-2 flex-1${wide ? " md:p-8" : ""}`}>
+      {/* Two shared rows (globals.css «Align within each row only»): what it is,
+          then the price and progress, level across a row. */}
+      <div className={`p-4 flex flex-col gap-2 flex-1${wide ? " md:p-8" : ""}`} data-row-card-body={wide ? undefined : ""}>
+        <div className="flex flex-col gap-2">
         <p className="text-sm text-fg-muted">
           {[gb.producer_name, cityLabel(gb.city)].filter(Boolean).join(" · ")}
         </p>
@@ -143,6 +149,9 @@ function GroupBuyCard({ gb, wide = false }) {
           </p>
         )}
 
+        </div>
+
+        <div className="flex flex-1 flex-col gap-2">
         {/* No forced direction: ₪ sits on the same side as in the struck price
             beside it and in the sentences around it (finding 17, 24/12). */}
         <div className="flex flex-wrap items-baseline gap-x-2 mt-1">
@@ -160,7 +169,7 @@ function GroupBuyCard({ gb, wide = false }) {
           <p className="mt-1.5 text-sm font-medium text-text" data-testid="group-buy-progress-line">
             {/* MEH-3289 · MEH-3588: from the minimum on, the count alone —
                 «5 מתוך 5» read as «full» (see detail page). */}
-            {joined >= gb.min_participants
+            {joined >= gb.min_participants || noMoreJoins
               ? t("progress_joined", { commits: joined })
               : funded || remaining === 0
               ? t("progress_label", { commits: joined, min: gb.min_participants })
@@ -168,13 +177,13 @@ function GroupBuyCard({ gb, wide = false }) {
           </p>
         </div>
 
-        <div className="mt-auto pt-2 flex flex-col gap-1 text-sm text-fg-muted">
+        <div className={`pt-2 flex flex-col gap-1 text-sm text-fg-muted${wide ? " mt-auto" : ""}`}>
           {/* MEH-2233: this card is in the ISR HTML too, which can be older
               than the moment it hydrates, so the day count may differ by one.
               The quiet refresh after mount brings the list itself up to date. */}
           <span className="inline-flex items-center gap-1.5" suppressHydrationWarning>
             <Clock size={16} aria-hidden="true" className="shrink-0" />
-            {daysLeft > 0 ? t("days_left", { days: daysLeft }) : t("expired")}
+            <GroupBuyTimeLeft gb={gb} now={now.getTime()} />
           </span>
           {pickupWhen && (
             <span className="inline-flex items-start gap-1.5 min-w-0" data-testid="group-buy-card-pickup-window">
@@ -202,6 +211,7 @@ function GroupBuyCard({ gb, wide = false }) {
                 <span className="line-clamp-2">{keepNumbersWhole(note)}</span>
               </span>
             ))}
+        </div>
         </div>
       </div>
     </Link>

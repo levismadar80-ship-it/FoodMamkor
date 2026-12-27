@@ -23,7 +23,7 @@ import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
-import { tabStops } from "@/lib/tab-stops";
+import { keepTabInside, tabStops } from "@/lib/tab-stops";
 import { scrollBehavior } from "@/lib/reduced-motion";
 
 /**
@@ -317,21 +317,7 @@ export default function FilterSheet({
     if (!open) return;
     const onKey = (e) => {
       if (e.key === "Escape") return onClose();
-      if (e.key !== "Tab") return;
-      const list = focusables();
-      if (!list.length) return;
-      const first = list[0];
-      const last = list[list.length - 1];
-      // MEH-3271: focus that has left the panel (a click on the scrim, a
-      // removed element) is pulled back in, not allowed to walk the page.
-      const outside = !panelRef.current?.contains(document.activeElement);
-      if (e.shiftKey && (document.activeElement === first || outside)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || outside)) {
-        e.preventDefault();
-        first.focus();
-      }
+      if (e.key === "Tab") keepTabInside(e, panelRef.current, focusables());
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);

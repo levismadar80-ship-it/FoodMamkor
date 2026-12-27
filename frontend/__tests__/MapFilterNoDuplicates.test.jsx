@@ -12,14 +12,14 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, renderHook, fireEvent, act } from "@testing-library/react";
-import { renderWithTopBar as withTopBar } from "./helpers/top-bar";
+import { withTopBar } from "./helpers/top-bar";
 
 import FilterChipsBar from "@/app/[locale]/map/components/FilterChipsBar";
 import MapBottomSheet from "@/components/MapBottomSheet";
 import { useMapFilters } from "@/app/[locale]/map/state/useMapFilters";
 import { CATEGORY_CHIPS, SERVICE_CHIP_KEYS, TOGGLE_CHIPS } from "@/lib/map-chips";
 
-const render = withTopBar("/map");
+const show = withTopBar("/map");
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, values) =>
@@ -98,19 +98,19 @@ describe("FilterChipsBar — service filter on", () => {
   };
 
   it("no 'בתיאום אישי' line", () => {
-    render(<FilterChipsBar {...props} />);
+    show(<FilterChipsBar {...props} />);
     expect(screen.queryByTestId("service-filter-note")).toBeNull();
   });
 
   // MEH-2500: both service chips lit used to read «סינון · 2» — two filters
   // that looked hidden in the sheet but were the two chips beside the button.
   it("both service chips on, nothing else → «סינון» carries no count", () => {
-    render(<FilterChipsBar {...props} singleRow />);
+    show(<FilterChipsBar {...props} singleRow />);
     expect(screen.getByTestId("header-filters-button").textContent).not.toMatch(/\d/);
   });
 
   it("a sheet-only filter on → the count is that filter alone, services not added", () => {
-    render(
+    show(
       <FilterChipsBar
         {...props} singleRow
         chipState={{ ...props.chipState, vegan: true }}
@@ -126,7 +126,7 @@ describe("MapBottomSheet — zero results", () => {
 
   it("zero + filters on → says the filters did it and offers to clear them", () => {
     const onReset = vi.fn();
-    render(
+    show(
       <MapBottomSheet snap={14} onSnapChange={noop} count={0} filtered onResetFilters={onReset}>
         <div />
       </MapBottomSheet>,
@@ -138,7 +138,7 @@ describe("MapBottomSheet — zero results", () => {
   });
 
   it("zero + no filters → the plain count line, no reset button", () => {
-    render(
+    show(
       <MapBottomSheet snap={14} onSnapChange={noop} count={0}>
         <div />
       </MapBottomSheet>,
@@ -148,7 +148,7 @@ describe("MapBottomSheet — zero results", () => {
   });
 
   it("results + filters on → the plain count line, no reset button", () => {
-    render(
+    show(
       <MapBottomSheet snap={14} onSnapChange={noop} count={3} filtered onResetFilters={noop}>
         <div />
       </MapBottomSheet>,

@@ -56,6 +56,7 @@ import IconButton from "@/components/ui/IconButton";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { toggleInSet } from "@/lib/toggle-in-set";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 const LINK_FOCUS =
@@ -148,13 +149,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
   const shownIngredients = scaled
     ? ingredients.map((line) => scaleRecipeLine(line, servings / baseServings))
     : ingredients;
-  const toggleIngredient = (i) =>
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-      return next;
-    });
+  const toggleIngredient = (i) => setChecked((prev) => toggleInSet(prev, i));
 
   const facts = [
     recipe.prep_time_min && {
@@ -376,7 +371,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                         </span>
                       )}
                       <div className="min-w-0">
-                        <p className="font-medium text-text truncate">{p.name}</p>
+                        <p className="font-medium text-text truncate own-direction">{p.name}</p>
                         {numericPrice ? (
                           <p className="text-sm text-text font-medium"><ProductPrice product={p} /></p>
                         ) : p.price_range ? (

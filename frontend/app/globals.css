@@ -312,6 +312,18 @@ html[dir="rtl"] {
   text-align: match-parent;
 }
 
+/* A name or a note cut to one line starts from its own first letter. Without
+   this a Latin name on the Hebrew site, and a Hebrew one on /en, loses its
+   beginning («…with walnuts and raisins»). Only for a line that is one name:
+   in a sentence of ours the page's direction is the right one. No isolate()
+   around the text: the direction is read from outside it.
+   Guard: frontend/__tests__/CutNameKeepsItsStart.test.js */
+.own-direction {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+
 /* MEH-4353 — light is the default; dark mode is a choice (Sapir 06/12).
    With no choice the root still says `only light` (MEH-3927): that is the
    signal Chrome's Auto Dark Theme honours, so a phone in dark mode does not
@@ -1074,7 +1086,13 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
 /* MEH-4482: Leaflet draws its zoom buttons 30×30 on touch screens
    (leaflet.css `.leaflet-touch .leaflet-bar a`); a phone gets the 44px
    floor. One class more specific than Leaflet's rule, so no !important;
-   Leaflet writes no inline size on these links. Desktop keeps 30px. */
+   Leaflet writes no inline size on these links. From md up they get the
+   32px floor (docs/DESIGN.md «Interactive sizing minimums»). */
+.leaflet-container.leaflet-touch .leaflet-bar a {
+  width: 32px;
+  height: 32px;
+  line-height: 32px;
+}
 @media (max-width: 767.98px) {
   .leaflet-container.leaflet-touch .leaflet-bar a {
     width: 44px;
@@ -1954,7 +1972,10 @@ body:has([aria-modal="true"]:not(
   .enter-sheet { animation: enter-sheet 280ms cubic-bezier(0.32, 0.72, 0, 1); }
   .enter-dialog { animation: enter-dialog 200ms cubic-bezier(0.25, 1, 0.5, 1); }
   .enter-popover { animation: enter-popover 150ms cubic-bezier(0.25, 1, 0.5, 1); }
+  /* A wait shorter than this shows nothing, so a fast window does not flash. */
+  .enter-late { animation: enter-late 200ms ease-out 350ms backwards; }
 }
+@keyframes enter-late { from { opacity: 0; } }
 @keyframes enter-scrim { from { background-color: transparent; } }
 @keyframes enter-sheet { from { transform: translateY(100%); } }
 @keyframes enter-dialog { from { opacity: 0; scale: 0.96; } }
@@ -2247,28 +2268,76 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
 }
 
 /* Align within each row only. Older browsers get the same card without the
-   alignment. The title and context flow as one block; only the photo
-   and the logistics row align with adjacent cards. */
-@supports (grid-template-rows: subgrid) {
-  :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) >
-    :is([data-testid="producer-card"], [data-producer-card-cell]) {
+   alignment. Three shared rows: the photo, the words, the details (order,
+   price, time). A business card has four: its words are the name, then the
+   description down to the place line (`data-row-card-words`). It holds for
+   every `grid` of cards, so a new list needs nothing (Sapir 26/12: ten of
+   twelve business lists had been left out). A card says `data-row-card`, the
+   box under its photo `data-row-card-body` with two children. The card is the
+   grid's child, or its one wrapper's child. `data-row-card` may give the number
+   of rows: "4" a business, "2" a card with no photo. `data-card-caption` on the wrapper:
+   a line under the card. */
+/* Enlarged text on a phone: two business cards in a row hold about one word a
+   line, and names are cut to it. Below 8.25rem a card, the row holds one. At the
+   normal text size it stays two, down to a 320px screen. A side-scrolling row
+   (CardRail) keeps the widths it sets. */
+@media (max-width: 767px) {
+  .grid:not([data-card-rail]):has(
+      > [data-row-card="4"],
+      > :where(:not(.grid, .flex)) > [data-row-card="4"],
+      > [data-producer-card-skeleton]
+    ) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.25rem, 50% - 0.5rem)), 1fr));
+  }
+}
+[data-card-caption] {
+  display: flex;
+  flex-direction: column;
+}
+@supports (grid-template-rows: subgrid) and selector(:has(*)) {
+  .grid > [data-row-card],
+  .grid > :where(:not(.grid, .flex)):has(> [data-row-card]),
+  .grid > :where(:not(.grid, .flex)) > [data-row-card] {
     display: grid;
     grid-row: span 3;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: subgrid;
     row-gap: 0;
     height: auto;
   }
-  [data-testid="producers-grid"] > [data-producer-card-cell] > [data-testid="producer-card"] {
-    display: grid;
-    grid-row: span 3;
-    grid-template-rows: subgrid;
-    row-gap: 0;
-    height: auto;
+  .grid > [data-row-card="2"] {
+    grid-row: span 2;
+    row-gap: 0.75rem;
   }
-  :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) [data-testid="card-body"] {
+  .grid > [data-row-card="4"],
+  .grid > :where(:not(.grid, .flex)):has(> [data-row-card="4"]),
+  .grid > :where(:not(.grid, .flex)) > [data-row-card="4"] {
+    grid-row: span 4;
+  }
+  .grid > [data-card-caption]:has(> [data-row-card]) {
+    grid-row: span 5;
+  }
+  .grid > [data-row-card] > [data-row-card-body],
+  .grid > :where(:not(.grid, .flex)) > [data-row-card] > [data-row-card-body] {
     display: grid;
     grid-row: span 2;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: subgrid;
+  }
+  .grid > [data-row-card="4"] > [data-row-card-body],
+  .grid > :where(:not(.grid, .flex)) > [data-row-card="4"] > [data-row-card-body] {
+    grid-row: span 3;
+  }
+  .grid > [data-row-card="4"] > [data-row-card-body] > [data-row-card-words],
+  .grid > :where(:not(.grid, .flex)) > [data-row-card="4"] > [data-row-card-body] > [data-row-card-words] {
+    display: grid;
+    grid-row: span 2;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+  }
+  /* A loading card beside loaded ones takes the same four rows. */
+  .grid > [data-producer-card-skeleton] {
+    grid-row: span 4;
   }
 }
 

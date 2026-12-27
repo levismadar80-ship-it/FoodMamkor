@@ -795,10 +795,9 @@ export default function MapPage({ initialChipGate = null }) {
     />
   );
 
-  // MEH-1611: focus-on-select. Keyed on selectedProducer, NOT activeProducerId —
-  // the selected card's onClose (below) clears only selectedProducer, and
+  // MEH-1611: focus-on-select. Keyed on selectedProducer, NOT activeProducerId:
   // "close the card → every pin back to normal" is a hard acceptance criterion.
-  // selectedProducer is also the state both selection paths agree on
+  // selectedProducer is the state both selection paths agree on
   // (useMapSync handleCardClick + handleMarkerClick set it together).
   const focusedProducerId = filters.selectedProducer?.id ?? null;
 
@@ -1018,6 +1017,7 @@ export default function MapPage({ initialChipGate = null }) {
       onCardMouseEnter={sync.handleCardMouseEnter}
       onCardMouseLeave={sync.handleCardMouseLeave}
       onCardClick={sync.handleCardClick}
+      onClosePicked={sync.handleMapCanvasClick}
       onResetAll={resetEverything}
       // MEH-2639: in the city-zero state the list is NOT filtered down — it is
       // the full set, deliberately. Telling MapCardList otherwise would arm an
@@ -1190,7 +1190,7 @@ export default function MapPage({ initialChipGate = null }) {
           <MobileSheetSelectedCard
             selectedProducer={filters.selectedProducer}
             selectedLocation={sync.selectedLocation}
-            onClose={() => filters.setSelectedProducer(null)}
+            onClose={sync.handleMapCanvasClick}
             onHeight={setPickCardHeight}
           />
         )}
@@ -1214,8 +1214,9 @@ export default function MapPage({ initialChipGate = null }) {
           onRetry={feed.retry}
         >
           {/* MEH-3198: the peek row above already shows the error + «נסו שוב»;
-              the list inside the sheet must not repeat them. */}
-          {cloneElement(cardList, { onRetry: null })}
+              the list inside the sheet must not repeat them. Nor the
+              actions, which the picked card has (Sapir 26/12). */}
+          {cloneElement(cardList, { onRetry: null, pickedPanel: false })}
         </MapBottomSheet>
       </div>
 

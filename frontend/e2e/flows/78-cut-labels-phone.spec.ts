@@ -19,7 +19,7 @@
  */
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { CUT_ON_PURPOSE, cutLabels } from "./_cut-labels";
-import { barePath, FLAGGED, OWNER_FRAME, PAGES, settled, watchFailedReads } from "./_owner-sweep";
+import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, watchFailedReads } from "./_owner-sweep";
 import { signInAs } from "./_real-session";
 
 const WIDTHS = [375, 360, 320];
@@ -80,12 +80,14 @@ test.describe("no control has its words cut on a phone (MEH-4778)", () => {
       <div data-testid="x-city-name" style="${box}">planted cut city name</div>
       <label style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;width:60px">planted clamped label</label>
       <button style="width:60px;overflow:hidden;white-space:nowrap"><span>planted hidden by its button</span></button>
+      <h1 style="width:60px;overflow-wrap:anywhere">planted brokenword</h1>
+      <h2 style="width:60px">whole words over lines</h2>
       <button>planted whole</button>
       <button data-allowed><span style="${box}">planted allowed cut</span></button>
       <p style="${box}">planted plain text, not a control</p></body>`);
     const { cut } = await page.evaluate(cutLabels, ["[data-allowed]"]);
-    expect(cut).toHaveLength(4);
-    for (const name of ["cut button", "cut city", "clamped label", "hidden by"]) expect(cut.join("\n")).toContain(name);
+    expect(cut).toHaveLength(5);
+    for (const name of ["cut button", "cut city", "clamped label", "hidden by", "is broken"]) expect(cut.join("\n")).toContain(name);
   });
 
   // Hiding the words also makes a cut disappear, so where they fit they must show.
@@ -119,8 +121,7 @@ test.describe("no control has its words cut on a phone (MEH-4778)", () => {
   for (const path of OWNER) {
     test(`${path}`, async ({ page, baseURL }) => {
       await signInAs(page, "producer");
-      // The seeded orders on screen are reported as seen 0.8 s later (lib/use-order-seen.js).
-      await page.route("**/api/producers/me/product-orders/seen", (route) => route.fulfill({ json: {} }));
+      await answerOrderSeen(page);
       await open(page, path, baseURL);
       await expect(page.locator(OWNER_FRAME).first(), "control: inside the owner dashboard").toBeAttached();
       await expectNoCut(page, path);

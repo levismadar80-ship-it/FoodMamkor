@@ -57,10 +57,18 @@ const EXTRA = "a side block that is left out; the page's own subject is on scree
  * Page → the reads it may lose without a word, and why. A read that is not
  * here and shows no message fails, so a new read on a listed page is seen.
  */
-const PANEL_COUNTS = "the numbers of a panel that is not open; the panel asks again when it opens (lib/use-facet-counts.js)";
 const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
-  "/": [[/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER], [/^\/api\/producers\?facets$/, PANEL_COUNTS]],
-  "/producers": [[/^\/api\/categories$/, FROM_SERVER], [/^\/api\/producers\?facets$/, PANEL_COUNTS]],
+  "/": [
+    [/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER],
+    // The home grid has the same «סינון» panel; same decision as /producers below.
+    [/^\/api\/producers\?facets$/, "the «סינון» numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
+  ],
+  "/producers": [
+    [/^\/api\/categories$/, FROM_SERVER],
+    // Sapir, 27/12/2026, by delegating the decision («תחקור מה כדאי לעשות מאשרת מה שתחליט»): the «סינון»
+    // numbers are left out when their read fails; every choice stays (lib/use-facet-counts.js). The list read itself still has to say it.
+    [/^\/api\/producers\?facets$/, "the «סינון» numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
+  ],
   "/producer/[id]": [
     // This address is not drawn by the server (the /[slug] page is). With one review or more the section says it failed, with a retry
     // (ReviewsSection.test.jsx «a failed read shows an error with a retry»), so this line is for a business whose own record counts none.
@@ -111,8 +119,8 @@ async function breakReads(page: Page, how: "failed" | "slow"): Promise<Reads> {
   await page.route("**/api/**", async (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
     if (route.request().method() !== "GET" || SESSION.test(pathname)) return route.fallback();
-    // The numbers of the closed «סינון» panel are a read of their own, not the list's.
-    reads.seen.push(searchParams.has("facets") ? `${pathname}?facets` : pathname);
+    // The «סינון» numbers are their own read of the list address; mark it so it can be told apart.
+    reads.seen.push(searchParams.get("facets") === "true" ? `${pathname}?facets` : pathname);
     if (how === "failed") {
       return route.fulfill({ status: 500, contentType: "text/plain", body: "Internal Server Error" }); // backend/app/middleware.py
     }

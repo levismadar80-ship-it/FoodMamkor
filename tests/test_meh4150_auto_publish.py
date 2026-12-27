@@ -63,7 +63,7 @@ def _recipe_verdict(monkeypatch, verdict):
 
 
 def _experience_verdict(monkeypatch, verdict):
-    import app.routers.experiences as router_mod
+    import app.services.experience_writes as router_mod
 
     monkeypatch.setattr(router_mod, "validate_experience", lambda _: verdict)
 
@@ -84,7 +84,7 @@ def recipe_spies(monkeypatch):
 
 @pytest.fixture
 def experience_spies(monkeypatch):
-    import app.routers.experiences as router_mod
+    import app.services.experience_writes as router_mod
     import app.services.experience_notifications as en
 
     spies = {"admin": MagicMock(), "host": MagicMock()}
@@ -328,7 +328,7 @@ def test_the_text_the_page_shows_reaches_the_model(client, db, monkeypatch):
     """Security review finding: requirements, schedule and address are on
     the page, so a verdict that publishes must have read them."""
     seen = []
-    import app.routers.experiences as router_mod
+    import app.services.experience_writes as router_mod
 
     monkeypatch.setattr(
         router_mod, "validate_experience", lambda p: seen.append(p) or REAL_APPROVED

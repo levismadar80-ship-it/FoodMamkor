@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
-import { renderWithTopBar as withTopBar } from "./helpers/top-bar";
+import { withTopBar } from "./helpers/top-bar";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { EVENT_CATEGORIES } from "@/lib/event-categories";
 import { FreshSwr } from "./helpers/fresh-swr";
 import { requestDiscoveryLocation } from "@/lib/mobile-discovery-toolbar";
 
-const render = withTopBar("/", FreshSwr);
+const show = withTopBar("/", FreshSwr);
 // MEH-3969: the add CTA (components/HostAddCta.jsx) reads the session.
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
@@ -185,7 +185,7 @@ const setUrl = (url) => window.history.replaceState(null, "", url);
 // MEH-2245: the tab is the route — /experiences mounts the same component
 // with initialTab="experiences" — so the helper takes the prop, not ?tab=.
 const mount = async (initialTab = "events") => {
-  render(<EventsClient initialTab={initialTab} />);
+  show(<EventsClient initialTab={initialTab} />);
   await waitFor(() => {
     expect(screen.queryByRole("status")).toBeNull();
   });
@@ -303,7 +303,7 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       filteredRows = [];
       params = { city: CITY };
       setUrl(`/events?city=${CITY}`);
-      render(<EventsClient initialRows={{ events: [row(1), row(2), row(3), row(4)] }} />);
+      show(<EventsClient initialRows={{ events: [row(1), row(2), row(3), row(4)] }} />);
       const elsewhere = await screen.findByTestId("events-elsewhere");
       const links = within(elsewhere).getAllByRole("link").map((link) => link.getAttribute("href"));
       expect(links).toContainEqual(expect.stringContaining("/events/"));
@@ -491,7 +491,7 @@ describe("the feed hides the phone chat launcher only while it holds rows", () =
 
   it("the loading skeletons hide it, so it does not show and then vanish", async () => {
     unfilteredRows = [row(1)];
-    render(<EventsClient initialTab="events" />);
+    show(<EventsClient initialTab="events" />);
     expect(feed().hasAttribute("data-chat-hide")).toBe(true);
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(feed().hasAttribute("data-chat-hide")).toBe(true);

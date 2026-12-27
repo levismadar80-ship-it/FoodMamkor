@@ -35,6 +35,7 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { BookingName } from "@/components/producer/BillingStatements";
 import ActionRow from "@/components/ui/ActionRow";
 import Heading from "@/components/ui/Heading";
+import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -43,6 +44,7 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
+import { MARKET } from "@/lib/site-region";
 
 /** @typedef {import("zod").infer<typeof PageOut>} Page */
 /** @typedef {Page["reports"][number]} Report */
@@ -52,7 +54,6 @@ const TITLE_ID = "admin-billing-reports-title";
 // An answered report leaves the list with its button, so focus goes to the top.
 const sectionTitle = () => document.getElementById(TITLE_ID);
 
-const CARD = "rounded-lg border border-border bg-surface p-4";
 
 /**
  * A dialog that writes one thing and closes. `submit` rejects → its message.
@@ -114,7 +115,7 @@ function ReportCard({ report, onDone }) {
   const [accept, setAccept] = useState(/** @type {boolean | null} */ (null));
   const key = accept ? "accept" : "reject";
   return (
-    <li className={CARD} data-testid="admin-billing-report">
+    <Card as="li" data-testid="admin-billing-report">
       <Heading level={3} size={4} className="break-words">{report.business}</Heading>
       <p className="mt-1 text-sm text-text">
         <BookingName row={report} />, {formatAgorot(report.value_agorot)}
@@ -145,7 +146,7 @@ function ReportCard({ report, onDone }) {
           onDone={onDone}
         />
       )}
-    </li>
+    </Card>
   );
 }
 
@@ -165,7 +166,7 @@ function StatementCard({ statement, onDone }) {
       seen_total_agorot: total,
     });
   return (
-    <li className={CARD} data-testid="admin-billing-statement">
+    <Card as="li" data-testid="admin-billing-statement">
       <div className="flex items-baseline justify-between gap-4">
         <Heading level={3} size={4} className="min-w-0 break-words">{statement.business}</Heading>
         <span className="numeric shrink-0 font-semibold text-text">{formatAgorot(total)}</span>
@@ -196,6 +197,7 @@ function StatementCard({ statement, onDone }) {
               min={1 / AGOROT_PER_SHEKEL}
               step={1 / AGOROT_PER_SHEKEL}
               label={t("lower.amount")}
+              startAdornment={MARKET.currencySymbol}
               value={amount}
               onChange={(/** @type {import("react").ChangeEvent<HTMLInputElement>} */ e) => setAmount(e.target.value)}
             />
@@ -206,7 +208,7 @@ function StatementCard({ statement, onDone }) {
           onDone={onDone}
         />
       )}
-    </li>
+    </Card>
   );
 }
 

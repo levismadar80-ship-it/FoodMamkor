@@ -34,6 +34,9 @@ const KEY = {
   rating: (o) => o.producer?.avg_rating,
 };
 
+/** Every order the list knows (held to backend/app/listing_filters.py). */
+export const RESCUE_SORT_KEYS = Object.freeze(["time", ...Object.keys(KEY)]);
+
 /**
  * A new array in the chosen order; ties keep the server's (pickup time).
  * @template T

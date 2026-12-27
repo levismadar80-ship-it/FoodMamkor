@@ -12,6 +12,7 @@ source="order". `rescue_reviews` keeps only what is about the bag
 (contents chips, highlight chips, photo).
 """
 
+import uuid
 from datetime import timedelta
 
 import pytest
@@ -276,6 +277,146 @@ def test_a_stars_only_bag_rating_is_listed_without_a_body(
     assert _rate(client, buyer, order, rating=5).status_code == 201
     page = client.get(f"/producers/{shop['producer'].id}/reviews").json()
     assert [(item["stars"], item["body"]) for item in page["reviews"]] == [(5, None)]
+
+
+def _own_photo(buyer, folder="reviews"):
+    from app.services import image_ownership
+
+    key = image_ownership.owner_key(buyer.id)
+    return f"https://res.cloudinary.com/demo/image/upload/v1/mehamakor/u/{key}/{folder}/{uuid.uuid4().hex}.jpg"
+
+
+def _photos(review):
+    return [p.url for p in review.photos]
+
+
+def _mine(client, buyer, order):
+    rows = client.get("/rescue/orders/mine", headers=auth_header(buyer)).json()
+    return next(row for row in rows if row["id"] == order["id"])
+
+
+def test_a_bag_photo_is_on_the_business_review_and_not_kept_twice(
+    client,
+    db,
+    shop,  # noqa: F811
+    rescue_on,  # noqa: F811
+    monkeypatch,
+):
+    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: "APPROVED")
+    buyer, order = _handed_order(client, db, shop, "bag-photo@example.com")
+    url = _own_photo(buyer)
+    r = _rate(client, buyer, order, comment="לחם טרי ועוגיות מעולות", photo_url=url)
+    assert r.status_code == 201, r.text
+    assert [_photos(rv) for rv in _business_reviews(db, shop)] == [[url]]
+    assert db.query(RescueReview).one().photo_url is None
+    page = client.get(f"/producers/{shop['producer'].id}/reviews").json()
+    assert page["reviews"][0]["photos"] == [url]
+
+
+def test_a_photo_that_skipped_the_check_writes_nothing(client, db, shop, rescue_on):  # noqa: F811
+    """Her own upload, but not through /upload/review-photo: no metadata
+    clean-up and no AI check ran on it, so it may not become public."""
+    buyer, order = _handed_order(client, db, shop, "bag-raw@example.com")
+    r = _rate(client, buyer, order, photo_url=_own_photo(buyer, "gallery"))
+    assert r.status_code == 403, r.text
+    assert _business_reviews(db, shop) == []
+    assert db.query(RescueReview).count() == 0
+
+
+def test_a_photo_after_an_earlier_review_stays_with_the_bag(
+    client,
+    db,
+    shop,  # noqa: F811
+    rescue_on,  # noqa: F811
+):
+    buyer, order = _handed_order(client, db, shop, "bag-late@example.com")
+    db.add(ProducerReview(producer_id=shop["producer"].id, user_id=buyer.id, stars=5))
+    db.commit()
+    url = _own_photo(buyer)
+    assert _rate(client, buyer, order, photo_url=url).status_code == 201
+    assert [_photos(rv) for rv in _business_reviews(db, shop)] == [[]]
+    assert db.query(RescueReview).one().photo_url == url
+
+
+def test_a_rating_promised_as_private_never_goes_public(
+    client,
+    db,
+    shop,  # noqa: F811
+    rescue_on,  # noqa: F811
+):
+    """The form opened while she had a review of the business; she deleted it
+    on another screen before she sent the bag's rating."""
+    buyer, order = _handed_order(client, db, shop, "bag-told@example.com")
+    assert _rate(client, buyer, order, public=False).status_code == 201
+    assert _business_reviews(db, shop) == []
+    assert db.query(RescueReview).count() == 1
+
+
+def test_a_photo_kept_with_the_bag_goes_with_the_account_or_the_business(
+    client,
+    db,
+    shop,  # noqa: F811
+    rescue_on,  # noqa: F811
+):
+    from app.services.user_deletion import _capture_image_urls
+
+    buyer, order = _handed_order(client, db, shop, "bag-bye@example.com")
+    url = _own_photo(buyer)
+    r = _rate(client, buyer, order, photo_url=url, public=False)
+    assert r.status_code == 201, r.text
+    stranger = make_user(db, role="consumer", email="bag-stranger@example.com")
+    assert url in _capture_image_urls(db, buyer, None)[0]
+    assert url in _capture_image_urls(db, stranger, shop["producer"].id)[0]
+    assert url not in _capture_image_urls(db, stranger, None)[0]
+
+
+def test_a_review_that_won_the_race_gets_nothing_from_the_bag(
+    client,
+    db,
+    shop,  # noqa: F811
+    rescue_on,  # noqa: F811
+    monkeypatch,
+):
+    """She sent the business form in another tab: the pair is taken between the
+    check and the insert. Her text and photo stay with the bag."""
+    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: "APPROVED")
+    buyer, order = _handed_order(client, db, shop, "bag-race@example.com")
+    db.add(ProducerReview(producer_id=shop["producer"].id, user_id=buyer.id, stars=5))
+    db.commit()
+    monkeypatch.setattr(reviews_mod, "_own_review", lambda *_a: None)
+    url = _own_photo(buyer)
+    r = _rate(client, buyer, order, comment="טקסט שנכתב על הסל", photo_url=url)
+    assert r.status_code == 201, r.text
+    reviews = _business_reviews(db, shop)
+    assert [(rv.stars, rv.body, _photos(rv)) for rv in reviews] == [(5, None, [])]
+    bag = db.query(RescueReview).one()
+    assert (bag.comment, bag.photo_url) == ("טקסט שנכתב על הסל", url)
+
+
+def test_the_bag_page_knows_whether_the_rating_goes_public(
+    client,
+    db,
+    shop,  # noqa: F811
+    rescue_on,  # noqa: F811
+):
+    """The form promises «on the business page» only where that is true."""
+    buyer, order = _handed_order(client, db, shop, "bag-says@example.com")
+    assert _mine(client, buyer, order)["review_goes_public"] is True
+    db.add(ProducerReview(producer_id=shop["producer"].id, user_id=buyer.id, stars=5))
+    db.commit()
+    assert _mine(client, buyer, order)["review_goes_public"] is False
+
+
+def test_before_the_hand_over_nothing_is_promised(client, db, shop, rescue_on):  # noqa: F811
+    offer = _seed_offer(db, shop["location"], qty_total=2)
+    buyer = make_user(db, email="bag-wait@example.com")
+    db.commit()
+    order = client.post(
+        "/rescue/orders",
+        json={"offer_id": str(offer.id), "qty": 1},
+        headers=auth_header(buyer),
+    ).json()
+    assert _mine(client, buyer, order)["review_goes_public"] is False
 
 
 # ---------------------------------------------------------------------------

@@ -43,6 +43,7 @@ from app.sentry import capture_background_exception
 from app.services.business_owner import verified_owner
 from app.services import billing_statement, billing_track
 from app.services.billing_notice import (
+    _joiner_months,  # noqa: PLC2701 — one count of the months a joiner gets
     _notice_day,  # noqa: PLC2701 — one way to write a date in the billing emails
     _price_text,  # noqa: PLC2701 — and one way to write an amount
 )
@@ -107,8 +108,7 @@ def _joiner_months_used(db: Session, producer: Any, month: Month) -> int:
         .scalar()
         or 0
     )
-    joined = as_utc(producer.created_at).astimezone(ISRAEL_TZ).date()
-    all_months = pricing.price_list_on(joined).launch_joiner_months
+    all_months = _joiner_months(producer)
     notified = db.query(BillingNotice.id).filter(
         BillingNotice.producer_id == producer.id,
         BillingNotice.kind == "joiner_end",
@@ -281,7 +281,7 @@ def build_summary_email(
         report = (
             "יש ברשימה הזמנה שלא התקיימה? אפשר לדווח עליה עד "
             f"{_notice_day(report_until)}, כולל. לא נחייב עליה עד שנבדוק, "
-            "ואם לא התקיימה היא תרד מהחשבון.\n\n"
+            "ואם לא התקיימה נוריד אותה מהסכום לתשלום.\n\n"
         )
     count = statement.bookings
     counted = "נספרה הזמנה אחת" if count == 1 else f"נספרו {count} הזמנות"

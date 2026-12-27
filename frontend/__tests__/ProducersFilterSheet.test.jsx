@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor, within } from "@testing-library/react";
-import { renderWithTopBar as withTopBar } from "./helpers/top-bar";
+import { withTopBar } from "./helpers/top-bar";
 import ProducersClient from "@/components/ProducersClient";
 import { PRODUCERS_CHIPS_CONFIG, withChipGroups } from "@/lib/producer-filters";
 import { israelToday } from "@/lib/israel-date";
@@ -44,7 +44,7 @@ let params = {};
 // MEH-2767: the chip gate counts the unfiltered snapshot hook; see the helper.
 import { setCatalogSnapshot } from "./helpers/catalog-snapshot";
 
-const render = withTopBar("/producers");
+const show = withTopBar("/producers");
 vi.mock("@/lib/use-catalog-snapshot", async () =>
   (await import("./helpers/catalog-snapshot")).catalogSnapshotMock);
 vi.mock("@/components/EnSearchNotice", () => ({ default: () => null }));
@@ -219,7 +219,7 @@ describe("the panel's numbers after Back to a filtered list", () => {
       // guard-ok: "just now" compared with the same clock a moment later, true at any hour
       href: "/?kosher=1", y: 0, at: Date.now(), pages: { items: items(1), nextPage: 2, hasMore: false, total: 1 },
     }));
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     await openSheet();
     await waitFor(() => expect(api.get.mock.calls.some(([, o]) => o?.params?.facets)).toBe(true));
     const [, { params: asked }] = api.get.mock.calls.find(([, o]) => o?.params?.facets);
@@ -229,7 +229,7 @@ describe("the panel's numbers after Back to a filtered list", () => {
 
 describe("MEH-1862 — attribute axes move into the sheet", () => {
   it("renders NO attribute chip on the surface — the row is gone", () => {
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     // Numeric absence assertion, not "the row looks shorter": every attribute
     // key must be off the toggle row. The city chip is checked separately below.
     const onSurface = PRODUCERS_CHIPS_CONFIG.filter((c) =>
@@ -239,7 +239,7 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
   });
 
   it("city and «סינון» are in the header's bar, and the page draws neither", () => {
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     expect(screen.getByTestId("header-bar-location")).toBeTruthy();
     const page = screen.getByTestId("producers-filter-row");
     expect(within(page).queryByText("home.location.choose_locality")).toBeNull();
@@ -247,7 +247,7 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
   });
 
   it("the panel holds «מתי?» first, and no city: it is in the header's bar", async () => {
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     await openSheet();
     const panel = within(screen.getByRole("dialog"));
     expect(panel.queryByRole("combobox")).toBeNull();
@@ -256,7 +256,7 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
   });
 
   it("offers every gated-open attribute inside the sheet", async () => {
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     await openSheet();
     // The ungated axes. MEH-2767: the diet axes and grass_fed are count-gated
     // now (one rule on every surface), and this fixture carries no markings,
@@ -267,7 +267,7 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
   });
 
   it("toggling inside the sheet writes the same URL param the row wrote", async () => {
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     await openSheet();
     fireEvent.click(screen.getByTestId("chip-kosher"));
     expect(new URLSearchParams(window.location.search).get("kosher")).toBe("1");
@@ -275,7 +275,7 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
 
   it("counts active attribute filters on the trigger", () => {
     params = { kosher: "1", vegan: "1" };
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     expect(TRIGGER().textContent).toContain("2");
   });
 
@@ -283,7 +283,7 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
     // A city picked elsewhere carries its own visible state; folding it into the
     // attribute count would report a filter the sheet cannot show or clear.
     params = { city: "חיפה", kosher: "1" };
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     expect(TRIGGER().textContent).toContain("1");
   });
 });
@@ -295,7 +295,7 @@ describe("MEH-1862 — the threshold that was dropped", () => {
     // trigger to click at all and this fails outright. It is the whole reason
     // the ticket shipped differently from its spec, so it is pinned here rather
     // than left to the prose on the card.
-    render(<ProducersClient {...props(items(1))} />);
+    show(<ProducersClient {...props(items(1))} />);
     expect(TRIGGER()).toBeTruthy();
     await openSheet();
     expect(screen.getByTestId("chip-kosher")).toBeTruthy();
@@ -306,7 +306,7 @@ describe("MEH-1862 — the threshold that was dropped", () => {
     // the threshold: a visitor arriving on ?gluten_free=1 must be able to SWITCH
     // IT OFF. With no threshold this holds by construction rather than by carve-out.
     params = { gluten_free: "1" };
-    render(<ProducersClient {...props(items(1))} />);
+    show(<ProducersClient {...props(items(1))} />);
     await openSheet();
     const chip = screen.getByTestId("chip-gluten_free");
     expect(chip.getAttribute("aria-checked")).toBe("true");
@@ -333,7 +333,7 @@ describe("MEH-1862 — intra-group order", () => {
     // with an empty catalog; without the param it is correctly absent and this
     // case would assert nothing.
     params = { open_for_orders_now: "1" };
-    render(<ProducersClient {...props(items(1))} />);
+    show(<ProducersClient {...props(items(1))} />);
     await openSheet();
     const service = ["verified", "has_delivery", "open_for_orders_now"]
       .map((key) => ({ key, el: screen.queryByTestId(`chip-${key}`) }))
@@ -394,7 +394,7 @@ describe("MEH-1862 — the /map surface is not disturbed", () => {
 describe("MEH-4088 — the map link loads /map on intent, not on render", () => {
   it("rendering prefetches nothing; a touch on «הצגה במפה» prefetches /map", () => {
     router.prefetch.mockClear();
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     expect(router.prefetch).not.toHaveBeenCalled();
     fireEvent.touchStart(screen.getByTestId("producers-map-link"));
     expect(router.prefetch).toHaveBeenCalledTimes(1);
@@ -405,7 +405,7 @@ describe("MEH-4088 — the map link loads /map on intent, not on render", () => 
 describe("MEH-2569 — one filter row on /producers", () => {
 
   it("the row is a sideways rail that does not rubber-band (MEH-2574)", () => {
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     const cls = screen.getByTestId("producers-filter-row").className.split(/\s+/);
     expect(cls).toContain("overflow-x-auto");
     expect(cls).toContain("overscroll-x-none");
@@ -420,7 +420,7 @@ describe("MEH-2598 — the shared promoted service trio (one row on all three su
       .map((el) => el.getAttribute("data-testid").replace("producers-promoted-chip-", ""));
 
   it("renders משלוח · איסוף עצמי on the row; on_site gated off", () => {
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     expect(promoted()).toEqual(["has_delivery", "pickup_points"]);
     const order = [
       screen.getByTestId("producers-promoted-chip-has_delivery"),
@@ -435,12 +435,12 @@ describe("MEH-2598 — the shared promoted service trio (one row on all three su
   // walk-in store, so five stores add no third chip.
   it("five walk-in stores add no store chip — «איסוף עצמי» covers them", () => {
     const rows = items(5).map((p) => ({ ...p, sells_on_site: true }));
-    render(<ProducersClient {...props(rows)} />);
+    show(<ProducersClient {...props(rows)} />);
     expect(promoted()).toEqual(["has_delivery", "pickup_points"]);
   });
 
   it("a lit promoted chip is not counted on «סינון» nor repeated as a tag", () => {
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     fireEvent.click(screen.getByTestId("producers-promoted-chip-has_delivery"));
     expect(screen.getByTestId("producers-promoted-chip-has_delivery").getAttribute("aria-pressed")).toBe("true");
     expect(TRIGGER().textContent).not.toMatch(/\d/);
@@ -451,12 +451,12 @@ describe("MEH-2598 — «הצגה במפה» carries the active filters", () => 
   const mapLink = () => screen.getByTestId("producers-map-link");
 
   it("is a bare /map link when no filter is on", () => {
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     expect(mapLink().getAttribute("href")).toBe("/map");
   });
 
   it("follows the chips as they toggle", () => {
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     fireEvent.click(screen.getByTestId("producers-promoted-chip-has_delivery"));
     expect(mapLink().getAttribute("href")).toBe("/map?has_delivery=1");
   });
@@ -481,7 +481,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
 
   it("puts the category chips INSIDE the filter rail, in /map's order categories → services, with no CSS reorder", async () => {
     await serveCategories();
-    render(<ProducersClient {...props(withDairy(3))} />);
+    show(<ProducersClient {...props(withDairy(3))} />);
     const cats = await screen.findByTestId("producers-category-row");
     const rail = screen.getByTestId("producers-filter-row");
     expect(rail.contains(cats)).toBe(true);
@@ -500,7 +500,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
   });
 
   it("the filter bar sits in the one wrapper that is pinned at every width", () => {
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     const bar = screen.getByTestId("producers-filter-bar");
     expect(bar.contains(screen.getByTestId("producers-filter-row"))).toBe(true);
     const pinned = screen.getByTestId("producers-sticky-controls");
@@ -512,7 +512,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
   it("«הצגה במפה» carries the category group, and the city as a delivery question", async () => {
     await serveCategories();
     params = { category: "7", city: "חדרה" };
-    render(<ProducersClient {...props(withDairy(3))} />);
+    show(<ProducersClient {...props(withDairy(3))} />);
     await screen.findByTestId("producers-category-row");
     const href = screen.getByTestId("producers-map-link").getAttribute("href");
     const sp = new URLSearchParams(href.split("?")[1]);
@@ -529,7 +529,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
 
   it("keeps just the view actions when a category alone is active", () => {
     params = { category: "7" };
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     const toolbar = screen.getByTestId("producers-results-toolbar");
     expect(screen.getByTestId("producers-filter-bar")).not.toContainElement(toolbar);
     const stack = screen.getByTestId("producers-sticky-controls");
@@ -545,7 +545,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
 
   it("carries committed text to the map and keeps the search heading", () => {
     params = { q: "גבינה" };
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     const link = screen.getByTestId("producers-map-link");
     expect(new URL(link.href).searchParams.get("q")).toBe("גבינה");
     // 15/12 (Baymard): the query is shown once, in the search field; the
@@ -563,7 +563,7 @@ describe("«ניקוי הכל» in the panel and the date", () => {
     // eslint-disable-next-line no-restricted-syntax -- the test's own date, on the clock the hook reads; nothing is hydrated here
     const today = israelToday(); // guard-ok: the page's own clock, a valid date at any hour
     params = { city: "חיפה", available_on: today, kosher: "1" };
-    render(<ProducersClient {...props(items(3))} />);
+    show(<ProducersClient {...props(items(3))} />);
     await openSheet();
     for (const button of screen.getAllByRole("button", { name: "filters.sheet.clear" })) fireEvent.click(button);
     const url = new URLSearchParams(window.location.search);

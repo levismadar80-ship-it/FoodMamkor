@@ -16,7 +16,7 @@
  */
 import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
 import { runLayoutChecks } from "../_screen-checks.mjs";
-import { barePath, FLAGGED, OWNER_FRAME, PAGES, settled, watchFailedReads } from "./_owner-sweep";
+import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, watchFailedReads } from "./_owner-sweep";
 import { signInAs } from "./_real-session";
 import { LOCAL_BACKEND, MANY } from "./_delivery-days-shared";
 
@@ -93,8 +93,7 @@ test.describe("every control on a phone is at least 44px to the finger (MEH-4482
   for (const path of OWNER) {
     test(`${path}`, async ({ page, baseURL }) => {
       await signInAs(page, "producer");
-      // The seeded orders on screen are reported as seen 0.8 s later (lib/use-order-seen.js).
-      await page.route("**/api/producers/me/product-orders/seen", (route) => route.fulfill({ json: {} }));
+      await answerOrderSeen(page);
       await expectNoSmallTarget(page, path, baseURL);
       await expect(page.locator(OWNER_FRAME).first(), "control: inside the owner dashboard").toBeAttached();
     });

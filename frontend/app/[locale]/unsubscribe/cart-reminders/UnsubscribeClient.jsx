@@ -25,6 +25,7 @@ export default function CartRemindersUnsubscribe({ token }) {
       token={token}
       t={t}
       endpoint="/cart-reminders/unsubscribe"
+      successCta={{ href: "/settings", labelKey: "cta_settings" }}
       retryTestid="cart-reminders-unsubscribe-retry"
     />
   );

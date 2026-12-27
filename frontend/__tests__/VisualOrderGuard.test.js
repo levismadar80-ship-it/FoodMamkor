@@ -45,7 +45,6 @@ const ALLOWED = {
   "app/[locale]/rescue/[offerId]/RescueOfferPage.jsx": { count: 1, why: "sidebar card, DOM order kept (MEH-3586, the event page layout)" },
   "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx": { count: 1, why: "sidebar card, DOM order kept" },
   "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx": { count: 1, why: "sidebar card, DOM order kept" },
-  "components/Header.jsx": { count: 1, why: "with enlarged text the search drops to a row of its own, so the account is pinned to the first row beside the logo; controls inside one bar, not a section (MEH-4821)" },
   "components/ExperienceSessionsField.jsx": { count: 2, why: "one session row: on a phone the date sits above the capacity and remove button; controls inside one row, not a section (MEH-4467)" },
 };
 

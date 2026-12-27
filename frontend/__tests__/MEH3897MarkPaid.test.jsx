@@ -1,5 +1,5 @@
 /**
- * MEH-3897 — «סמן כשולם»: a business that takes payment ahead marks it by
+ * MEH-3897 — «סמנו כשולם»: a business that takes payment ahead marks it by
  * hand, and the buyer stops seeing a pay button once it did.
  *
  * Keys resolve against the real messages/he.json.
@@ -61,11 +61,11 @@ beforeEach(() => {
 });
 
 describe("the business's order row", () => {
-  it("offers «סמן כשולם» on a prepay reservation and posts paid:true", async () => {
+  it("offers «סמנו כשולם» on a prepay reservation and posts paid:true", async () => {
     serve([order()]);
     render(<RescueTab />);
     const btn = await screen.findByTestId("rescue-order-mark-paid");
-    expect(btn.textContent).toBe("סמן כשולם");
+    expect(btn.textContent).toBe("סמנו כשולם");
     fireEvent.click(btn);
     await waitFor(() => expect(post).toHaveBeenCalledWith("/rescue/orders/o1/paid", { paid: true }));
   });

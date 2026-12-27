@@ -75,9 +75,12 @@ function OwnOrders({ impact, cancelOrders, onChange, busy }) {
  */
 export default function BlockUserConfirm({ user, busy, onConfirm, onClose }) {
   const t = useTranslations("admin");
+  const tError = useTranslations("error");
   // null = loading; { error: true } = the read failed; else the impact.
   const [impact, setImpact] = useState(/** @type {any} */ (null));
   const [cancelOrders, setCancelOrders] = useState(false);
+
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -93,7 +96,7 @@ export default function BlockUserConfirm({ user, busy, onConfirm, onClose }) {
     return () => {
       live = false;
     };
-  }, [user.id]);
+  }, [user.id, tries]);
 
   const ready = impact !== null && !impact.error;
   const name = user.name || "";
@@ -140,15 +143,27 @@ export default function BlockUserConfirm({ user, busy, onConfirm, onClose }) {
         )}
       </div>
       <ActionRow>
-        <Button
-          variant="danger"
-          data-testid="block-confirm-submit"
-          disabled={!ready}
-          loading={busy}
-          onClick={() => onConfirm({ cancelOrders })}
-        >
-          {t("users.confirm.block_submit")}
-        </Button>
+        {impact?.error ? (
+          <Button
+            data-testid="block-confirm-retry"
+            onClick={() => {
+              setImpact(null);
+              setTries((n) => n + 1);
+            }}
+          >
+            {tError("retry")}
+          </Button>
+        ) : (
+          <Button
+            variant="danger"
+            data-testid="block-confirm-submit"
+            disabled={!ready}
+            loading={busy}
+            onClick={() => onConfirm({ cancelOrders })}
+          >
+            {t("users.confirm.block_submit")}
+          </Button>
+        )}
         <Button variant="outlined" data-autofocus onClick={onClose}>
           {t("common.cancel")}
         </Button>

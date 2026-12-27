@@ -1,34 +1,33 @@
 # Directory: `frontend/components/`
 
 ## Purpose
-React components for the Next.js 16 App Router frontend.
-Hebrew RTL (`dir="rtl"` is set at the layout root). JavaScript with
+React components of the Next.js 16 App Router frontend.
+Hebrew RTL (`dir="rtl"` at the layout root). JavaScript with
 JSDoc — no TypeScript.
 
 ## Canonical pattern
-`frontend/components/Footer.jsx:1-40` — file-header docstring documenting
-MEH-XX history, structure top→bottom, scope guarantees, and any
-intentional a11y/contrast deviation with rationale. Mirror this header
-shape on any new non-trivial component. For sticky/scroll-aware
-behavior see `frontend/components/Header.jsx`.
+`frontend/components/Footer.jsx:1-40` — file header: MEH-XX history, structure
+top→bottom, scope guarantees, any a11y/contrast deviation and why.
+Mirror it on a non-trivial component. Sticky/scroll-aware: `Header.jsx`.
 
 ## Shared components — look here before writing one
 A button, field, dialog, message, heading, toggle,
 avatar, loading state or "back" link already has ONE owner below. Build from it
 (`className` for layout only); never copy its classes into a new file. Import
-by path (`@/components/ui/Dialog`), not from the `ui/index.js` barrel: an
-export nobody imports there fails the Knip dead-code ratchet.
-The last column is the guard that pins the owner or its look; some cover only
-part (noted in the row) — read the guard's header. Full rules: `docs/DESIGN.md`.
-`ComponentCatalogGuard.test.js` fails when a `ui/` file is missing from this table.
+by path (`@/components/ui/Dialog`), not from the `ui/index.js` barrel: Knip
+fails an unused export there.
+Last column: the guard for the owner or its look, sometimes partial (read its
+header). Rules: `docs/DESIGN.md`.
+`ComponentCatalogGuard.test.js` fails a `ui/` file missing here.
 Raw HTML controls, headings and links outside `ui/`, raw colours in `style`, and
 `ref=` on a component with no `forwardRef` are ESLint findings whose totals may
 only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md`).
 
 | Need | Owner | Guard |
 |---|---|---|
-| Filled / outlined / destructive action; spinner over the label in one width (`loading`), text of its own (`loadingText`), check + «נשמר» (`saved` + `savedText`) | `ui/Button.jsx` | `ButtonPrimitiveGuard`, `ActionShapeGuard` (pill shape) |
-| Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`) | `ui/Input.jsx` | `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look) |
+| Filled / outlined / destructive action; spinner over the label in one width (`loading`), text of its own (`loadingText`), check + «נשמר» (`saved` + `savedText`) | `ui/Button.jsx` | `ButtonPrimitiveGuard`, `ActionShapeGuard` (pill) |
+| A field with its button inside; no second field or tick box | `ui/FieldAction.jsx` | `FieldAction` |
+| Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`); price: ₪ in `startAdornment` | `ui/Input.jsx` | `PriceFieldCurrencyGuard`, `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look) |
 | Screen whose fields hold someone else’s details: request no browser autofill with the standard off hint | `ui/autofill-scope.jsx` `<AutofillScope>` (once per screen) | `AdminAutofillScope` |
 | Current / repeat password with the eye toggle (a NEW password with the strength list: `PasswordInput.jsx`) | `ui/PasswordField.jsx` | `HandWrittenRatchet` |
 | The save button of an owner's edit card | `app/[locale]/producer/dashboard/edit/cards/CardSaveButton.jsx` | — |
@@ -42,22 +41,24 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Sticky side column | `ui/side-card.js` | — |
 | The box of a discovery card (business, group buy, offer): white on cream, 20px radius, no border; not the /map card | `ui/cardSurface.js` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
-| Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways; e2e spec 57-order-journey) or when the row is over half the panel (enlarged text) | `ui/DialogFooter.jsx` | — |
-| Two or more actions under a panel or form, all one width: stacked at full width on a phone, equal columns (the widest label sets them) from `sm` — the default for action pairs, dialogs included, «ביטול» last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools, nor the event / experience / recipe forms (`SubmitCancelRow`) | `ui/ActionRow.jsx` | `ActionRow` |
+| Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways, e2e 57) or when the row is over half the panel (enlarged text) | `ui/DialogFooter.jsx` | — |
+| Two or more actions under a panel or form, all one width: stacked at full width on a phone, equal columns (the widest label) from `sm` — the default for action pairs, dialogs included, «ביטול» last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools, nor the event / experience / recipe forms (`SubmitCancelRow`) | `ui/ActionRow.jsx` | `ActionRow` |
 | The submit + cancel pair of the event, experience and recipe forms, side by side on a phone too | `SubmitCancelRow.jsx` | — |
-| A card that is one row until tapped (the row says the state now), opened also by a `#hash` link; native `<details>` — the dashboard home's availability and customer questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
-| What a form turns into once it was sent (title, one line, details, way on; same edge and button width as the form, takes focus). A page opened from a mail link is `StatusPage.jsx` | `ui/DoneMessage.jsx` | `DoneMessageGuard` |
+| A card that is one row until tapped, opened also by a `#hash` link; native `<details>` — the dashboard home's availability and questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
+| What a sent form turns into (title, line, details, way on; the form's width, takes focus). A page opened from a mail link is `StatusPage.jsx` | `ui/DoneMessage.jsx` | `DoneMessageGuard` |
 | Error / «נשמר» message inside a page or form | `ui/InlineMessage.jsx` | `InlineMessageGuard` |
+| Red * · «(לא חובה)» | `ui/RequiredNote.jsx` · `ui/OptionalMark.jsx` | `OptionalFields` |
 | «Cancelled» / «already over» line on an event, workshop or group-buy page | `ui/OffNotice.jsx` | — |
-| A send or save button that is never grey because a field is empty: the press names each gap and focuses the first | `lib/use-missing-fields.js` | `ButtonSaysWhatIsMissing` |
-| A field that saves on change: «נשמר» for 3 s, or the error (with `lib/use-instant-profile-save.js`) | `ui/InstantSaveStatus.jsx` | `KashrutKitchenField` |
+| A send or save button that is never grey over an empty field: the press names each gap, focuses the first | `lib/use-missing-fields.js` | `ButtonSaysWhatIsMissing` |
+| A field that saves on change: «נשמר» 3 s, or the error (with `lib/use-instant-profile-save.js`) | `ui/InstantSaveStatus.jsx` | `KashrutKitchenField` |
 | Green «this is a preview» strip with the eye, above a page shown as someone else sees it | `ui/PreviewBanner.jsx` | — |
-| One question before an action that cannot be taken back: title, what happens, the action then «ביטול», open until it settles | `lib/use-ask-first.jsx` | `AskFirst` |
+| One question before an action that cannot be taken back: title, what happens, the action then «חזרה», open until it settles | `lib/use-ask-first.jsx` | `AskFirst` |
 | «ביטול» in the toast after a delete: the row goes at once, the request leaves when the toast closes | `lib/use-undo-rows.js` for a list of rows, `lib/use-undo-delete.js` for anything else | `ProductDeleteUndo`, `OwnerListsUndo` |
+| Lazy code of a window: a failed download is said, the next press retries | `ui/window-chunk.jsx` | `WindowChunk` |
 | Transient toast (`showToast.*`) | `lib/toast.js`, `Toaster.jsx` | — |
 | A section's h2 | `ui/SectionHeading.jsx` | `HomeSectionHeadingGuard` (home page only) |
 | On/off toggle | `ui/Switch.jsx` | `SwitchGuard` |
-| A button that is only an icon (close «×», kebab ⋮, +/−): `label` required, 44px hit area via `.tap-area`, the look stays the caller's `className` | `ui/IconButton.jsx` | ESLint `design-system/no-html-button` (ratchet) |
+| Icon-only button (close «×», kebab ⋮, +/−): `label` required, 44px hit area via `.tap-area`, the look stays the caller's `className` | `ui/IconButton.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | «Can customers come to you?» box + «מתי אפשר להגיע?» (fixed hours / by arrangement) only when ticked — /join, the owner's delivery card, the admin create form | `PlaceWhenField.jsx` | — |
 | Tabs inside one page as a pill row (the selected one filled), APG keyboard via `hooks/useTabsKeyboard.js`; the page owns the state and the panels — /settings, the owner orders page | `ui/PillTabs.jsx` | — |
 | One choice among a few as pill buttons (ARIA radio: one tab stop, arrow keys), optional group headings — order sheet pickup/delivery and slots; `layout="strip"` = one row of compact two-line tiles (the order sheet's days) | `ui/PillChoice.jsx` | — |
@@ -91,7 +92,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Progress in the logo's seeds (group-buy joins, bags left today); `label={null}` when the count is written beside it | `ui/SeedProgressMark.jsx` | — |
 | Empty list / no results | `ui/EmptyState.jsx` | — |
 | Businesses to go on to from an empty page | `EmptyPageBusinesses.jsx` (`kind`: order, season or visit) | — |
-| A row of small business cards (rail on phones, `layout="grid"` from md) | `ProducerStrip.jsx` | — |
+| A row of cards, one line at any width · small business cards | `ui/CardRail.jsx` · `ProducerStrip.jsx` | — |
 | A list whose request failed: the message and «נסו שוב» where the list would be (never an empty state) | `ui/ListLoadError.jsx` (`inline` inside a card or a form; admin: `admin/AdminLoadError.jsx`) | `ProducersClientLoadError`, `FailedListIsNotEmpty` |
 | A whole page whose one thing (an event, a business, a link) could not be read: «did not load» with a retry. Only a server «no» (`isRefusal`, `lib/errors.js`) shows not-found | `LoadFailedPage.jsx` | `FailedLoadIsNotMissing`, `structural/failed-is-not-missing` |
 | An owner's list before its first answer: loading rows, or the message above when the read failed | `ui/ListFirstLoad.jsx` | `FailedListIsNotEmpty` |
@@ -225,9 +226,9 @@ when the line is missing.
   bare `showToast(message, type)`.
 
 ## Gotchas
-- **Central components require `/adversarial-review`** even on a green
-  build — e.g. `MapClient.jsx`, `ProducerCard.jsx`
-  listed in `.claude/central-components.json` (workflow rule 20).
+- **Central components are RED tier** (testing.md «Rule 5a») — e.g.
+  `MapClient.jsx`, `ProducerCard.jsx`, listed in
+  `.claude/central-components.json`.
 - **One i18n mechanism**: `next-intl` only. The old
   `lib/language-context.js` (`useLanguage()`) and `lib/i18n-key-map.js` are
   deleted; `OneI18nMechanismGuard.test.js` fails if either comes back.

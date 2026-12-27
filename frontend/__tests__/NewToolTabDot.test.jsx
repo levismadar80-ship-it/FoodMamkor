@@ -13,7 +13,7 @@ const authState = { user: null };
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: authState.user, loading: false, logout: vi.fn() }),
 }));
-vi.mock("next-intl", () => ({ useTranslations: (scope) => (key) => `${scope}.${key}`, useLocale: () => "he" }));
+vi.mock("next-intl", () => ({ useTranslations: (scope) => (key) => `${scope}.${key}`, useLocale: () => "he", useMessages: () => ({}) }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/producer/dashboard",

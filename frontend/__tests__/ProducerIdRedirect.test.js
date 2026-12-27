@@ -47,7 +47,7 @@ vi.mock("@/lib/ssr-entity-fetch", () => ({ fetchSsrEntity: (a) => fetchSsrEntity
 vi.mock("@/app/[locale]/producer/[id]/ProducerDetail", () => ({ default: () => null }));
 
 import middleware from "@/middleware";
-import ProducerPage from "@/app/[locale]/producer/[id]/page";
+import ProducerPage, { generateMetadata } from "@/app/[locale]/producer/[id]/page";
 import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
 
 const ID = "11111111-2222-4333-8444-555555555555";
@@ -221,5 +221,26 @@ describe("page: fallback when the middleware did not redirect (MEH-3708)", () =>
     fetchSsrEntity.mockResolvedValue(null);
     await expect(ProducerPage(pageProps("he"))).rejects.toThrow("NEXT_NOT_FOUND");
     expect(permanentRedirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("a hidden business, ?preview=1 (refs MEH-4467)", () => {
+  const props = (search) => ({
+    params: Promise.resolve({ id: ID, locale: "he" }),
+    searchParams: Promise.resolve(search),
+  });
+
+  it("the middleware asks nothing with the flag, and answers a real 404 without it", async () => {
+    backend({ status: 404 });
+    expect(wasNotFound(await middleware(requestFor(`/producer/${ID}`, "?preview=1")))).toBe(false);
+    expect(wasNotFound(await middleware(requestFor(`/producer/${ID}`)))).toBe(true);
+  });
+
+  it("the page lets the browser ask with the flag, unindexed, and is not found without it", async () => {
+    fetchSsrEntity.mockResolvedValue(null);
+    expect((await ProducerPage(props({ preview: "1" }))).type).toBe(ProducerDetail);
+    expect((await generateMetadata(props({ preview: "1" }))).robots).toEqual({ index: false, follow: false });
+    await expect(ProducerPage(props({}))).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(generateMetadata(props({}))).rejects.toThrow("NEXT_NOT_FOUND");
   });
 });

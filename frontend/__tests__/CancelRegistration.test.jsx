@@ -69,6 +69,13 @@ describe("cancel page", () => {
     expect(screen.queryByTestId("registration-cancel-waitlisted")).toBeNull();
   });
 
+  it("MEH-4467 a spot was already offered → no promise of an email that was sent", async () => {
+    api.get.mockResolvedValue({ data: { ...INFO, status: "waitlisted", waitlist_offered: true } });
+    page();
+    expect((await screen.findByTestId("registration-cancel-waitlisted")).textContent).toBe(X.waitlist_offered);
+    expect(screen.getByTestId("registration-cancel-confirm").textContent).toBe(X.confirm_waitlist);
+  });
+
   it("registered → no waitlist line", async () => {
     api.get.mockResolvedValue({ data: INFO });
     page();

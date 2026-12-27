@@ -4,7 +4,7 @@ Use this variant when the diff extracts a helper, modifies a component in
 `.claude/central-components.json`, adds a new API endpoint, adds a new schema
 field consumed by frontend, or introduces a new React component.
 
-The base `/adversarial-review` FINDER doesn't reliably catch the PR #43 class:
+The base `/adversarial-review` doesn't reliably catch the PR #43 class:
 PR #43 (`fix/whatsapp-phone-normalize`) extracted `normalizePhone(producer.phone)`
 into a helper, deleted the local `const phone = producer.phone;` binding, and
 shipped. The helper had unit tests; the consumer JSX still referenced the bare
@@ -47,7 +47,7 @@ integration tests: `tests/test_api.py`.
 7. **New test file that should not be one** — Diff adds a test file while an
    existing file already covers the same function, route or component, or a test
    whose failing state nothing in the product can reach. Name the existing file,
-   or the reason the state is unreachable (testing-specs.md «Two questions
+   or the reason the state is unreachable (testing-specs.md «Three questions
    before a new test file»).
 
 ---

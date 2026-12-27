@@ -14,6 +14,7 @@
  *           e2e/flows/83-card-photo-to-page.spec.ts.
  */
 import { useCallback, useLayoutEffect, useState } from "react";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 /** The class both ends carry; app/globals.css styles it. */
 export const PHOTO_FLIGHT_CLASS = "business-photo";
@@ -62,7 +63,7 @@ export function usePhotoFlight(producerId) {
     releaseLast = setTapped;
     const photo = /** @type {HTMLImageElement | null} */ (event.currentTarget.querySelector("[data-business-card-media] img:not([data-blur-preview])"));
     tappedPhoto = photo?.complete && photo.naturalWidth ? { producerId, src: photo.currentSrc } : null;
-    setTapped(!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    setTapped(!prefersReducedMotion());
   }, [producerId]);
   return { name: tapped ? photoFlightName(producerId) : undefined, onClickCapture };
 }

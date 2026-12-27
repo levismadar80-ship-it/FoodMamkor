@@ -43,6 +43,7 @@ export default async function GroupBuysGuidePage({ params }) {
     <ToolGuide
       locale={locale}
       ns="group_buys_guide"
+      path={GROUP_BUYS_GUIDE_PATH}
       testId="group-buys-guide"
       ctaHref="/producer/dashboard/group-buys"
       answers={["cost", "no_goal", "too_many"]}

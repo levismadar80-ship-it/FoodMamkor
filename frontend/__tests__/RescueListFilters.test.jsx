@@ -10,7 +10,7 @@
  */
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { asDesktop, renderWithTopBar as withTopBar } from "./helpers/top-bar";
+import { asDesktop, withTopBar } from "./helpers/top-bar";
 
 import { HeIntl } from "./helpers/render-with-he";
 import he from "../messages/he.json";
@@ -19,7 +19,7 @@ import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { israelToday } from "@/lib/israel-date";
 import { clearUserLocation, setUserLocation } from "@/lib/user-location";
 
-const render = withTopBar("/rescue", HeIntl);
+const show = withTopBar("/rescue", HeIntl);
 
 const fetchOffers = vi.fn();
 vi.mock("@/lib/rescue", async (importOriginal) => {
@@ -98,7 +98,7 @@ beforeEach(() => {
 
 it("a suggestion commits its complete city, and clear removes the committed city", async () => {
   fetchOffers.mockResolvedValue([]);
-  render(<RescueList initialCity="תל אביב" />);
+  show(<RescueList initialCity="תל אביב" />);
   await screen.findByTestId("rescue-list-empty");
   const before = fetchOffers.mock.calls.length;
   // A button on the row, as on every list page; the typing is in its window.
@@ -115,7 +115,7 @@ it("a suggestion commits its complete city, and clear removes the committed city
 
 it("keeps bag imagery compact without hiding pickup, price, or stock", async () => {
   fetchOffers.mockResolvedValue([MANY[0]]);
-  render(<RescueList />);
+  show(<RescueList />);
   expect(await screen.findByTestId("rescue-row-image")).toHaveAttribute("data-offer-media", "thumbnail");
   expect(screen.getByTestId("rescue-row-pickup")).toHaveTextContent(he.rescue.row.pickup_label);
   expect(screen.getByTestId("rescue-row-price")).toBeVisible();
@@ -130,7 +130,7 @@ describe("RescueList filters", () => {
   it("a computer, 0 bags: no button, the empty state", async () => {
     asDesktop();
     fetchOffers.mockResolvedValue([]);
-    render(<RescueList />);
+    show(<RescueList />);
     await screen.findByTestId("rescue-list-empty");
     expect(screen.queryByTestId("header-filters-button")).toBeNull();
   });
@@ -138,14 +138,14 @@ describe("RescueList filters", () => {
   it("a computer, one bag: no button", async () => {
     asDesktop();
     fetchOffers.mockResolvedValue([MANY[0]]);
-    render(<RescueList />);
+    show(<RescueList />);
     await screen.findByTestId("rescue-list-rows");
     expect(screen.queryByTestId("header-filters-button")).toBeNull();
   });
 
   it("many bags: the panel opens on tap and offers only what matches a bag", async () => {
     fetchOffers.mockResolvedValue(MANY);
-    render(<RescueList />);
+    show(<RescueList />);
     expect(screen.queryByTestId("rescue-filters-sheet")).toBeNull();
     fireEvent.click(await screen.findByTestId("header-filters-button"));
     const panel = await screen.findByTestId("rescue-filters-sheet");
@@ -162,7 +162,7 @@ describe("RescueList filters", () => {
 
   it("a switch filters the list, the button counts it, «ניקוי הכל» brings it back", async () => {
     fetchOffers.mockResolvedValue(MANY);
-    render(<RescueList />);
+    show(<RescueList />);
     fireEvent.click(await screen.findByTestId("header-filters-button"));
     fireEvent.click(screen.getByTestId("rescue-filters-kosher"));
     await waitFor(() => expect(screen.queryByText("עסק 2")).toBeNull());
@@ -178,7 +178,7 @@ describe("RescueList filters", () => {
 
   it("a kind on the row filters the list, stays out of the «סינון» count, and «הכול» brings the rest back", async () => {
     fetchOffers.mockResolvedValue(MANY);
-    render(<RescueList />);
+    show(<RescueList />);
     const row = await screen.findByTestId("rescue-types");
     fireEvent.click(within(row).getByRole("button", { name: f.bakery }));
     await waitFor(() => expect(screen.queryByText("עסק 2")).toBeNull());
@@ -194,21 +194,21 @@ describe("RescueList filters", () => {
 
   it("one kind of bag: no row", async () => {
     fetchOffers.mockResolvedValue([MANY[0], offer("5", { category_slug: "bread" })]);
-    render(<RescueList />);
+    show(<RescueList />);
     await screen.findByTestId("rescue-list-rows");
     expect(screen.queryByTestId("rescue-types")).toBeNull();
   });
 
   it("one kind beside a bag of no kind: the row still narrows the list", async () => {
     fetchOffers.mockResolvedValue([MANY[0], offer("5", { category_slug: "bread" }), offer("6", {})]);
-    render(<RescueList />);
+    show(<RescueList />);
     fireEvent.click(within(await screen.findByTestId("rescue-types")).getByRole("button", { name: f.bakery }));
     await waitFor(() => expect(screen.queryByText("עסק 6")).toBeNull());
   });
 
   it("a picked kind is still named when a new location brings one bag", async () => {
     fetchOffers.mockResolvedValue(MANY);
-    render(<RescueList />);
+    show(<RescueList />);
     fireEvent.click(within(await screen.findByTestId("rescue-types")).getByRole("button", { name: f.bakery }));
     fetchOffers.mockResolvedValue([MANY[1]]);
     act(() => setUserLocation(32.8, 35));
@@ -219,7 +219,7 @@ describe("RescueList filters", () => {
 
   it("«הצגת N סלים» closes the panel", async () => {
     fetchOffers.mockResolvedValue(MANY);
-    render(<RescueList />);
+    show(<RescueList />);
     fireEvent.click(await screen.findByTestId("header-filters-button"));
     fireEvent.click(screen.getByRole("button", { name: /^הצגת .*סל/ }));
     await waitFor(() =>
@@ -229,7 +229,7 @@ describe("RescueList filters", () => {
 
   it("the home module (limit) never shows the button", async () => {
     fetchOffers.mockResolvedValue(MANY);
-    render(<RescueList limit={3} />);
+    show(<RescueList limit={3} />);
     await screen.findByTestId("rescue-list-rows");
     expect(screen.queryByTestId("header-filters-button")).toBeNull();
   });
@@ -241,7 +241,7 @@ describe("RescueList filters", () => {
       { ...offer("2", { category_slug: "veg" }), date: tomorrow },
     ];
     fetchOffers.mockResolvedValue(rows);
-    const view = render(<RescueList />);
+    const view = show(<RescueList />);
     fireEvent.click(await screen.findByTestId("header-filters-button"));
     fireEvent.click(within(screen.getByTestId("rescue-filters-day")).getByText(he.events.list.when_tomorrow));
     await waitFor(() => expect(screen.queryByText("עסק 1")).toBeNull());
@@ -271,7 +271,7 @@ function RescueAreaProbe() {
 describe("shared mobile Rescue toolbar", () => {
   it("opens the shared area picker without delivery choices and commits or clears the list city", async () => {
     fetchOffers.mockResolvedValue(MANY);
-    render(<><RescueAreaProbe /><RescueList /></>);
+    show(<><RescueAreaProbe /><RescueList /></>);
     // The header's button; the bar's own is hidden by CSS on a phone.
     await waitFor(() => expect(screen.getAllByRole("button", { name: he.home.location.choose_locality }).length).toBeGreaterThan(0));
     const [trigger] = screen.getAllByRole("button", { name: he.home.location.choose_locality });
@@ -299,14 +299,14 @@ describe("shared mobile Rescue toolbar", () => {
       const saved = useHeaderDiscoveryToolbar("/rescue")?.savedCity;
       return saved?.ready && <Pressable onClick={() => saved.onPick(saved.city)}>{`${saved.city}?`}</Pressable>;
     }
-    render(<><Offer /><RescueList /></>);
+    show(<><Offer /><RescueList /></>);
     fireEvent.click(await screen.findByRole("button", { name: "חיפה?" }));
     await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBe("חיפה"));
     localStorage.removeItem("user_city");
   });
   it.each([["zero", []], ["one", [MANY[0]]]])("%s offers: leaves city to the Area picker and hides sort and non-actionable filters", async (_label, offers) => {
     fetchOffers.mockResolvedValue(offers);
-    render(<RescueList />);
+    show(<RescueList />);
     const trigger = await screen.findByRole("button", { name: he.filters.sheet.title });
     fireEvent.click(trigger);
     const panel = await screen.findByTestId("rescue-filters-sheet");
@@ -322,7 +322,7 @@ describe("shared mobile Rescue toolbar", () => {
   it("many offers: available day, type/diet and sort stay independent of the selected area", async () => {
     const tomorrow = dayAfterToday();
     fetchOffers.mockResolvedValue([...MANY, { ...offer("4", { category_slug: "bread" }), date: tomorrow }]);
-    render(<RescueList initialCity="חיפה" />);
+    show(<RescueList initialCity="חיפה" />);
     await screen.findByText("עסק 4");
     fireEvent.click(screen.getByRole("button", { name: `${he.filters.sheet.title} · חיפה` }));
     const panel = await screen.findByTestId("rescue-filters-sheet");
@@ -343,7 +343,7 @@ describe("shared mobile Rescue toolbar", () => {
 
   it("the home module never registers as /rescue", async () => {
     fetchOffers.mockResolvedValue(MANY);
-    render(<RescueList limit={3} />);
+    show(<RescueList limit={3} />);
     await screen.findByTestId("rescue-list-rows");
     expect(screen.queryByTestId("header-bar-location")).toBeNull();
   });

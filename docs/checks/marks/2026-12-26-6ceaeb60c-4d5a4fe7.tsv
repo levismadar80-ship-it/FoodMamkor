@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+state	חותמת אריזה: אושרה	look	2	found	2026-12-26	6ceaeb60c7	project-files:next-train/rare-states/README.md	products.packaging_stamp_status=approved	לא נאמר כלום. תוקן בחבילה rare-states

@@ -3,7 +3,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { optionalChunk } from "@/lib/optional-chunk";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 // MEH-2245: the tab is the ROUTE (/events vs /experiences). MEH-3463: the URL
 // is the ONLY source of the tab — read through usePathname; a switch is a real
 // router.push, and the shared (whats-on)/layout.js keeps this screen mounted.
@@ -30,7 +30,7 @@ import FilterSheetSection from "@/components/FilterSheetSection";
 import { useUserCityInRender } from "@/lib/use-user-city";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { cityMatchKey } from "@/lib/order-delivery-days";
-import { WHEN_CHIP_PREFIX, WHEN_KEYS, matchesWhen } from "@/lib/event-date-filter";
+import { WHEN_CHIP_PREFIX, WHEN_KEYS, rowsWhen } from "@/lib/event-date-filter";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
 import useIsraelToday from "@/lib/use-israel-today";
 import ChipScrollRow from "@/components/ChipScrollRow";
@@ -70,7 +70,7 @@ import { releaseOfferCityGate } from "@/lib/offer-city-gate-inline";
 
 // MEH-869: category sets moved to the shared lib/event-categories.js
 // (were duplicated across 5 call-sites). withAll() prepends the "all" chip.
-const FilterSheet = dynamic(optionalChunk(() => import("@/components/FilterSheet"), "FilterSheet"));
+const FilterSheet = dynamic(windowChunk(() => import("@/components/FilterSheet"), "FilterSheet"), { ssr: false, loading: WindowLoading });
 
 const CATEGORY_KEYS = withAll(EVENT_CATEGORIES);
 
@@ -282,14 +282,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // The search first: the date shortcuts below count what it leaves.
   const found = useMemo(() => searchRows(rows), [rows, searchRows]);
   // MEH-3118: the date shortcut narrows the loaded rows on the Israel calendar.
-  const events = useMemo(
-    () => {
-      if (!when) return found;
-      // MEH-4020: a by-arrangement workshop has no date to match.
-      return found.filter((row) => !row.by_arrangement && matchesWhen(row.event_date, when, today));
-    },
-    [found, when, today],
-  );
+  const events = useMemo(() => rowsWhen(found, when, today), [found, when, today]);
   const activeCategories = isExp ? EXPERIENCE_CATEGORY_KEYS : CATEGORY_KEYS;
   const categoryLabel = (entry) =>
     isExp ? tExpCat(entry.labelKey) : tCat(entry.labelKey);
@@ -422,7 +415,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     return Object.fromEntries(
       WHEN_KEYS.map((k) => [
         `${WHEN_CHIP_PREFIX}${k}`,
-        datedRows.filter((row) => !row.by_arrangement && matchesWhen(row.event_date, k, today)).length,
+        rowsWhen(datedRows, k, today).length,
       ]),
     );
   }, [datedRows, today]);
@@ -640,7 +633,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                     : t(isExp ? "more_experiences_heading" : "more_events_heading")}
                 </SectionHeading>
                 {serverRows.slice(0, ELSEWHERE_ROWS).map((row) => (
-                  <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} />
+                  <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t, today)} freeLabel={t("free")} />
                 ))}
               </section>
             )}
@@ -652,7 +645,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             items={events}
             kind={isExp ? "experiences" : "events"}
             renderItem={(row) => (
-              <EventEntryRow entry={toEventEntry(row, tab, t)} freeLabel={t("free")} />
+              <EventEntryRow entry={toEventEntry(row, tab, t, today)} freeLabel={t("free")} />
             )}
           />
         ) : (
@@ -672,7 +665,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 </div>
                 <div>
                   {group.items.map((row, index) => (
-                    <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} lead={groupIndex === 0 && index === 0} />
+                    <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t, today)} freeLabel={t("free")} lead={groupIndex === 0 && index === 0} />
                   ))}
                 </div>
               </section>

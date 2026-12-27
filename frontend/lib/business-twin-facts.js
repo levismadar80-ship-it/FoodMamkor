@@ -21,6 +21,7 @@ import { ALLERGEN_CODES, allergensDeclared } from "./allergens.js";
 import { isOnVacation } from "./availability.js";
 import { contactHref } from "./contact-method.js";
 import { resolveDeliveryFee } from "./delivery-fee.js";
+import { areWeekDays } from "./delivery-days.js";
 import { deliveryTimeMessage } from "./delivery-time.js";
 import { extraHoursOf } from "./extra-hours.js";
 import { DAY_KEYS, parseHours, resolveStoreHours, sameWeeklyHours } from "./hours.js";
@@ -153,6 +154,13 @@ function costTerms({ fee, from = false, freeAbove, minOrder }, t) {
   ];
 }
 
+/** @param {string[]} days @param {T} t */
+function dayTerm(days, t) {
+  if (!days.length) return null;
+  const key = !areWeekDays(days) ? "dispatch_text" : days.length === 1 ? "delivery_day_label" : "delivery_day_group";
+  return t(`${DELIVERY}.${key}`, { day: days.join(", ") });
+}
+
 /** Towns on the same terms share one line. @param {any} p @param {T} t @param {boolean} ownFee */
 function areaLines(p, t, ownFee) {
   /** @type {Map<string, string[]>} */
@@ -166,7 +174,7 @@ function areaLines(p, t, ownFee) {
     const key = joined([
       oneLine(area.zone_name),
       ...terms,
-      days.length ? t(`${DELIVERY}.${days.length === 1 ? "delivery_day_label" : "delivery_day_group"}`, { day: days.join(", ") }) : null,
+      dayTerm(days, t),
       ...timeTerms(area, t),
     ]);
     towns.set(key, [...(towns.get(key) || []), oneLine(area.city)]);

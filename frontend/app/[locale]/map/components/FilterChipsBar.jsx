@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import DiscoveryAppliedFilters, { AppliedFiltersNote } from "@/components/DiscoveryAppliedFilters";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { resolveCategoryGlyph } from "@/lib/category-registry";
-import FilterSheet from "@/components/FilterSheet";
 import DeliveryContextBanner from "./DeliveryContextBanner";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
@@ -14,6 +13,11 @@ import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { useMediaQuery } from "@/lib/use-client-store";
 import { useFacetCounts } from "@/lib/use-facet-counts";
 import Pressable from "@/components/ui/Pressable";
+import dynamic from "next/dynamic";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
+
+// Loaded on the first open, like the events page (keeps it out of /map's first-load JS, spec 60).
+const FilterSheet = dynamic(windowChunk(() => import("@/components/FilterSheet"), "FilterSheet"), { ssr: false, loading: WindowLoading });
 
 /**
  * The /map filter bar: the category chips, a tag list of what is applied, and
@@ -159,7 +163,7 @@ function FilterChipsBarLayout({
     );
 
   const { counts: optionCounts, settled: optionCountsSettled } = useFacetCounts(sheetOpen, listParams);
-  const filterSheet = (
+  const filterSheet = sheetOpen && (
     <FilterSheet
       open={sheetOpen}
       onClose={closeSheet}

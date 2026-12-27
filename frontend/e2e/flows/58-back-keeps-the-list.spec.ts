@@ -35,6 +35,7 @@
  *           the list is still to load near the card (a page that landed
  *           after Back grew the held page height by 1085px, WebKit).
  */
+import { answerWithOneRow } from "./_whats-on-row";
 import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
 import { installFrame, onDrawnPage, openDrawn } from "./_drawn-page";
 import { RUN_FIXTURE_NAME, stableCards, stableCatalog } from "./_stable-catalog";

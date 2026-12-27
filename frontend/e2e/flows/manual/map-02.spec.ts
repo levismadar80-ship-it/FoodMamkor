@@ -653,14 +653,17 @@ test.describe("manual › /map categories + city live in the URL (MEH-2049 PR 2)
     // a moment later would otherwise pass.
     await expect.poll(() => new URL(page.url()).search, { timeout: 10_000 }).toBe("");
     await expect(shellOf(page, info).getByTestId("map-card"), "the unfiltered list is drawn").toHaveCount(PRODUCERS.length, FIRST_PAINT);
-    // The «סינון» panel asks for its numbers when the browser is idle
-    // (lib/use-facet-counts.js): a read of its own, never of a bad value either.
-    const lists = catalog.seen.filter((u) => !u.searchParams.has("facets"));
-    expect(lists, "one list request: the unfiltered mount load").toHaveLength(1);
-    for (const { searchParams } of catalog.seen) {
-      expect(searchParams.getAll("category")).toEqual([]);
-      expect(searchParams.get("near_city")).toBeNull();
-      expect(searchParams.get("delivery_city")).toBeNull();
+    // The «סינון» numbers are asked of the same list when the browser is idle
+    // (facets=true&limit=1, lib/use-facet-counts.js, Sapir 26/12): not a load.
+    const loads = catalog.seen.filter((u) => u.searchParams.get("facets") !== "true");
+    expect(loads, "one /producers list load: the unfiltered mount load").toHaveLength(1);
+    expect(loads[0].searchParams.getAll("category")).toEqual([]);
+    expect(loads[0].searchParams.get("near_city")).toBeNull();
+    expect(loads[0].searchParams.get("delivery_city")).toBeNull();
+    // And the numbers, if asked yet, were asked of that same unfiltered list.
+    for (const facets of catalog.seen.filter((u) => u.searchParams.get("facets") === "true")) {
+      expect(facets.searchParams.getAll("category"), "the numbers' ask keeps no dropped category").toEqual([]);
+      expect(facets.searchParams.get("near_city"), "the numbers' ask keeps no dropped city").toBeNull();
     }
   });
 });
@@ -685,6 +688,9 @@ test("mobile: keyword, exact category and delivery days survive list → map →
     u.searchParams.getAll("category").includes(category),
     ["חמישי", "שישי"].every((day) => u.searchParams.getAll("delivery_days").includes(day)),
     !u.searchParams.has("near_city"),
+    // Each page also asks for the filter counts with the same filters
+    // (lib/use-facet-counts.js), whenever the browser is idle. Not its list.
+    !u.searchParams.has("facets"),
   ].every(Boolean);
   await page.goto(`/producers?${query}`);
   await expect.poll(() => catalog.seen.some(matches)).toBe(true);
@@ -692,6 +698,9 @@ test("mobile: keyword, exact category and delivery days survive list → map →
   // The phone's one way to the map is the bottom nav, which carries the filters.
   await expect(page.getByTestId("bottom-nav").locator('a[href*="/map?"]')).toBeInViewport();
   await page.getByTestId("bottom-nav").locator('a[href*="/map?"]').click();
+  // The header reads the same on both pages, so without this the reload below
+  // can reload the list the click was still leaving.
+  await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/map$/);
   await expect.poll(() => catalog.seen.slice(beforeMap).some(matches)).toBe(true);
   await expect(page.getByTestId("header-discovery-scope")).toContainText("שישי");
   await expect(page.getByTestId("header-search-mobile")).toContainText("לחם מחמצת");

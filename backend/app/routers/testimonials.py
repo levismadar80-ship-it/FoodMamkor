@@ -27,9 +27,6 @@ from app.cloudinary_utils import destroy_image
 from app.database import get_db
 from app.models import Producer, User
 from app.rate_limit import limiter
-from app.routers.product_organize import (  # REUSES: the owner's business, 404 Hebrew
-    _my_producer,
-)
 from app.routers.upload import (  # REUSES: one size cap, one sniff, one folder rule
     _upload_to_own_folder,
     read_validated_image,
@@ -42,6 +39,7 @@ from app.schemas.testimonials import (
 from app.services import admin_audit
 from app.utils.db_worker import run_db_worker_anyio
 from app.services import testimonials as svc
+from app.services.producer_queries import get_producer_or_404
 
 router = APIRouter(prefix="/producers/me", tags=["producer-management"])
 admin_router = APIRouter(prefix="/admin", tags=["admin"])
@@ -52,7 +50,7 @@ def list_my_testimonials(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
-    return svc.entries(_my_producer(user, db))
+    return svc.entries(get_producer_or_404(db, user.producer_id))
 
 
 @router.post("/testimonials", response_model=TestimonialOut, status_code=201)
@@ -80,7 +78,7 @@ async def upload_my_testimonial(
 
 
 def _room_for_one_more(user: User, db: Session) -> Producer:
-    producer = _my_producer(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     svc.check_room(producer)  # before Cloudinary, so a full list orphans nothing
     return producer
 
@@ -93,7 +91,7 @@ def delete_my_testimonial(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Response:
-    url = svc.remove(db, _my_producer(user, db), str(testimonial_id))
+    url = svc.remove(db, get_producer_or_404(db, user.producer_id), str(testimonial_id))
     # After the commit, and only if no row still stores it (MEH-3247).
     destroy_image(url, context="testimonials.delete", db=db)
     return Response(status_code=204)

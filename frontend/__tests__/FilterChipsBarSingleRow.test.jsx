@@ -6,16 +6,21 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, within, fireEvent } from "@testing-library/react";
-import { asDesktop, renderWithTopBar as withTopBar } from "./helpers/top-bar";
+import { asDesktop, withTopBar } from "./helpers/top-bar";
 
 import FilterChipsBar from "@/app/[locale]/map/components/FilterChipsBar";
 import CitySearch from "@/components/CitySearch";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import Pressable from "@/components/ui/Pressable";
 
-const render = withTopBar("/map");
+const show = withTopBar("/map");
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
+// The «סינון» panel is loaded on first open (next/dynamic); here it is the real panel, at once.
+vi.mock("next/dynamic", async () => {
+  const { default: FilterSheet } = await import("@/components/FilterSheet");
+  return { default: () => FilterSheet };
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -51,7 +56,7 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
   // delivery and pickup are picked in the city dialog.
   it("computer (default): the row holds the categories alone; «סינון» in the header opens the panel", () => {
     asDesktop();
-    render(<FilterChipsBar {...baseProps} />);
+    show(<FilterChipsBar {...baseProps} />);
     const row = screen.getByTestId("map-desktop-row");
     expect(within(row).getAllByRole("button")).toHaveLength(CATS.length);
     expect(row).toContainElement(meatChip());
@@ -63,13 +68,13 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
 
   it("both layouts are mounted, and only the one on screen answers the header", () => {
     asDesktop();
-    render(<><FilterChipsBar {...baseProps} /><FilterChipsBar {...baseProps} singleRow /></>);
+    show(<><FilterChipsBar {...baseProps} /><FilterChipsBar {...baseProps} singleRow /></>);
     fireEvent.click(screen.getByTestId("header-filters-button"));
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 
   it("phone (singleRow): ONE rail — the categories, then the service chips, as on /producers", () => {
-    render(<FilterChipsBar {...baseProps} singleRow />);
+    show(<FilterChipsBar {...baseProps} singleRow />);
     const rail = screen.getByTestId("map-service-row");
     expect(rail).toContainElement(meatChip());
     expect(rail.className).not.toContain("mt-1");
@@ -97,7 +102,7 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
         </Pressable>
       );
     }
-    render(
+    show(
       <>
         <TestHeader />
         <FilterChipsBar {...baseProps} singleRow scopeLabel="חיפה"
@@ -120,14 +125,14 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
   });
 
   it("phone (singleRow): the service chips are their own named group, not part of the category list", () => {
-    render(<FilterChipsBar {...baseProps} singleRow />);
+    show(<FilterChipsBar {...baseProps} singleRow />);
     const group = screen.getByRole("group", { name: "map.chip_scroll.attribute_aria" });
     expect(group).toContainElement(screen.getByTestId("map-service-chip-has_delivery"));
     expect(group).not.toContainElement(meatChip());
   });
 
   it("phone (singleRow): the sort is the first control inside «סינון», not on the page (MEH-3080)", () => {
-    render(<FilterChipsBar {...baseProps} singleRow sortControl={<span data-testid="the-sort" />} />);
+    show(<FilterChipsBar {...baseProps} singleRow sortControl={<span data-testid="the-sort" />} />);
     expect(screen.queryByTestId("the-sort")).toBeNull();
     fireEvent.click(screen.getByTestId("header-filters-button"));
     const sheet = screen.getByRole("dialog");
@@ -137,7 +142,7 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
 
   it("phone (singleRow): a category chip still calls its handler", () => {
     const onCategoryChipClick = vi.fn();
-    render(<FilterChipsBar {...baseProps} singleRow onCategoryChipClick={onCategoryChipClick} />);
+    show(<FilterChipsBar {...baseProps} singleRow onCategoryChipClick={onCategoryChipClick} />);
     fireEvent.click(meatChip());
     expect(onCategoryChipClick).toHaveBeenCalledTimes(1);
   });
@@ -164,7 +169,7 @@ describe("FilterChipsBar — active services are visible above the mobile catego
   });
 
   it("shows a selected service once, above the category rail", () => {
-    render(<FilterChipsBar {...props({ categoryKeys: [], has_delivery: true }, true)} />);
+    show(<FilterChipsBar {...props({ categoryKeys: [], has_delivery: true }, true)} />);
     const pill = screen.getByTestId("map-active-filter-tag");
     expect(pill).toHaveAttribute("data-filter-key", "has_delivery");
     expect(screen.queryByTestId("map-service-chip-has_delivery")).toBeNull();
@@ -172,7 +177,7 @@ describe("FilterChipsBar — active services are visible above the mobile catego
   });
 
   it("adds newly applied services to the header summary without scrolling the category rail", () => {
-    const { rerender } = render(<FilterChipsBar {...props({ categoryKeys: [], has_delivery: true }, true)} />);
+    const { rerender } = show(<FilterChipsBar {...props({ categoryKeys: [], has_delivery: true }, true)} />);
     Element.prototype.scrollIntoView.mockClear();
     rerender(<FilterChipsBar {...props({ categoryKeys: ["meat"], has_delivery: true, pickup_points: true }, true)} />);
     expect(screen.getAllByTestId("map-active-filter-tag").map((tag) => tag.dataset.filterKey)).toEqual(["has_delivery", "pickup_points"]);
@@ -181,20 +186,20 @@ describe("FilterChipsBar — active services are visible above the mobile catego
   });
 
   it("phone: no service chip in the gated list → no hairline", () => {
-    const { container } = render(
+    const { container } = show(
       <FilterChipsBar {...props({ categoryKeys: [] }, true)} visibleToggleChips={[{ key: "verified" }]} />,
     );
     expect(container.querySelector("span.w-px")).toBeNull();
   });
 
   it("nothing lit, phone: no service chip is scrolled into view", () => {
-    render(<FilterChipsBar {...props({ categoryKeys: [] }, true)} />);
+    show(<FilterChipsBar {...props({ categoryKeys: [] }, true)} />);
     const chip = screen.getByTestId("map-service-chip-has_delivery");
     expect(Element.prototype.scrollIntoView.mock.contexts).not.toContain(chip);
   });
 
   it("משלוח on, desktop: no service chip on the row (it is picked in the city dialog), nothing scrolls", () => {
-    render(<FilterChipsBar {...props({ categoryKeys: [], has_delivery: true }, false)} />);
+    show(<FilterChipsBar {...props({ categoryKeys: [], has_delivery: true }, false)} />);
     expect(screen.queryByTestId("map-service-chip-has_delivery")).toBeNull();
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });

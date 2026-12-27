@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor, within } from "@testing-library/react";
-import { renderWithTopBar as withTopBar } from "./helpers/top-bar";
+import { withTopBar } from "./helpers/top-bar";
 import ProducersClient from "@/components/ProducersClient";
 
 // MEH-1081 (MEH-1077 DISC-04): /producers gains a canonical category axis —
@@ -195,7 +195,7 @@ import api from "@/lib/api";
 import { resetCatalogSnapshot } from "./helpers/catalog-snapshot";
 import { resetCatalogSnapshotCache } from "@/lib/use-catalog-snapshot";
 
-const render = withTopBar("/producers");
+const show = withTopBar("/producers");
 
 // MEH-1088 Part A: category chips with 0 approved producers are hidden once the
 // catalog is fully loaded. These tests exercise the chips, so the fixture seeds
@@ -254,7 +254,7 @@ beforeEach(() => {
 
 describe("/producers category axis (MEH-1081)", () => {
   it("clicking a category chip pushes ?category=<id> (Back cancels) and fetches with the id", async () => {
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     const row = await screen.findByTestId("chip-row-category");
     fireEvent.click(within(row).getByText(PANTRY));
     // MEH-1084: category selection is a push (new view), not a replace.
@@ -267,7 +267,7 @@ describe("/producers category axis (MEH-1081)", () => {
 
   it("deep-link ?category=18 hydrates: chip active + mount fetch carries the id", async () => {
     params = { category: "18" };
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     // MEH-1465: the category renders ONLY in the chip row now (the removable
     // strip tag was removed) — scope to the row for the active-state assertion.
     const row = await screen.findByTestId("chip-row-category");
@@ -288,7 +288,7 @@ describe("/producers category axis (MEH-1081)", () => {
       if (path === "/producers/count") return Promise.resolve({ data: { count: 2 } });
       return Promise.resolve({ data: [honey], headers: { "x-total-count": "1" } });
     });
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     const counter = await screen.findByTestId("producers-results-counter");
     // 26/12: the line is the count alone; the lit chip names the category.
     await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(PANTRY));
@@ -305,7 +305,7 @@ describe("/producers category axis (MEH-1081)", () => {
   });
 
   it("no category chosen → the count alone, and no widen hint", async () => {
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     const counter = await screen.findByTestId("producers-results-counter");
     expect(counter.textContent).not.toContain(" · ");
     // MEH-4467: h1 → the count as level 2 → the cards (h3), no skipped level.
@@ -315,7 +315,7 @@ describe("/producers category axis (MEH-1081)", () => {
 
   it("category composes with a toggle chip — both in URL and fetch params", async () => {
     // MEH-1259: was the "אורגני" toggle (now removed) — use "ללא גלוטן".
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     const row = await screen.findByTestId("chip-row-category");
     fireEvent.click(within(row).getByText(PANTRY));
     // MEH-1862: the attribute axes moved off the toggle row into the FilterSheet,
@@ -337,7 +337,7 @@ describe("/producers category axis (MEH-1081)", () => {
 
   it("the 'all' sentinel + clear-all drop the category via replace; re-select pushes", async () => {
     params = { category: "18" };
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     const row = await screen.findByTestId("chip-row-category");
     // "all" returns to baseline → replace (no history push → no double-Back).
     fireEvent.click(within(row).getByText("producers.filters.category_all"));
@@ -363,7 +363,7 @@ describe("/producers category multi-select OR (MEH-1465)", () => {
   const lastFetchCategory = () => producersCalls().at(-1)?.category;
 
   it("selecting two categories unions them: both active, both in URL, both fetched", async () => {
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     const row = await screen.findByTestId("chip-row-category");
     fireEvent.click(within(row).getByText(MEAT)); // id 1
     fireEvent.click(within(row).getByText(PANTRY)); // id 18
@@ -378,7 +378,7 @@ describe("/producers category multi-select OR (MEH-1465)", () => {
   });
 
   it("re-tapping a selected category removes just that one (replace, union shrinks)", async () => {
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     const row = await screen.findByTestId("chip-row-category");
     fireEvent.click(within(row).getByText(MEAT));
     fireEvent.click(within(row).getByText(PANTRY));
@@ -392,7 +392,7 @@ describe("/producers category multi-select OR (MEH-1465)", () => {
 
   it("multi-value deep-link ?category=1&category=18 hydrates both chips active + fetches both", async () => {
     params = { category: ["1", "18"] };
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     const row = await screen.findByTestId("chip-row-category");
     expect(within(row).getByText(MEAT).dataset.active).toBe("true");
     expect(within(row).getByText(PANTRY).dataset.active).toBe("true");
@@ -404,7 +404,7 @@ describe("/producers category multi-select OR (MEH-1465)", () => {
 
   it('"הכל" clears the whole union in one tap', async () => {
     params = { category: ["1", "18"] };
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     const row = await screen.findByTestId("chip-row-category");
     fireEvent.click(within(row).getByText("producers.filters.category_all"));
     expect(catParams(lastReplaceUrl())).toEqual([]);
@@ -421,7 +421,7 @@ describe("MEH-1088 Part A — hide zero-producer category chips", () => {
   ];
 
   it("hides a category with 0 approved producers; keeps 'הכל' and non-empty ones", async () => {
-    render(<ProducersClient {...PROPS} initialItems={ONLY_MEAT} initialTotal={1} />);
+    show(<ProducersClient {...PROPS} initialItems={ONLY_MEAT} initialTotal={1} />);
     const row = await screen.findByTestId("chip-row-category");
     expect(within(row).getByText("producers.filters.category_all")).toBeInTheDocument();
     expect(within(row).getByText(MEAT)).toBeInTheDocument();
@@ -430,7 +430,7 @@ describe("MEH-1088 Part A — hide zero-producer category chips", () => {
 
   it("keeps a URL-active category visible even at 0 producers (clear flow intact)", async () => {
     params = { category: "18" }; // דבש active via URL, but no דבש producer loaded
-    render(<ProducersClient {...PROPS} initialItems={ONLY_MEAT} initialTotal={1} />);
+    show(<ProducersClient {...PROPS} initialItems={ONLY_MEAT} initialTotal={1} />);
     const row = await screen.findByTestId("chip-row-category");
     expect(within(row).getByText(PANTRY)).toBeInTheDocument();
     expect(within(row).getByText(PANTRY).dataset.active).toBe("true");
@@ -438,7 +438,7 @@ describe("MEH-1088 Part A — hide zero-producer category chips", () => {
 
   it("does NOT hide any category while the catalog is not fully loaded (more pages)", async () => {
     // totalPages 2 → hasMore true → nothing filtered (a later page may hold דבש).
-    render(<ProducersClient {...PROPS} initialItems={ONLY_MEAT} initialTotal={20} totalPages={2} />);
+    show(<ProducersClient {...PROPS} initialItems={ONLY_MEAT} initialTotal={20} totalPages={2} />);
     const row = await screen.findByTestId("chip-row-category");
     expect(within(row).getByText(MEAT)).toBeInTheDocument();
     expect(within(row).getByText(PANTRY)).toBeInTheDocument();
@@ -451,7 +451,7 @@ describe("/producers — removing city/search preserves the category selection (
 
   it("removing the city chip keeps the 2 selected categories (URL + fetch)", async () => {
     params = { city: "חיפה" }; // city seeded from the URL → the lit city chip renders
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     const row = await screen.findByTestId("chip-row-category");
     fireEvent.click(within(row).getByText(MEAT)); // id 1
     fireEvent.click(within(row).getByText(PANTRY)); // id 18
@@ -469,7 +469,7 @@ describe("/producers — removing city/search preserves the category selection (
 
   it("removing the search chip keeps the selected category", async () => {
     params = { q: "עגבניה" };
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     const row = await screen.findByTestId("chip-row-category");
     fireEvent.click(within(row).getByText(PANTRY)); // id 18
     fireEvent.click(screen.getByTestId("active-search-chip"));
@@ -485,7 +485,7 @@ describe("/producers — removing city/search preserves the category selection (
 describe("/producers — a city filter has one control (MEH-2428)", () => {
   it("?city=חיפה → exactly one button names the city, and it is the header's", async () => {
     params = { city: "חיפה", vegetarian: "1" };
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     await screen.findByTestId("chip-row-category");
     // The empty list below names every filter too; the bar has one control.
     const empty = screen.queryByTestId("producers-filter-empty");
@@ -507,7 +507,7 @@ describe("/producers — rows from the server shell (MEH-4063)", () => {
       if (path === "/producers/count") return Promise.resolve({ data: { count: 0 } });
       return Promise.resolve({ data: [], headers: { "x-total-count": "0" } });
     });
-    render(<ProducersClient {...PROPS} initialCategories={CATEGORIES} />);
+    show(<ProducersClient {...PROPS} initialCategories={CATEGORIES} />);
     // No await: the row must not depend on any request.
     expect(within(screen.getByTestId("chip-row-category")).getByText(MEAT)).toBeTruthy();
     expect(api.get.mock.calls.some(([path]) => path === "/categories")).toBe(true);
@@ -518,7 +518,7 @@ describe("/producers — rows from the server shell (MEH-4063)", () => {
       if (path === "/categories") return new Promise(() => {});
       return Promise.resolve({ data: [], headers: { "x-total-count": "0" } });
     });
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     expect(screen.queryByText(MEAT)).toBeNull();
   });
 
@@ -527,7 +527,7 @@ describe("/producers — rows from the server shell (MEH-4063)", () => {
       if (path === "/categories") return new Promise(() => {});
       return Promise.resolve({ data: [], headers: { "x-total-count": "0" } });
     });
-    render(<ProducersClient {...PROPS} initialCategories={{ detail: "boom" }} />);
+    show(<ProducersClient {...PROPS} initialCategories={{ detail: "boom" }} />);
     expect(screen.queryByText(MEAT)).toBeNull();
   });
 });
@@ -543,10 +543,10 @@ describe("/producers — gated chips from the server's counts (MEH-4063)", () =>
 
   it("the server's counts add the gated chips to the first render while the snapshot is pending", async () => {
     await pending();
-    const without = render(<ProducersClient {...PROPS} />);
+    const without = show(<ProducersClient {...PROPS} />);
     const before = toggleKeys();
     without.unmount();
-    render(<ProducersClient {...PROPS} initialChipGate={{ counts: { vegan: 5, site_orders: 1 }, complete: true }} />);
+    show(<ProducersClient {...PROPS} initialChipGate={{ counts: { vegan: 5, site_orders: 1 }, complete: true }} />);
     const after = toggleKeys();
     expect(before).not.toContain("producers-promoted-chip-site_orders");
     expect(after).toContain("producers-promoted-chip-site_orders");
@@ -565,7 +565,7 @@ describe("/producers — the whole catalog is asked for only when it is needed (
   });
 
   it("with the server's counts: no GET /producers on load, one when the filter sheet opens", async () => {
-    render(<ProducersClient {...PROPS} initialChipGate={GATE} />);
+    show(<ProducersClient {...PROPS} initialChipGate={GATE} />);
     // The control: the page's own mount reads did run.
     await waitFor(() => expect(api.get.mock.calls.map(([path]) => path)).toContain("/categories"));
     expect(producersCalls()).toHaveLength(0);
@@ -580,7 +580,7 @@ describe("/producers — the whole catalog is asked for only when it is needed (
   });
 
   it.each(["pointerEnter", "touchStart", "focus"])("%s on the filters button asks before the click, once", async (event) => {
-    render(<ProducersClient {...PROPS} initialChipGate={GATE} />);
+    show(<ProducersClient {...PROPS} initialChipGate={GATE} />);
     const filters = screen.getByTestId("header-filters-button");
     fireEvent[event](filters);
     expect(producersCalls()).toHaveLength(1);
@@ -590,7 +590,7 @@ describe("/producers — the whole catalog is asked for only when it is needed (
   });
 
   it("without them (the server read failed) the browser asks on load, as before", async () => {
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     await waitFor(() => expect(producersCalls()).toHaveLength(1));
   });
 });

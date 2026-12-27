@@ -498,33 +498,33 @@ describe("topBadges", () => {
 // MEH-1439: dietary badges light on has_X_products (ANY marked product, MEH-479),
 // so the tooltip must not claim the WHOLE catalog. The old copy over-claimed
 // ("כל המוצרים טבעוניים", "המוצרים מתאימים...") — same over-claim risk family as
-// MEH-1259 organic. New copy = "לעסק יש מוצרים ... מסומנים בקטלוג".
+// MEH-1259 organic. New copy = "לבית העסק יש מוצרים ... מסומנים בקטלוג".
 describe("dietary badge tooltips — any-product semantics (MEH-1439)", () => {
   it("vegan tooltip states any-product semantics, not 'all products'", () => {
     // MEH-1508 (Sapir 09/11): + the milk/egg allergy sentence.
     expect(heBadgeCopy(BADGE_CONFIG.vegan).tooltip).toBe(
-      "לעסק יש מוצרים טבעוניים מסומנים בקטלוג. אם יש אלרגיה לחלב או לביצים, כדאי לשאול אותם ישירות.",
+      "יש מוצרים טבעוניים מסומנים בקטלוג. אם יש אלרגיה לחלב או לביצים, כדאי לשאול את בית העסק.",
     );
     expect(heBadgeCopy(BADGE_CONFIG.vegan).tooltip).not.toMatch(/כל המוצרים/);
   });
 
   it("gluten_free tooltip states any-product semantics", () => {
     expect(heBadgeCopy(BADGE_CONFIG.gluten_free).tooltip).toBe(
-      "לעסק יש מוצרים ללא גלוטן מסומנים בקטלוג.",
+      "לבית העסק יש מוצרים ללא גלוטן מסומנים בקטלוג.",
     );
     expect(heBadgeCopy(BADGE_CONFIG.gluten_free).tooltip).not.toMatch(/צליאק/);
   });
 
   it("lactose_free tooltip states any-product semantics", () => {
     expect(heBadgeCopy(BADGE_CONFIG.lactose_free).tooltip).toBe(
-      "לעסק יש מוצרים ללא לקטוז מסומנים בקטלוג.",
+      "לבית העסק יש מוצרים ללא לקטוז מסומנים בקטלוג.",
     );
   });
 
   // MEH-1438: vegetarian tooltip mirrors the same any-product wording.
   it("vegetarian tooltip states any-product semantics", () => {
     expect(heBadgeCopy(BADGE_CONFIG.vegetarian).tooltip).toBe(
-      "לעסק יש מוצרים צמחוניים מסומנים בקטלוג.",
+      "לבית העסק יש מוצרים צמחוניים מסומנים בקטלוג.",
     );
   });
 });

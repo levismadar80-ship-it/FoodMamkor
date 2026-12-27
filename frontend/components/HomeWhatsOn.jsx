@@ -65,6 +65,7 @@ import { formatEventDate } from "@/lib/format-date";
 import { MARKET_TIME_ZONE } from "@/lib/site-region"; // MEH-4443
 import { israelNowParts } from "@/lib/order-window-status";
 import { formatPrice } from "@/lib/utils";
+import CardRail from "@/components/ui/CardRail";
 import SectionHeading from "@/components/ui/SectionHeading";
 import StruckPrice from "@/components/ui/StruckPrice";
 import { agorotToShekels } from "@/lib/money";
@@ -541,11 +542,7 @@ function WhatsOnCard({ entry, labels, wide = false }) {
   const meta = [entry.who, placeInLabel ? null : cityLabel(entry.city)].filter(Boolean).join(" · ");
   const price = labels.price(entry);
   return (
-    <li
-      data-testid="whats-on-row"
-      data-type={entry.type}
-      className={`${wide ? "w-full" : "w-[74%] sm:w-80"} shrink-0 snap-start lg:w-auto lg:[&:nth-child(n+4)]:hidden`}
-    >
+    <div data-testid="whats-on-row" data-type={entry.type} className="h-full">
       <Link
         href={entry.href}
         className={`group relative flex h-full flex-col${wide ? " lg:flex-row" : ""} ${CARD_SURFACE} ${CARD_SURFACE_HOVER}`}
@@ -571,7 +568,9 @@ function WhatsOnCard({ entry, labels, wide = false }) {
             <span className="mt-0.5 font-headline-md text-lg font-bold leading-snug text-text line-clamp-2 group-hover:text-primary" lang={hebrewLang(entry.title)}>
               {entry.title}
             </span>
-            {meta && <span className="mt-0.5 text-sm text-fg-muted line-clamp-1">{keepNumbersWhole(meta)}</span>}
+            {/* At the bottom of the words, so it is level across the row
+                whether a title takes one line or two. */}
+            {meta && <span className="mt-auto pt-0.5 text-sm text-fg-muted line-clamp-1">{keepNumbersWhole(meta)}</span>}
           </span>
           <span className="flex flex-wrap items-baseline justify-between gap-x-2 pt-1">
             {/* The calendar tile is decoration to assistive tech (the picture
@@ -606,12 +605,9 @@ function WhatsOnCard({ entry, labels, wide = false }) {
           </span>
         </div>
       </Link>
-    </li>
+    </div>
   );
 }
-
-/** @type {Record<number, string>} */
-const ROW_COLS = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2" };
 
 /**
  * One row: title and destination link, a lead, then the cards.
@@ -636,16 +632,14 @@ function WhatsOnGroup({ group, first, labels }) {
       </div>
       <p className="text-sm text-fg-muted" data-testid="whats-on-group-lead">{group.lead}</p>
       {/* A phone scrolls the row sideways (the «קטגוריות» strip's own classes,
-          HomeCategoryGrid.jsx:77); from lg it is a 3-up grid. 24/12/2026: a card
+          HomeCategoryGrid.jsx:77); from md arrows bring the rest (CardRail). 24/12/2026: a card
           that is alone fills the row, photo beside words, and two share it;
           a third of the width left most of the row blank. */}
-      {/* MEH-4547: a rail on the phone, its first three on desktop (the
-          «see all» link is on both); 69-viewport-parity.spec.ts skips it. */}
-      <ul data-parity-trim className={`relative mt-4 flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity -mx-4 px-4 scroll-px-4 lg:mx-0 lg:grid ${ROW_COLS[group.entries.length] ?? "lg:grid-cols-3"} lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0`}>
+      <CardRail fill className="mt-4" colClassName={group.entries.length === 1 ? "auto-cols-[100%]" : undefined}>
         {group.entries.map((entry) => (
           <WhatsOnCard key={entry.key} entry={entry} labels={labels} wide={group.entries.length === 1} />
         ))}
-      </ul>
+      </CardRail>
     </div>
   );
 }

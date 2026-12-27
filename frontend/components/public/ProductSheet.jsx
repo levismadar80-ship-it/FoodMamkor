@@ -31,7 +31,7 @@ import RowOrderControl, { addedInSheet } from "@/components/public/RowOrderContr
 import { hasNumericPrice } from "@/lib/product-price";
 import { pickedOf } from "@/lib/product-variants";
 import { hasOptions } from "@/lib/dish-choice";
-import { tabStops } from "@/lib/tab-stops";
+import { keepTabInside } from "@/lib/tab-stops";
 import {
   getWhatsAppHref,
   normalizePhone,
@@ -276,20 +276,7 @@ export default function ProductSheet({
         onClose();
         return;
       }
-      if (e.key !== "Tab") return;
-      const els = tabStops(dialogRef.current);
-      if (!els.length) return;
-      const first = els[0];
-      const last = els[els.length - 1];
-      // MEH-3271: focus that has left the panel is pulled back in.
-      const outside = !dialogRef.current?.contains(document.activeElement);
-      if (e.shiftKey && (document.activeElement === first || outside)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || outside)) {
-        e.preventDefault();
-        first.focus();
-      }
+      if (e.key === "Tab") keepTabInside(e, dialogRef.current);
     };
     window.addEventListener("keydown", onKey);
     return () => {

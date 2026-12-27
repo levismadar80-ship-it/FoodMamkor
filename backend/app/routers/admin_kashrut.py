@@ -9,7 +9,6 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.services.business_owner import owner_account
-from app.services.producer_queries import business_not_found
 from app.api_errors import api_error_detail
 from app.services.producer_queries import get_producer_or_404
 from app.auth import require_admin
@@ -187,9 +186,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
             ),
         )
 
-    producer = db.query(Producer).filter(Producer.id == req.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, req.producer_id)
 
     if str(req.badge_code) not in REQUESTABLE_BADGE_CODES:
         # A request filed before its code was retired can only be rejected.
@@ -382,9 +379,7 @@ def revoke_kashrut_badge(
             ),
         )
 
-    producer = db.query(Producer).filter(Producer.id == req.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, req.producer_id)
 
     others = [
         code

@@ -8,7 +8,7 @@
  * Does NOT: reorder a saved gallery (the owner decides, MEH-4818), fix a photo
  *           (photo-coach.js `enhance`, MEH-4817), or crop around faces
  *           (backend image_mirror.py, MEH-4813).
- * Related:  lib/photo-coach.js (`analyzePhoto`: the bars) · lib/cloudinary.js IMAGE_RATIOS.card.
+ * Related:  lib/photo-coach.js (`findBars`) · lib/cloudinary.js IMAGE_RATIOS.card.
  * History:  MEH-4818 (creation; thresholds set on 107 live photos, 25/12).
  *
  * Adds to photo-coach what matters for a cover: colour (Hasler & Süsstrunk
@@ -17,7 +17,7 @@
  * and how much of the photo the 4:3 centre-cropped card keeps.
  */
 
-import { analyzePhoto } from "./photo-coach";
+import { findBars } from "./photo-coach";
 
 /** Card crop on every surface (IMAGE_RATIOS.card in cloudinary.js). */
 const CARD_RATIO = 4 / 3;
@@ -150,8 +150,7 @@ function lightStats(img) {
 
 /** Measures one photo. `img` = working-size ImageData, `orig` = {width, height}. */
 export function rankOne(img, orig) {
-  const report = analyzePhoto(img, orig);
-  const b = report.bars;
+  const b = findBars(img);
   const barShare = b ? 1 - (b.w * b.h) / (img.width * img.height) : 0;
   const a = { width: orig.width, height: orig.height, barShare, ...lightStats(img) };
   const s = coverSignals(img);

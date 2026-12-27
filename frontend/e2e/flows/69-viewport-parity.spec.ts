@@ -2,6 +2,7 @@ import { test, expect, freshContext } from "./_cloudinary-stub";
 import type { Browser } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
 import { openAllInfoRows } from "../_info-rows";
+import { markSwipedRows, brokenRows } from "./_card-rows";
 
 /**
  * MEH-4547 — the phone and the desktop show the same page.
@@ -23,9 +24,7 @@ import { openAllInfoRows } from "../_info-rows";
  * every painted a[href], h1–h3, button and select in <main> is read as a key:
  * `link <path#hash>`, `h2 <text>`, `button <name>`, `select <name>`. The two
  * key sets must be equal, minus KNOWN.
- * A list inside [data-parity-trim] is skipped: it is a rail on the phone and
- * its first three items on desktop, with a «see all» link both widths share.
- * A card's badge strip carries it too: how many pills fit depends on the
+ * A list inside [data-parity-trim] is skipped, today only a card's badge strip: how many pills fit depends on the
  * card's width, and the rest sit behind «+N» at every width.
  *
  * NOT COVERED: text inside paragraphs, images, a signed-in visitor, pages
@@ -448,6 +447,62 @@ test.describe("MEH-4547 the phone and the desktop show the same page", () => {
       .find((s): s is string => !!s);
     expect(slug, "the seeded backend must list a business with a slug").toBeTruthy();
     await expectSamePage(browser, `/${slug}`, "/[slug]");
+  });
+
+  // The shapes that shipped, drawn by hand, so the check is shown to fail
+  // whatever the catalog holds today.
+  test("the row check reports a second line and a missing card, and passes one row", async ({ page }) => {
+    const card = '<div class="c"><a href="/x">x</a><h3>x</h3></div>';
+    const row = (cls: string) => `<div class="r ${cls}" data-testid="${cls}">${card.repeat(5)}</div>`;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setContent(`<style>
+      .r{display:flex;gap:16px;overflow-x:auto}.c{flex-shrink:0;width:280px}
+      @media(min-width:768px){.wraps,.hides{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}.wraps .c,.hides .c{width:auto}
+        .hides .c:nth-child(n+4){display:none}}
+      </style><main>${row("wraps")}${row("hides")}${row("rail")}</main>`);
+    expect(await markSwipedRows(page)).toBe(3);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect(await brokenRows(page)).toEqual({ left: 3, broken: ["wraps: 5 cards on 2 lines", "hides: 2 of 5 cards are missing"] });
+  });
+
+  test("rows of cards on the home page and a business page stay one row on a computer", async ({ browser, request }) => {
+    test.setTimeout(120_000);
+    const res = await request.get("/api/producers");
+    expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
+    const slugs = stableCatalog((await res.json()) as Array<{ id: string; name?: string; slug?: string }>)
+      .map((p) => p.slug).filter((s): s is string => !!s).slice(0, 3);
+    const ctx = await freshContext(browser, { viewport: { width: 390, height: 844 } });
+    const found: string[] = [];
+    let seen = 0;
+    try {
+      const page = await ctx.newPage();
+      for (const path of ["/", "/producers/season", ...slugs.map((s) => `/${s}`)]) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(path);
+        await page.locator("main").first().waitFor();
+        // Lazy rows mount as they come near.
+        await page.evaluate(async () => {
+          const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+          for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {
+            scrollTo({ top: y, behavior: "instant" });
+            for (let f = 0; f < 12; f++) await frame();
+          }
+        });
+        await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
+        const marked = await markSwipedRows(page);
+        for (const width of [1280, 1024, 768]) {
+          await page.setViewportSize({ width, height: 800 });
+          const { left, broken } = await brokenRows(page);
+          expect(left, `${path} at ${width}: a row was rebuilt on the resize and lost its mark`).toBe(marked);
+          found.push(...broken.map((b) => `${path} at ${width}: ${b}`));
+        }
+        seen += marked;
+      }
+    } finally {
+      await ctx.close();
+    }
+    expect(found, found.join("\n")).toEqual([]);
+    expect(seen, "no page had a swiped row of cards, so nothing was checked").toBeGreaterThan(0);
   });
 
   for (const kind of ["events", "group-buys"] as const) {

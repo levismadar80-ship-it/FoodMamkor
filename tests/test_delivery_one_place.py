@@ -27,7 +27,9 @@ def flag_on(monkeypatch):
 
 @pytest.fixture
 def owner(db):
-    producer = make_producer(db, name=f"משק {uuid.uuid4().hex[:6]}")
+    producer = make_producer(
+        db, name=f"משק {uuid.uuid4().hex[:6]}", by_arrangement=True
+    )
     user = make_user(db, role="producer", email=f"o{uuid.uuid4().hex[:8]}@example.com")
     user.producer_id = producer.id
     user.is_producer = True

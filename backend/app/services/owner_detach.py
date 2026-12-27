@@ -15,7 +15,7 @@ History:  MEH-3256 (grill retro D9, creation).
 from html import escape as html_escape
 
 from app.services.email import send_email
-from app.services.email_layout import frame, greeting_html
+from app.services.email_layout import hi_line, frame, greeting_html
 
 
 def send_owner_detached_email(
@@ -25,7 +25,7 @@ def send_owner_detached_email(
     test_cause: bool = False,
 ) -> None:
     """Fail-open like every other sender: `send_email` raises nothing."""
-    greeting = f"היי {first_name}," if (first_name or "").strip() else "היי,"
+    greeting = hi_line(first_name)
     subject = f"החשבון כבר לא מחובר לחנות של {business} במהמקור"
     lines = [
         f"רצינו לעדכן שהחשבון במהמקור כבר לא מחובר לחנות של {business}.",

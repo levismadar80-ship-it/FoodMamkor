@@ -669,7 +669,7 @@ describe("the review", () => {
     expect(submit.disabled).toBe(false);
     fireEvent.click(submit);
     await waitFor(() =>
-      expect(submitReview).toHaveBeenCalledWith("ord1", { rating: 4, contents_tags: ["bread"] }),
+      expect(submitReview).toHaveBeenCalledWith("ord1", { rating: 4, contents_tags: ["bread"], public: false }),
     );
   });
 

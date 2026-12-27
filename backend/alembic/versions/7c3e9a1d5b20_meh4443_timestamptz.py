@@ -35,7 +35,6 @@ from typing import Sequence, Union
 from alembic import op
 
 # squawk-ok: changing-column-type — timestamp to timestamptz under a UTC session is not a rewrite (relfilenode test: tests/test_meh4443_timestamptz_migration.py)
-# sapir-ok: https://claude.ai/code/project/chan_012An1cYf6zVpChkmTfa5HWa?thread=cmsg_012An1cYf6zVpChkmTfa5HWaU5eDuffdyMpkZtvrksqgn3#cmsg_012An1cYf6zVpChkmTfa5HWaRNoWfayKoeN5H1LU9UWgRo
 
 revision: str = "7c3e9a1d5b20"
 down_revision: Union[str, None] = "344c57283756"
