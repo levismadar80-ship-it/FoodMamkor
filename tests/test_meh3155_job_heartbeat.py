@@ -19,6 +19,7 @@ from app.services import (
     billing_notice,
     cart_reminder_job,
     cloudinary_usage_alert,
+    delivery_waitlist_job,
     document_expiry_email,
     group_buy_pickup_reminder,
     registration_reminders,
@@ -234,6 +235,13 @@ JOBS = [
         "crontab",
         job_heartbeat.DOCUMENT_EXPIRY_CRON,
     ),
+    # MEH-4467: own module.
+    (
+        "run_delivery_waitlist_catchup",
+        "delivery-waitlist-daily",
+        "crontab",
+        delivery_waitlist_job.WAITLIST_CATCHUP_CRON,
+    ),
     # MEH-3180: own module; sends nothing while BILLING_NOTICES_OPEN is off.
     (
         "run_billing_notice_job",
@@ -326,6 +334,7 @@ def _job(func_name: str):
         product_order_repeat_job,
         cart_reminder_job,
         cloudinary_usage_alert,
+        delivery_waitlist_job,
         document_expiry_email,
         group_buy_pickup_reminder,
         holiday_campaigns_job,

@@ -1253,6 +1253,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         billing_notice,
         cart_reminder_job,
         cloudinary_usage_alert,
+        delivery_waitlist_job,
         document_expiry_email,
         group_buy_pickup_reminder,
         holiday_campaigns_job,
@@ -1261,6 +1262,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
 
     for register in (
         holiday_campaigns_job.register_holiday_campaigns,
+        delivery_waitlist_job.register_delivery_waitlist_catchup,  # MEH-4467
         document_expiry_email.register_document_expiry,
         billing_notice.register_billing_notice,
         billing_month.register_billing_month,

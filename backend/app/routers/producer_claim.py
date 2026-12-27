@@ -443,6 +443,18 @@ def request_new_claim_link(
         decode_lapsed_producer_claim_token,
         grace=timedelta(days=PRODUCER_CLAIM_RENEW_GRACE_DAYS),
     )
+    # MEH-4467: the preview link claims too (MEH-4370), so its owner gets here
+    # once it lapses; before, she read «בדרך למייל» and nobody was told. Only
+    # once it lapsed: a preview link that still works is passed around freely.
+    via_preview = False
+    if producer_id is None and not resolve_share_code(db, body.token, "draft_preview"):
+        producer_id = resolve_share_code(
+            db,
+            body.token,
+            "draft_preview",
+            grace=timedelta(days=PRODUCER_CLAIM_RENEW_GRACE_DAYS),
+        )
+        via_preview = producer_id is not None
     producer = (
         db.query(Producer).filter(Producer.id == producer_id).first()
         if producer_id
@@ -459,7 +471,7 @@ def request_new_claim_link(
     # costs the admin one message.
     if (
         producer
-        and _claim_link_usable(db, producer)
+        and _link_can_claim(db, producer, via_preview=via_preview)
         and _new_link_notice_due(producer.id)  # type: ignore[arg-type]
     ):
         # The cooldown is stamped when the notice is queued, not when it is

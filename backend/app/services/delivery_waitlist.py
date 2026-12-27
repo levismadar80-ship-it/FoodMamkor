@@ -5,6 +5,9 @@ Purpose:  The one owner of the waitlist's two writes — adding an entry
           (POST /producers/{id}/delivery-waitlist, routers/producers.py) and
           the once-only email fan-out when a business adds a city to its
           delivery areas (PUT /producers/me → BackgroundTasks → notify_cities).
+          MEH-4467: notify_reached is the daily catch-up for every other way a
+          city is reached (the page came back to the site, an admin's edit,
+          nationwide delivery turned on); delivery_waitlist_job runs it.
 Touches:  delivery_waitlist rows; services.email.send_email (Resend, fail-open).
 Does NOT: decide whether a business is live (that is `is_business()` from
           producer_listing, composed here exactly as the favorite alerts do —
@@ -38,6 +41,7 @@ from app.models import DeliveryWaitlistEntry, Producer, User
 from app.services.email import send_email
 from app.services.email_layout import MAX_LABEL, MUTED, frame, greeting_html
 from app.services.registration_emails import _button
+from app.services.listing_delivery_filters import _delivery_city_condition
 from app.services.producer_listing import is_business
 from app.services.signup_race import canonical_email
 from app.utils.clock import utc_now
@@ -246,6 +250,29 @@ def notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
         end_transaction(db)
 
 
+def notify_reached(db: Session) -> int:
+    """MEH-4467: mail everyone still waiting whose business is on the site and
+    delivers to her town today. Returns how many (business, town) pairs were due.
+    notify_cities hears only of a town the owner adds to a live page."""
+    waiting = (
+        db.query(DeliveryWaitlistEntry.producer_id, DeliveryWaitlistEntry.city)
+        .join(Producer, Producer.id == DeliveryWaitlistEntry.producer_id)
+        .filter(DeliveryWaitlistEntry.notified_at.is_(None), is_business())
+        .distinct()
+        .all()
+    )
+    reached = [
+        (producer_id, city)
+        for producer_id, city in waiting
+        if db.query(Producer.id)
+        .filter(Producer.id == producer_id, _delivery_city_condition(city))
+        .first()
+    ]
+    for producer_id, city in reached:
+        _notify_cities(db, producer_id, [city])
+    return len(reached)
+
+
 def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
     """Mail every not-yet-notified entry whose city_key is among `cities`.
 
@@ -258,9 +285,10 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
     means "handed to the mailer once", not "delivered". There is no retry;
     a delivery failure is visible in Sentry, not in this table. The
     `except` below is defence for a mailer that one day raises; in that case
-    the row stays un-notified and the next add of the same city retries it.
+    the row stays un-notified and the daily catch-up retries it.
     Nothing is sent for a business that is not live (MEH-2513: every link
-    points at a page that is a 404 for the public).
+    points at a page that is a 404 for the public); notify_reached mails her
+    once the page is back.
     """
     keys = {k for c in cities for k in _stored_keys(c)}
     if not keys:

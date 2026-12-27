@@ -15,9 +15,10 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+import pytest
 from conftest import auth_header, make_producer, make_user
 
-from app.models import DeliveryWaitlistEntry
+from app.models import DeliveryArea, DeliveryWaitlistEntry
 from app.services import delivery_waitlist as svc
 
 
@@ -213,6 +214,33 @@ class TestNotify:
         svc.notify_cities(db, p.id, ["חיפה"])
         assert sent == []
         assert _entries(db, p.id)[0].notified_at is None
+
+    @pytest.mark.parametrize("how", ["town", "nationwide"])
+    def test_whoever_waited_hears_once_the_page_is_back(self, db, monkeypatch, how):
+        """MEH-4467: a town added while the page was off the site (or by an
+        admin, or by turning nationwide delivery on) never sent the email the
+        site promised."""
+        sent = self._capture(monkeypatch)
+        p = make_producer(db, status="pending")
+        p.offers_delivery = True
+        p.delivery_nationwide = how == "nationwide"
+        if how == "town":
+            db.add(DeliveryArea(producer_id=p.id, city="חיפה"))
+        svc.add_entry(db, p, email="x@example.com", city="חיפה", user=None)
+        away = make_producer(db)
+        away.offers_delivery = True
+        svc.add_entry(db, away, email="y@example.com", city="חיפה", user=None)
+        db.commit()
+        assert svc.notify_reached(db) == 0
+        assert sent == []
+        p.status = "approved"
+        db.commit()
+        assert svc.notify_reached(db) == 1
+        assert len(sent) == 1
+        assert _entries(db, p.id)[0].notified_at is not None
+        assert _entries(db, away.id)[0].notified_at is None
+        assert svc.notify_reached(db) == 0
+        assert len(sent) == 1
 
     def test_send_failure_does_not_mark_notified(self, db, monkeypatch):
         # Pins the defensive branch only: the real send_email never raises
