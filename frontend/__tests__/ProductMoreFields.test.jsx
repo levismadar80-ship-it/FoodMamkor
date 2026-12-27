@@ -88,6 +88,21 @@ describe("MEH-4007 product form — «פרטים נוספים»", () => {
     expect(allergens()).not.toBeNull();
   });
 
+  it("a discount counts from the cost typed in the form, and waits for a changed price to be saved", async () => {
+    await openEdit(PLAIN);
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByTestId("product-discount-open"));
+    fireEvent.click(document.getElementById("discount-1-sale"));
+    fireEvent.click(screen.getByTestId("discount-add-cost"));
+    const cost = screen.getByTestId("product-cost-materials-input");
+    expect(cost).toHaveFocus();
+    fireEvent.change(cost, { target: { value: "100" } });
+    fireEvent.change(screen.getByTestId("product-sale-price-input"), { target: { value: "150" } });
+    expect((await screen.findByTestId("discount-left")).textContent).toMatch(/50.*80/);
+    fireEvent.change(document.getElementById("edit-product-1-price-min"), { target: { value: "200" } });
+    expect(screen.getByTestId("product-discount-note")).toHaveTextContent(P.discount.price_edited);
+  });
+
   it("with no weekday picked the panel cannot be closed (the save is refused there)", async () => {
     await openAdd();
     fireEvent.click(toggle());

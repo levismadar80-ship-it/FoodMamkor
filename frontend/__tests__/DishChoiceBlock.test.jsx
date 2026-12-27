@@ -50,6 +50,15 @@ describe("DishChoiceBlock", () => {
     expect(screen.getByTestId("dish-add")).toHaveTextContent("הוספה להזמנה · 30 ₪");
   });
 
+  it("sizes on a percent sale: both prices on the row, and before a pick the button says the lowest", () => {
+    const row = (id, name, price, was, in_stock = true) => ({ id, name, price_agorot: price, regular_agorot: was, price_is_estimate: false, in_stock });
+    renderBlock({ ...dish, option_groups: [sauce], variants: [row("v0", "אישי", 900, 1000, false), row("v1", "קטן", 1800, 2000), row("v2", "גדול", 3150, 3500)] });
+    expect(screen.getByTestId("dish-add")).toHaveTextContent("18 ₪");
+    expect(screen.getAllByText("במקום", { exact: false })).toHaveLength(2);
+    fireEvent.click(screen.getByLabelText("גדול"));
+    expect(screen.getByTestId("dish-add")).toHaveTextContent("31.50 ₪");
+  });
+
   it("marks the empty required group and adds nothing", () => {
     const onChange = renderBlock();
     fireEvent.click(screen.getByTestId("dish-add"));

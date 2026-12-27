@@ -221,6 +221,7 @@ def product_cards(
                 "sale": product_sale.public_sale(product, now),
                 # «3 ב-100»: the cart and the order apply it, so the card says it.
                 "multi_buy": product_multi_buy.public_deal(product, now),
+                "qty_discounts": product_multi_buy.public_steps(product, now),
             }
         )
     return cards

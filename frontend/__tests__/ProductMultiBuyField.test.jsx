@@ -12,7 +12,7 @@ vi.mock("@/lib/offer-undo", () => ({ offerUndo: vi.fn() }));
 import api from "@/lib/api";
 import { offerUndo } from "@/lib/offer-undo";
 import ProductPrice from "@/components/ProductPrice";
-import ProductMultiBuyField from "@/components/dashboard/ProductMultiBuyField";
+import ProductDiscountField from "@/components/dashboard/ProductDiscountField";
 import { OrderTotals } from "@/components/public/OrderSheetSummary";
 
 const ID = "0a000000-0000-4000-8000-00000000000a";
@@ -25,6 +25,12 @@ const product = (over = {}) => ({
 const DEAL = { multi_buy_qty: 3, multi_buy_price_agorot: 10000, multi_buy: { qty: 3, price_agorot: 10000 } };
 const wrap = (node) => render(<NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{node}</NextIntlClientProvider>);
 const text = (el) => el.textContent.replaceAll("\u00A0", " ");
+
+/** «להוסיף הנחה», then one of the choices. */
+const pick = (kind) => {
+  fireEvent.click(screen.getByTestId("product-discount-open"));
+  fireEvent.click(document.getElementById(`discount-${ID}-${kind}`));
+};
 
 beforeEach(() => {
   api.put.mockReset();
@@ -59,13 +65,13 @@ describe("OrderTotals with a quantity deal", () => {
   });
 });
 
-describe("ProductMultiBuyField", () => {
+describe("the owner's quantity deal", () => {
   it("sends the quantity and the price in agorot", async () => {
     const saved = product(DEAL);
     api.put.mockResolvedValue({ data: saved });
     const onSaved = vi.fn();
-    wrap(<ProductMultiBuyField product={product()} onSaved={onSaved} />);
-    fireEvent.click(screen.getByTestId("product-multi-buy-open"));
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product()} onSaved={onSaved} />);
+    pick("set");
     expect(screen.getByTestId("product-multi-buy-qty-input").value).toBe("3");
     fireEvent.change(screen.getByTestId("product-multi-buy-price-input"), { target: { value: "100" } });
     fireEvent.click(screen.getByTestId("product-multi-buy-save"));
@@ -74,13 +80,15 @@ describe("ProductMultiBuyField", () => {
   });
 
   it.each([["1", "100", "qty_invalid"], ["21", "100", "qty_invalid"], ["2.5", "100", "qty_invalid"], ["3", "", "invalid"], ["3", "abc", "invalid"]])("qty «%s», price «%s»: nothing is sent", (qty, price, key) => {
-    wrap(<ProductMultiBuyField product={product()} onSaved={() => {}} />);
-    fireEvent.click(screen.getByTestId("product-multi-buy-open"));
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product()} onSaved={() => {}} />);
+    pick("set");
     fireEvent.change(screen.getByTestId("product-multi-buy-qty-input"), { target: { value: qty } });
     fireEvent.change(screen.getByTestId("product-multi-buy-price-input"), { target: { value: price } });
     fireEvent.click(screen.getByTestId("product-multi-buy-save"));
     expect(screen.getByText(t[key])).toBeTruthy();
     expect(api.put).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("product-multi-buy-price-input"), { target: { value: "90" } });
+    expect(screen.queryByText(he.settings.products.multi_buy[key])).toBeNull();
   });
 
   it.each([
@@ -88,16 +96,16 @@ describe("ProductMultiBuyField", () => {
     [500, "boom", t.save_failed],
   ])("a %s on save", async (status, detail, shown) => {
     api.put.mockRejectedValue({ response: { status, data: { detail } } });
-    wrap(<ProductMultiBuyField product={product()} onSaved={() => {}} />);
-    fireEvent.click(screen.getByTestId("product-multi-buy-open"));
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product()} onSaved={() => {}} />);
+    pick("set");
     fireEvent.change(screen.getByTestId("product-multi-buy-price-input"), { target: { value: "130" } });
     fireEvent.click(screen.getByTestId("product-multi-buy-save"));
     expect(await screen.findByText(shown)).toBeTruthy();
   });
 
   it("«ביטול» closes the form", () => {
-    wrap(<ProductMultiBuyField product={product()} onSaved={() => {}} />);
-    fireEvent.click(screen.getByTestId("product-multi-buy-open"));
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product()} onSaved={() => {}} />);
+    pick("set");
     fireEvent.click(screen.getByTestId("product-multi-buy-cancel"));
     expect(screen.queryByTestId("product-multi-buy-form")).toBeNull();
   });
@@ -106,7 +114,7 @@ describe("ProductMultiBuyField", () => {
     const saved = product();
     api.delete.mockResolvedValue({ data: saved });
     const onSaved = vi.fn();
-    wrap(<ProductMultiBuyField product={product(DEAL)} onSaved={onSaved} />);
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product(DEAL)} onSaved={onSaved} />);
     expect(text(screen.getByTestId("product-multi-buy-set"))).toContain("3 ב-100 ₪");
     expect(screen.queryByTestId("product-multi-buy-paused")).toBeNull();
     fireEvent.click(screen.getByTestId("product-multi-buy-remove"));
@@ -123,31 +131,29 @@ describe("ProductMultiBuyField", () => {
 
   it("a failed removal says so", async () => {
     api.delete.mockRejectedValue(new Error("network"));
-    wrap(<ProductMultiBuyField product={product(DEAL)} onSaved={() => {}} />);
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product(DEAL)} onSaved={() => {}} />);
     fireEvent.click(screen.getByTestId("product-multi-buy-remove"));
     expect(await screen.findByText(t.remove_failed)).toBeTruthy();
   });
 
   it("during a sale the deal is kept and marked as not applying", () => {
-    wrap(<ProductMultiBuyField product={product({ ...DEAL, sale: { price_agorot: 3500 } })} onSaved={() => {}} />);
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product({ ...DEAL, sale: { price_agorot: 3500, regular_agorot: 4000, ends_at: "2099-01-03T21:59:00Z" } })} onSaved={() => {}} />);
     expect(screen.getByTestId("product-multi-buy-paused").textContent).toBe(t.paused);
   });
 
   it("a stored deal the server no longer applies (the price dropped) says so", () => {
-    wrap(<ProductMultiBuyField product={product({ ...DEAL, price_min: 30, multi_buy: null })} onSaved={() => {}} />);
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product({ ...DEAL, price_min: 30, multi_buy: null })} onSaved={() => {}} />);
     expect(screen.getByTestId("product-multi-buy-paused").textContent).toBe(t.stale);
     expect(screen.getByTestId("product-multi-buy-remove")).toBeTruthy();
   });
 
   it.each([
     ["a price range", { price_max: 60 }],
-    ["a size with its own price", { variants: [{ price_agorot: 3000 }] }],
-    ["sold by weight", { price_unit: "kg" }],
-    ["sold by 100g", { price_unit: "100g" }],
+    ["an option with no exact price", { price_max: 99, variants: [{ id: "a", name: "קטנה", price_agorot: 3000 }, { id: "b", name: "גדולה", price_agorot: null }] }],
     ["no price", { price_min: null }],
   ])("%s: only the line that says why", (_, over) => {
-    wrap(<ProductMultiBuyField product={product(over)} onSaved={() => {}} />);
-    expect(screen.getByTestId("product-multi-buy-note").textContent).toBe(t.not_eligible);
-    expect(screen.queryByTestId("product-multi-buy-open")).toBeNull();
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product(over)} onSaved={() => {}} />);
+    expect(screen.getByTestId("product-discount-note").textContent).toBe(he.settings.products.discount.not_eligible);
+    expect(screen.queryByTestId("product-discount-open")).toBeNull();
   });
 });

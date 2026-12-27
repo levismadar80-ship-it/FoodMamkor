@@ -210,6 +210,17 @@ describe("the rules", () => {
     expect(changeAgorot(three, { ...startDraft(three), added: [other] }, [{ ...bread, multi_buy: null }])).toBe(9000);
   });
 
+  it("counts a percent from a quantity over all the sizes, each at its own price", () => {
+    const size = (id, price_agorot) => ({ id, name: id, in_stock: true, price_agorot });
+    const bread = product("bread", "לחם", { variants: [size("big", 3000), size("small", 1000)], qty_discounts: [{ min_qty: 3, percent: 10 }] });
+    const sold = line("a", "לחם", { product_id: "p-bread", variant_id: "big", qty: 2, unit_price_agorot: 3000 });
+    const two = order({ items: [sold] });
+    const small = { key: "s", productId: "p-bread", variantId: "small", name: "לחם", priceAgorot: 1000, estimate: false, qty: 1 };
+    // 2 × 30 + 1 × 10 = 70 ₪, less 10% of it.
+    expect(changeAgorot(two, { ...startDraft(two), added: [small] }, [bread])).toBe(1000 - 700);
+    expect(changeAgorot(two, { ...startDraft(two), qtys: { a: 1 } }, [bread])).toBe(-3000);
+  });
+
   it("asks for a final price only when one was set and an estimate changed", () => {
     const weighed = order({ items: [line("a", "גבינה", { price_is_estimate: true })], final_total_agorot: 1800 });
     const more = { ...startDraft(weighed), qtys: { a: 2 } };

@@ -18,6 +18,7 @@
  * Source-text test by nature (rule MEH-3531 allows it for a config shape).
  */
 import { describe, it, expect } from "vitest";
+import { createTranslator } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 
@@ -140,5 +141,19 @@ describe("he.json: a count of 1 never reads «1 ימים»", () => {
     walk(he);
     expect(scanned).toBeGreaterThan(500);
     expect(offenders(), "use {count, plural, one {…} two {…} other {…}} for these").toEqual([]);
+  });
+});
+
+describe("the quantity discount line (MEH-4896)", () => {
+  it.each([
+    ["he", he, 1, "10% הנחה על יחידה אחת ומעלה"],
+    ["he", he, 2, "10% הנחה על שתי יחידות ומעלה"],
+    ["he", he, 1200, "10% הנחה על 1,200 יחידות ומעלה"],
+    ["en", en, 1, "10% off 1 unit or more"],
+    ["en", en, 2, "10% off 2 units or more"],
+    ["en", en, 1200, "10% off 1,200 units or more"],
+  ])("%s keeps the percent and the count %#", (locale, messages, qty, line) => {
+    const translate = createTranslator({ locale, messages, namespace: "product_variants" });
+    expect(translate("qty_discount", { percent: 10, qty })).toBe(line);
   });
 });

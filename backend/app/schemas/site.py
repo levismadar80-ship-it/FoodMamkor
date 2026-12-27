@@ -24,7 +24,7 @@ from pydantic import (
     model_validator,
 )
 from app.schemas.password import PasswordField
-from app.schemas.product_sale import MultiBuyOut, ProductSaleOut
+from app.schemas.product_sale import MultiBuyOut, ProductSaleOut, QtyDiscountStep
 from app.schemas.product_variants import ProductVariantOut
 from app.schemas.seen import SeenMixin
 from app.limits import SEARCH_TERM_IN_MAX
@@ -234,6 +234,7 @@ class ProductCardOut(BaseModel):
     order_qty_step: int | None = None
     sale: ProductSaleOut | None = None
     multi_buy: MultiBuyOut | None = None
+    qty_discounts: list[QtyDiscountStep] | None = None
 
 
 class CategoryHit(BaseModel):

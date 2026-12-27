@@ -27,7 +27,7 @@ import ProductVariantsField from "@/components/dashboard/ProductVariantsField";
  * @param {{
  *   product: { id: string, name: string,
  *     variants?: { id: string, name: string, price_agorot?: number | null, in_stock: boolean }[] },
- *   onSaved: (variants: any[]) => void,
+ *   onSaved: (variants: any[], saved: any) => void, // `saved`: the options and the discounts as they stand now
  * }} props
  */
 export default function AdminProductSizesButton({ product, onSaved }) {

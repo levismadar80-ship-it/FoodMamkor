@@ -204,6 +204,8 @@ def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
     if product.get("multi_buy"):  # «3 ב-100»: quote_order and send_order apply it
         deal = product["multi_buy"]
         out["deal"] = {"qty": deal["qty"], "price_ils": _ils(deal["price_agorot"])}
+    if product.get("qty_discounts"):  # percent off every unit from min_qty up
+        out["quantity_discounts"] = product["qty_discounts"]
     if product.get("option_groups"):
         out["option_groups"] = [_menu_group(g) for g in product["option_groups"]]
     if product["variants"]:
@@ -214,6 +216,12 @@ def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
                 "price_ils": _ils(v["price_agorot"]),
                 "price_is_estimate": v["price_is_estimate"],
                 "in_stock": v["in_stock"],
+                # A percent off every size: each one's regular price.
+                **(
+                    {"instead_of_ils": _ils(v["regular_agorot"])}
+                    if v.get("regular_agorot") is not None
+                    else {}
+                ),
             }
             for v in product["variants"]
         ]

@@ -823,7 +823,7 @@ export default function ProductsSection({
                 saleProduct={product} onSaleSaved={(saved) => setProducts((p) => p.map((x) => (x.id === saved.id ? saved : x)))}>
                 {/* MEH-3617: sizes or flavours, saved on their own button. */}
                 <ProductVariantsField productId={product.id} variants={product.variants}
-                  onSaved={(v) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, variants: v } : x)))} />
+                  onSaved={(_, saved) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, ...saved } : x)))} />
                 {takesOrders && (
                   <ProductOptionGroupsField productId={product.id} linked={product.option_groups}
                     onSaved={(g) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, option_groups: g } : x)))} />

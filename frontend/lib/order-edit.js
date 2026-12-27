@@ -85,9 +85,16 @@ export function isEmptied(draft) {
   return draft.added.length + draft.free.length === 0 && Object.values(draft.qtys).every((qty) => qty === 0);
 }
 
+/** Today's price of a size, or of the product without sizes. @param {any} product @param {string | null | undefined} variantId */
+function sizePrice(product, variantId) {
+  const sizes = variantsOf(product);
+  if (sizes.length === 0) return product.price_max_agorot;
+  return sizes.find((v) => v.id === variantId)?.price_agorot ?? 0;
+}
+
 /**
- * What «3 ב-100» takes off a product whose quantity the draft changes, now and
- * after it. The server's rule: product_order_edit.py _reprice_deals.
+ * What «3 ב-100» or a percent from a quantity takes off a product whose
+ * quantity the draft changes, now and after it. The server's rule: product_order_edit.py _reprice_deals.
  * @param {any} order @param {Draft} draft @param {any[]} products the menu; without it a changed product shows no deal
  */
 function savingChange(order, draft, products) {
@@ -98,10 +105,16 @@ function savingChange(order, draft, products) {
   ]);
   return [...changed].reduce((sum, id) => {
     const before = own(id).reduce((/** @type {number} */ s, /** @type {any} */ l) => s + (l.discount_agorot ?? 0), 0);
-    const count = own(id).reduce((/** @type {number} */ s, /** @type {any} */ l) => s + draft.qtys[l.id], 0)
-      + draft.added.filter((l) => l.productId === id).reduce((s, l) => s + l.qty, 0);
     const product = products.find((p) => p.id === id);
-    return sum + (product ? dealSavingAgorot(product, count) : 0) - before;
+    if (!product) return sum - before;
+    const picked = [
+      ...own(id).map((/** @type {any} */ l) => ({ variantId: l.variant_id, qty: draft.qtys[l.id] })),
+      ...draft.added.filter((l) => l.productId === id),
+    ];
+    const units = picked.reduce((s, l) => s + l.qty, 0);
+    // The percent comes off today's price of each size, as on the server.
+    const worth = picked.reduce((s, l) => s + l.qty * sizePrice(product, l.variantId), 0);
+    return sum + dealSavingAgorot(product, units, worth) - before;
   }, 0);
 }
 

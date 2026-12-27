@@ -326,8 +326,7 @@ def order_lines(
                 detail=DUPLICATE_PRODUCT_DETAIL,
             )
         seen.add(resolved)
-        low, high = product_sale.price_agorot_now(product, priced_at)  # a running sale
-        price, is_range = product_variants.unit_price(low, high, variant)
+        price, is_range = product_sale.unit_now(product, variant, priced_at)
         price += options.extra_agorot  # MEH-4572
         lines.append(
             ProductOrderItem(

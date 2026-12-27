@@ -252,8 +252,9 @@ const BY_ITSELF = "each field in it saves by itself when it is changed";
 
 /** Files that draw a field and are not in the check, with the reason. */
 export const NOT_FORMS: Record<string, string> = {
-  "components/dashboard/ProductSaleField.jsx": "a sale opens only after 30 days at the regular price, so the freshly seeded products draw no form (ProductSaleField.test.jsx)",
-  "components/dashboard/ProductMultiBuyField.jsx": "the fields are drawn only after «להוסיף מחיר לכמות» is pressed, on a saved product (ProductMultiBuyField.test.jsx)",
+  "components/dashboard/ProductSaleField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductSaleField.test.jsx)",
+  "components/dashboard/ProductQtyPercentField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductQtyPercentField.test.jsx)",
+  "components/dashboard/ProductMultiBuyField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductMultiBuyField.test.jsx)",
   "components/auth/SignInAgainForm.jsx": "the check signs in through it over every form behind a sign-in (_form-check.ts signInAgain)",
   "components/rescue/RescueReview.jsx": "the E2E build runs with the rescue pilot off, so its page is a 404; __tests__/RescueReviewWords.test.jsx sends it",
   "components/dashboard/orders/OrderProductsCard.jsx": BY_ITSELF,

@@ -52,10 +52,10 @@ const MENU = {
   slots: [{ start: "2026-11-20T08:00:00Z", end: "2026-11-20T09:00:00Z", fulfilment: "pickup", alcohol_ok: true }],
 };
 
-function renderSheet(picks, { onChange = vi.fn(), onClose = vi.fn() } = {}) {
+function renderSheet(picks, { onChange = vi.fn(), onClose = vi.fn(), menu = MENU } = {}) {
   const view = (nextPicks) => (
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderSheet producer={{ id: PRODUCER }} menu={MENU} picks={nextPicks} onChange={onChange} onClose={onClose} />
+      <OrderSheet producer={{ id: PRODUCER }} menu={menu} picks={nextPicks} onChange={onChange} onClose={onClose} />
     </NextIntlClientProvider>
   );
   const utils = render(view(picks));
@@ -108,6 +108,17 @@ describe("OrderSheet lines (MEH-4002)", () => {
     expect(within(small).getByTestId("order-plus")).toBeDisabled();
     fireEvent.click(within(small).getByTestId("order-minus"));
     expect(onChange).toHaveBeenLastCalledWith(jam(SMALL), 1);
+  });
+
+  it("a percent sale: each variant's line shows its own regular price", () => {
+    const sizes = [{ id: SMALL, price_agorot: 1350, regular_agorot: 1500 }, { id: BIG, price_agorot: 2250, regular_agorot: 2500 }];
+    const onSale = MENU.products.map((p) => p.id === JAM
+      ? { ...p, sale: { ...sizes[0], percent: 10, sizes, ends_at: "2099-01-01T00:00:00Z" }, variants: p.variants.map((v, i) => ({ ...v, ...sizes[i] })) }
+      : p);
+    renderSheet({ [jam(SMALL)]: 1, [jam(BIG)]: 1 }, { menu: { ...MENU, products: onSale } });
+    const was = lines().map((l) => within(l).getByTestId("order-sheet-line-was").textContent.replaceAll("\u00A0", " "));
+    expect(was).toEqual(["במקום 15 ₪", "במקום 25 ₪"]);
+    expect(within(lines()[1]).getByTestId("order-sheet-line-price")).toHaveTextContent("22.50 ₪");
   });
 
   it("a line the menu no longer sells says so and prints no price", () => {
