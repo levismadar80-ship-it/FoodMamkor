@@ -24,6 +24,7 @@ import inspect
 import json
 import os
 import struct
+import time
 from base64 import urlsafe_b64decode, urlsafe_b64encode
 
 import cbor2
@@ -31,6 +32,7 @@ import pytest
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 
+from app import auth
 from app.config import settings
 from app.models import User
 from app.models.admin_passkeys import AdminPasskey, AdminRecoveryCode
@@ -171,9 +173,9 @@ def _session(client, user) -> dict:
     return _h(_token(client, user).json()["access_token"])
 
 
-def _enroll(client, user, device=None) -> tuple[SoftAuthenticator, dict, list]:
+def _enroll(client, user, device=None, h=None) -> tuple[SoftAuthenticator, dict, list]:
     device = device or SoftAuthenticator()
-    h = _session(client, user)
+    h = h or _session(client, user)
     r = client.post(
         "/auth/passkey/register/options", json={"password": PASSWORD}, headers=h
     )
@@ -651,3 +653,20 @@ def test_a_failed_registration_signs_no_one_out(client, db, passkeys_on):
     db.refresh(admin)
     assert admin.token_version == version
     assert client.get("/auth/me", headers=h).status_code == 200
+
+
+def test_adding_a_passkey_does_not_start_a_new_180_days(client, db, passkeys_on):
+    """MEH-4865: a Google admin's first passkey asks for no other proof, so a
+    lost phone that is still signed in could stay signed in for ever."""
+    admin = make_user(db, role="admin")
+    began = int(time.time()) - 170 * 24 * 3600
+    old = auth.create_refresh_token(admin.id, admin.token_version, auth_time=began)
+    r = client.post("/auth/refresh", headers={"Cookie": f"{auth.REFRESH_COOKIE}={old}"})
+    assert r.status_code == 200, r.text
+    client.cookies.clear()
+    fgp = f"__Secure-Fgp={r.cookies['__Secure-Fgp']}"
+    _, headers, _ = _enroll(
+        client, admin, h={**_h(r.json()["access_token"]), "Cookie": fgp}
+    )
+    payload = headers["Authorization"].split(".")[1]
+    assert json.loads(unb64(payload))["auth_time"] == began

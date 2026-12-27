@@ -18,7 +18,9 @@ import pytest
 
 from app import auth
 from app.config import settings
-from tests.conftest import make_user
+from app.routers import producer_owner_invite_existing
+from tests.conftest import make_user, valid_producer_register_payload
+from tests.test_producer_owner_invite import approved, invite
 
 DAY = 24 * 3600
 PASSWORD = "Zx7Yp9Mq2Lr4"
@@ -109,6 +111,66 @@ def test_signing_out_everywhere_does_not_start_a_new_count(client, db):
     # And the next access token still knows the date.
     r, claims = _refresh(client, r.cookies[auth.REFRESH_COOKIE])
     assert time.time() - claims["auth_time"] == pytest.approx(170 * DAY, abs=60)
+
+
+def _bearer(client, user, *, days_ago):
+    """The header of someone who signed in `days_ago` days ago, as the site
+    sends it: the access token carries the date, and is bound to its cookie."""
+    r, _ = _refresh(client, _token(user, days_ago=days_ago))
+    client.cookies.clear()
+    return {
+        "Authorization": f"Bearer {r.json()['access_token']}",
+        "Cookie": f"__Secure-Fgp={r.cookies['__Secure-Fgp']}",
+    }
+
+
+def _days_since_sign_in(r) -> float:
+    claims = auth.decode_refresh_token(r.cookies[auth.REFRESH_COOKIE])
+    return (time.time() - claims["auth_time"]) / DAY
+
+
+def test_adding_a_business_does_not_start_a_new_count(client, db):
+    """It asks for no password."""
+    user = make_user(db, role="consumer")
+    header = _bearer(client, user, days_ago=170)
+    body = {
+        k: v
+        for k, v in valid_producer_register_payload().items()
+        if k not in ("email", "name", "password")
+    }
+    r = client.post(
+        "/auth/register/producer", json=body | {"phone": "0521234567"}, headers=header
+    )
+    assert r.status_code == 200, r.text
+    assert _days_since_sign_in(r) == pytest.approx(170, abs=0.01)
+
+
+def test_accepting_an_invite_does_not_start_a_new_count(client, db, monkeypatch):
+    """The code goes to the account's address; it is not the password."""
+    codes = []
+    monkeypatch.setattr(
+        producer_owner_invite_existing,
+        "send_owner_invite_code_email",
+        lambda *a, **k: codes.append(a[2]),
+    )
+    user = make_user(db, role="consumer", email="invited-4865@example.com")
+    _, token = invite(client, db, approved(db))
+    header = _bearer(client, user, days_ago=170)
+    url = "/auth/owner-invite"
+    r = client.post(f"{url}/email-code-existing", json={"token": token}, headers=header)
+    assert r.status_code == 200, r.text
+    r = client.post(
+        f"{url}/accept-existing",
+        json={
+            "token": token,
+            "code": codes[0],
+            "terms_accepted": True,
+            "declaration_accepted": True,
+        },
+        headers=header,
+    )
+    assert r.status_code == 200, r.text
+    assert _days_since_sign_in(r) == pytest.approx(170, abs=0.01)
 
 
 def test_an_access_token_does_not_outlive_the_sign_in(db):

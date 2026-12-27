@@ -4279,7 +4279,8 @@ from the code in [release/action-map.md](./release/action-map.md).
 ```
 POST   /auth/refresh             public (the HttpOnly `__Secure-Refresh` cookie is the credential), 30/min.
                                  No body. 200 → Token (new access token) and a rotated refresh cookie,
-                                 sliding 14 days, plus a new fingerprint cookie. 401 cookie absent /
+                                 sliding 14 days but never past 180 days from the sign-in (MEH-4865), plus a
+                                 new fingerprint cookie. 401 cookie absent /
                                  undecodable / user not found / token_version changed / password changed
                                  since the token was issued; 403 blocked user. (MEH-326)
 

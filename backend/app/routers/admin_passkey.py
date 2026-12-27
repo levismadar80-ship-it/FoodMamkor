@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 from app.auth import (
     end_presented_session,
     require_admin,
+    signed_in_at,
     verify_password,
 )
 from app.database import get_db
@@ -92,10 +93,14 @@ def _own_passkey(db: Session, user: User, passkey_id: UUID) -> AdminPasskey:
 
 
 def _issue_session(
-    request: Request, response: Response, db: Session, user: User
+    request: Request,
+    response: Response,
+    db: Session,
+    user: User,
+    auth_time: int | None = None,
 ) -> Token:
     end_presented_session(request, db)  # MEH-4467: the sign-in this one replaces
-    return Token(access_token=issue_session(response, user))
+    return Token(access_token=issue_session(response, user, auth_time=auth_time))
 
 
 def _check_step_up(db: Session, user: User, proof: StepUp) -> None:
@@ -238,8 +243,10 @@ def register_verify(
     db.refresh(row)
     db.refresh(user)
     # This device stays signed in: a new session in the same response, so the
-    # page never meets a 401 while the one-time codes are on screen.
-    session = _issue_session(request, response, db, user)
+    # page never meets a 401 while the one-time codes are on screen. It keeps the
+    # date of the sign-in (MEH-4865): a Google admin's first passkey asks for no
+    # other proof, so a lost phone could start another 180 days with it.
+    session = _issue_session(request, response, db, user, signed_in_at(request))
     return Registered(
         passkey=_out(row), recovery_codes=codes, access_token=session.access_token
     )
