@@ -41,7 +41,7 @@ from app.services.edit_conflict import (  # MEH-3625
 
 # Hebrew for the buyer and the owner (routers/CLAUDE.md: detail= in Hebrew).
 OPTION_REQUIRED_DETAIL = api_error_detail(
-    "order_option_required", "צריך לבחור בתוספות של המנה"
+    "order_option_required", "צריך לבחור תוספות למנה"
 )
 OPTION_GONE_DETAIL = api_error_detail(
     "order_option_gone", "תוספת שנבחרה כבר לא זמינה. צריך לעדכן את ההזמנה"

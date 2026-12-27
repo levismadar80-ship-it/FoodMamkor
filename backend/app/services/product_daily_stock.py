@@ -72,7 +72,7 @@ def only_left_detail(name: str, left: int) -> dict[str, Any]:
     """409: fewer left of «name» on the slot's day than the order asks for."""
     return api_error_detail(
         "order_product_only_left",
-        "ליום שנבחר נשארו רק {left} של «{name}». צריך להקטין את הכמות או לבחור יום אחר",
+        "מהמוצר «{name}» אפשר להזמין עד {left} ליום שנבחר. צריך להקטין את הכמות או לבחור יום אחר",
         name=name,
         left=left,
     )

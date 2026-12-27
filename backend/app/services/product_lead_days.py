@@ -45,7 +45,7 @@ def too_soon_detail(name: str, days: int) -> dict[str, Any]:
     return api_error_detail(
         "order_product_too_soon",
         "את «{name}» צריך להזמין לפחות {ahead} מראש. "
-        "צריך לבחור מועד מאוחר יותר או להסיר מההזמנה",
+        "צריך לבחור מועד מאוחר יותר או להסיר אותו מההזמנה",
         name=name,
         days=days,
         ahead=ahead,
