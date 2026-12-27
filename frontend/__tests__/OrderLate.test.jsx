@@ -112,6 +112,15 @@ describe("the form", () => {
     expect(plain(screen.getByTestId("order-late-preview").textContent)).toContain("12:00–13:00");
   });
 
+  it("a second delay still names the first hour, as the order page and the email do", () => {
+    show({ ...LATER, late_from: { start: "2030-01-07T08:00:00Z", end: "2030-01-07T09:00:00Z" } });
+    open();
+    choose(L.in_30);
+    const text = plain(screen.getByTestId("order-late-preview").textContent);
+    expect(text).toContain("11:00–12:00");
+    expect(text).toContain("10:00–11:00");
+  });
+
   it("no phone: the new hour, with no message to send", async () => {
     api.post.mockResolvedValue({ data: order({ ...LATER, customer_phone: null }) });
     show({ customer_phone: null });

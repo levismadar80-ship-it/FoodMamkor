@@ -203,13 +203,13 @@ describe("what each status shows", () => {
   // MEH-4035: the business gave a later hour.
   it("a late order says the new hour and the one before it, only until it is ready", () => {
     const late = { handover_start: "2030-01-07T08:30:00Z", handover_end: "2030-01-07T09:30:00Z", late_from: { start: "2030-01-07T08:00:00Z", end: "2030-01-07T09:00:00Z" } };
-    const first = show(order({ status: "confirmed", ...late }));
+    let view = show(order({ status: "confirmed", ...late }));
     const text = screen.getByTestId("order-late").textContent.replace(/[\u2060\u2066\u2069]/g, "");
     expect(text).toBe("בית העסק מתעכב. השעה החדשה: 10:30–11:30, במקום 10:00–11:00.השעה לא מתאימה? אפשר לפנות לבית העסק.");
-    first.unmount();
-    const second = show(order({ status: "ready", ...late }));
+    view.unmount();
+    view = show(order({ status: "ready", ...late }));
     expect(screen.queryByTestId("order-late")).toBeNull();
-    second.unmount();
+    view.unmount();
     show(order({ status: "confirmed" }));
     expect(screen.queryByTestId("order-late")).toBeNull();
   });

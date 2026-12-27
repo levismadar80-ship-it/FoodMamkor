@@ -20,6 +20,7 @@ from app.models.product_orders import (
 from app.models.utc_datetime import as_utc
 from app.services import product_order_actions as actions
 from app.services import product_order_outbox as outbox
+from app.services.product_order_late import write_late
 from app.services.product_order_feed import order_window
 from app.services.product_order_history import order_history
 from app.services.product_order_news import still_relevant
@@ -117,6 +118,25 @@ def test_an_hour_that_is_not_later_today_is_refused(client, db, flag_on, starts)
     shop = Shop(db)
     order = _order(db, shop)
     assert _late(client, order, starts, shop.headers).status_code == 422
+    assert _fresh(db, order).late_from_start is None
+
+
+@pytest.mark.parametrize("observant, code", [(False, 200), (True, 422)])
+def test_a_rest_hour_binds_a_business_that_keeps_shabbat(
+    client, db, flag_on, monkeypatch, observant, code
+):
+    from app.services import product_order_handover as handover
+
+    monkeypatch.setattr(handover, "is_rest_time", lambda *_: True)
+    shop = Shop(db, shabbat_observant=observant)
+    order = _order(db, shop)
+    assert _late(client, order, "10:30", shop.headers).status_code == code
+
+
+def test_an_hour_that_already_passed_is_refused(client, db, flag_on):
+    shop = Shop(db)
+    order = _order(db, shop, slot_start=_at(0, 0, -1), slot_end=_at(1, 0, -1))
+    assert _late(client, order, "02:00", shop.headers).status_code == 422
     assert _fresh(db, order).late_from_start is None
 
 
@@ -221,8 +241,26 @@ def test_the_email_names_both_hours(client, db, flag_on):
     original = outbox._mail
     outbox._mail = lambda to, subject, body, *a, **k: captured.update(subject=subject, body=body)
     try:
-        outbox._late_email(db, stored, stored.producer, buyer, False)
+        write_late(db, stored, stored.producer, buyer, False)
     finally:
         outbox._mail = original
     assert captured["subject"] == f"ההזמנה שלכם מ{stored.producer.name} מתעכבת"
     assert "השעה החדשה: 10:30–11:30, במקום 10:00–11:00." in captured["body"]
+
+
+def test_a_block_still_reaches_an_order_whose_first_hour_passed(client, db, flag_on):
+    from app.services.blocked_customer_orders import _open_orders_query
+
+    shop, buyer = Shop(db), _buyer(db)
+    now = as_utc(utc_now())
+    order = _order(
+        db,
+        shop,
+        user_id=buyer.id,
+        slot_start=now - timedelta(hours=2),
+        slot_end=now - timedelta(hours=1),
+        late_from_start=now - timedelta(hours=2),
+        handover_start=now + timedelta(hours=1),
+        handover_end=now + timedelta(hours=2),
+    )
+    assert [o.id for o in _open_orders_query(db, buyer)] == [order.id]

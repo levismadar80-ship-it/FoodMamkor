@@ -25,7 +25,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import PillChoice from "@/components/ui/PillChoice";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { detailToMessage } from "@/lib/errors";
-import { canMarkLate, hoursText, isLater, lateChoices, lateWindow, markLate } from "@/lib/order-late";
+import { canMarkLate, firstHour, hoursText, isLater, lateChoices, lateWindow, markLate } from "@/lib/order-late";
 import { replyName } from "@/lib/order-reminder";
 import { handoverOf, hhmm } from "@/lib/product-orders";
 
@@ -73,7 +73,7 @@ function LateDialog({ order: live, onClose, onDone }) {
         />
         {picked === OTHER && <TimeOfDaySelect label={t("other")} value={typed} onChange={(value) => { setTyped(value); setError(null); }} testId="order-late-time" />}
         <p className="font-bold text-text empty:hidden" aria-live="polite" data-testid="order-late-preview">
-          {next && t("new_hour", { now: hoursText(next), was: hoursText(handoverOf(order)) })}
+          {next && t("new_hour", { now: hoursText(next), was: hoursText(firstHour(order)) })}
         </p>
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
@@ -91,7 +91,9 @@ function LateResult({ before, order, onClose }) {
   const tDash = useTranslations("dashboard.producer");
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
   useEffect(() => box.current?.focus(), []);
-  const [now, was] = [order, before].map((o) => hoursText(handoverOf(o)));
+  // As the order page and the email say it: the first hour, not the last one.
+  const now = hoursText(handoverOf(order));
+  const was = hoursText(firstHour(before));
   return (
     <div ref={box} tabIndex={-1} className="w-full space-y-2 rounded-md border border-border p-3 text-sm focus-ring" data-testid="order-late-result">
       <p className="font-semibold">{t("new_hour", { now, was })}</p>

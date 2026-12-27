@@ -16176,6 +16176,7 @@
       },
       "OrderLateIn": {
         "additionalProperties": false,
+        "description": "MEH-4035 «מתעכבים?»: the new start, an Israel wall-clock hour on the\norder's own day. The end follows: the window keeps its length.",
         "properties": {
           "starts": {
             "format": "time",

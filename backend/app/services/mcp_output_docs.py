@@ -209,15 +209,19 @@ _BUYER_ORDER_FIELDS: Docs = {
     ),
     "status_he": "The status in the words of her orders page; say this one to her.",
     "fulfilment": _FULFILMENT,
-    "slot_start": "When the pickup or delivery window starts (ISO 8601, Israel time with its offset).",
+    "slot_start": (
+        "When the pickup or delivery window she chose starts (ISO 8601, Israel "
+        "time with its offset). If agreed_start is set, say that hour instead."
+    ),
     "slot_end": "When it ends (ISO 8601, Israel time with its offset).",
     "time_coordinated": (
         "True: she picked a day only («השעה בתיאום»); the business sets the "
         "hour. agreed_start says it once set or proposed."
     ),
     "agreed_start": (
-        "The hand-over hour, start (ISO 8601, Israel time): agreed, or offered "
-        "in a change proposal; null until then."
+        "The hand-over hour, start (ISO 8601, Israel time): agreed, offered in "
+        "a change proposal, or a later hour because the business runs late; "
+        "null until then. When set, this is the hour to say."
     ),
     "agreed_end": "The hand-over hour, end (ISO 8601, Israel time); null until set.",
     "pickup_address": "Where to collect, for a pickup; null for a delivery.",
@@ -272,13 +276,19 @@ _OWNER_ORDER_FIELDS: Docs = {
     ),
     "status_text": "The status in the dashboard's Hebrew words; say this one to her.",
     "fulfilment": _FULFILMENT,
-    "slot_start": "When the window starts (ISO 8601, Israel time with its offset).",
+    "slot_start": (
+        "When the window the customer chose starts (ISO 8601, Israel time with "
+        "its offset). If agreed_start is set, that hour replaced it."
+    ),
     "slot_end": "When it ends (ISO 8601, Israel time with its offset).",
     "time_coordinated": (
         "True: the customer picked a day only («השעה בתיאום»). Confirming or "
         "proposing a change needs handover_from, the hour you agree."
     ),
-    "agreed_start": "The hand-over hour you agreed, start (ISO 8601, Israel time); null until set.",
+    "agreed_start": (
+        "The hand-over hour you agreed, or moved to when running late, start "
+        "(ISO 8601, Israel time); null until set. When set, it is the hour to say."
+    ),
     "agreed_end": "The agreed hour, end (ISO 8601, Israel time); null until set.",
     "customer_name": "The customer's name.",
     "total": f"Total, as text with a {_CUR} sign: final once set, else the estimate.",

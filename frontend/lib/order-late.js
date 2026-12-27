@@ -11,7 +11,8 @@
  * History:  MEH-4035 (creation)
  */
 
-import { act, handoverOf, hasNoHour, hhmm, israelDay, rangeEnds } from "@/lib/product-orders";
+import api from "@/lib/api";
+import { handoverOf, hasNoHour, hhmm, israelDay, rangeEnds } from "@/lib/product-orders";
 
 const LATE_MINUTES = /** @type {const} */ ([15, 30, 60]);
 
@@ -26,7 +27,7 @@ const minutesOf = (clock) => {
 };
 
 /** @param {number} minutes of the day @returns {string} "HH:MM" */
-const clockOf = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+const clockAt = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
 /**
  * A confirmed order with an hour, until its day is over.
@@ -66,8 +67,11 @@ export function lateChoices(order, now = new Date()) {
   const from = Math.max(set, passed);
   return LATE_MINUTES.map((minutes) => ({ minutes, at: from + minutes }))
     .filter(({ at }) => at < DAY_MINUTES && at + length <= DAY_MINUTES)
-    .map(({ minutes, at }) => ({ minutes, starts: clockOf(at) }));
+    .map(({ minutes, at }) => ({ minutes, starts: clockAt(at) }));
 }
+
+/** The hour the customer was first given: the one before any delay. @param {any} order @returns {{ start: string, end: string }} */
+export const firstHour = (order) => order.late_from ?? handoverOf(order);
 
 /** «10:30–11:30», one left-to-right run. @param {{ start: string, end: string }} hours */
 export const hoursText = ({ start, end }) => {
@@ -80,4 +84,7 @@ export const hoursText = ({ start, end }) => {
 export const isLater = (order, starts) => minutesOf(starts) > minutesOf(hhmm(handoverOf(order).start));
 
 /** @param {string} orderId @param {string} starts "HH:MM" @returns {Promise<any>} the updated order */
-export const markLate = (orderId, starts) => act(orderId, "late", { starts });
+export async function markLate(orderId, starts) {
+  const { data } = await api.post(`/producers/me/product-orders/${orderId}/late`, { starts });
+  return data;
+}

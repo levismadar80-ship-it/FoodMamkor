@@ -101,7 +101,8 @@ def _open_orders_query(db: Session, user: User) -> Any:
     return db.query(ProductOrder).filter(
         own_orders_clause(user),
         ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
-        ProductOrder.slot_end > utc_now(),
+        # The agreed hour can be after the slot (MEH-4012, MEH-4035).
+        func.coalesce(ProductOrder.handover_end, ProductOrder.slot_end) > utc_now(),
     )
 
 
