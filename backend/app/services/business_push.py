@@ -4,7 +4,8 @@ Purpose:  MEH-4650 — tell a business about a new order by Web Push, on every
           browser its owner or order staff turned the notification on, even
           when the site is closed.
 Touches:  DB table business_push_subscriptions (read; delete a browser the push
-          service calls gone); producer_staff, users, product_orders (read). Sends through
+          service calls gone, and a user's other browsers on «sign out of all
+          devices»); producer_staff, users, product_orders (read). Sends through
           services/push.send_push_notification (fail-open, production only).
 Does NOT: decide when a new order is owed (product_order_outbox._owe_born).
           Does NOT retry: the push services keep the message for an offline

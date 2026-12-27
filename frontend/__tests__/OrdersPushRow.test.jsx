@@ -16,7 +16,8 @@ import he from "../messages/he.json";
 const apiMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), delete: vi.fn() }));
 const pushMock = vi.hoisted(() => ({ requestPushPermission: vi.fn(), subscribeToPush: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: apiMock }));
-vi.mock("@/lib/push", () => pushMock);
+// The real currentPushSubscription reads the navigator stub below (MEH-4650).
+vi.mock("@/lib/push", async (importOriginal) => ({ ...(await importOriginal()), ...pushMock }));
 
 import OrdersPushRow from "@/components/dashboard/orders/OrdersPushRow";
 import { showWaitingOnIcon } from "@/lib/app-badge";

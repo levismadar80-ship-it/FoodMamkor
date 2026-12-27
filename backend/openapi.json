@@ -13928,6 +13928,26 @@
         "title": "LoginVerify",
         "type": "object"
       },
+      "LogoutAllIn": {
+        "additionalProperties": false,
+        "description": "The optional body of /auth/logout-all-devices: this browser's push\naddress, so its order notifications stay on while every other device's end.",
+        "properties": {
+          "keep_endpoint": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep Endpoint"
+          }
+        },
+        "title": "LogoutAllIn",
+        "type": "object"
+      },
       "MarketStandIn": {
         "properties": {
           "city": {
@@ -49264,8 +49284,25 @@
     },
     "/auth/logout-all-devices": {
       "post": {
-        "description": "Invalidate all existing sessions by incrementing token_version.\n\nReturns a new token for the current session so the caller stays\nauthenticated. All other devices receive 401 on their next request.",
+        "description": "Invalidate all existing sessions by incrementing token_version.\n\nReturns a new token for the current session so the caller stays\nauthenticated. All other devices receive 401 on their next request,\nand none of them hears the business's new orders any more (MEH-4650):\nonly this browser's notification, named in the body, stays on.",
         "operationId": "logout_all_devices_auth_logout_all_devices_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/LogoutAllIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -49276,6 +49313,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "security": [
