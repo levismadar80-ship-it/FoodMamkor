@@ -15,12 +15,13 @@ History:  MEH-4467 (creation; Sapir, 27/12/2026: adding a language must be easy)
 import ast
 import re
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import ModuleType
 
 import pytest
 
-from app.data.site_languages import LANGUAGES, SiteLanguage
+from app.data.site_languages import LANGUAGES
 from app.routers import producer_me_review as review
 from app.services import product_order_copy_en as english
 from app.services.whatsapp_template_bodies import (
@@ -88,7 +89,8 @@ def greek(monkeypatch):
     texts = ModuleType("app.services.product_order_copy_el")
     exec(compile(tree, "product_order_copy_el", "exec"), texts.__dict__)  # noqa: S102
     monkeypatch.setitem(sys.modules, texts.__name__, texts)
-    entry = SiteLanguage(
+    entry = replace(
+        LANGUAGES["en"],
         rtl=False,
         brand=_greek("Mehamakor"),
         team=_greek("The Mehamakor team"),
