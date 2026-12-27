@@ -23,7 +23,6 @@ from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     code_for,
     flag_on,
     sent,
-    slot_of,
     valid_order_payload,
 )
 from tests.conftest import auth_header, make_user
@@ -46,7 +45,10 @@ def _season(db, product, first=None, last=None):
 
 
 def _slot(client, shop):
-    slot = slot_of(client, shop)
+    # The last one offered: with a slot of today, «ended the day before» would
+    # also be «ended before today», which another rule answers.
+    menu = client.get(f"/producers/{shop.id}/order-menu").json()
+    slot = [s["start"] for s in menu["slots"] if s["fulfilment"] == "pickup"][-1]
     return slot, as_utc(datetime.fromisoformat(slot)).astimezone(ISRAEL_TZ).date()
 
 
