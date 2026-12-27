@@ -657,6 +657,7 @@ export default function Header() {
                 locationTestId="header-discovery-location"
                 searchTestId="header-search-mobile"
                 searchLabel={visibleSearchLabel ?? t("nav.search_label")}
+                twoLineLabel={isOwnerDashboardRoute(pathname)}
                 searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
                 searchContext={mobileSearchScope} />
             )}
