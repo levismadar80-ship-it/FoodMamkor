@@ -400,7 +400,7 @@ class TestExperienceMinParticipants:
             calls.append(1)
             raise AssertionError("moderation must not run on a min-only edit")
 
-        import app.routers.experiences as router_mod
+        import app.services.experience_writes as router_mod
 
         monkeypatch.setattr(router_mod, "validate_experience", _boom)
         host = _make_host(db)

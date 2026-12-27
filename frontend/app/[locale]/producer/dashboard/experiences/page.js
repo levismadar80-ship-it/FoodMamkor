@@ -16,6 +16,7 @@
 import { Link } from "@/i18n/navigation";
 import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import CityName from "@/components/i18n/CityName";
 import { Plus, Ticket } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useOwnerList } from "@/lib/use-owner-list";
@@ -43,6 +44,7 @@ import { deleteMayMail, courseStarted, experienceDay, experiencePast, splitOwner
 import useRevealRow from "@/lib/reveal-row";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { useUndoRows } from "@/lib/use-undo-rows";
+import { buttonLook } from "@/components/ui/button-look";
 
 const STATUS_TONE = {
   approved: "success",
@@ -188,7 +190,7 @@ export default function ManageExperiencesPage() {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <Heading level={2} size={4} className="truncate">{ex.title}</Heading>
+            <Heading level={2} size={4} className="line-clamp-2 break-words">{ex.title}</Heading>
             {past ? (
               <StatePill tone="neutral">{t("badge_past")}</StatePill>
             ) : cancelled ? null : (
@@ -205,7 +207,7 @@ export default function ManageExperiencesPage() {
               ? tWhen("when_by_arrangement")
               : (!day && ex.recurring_schedule?.trim()) ||
                 formatEventDate(day || ex.event_date, locale, { day: "numeric", month: "long", year: "numeric" })}
-            {ex.city ? ` · ${ex.city}` : ""}
+            {ex.city ? <> · <CityName city={ex.city} /></> : ""}
           </p>
         </div>
         {/* What the team wrote back, above the buttons as in «מתכונים»: the
@@ -266,7 +268,7 @@ export default function ManageExperiencesPage() {
         Array.isArray(items) && items.length > 0 ? (
           <Link
             href="/producer/dashboard/experiences/new"
-            className="inline-flex items-center gap-1.5 bg-primary text-white px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-primary-dark transition"
+            className={buttonLook("primary", "sm")}
           >
             <Plus size={18} weight="bold" aria-hidden="true" />
             {t("create_cta")}

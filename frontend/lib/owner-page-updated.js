@@ -36,13 +36,16 @@ export function useOwnerPageUpdated(onUpdated) {
 
 const OPEN_EVENT = "mehamakor:owner-assistant-open";
 
-/** @param {string} [prompt] an `owner_assistant.prompts` key to ask at once */
-export function openOwnerAssistant(prompt) {
+/**
+ * @param {string} [prompt] an `owner_assistant.prompts` key to ask at once
+ * @param {string} [draft] her own words, put in the field and not sent
+ */
+export function openOwnerAssistant(prompt, draft) {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { prompt } }));
+  window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { prompt, draft } }));
 }
 
-/** @param {(prompt: string | undefined) => void} onOpen */
+/** @param {(prompt: string | undefined, draft: string | undefined) => void} onOpen */
 export function useOpenOwnerAssistant(onOpen) {
   const ref = useRef(onOpen);
   useEffect(() => {
@@ -50,7 +53,10 @@ export function useOpenOwnerAssistant(onOpen) {
   });
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
-    const handler = (/** @type {Event} */ e) => ref.current(/** @type {CustomEvent} */ (e).detail?.prompt);
+    const handler = (/** @type {Event} */ e) => {
+      const detail = /** @type {CustomEvent} */ (e).detail;
+      ref.current(detail?.prompt, detail?.draft);
+    };
     window.addEventListener(OPEN_EVENT, handler);
     return () => window.removeEventListener(OPEN_EVENT, handler);
   }, []);

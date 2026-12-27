@@ -52,6 +52,7 @@ export default function OwnerAssistant({ className = "" }) {
   const userId = user?.id;
   const [open, setOpen] = useState(false);
   const [ask, setAsk] = useState(/** @type {string | null} */ (null));
+  const [draft, setDraft] = useState({ words: "" });
   // The conversation carries the user it belongs to: a different user (or
   // none) sees an empty chat at once, and nothing of one person's is ever
   // saved under another's key.
@@ -78,12 +79,13 @@ export default function OwnerAssistant({ className = "" }) {
     if (userId && chat.owner === userId && chat.messages.length) saveOwnerChat(userId, chat.messages);
   }, [chat, userId]);
 
-  const openPanel = useCallback((/** @type {string | null} */ prompt = null) => {
+  const openPanel = useCallback((/** @type {string | null} */ prompt = null, /** @type {string} */ words = "") => {
     setAsk(prompt);
+    setDraft({ words }); // a new object each time: the same words can come twice
     setOpen(true);
-    trackEvent("owner_assistant_open", { section: ownerSectionFor(pathname), from: prompt ? "nudge" : "button" });
+    trackEvent("owner_assistant_open", { section: ownerSectionFor(pathname), from: words ? "search" : prompt ? "nudge" : "button" });
   }, [pathname]);
-  useOpenOwnerAssistant((prompt) => openPanel(prompt || null));
+  useOpenOwnerAssistant((prompt, words) => openPanel(prompt || null, words));
   const newChat = () => {
     clearOwnerChat(userId);
     setChat({ owner: userId, messages: [] });
@@ -125,9 +127,9 @@ export default function OwnerAssistant({ className = "" }) {
           aria-expanded={open}
           data-testid={OPEN_ID}
           // max-sm:hidden: a phone never paints it in the row before the header place is found.
-          className={`max-sm:hidden shrink-0 inline-flex items-center justify-center gap-1.5 min-w-touch px-3 py-3 !text-sm font-medium text-primary ${className}`}
+          className={`max-sm:hidden shrink-0 inline-flex items-center justify-center gap-1 md:gap-1.5 lg:gap-2 min-w-touch px-1 md:px-2.5 lg:px-4 py-3 !text-sm font-medium !text-fg-muted hover:!text-text ${className}`}
         >
-          <Sparkle size={20} aria-hidden="true" />
+          <Sparkle size={18} aria-hidden="true" />
           <span>{t("button")}</span>
         </Button>
       )}
@@ -141,6 +143,7 @@ export default function OwnerAssistant({ className = "" }) {
           onClose={close}
           onNewChat={newChat}
           ask={ask}
+          draft={draft}
         />,
         document.body,
       )}

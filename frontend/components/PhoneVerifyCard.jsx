@@ -304,6 +304,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
     try {
       await api.post(base);
       lastAutoRef.current = ""; // a new code: anything typed may auto-send again
+      setCode(""); // the old code is dead, and a full box would not take the new one
       focusCodeRef.current = true;
       setCodeSent(true);
       setSentTo(tailOf(phone));

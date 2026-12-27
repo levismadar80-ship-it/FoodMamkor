@@ -57,3 +57,15 @@ site	טבלאות: כותרת מעל כל עמודה	look	2	found	2026-12-25	baa
 site	העלאת צילום עד הסוף	walk	2	passed	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		באתר הבדיקות
 site	מייל אמיתי מטופס צור קשר	walk	2	passed	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		אתר הבדיקות, הגיע לתיבה
 site	כניסה מלאה עם Google	walk	2	unchecked					
+site	לחיצה על קישור או כפתור באמצע גלילה חלקה: הדף החדש נפתח מלמעלה	walk	1	unchecked					
+state	הודעה אחרי פעולה: מקום שמוזכר בה הוא קישור	walk	2	unchecked					
+state	הסרה שאפשר להחזיר: כפתור ביטול, בכל האתר	walk	2	unchecked					
+state	ביטול של הסרה: מסך כהה	walk	2	unchecked					
+state	לב של אירוע, סדנה ומתכון: שמירה, הסרה וביטול בדפדפן	walk	2	unchecked					
+state	יציאה מרשימת המתנה של קנייה קבוצתית: שאלה לפני, בדפדפן	walk	2	unchecked					
+state	מסלול מלא במפה: ההודעה פותחת את המסלול, בדפדפן	walk	2	unchecked					
+site	אותו פרט פעמיים על אותו מסך: 136 דפים, 390 ו-1280	text	2	unchecked					
+site	אותו פרט פעמיים: 768 ו-1024, חלונות, סלי הצלה, אנגלית, מיילים, /admin/analytics, תובנות ועוקבים	text	2	unchecked					
+site	מסכי ניהול, לקוח, חיוב, קבלות וסלי הפתעה: כפתורים, כותרות ושדות באותו מראה (normalize, extract)	look	2	unchecked					
+site	כל המסכים: ברוחב שבין טלפון למחשב, 320 עד 1100	look	2	unchecked					
+site	כל המסכים: חלונות, תפריטים וקיפולים שנפתחים בלחיצה, 320 עד 1024 וטלפון מסובב	look	2	unchecked					

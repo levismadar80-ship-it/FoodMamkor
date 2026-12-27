@@ -8,6 +8,8 @@ name: Post-deploy checks
 #   4. render check on production (MEH-4134) — scripts/checks/render_smoke.mjs
 #      in a browser; a release that renders wrong is rolled back on Vercel
 #      (scripts/checks/vercel_rollback.mjs, docs/release/ROLLBACK.md)
+#   5. the assistant's answers (staging only, when the assistant changed) —
+#      scripts/ai_golden/touched.sh + run.py
 # MEH-2864 («ייעול הבדיקות»): a push checks the live site with a SMOKE of
 # ≤10 URLs (link-check --smoke), and only when something it checks changed
 # since the last checked push — frontend/, backend/ or the checks themselves
@@ -211,6 +213,39 @@ jobs:
           python scripts/checks/live_security_headers.py --self-test
           python scripts/checks/live_security_headers.py --base-url "$BASE_URL"
 
+      # MEH-4467 (Sapir 26/12/2026): the assistant's questions, asked of the real
+      # model right after a change to what it knows, looks up or is told, not
+      # only on Sunday (recurring-checks.yml, job ai_golden). Staging only: about
+      # 20 short questions, paid by staging's own key. A wrong answer is red; no
+      # answer (the chat's 30 an hour, a robot check) is a warning.
+      - name: Did the assistant change?
+        id: assistant_touched
+        if: github.event_name == 'push' && github.ref_name == 'staging' && steps.touched.outputs.touched == 'true' && steps.deploy.outputs.target_status == 'confirmed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash scripts/ai_golden/touched.sh --self-test
+          base="$(gh run list --workflow post-deploy-checks.yml --branch staging --event push --status success -L 1 --json headSha -q '.[0].headSha' 2>/dev/null || true)"
+          bash scripts/ai_golden/touched.sh "$base" "$GITHUB_SHA"
+
+      - name: The assistant's answers
+        id: assistant
+        if: steps.assistant_touched.outputs.assistant == 'true'
+        continue-on-error: true
+        env:
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          pip install --quiet requests==2.32.5
+          set +e
+          python scripts/ai_golden/run.py --staging --chat
+          rc=$?
+          if [ "$rc" = "2" ]; then
+            echo "::warning title=The assistant did not answer::no verdict on its answers; run the job ai_golden of recurring-checks.yml"
+            rc=0
+          fi
+          exit "$rc"
+
       - name: Lighthouse budget
         id: lighthouse
         # Production only, and no bypass secret in this step: Lighthouse would
@@ -244,6 +279,7 @@ jobs:
           R_SMOKE: ${{ steps.smoke.outcome }}
           R_LINKS: ${{ steps.links.outcome }}
           R_HEADERS: ${{ steps.headers.outcome }}
+          R_ASSISTANT: ${{ steps.assistant.outcome }}
           R_LH: ${{ steps.lighthouse.outcome }}
           R_RENDER: ${{ steps.render.outcome }}
           R_ROLLBACK: ${{ steps.rollback.outcome }}
@@ -267,7 +303,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           fail=0
-          for pair in "Live build verification:$R_DEPLOY" "Production smoke:$R_SMOKE" "Broken links:$R_LINKS" "Security headers:$R_HEADERS" "Lighthouse budget:$R_LH" "Render check:$R_RENDER" "Rollback:$R_ROLLBACK"; do
+          for pair in "Live build verification:$R_DEPLOY" "Production smoke:$R_SMOKE" "Broken links:$R_LINKS" "Security headers:$R_HEADERS" "Assistant answers:$R_ASSISTANT" "Lighthouse budget:$R_LH" "Render check:$R_RENDER" "Rollback:$R_ROLLBACK"; do
             name="${pair%%:*}"; res="${pair##*:}"
             case "$res" in
               success) echo "  OK   $name: $res"; result='Passed' ;;

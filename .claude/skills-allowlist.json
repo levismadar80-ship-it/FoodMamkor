@@ -338,6 +338,15 @@
       "audit_verdict": "approved",
       "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
     },
+    "simplify": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-12-26",
+      "audit_verdict": "review_needed",
+      "notes": "Written in this repo on 26/12/2026 (Sapir approved the rule: simplify before each commit of code). Instructions only, no script, no network. Replaces Claude Code's built-in skill of the same name.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
     "mehamakor-dod": {
       "source": "local",
       "author_verified": false,

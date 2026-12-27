@@ -892,7 +892,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
   });
 });
 
-test("neighboring business cards keep descriptions with their titles and align their details rows", async ({ page }) => {
+test("neighboring business cards start their descriptions and details rows at one height", async ({ page }) => {
   await consent(page);
   await gotoWithFeed(page);
   const grid = scope(page).getByTestId("home-producers-grid");
@@ -908,7 +908,7 @@ test("neighboring business cards keep descriptions with their titles and align t
       return {
         top: Math.round(card.getBoundingClientRect().top),
         divider: details.getBoundingClientRect().top,
-        contextGap: context.getBoundingClientRect().top - context.previousElementSibling!.getBoundingClientRect().bottom,
+        context: context.getBoundingClientRect().top,
         stroke: getComputedStyle(details).borderBlockStartWidth,
         detailsOverflow: details.scrollWidth - details.clientWidth,
         mediaHeight: media.getBoundingClientRect().height,
@@ -918,12 +918,13 @@ test("neighboring business cards keep descriptions with their titles and align t
   });
   const firstRow = layout.cards.filter((c) => c.top === layout.cards[0].top);
   expect(firstRow.length).toBeGreaterThanOrEqual(2);
-  // No divider line any more (Sapir 15/12: a flat white card with no rules
-  // inside); the details row still never spills sideways.
-  expect(firstRow.every((card) => card.stroke === "0px" && card.detailsOverflow <= 1)).toBe(true);
+  // One thin line above the details (the short card Sapir picked 26/12, instead
+  // of the 15/12 card with no line); the details row still never spills sideways.
+  expect(firstRow.every((card) => card.stroke === "1px" && card.detailsOverflow <= 1)).toBe(true);
   expect(Math.max(...firstRow.map((card) => card.mediaHeight)) - Math.min(...firstRow.map((card) => card.mediaHeight))).toBeLessThanOrEqual(1);
-  expect(firstRow.every((card) => card.contextGap >= 0 && card.contextGap <= 8),
-    "one- and two-line titles should not reserve a blank title row in their neighbors").toBe(true);
+  // Sapir 26/12/2026: the description starts at one height across the row.
+  const contexts = firstRow.map((card) => card.context);
+  expect(layout.hasSubgrid ? Math.max(...contexts) - Math.min(...contexts) : 0).toBeLessThanOrEqual(1);
   const dividers = firstRow.map((card) => card.divider);
   expect(layout.hasSubgrid ? Math.max(...dividers) - Math.min(...dividers) : 0).toBeLessThanOrEqual(1);
 });

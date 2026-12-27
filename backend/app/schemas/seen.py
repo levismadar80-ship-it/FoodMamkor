@@ -42,8 +42,6 @@ class SeenMixin(BaseModel):
     @field_validator("seen")
     @classmethod
     def _bounded(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
-        if v is not None and len(v) > MAX_SEEN_FIELDS:
-            raise ValueError("יותר מדי שדות בבקשה")
-        if v is not None and _too_deep(v):
+        if v is not None and (len(v) > MAX_SEEN_FIELDS or _too_deep(v)):
             raise ValueError("יותר מדי שדות בבקשה")
         return v

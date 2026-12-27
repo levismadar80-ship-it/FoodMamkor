@@ -67,6 +67,7 @@ e2e/flows/42-ios-status-bar.spec.ts
 e2e/flows/43-minimap-buttons-over-tiles.spec.ts
 e2e/flows/44-color-theme-choice.spec.ts
 e2e/flows/44-text-scale.spec.ts
+e2e/flows/45-card-grid-equal-height.spec.ts
 e2e/flows/46-hub-tab-switch.spec.ts
 e2e/flows/47-products-show-all.spec.ts
 e2e/flows/49-saved-city-no-flip.spec.ts

@@ -19,7 +19,7 @@
 import dynamic from "next/dynamic";
 // MEH-3946: an add-on whose chunk fails to load renders nothing, not the error page.
 import { optionalChunk } from "@/lib/optional-chunk";
-import { useEffect, useRef, useState } from "react";
+import useNearViewport from "@/hooks/useNearViewport";
 import HomepageMiniMapSkeleton from "@/components/HomepageMiniMapSkeleton";
 
 // MEH-538 + MEH-604: SSR-disabled (Leaflet touches `window`); the skeleton is
@@ -34,34 +34,7 @@ const HomepageMiniMap = dynamic(optionalChunk(() => import("@/components/Homepag
 export const MINIMAP_PRELOAD_MARGIN = "800px 0px";
 
 export default function HomepageMiniMapLazy() {
-  const sectionRef = useRef(null);
-  const [near, setNear] = useState(false);
-
-  useEffect(() => {
-    if (near) return undefined;
-    // No IntersectionObserver (very old browsers): load at once, as before.
-    // Deliberately a setState in the effect, not a lazy useState initialiser:
-    // the server renders the skeleton, so deciding on first render would be
-    // a hydration mismatch.
-    if (typeof window.IntersectionObserver !== "function") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- see above
-      setNear(true);
-      return undefined;
-    }
-    const el = sectionRef.current;
-    if (!el) return undefined;
-    const observer = new window.IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setNear(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: MINIMAP_PRELOAD_MARGIN },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [near]);
+  const [sectionRef, near] = useNearViewport(MINIMAP_PRELOAD_MARGIN);
 
   if (near) return <HomepageMiniMap />;
   return <HomepageMiniMapSkeleton sectionRef={sectionRef} />;

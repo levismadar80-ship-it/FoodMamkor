@@ -12,14 +12,11 @@ Related:  services/order_destination_outbox.py (token, email footer) ·
 History:  MEH-4429 (creation).
 """
 
-from urllib.parse import urlencode
-
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
-from app.config import settings
 from app.database import get_db
 from app.rate_limit import limiter
 from app.schemas.site import WeeklySummaryUnsubscribeIn as UnsubscribeIn
@@ -28,6 +25,7 @@ from app.services.order_destination_outbox import (
     UNSUBSCRIBE_PATH,
     opt_out_by_token,
 )
+from app.services.email_link_token import token_page
 
 router = APIRouter(tags=["orders"])
 
@@ -76,6 +74,6 @@ def one_click_landing_order_copies(
 ) -> RedirectResponse:
     """A client that opens the header's URL lands on the email link's page,
     which POSTs on its own. Always our own page; the token is only quoted."""
-    base = settings.frontend_url.rstrip("/")
-    query = urlencode({"token": token[:_MAX_TOKEN]})
-    return RedirectResponse(f"{base}{UNSUBSCRIBE_PATH}?{query}", status_code=303)
+    return RedirectResponse(
+        token_page(UNSUBSCRIBE_PATH, token[:_MAX_TOKEN]), status_code=303
+    )

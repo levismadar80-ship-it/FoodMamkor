@@ -101,20 +101,12 @@ export function matchDeliveryCity({ city, nationwide, excluded = [], areas = [] 
   return {
     status: "yes",
     city: area.city,
-    day: dayLine(area),
     // MEH-3485: every day of the city, for «המשלוח הבא ל…».
     days: daysOfRow(area),
     minOrder: area.min_order ?? null,
     // MEH-3511: the city's zone row — its delivery time and own cutoff.
     area,
   };
-}
-
-// MEH-3484: every day of the city as stored, «שני וחמישי»; the verdict line
-// names `days` in the page's language.
-function dayLine(area) {
-  const days = daysOfRow(area);
-  return days.length ? daysText(days, "he") : null;
 }
 
 // status → i18n key, so the verdict line stays a flat lookup rather than a

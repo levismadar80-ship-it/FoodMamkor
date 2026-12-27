@@ -103,3 +103,23 @@ describe("the pickup time line on a list card", () => {
     expect(line("pickup-window")).toBeNull();
   });
 });
+
+// MEH-4467: the list card says that nobody can join, in the place of the days.
+describe("full or closed on a list card", () => {
+  const text = () => screen.getByTestId("group-buy-card").textContent;
+  it.each([
+    ["no units left", { units_left: 0 }, "group_buys.detail.full"],
+    ["stopped by the business", { joins_closed: true }, "group_buys.card.joins_closed"],
+  ])("%s", async (_name, over, said) => {
+    await renderCard(over);
+    expect(text()).toContain(said);
+    expect(text()).not.toContain("days_left");
+    expect(text()).not.toContain("remaining_to_open");
+  });
+
+  it("open: the days and how many are missing", async () => {
+    await renderCard({});
+    expect(text()).toContain("group_buys.card.days_left");
+    expect(text()).toContain("remaining_to_open");
+  });
+});

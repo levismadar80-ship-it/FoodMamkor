@@ -33,6 +33,7 @@ import { showToast } from "@/lib/toast";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 // Mirrors routers/google_rating.py MIN_REVIEWS and ProducerForm.jsx.
 const GOOGLE_MIN_REVIEWS = 10;
@@ -124,14 +125,14 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
 
       {showSearch && (
         <div className="mt-2">
-          <Pressable
+          <Button
             type="button"
             onClick={() => search()}
             disabled={searching}
-            className="rounded-lg border border-border min-h-touch md:min-h-0 px-3 py-1.5 text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            variant="outlined" size="sm"
           >
             {searching ? t("searching") : t("search_google")}
-          </Pressable>
+          </Button>
 
           {searchState === "empty" && (
             <p className="mt-2 text-muted" role="status">
@@ -157,13 +158,13 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
                 dir="auto"
                 className="min-w-0 flex-1"
               />
-              <Pressable
+              <Button
                 type="submit"
                 busy={searching || saving} disabled={!manual.trim()}
-                className="rounded-lg border border-border min-h-touch md:min-h-0 px-3 py-1.5 text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                variant="outlined" size="sm"
               >
                 {t("manual_submit")}
-              </Pressable>
+              </Button>
             </form>
           )}
 

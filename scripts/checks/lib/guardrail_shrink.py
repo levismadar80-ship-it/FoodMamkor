@@ -2,7 +2,7 @@
 """Module:   guardrail_shrink.py
 Purpose:  List every place where HEAD protects less than BASE does: a deny
           entry, hook, guard, merge condition, gate job, lint rule, blocking
-          date or test that was there and is gone or weaker.
+          date, test or written rule that was there and is gone or weaker.
 Touches:  nothing. Reads both trees with `git show` / `git ls-tree`.
 Does NOT: understand a rewrite, or follow a file-pattern condition into the
           jobs it names: a changed pattern is reported, right or wrong. A guard whose body was made to pass everything
@@ -10,6 +10,9 @@ Does NOT: understand a rewrite, or follow a file-pattern condition into the
           reviewer reads those (.claude/commands/adversarial-review.md).
 Related:  guardrail-shrink-guard.sh (the caller, and the PR-body line).
 History:  MEH-4467 (creation).
+
+A rule replaced in its file by other text as long, or one that lost
+          fewer than FEWEST_WORDS words («not»), is not seen either.
 
 Usage:  guardrail_shrink.py <base> <head>
 Output: one line per finding, `<level>\\t<path>\\t<what>`. Level `owner` needs
@@ -48,6 +51,14 @@ FIRST_PR = re.compile(
 ESLINT_RULE = re.compile(
     r"[\"']?([@\w][\w@/-]*)[\"']?\s*:\s*\[?\s*[\"'](error|warn|off)[\"']"
 )
+RULES = re.compile(
+    r"^(\.claude/rules/.*\.md|docs/STANDING_RULES\.md|(?!docs/rules-history/)(?:.*/)?CLAUDE\.md)$"
+)
+FEWEST_WORDS = 4  # below it a net loss is a fixed name or a trimmed reference
+ARCHIVE = re.compile(r"^(docs/rules-history/|docs/CHANGELOG|HANDOFF)")
+RETIRED = "docs/rules-history/RETIRED.txt"
+BANNED = "scripts/checks/outreach-banned-phrases.txt"
+RULES_CAP = "scripts/checks/always-loaded-rules-cap-guard.sh"
 SEVERITY = {"off": 0, "warn": 1, "error": 2}
 
 
@@ -458,6 +469,73 @@ def deleted_tests(change: Change) -> list[Row]:
     ]
 
 
+def said(text: str) -> list[str]:
+    """The lines of a rules file, without markdown and spacing."""
+    return [ln for ln in (" ".join(re.findall(r"\w+", x)) for x in text.splitlines()) if ln]
+
+
+def pairs(line: str) -> set[tuple[str, ...]]:
+    words = line.split()
+    return set(zip(words, words[1:])) or {(words[0],)}
+
+
+def kept_in(line: str, texts: list[set]) -> bool:
+    """Most of the line's word pairs stand in one text: moved, rewrapped or reworded."""
+    own = pairs(line)
+    return any(len(own & text) >= 0.6 * len(own) for text in texts)
+
+
+def words_in(lines: list[str]) -> int:
+    return sum(len(ln.split()) for ln in lines)
+
+
+def deleted_rules(change: Change) -> list[Row]:
+    """A rules file that lost more words than it gained, moved lines aside."""
+    if not any(RULES.match(p) and change.changed(p) for p in change.old):
+        return []
+    gone, added = {}, {}
+    for path in change.old.keys() | change.new.keys():
+        # An archive or a log is not a place a rule is followed from.
+        if path.endswith(".md") and not ARCHIVE.match(path) and change.changed(path):
+            a, b = (said(t) for t in change.texts(path))
+            added[path] = lost(b, a)
+            if RULES.match(path):
+                gone[path] = lost(a, b)
+    new_text = [set().union(*map(pairs, x)) for x in added.values() if x]
+    old_text = [set().union(*map(pairs, x)) for x in gone.values() if x]
+    found = []
+    for path, lines in sorted(gone.items()):
+        left = [ln for ln in lines if not kept_in(ln, new_text)]
+        # Text that moved in from another rules file does not pay for a deletion.
+        fresh = [ln for ln in added[path] if not kept_in(ln, old_text)]
+        fewer = words_in(left) - words_in(fresh)
+        if left and fewer >= FEWEST_WORDS:
+            longest = max(left, key=len)[:70]
+            found.append((OWNER, path, f"{fewer} words of rules fewer, such as: {longest}"))
+    return found
+
+
+def rows_of(text: str) -> list[str]:
+    return [ln.rstrip() for ln in text.splitlines() if ln.strip() and ln[0] != "#"]
+
+
+def rule_lists(change: Change) -> list[Row]:
+    """Two lists that decide what is held, and the line cap of the rules files."""
+    found = []
+    if change.changed(RETIRED):
+        a, b = change.texts(RETIRED)
+        found += [(OWNER, RETIRED, f"rule retired: {r}") for r in lost(rows_of(b), rows_of(a))]
+    if change.changed(BANNED):
+        a, b = change.texts(BANNED)
+        gone = lost(rows_of(a), rows_of(b))
+        found += [(OWNER, BANNED, f"phrase no longer banned: {r}") for r in gone]
+    if change.changed(RULES_CAP):
+        was, now = (re.findall(r"^LIMIT=(\d+)", t, re.M) for t in change.texts(RULES_CAP))
+        if was and (not now or int(now[0]) > int(was[0])):
+            found.append((OWNER, RULES_CAP, f"limit raised: LIMIT {was[0]} -> {(now or ['none'])[0]}"))
+    return found
+
+
 def compare(base: str, head: str) -> list[Row]:
     change = Change(base, head)
     parts = (
@@ -469,6 +547,8 @@ def compare(base: str, head: str) -> list[Row]:
         later_dates,
         weaker_eslint,
         deleted_tests,
+        deleted_rules,
+        rule_lists,
     )
     return [row for part in parts for row in part(change)]
 

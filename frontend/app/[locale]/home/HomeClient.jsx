@@ -86,7 +86,7 @@ export default function HomeClient({
     fridayMode, userCity,
     visibleProducers, hasMore, producersTotal, listParams,
     communityProducersCount,
-    featuredProducer, geoFilter, geoActive, cityActive, daysActive, geoEmptyNotice,
+    featuredProducer, geoFilter, geoActive, cityActive, daysActive, geoEmptyNotice, retryFeed,
     handleNearMe, handleWhen, handleClearDays, handleCitySelected, handleClearLocation,
     // MEH-1684: `scrollToProducers` is no longer destructured here — the hero's
     // filled "גלו בתי עסק" button was its only consumer on this page and the
@@ -190,6 +190,7 @@ export default function HomeClient({
         onWhen={handleWhen}
         onClearDays={handleClearDays}
         geoEmptyNotice={geoEmptyNotice}
+        retryFeed={retryFeed}
         regionFallback={regionFallback}
       />
 

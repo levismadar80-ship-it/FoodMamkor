@@ -8,6 +8,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import ProducerCard from "@/components/ProducerCard";
+import CardRail from "@/components/ui/CardRail";
 import SectionHeading from "@/components/ui/SectionHeading";
 
 // MEH-1146 chunk C: the discovery loop ("עוד בתי עסק באזור") renders only when
@@ -17,7 +18,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 const MIN_NEARBY_BUSINESSES = 4;
 // MEH-102: the similar row needs at least three cards to read as a row.
 const MIN_SIMILAR_BUSINESSES = 3;
-// One row, at most two rows of three on desktop.
+// One row at every width (CardRail, Sapir 26/12).
 const RAIL_MAX = 6;
 
 /**
@@ -58,6 +59,7 @@ export default function OtherBusinesses({ producer, similarProducers = [], nearb
   return (
     <div
       data-testid="other-businesses"
+      data-ground="alt"
       className="mt-12 -mx-4 px-4 py-8 bg-background-alt md:mx-0 md:px-6 md:rounded-lg"
     >
       <FadeInSection as="section" {...REVEAL_PRESET}>
@@ -80,14 +82,11 @@ export default function OtherBusinesses({ producer, similarProducers = [], nearb
             {t("producer.detail.sections.nearby.heading")}
           </SectionHeading>
         )}
-        {/* Keep positioned card actions inside the scrolling row in RTL. */}
-        <div className="relative flex gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible">
+        <CardRail colClassName="auto-cols-[18rem]" data-testid="other-businesses-row">
           {cards.map(({ p, referrer }) => (
-            <div key={p.id} className="flex-shrink-0 w-72 md:w-auto">
-              <ProducerCard producer={p} referrer={referrer} />
-            </div>
+            <ProducerCard key={p.id} producer={p} referrer={referrer} />
           ))}
-        </div>
+        </CardRail>
       </FadeInSection>
     </div>
   );

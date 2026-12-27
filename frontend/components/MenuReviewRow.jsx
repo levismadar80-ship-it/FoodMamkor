@@ -30,6 +30,7 @@ import ToggleChips from "@/components/ui/ToggleChips";
 import MenuRowMatch, { defaultAction } from "@/components/MenuRowMatch";
 import MenuRowPhoto from "@/components/MenuRowPhoto";
 import MenuRowAllergens from "@/components/MenuRowAllergens";
+import { MARKET } from "@/lib/site-region";
 
 const UNITS = PRICE_UNITS;  // MEH-2936: one list
 const MIN_PRICE = 1;
@@ -177,12 +178,12 @@ function MenuRowPrice({ row, set }) {
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div className="flex-1 min-w-28 max-w-40">
-        <Input size="sm" type="number" inputMode="decimal" min="1"
+        <Input size="sm" startAdornment={MARKET.currencySymbol} type="number" inputMode="decimal" min="1"
           label={<>{t("price_min_label")}<CheckFlag flag={row.uncertain.includes("price")} /></>} value={row.price_min}
           onChange={(e) => set({ price_min: e.target.value })} invalid={row.price_min.trim() === ""} />
       </div>
       <div className="flex-1 min-w-28 max-w-40">
-        <Input size="sm" type="number" inputMode="decimal" min="1" label={t("price_max_label")}
+        <Input size="sm" startAdornment={MARKET.currencySymbol} type="number" inputMode="decimal" min="1" label={t("price_max_label")}
           value={row.price_max} onChange={(e) => set({ price_max: e.target.value })} />
       </div>
       <div className="w-28">

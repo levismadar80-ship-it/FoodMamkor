@@ -20,8 +20,10 @@ import {
   MISSING_LOCATION,
   MISSING_PHONE_VERIFIED,
   MISSING_PRODUCT,
+  MISSING_RECEIVING,
   hasWorkshops,
   isDeliveryOnly as gateDeliveryOnly,
+  receivingAnchor,
   submissionMissingItems,
 } from "@/lib/submission-gate";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
@@ -260,6 +262,11 @@ function buildDraftRows(producer) {
       gateLabel: !categoryMissing && locationMissing ? MISSING_LOCATION : undefined,
       href: categoryMissing ? `${EDIT_HUB}#profile-categories` : locationHref,
     },
+    // MEH-4467: only while it is missing, like the email row. Most sign-ups
+    // answer it with one tick, so a permanent row would be one more line.
+    ...(missing.has(MISSING_RECEIVING)
+      ? [{ key: MISSING_RECEIVING, gateLabel: MISSING_RECEIVING, done: false, href: `${EDIT_HUB}#${receivingAnchor(producer)}` }]
+      : []),
     { key: "image", done: !missing.has(MISSING_IMAGE), href: `${EDIT_HUB}#profile-images` },
     { key: "product", gateLabel: MISSING_PRODUCT, done: !missing.has(MISSING_PRODUCT), href: `${EDIT_HUB}#profile-products` },
     // The OTP card opens inside this row — no navigation.

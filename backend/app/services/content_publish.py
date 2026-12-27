@@ -175,6 +175,8 @@ def publish_experience(
         notify_host_approved,
     )
 
+    from app.services.registration_waitlist import offer_open_places, queue_offers
+
     ex.status = "approved"  # type: ignore[assignment]
     ex.admin_feedback = None  # type: ignore[assignment]
     ex.rejection_reason = None  # type: ignore[assignment]
@@ -184,7 +186,9 @@ def publish_experience(
     if not notify_host:  # MEH-4188: the auto path (admin approval notifies)
         business = ex.host.producer if ex.host else None
         _auto_digest_line(db, "חוויה", ex.title, business, "/admin/experiences")
+    offers = offer_open_places(db, ex)  # MEH-4801: an edit that waited for review
     db.commit()
+    queue_offers(background_tasks, offers)
     db.refresh(ex)
     ping_experience_if_public(background_tasks, ex)  # MEH-2852: the page appeared
 

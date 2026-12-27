@@ -7,7 +7,7 @@
 3. **A deny is a decision.** Never reach a refused action another way; report it.
    A thread never removes or weakens a rule, check, guard or hook (rule 32). Hooks
    and `settings.json` are changed only by Sapir, in either direction.
-4. **Merging:** never without green CI and the rule-5a review; never past a
+4. **Merging:** never without green CI, and the rule-5a review where one is owed; never past a
    DO-NOT-MERGE marker; never while staging is red (the PR that fixes it is the
    exception: `ci-and-merge.md` rules 39, 41). Staging → main is Sapir's.
 5. **A checkbox or «done» is a fact you can cite** (rule 33). A test that passed

@@ -13,7 +13,8 @@ Does NOT: cancel the sign-ups of a removed date (routers/experiences.py calls
 Related:  routers/registrations.py::register_for_experience ·
           routers/experiences.py::update_experience ·
           services/registration_waitlist.py (the `scope` clauses)
-History:  MEH-3441 (creation); MEH-4799 (off-site sign-ups only per date)
+History:  MEH-3441 (creation); MEH-4799 (off-site sign-ups only per date);
+          MEH-4801 (sign-ups from before the dates join their date)
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from app.api_errors import api_error_detail
 from app.models.models import Experience, Registration
 from app.services.date_rules import has_started
 from app.services.email_dates import day_time_he
+from app.utils.clock import israel_today
 
 # MEH-3022: nothing grows without bound. Twelve upcoming dates covers three
 # months of a weekly workshop (Airbnb lets a host schedule further, but a
@@ -243,6 +245,91 @@ def removed(
     return [
         _key(s) for s in before or [] if _key(s) not in keep and not _started(_key(s))
     ]
+
+
+def _own_date(ex: Experience, dates: list[dict[str, Any]]) -> Key | None:
+    """The listed date that is the workshop's own day and hour: exactly it, or,
+    when no hour was ever set, that day's first one."""
+    same_day = [_key(s) for s in dates if _key(s)[0] == ex.event_date]
+    if ex.event_time is None:
+        return min(same_day, default=None)
+    own: Key = (ex.event_date, ex.event_time.replace(second=0, microsecond=0))  # type: ignore[assignment]
+    return own if own in same_day else None
+
+
+def adopt_undated(
+    db: Session,
+    ex: Experience,
+    *,
+    was_date: date | None,
+    was_recurring: bool,
+    had_dates: bool,
+) -> None:
+    """MEH-4801: sign-ups made before the workshop had dates hold no place on
+    any of them, so the site sold their places again. Once an edit leaves the
+    workshop with dates, they join the date they were made for (the waitlist
+    with them), and so does the off-site number of a workshop that had no
+    dates until now. Only on the edit that opens the dates: later on they
+    could land on a date others have filled. Call after the edit is applied,
+    before the commit.
+
+    A one-off's visitors were told one day. When it is still ahead and the
+    list leaves it out, the edit is refused (422) rather than leaving them on
+    no date: the owner lists it, and removing it later cancels and mails them,
+    as for any date. The same when it becomes recurring with no dates yet, or
+    the next edit could no longer tell that they were told a day. A recurring workshop's visitors were told its schedule,
+    not a day: with no matching date they stay undated, and the owner's list
+    names them so. A first day that has passed says nothing about them."""
+    dates = upcoming(ex)
+    turned = bool(ex.is_recurring) and not was_recurring
+    if had_dates or not (ex.is_active and (dates or turned)):
+        return
+    if was_date is None or was_date < israel_today():
+        return
+    rows = (
+        db.query(Registration)
+        .filter(
+            Registration.experience_id == ex.id,
+            Registration.status.in_(("registered", "waitlisted")),
+            Registration.session_date.is_(None),
+        )
+        .with_for_update()
+        .all()
+    )
+    own = _own_date(ex, dates)
+    if own is None:
+        day: Key = (ex.event_date, ex.event_time or time.max)  # type: ignore[assignment]
+        if rows and turned and not _started(day):
+            raise HTTPException(
+                status_code=422,
+                detail=api_error_detail(
+                    "workshop_own_date_missing",
+                    "כבר יש נרשמים ל-{date}. כדי לשמור, הוסיפו את המועד הזה לרשימה.",
+                    # Not text(): its weekday does not fit after «ל-».
+                    date=f"{ex.event_date:%d.%m.%Y}"
+                    + (f", {ex.event_time:%H:%M}" if ex.event_time else ""),
+                ),
+            )
+        return
+    for reg in rows:
+        reg.session_date, reg.session_time = own  # type: ignore[assignment]
+    if ex.participants_count:
+        _move_tally(ex, own)
+
+
+def _move_tally(ex: Experience, own: Key) -> None:
+    """The workshop-wide off-site number goes to `own`, unless the owner typed
+    one there in the same edit."""
+    out = [_stored(s) for s in ex.sessions or []]  # type: ignore[union-attr]
+    for s in out:
+        if _key(s) == own and not s["participants_count"]:
+            s["participants_count"] = int(ex.participants_count)
+            if ex.max_participants is not None:
+                s["participants_count"] = min(
+                    s["participants_count"], int(ex.max_participants)
+                )
+    ex.sessions = out  # type: ignore[assignment]
+    ex.participants_count = 0  # type: ignore[assignment]
 
 
 def text(d: date, t: time | None) -> str:

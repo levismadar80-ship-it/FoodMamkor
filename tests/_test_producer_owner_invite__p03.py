@@ -238,7 +238,9 @@ class TestAcceptPublishes:
         monkeypatch.setattr(
             poi.indexnow, "notify", lambda urls: pinged.append(list(urls))
         )
-        p = make_producer(db, status="inactive", images=_PHOTO)
+        p = make_producer(
+            db, status="inactive", images=_PHOTO, by_arrangement=True
+        )
         # The slug is what the announced URL is built from, so it is set
         # explicitly rather than left to the factory — the assertion below
         # names it.
@@ -273,7 +275,9 @@ class TestAcceptPublishes:
             "notify_admin_owner_invite_accepted",
             lambda *a, **k: calls.append((a, k)),
         )
-        hidden = make_producer(db, status="inactive", images=_PHOTO)
+        hidden = make_producer(
+            db, status="inactive", images=_PHOTO, by_arrangement=True
+        )
         _, t1 = invite(client, db, hidden)
         assert accept_invite(client, t1).status_code == 200
 
@@ -539,7 +543,9 @@ class TestExposure:
         the before-assertion while being broken, and one present in both would
         satisfy the after-assertion while leaking.
         """
-        p = make_producer(db, status="inactive", images=_PHOTO)
+        p = make_producer(
+            db, status="inactive", images=_PHOTO, by_arrangement=True
+        )
         _, token = invite(client, db, p)
 
         detail = client.get(f"/producers/{p.id}")

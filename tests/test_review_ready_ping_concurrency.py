@@ -111,7 +111,13 @@ def _setup(db):
     hinges on `images` alone (producer_me.py:279-284) — the license half of the
     gate is a different transition and would only add noise here.
     """
-    producer = make_producer(db, name="חוות המרוץ הכפול", status="pending", images=[])
+    producer = make_producer(
+        db,
+        name="חוות המרוץ הכפול",
+        status="pending",
+        images=[],
+        by_arrangement=True,
+    )
     user = make_user(db, role="producer")
     user.producer_id = producer.id
     db.commit()

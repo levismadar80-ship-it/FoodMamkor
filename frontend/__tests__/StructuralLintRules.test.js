@@ -45,6 +45,28 @@ describe("structural/reduced-motion-scroll", () => {
   });
 });
 
+describe("structural/card-rail-owner", () => {
+  const R = "card-rail-owner";
+  it.each([
+    // The rows as they shipped: similar businesses, «מה קורה עכשיו», its card.
+    ['<div className="relative flex gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible" />', "wraps"],
+    ["<ul className={`relative flex overflow-x-auto lg:mx-0 lg:grid ${COLS[n]} lg:gap-4`} />", "wraps"],
+    ["<li className={`${wide ? 'w-full' : 'w-80'} shrink-0 lg:w-auto lg:[&:nth-child(n+4)]:hidden`} />", "hides"],
+    ['<div className="max-md:flex max-md:overflow-x-auto md:grid" />', "wraps"],
+    ['const LOOK = { list: "flex overflow-x-auto\\n md:grid" };', "wraps"],
+  ])("reports %s", (code, id) => {
+    expect(ids(R, code)).toEqual([id]);
+  });
+
+  it.each([
+    '<div className="grid grid-cols-1 gap-4 md:grid-cols-3" />',
+    '<div className="flex overflow-x-auto md:grid-cols-3" />',
+    '<table className="overflow-x-auto md:gridline" />',
+  ])("leaves %s alone", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+});
+
 describe("structural/producer-path-owner", () => {
   const R = "producer-path-owner";
   it.each([
@@ -518,6 +540,7 @@ describe("wired through the repo's eslint.config.mjs", () => {
     ["app/__structural_probe__.jsx", "<ChipScrollRow chips={[]} />;", "chip-row-gate"],
     ["hooks/__structural_probe__.ts", 'import { useUserCityInRender } from "@/lib/use-user-city";', "saved-city-render"],
     ["lib/__structural_probe__.ts", 'const el: Element = document.body; el.scrollIntoView({ behavior: "smooth" });', "reduced-motion-scroll"],
+    ["components/__structural_probe__.tsx", '<ul className="flex overflow-x-auto lg:grid" />;', "card-rail-owner"],
   ])("wires %s into the real configuration (%s)", async (filePath, source, rule) => {
     const results = await eslint.lintText(source, { filePath, warnIgnored: true });
     expect(results).toHaveLength(1);

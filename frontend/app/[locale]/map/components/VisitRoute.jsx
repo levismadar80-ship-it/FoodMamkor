@@ -6,25 +6,24 @@
  * Purpose:  A day of visits from the map (MEH-4784): pick up to 4 businesses,
  *           set their order, open one driving route in Google Maps.
  *           - VisitRouteTile: the add / remove action in the picked card's
- *             action row (phone map).
- *           - VisitRouteRow: the same action under the active row of the list
- *             (desktop, and the phone sheet while it is raised: the picked
- *             card shows only when the sheet is down).
+ *             action row (MapPickedCardPanel.jsx, phone and computer).
  *           - VisitRoutePill: «המסלול שלי · N» over the map, and its dialog.
  * Does NOT: keep the list (lib/visit-route.js), build the link
  *           (lib/nav-links.js), or work out the shortest order. The order is
  *           the visitor's, because opening hours decide it as much as distance.
  * States:   a business with no exact point (a home shown roughly, no place at
  *           all) → no button. 0 stops → no pill (MapPane gates it). 1 / many →
- *           pill, dialog closed or open. Full → a tap on add says why.
- *           Removing the last stop closes the dialog.
+ *           pill, dialog closed or open. Full → a tap on add says why,
+ *           with a button that opens the route.
+ *           Removing the last stop closes the dialog, and «ביטול» is in
+ *           a toast; with stops left it is a line in the open list.
  *           A route read from storage: hours come with the refresh
  *           (state/useRouteRefresh.js); until then a stop has no hours line.
  * Related:  MapPickupPointPanel.jsx (panelPoint, isExactPoint),
  *           VisitStopHours.jsx.
  * History:  MEH-4784 (creation).
  */
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { ArrowUp, Path, X } from "@phosphor-icons/react";
@@ -41,6 +40,7 @@ import Pressable from "@/components/ui/Pressable";
 import { ACTION_TILE, ACTION_TILE_FACE, ACTION_TILE_LABEL, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
 import { trackEvent } from "@/lib/analytics";
 import { coordsNavLinks, routeNavLink } from "@/lib/nav-links";
+import { offerUndo } from "@/lib/offer-undo";
 import { producerPath } from "@/lib/producer-path";
 import { showToast } from "@/lib/toast";
 import {
@@ -48,6 +48,7 @@ import {
   clearRoute,
   getRouteStops,
   moveRouteStopUp,
+  putRouteStopsBack,
   removeRouteStop,
   useRouteStops,
 } from "@/lib/visit-route";
@@ -80,6 +81,9 @@ export function routeStopFor(producer, location) {
   };
 }
 
+/** Asks the pill to open the route: the button that says «full» sits in another card. */
+const OPEN_ROUTE = "map-route:open";
+
 /** @param {any} producer @param {any} location */
 function useRouteToggle(producer, location) {
   const t = useTranslations("map.route");
@@ -92,7 +96,7 @@ function useRouteToggle(producer, location) {
       return;
     }
     if (!addRouteStop(stop)) {
-      showToast.info(t("full"));
+      showToast.info(t("full"), { action: { label: t("title"), onClick: () => window.dispatchEvent(new Event(OPEN_ROUTE)) } });
       return;
     }
     trackEvent("visit_route_add", { stops: getRouteStops().length });
@@ -114,34 +118,23 @@ export function VisitRouteTile({ producer, location = null }) {
   );
 }
 
-/** @param {{ producer: any, location?: any }} props */
-export function VisitRouteRow({ producer, location = null }) {
-  const { t, available, added, toggle } = useRouteToggle(producer, location);
-  if (!available) return null;
-  return (
-    <div className="mt-3 px-3 pb-3">
-      <Button
-        variant={added ? "secondary" : "outlined"}
-        size="sm"
-        onClick={toggle}
-        data-testid="map-route-row"
-        leadingIcon={<Path size={OVERLAY_ICON_SIZE} weight={added ? "fill" : "regular"} aria-hidden="true" />}
-      >
-        {t(added ? "added" : "add")}
-      </Button>
-    </div>
-  );
-}
-
 /** The pill over the map. MapPane mounts it only while the route has a stop. */
 export function VisitRoutePill() {
   const t = useTranslations("map.route");
   const stops = useRouteStops();
   const [open, setOpen] = useState(false);
+  const pill = useRef(/** @type {HTMLButtonElement | null} */ (null));
   useRouteRefresh(stops, routeStopFor);
+  useEffect(() => {
+    // The desktop and the phone map each hold a pill; only the one on screen answers.
+    const show = () => { if (pill.current?.getClientRects().length) setOpen(true); };
+    window.addEventListener(OPEN_ROUTE, show);
+    return () => window.removeEventListener(OPEN_ROUTE, show);
+  }, []);
   return (
     <>
       <Pressable
+        ref={pill}
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         data-testid="map-route-pill"
@@ -165,7 +158,7 @@ export function VisitRoutePill() {
 function StopName({ stop, onClose }) {
   const lines = (
     <>
-      <span className={`truncate font-medium text-text ${stop.path ? "underline decoration-primary/35 underline-offset-4" : ""}`}>{stop.name}</span>
+      <span className={`truncate own-direction font-medium text-text ${stop.path ? "underline decoration-primary/35 underline-offset-4" : ""}`}>{stop.name}</span>
       {stop.place && <span className="truncate text-xs text-fg-muted">{stop.place}</span>}
     </>
   );
@@ -178,17 +171,41 @@ function StopName({ stop, onClose }) {
 function RouteDialog({ stops, onClose }) {
   const t = useTranslations("map.route");
   const tMini = useTranslations("map.mini");
-  const tAria = useTranslations("common.aria");
+  const tCommon = useTranslations("common");
+  const tError = useTranslations("error");
   const titleId = useId();
   const [announce, setAnnounce] = useState("");
+  /** The stop just taken out, until the next one or until the list closes. */
+  const [gone, setGone] = useState(/** @type {{ before: import("@/lib/visit-route").RouteStop[], key: string, full?: boolean } | null} */ (null));
   const href = routeNavLink(stops);
+
+  /** @param {string} message @param {string[]} keys */
+  const canUndo = (message, keys) =>
+    offerUndo({
+      message,
+      label: tCommon("undo"),
+      failed: t("full"),
+      retry: tError("retry"),
+      undo: () => putRouteStopsBack(stops, keys),
+    });
 
   /** @param {string} key */
   const remove = (key) => {
     removeRouteStop(key);
-    if (getRouteStops().length === 0) onClose();
+    if (getRouteStops().length === 0) {
+      canUndo(t("removed"), [key]);
+      onClose();
+      return;
+    }
+    // A toast lies under the open list, so «ביטול» is said inside it.
+    setGone({ before: stops, key });
     // The pressed button left with its row, so focus goes to the title.
-    else document.getElementById(titleId)?.focus();
+    document.getElementById(titleId)?.focus();
+  };
+  const putBack = () => {
+    if (!gone) return;
+    setGone(putRouteStopsBack(gone.before, [gone.key]) ? null : { ...gone, full: true });
+    document.getElementById(titleId)?.focus();
   };
   /** @param {import("@/lib/visit-route").RouteStop} stop @param {number} index */
   const moveUp = (stop, index) => {
@@ -208,7 +225,7 @@ function RouteDialog({ stops, onClose }) {
     >
       <div className="flex items-center justify-between gap-3">
         <Heading level={2} id={titleId} tabIndex={-1} className="focus:outline-none">{t("title")}</Heading>
-        <IconButton label={tAria("close")} onClick={onClose} className="w-11 h-11 -me-2 grid place-items-center rounded-full text-text hover:bg-green-50 focus-ring">
+        <IconButton label={tCommon("aria.close")} onClick={onClose} className="w-11 h-11 -me-2 grid place-items-center rounded-full text-text hover:bg-green-50 focus-ring">
           <X size={20} aria-hidden="true" />
         </IconButton>
       </div>
@@ -245,6 +262,10 @@ function RouteDialog({ stops, onClose }) {
           </li>
         ))}
       </ol>
+      <div role="status" className="flex items-center justify-between gap-3 text-sm text-text">
+        {gone && <p>{t(gone.full ? "full" : "removed")}</p>}
+        {gone && !gone.full && <Button variant="text" size="sm" onClick={putBack} data-testid="map-route-undo">{tCommon("undo")}</Button>}
+      </div>
       <p role="status" className="sr-only">{announce}</p>
       <p className="mt-3 text-sm text-fg-muted">{t("check_hours")}</p>
       {href && (
@@ -266,6 +287,7 @@ function RouteDialog({ stops, onClose }) {
         data-testid="map-route-clear"
         onClick={() => {
           clearRoute();
+          canUndo(t("cleared"), stops.map((s) => s.key));
           onClose();
         }}
       >

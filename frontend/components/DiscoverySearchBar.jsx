@@ -1,5 +1,5 @@
 // @ts-check
-/** Purpose: The search bar, city · search · filter in one pill: every discovery page on a phone, and home at every width. */
+/** Purpose: The search bar, city · search · filter in one pill: every discovery page at every width (Header.jsx; HomeHero on home). */
 "use client";
 
 import { MagnifyingGlass, MapPin } from "@phosphor-icons/react";
@@ -33,7 +33,8 @@ import Pressable from "@/components/ui/Pressable";
  *
  * MEH-4778: words that have no room are left out whole, never cut to «ח…».
  * The search part measures itself (a container query): under 4.8rem («חיפוש»
- * plus the magnifier, with room to spare) it shows the magnifier alone and
+ * plus the magnifier, with room to spare) it shows the magnifier alone, a
+ * wide bar whose sentence does not fit says «חיפוש» (WordsThatFit), and
  * the words stay in its aria-label. That is a 320px screen, large text, or a
  * long city name. The rem follows the text size. A long city name itself takes
  * a second line.
@@ -47,6 +48,9 @@ const ICON_ALONE = "[@container_search-pill_(max-width:4.8rem)]:mx-auto";
 const WIDE_SEARCH_CLASS =
   "min-w-0 items-center justify-between gap-3 rounded-full ps-4 pe-1 focus-ring text-fg";
 
+// Below lg this bar is no wider than a phone's, so the search is drawn as there.
+const NARROW_BELOW_LG = "max-lg:gap-[6px] max-lg:ps-[12px] max-lg:pe-[10px] max-lg:[container:search-pill/inline-size]";
+
 /**
  * @param {{
  *   className?: string, showLocation?: boolean, locationTestId: string,
@@ -54,9 +58,13 @@ const WIDE_SEARCH_CLASS =
  *   searchTestId: string, searchLabel: string, searchAriaLabel?: string,
  *   searchContext?: string, onSearch: (target: HTMLElement) => void,
  *   toolbar?: any, reserveFilter?: boolean, filterTestId?: string,
- *   wide?: boolean,
+ *   wide?: boolean, shortSearchLabel?: string, twoLineLabel?: boolean,
  *   savedCity?: import("@/components/SavedCityOffer").SavedCity,
  * }} props
+ * shortSearchLabel: below lg, where the header has the assistant too, the search is the phone's, with this word.
+ * twoLineLabel: the phone's words are a sentence, not «חיפוש» (the owner's
+ *   «מה תרצו לעשות?»): where one line has no room they go on to a second,
+ *   whole, instead of being cut (spec 78 at 320px, spec 98 in English).
  * savedCity: the city of an earlier visit, offered as «חיפה?» while no place is
  *   chosen; one tap applies it (components/SavedCityOffer.jsx).
  * Both buttons carry data-replay-tap: a tap before React runs is kept
@@ -65,7 +73,7 @@ const WIDE_SEARCH_CLASS =
 export default function DiscoverySearchBar({
   className = "", showLocation = true, locationTestId, locationLabel, locationAriaName, onLocation,
   searchTestId, searchLabel, searchAriaLabel, searchContext, onSearch,
-  toolbar, reserveFilter = false, filterTestId, wide = false, savedCity,
+  toolbar, reserveFilter = false, filterTestId, wide = false, savedCity, shortSearchLabel, twoLineLabel = false,
 }) {
   const t = useTranslations();
   // One empty label on every page and both widths (review 15/12: the phone
@@ -105,10 +113,14 @@ export default function DiscoverySearchBar({
         onClick={(event) => onSearch(event.currentTarget)}
         aria-label={searchAriaLabel || undefined}
         aria-haspopup="dialog"
-        className={`flex h-11 flex-1 ${wide ? WIDE_SEARCH_CLASS : COMPACT_SEARCH_CLASS}`}
+        className={`flex h-11 flex-1 ${wide ? `${WIDE_SEARCH_CLASS} ${shortSearchLabel ? NARROW_BELOW_LG : ""}` : COMPACT_SEARCH_CLASS}`}
         data-testid={searchTestId}
       >
-        <SearchPillContent label={searchLabel} quiet={!wide} iconEnd={wide} context={searchContext} />
+        {wide && shortSearchLabel ? <>
+          <span className="contents lg:hidden"><SearchPillContent label={shortSearchLabel} quiet /></span>
+          <span className="contents max-lg:hidden"><SearchPillContent label={searchLabel} shortLabel={t("nav.search_label")} iconEnd /></span>
+        </> : <SearchPillContent label={searchLabel} shortLabel={t("nav.search_label")} quiet={!wide} iconEnd={wide} context={searchContext}
+          twoLines={twoLineLabel && !searchContext} />}
       </Pressable>
       <DiscoveryFilterButton toolbar={toolbar} embedded reserve={reserveFilter} testId={filterTestId}
         label={wide ? t("filters.button") : ""} />
@@ -116,11 +128,30 @@ export default function DiscoverySearchBar({
   );
 }
 
-/** @param {{ label: string, labelClassName?: string, iconEnd?: boolean, quiet?: boolean, context?: string }} props */
-export function SearchPillContent({ label, labelClassName = "", iconEnd = false, quiet = false, context = "" }) {
+/**
+ * The sentence, or the short word where the sentence has no room: never «חפשו מ…».
+ * One line high. A sentence that does not fit wraps to a second line, which is
+ * clipped, and uncovers the word that stands behind it. No width is written
+ * here, so it holds in every language and text size.
+ * @param {{ long: string, short: string }} props
+ */
+function WordsThatFit({ long, short }) {
+  return (
+    <span className="flex h-6 min-w-0 flex-1 flex-wrap overflow-clip text-start text-base leading-6 font-medium text-fg-muted">
+      <span aria-hidden="true" data-short={short} className="w-0 whitespace-nowrap before:content-[attr(data-short)]" />
+      <span className="relative whitespace-nowrap bg-surface">{long}</span>
+    </span>
+  );
+}
+
+/** @param {{ label: string, shortLabel?: string, labelClassName?: string, iconEnd?: boolean, quiet?: boolean, context?: string, twoLines?: boolean }} props
+ * shortLabel: what the desktop field says when `label` has no room.
+ * twoLines: the phone's words may take a second line (two lines of
+ * leading-tight fit the 44px pill); a scope line under them keeps them to one. */
+export function SearchPillContent({ label, shortLabel = "", labelClassName = "", iconEnd = false, quiet = false, context = "", twoLines = false }) {
   if (quiet) return <>
     <span className={`min-w-0 text-start leading-tight ${WORDS_IF_ROOM}`}>
-      <span className="block truncate text-base font-medium">{label}</span>
+      <span className={`block ${twoLines ? "" : "truncate "}text-base font-medium`}>{label}</span>
       {context && <span className="block truncate text-xs text-fg-muted" data-testid="header-discovery-scope">{context}</span>}
     </span>
     <MagnifyingGlass size={20} className={`shrink-0 text-primary ${ICON_ALONE}`} aria-hidden="true" />
@@ -139,7 +170,8 @@ export function SearchPillContent({ label, labelClassName = "", iconEnd = false,
   if (iconEnd) {
     return (
       <>
-        <span className={`truncate text-base font-medium text-fg-muted ${labelClassName}`}>{label}</span>
+        {shortLabel ? <WordsThatFit long={label} short={shortLabel} />
+          : <span className={`truncate text-base font-medium text-fg-muted ${labelClassName}`}>{label}</span>}
         {icon}
       </>
     );

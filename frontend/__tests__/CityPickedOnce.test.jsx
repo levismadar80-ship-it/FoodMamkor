@@ -22,6 +22,8 @@ import PersonalMatchSheet from "@/components/PersonalMatchSheet";
 import { useMapFilters } from "@/app/[locale]/map/state/useMapFilters";
 import { readUserCity, USER_CITY_CHANGED_EVENT, useUserCity } from "@/lib/use-user-city";
 
+import { TopBar } from "./helpers/top-bar";
+
 const show = (ui) => render(<NextIntlClientProvider locale="he" messages={he} onError={() => {}}>{ui}</NextIntlClientProvider>);
 const field = () => screen.getByRole("combobox");
 const type = (value) => { fireEvent.change(field(), { target: { value } }); };
@@ -96,13 +98,11 @@ describe("the location dialog remembers the city itself", () => {
 });
 
 describe("rescue offers the saved city", () => {
-  it("in its city field, never filled in", async () => {
+  it("on its city button, never picked for the visitor", async () => {
     renderHook(() => useUserCity()).result.current.setCity("חיפה");
-    show(<RescueList />);
-    const input = document.getElementById("rescue-city");
-    expect(input).toHaveValue("");
-    fireEvent.focus(input);
-    expect(await screen.findByRole("option", { name: /חיפה/ })).toBeInTheDocument();
+    show(<><TopBar route="/rescue" /><RescueList /></>);
+    expect(await screen.findByTestId("header-bar-location")).toHaveAccessibleName(/חיפה/);
+    expect(screen.queryByTestId("rescue-active-city")).toBeNull();
   });
 });
 
