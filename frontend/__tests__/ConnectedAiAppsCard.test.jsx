@@ -148,6 +148,7 @@ describe("ConnectedAiAppsCard", () => {
     const sw = within(rows[1]).getByRole("switch", { name: C.customer_details });
     expect(sw).toHaveAttribute("aria-checked", "false");
     expect(rows[1].textContent).toContain(tpl(C.customer_details_hint, { app: "Claude" }));
+    expect(rows[1].textContent).toContain(tpl(C.customer_details_after_off, { app: "Claude" }));
     fireEvent.click(sw);
     await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "true"));
     expect(api.patch).toHaveBeenCalledWith(`/oauth/connections/${uuidFor("Claude")}`, { customer_details: true });

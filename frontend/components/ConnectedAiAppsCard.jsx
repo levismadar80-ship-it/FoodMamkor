@@ -95,6 +95,7 @@ function CustomerDetailsSwitch({ row, onChanged, onEnded }) {
       </div>
       <p id={`${labelId}-hint`} className="mt-1 text-sm text-fg-muted">
         {t("customer_details_hint", { app: row.app_name })}
+        <span className="block">{t("customer_details_after_off", { app: row.app_name })}</span>
       </p>
       {error && <InlineMessage size="xs" className="mt-2">{error}</InlineMessage>}
     </div>
