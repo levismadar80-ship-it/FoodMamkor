@@ -55,6 +55,7 @@ from app.models.product_orders import (
     ProductOrderPhoneCode,
 )
 from app.schemas.product_order_buy import (
+    DUPLICATE_PRODUCT_DETAIL,
     OrderCreateIn,
     OrderQuoteIn,
 )
@@ -361,9 +362,7 @@ def order_lines(
         if resolved in seen:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail=api_error_detail(
-                    "order_duplicate_product", "אותו מוצר מופיע פעמיים בהזמנה"
-                ),
+                detail=DUPLICATE_PRODUCT_DETAIL,
             )
         seen.add(resolved)
         low = _agorot(product.price_min)  # type: ignore[arg-type]

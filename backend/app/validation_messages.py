@@ -142,6 +142,12 @@ def invalid_value(reason: str) -> PydanticCustomError:
     return PydanticCustomError("invalid_value", OTHER, {"reason": reason})
 
 
+def coded(detail: Mapping[str, Any]) -> PydanticCustomError:
+    """For a validator whose sentence a buyer reads: an `api_error_detail`. The
+    site shows `error.api.<code>` in the page's language; `msg` stays Hebrew."""
+    return PydanticCustomError("coded", "{message}", dict(detail))
+
+
 def client_hint(error: Mapping[str, Any]) -> str:
     """` (allowed: a, b)` / ` (reason)` from the two errors above, else ""."""
     ctx = error.get("ctx") or {}

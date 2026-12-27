@@ -20,6 +20,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.validation_messages import coded
+from app.api_errors import api_error_detail
 from app.constants import PICKUP_CODE_PATTERN  # MEH-4443
 from app.limits import cap_list
 from app.models.product_orders import (
@@ -39,11 +41,19 @@ Fulfilment = Literal["pickup", "delivery"]
 OrderFulfilment = Literal["pickup", "delivery", "shipping"]
 
 TOO_MANY_LINES_DETAIL = f"אפשר להזמין עד {PRODUCT_ORDER_MAX_LINES} מוצרים בהזמנה אחת"
-DUPLICATE_PRODUCT_DETAIL = "אותו מוצר מופיע פעמיים בהזמנה"
-NAME_DETAIL = "צריך למלא שם"
-DELIVERY_NEEDS_ADDRESS_DETAIL = "למשלוח צריך למלא עיר וכתובת"
-DELIVERY_NEEDS_CITY_DETAIL = "למשלוח צריך לבחור עיר"
-SHIPPING_NO_REPEAT_DETAIL = "משלוח לכל הארץ אי אפשר להזמין כל שבוע"
+DUPLICATE_PRODUCT_DETAIL = api_error_detail(
+    "order_duplicate_product", "אותו מוצר מופיע פעמיים בהזמנה"
+)
+NAME_DETAIL = api_error_detail("order_name_needed", "צריך למלא שם")
+DELIVERY_NEEDS_ADDRESS_DETAIL = api_error_detail(
+    "order_address_needed", "למשלוח צריך למלא עיר וכתובת"
+)
+DELIVERY_NEEDS_CITY_DETAIL = api_error_detail(
+    "order_city_needed", "למשלוח צריך לבחור עיר"
+)
+SHIPPING_NO_REPEAT_DETAIL = api_error_detail(
+    "order_shipping_no_repeat", "משלוח לכל הארץ אי אפשר להזמין כל שבוע"
+)
 PROPOSAL_EMPTY_DETAIL = "צריך להציע מועד אחר או סכום אחר"
 NOTE_DETAIL = "צריך לכתוב הסבר קצר"
 
@@ -77,7 +87,7 @@ class PhoneCodeIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     producer_id: UUID
-    phone: str = Field(..., min_length=9, max_length=20)
+    phone: str = Field(..., max_length=20)
 
 
 class PhoneKnownIn(BaseModel):
@@ -121,7 +131,7 @@ def _no_twin_lines(items: list[OrderLineIn]) -> None:
         for line in items
     ]
     if len(set(keys)) != len(keys):
-        raise ValueError(DUPLICATE_PRODUCT_DETAIL)
+        raise coded(DUPLICATE_PRODUCT_DETAIL)
 
 
 class OrderCreateIn(BaseModel):
@@ -134,7 +144,7 @@ class OrderCreateIn(BaseModel):
     fulfilment: OrderFulfilment
     slot_start: datetime
     customer_name: str = Field(..., max_length=200)  # MEH-4443: as users.name
-    phone: str = Field(..., min_length=9, max_length=20)
+    phone: str = Field(..., max_length=20)
     # MEH-3680: optional only for a logged-in buyer whose account phone is
     # verified and equals `phone`; create_order demands it from everyone else.
     code: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
@@ -187,7 +197,7 @@ class OrderCreateIn(BaseModel):
     def _real_name(cls, value: str) -> str:
         cleaned = _clean(value) or ""
         if len(_LETTER.findall(cleaned)) < _MIN_NAME_LETTERS:
-            raise ValueError(NAME_DETAIL)
+            raise coded(NAME_DETAIL)
         return cleaned
 
     @field_validator("delivery_city", "delivery_address", "note")
@@ -202,9 +212,9 @@ class OrderCreateIn(BaseModel):
         if self.fulfilment in ("delivery", "shipping") and not (
             self.delivery_city and self.delivery_address
         ):
-            raise ValueError(DELIVERY_NEEDS_ADDRESS_DETAIL)
+            raise coded(DELIVERY_NEEDS_ADDRESS_DETAIL)
         if self.fulfilment == "shipping" and self.repeat_weekly:
-            raise ValueError(SHIPPING_NO_REPEAT_DETAIL)
+            raise coded(SHIPPING_NO_REPEAT_DETAIL)
         return self
 
 
@@ -234,7 +244,7 @@ class OrderQuoteIn(BaseModel):
     def _whole_quote(self) -> "OrderQuoteIn":
         _no_twin_lines(self.items)
         if self.fulfilment == "delivery" and not self.delivery_city:
-            raise ValueError(DELIVERY_NEEDS_CITY_DETAIL)
+            raise coded(DELIVERY_NEEDS_CITY_DETAIL)
         return self
 
 

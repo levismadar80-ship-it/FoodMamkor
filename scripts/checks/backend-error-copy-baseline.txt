@@ -34,7 +34,6 @@
 1 backend/app/routers/product_order_notes.py
 4 backend/app/routers/product_order_offer.py
 1 backend/app/routers/product_organize.py
-3 backend/app/routers/product_restock.py
 1 backend/app/routers/product_variants.py
 9 backend/app/routers/registrations.py
 1 backend/app/routers/report_info.py
@@ -66,7 +65,7 @@
 4 backend/app/services/producer_me_writes.py
 1 backend/app/services/product_import.py
 4 backend/app/services/product_order_actions.py
-2 backend/app/services/product_order_guards.py
+1 backend/app/services/product_order_guards.py
 7 backend/app/services/product_organize.py
 1 backend/app/services/registrations.py
 1 backend/app/services/resend_verify_cap.py
