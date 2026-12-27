@@ -28,6 +28,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from app.models.catalog import Product
+from app.services import product_variants
 from app.utils.clock import utc_now
 from app.utils.money import agorot_from_shekels
 
@@ -82,13 +83,7 @@ def price_agorot_now(product: Product, now: datetime | None = None) -> tuple[int
     if sale_running(product, now):
         price = int(product.sale_price_agorot)
         return price, price
-    low = agorot_from_shekels(product.price_min)  # type: ignore[arg-type]
-    high = (
-        agorot_from_shekels(product.price_max)  # type: ignore[arg-type]
-        if product.price_max is not None
-        else low
-    )
-    return low, high
+    return product_variants.base_range(product)  # MEH-4467: priced by its sizes too
 
 
 def regular_since(product: Product) -> datetime | None:

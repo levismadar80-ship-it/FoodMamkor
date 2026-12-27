@@ -62,6 +62,7 @@ from app.schemas.product_order_offer import (
 from app.services import order_places  # MEH-4180
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_options  # MEH-4572
+from app.services import product_variants  # MEH-4467: is_priced
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 from app.services import product_order_delivery as delivery  # MEH-3970
 from app.services.delivery_zones import follow_order_hours, zone_names  # MEH-4157
@@ -270,7 +271,7 @@ def _my_products(db: Session, producer_id: Any) -> list[dict[str, Any]]:
             "id": p.id,
             "restock_waiting": waiting.get(p.id, 0),
             "name": p.name,
-            "has_price": p.price_min is not None,
+            "has_price": product_variants.is_priced(p),  # MEH-4467
             "is_orderable": p.is_orderable,
             "in_stock": p.in_stock,
             "price_unit": p.price_unit,
@@ -322,7 +323,7 @@ def patch_products_ordering(
     needs_price: list[Any] = []
     for product in products:
         change = dict(fields)
-        if change.get("is_orderable") and product.price_min is None:
+        if change.get("is_orderable") and not product_variants.is_priced(product):
             change.pop("is_orderable")
             needs_price.append(product.id)
         apply_ordering(product, change)
@@ -362,7 +363,7 @@ def put_product_ordering(
     )
     if product is None:
         raise _product_not_found()
-    if body.is_orderable and product.price_min is None:
+    if body.is_orderable and not product_variants.is_priced(product):  # MEH-4467
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=ORDERABLE_NEEDS_PRICE_DETAIL,

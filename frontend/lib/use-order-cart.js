@@ -106,6 +106,7 @@ const NO_FREE = [];
  */
 export function useOrderCart(producer) {
   const t = useTranslations("order_again");
+  const tApi = useTranslations("error.api"); // MEH-4467: one sentence with the server's «not taking» answer
   const producerId = producer?.id;
   // MEH-3746: the owner's preview shows the order form before ordering is on.
   // Only where the page opts in (OrderPreviewClient), never from preview mode
@@ -219,7 +220,7 @@ export function useOrderCart(producer) {
   useEffect(() => {
     if (!producerId || takesOrders) return;
     takeOpenOrder(); // nothing to open: only clean the address
-    if (takeCartLink() || takeOrderAgain(producerId)) showToast.info(t("not_taking"));
+    if (takeCartLink() || takeOrderAgain(producerId)) showToast.info(tApi("orders_not_taking"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [producerId, takesOrders]);
 

@@ -85,7 +85,12 @@ from app.services.product_order_runs_out import runs_out_choice  # MEH-4875
 from app.services.product_order_margin import line_cost  # MEH-3962
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
 from app.services.one_time_secret import token_hash  # MEH-4258: the one sha256 helper
-from app.services.product_order_menu import auto_confirms, offered_slots, takes_orders
+from app.services.product_order_menu import (
+    auto_confirms,
+    not_taking_detail,
+    offered_slots,
+    takes_orders,
+)
 from app.services.product_order_slots import Slot
 from app.services.product_order_state import (
     SYSTEM,
@@ -326,7 +331,7 @@ def order_lines(
             Product.season_not_over(),  # MEH-4881: off the menu too
             Product.is_orderable.is_(True),
             Product.in_stock.is_(True),
-            Product.price_min.isnot(None),
+            product_variants.priced_clause(),  # MEH-4467
         )
         .all()
     )
@@ -535,8 +540,9 @@ def _locked_business(
     row = order_settings(db, producer_id)
     set_up = producer is not None and row is not None
     if not (set_up if practice else takes_orders(producer, row, buyer)):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
+        raise HTTPException(  # MEH-4467: says why, for a business on the site
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=not_taking_detail(producer, buyer, NOT_FOUND_DETAIL),
         )
     assert producer is not None and row is not None  # both branches said so
     return producer, row

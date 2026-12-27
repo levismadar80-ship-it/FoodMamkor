@@ -403,6 +403,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         const fresh = await (manual || practice ? loadOwnerMenuPreview() : loadOrderMenu(producer.id));
         if (fresh?.producer_id === producer.id) setUpdatedMenu({ base: initialMenu, menu: fresh });
       } else if (res?.status === CONFLICT) onStale();
+      // MEH-4467: «not taking orders» keeps the sheet open with its sentence;
+      // a re-read would get a 404 and close the sheet with nothing said.
       if (verified && res?.status === UNPROCESSABLE) setCodeAsked(true);
       submitting.current = false;
       setBusy(false);
