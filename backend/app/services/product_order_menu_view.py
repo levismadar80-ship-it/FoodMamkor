@@ -68,7 +68,7 @@ def menu_product(
         "variants": product_variants.menu_variants(product, low, high, weighed),
         "option_groups": product_options.dish_groups(product),  # MEH-4572
         "ships": bool(product.ships) and not product.contains_alcohol,  # MEH-4293
-        # The running sale, so the menu shows «במקום X ₪»; None otherwise.
+        # The running sale, so the menu shows «במקום X»; None otherwise.
         "sale": product_sale.public_sale(product),
         "multi_buy": product_multi_buy.public_deal(product),  # «3 ב-100»
     }

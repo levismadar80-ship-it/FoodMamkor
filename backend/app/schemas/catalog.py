@@ -1226,7 +1226,7 @@ class ProductOut(BaseModel):
     packaging_stamp: PackagingStampOut | None = Field(
         None, validation_alias="public_packaging_stamp"
     )
-    # A running sale «במקום X ₪», read from Product.public_sale; None otherwise.
+    # A running sale «במקום X», read from Product.public_sale; None otherwise.
     sale: ProductSaleOut | None = Field(None, validation_alias="public_sale")
     # «3 ב-100» while it applies (not during a sale); None otherwise.
     multi_buy: MultiBuyOut | None = Field(None, validation_alias="public_multi_buy")

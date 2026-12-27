@@ -70,7 +70,7 @@ from app.services import product_order_device  # MEH-3684
 from app.services import product_order_phone as phone_codes
 from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services import product_variants  # MEH-3617
-from app.services import product_multi_buy, product_sale  # sale price «במקום X ₪» (26/12)
+from app.services import product_multi_buy, product_sale  # sale price «במקום X» (26/12)
 from app.services import user_phone_verify
 from app.services import product_weekdays  # MEH-3618
 from app.services import product_lead_days  # MEH-3932

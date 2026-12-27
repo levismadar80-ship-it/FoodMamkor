@@ -1708,7 +1708,6 @@
         "max_each": "Up to {count} of each item"
       },
       "order_sheet": {
-        "line_was": "Was <was>{price}</was>",
         "lines_fold": "{count, plural, one {# product} other {# products}}: {names}",
         "free_line": {
           "open": "Add an item that is not on the menu",
@@ -10730,7 +10729,7 @@
         "wait": "A sale can open from {date}, after 30 days at the regular price",
         "open": "Add a sale price",
         "price_label": "Sale price in ₪",
-        "until_label": "Until",
+        "until_label": "End date",
         "helper": "The regular price will appear struck through next to it",
         "save": "Save sale",
         "price_invalid": "Write the price as a number, for example 22",

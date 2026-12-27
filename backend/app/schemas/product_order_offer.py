@@ -290,7 +290,7 @@ class OrderMenuProductOut(BaseModel):
     in_stock: bool
     contains_alcohol: bool
     # A running sale: price_min_agorot is already the sale price; this
-    # carries the regular price for «במקום X ₪». None = no sale.
+    # carries the regular price for «במקום X». None = no sale.
     sale: ProductSaleOut | None = None
     # «3 ב-100»: the order charges each full set this price. None = no deal.
     multi_buy: MultiBuyOut | None = None

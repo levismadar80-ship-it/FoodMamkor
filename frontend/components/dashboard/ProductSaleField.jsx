@@ -83,7 +83,9 @@ export default function ProductSaleField({ product, onSaved }) {
   const now = useNow();
   /** @param {string} iso */
   const day = (iso) => formatDate(parseNaiveUtc(iso), locale, "dayMonthShort");
-  if (product.sale) {
+  // A form left open past the end: the server already charges the regular
+  // price, so the running line goes and the wait line takes its place.
+  if (product.sale && parseNaiveUtc(product.sale.ends_at) > now) {
     return <RunningSale productId={product.id} sale={product.sale} until={day(product.sale.ends_at)} onSaved={onSaved} />;
   }
   const opens = product.sale_opens_at ? parseNaiveUtc(product.sale_opens_at) : null;
@@ -140,7 +142,7 @@ function SaleForm({ productId, onSaved }) {
         }} />
       <DateField label={t("until_label")} value={lastDay} onChange={setPicked} required
         min={today} max={addDays(today, LAST_DAY_AHEAD)} testId="product-sale-until" />
-      <Button type="button" size="sm" busy={busy} onClick={save} data-testid="product-sale-save">{t("save")}</Button>
+      <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-sale-save">{t("save")}</Button>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>
   );

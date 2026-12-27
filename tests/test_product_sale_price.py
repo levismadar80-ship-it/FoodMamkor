@@ -142,7 +142,7 @@ def test_changing_the_regular_price_ends_the_sale(client, db):
     shop.bread.price_max = 26
     db.commit()
     db.refresh(shop.bread)
-    assert ps.is_running(shop.bread) is False
+    assert ps.sale_running(shop.bread) is False
     assert shop.bread.public_sale is None
     assert shop.bread.price_changed_at > utc_now() - DAY
 
@@ -240,7 +240,7 @@ def test_a_size_price_added_mid_sale_ends_it_for_good(client, db):
     db.delete(size)  # the size goes: the old sale must not come back
     db.commit()
     db.refresh(shop.bread)
-    assert ps.is_running(shop.bread) is False
+    assert ps.sale_running(shop.bread) is False
 
 
 def test_a_size_without_its_own_price_changes_nothing(client, db):

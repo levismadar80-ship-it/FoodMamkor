@@ -1,6 +1,6 @@
 // The sale price «במקום X ₪» (26/12): on the page and in the owner's editor.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -31,9 +31,9 @@ describe("ProductPrice with a sale", () => {
     expect(text(container)).toBe("22 ₪ במקום 28 ₪");
     const sale = screen.getByTestId("product-price-sale");
     // Only the regular price is struck; the word «במקום» is not.
-    const struck = sale.querySelector("s");
-    expect(struck?.textContent?.replace(/\s/g, " ")).toBe("28 ₪");
-    expect(struck?.hasAttribute("aria-hidden")).toBe(false);
+    const struck = within(sale).getByText(/28/);
+    expect(struck.tagName).toBe("S");
+    expect(struck).not.toHaveAttribute("aria-hidden");
   });
 
   it("a sale past its end (a page cached before it ended) shows the regular price", () => {
@@ -50,6 +50,13 @@ describe("ProductPrice with a sale", () => {
 });
 
 describe("ProductSaleField", () => {
+  it("a sale past its end, on a page left open, no longer shows as running", () => {
+    const ended = { ...SALE, ends_at: new Date(Date.now() - 60_000).toISOString() };
+    wrap(<ProductSaleField product={product({ sale: ended, sale_opens_at: new Date(Date.now() + 29 * 86_400_000).toISOString() })} onSaved={vi.fn()} />);
+    expect(screen.queryByTestId("product-sale-running")).toBeNull();
+    expect(screen.getByTestId("product-sale-note")).toBeInTheDocument();
+  });
+
   it("a running sale: the line, and the button ends it", async () => {
     const saved = product();
     api.delete.mockResolvedValue({ data: saved });

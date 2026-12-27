@@ -108,7 +108,7 @@ from app.routers import (
     product_order_slot_alerts,  # MEH-3216 follow-up: «לעדכן אותי אם יתפנה»
     product_options,  # MEH-4572
     product_variants,
-    product_sale,  # sale price «במקום X ₪» (26/12)
+    product_sale,  # sale price «במקום X» (26/12)
     product_orders,
     rescue,
     rescue_pilot,

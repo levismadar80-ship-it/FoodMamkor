@@ -1,7 +1,7 @@
 """
 Module:   product_sale (router)
 Purpose:  The owner opens, changes or ends a sale price on one of her
-          products («במקום X ₪»), and sets or removes a quantity deal
+          products («במקום X»), and sets or removes a quantity deal
           («3 ב-100»). The prior price is never in the request.
 Touches:  products.sale_price_agorot, sale_started_at, sale_ends_at,
           price_changed_at (through services/product_sale.py);

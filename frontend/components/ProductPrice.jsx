@@ -45,8 +45,11 @@ export default function ProductPrice({ product }) {
       {sale && (
         <>
           {" "}
-          {/* Only the regular price is struck, smaller than the sale price; «במקום» stays plain and says what it is when read aloud. */}
-          <span className="text-sm text-fg-muted" data-testid="product-price-sale">
+          {/* Only the regular price is struck, smaller than the sale price
+              (relative, so it stays smaller in a text-xs row); «במקום» stays
+              plain, says what it is when read aloud, and never wraps away from
+              its number. */}
+          <span className="whitespace-nowrap text-[0.875em] text-fg-muted" data-testid="product-price-sale">
             {t.rich("instead", {
               price: formatAgorot(sale.regular_agorot) ?? "",
               was: (chunks) => <StruckPrice decorative={false} className="numeric">{chunks}</StruckPrice>,
