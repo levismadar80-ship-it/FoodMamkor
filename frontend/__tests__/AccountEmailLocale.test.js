@@ -47,7 +47,10 @@ describe("the language of an account email", () => {
         .filter(([, route]) => route.parameters?.some((p) => p.in === "query" && p.name === "locale"))
         .map(([method]) => `${method} ${path}`),
     );
-    const account = reads.filter((route) => / \/(auth|users)\//.test(route));
+    // The one that saves the language, and sends no email: lib/account-locale.js names it itself.
+    const saves = "put /users/me/locale";
+    expect(reads).toContain(saves);
+    const account = reads.filter((route) => / \/(auth|users)\//.test(route) && route !== saves);
     expect(account.toSorted()).toEqual(EMAILS.map((email) => email.join(" ")).toSorted());
   });
 
