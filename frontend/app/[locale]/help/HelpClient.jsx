@@ -84,7 +84,7 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
               {t.rich("order_problem.body", { link: (chunks) => <Link href="/my-orders">{chunks}</Link> })}
             </p>
             <p className="mt-1 text-base">
-              {t.rich("order_problem.guest", { link: (chunks) => <Link href="/contact">{chunks}</Link> })}
+              {t.rich("order_problem.guest", { link: (chunks) => <Link href="/contact" className="whitespace-nowrap">{chunks}</Link> })}
             </p>
           </Card>
         )}
