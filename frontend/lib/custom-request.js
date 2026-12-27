@@ -15,7 +15,7 @@
 import { z } from "zod";
 
 import api from "@/lib/api";
-import { withBuyerLocale } from "@/lib/buyer-locale";
+import { buyerLocaleOptions } from "@/lib/buyer-locale";
 import { israelToday } from "@/lib/israel-date";
 import { addDays } from "@/lib/order-date";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache";
@@ -88,7 +88,7 @@ export function customRequestBody(form) {
  * @param {string} [locale] the page's language, for her emails (MEH-4467)
  */
 export async function sendCustomRequest(body, locale) {
-  const { data } = await api.post(withBuyerLocale("/product-orders/custom", locale), body);
+  const { data } = await api.post("/product-orders/custom", body, buyerLocaleOptions(locale));
   const sent = SentRequest.parse(data);
   clearMyOrdersNavGate();
   return `/order/${sent.id}#t=${encodeURIComponent(sent.status_token)}`;

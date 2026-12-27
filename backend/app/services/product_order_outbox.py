@@ -80,7 +80,7 @@ from app.services.product_order_paid import (
     with_logged_payment,
 )
 from app.services import product_order_copy as hebrew
-from app.services.product_order_copy_en import buyer_locale, buyer_words
+from app.services.buyer_language import buyer_locale, buyer_words
 from app.services.product_order_copy import (  # MEH-4467
     BUSINESS_ITEMS_HEADING,
     BUSINESS_SUBJECT,
@@ -1100,7 +1100,7 @@ def _closed_email(
         lines = [lines[0].removesuffix(words.NOT_CHARGED)]
     logged = order.id in with_logged_payment(db, [order])
     if cancelled_after_paying(order, producer.payment_info, logged):
-        lines.append(words.refund_line(name))
+        lines.append(words.paid_refund_line(name))
     # Imported here: product_order_views → product_order_actions →
     # product_order_state → this module would be a cycle at import time.
     from app.services.product_order_views import business_note

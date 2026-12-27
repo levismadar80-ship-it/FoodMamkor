@@ -3,7 +3,7 @@
 Module:   product_order_copy_en
 Purpose:  The English twin of product_order_copy: what a buyer who ordered on
           the English site (/en) reads by email about her order, under the
-          same names, plus the choice between the two (buyer_words).
+          same names.
 Touches:  nothing.
 Does NOT: hold a business's text, an admin's or a WhatsApp template's: those
           stay in Hebrew. Does NOT translate what a person wrote (a business
@@ -11,6 +11,7 @@ Does NOT: hold a business's text, an admin's or a WhatsApp template's: those
           DO NOT add a sentence the Hebrew email does not say: each line here
           says what the approved Hebrew line of the same name says.
 Related:  product_order_copy.py (the Hebrew, approved by Sapir),
+          buyer_language.py (who gets which), app/data/site_languages.py,
           product_order_outbox.py (the emails), product_order_repeat.py (the
           weekly order's), email_layout.py lang="en" (the frame), frontend/
           messages/en.json «order_status» (the same words on the order page),
@@ -20,16 +21,13 @@ History:  MEH-4467 (creation)
 
 from __future__ import annotations
 
-from types import ModuleType
-from typing import Any
-
-from app.data.english_places import shown_in_english
+from app.data.english_places import shown_in_english as town
 from app.market import MARKET
-from app.services import product_order_copy as hebrew
 from app.services.hour_ranges import LRM
 from app.services.product_order_copy import ITEM_LINE, ITEM_OPTIONS, ITEM_VARIANT
 
-__all__ = ["ITEM_LINE", "ITEM_OPTIONS", "ITEM_VARIANT"]  # no words in them
+# The first three have no words in them; `town` gives a town its English name.
+__all__ = ["ITEM_LINE", "ITEM_OPTIONS", "ITEM_VARIANT", "town"]
 
 _SUM = MARKET.currency_symbol
 
@@ -66,7 +64,7 @@ ITEMS_HEADING = "What you ordered:"
 ITEM_WEIGHT_KG = "{kg} kg {name}"
 ITEM_WEIGHT_G = "{grams} g {name}"
 # The mark keeps the price after a Hebrew name in a left-to-right line; without
-# it the text part reads «₪56 · חלה» backwards.
+# it the text part reads the price before the product.
 ITEM_PRICE = LRM + " · {approx}" + _SUM + "{price}"
 ITEM_APPROX = "about "
 
@@ -205,12 +203,9 @@ REPEAT_SKIPPED_BODY = (
     "You can order yourself on the business's page.\nBusiness page: {link}"
 )
 REPEAT_NOT_TAKING = "The business is not taking orders on the site right now."
-# The site's reason is a Hebrew sentence of the order form, so it is not copied
-# into an English email; the page shows what can be ordered.
-REPEAT_OTHER_REASON = "What can be ordered now is on the business's page."
 REPEAT_WARNING = (
-    "If the order doesn't go through for {count} more weeks in a row, the weekly "
-    "order will stop."
+    "If the order doesn't go through for another {weeks} in a row, the weekly order "
+    "will stop."
 )
 REPEAT_LAST_WARNING = (
     "If the order doesn't go through the week after either, the weekly order will stop."
@@ -218,12 +213,13 @@ REPEAT_LAST_WARNING = (
 REPEAT_STOPPED_SUBJECT = "Your weekly order from {business_name} was stopped"
 REPEAT_STOPPED_BY_SITE = (
     "Your weekly order from {business_name} was stopped, because it didn't go "
-    "through for {count} weeks in a row. You can order again.\nBusiness page: {link}"
+    "through for {weeks} in a row. You can order again.\nBusiness page: {link}"
 )
 REPEAT_STOPPED_BY_BUSINESS = (
     "The business {business_name} stopped your weekly order. Orders already made "
     "from it stay as they are. You can order again.\nBusiness page: {link}"
 )
+REPEAT_BLOCKED_SUBJECT = REPEAT_STOPPED_SUBJECT
 REPEAT_STOPPED_BY_BLOCK = (
     "Your Mehamakor account was blocked, so your weekly order from "
     "{business_name} was stopped. From now on no new order will be made from it "
@@ -232,27 +228,16 @@ REPEAT_STOPPED_BY_BLOCK = (
 )
 
 
-def refund_line(business_name: str) -> str:
+def paid_refund_line(business_name: str) -> str:
     """As prepay_copy.buyer_refund_line says it in Hebrew."""
     return _REFUND_LINE.format(name=" ".join(business_name.split()))
 
 
-def town(name: str) -> str:
-    """The town's English name, or the stored one when it has none."""
-    return shown_in_english(name)
+def other_reason(_reason: str) -> str:
+    """The site's reason is a Hebrew sentence of the order form, so it is not
+    copied into an English email; the page shows what can be ordered."""
+    return "What can be ordered now is on the business's page."
 
 
-def buyer_locale(order: Any) -> str:
-    """The language of the site the order was sent from: "en" or "he". NULL is
-    Hebrew: every order from before the column, and one the business added."""
-    return "en" if getattr(order, "buyer_locale", None) == "en" else "he"
-
-
-def buyer_words(order: Any) -> ModuleType:
-    """The texts for this order's buyer. Only a buyer's email may ask: a
-    business reads Hebrew whatever language its customer ordered in."""
-    if buyer_locale(order) == "en":
-        import sys
-
-        return sys.modules[__name__]
-    return hebrew
+def weeks(count: int) -> str:
+    return "1 week" if count == 1 else f"{count} weeks"

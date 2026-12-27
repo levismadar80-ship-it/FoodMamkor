@@ -11,11 +11,13 @@
  *           sendCustomRequest, backend/app/routers/product_order_buyer.py
  * History:  MEH-4467 (creation)
  */
+import { routing } from "@/i18n/routing";
 
 /**
- * @param {string} path the route an order is sent to
+ * The request options of an order: `?locale=en` on the English site, none on
+ * the Hebrew one. A language added to i18n/routing.js is sent with no change.
  * @param {string} [locale] the page's language
  */
-export function withBuyerLocale(path, locale) {
-  return locale === "en" ? `${path}?locale=en` : path;
+export function buyerLocaleOptions(locale) {
+  return locale && locale !== routing.defaultLocale ? { params: { locale } } : {};
 }

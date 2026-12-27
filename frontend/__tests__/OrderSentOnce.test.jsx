@@ -169,11 +169,11 @@ describe("the site she orders on", () => {
   };
 
   it.each([
-    ["/product-orders", "en", "/product-orders?locale=en"],
-    ["/product-orders", "he", "/product-orders"],
-    ["/product-orders/custom", "en", "/product-orders/custom?locale=en"],
-    ["/product-orders/custom", "he", "/product-orders/custom"],
-  ])("%s on /%s is sent to %s", async (form, locale, url) => {
+    ["/product-orders", "en", { params: { locale: "en" } }],
+    ["/product-orders", "he", {}],
+    ["/product-orders/custom", "en", { params: { locale: "en" } }],
+    ["/product-orders/custom", "he", {}],
+  ])("%s on /%s is sent with %j", async (form, locale, options) => {
     answers = [SENT];
     render(
       <NextIntlClientProvider locale={locale} messages={locale === "en" ? en : he} timeZone="Asia/Jerusalem">
@@ -183,8 +183,8 @@ describe("the site she orders on", () => {
     if (form === "/product-orders") await send();
     else fireEvent.submit(screen.getByTestId("custom-request-sheet"));
     await waitFor(() => expect(push).toHaveBeenCalled());
-    const routes = vi.mocked(api.post).mock.calls.map(([to]) => to).filter((to) => to.startsWith(form) && !to.endsWith("/quote"));
-    expect(routes).toEqual([url]);
+    const orders = vi.mocked(api.post).mock.calls.filter(([to]) => to === form);
+    expect(orders.map(([, , sentWith]) => sentWith)).toEqual([options]);
   });
 });
 

@@ -12,13 +12,16 @@ Related:  backend/app/services/product_order_copy_en.py, product_order_outbox.py
 History:  MEH-4467 (creation)
 """
 
+import inspect
 import re
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
 
 from app import pricing
 from app.config import settings
+from app.data.site_languages import DEFAULT_LANGUAGE, LANGUAGES
 from app.models.product_orders import (
     ProductOrder,
     ProductOrderEvent,
@@ -28,6 +31,7 @@ from app.services import product_order_copy as hebrew
 from app.services import product_order_copy_en as english
 from app.services import product_order_outbox as outbox
 from app.services import product_order_repeat as rep
+from app.services.buyer_language import words_in
 from app.services.email_layout import text_to_html
 from app.utils.clock import utc_now
 from tests import test_meh3933_order_repeats as repeats
@@ -231,8 +235,29 @@ def test_the_whatsapp_stays_hebrew_and_opens_the_english_page(db, monkeypatch):
     assert f"/en/order/{order.id}#t=" in template.link
 
 
-def test_no_buyer_text_is_missing_in_english():
-    """A new text in the Hebrew file fails here until it is in English, or is
+@pytest.mark.parametrize("rtl", [True, False])
+def test_a_new_language_is_one_entry_and_its_texts(db, mail, monkeypatch, rtl):
+    """No migration and no change to the sending: the entry alone turns it on."""
+    entry = replace(LANGUAGES["en"], rtl=rtl, brand="Marque", team="Equipe")
+    monkeypatch.setitem(LANGUAGES, "fr", entry)
+    order = _order(db, "confirmed", buyer_locale="fr")
+    subject, body, html = _email(db, mail, order, "confirmed")
+    assert f"/fr/order/{order.id}#t=" in body
+    way, other = ("rtl", "ltr") if rtl else ("ltr", "rtl")
+    assert f'<html dir="{way}" lang="fr">' in html
+    assert f"direction:{way}" in html and f"direction:{other}" not in html
+    assert ">Marque<" in html and ">Equipe<" in html
+    assert not HEBREW.search(subject + body + html)
+
+
+def test_an_order_in_a_language_the_site_dropped_reads_hebrew(db, mail):
+    order = _order(db, "confirmed", buyer_locale="fr")
+    assert HEBREW.search(_email(db, mail, order, "confirmed")[0])
+
+
+@pytest.mark.parametrize("locale", [k for k in LANGUAGES if k != DEFAULT_LANGUAGE])
+def test_no_buyer_text_is_missing(locale):
+    """A new text in the Hebrew file fails here until every language has it, or it is
     named below as one that only a business reads or a mechanism."""
     not_the_buyers = {
         "NEW_ORDER_SUBJECT",
@@ -260,14 +285,18 @@ def test_no_buyer_text_is_missing_in_english():
         "ITEM_OPTION_QTY",
     }
     names = {n for n in vars(hebrew) if re.fullmatch(r"[A-Z][A-Z_]+", n)}
-    assert names - set(vars(english)) == not_the_buyers
+    twin = words_in(locale)
+    assert names - set(vars(twin)) == not_the_buyers
+    for name in ("town", "weeks", "other_reason", "paid_refund_line"):
+        assert inspect.isfunction(getattr(twin, name)), name
+        assert callable(getattr(hebrew, name)), name
     for name in names - not_the_buyers:
-        ours, theirs = getattr(hebrew, name), getattr(english, name)
+        ours, theirs = getattr(hebrew, name), getattr(twin, name)
         assert not HEBREW.search(str(theirs)), name
         if isinstance(ours, dict):
             assert set(ours) == set(theirs), name
         # The same facts are filled in: a missing one is dropped silently.
-        fields = [set(re.findall(r"\{(\w+)\}", str(value))) for value in (ours, theirs)]
+        fields = [set(re.findall(r"\{(\w+)[:}]", str(value))) for value in (ours, theirs)]
         assert fields[0] == fields[1], name
 
 

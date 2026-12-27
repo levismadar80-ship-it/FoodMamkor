@@ -108,8 +108,6 @@ PRODUCT_ORDER_SOURCES = ("site", "owner")
 # the business page link, or the page that sent the buyer): a QR at the
 # stall, the business's WhatsApp, Instagram, Facebook. NULL = not known.
 PRODUCT_ORDER_CHANNELS = ("qr", "wa", "ig", "fb")
-# MEH-4467: the site language a buyer ordered in. NULL = Hebrew.
-PRODUCT_ORDER_LOCALES = ("he", "en")
 PRODUCT_ORDER_ACTORS = ("customer", "business", "admin", "system")
 PRODUCT_ORDER_MAX_QTY_PER_ITEM = 99
 LINE_NOTE_MAX = 140  # MEH-4073: «בלי כוסברה», one short line
@@ -510,7 +508,9 @@ class ProductOrder(OrderBuyerColumns, Base):
             name="product_orders_channel_check",
         ),
         CheckConstraint(
-            _check_in("buyer_locale", PRODUCT_ORDER_LOCALES),
+            # MEH-4467: the shape and not the list (app/data/site_languages.py),
+            # so a new language needs no migration.
+            "buyer_locale ~ '^[a-z]{2}$'",
             name="product_orders_buyer_locale_check",
         ),
         CheckConstraint(

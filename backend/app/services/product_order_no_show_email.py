@@ -20,7 +20,7 @@ from app.models import Producer, User
 from app.models.product_orders import ProductOrder, ProductOrderNotification
 from app.services import product_order_outbox as outbox
 from app.services.product_order_copy import no_show_text
-from app.services.product_order_copy_en import buyer_words
+from app.services.buyer_language import buyer_words
 from app.utils.clock import utc_now
 
 # Time for the business to undo a «לא הגיע» tapped by mistake.

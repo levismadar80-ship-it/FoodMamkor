@@ -24,9 +24,9 @@ import sys
 from typing import Any
 
 from app.market import MARKET  # MEH-4443
-from app.services.prepay_copy import buyer_refund_line as refund_line
+from app.services.prepay_copy import buyer_refund_line as paid_refund_line
 
-__all__ = ["refund_line"]  # a buyer's words too; the English one is in the twin
+__all__ = ["paid_refund_line"]  # a buyer's words too; the English one is in the twin
 
 # Python's weekday(): Monday = 0.
 DAYS = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
@@ -187,6 +187,33 @@ REPEAT_PRICE_BUSINESS = (
 )
 REPEAT_PRICE_WHY_WAITING = " לכן צריך לאשר אותה, גם כשהאישור האוטומטי פעיל."
 
+# MEH-3933: a weekly order that was skipped or stopped, to its buyer. The two
+# warnings and the reason are in the business's email too.
+REPEAT_DAY = "יום {name}, {day:02d}.{month:02d}.{year},"
+REPEAT_SKIPPED_SUBJECT = "ההזמנה הקבועה מ{business_name} ל{day} לא נוצרה"
+REPEAT_SKIPPED_BODY = (
+    "לא הצלחנו ליצור את ההזמנה הקבועה ל{when}.\n{reason}\n\n{warning}\n\n"
+    "אפשר להזמין בעצמכם בעמוד של בית העסק.\nלעמוד של בית העסק: {link}"
+)
+REPEAT_NOT_TAKING = "הסיבה: בית העסק לא מקבל כרגע הזמנות באתר"
+REPEAT_WARNING = "אם ההזמנה לא תצא לפועל עוד {weeks} ברצף, ההזמנה הקבועה תיעצר."
+REPEAT_LAST_WARNING = "אם ההזמנה לא תצא לפועל גם בשבוע שאחריו, ההזמנה הקבועה תיעצר."
+REPEAT_STOPPED_SUBJECT = "ההזמנה הקבועה מ{business_name} נעצרה"
+REPEAT_STOPPED_BY_SITE = (
+    "ההזמנה הקבועה מ{business_name} נעצרה, כי היא לא יצאה לפועל {weeks} ברצף. "
+    "אפשר להזמין שוב.\nלעמוד של בית העסק: {link}"
+)
+REPEAT_STOPPED_BY_BUSINESS = (
+    "בית העסק {business_name} עצר את ההזמנה הקבועה. "
+    "הזמנות שכבר נוצרו ממנה לא השתנו. אפשר להזמין שוב.\nלעמוד של בית העסק: {link}"
+)
+REPEAT_BLOCKED_SUBJECT = "ההזמנה הקבועה אצל {business_name} נעצרה"
+REPEAT_STOPPED_BY_BLOCK = (
+    "החשבון שלכם במהמקור נחסם, ולכן ההזמנה הקבועה אצל {business_name} נעצרה. "
+    "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע.\n"
+    "חושבים שזו טעות? השיבו למייל הזה, ונבדוק שוב."
+)
+
 # MEH-4066: what the big sites send a buyer with an account. Copy drafted
 # 30/11; Sapir's word-for-word approval is recorded in the PR (rule 22). «לפרטי ההזמנה: <link>» sits on its own
 # line, so the email frame (email_layout.text_to_html) draws a button. One
@@ -306,6 +333,16 @@ def town(name: str) -> str:
     """A town as the reader's language writes it: the seller's, or a pickup
     place that is only a town."""
     return name
+
+
+def other_reason(reason: str) -> str:
+    """Why a week was skipped, when it is a sentence of the order form."""
+    return f"הסיבה: {reason}"
+
+
+def weeks(count: int) -> str:
+    """«שבועיים», «3 שבועות»."""
+    return "שבועיים" if count == 2 else f"{count} שבועות"
 
 
 def no_show_text(  # noqa: PLR0913 — the five facts the email states, + the language

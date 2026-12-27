@@ -6,7 +6,8 @@ Create Date: 2026-12-27 09:00:00.000000+00:00
 
 MEH-4467. A buyer who orders on the English site got her order emails in
 Hebrew, because nothing on the order said which site she used.
-product_orders.buyer_locale: 'he' or 'en'; NULL reads as Hebrew, so every
+product_orders.buyer_locale: a language code ('en'); the CHECK holds its shape
+and not the list, so a new language needs no migration. NULL reads as Hebrew, so every
 stored order keeps its emails as they are.
 
 Expand-only (ADR-007): a nullable column with no default, and a CHECK that
@@ -36,7 +37,7 @@ def upgrade() -> None:
     op.create_check_constraint(
         CHECK,
         "product_orders",
-        "buyer_locale IN ('he', 'en')",
+        "buyer_locale ~ '^[a-z]{2}$'",
         postgresql_not_valid=True,
     )
     op.execute(f"ALTER TABLE product_orders VALIDATE CONSTRAINT {CHECK}")

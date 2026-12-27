@@ -19,7 +19,7 @@
 import { z } from "zod";
 
 import api from "@/lib/api";
-import { withBuyerLocale } from "@/lib/buyer-locale"; // MEH-4467
+import { buyerLocaleOptions } from "@/lib/buyer-locale"; // MEH-4467
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { QuoteOrderRouteProductOrdersQuotePostResponse } from "@/lib/generated/api.zod";
 import { splitKey } from "@/lib/product-variants";
@@ -325,7 +325,7 @@ export async function addOwnerOrder(body) {
  * @param {string} [locale] the page's language, for her emails (MEH-4467)
  */
 export async function sendOrder(body, locale) {
-  const { data } = await api.post(withBuyerLocale("/product-orders", locale), body);
+  const { data } = await api.post("/product-orders", body, buyerLocaleOptions(locale));
   const sent = SentOrder.parse(data);
   clearMyOrdersNavGate(); // MEH-3698: «ההזמנות שלי» now has something
   return `/order/${sent.id}#t=${encodeURIComponent(sent.status_token)}`;
