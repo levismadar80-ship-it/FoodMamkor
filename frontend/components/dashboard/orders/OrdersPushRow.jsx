@@ -219,7 +219,7 @@ export default function OrdersPushRow() {
         </span>
       </div>
       {on === true && (
-        <Button variant="text" size="sm" className="-ms-3" onClick={test.send} disabled={test.sending || busy} data-testid="orders-push-test">
+        <Button variant="text" size="sm" className="-ms-3" onClick={test.send} busy={test.sending} disabled={busy} data-testid="orders-push-test">
           {t("push_test")}
         </Button>
       )}
