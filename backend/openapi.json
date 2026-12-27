@@ -2020,6 +2020,20 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
           "sale": {
             "anyOf": [
               {
@@ -16573,6 +16587,20 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
           "sale": {
             "anyOf": [
               {
@@ -19762,6 +19790,20 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
           "sale": {
             "anyOf": [
               {
@@ -19806,6 +19848,20 @@
               }
             ],
             "title": "Sale Price Agorot"
+          },
+          "set_qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Qty Discounts"
           },
           "source_producer": {
             "anyOf": [
@@ -31186,6 +31242,20 @@
             ],
             "title": "Producer Slug"
           },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
           "sale": {
             "anyOf": [
               {
@@ -32680,6 +32750,20 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "qty_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QtyDiscountStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Discounts"
+          },
           "sale": {
             "anyOf": [
               {
@@ -33670,6 +33754,50 @@
           "keys"
         ],
         "title": "PushSubscriptionIn",
+        "type": "object"
+      },
+      "QtyDiscountIn": {
+        "additionalProperties": false,
+        "description": "Set or replace the percent steps, lowest quantity first. More units\nmust give a bigger discount, or the later step is a mistake.",
+        "properties": {
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/QtyDiscountStep"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "steps"
+        ],
+        "title": "QtyDiscountIn",
+        "type": "object"
+      },
+      "QtyDiscountStep": {
+        "additionalProperties": false,
+        "description": "`percent` off every unit of the product from `min_qty` units up.",
+        "properties": {
+          "min_qty": {
+            "maximum": 100.0,
+            "minimum": 2.0,
+            "title": "Min Qty",
+            "type": "integer"
+          },
+          "percent": {
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Percent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "min_qty",
+          "percent"
+        ],
+        "title": "QtyDiscountStep",
         "type": "object"
       },
       "RecoveryCodes": {
@@ -61086,6 +61214,112 @@
         "summary": "Put Product Ordering",
         "tags": [
           "product-orders"
+        ]
+      }
+    },
+    "/producers/me/products/{product_id}/quantity-discounts": {
+      "delete": {
+        "description": "Remove the percent steps. Nothing to remove is not an error.",
+        "operationId": "delete_product_quantity_discounts_producers_me_products__product_id__quantity_discounts_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Product Quantity Discounts",
+        "tags": [
+          "producer-management"
+        ]
+      },
+      "put": {
+        "description": "Set or replace the percent steps, instead of a «3 ב-100»; 409 in\nHebrew when services/product_multi_buy.py refuses them.",
+        "operationId": "put_product_quantity_discounts_producers_me_products__product_id__quantity_discounts_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QtyDiscountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Product Quantity Discounts",
+        "tags": [
+          "producer-management"
         ]
       }
     },

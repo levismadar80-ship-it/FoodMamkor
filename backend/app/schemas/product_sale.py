@@ -8,7 +8,7 @@ Does NOT: hold the rules (services/product_sale.py) — the server alone says
 
 from datetime import datetime
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 
 class ProductSaleOut(BaseModel):
@@ -34,6 +34,31 @@ class MultiBuyIn(BaseModel):
 
     qty: int = Field(..., ge=2, le=20)
     price_agorot: int = Field(..., ge=1, le=1_000_000)
+
+
+class QtyDiscountStep(BaseModel):
+    """`percent` off every unit of the product from `min_qty` units up."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    min_qty: int = Field(..., ge=2, le=100)
+    percent: int = Field(..., ge=1, le=90)
+
+
+class QtyDiscountIn(BaseModel):
+    """Set or replace the percent steps, lowest quantity first. More units
+    must give a bigger discount, or the later step is a mistake."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    steps: list[QtyDiscountStep] = Field(..., min_length=1, max_length=3)
+
+    @model_validator(mode="after")
+    def _rising(self) -> "QtyDiscountIn":
+        for low, high in zip(self.steps, self.steps[1:]):
+            if high.min_qty <= low.min_qty or high.percent <= low.percent:
+                raise ValueError("כל מדרגה צריכה כמות גדולה יותר והנחה גדולה יותר")
+        return self
 
 
 class ProductSaleIn(BaseModel):

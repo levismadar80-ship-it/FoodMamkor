@@ -71,6 +71,7 @@ def menu_product(
         # The running sale, so the menu shows «במקום X»; None otherwise.
         "sale": product_sale.public_sale(product),
         "multi_buy": product_multi_buy.public_deal(product),  # «3 ב-100»
+        "qty_discounts": product_multi_buy.public_steps(product),
     }
 
 

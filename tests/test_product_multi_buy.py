@@ -44,6 +44,7 @@ def test_the_saving_over_a_products_lines(case):
         variants=[],
         multi_buy_qty=case["deal"] and case["deal"]["qty"],
         multi_buy_price_agorot=case["deal"] and case["deal"]["price_agorot"],
+        qty_discounts=case.get("steps"),
         sale_price_agorot=None,
         sale_started_at=None,
         sale_ends_at=None,
@@ -174,3 +175,98 @@ def test_every_total_reads_the_saving():
     free = SimpleNamespace(unit_price_agorot=1000, qty=1)  # a free line: no column value
     assert mb.line_total_agorot(line) == 10300
     assert mb.lines_total_agorot([line, free]) == 11300
+
+
+STEPS = [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}]
+
+
+def _put_steps(client, shop, steps, product=None, user=None):
+    return client.put(
+        f"/producers/me/products/{(product or shop.bread).id}/quantity-discounts",
+        json={"steps": steps},
+        headers=auth_header(user or shop.owner),
+    )
+
+
+def test_percent_steps_reach_the_menu_the_quote_and_the_order(
+    client, db, flag_on, sent
+):
+    shop = Shop(db)
+    res = _put_steps(client, shop, STEPS)
+    assert res.status_code == 200, res.text
+    assert res.json()["qty_discounts"] == res.json()["set_qty_discounts"] == STEPS
+    menu = client.get(f"/producers/{shop.id}/order-menu").json()
+    bread = next(p for p in menu["products"] if p["id"] == str(shop.bread.id))
+    assert bread["qty_discounts"] == STEPS
+    quote = client.post(
+        "/product-orders/quote",
+        json={
+            "producer_id": str(shop.id),
+            "fulfilment": "pickup",
+            "items": [{"product_id": str(shop.bread.id), "qty": 5}],
+        },
+    ).json()
+    assert (quote["subtotal_agorot"], quote["deal_saving_agorot"]) == (12600, 1400)
+    order = _order(client, shop, sent, 5)
+    assert order.status_code == 201, order.text
+    assert order.json()["items"][0]["discount_agorot"] == 1400
+    assert order.json()["estimated_total_agorot"] == 12600
+
+
+def test_a_product_has_a_set_or_steps_and_the_last_one_set_wins(client, db):
+    shop = Shop(db)
+    assert _put(client, shop, 3, 7500).status_code == 200
+    out = _put_steps(client, shop, STEPS).json()
+    assert out["multi_buy"] is None and out["multi_buy_qty"] is None
+    out = _put(client, shop, 3, 7500).json()
+    assert out["qty_discounts"] is None and out["set_qty_discounts"] is None
+
+
+@pytest.mark.parametrize(
+    "steps",
+    [
+        [],
+        [{"min_qty": 1, "percent": 10}],
+        [{"min_qty": 5, "percent": 91}],
+        [{"min_qty": 5, "percent": 10}, {"min_qty": 5, "percent": 15}],
+        [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 10}],
+        [{"min_qty": n, "percent": n} for n in (2, 3, 4, 5)],
+        [{"min_qty": 5, "percent": 10, "price": 1}],
+    ],
+)
+def test_steps_that_make_no_sense_are_refused(client, db, steps):
+    shop = Shop(db)
+    assert _put_steps(client, shop, steps).status_code == 422
+    db.refresh(shop.bread)
+    assert shop.bread.qty_discounts is None
+
+
+def test_steps_pause_during_a_sale_and_come_off(client, db):
+    shop = Shop(db)
+    assert _put_steps(client, shop, STEPS).status_code == 200
+    shop.bread.sale_price_agorot = 2000
+    shop.bread.sale_started_at = utc_now() - DAY
+    shop.bread.sale_ends_at = utc_now() + DAY
+    assert mb.public_steps(shop.bread) is None
+    assert mb.product_saving_agorot(shop.bread, 10) == 0
+    db.rollback()
+    res = client.delete(
+        f"/producers/me/products/{shop.bread.id}/quantity-discounts",
+        headers=auth_header(shop.owner),
+    )
+    assert res.status_code == 200
+    assert res.json()["set_qty_discounts"] is None
+
+
+def test_steps_refuse_a_range_and_another_owner(client, db):
+    shop = Shop(db)
+    res = _put_steps(client, shop, STEPS, product=shop.cheese)
+    assert res.status_code == 409
+    assert res.json()["detail"] == mb.NOT_ELIGIBLE_DETAIL
+    other = make_producer(db, name="אחר")
+    stranger = make_user(db, role="producer", email="stranger-qd@example.com")
+    stranger.producer_id = other.id
+    db.commit()
+    assert _put_steps(client, shop, STEPS, user=stranger).status_code == 404
+    db.refresh(shop.bread)
+    assert shop.bread.qty_discounts is None

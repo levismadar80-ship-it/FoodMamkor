@@ -221,6 +221,7 @@ erDiagram
         timestamptz price_changed_at "nullable = unknown (read as updated_at); last change of the regular price"
         smallint multi_buy_qty "«3 ב-100»: how many make a set, 2..20; NULL = no deal (services/product_multi_buy.py)"
         int multi_buy_price_agorot "the set price, CHECK with multi_buy_qty, < qty × price_min"
+        jsonb qty_discounts "percent off from a quantity, up to 3 steps [min_qty, percent]; NULL = none, never with multi_buy_qty"
         uuid connection_id FK "MEH-4422: catalog_connections, SET NULL; nullable"
         string external_id "MEH-4422: id in the source; unique with connection_id"
         string source_hash "MEH-4422: hash of the last synced values"

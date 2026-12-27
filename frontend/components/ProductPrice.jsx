@@ -6,7 +6,8 @@
  *           direction, so the sign sits where it does in every price (24/12/2026).
  *           While a sale runs (`product.sale`): the sale price, then the
  *           regular one struck through with «במקום».
- *           With a quantity deal (`product.multi_buy`): «3 ב-100» under it.
+ *           With a quantity deal (`product.multi_buy`): «3 ב-100» under it;
+ *           with percent steps (`product.qty_discounts`), a line for each.
  * Does NOT: render a free-text `price_range` label — callers keep that path.
  * Related:  frontend/lib/product-price.js (productNumericPrice, productUnitLabel).
  * History:  MEH-2936 (creation); MEH-3617 (with variants: one shows its
@@ -21,7 +22,7 @@ import { useNow } from "@/lib/use-israel-today";
 import { formatPriceRange } from "@/lib/utils";
 
 /**
- * @param {{ product: { price_min?: number | string | null, price_max?: number | string | null, price_unit?: string | null, sale?: { price_agorot: number, regular_agorot: number, ends_at?: string } | null, multi_buy?: { qty: number, price_agorot: number } | null } }} props
+ * @param {{ product: { price_min?: number | string | null, price_max?: number | string | null, price_unit?: string | null, sale?: { price_agorot: number, regular_agorot: number, ends_at?: string } | null, multi_buy?: { qty: number, price_agorot: number } | null, qty_discounts?: { min_qty: number, percent: number }[] | null } }} props
  */
 export default function ProductPrice({ product }) {
   const tUnit = useTranslations("price_unit");
@@ -65,6 +66,12 @@ export default function ProductPrice({ product }) {
           </span>
         </>
       )}
+      {(product.qty_discounts ?? []).map((step) => (
+        <span key={step.min_qty} className="block text-sm font-normal text-fg-muted" data-testid="product-price-qty-discount">
+          {" "}
+          {t("qty_discount", { percent: step.percent, qty: step.min_qty })}
+        </span>
+      ))}
     </>
   );
 }

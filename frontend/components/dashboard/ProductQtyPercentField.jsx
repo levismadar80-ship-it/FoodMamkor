@@ -1,0 +1,152 @@
+// @ts-check
+"use client";
+/**
+ * Module:   ProductQtyPercentField
+ * Purpose:  A percent off from a quantity on a saved product, in up to three
+ *           steps (27/12/2026): the steps that are set with their removal
+ *           (SetPercent), and the form that sets them (PercentForm).
+ * Touches:  PUT / DELETE /producers/me/products/{product_id}/quantity-discounts.
+ * Does NOT: decide which of the two quantity prices is shown
+ *           (ProductMultiBuyField.jsx) or price an order (lib/order-cart.js,
+ *           backend services/product_multi_buy.py).
+ */
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { Trash } from "@phosphor-icons/react";
+
+import Button from "@/components/ui/Button";
+import IconButton from "@/components/ui/IconButton";
+import InlineMessage from "@/components/ui/InlineMessage";
+import Input from "@/components/ui/Input";
+import api from "@/lib/api";
+import { detailToMessage } from "@/lib/errors";
+
+// The server's bounds (schemas/product_sale.py QtyDiscountStep / QtyDiscountIn).
+const MAX_STEPS = 3;
+const QTY = { min: 2, max: 100 };
+const PERCENT = { min: 1, max: 90 };
+
+/** @typedef {{ min_qty: number, percent: number }} Step */
+/** @typedef {{ id: number, qty: string, percent: string }} Row */
+
+/** @param {string} text @param {{ min: number, max: number }} range @returns {number | null} */
+function wholeIn(text, range) {
+  const value = Number(text.trim());
+  return text.trim() && Number.isInteger(value) && value >= range.min && value <= range.max ? value : null;
+}
+
+/**
+ * The rows as the server takes them, or the message key of what is wrong.
+ * @param {Row[]} rows
+ * @returns {{ steps: Step[] } | { problem: "percent_invalid" | "percent_rising" }}
+ */
+function readRows(rows) {
+  /** @type {Step[]} */
+  const steps = [];
+  for (const row of rows) {
+    const min_qty = wholeIn(row.qty, QTY);
+    const percent = wholeIn(row.percent, PERCENT);
+    if (min_qty === null || percent === null) return { problem: "percent_invalid" };
+    const last = steps.at(-1);
+    if (last && (min_qty <= last.min_qty || percent <= last.percent)) return { problem: "percent_rising" };
+    steps.push({ min_qty, percent });
+  }
+  return { steps };
+}
+
+/** @param {string} productId */
+const route = (productId) => `/producers/me/products/${productId}/quantity-discounts`;
+
+/** @param {{ productId: string, steps: Step[], paused: "paused" | "percent_stale" | null, onSaved: (product: any) => void }} props */
+export function SetPercent({ productId, steps, paused, onSaved }) {
+  const t = useTranslations("settings.products.multi_buy");
+  const tPrice = useTranslations("product_variants");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const remove = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await api.delete(route(productId));
+      onSaved(data);
+    } catch {
+      setError(t("remove_failed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-1" data-testid="product-percent-set">
+      {steps.map((step) => (
+        <p key={step.min_qty} className="text-sm text-text">{tPrice("qty_discount", { percent: step.percent, qty: step.min_qty })}</p>
+      ))}
+      {paused && <p className="text-xs text-fg-muted" data-testid="product-percent-paused">{t(paused)}</p>}
+      <Button type="button" variant="text" size="sm" busy={busy} onClick={remove} data-testid="product-percent-remove">{t("percent_remove")}</Button>
+      {error && <InlineMessage tone="error">{error}</InlineMessage>}
+    </div>
+  );
+}
+
+/** @param {{ productId: string, onSaved: (product: any) => void, onClose: () => void }} props */
+export function PercentForm({ productId, onSaved, onClose }) {
+  const t = useTranslations("settings.products.multi_buy");
+  const tCommon = useTranslations("common");
+  const [rows, setRows] = useState(/** @type {Row[]} */ ([{ id: 0, qty: "5", percent: "10" }]));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  /** @param {number} id @param {Partial<Row>} change */
+  const edit = (id, change) => setRows((all) => all.map((row) => (row.id === id ? { ...row, ...change } : row)));
+  const add = () => setRows((all) => [...all, { id: Math.max(...all.map((row) => row.id)) + 1, qty: "", percent: "" }]);
+  const save = async () => {
+    const read = readRows(rows);
+    if ("problem" in read) return setError(t(read.problem));
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await api.put(route(productId), { steps: read.steps });
+      onSaved(data);
+    } catch (err) {
+      const res = /** @type {any} */ (err)?.response;
+      setError((res?.status === 409 && detailToMessage(res.data?.detail)) || t("save_failed"));
+      setBusy(false);
+    }
+  };
+  // Enter saves the discount, not the product form around it.
+  const onEnter = (/** @type {import("react").KeyboardEvent} */ e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    save();
+  };
+  return (
+    <div className="space-y-2" data-testid="product-percent-form">
+      <p className="text-xs text-fg-muted">{t("percent_helper")}</p>
+      {rows.map((row) => (
+        <div key={row.id} className="flex items-end gap-2" data-testid="product-percent-row">
+          <div className="min-w-0 flex-1">
+            <Input size="sm" inputMode="numeric" label={t("percent_from")} value={row.qty} onKeyDown={onEnter}
+              onChange={(e) => edit(row.id, { qty: e.target.value })} data-testid="product-percent-qty" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <Input size="sm" inputMode="numeric" label={t("percent_off")} value={row.percent} onKeyDown={onEnter}
+              onChange={(e) => edit(row.id, { percent: e.target.value })} data-testid="product-percent-value" />
+          </div>
+          {rows.length > 1 && (
+            <IconButton label={t("percent_drop")} onClick={() => setRows((all) => all.filter((other) => other.id !== row.id))} data-testid="product-percent-drop"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-fg-muted hover:text-text">
+              <Trash size={18} aria-hidden="true" />
+            </IconButton>
+          )}
+        </div>
+      ))}
+      {rows.length < MAX_STEPS && (
+        <Button type="button" variant="text" size="sm" onClick={add} data-testid="product-percent-add">{t("percent_add")}</Button>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-percent-save">{t("percent_save")}</Button>
+        <Button type="button" variant="text" size="sm" onClick={onClose} data-testid="product-percent-cancel">{tCommon("undo")}</Button>
+      </div>
+      {error && <InlineMessage tone="error">{error}</InlineMessage>}
+    </div>
+  );
+}

@@ -248,6 +248,10 @@ def product_extra(p: Any) -> dict[str, Any]:
         }
         if getattr(p, "multi_buy", None)
         else None,
+        # Percent off every unit once the order has min_qty of the product.
+        "quantity_discounts": [step.model_dump() for step in p.qty_discounts]
+        if getattr(p, "qty_discounts", None)
+        else None,
     }
 
 
@@ -450,6 +454,7 @@ PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(
         "packaging_stamp",
         "sale",
         "deal",
+        "quantity_discounts",
     }
 )
 

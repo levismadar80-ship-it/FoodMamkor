@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1438 columns.
+112 tables, 1439 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -113,7 +113,7 @@
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 10 | products |
-| `products` | 53 | catalog_connections, producers |
+| `products` | 54 | catalog_connections, producers |
 | `registrations` | 18 | events, experiences |
 | `reports` | 15 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 5 | — |
@@ -2649,6 +2649,7 @@
 | `price_changed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `multi_buy_qty` | `SMALLINT` | yes |  |  | business |
 | `multi_buy_price_agorot` | `INTEGER` | yes |  |  | business |
+| `qty_discounts` | `JSONB` | yes |  |  | business |
 | `price_unit` | `VARCHAR(10)` | NOT NULL | server: `'unit'`<br>app: `'unit'` |  | business |
 | `is_orderable` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `in_stock` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
@@ -2682,6 +2683,7 @@
 - `products_multi_buy_check`: `(multi_buy_qty IS NULL AND multi_buy_price_agorot IS NULL) OR (multi_buy_qty >= 2 AND multi_buy_qty <= 20 AND multi_buy_price_agorot >= 1 AND multi_buy_price_agorot <= 1000000)`
 - `products_packaging_stamp_status_check`: `packaging_stamp_status IN ('pending', 'approved', 'rejected')`
 - `products_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack', 'jar', 'liter', 'tray', 'pan', 'loaf', 'person')`
+- `products_qty_discounts_check`: `qty_discounts IS NULL OR (jsonb_typeof(qty_discounts) = 'array' AND multi_buy_qty IS NULL)`
 - `products_sale_price_agorot_check`: `sale_price_agorot >= 0 AND sale_price_agorot <= 1000000`
 
 **Indexes**

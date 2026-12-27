@@ -27,7 +27,7 @@ from app.database import get_db
 from app.models.models import User
 from app.rate_limit import limiter
 from app.schemas.catalog import OwnerProductOut
-from app.schemas.product_sale import MultiBuyIn, ProductSaleIn
+from app.schemas.product_sale import MultiBuyIn, ProductSaleIn, QtyDiscountIn
 from app.services import product_multi_buy, product_sale
 from app.services.owner_products import own_product_or_404
 
@@ -114,6 +114,47 @@ def delete_product_multi_buy(
     """Remove the deal. Nothing to remove is not an error."""
     product = _locked_own_product(db, user, product_id)
     product_multi_buy.end_deal(product)
+    db.commit()
+    db.refresh(product)
+    return product
+
+
+@router.put("/products/{product_id}/quantity-discounts", response_model=OwnerProductOut)
+@limiter.limit("60/hour")
+def put_product_quantity_discounts(
+    request: Request,  # required by slowapi
+    product_id: UUID,
+    body: QtyDiscountIn,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> Any:
+    """Set or replace the percent steps, instead of a «3 ב-100»; 409 in
+    Hebrew when services/product_multi_buy.py refuses them."""
+    product = _locked_own_product(db, user, product_id)
+    try:
+        product_multi_buy.set_steps(product, [s.model_dump() for s in body.steps])
+    except product_multi_buy.DealRefused as refused:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=refused.detail
+        ) from refused
+    db.commit()
+    db.refresh(product)
+    return product
+
+
+@router.delete(
+    "/products/{product_id}/quantity-discounts", response_model=OwnerProductOut
+)
+@limiter.limit("60/hour")
+def delete_product_quantity_discounts(
+    request: Request,  # required by slowapi
+    product_id: UUID,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> Any:
+    """Remove the percent steps. Nothing to remove is not an error."""
+    product = _locked_own_product(db, user, product_id)
+    product_multi_buy.end_steps(product)
     db.commit()
     db.refresh(product)
     return product

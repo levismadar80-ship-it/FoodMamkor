@@ -150,6 +150,9 @@ class Product(CreatedAt, UpdatedAt, Base):
     # price; both NULL = no deal. Priced in app/services/product_multi_buy.py.
     multi_buy_qty = Column(SmallInteger, nullable=True)
     multi_buy_price_agorot = Column(Integer, nullable=True)
+    # Or a percent off from a quantity (Sapir 27/12/2026, revision e4c6a8d0b2f5):
+    # [{"min_qty": 5, "percent": 10}, …], up to three rising steps; NULL = none.
+    qty_discounts = Column(JSONB(none_as_null=True), nullable=True)
 
     @property
     def public_packaging_stamp(self) -> Any:
@@ -171,6 +174,13 @@ class Product(CreatedAt, UpdatedAt, Base):
         from app.services.product_multi_buy import public_deal  # noqa: PLC0415 — the service imports this model
 
         return public_deal(self)
+
+    @property
+    def public_qty_discounts(self) -> Any:
+        """The percent steps for ProductOut, or None (services/product_multi_buy.py)."""
+        from app.services.product_multi_buy import public_steps  # noqa: PLC0415 — the service imports this model
+
+        return public_steps(self)
 
     @property
     def sale_opens_at(self) -> Any:
@@ -385,6 +395,11 @@ class Product(CreatedAt, UpdatedAt, Base):
             "(multi_buy_qty >= 2 AND multi_buy_qty <= 20 "
             "AND multi_buy_price_agorot >= 1 AND multi_buy_price_agorot <= 1000000)",
             name="products_multi_buy_check",
+        ),
+        CheckConstraint(
+            "qty_discounts IS NULL OR "
+            "(jsonb_typeof(qty_discounts) = 'array' AND multi_buy_qty IS NULL)",
+            name="products_qty_discounts_check",
         ),
         # MEH-4422: one product per source item (revision of meh4422_catalog_sync).
         Index(

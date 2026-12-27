@@ -18,6 +18,7 @@ from typing import Any, Literal
 from uuid import UUID
 
 from app.schemas.product_sale import (
+    QtyDiscountStep,
     MultiBuyOut,
     ProductSaleOut,
 )  # sale price, «3 ב-100» (26/12)
@@ -297,6 +298,7 @@ class OrderMenuProductOut(BaseModel):
     sale: ProductSaleOut | None = None
     # «3 ב-100»: the order charges each full set this price. None = no deal.
     multi_buy: MultiBuyOut | None = None
+    qty_discounts: list[QtyDiscountStep] | None = None
     # MEH-3618: the days the product is made, Sunday = 1 … Saturday = 64;
     # NULL = every day. The sheet offers only slots on days every line is made.
     available_weekdays: int | None = None

@@ -70,7 +70,7 @@ export function hasMoreDetails(f, variants) {
  * }} props `saleProduct` = the saved product (edit form only). `tErr` = upload errors for the package-stamp photo (MEH-4254). `children` = the edit form's sizes field (it saves on its own).
  */
 export default function ProductMoreFields({ idPrefix, form, setForm, tForm, variants, children, tErr, saleProduct, onSaleSaved }) {
-  const [userOpen, setUserOpen] = useState(() => hasMoreDetails(form, variants) || Boolean(saleProduct?.sale || saleProduct?.multi_buy_qty));
+  const [userOpen, setUserOpen] = useState(() => hasMoreDetails(form, variants) || Boolean(saleProduct?.sale || saleProduct?.multi_buy_qty || saleProduct?.set_qty_discounts));
   // A mask with no day blocks the save; never hide the field that says why.
   // MEH-3962: nor a cost that is not an amount, or the save would stop on a hidden field.
   const forced = weekdaysMissing(form.available_weekdays) || hasCostError(form);

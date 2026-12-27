@@ -37,6 +37,7 @@ from app.data.cities import canonical_city  # MEH-3484
 from app.allergens import detail_if_declared, drop_contained, normalize_allergens
 from app.services.sanitization import sanitize_text
 from app.schemas.product_sale import (
+    QtyDiscountStep,
     MultiBuyOut,
     ProductSaleOut,
 )  # sale price, «3 ב-100» (26/12)
@@ -1233,6 +1234,10 @@ class ProductOut(BaseModel):
     sale: ProductSaleOut | None = Field(None, validation_alias="public_sale")
     # «3 ב-100» while it applies (not during a sale); None otherwise.
     multi_buy: MultiBuyOut | None = Field(None, validation_alias="public_multi_buy")
+    # Percent off from a quantity, while it applies; None otherwise.
+    qty_discounts: list[QtyDiscountStep] | None = Field(
+        None, validation_alias="public_qty_discounts"
+    )
 
     model_config = {"from_attributes": True}
 
@@ -1267,6 +1272,10 @@ class OwnerProductOut(ProductOut):
     # «3 ב-100» as she set it (kept during a sale, applied after it).
     multi_buy_qty: int | None = None
     multi_buy_price_agorot: int | None = None
+    # The percent steps as she set them; `qty_discounts` is what applies now.
+    set_qty_discounts: list[QtyDiscountStep] | None = Field(
+        None, validation_alias="qty_discounts"
+    )
 
 
 class AdminProductOut(ProductOut):

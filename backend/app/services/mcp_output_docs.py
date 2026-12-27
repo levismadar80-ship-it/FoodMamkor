@@ -197,6 +197,9 @@ _PRODUCT: Docs = {
     "products[].deal": "A quantity deal («3 ב-100»); null when none. Every qty of the product cost price_ils together; the rest the usual price.",
     "products[].deal.qty": "How many make the deal.",
     "products[].deal.price_ils": "What that many cost together, in ILS.",
+    "products[].quantity_discounts": "Percent off from a quantity, lowest step first; never together with deal. The highest step reached applies to every unit in the order.",
+    "products[].quantity_discounts[].min_qty": "From how many units of the product.",
+    "products[].quantity_discounts[].percent": "Percent off the unit price.",
 }
 
 # MEH-4293: without it an AI app tells her the parcel comes 08:00-20:00.
@@ -238,7 +241,7 @@ _BUYER_ORDER_FIELDS: Docs = {
     "items[].qty": "How many.",
     "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].unit_price_agorot": "The same price as a number, in agorot.",
-    "items[].deal_saving_agorot": "What a «3 ב-100» deal took off this line, in agorot; 0 when none. The line costs qty × unit price, less this.",
+    "items[].deal_saving_agorot": "What a quantity deal («3 ב-100» or percent) took off this line, in agorot; 0 when none. The line costs qty × unit price, less this.",
     "items[].price_is_estimate": (
         "True when the price depends on weight; the business sets the final price."
     ),
@@ -304,7 +307,7 @@ _OWNER_ORDER_FIELDS: Docs = {
     "items[].qty": "How many.",
     "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].unit_price_agorot": "The same price as a number, in agorot.",
-    "items[].deal_saving_agorot": "What a «3 ב-100» deal took off this line, in agorot; 0 when none. The line costs qty × unit price, less this.",
+    "items[].deal_saving_agorot": "What a quantity deal («3 ב-100» or percent) took off this line, in agorot; 0 when none. The line costs qty × unit price, less this.",
     "items[].price_is_estimate": "True when the price depends on weight.",
     "items[].price_unit": (
         "unit, kg or 100g. For kg, qty is kilos; for 100g, qty is steps of 100 g "
@@ -532,6 +535,9 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products[].deal": "Only with a quantity deal («3 ב-100»): every qty in one order cost price_ils together; quote_order and send_order apply it.",
         "products[].deal.qty": "How many make the deal (lines of the product with different add-ons count together).",
         "products[].deal.price_ils": "What that many cost together, in ILS.",
+        "products[].quantity_discounts": "Percent off from a quantity, lowest step first; never together with deal. The highest step reached applies to every unit in the order.",
+        "products[].quantity_discounts[].min_qty": "From how many units of the product.",
+        "products[].quantity_discounts[].percent": "Percent off the unit price.",
         "products[].price_is_estimate": "True when the final price depends on weight.",
         "products[].in_stock": "False: cannot be ordered now.",
         "products[].lead_days": "Days of notice it needs; null for none.",
@@ -596,8 +602,8 @@ OUTPUT_DOCS: dict[str, Docs] = {
     },
     "quote_order": {
         "business": "The business's name.",
-        "goods_ils": "Products total in shekels, after any «3 ב-100» deal.",
-        "deal_saving_ils": "What «3 ב-100» deals took off the products, in shekels; 0 when none.",
+        "goods_ils": "Products total in shekels, after any quantity deal.",
+        "deal_saving_ils": "What quantity deals took off the products, in shekels; 0 when none.",
         "delivery_fee_ils": "Delivery fee in shekels; 0 for pickup.",
         "total_ils": "What she pays the business, in shekels.",
         "total_is_estimate": "True when the final total depends on weight.",
@@ -775,7 +781,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "items[].price_unit": "unit, kg or 100g.",
             "items[].unit_price": f"Price of one, as text with a {_CUR} sign.",
             "items[].unit_price_agorot": "The same, in agorot.",
-            "items[].deal_saving_agorot": "What a «3 ב-100» deal took off this line, in agorot; 0 when none. The line costs qty × unit price, less this.",
+            "items[].deal_saving_agorot": "What a quantity deal («3 ב-100» or percent) took off this line, in agorot; 0 when none. The line costs qty × unit price, less this.",
             "items[].price_is_estimate": "True when the price depends on weight.",
             "goods_ils": "Products total in shekels.",
             "goods_agorot": "The same, in agorot.",

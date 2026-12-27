@@ -9,7 +9,7 @@ import { multiBuySavingAgorot, pickedTotalAgorot } from "@/lib/order-cart";
 const { cases } = JSON.parse(readFileSync(resolve(__dirname, "../../tests/fixtures/multi_buy_cases.json"), "utf8"));
 
 /** A line priced above the product's unit is the same product with an add-on. */
-function build({ unit, deal, lines }) {
+function build({ unit, deal, steps, lines }) {
   const options = lines
     .filter((l) => l.unit !== unit)
     .map((l) => ({ id: `extra${l.unit}`, name: `extra ${l.unit}`, price_agorot: l.unit - unit, in_stock: true }));
@@ -19,6 +19,7 @@ function build({ unit, deal, lines }) {
     price_min_agorot: unit,
     price_max_agorot: unit,
     multi_buy: deal,
+    qty_discounts: steps ?? null,
     variants: [],
     option_groups: options.length ? [{ id: "g", name: "g", min_select: 0, max_select: 1, options }] : [],
   };
