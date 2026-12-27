@@ -960,7 +960,6 @@
       "custom_request_guests": "The number of guests must be between 1 and {max}",
       "order_move_not_possible": "This can't be done at the order's current stage",
       "order_move_not_allowed": "You don't have permission to do this on the order",
-      "restock_product_not_found": "Product not found",
       "restock_in_stock": "The product is in stock, and you can order it now",
       "restock_cap": "You can wait for up to {max} products at once. To add another, cancel an update for a different product."
     },

@@ -87,7 +87,6 @@ py:_out 2
 py:_own_producer_id 2
 py:_post 2
 py:_price 2
-py:_producer_url 2
 py:_recently_sent 2
 py:_rows 2
 py:_sanitize_wa_param 2

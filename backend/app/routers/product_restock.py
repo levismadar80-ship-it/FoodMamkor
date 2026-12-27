@@ -32,7 +32,7 @@ router = APIRouter(
     tags=["product-orders"], dependencies=[Depends(require_product_orders_enabled)]
 )
 
-NOT_FOUND_DETAIL = api_error_detail("restock_product_not_found", "מוצר לא נמצא")
+NOT_FOUND_DETAIL = api_error_detail("product_not_found", "מוצר לא נמצא")
 IN_STOCK_DETAIL = api_error_detail(
     "restock_in_stock", "המוצר במלאי, ואפשר להזמין אותו עכשיו"
 )

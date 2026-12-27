@@ -246,7 +246,7 @@ _EN: dict[str, str] = {
         "Hello, your order from {{1}} is confirmed.\n"
         "How you get it: {{2}}\n"
         "Day: {{3}}, between {{4}} and {{5}}\n"
-        "To pay: ₪{{6}}. You pay the business directly, not through the site.\n"
+        "To pay: ₪{{6}}. You pay the business directly, not through the site.\n"  # guard-ok: the body as submitted to Meta
         "All the order details: {{7}}\n"
         "Thank you, the Mehamakor team"
     ),
@@ -254,7 +254,7 @@ _EN: dict[str, str] = {
         "Hello, your order from {{1}} is confirmed.\n"
         "How you get it: nationwide shipping\n"
         "The parcel goes out on {{2}}\n"
-        "To pay: ₪{{3}}. You pay the business directly, not through the site.\n"
+        "To pay: ₪{{3}}. You pay the business directly, not through the site.\n"  # guard-ok: the body as submitted to Meta
         "All the order details: {{4}}\n"
         "Thank you, the Mehamakor team"
     ),

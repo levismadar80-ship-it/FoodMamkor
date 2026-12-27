@@ -141,8 +141,15 @@ error.api.group_buy_join_blocked_no_shows	15
 error.api.human_check_failed	27
 error.api.merge_not_a_match	15
 error.api.order_handover_clock	15
+error.api.order_product_only_left	15
+error.api.order_product_too_soon	16
+error.api.order_repeat_alcohol	15
+error.api.order_repeat_cap	19
+error.api.order_repeat_long_lead	19
+error.api.order_repeat_needs_login	15
 error.api.orders_on_behalf_needs_business_id	20
 error.api.receiving_required	26
+error.api.restock_cap	16
 error.api.saved_carts_cap	15
 error.api.shipping_product_not_shipped	17
 error.api.slot_alert_cap	18
