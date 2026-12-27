@@ -15,7 +15,8 @@ Related:  app/services/product_order_outbox.py (_handle calls push_new_order
           once, on the first attempt of the new order's email row),
           app/routers/business_push.py (the switch), app/models/business_push.py
 History:  MEH-4650 (creation, 17/12/2026; 25/12: the push carries how many
-          orders wait, for the number on the installed app's icon)
+          orders wait, for the number on the installed app's icon; 27/12:
+          end_push_elsewhere, for «sign out of all devices»)
 """
 
 from __future__ import annotations
@@ -172,3 +173,15 @@ def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
                 BusinessPushSubscription.updated_at == saved_at,
             ).delete(synchronize_session=False)
     return attempted
+
+
+def end_push_elsewhere(db: Session, user: User, keep_endpoint: str | None) -> int:
+    """She signed out of every other device: none of them hears her business's
+    orders any more. The browser she did it from keeps its own (`keep_endpoint`,
+    when it sent one). Does not commit. Returns how many browsers were ended."""
+    q = db.query(BusinessPushSubscription).filter(
+        BusinessPushSubscription.user_id == user.id
+    )
+    if keep_endpoint:
+        q = q.filter(BusinessPushSubscription.endpoint != keep_endpoint)
+    return q.delete(synchronize_session=False)

@@ -279,4 +279,34 @@ describe("AuthProvider — logoutAllDevices (MEH-4467)", () => {
     const button = await pressAfter(() => Promise.reject(axiosError(503)));
     await waitFor(() => expect(button).toHaveTextContent("out failed"));
   });
+
+  // MEH-4650: the other devices stop hearing new orders; this browser names
+  // its own push address so its notification stays on.
+  describe("this browser's order notification", () => {
+    afterEach(() => {
+      delete navigator.serviceWorker;
+    });
+    function browserWith(sub) {
+      Object.defineProperty(navigator, "serviceWorker", {
+        configurable: true,
+        value: { getRegistration: async () => ({ pushManager: { getSubscription: async () => sub } }) },
+      });
+    }
+
+    it("a browser that hears orders sends its address to keep", async () => {
+      browserWith({ endpoint: "https://fcm.googleapis.com/fcm/send/this-one" });
+      const button = await pressAfter(() => Promise.resolve({ data: { access_token: "jwt-2" } }));
+      await waitFor(() => expect(button).toHaveTextContent("out done"));
+      expect(apiPost).toHaveBeenCalledWith("/auth/logout-all-devices", {
+        keep_endpoint: "https://fcm.googleapis.com/fcm/send/this-one",
+      });
+    });
+
+    it("a browser with no notification sends no body", async () => {
+      browserWith(null);
+      const button = await pressAfter(() => Promise.resolve({ data: { access_token: "jwt-2" } }));
+      await waitFor(() => expect(button).toHaveTextContent("out done"));
+      expect(apiPost).toHaveBeenCalledWith("/auth/logout-all-devices", undefined);
+    });
+  });
 });
