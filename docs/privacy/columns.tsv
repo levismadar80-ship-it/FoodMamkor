@@ -1335,6 +1335,7 @@ products.created_at	business	a product a business lists
 products.updated_at	business	a product a business lists
 products.price_changed_at	business	a product a business lists
 products.sale_ends_at	business	a product a business lists
+products.sale_percent	business	a product a business lists
 products.sale_price_agorot	business	a product a business lists
 products.sale_started_at	business	a product a business lists
 products.multi_buy_qty	business	a product a business lists
