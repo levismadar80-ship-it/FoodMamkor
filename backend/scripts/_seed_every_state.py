@@ -176,6 +176,8 @@ def _seed_product_rules(db: Any, paused: Producer) -> None:
             price_min=45,
             available_from=today - timedelta(days=30),
             available_until=today + timedelta(days=60),
+            min_order_qty=6,
+            order_qty_step=3,
         )
     )
 
