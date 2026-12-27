@@ -13362,6 +13362,8 @@
     "sent_custom": "Request sent, waiting for a price",
     "custom_guests": "{guests, plural, one {You asked for a custom order for one guest} other {You asked for a custom order for # guests}}",
     "custom_text": "What you asked for: {note}",
+    "my_contact": "Your details: {name}, phone ending in {digits}",
+    "my_note": "Your note: {note}",
     "custom_photo": "The example photo you sent",
     "line": "{qty} × {name}",
     "removed_items": "Ran out at the business and was removed from the order:",

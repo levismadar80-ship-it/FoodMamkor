@@ -9,7 +9,8 @@
  * Touches:  lib/buyer-order.js (POST /product-orders/status…). Reads the
  *           token from `#t=` once and keeps it in memory only.
  * Does NOT: take payment (paid directly to the business, ADR-042 §5), or show
- *           the buyer's own phone or address. A link that no longer opens an
+ *           the buyer's address or her whole phone (OrderMyDetails.jsx: its last
+ *           two digits). A link that no longer opens an
  *           order says so on the page (also when ordering is switched off: the
  *           server answers both with 404); an address with no token is the
  *           site's 404.
@@ -65,6 +66,7 @@ const LINE_THUMB_PX = 40;  // MEH-4518: the product photo beside each line
 const NAV_GRACE_MS = 8000;
 import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
 import OrderBusinessUpdates from "./OrderBusinessUpdates"; // MEH-2526
+import OrderMyDetails from "./OrderMyDetails"; // MEH-4467
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import OrderChangeScope from "./OrderChangeScope";  // MEH-4467
 import { stopRepeatAsBuyer } from "@/lib/order-repeat";
@@ -458,6 +460,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
       <Lines order={order} />
       {/* MEH-4467: what the business marked «נגמר» after she ordered. */}
       <OrderRemovedItems items={order.removed_items} />
+      {/* MEH-4467: her name, the end of her phone and her note, while it is open. */}
+      <OrderMyDetails order={order} />
       {/* MEH-3933: the weekly repeat this order belongs to, and its stop. */}
       <OrderRepeatBlock order={order} onChange={onChange} refOf={refOf} />
       {view.toPay && <PriceParts order={order} />}

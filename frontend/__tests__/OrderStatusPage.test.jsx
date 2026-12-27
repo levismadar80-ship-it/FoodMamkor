@@ -139,6 +139,31 @@ describe("what ran out and came off the order", () => {
   });
 });
 
+// MEH-4467: what she wrote in the form, while there is still time to fix it.
+describe("her own details", () => {
+  it.each(["pending", "change_proposed", "confirmed", "ready"])("%s: her name and the end of her phone; no note, no note line", (status) => {
+    show(order({ status }));
+    expect(screen.getByTestId("order-my-details").textContent).toMatch(/דנה.*טלפון שמסתיים ב-67/);
+    expect(screen.queryByTestId("order-my-note")).toBeNull();
+  });
+
+  it("her note is shown as she wrote it", () => {
+    show(order({ status: "confirmed", note: "לצלצל בכניסה ב" }));
+    expect(screen.getByTestId("order-my-note").textContent).toContain("לצלצל בכניסה ב");
+  });
+
+  it.each(["handed", "cancelled", "declined", "expired", "no_show"])("%s: nothing left to fix, so nothing is shown", (status) => {
+    show(order({ status, can_cancel: false, note: "לצלצל" }));
+    expect(screen.queryByTestId("order-my-details")).toBeNull();
+  });
+
+  it("a custom request shows its text once, as the request itself", () => {
+    show(order({ status: "confirmed", is_custom: true, guests: 20, items: [], note: "עוגה לשבת" }));
+    expect(screen.queryByTestId("order-my-note")).toBeNull();
+    expect(screen.getByTestId("order-custom").textContent).toContain("עוגה לשבת");
+  });
+});
+
 describe("what each status shows", () => {
   it("pending: the deadline line, the cancel button, no hand-over line, no code", () => {
     show(order());
