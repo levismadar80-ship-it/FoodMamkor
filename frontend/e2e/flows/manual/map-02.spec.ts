@@ -688,6 +688,9 @@ test("mobile: keyword, exact category and delivery days survive list → map →
     u.searchParams.getAll("category").includes(category),
     ["חמישי", "שישי"].every((day) => u.searchParams.getAll("delivery_days").includes(day)),
     !u.searchParams.has("near_city"),
+    // Each page also asks for the filter counts with the same filters
+    // (lib/use-facet-counts.js), whenever the browser is idle. Not its list.
+    !u.searchParams.has("facets"),
   ].every(Boolean);
   await page.goto(`/producers?${query}`);
   await expect.poll(() => catalog.seen.some(matches)).toBe(true);
@@ -695,6 +698,9 @@ test("mobile: keyword, exact category and delivery days survive list → map →
   // The phone's one way to the map is the bottom nav, which carries the filters.
   await expect(page.getByTestId("bottom-nav").locator('a[href*="/map?"]')).toBeInViewport();
   await page.getByTestId("bottom-nav").locator('a[href*="/map?"]').click();
+  // The header reads the same on both pages, so without this the reload below
+  // can reload the list the click was still leaving.
+  await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/map$/);
   await expect.poll(() => catalog.seen.slice(beforeMap).some(matches)).toBe(true);
   await expect(page.getByTestId("header-discovery-scope")).toContainText("שישי");
   await expect(page.getByTestId("header-search-mobile")).toContainText("לחם מחמצת");
