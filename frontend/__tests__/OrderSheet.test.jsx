@@ -219,7 +219,6 @@ describe("OrderSheet", () => {
 
     it.each([
       ["the same sum", 31_000, async () => ({ data: QUOTE }), 2],
-      ["a price that cannot be read", 31_000, async () => { throw new Error("offline"); }, 2],
       ["a sum shown a moment ago", 5_000, async () => ({ data: QUOTE }), 1],
     ])("%s: the order goes out on the first tap", async (_name, ms, again, asked) => {
       const { asks, clock } = await later(ms, again);
@@ -227,6 +226,81 @@ describe("OrderSheet", () => {
         await waitFor(() => expect(sends()).toHaveLength(1));
         expect(asks()).toBe(asked);
       } finally { clock.mockRestore(); }
+    });
+
+    const SOLD_OUT = "אחד המוצרים כבר לא זמין להזמנה. צריך לעדכן את ההזמנה";
+    it.each([
+      ["no connection", new Error("offline"), "הבקשה לא נשלחה. אפשר לנסות שוב.", 0],
+      ["a server error", { response: { status: 503 } }, "הבקשה לא נשלחה. אפשר לנסות שוב.", 0],
+      ["ordering was switched off", { response: { status: 404, data: { detail: "בית העסק לא מקבל כרגע הזמנות" } } }, "בית העסק לא מקבל כרגע הזמנות", 0],
+      ["a product that is gone", { response: { status: 409, data: { detail: SOLD_OUT } } }, SOLD_OUT, 1],
+    ])("the sum cannot be read, %s: nothing is sent and the cart stays", async (_name, error, words, stale) => {
+      localStorage.setItem(`meh_cart_${PRODUCER}`, JSON.stringify({ at: Date.now(), picks: { [BREAD]: 2 } }));
+      const { onStale, clock } = await later(31_000, async () => { throw error; });
+      try {
+        expect((await screen.findByTestId("order-send-error")).textContent).toContain(words);
+        expect(sends()).toHaveLength(0);
+        expect(localStorage.getItem(`meh_cart_${PRODUCER}`)).not.toBeNull();
+        expect(onStale).toHaveBeenCalledTimes(stale);
+        expect(screen.getByTestId("order-sheet-send")).toBeEnabled();
+      } finally { clock.mockRestore(); }
+    });
+
+    it("no connection, then a new sum: the second tap shows it, and only the third sends", async () => {
+      const answers = [async () => { throw new Error("offline"); }, async () => ({ data: { ...QUOTE, subtotal_agorot: 6100, total_agorot: 6100 } })];
+      const { clock } = await later(31_000, () => answers.shift()());
+      try {
+        await screen.findByText(/הבקשה לא נשלחה/);
+        fireEvent.submit(screen.getByTestId("order-sheet"));
+        expect(await screen.findByText(/הסכום המעודכן הוא 61 ₪/)).toBeTruthy();
+        expect(sends()).toHaveLength(0);
+        fireEvent.submit(screen.getByTestId("order-sheet"));
+        await waitFor(() => expect(sends()).toHaveLength(1));
+      } finally { clock.mockRestore(); }
+    });
+
+    describe("an order whose answer was lost, sent again when its sum is old", () => {
+      const again = async (/** @type {() => any} */ price) => {
+        let quotes = 0;
+        vi.mocked(api.post).mockImplementation(async (url) => {
+          if (url === "/product-orders/quote") return (quotes += 1) === 1 ? { data: QUOTE } : price();
+          if (sends().length === 1) throw new Error("dropped");
+          return { data: { id: ORDER, status_token: TOKEN } };
+        });
+        renderSheet();
+        pick("order-sheet-slot", "2026-11-20T08:00:00Z");
+        await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
+        fireEvent.submit(screen.getByTestId("order-sheet"));
+        await screen.findByText(/לא ברור אם הבקשה נשלחה/);
+        const now = Date.now();
+        const clock = vi.spyOn(Date, "now").mockImplementation(() => now + 31_000);
+        fireEvent.submit(screen.getByTestId("order-sheet"));
+        return clock;
+      };
+      const oneKey = () => expect(new Set(sends().map(([, body]) => body.idempotency_key)).size).toBe(1);
+
+      it.each([
+        ["the same sum", () => ({ data: QUOTE })],
+        ["no connection for the sum", () => { throw new Error("offline"); }],
+        ["her own order took the last one", () => { throw { response: { status: 409, data: { detail: SOLD_OUT } } }; }],
+      ])("%s: it goes under the same key, so the server can answer with the first", async (_name, price) => {
+        const clock = await again(price);
+        try {
+          await waitFor(() => expect(sends()).toHaveLength(2));
+          oneKey();
+        } finally { clock.mockRestore(); }
+      });
+
+      it("a new sum: it may not exist, so she reads the sum first; the next tap keeps the key", async () => {
+        const clock = await again(() => ({ data: { ...QUOTE, subtotal_agorot: 6100, total_agorot: 6100 } }));
+        try {
+          expect(await screen.findByText(/הסכום המעודכן הוא 61 ₪/)).toBeTruthy();
+          expect(sends()).toHaveLength(1);
+          fireEvent.submit(screen.getByTestId("order-sheet"));
+          await waitFor(() => expect(sends()).toHaveLength(2));
+          oneKey();
+        } finally { clock.mockRestore(); }
+      });
     });
   });
 

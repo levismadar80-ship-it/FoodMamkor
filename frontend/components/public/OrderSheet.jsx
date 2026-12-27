@@ -146,24 +146,53 @@ const QUOTE_FRESH_MS = 30_000;
  * MEH-4467: the form can stay open while the business changes a price, and the
  * server prices the order as it is now. A sum shown a while ago is asked again
  * before sending. A total that moved stops the send with the shape of a server
- * refusal, so the sheet shows it and reads the menu again as for any other;
- * when it cannot be read the send goes on, and answers for itself.
+ * refusal, so the sheet shows it and reads the menu again as for any other.
+ * When the sum cannot be read nothing is sent either: she would order at a
+ * price she did not see. A refusal (sold out) keeps the server's own words.
  * @param {QuoteAnswer | null} answer
  * @param {(answer: QuoteAnswer) => void} onMoved gets the new quote
- * @param {(total: string) => string} say
+ * @param {(key: "price_moved" | "failed", values?: { total: string }) => string} say
  */
 async function refuseMovedPrice(answer, onMoved, say) {
   if (!answer || Date.now() - answer.at < QUOTE_FRESH_MS) return;
-  const quote = await quoteOrder(JSON.parse(answer.request.body), answer.request.manual).catch(() => null);
-  if (!quote || quote.total_agorot === answer.quote.total_agorot) return;
+  const refuse = (/** @type {number} */ status, /** @type {string} */ detail) => Object.assign(new Error("not sent"), { response: { status, data: { detail } } });
+  const quote = await quoteOrder(JSON.parse(answer.request.body), answer.request.manual).catch((/** @type {any} */ error) => {
+    const res = error?.response;
+    throw res?.status === CONFLICT ? error : refuse(NOT_SENT, answerLost(res) ? say("failed") : detailToMessage(res?.data?.detail) || say("failed"));
+  });
+  if (quote.total_agorot === answer.quote.total_agorot) return;
   onMoved({ request: answer.request, quote, at: Date.now() });
-  throw Object.assign(new Error("price moved"), { response: { status: CONFLICT, data: { detail: say(shekelsText(quote.total_agorot)) } } });
+  throw Object.assign(refuse(CONFLICT, say("price_moved", { total: shekelsText(quote.total_agorot) })), { moved: true });
+}
+/**
+ * Send at the price she saw. An order whose answer was lost may exist already,
+ * and sending it again asks for that one (send-once): a sum that moved still
+ * stops it, since it may also not exist, but a sum that cannot be read does not.
+ * @param {{ current: string }} unsure the order that was lost, as text
+ * @param {Parameters<typeof refuseMovedPrice>} price
+ * @param {Parameters<typeof sendOnce>[0]} what @param {(body: any) => Promise<any>} send
+ */
+async function sendAtSeenPrice(unsure, price, what, send) {
+  const text = JSON.stringify({ ...what.body, code: undefined });
+  try {
+    await refuseMovedPrice(...price);
+  } catch (error) {
+    if (unsure.current !== text || /** @type {any} */ (error)?.moved) throw error;
+  }
+  try {
+    return await sendOnce(what, send);
+  } catch (error) {
+    unsure.current = answerLost(/** @type {any} */ (error)?.response) ? text : "";
+    throw error;
+  }
 }
 /** @param {Record<string, any>} form */
 function keptPart(form) {
   return Object.fromEntries(KEPT_FIELDS.map((k) => [k, form[k]]));
 }
 const CONFLICT = 409;
+/** No server answer is behind it: the send stopped here. */
+const NOT_SENT = 0;
 const UNPROCESSABLE = 422;
 /** @type {import("@/lib/manual-free-lines").FreeLine[]} */
 const NO_FREE = [];
@@ -186,6 +215,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const [updatedMenu, setUpdatedMenu] = useState(/** @type {{base: typeof initialMenu, menu: typeof initialMenu} | null} */ (null));
   const menu = updatedMenu?.base === initialMenu ? updatedMenu.menu : initialMenu;
   const submitting = useRef(false);
+  const unsure = useRef("");
   const [rejectedSlots, setRejectedSlots] = useState(/** @type {Set<string>} */ (new Set()));
   const router = useRouter();
   const byId = useMemo(() => new Map(menu.products.map((p) => [p.id, p])), [menu]);
@@ -357,12 +387,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     setBusy(true);
     setError(null);
     try {
-      await refuseMovedPrice(answer, setAnswer, (total) => t("price_moved", { total }));
       const [kind, send] = manual ? SEND.owner : SEND.customer; // MEH-4200
-      const href = await sendOnce(
-        { kind, body: orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, free }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
-        send,
-      );
+      const order = orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, free }); // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
+      const href = await sendAtSeenPrice(unsure, [answer, setAnswer, t], { kind, body: order }, send);
       if ((delivery || shipping) && addressChoice && saveChoice === addressChoice) {
         saveDeliveryAddress(addressAccount, currentAddress);
       }
