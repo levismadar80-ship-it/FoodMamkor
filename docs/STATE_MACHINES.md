@@ -135,7 +135,7 @@ business goes approved → inactive with her (`services/booking_cancellations.py
 `hide_business`, the same path as an admin pause). Unblocking does not put it
 back; an admin un-pauses it through the approval gates.
 
-**What deletion does:** records no-show tombstones, recomputes the ratings she
+**What deletion does:** records no-show tombstones (only on a verified address), recomputes the ratings she
 contributed to, removes favorites, reports and her contact trail, withdraws her
 group-buy commits (a funded group that drops below its minimum goes back to
 open), releases her reserved surprise bags back to stock, and, if she owns a
