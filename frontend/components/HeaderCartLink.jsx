@@ -57,7 +57,7 @@ export default function HeaderCartLink({ className = "" }) {
           <span
             aria-hidden="true"
             data-testid="header-cart-count"
-            className="pointer-events-none absolute -top-2 -end-2.5 min-w-[18px] min-h-[18px] px-[4px] rounded-full bg-primary text-white text-2xs font-semibold leading-tight text-center ring-2 ring-background"
+            className="pointer-events-none absolute -top-2 -end-2.5 min-w-[18px] min-h-[18px] px-1 rounded-full bg-primary text-white text-2xs font-semibold leading-tight text-center ring-2 ring-background"
           >
             {count > CART_BADGE_MAX ? `${CART_BADGE_MAX}+` : count}
           </span>

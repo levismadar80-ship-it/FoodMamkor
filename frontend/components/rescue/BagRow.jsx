@@ -18,6 +18,7 @@ import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import { useNow } from "@/lib/use-israel-today";
 import { useCityLabel } from "@/lib/place-names-context";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
+import Heading from "@/components/ui/Heading";
 
 // "עוד שעה" lights up when the pickup window opens within this many ms.
 const SOON_MS = 3_600_000;
@@ -90,7 +91,6 @@ export default function BagRow({ offer, headingTag = "h3", lead = false }) {
   const where = producer.location_address || cityLabel(producer.location_city || producer.city) || "";
 
   // h3 under the home block's h2; h2 on /rescue, whose only heading is the h1.
-  const Heading = headingTag;
   const thumbBg = image ? { backgroundImage: cssUrl(image) } : undefined;
 
   return (
@@ -131,7 +131,7 @@ export default function BagRow({ offer, headingTag = "h3", lead = false }) {
       </div>
 
       <div className="py-3 ps-2 pe-3 sm:py-4 sm:ps-3 sm:pe-4 min-w-0">
-        <Heading className="font-headline-md text-lg font-bold text-text leading-snug line-clamp-2 [overflow-wrap:anywhere]" data-testid="rescue-row-name">
+        <Heading level={headingTag === "h2" ? 2 : 3} size={3} className="line-clamp-2 [overflow-wrap:anywhere]" data-testid="rescue-row-name">
           {itemName || producer.name}
         </Heading>
         {/* MEH-3823: two lines, not one — a single truncated line cut the
@@ -193,10 +193,10 @@ export default function BagRow({ offer, headingTag = "h3", lead = false }) {
             src={logo}
             size={28}
             fit="contain"
-            tone="none"
+            tone="onPhoto"
             decorative
             data-testid="rescue-row-logo"
-            className="absolute -bottom-2 -start-2 bg-surface ring-2 ring-background shadow-sm"
+            className="absolute -bottom-2 -start-2 ring-2 ring-background"
           />
         )}
         {!image && logo && (

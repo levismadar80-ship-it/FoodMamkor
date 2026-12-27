@@ -14,7 +14,6 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import Checkbox from "@/components/ui/Checkbox";
-import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import { useCityLabel } from "@/lib/place-names-context";
 
@@ -156,13 +155,14 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
   if (phase === "idle") {
     return (
       <p data-testid="delivery-waitlist" data-phase="idle">
-        <Pressable
+        <Button
           ref={ctaRef}
-          type="button"
+          variant="outlined"
+          size="sm"
           onClick={() => setPhase("open")}
           data-testid="delivery-waitlist-cta"
           aria-describedby={describedBy}
-          className="inline-flex w-full items-center justify-center gap-1.5 min-h-touch sm:w-auto rounded-full border border-primary/20 bg-surface px-3 text-sm font-medium text-primary transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
+          className="w-full sm:w-auto"
         >
           <BellRinging
             size={16}
@@ -171,7 +171,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
             aria-hidden="true"
           />
           {t("cta")}
-        </Pressable>
+        </Button>
       </p>
     );
   }
@@ -231,7 +231,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           so nobody thinks the box alone hands her email to the business.
           Above the button (24/12/2026): under it people sent before seeing it. */}
       <Checkbox
-        className="mt-2 flex items-start gap-2 text-sm text-text"
+        className="mt-2 flex items-start gap-2"
         boxClassName="mt-0.5"
         id={hostId}
         checked={wantsToHost}

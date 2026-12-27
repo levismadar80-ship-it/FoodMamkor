@@ -34,6 +34,7 @@ import Button from "@/components/ui/Button";
 import RollingAmount from "@/components/ui/RollingAmount";
 import MinOrderProgress from "@/components/public/MinOrderProgress";
 import { formatAgorot } from "@/lib/money";
+import { iconLook } from "@/components/ui/icon-look";
 
 /**
  * @param {{
@@ -53,7 +54,7 @@ export default function OrderBar({ producer, count, totalAgorot, minimumAgorot =
   return (
     <div
       // From md the cookie banner sits on the same edge, so the bar stands on it.
-      className="vv-pin fixed bottom-0 md:bottom-[var(--cookie-banner-h,0px)] inset-x-0 z-sticky-bar flex justify-center gap-3 px-[14px] pointer-events-none"
+      className="vv-pin fixed bottom-0 md:bottom-[var(--cookie-banner-h,0px)] inset-x-0 z-sticky-bar flex justify-center gap-3 px-3.5 pointer-events-none"
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
       data-testid="order-bar"
       data-chat-hide=""
@@ -152,7 +153,7 @@ export function ContactCircle({ producer, className = "", testId = "contact-circ
       }}
       data-testid={testId}
       data-method={method}
-      className={`pointer-events-auto shrink-0 w-12 h-12 flex items-center justify-center rounded-full bg-surface-card border border-action-primary text-action-primary focus-ring ${className}`}
+      className={`tap-area ${iconLook("outline")} pointer-events-auto self-center ${className}`}
     >
       <Icon size={20} aria-hidden="true" />
     </ExternalLink>

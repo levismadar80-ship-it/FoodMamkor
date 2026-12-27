@@ -19,6 +19,7 @@ import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
+import IconButton from "@/components/ui/IconButton";
 
 export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, currentCity = "", denied = false }) {
   const t = useTranslations("modals.location");
@@ -246,15 +247,16 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
             MEH-2306: z-10 because the h2/p below are `relative` (to paint over
             the contour SVG) and come later in the DOM, so without it the h2
             paints over the X and takes its clicks. */}
-        <Pressable
+        <IconButton
           ref={closeRef}
           type="button"
           onClick={onClose}
-          className="absolute z-10 top-4 end-4 w-11 h-11 rounded-full bg-background hover:bg-green-50 flex items-center justify-center text-text transition-colors"
-          aria-label={t("close_aria")}
+          look="outline"
+          className="absolute z-10 top-4 end-4"
+          label={t("close_aria")}
         >
           <X size={16} weight="regular" />
-        </Pressable>
+        </IconButton>
 
         {/* MEH-2038: pe-10 (40px) reserves the button's footprint — it spans
             16→60px from the card edge while the p-6 content box starts at 24px,

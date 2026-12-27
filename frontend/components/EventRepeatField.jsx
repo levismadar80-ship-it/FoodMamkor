@@ -55,7 +55,7 @@ export default function EventRepeatField({ repeat, until, onRepeatChange, onUnti
   const t = useTranslations("events.form.repeat");
   return (
     <div className="space-y-2" data-testid="event-repeat">
-      <Checkbox id="repeat_weekly" checked={repeat} onChange={(e) => onRepeatChange(e.target.checked)} className="text-sm text-text">
+      <Checkbox id="repeat_weekly" checked={repeat} onChange={(e) => onRepeatChange(e.target.checked)}>
         {t("label")}
       </Checkbox>
       {repeat && (

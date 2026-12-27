@@ -13,6 +13,7 @@ import Dialog from "@/components/ui/Dialog";
 import Pressable from "@/components/ui/Pressable";
 import Heading from "@/components/ui/Heading";
 import IconButton from "@/components/ui/IconButton";
+import { buttonLook } from "@/components/ui/button-look";
 
 /**
  * LoginPromptModal — lightweight modal that nudges guests toward /login
@@ -128,7 +129,7 @@ export default function LoginPromptModal({
           data-autofocus
           href={loginHref}
           onClick={() => trackEvent("login_prompt_action", { reason, action: "login" })}
-          className="block w-full bg-primary text-white py-3 rounded-full hover:bg-primary-dark transition font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className={`${buttonLook("primary", "lg")} w-full`}
         >
           {t("login_cta")}
         </a>

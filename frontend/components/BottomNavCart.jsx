@@ -68,7 +68,7 @@ export default function BottomNavCart({ current, labelClassName }) {
           <span
             aria-hidden="true"
             data-testid="bottom-nav-cart-count"
-            className="pointer-events-none absolute -top-1 -start-2 min-w-[18px] min-h-[18px] rounded-full bg-surface px-[4px] text-center text-2xs font-semibold leading-tight text-primary ring-1 ring-primary"
+            className="pointer-events-none absolute -top-1 -start-2 min-w-[18px] min-h-[18px] rounded-full bg-surface px-1 text-center text-2xs font-semibold leading-tight text-primary ring-1 ring-primary"
           >
             {count > CART_BADGE_MAX ? `${CART_BADGE_MAX}+` : count}
           </span>

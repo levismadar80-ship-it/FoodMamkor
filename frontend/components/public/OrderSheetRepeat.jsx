@@ -40,7 +40,7 @@ export default function OrderSheetRepeat({ slot, checked, signedIn, onChange }) 
   return (
     <div className="space-y-1">
       <Checkbox
-        className="flex items-start gap-2 text-sm text-text"
+        className="flex items-start gap-2"
         checked={checked}
         onChange={(e) => {
           if (e.target.checked && !preview) trackEvent("order_weekly_ticked");

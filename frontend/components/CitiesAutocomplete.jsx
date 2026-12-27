@@ -12,6 +12,7 @@ import { errorMessage } from "@/lib/errors";
 import { useCitiesPaste } from "@/components/cities-paste";
 import { useCombobox } from "@/lib/use-combobox";
 import Pressable from "@/components/ui/Pressable";
+import { chipLook } from "@/components/ui/chip-look";
 
 /**
  * MEH-213: Multi-select city autocomplete backed by GET /cities?q=.
@@ -321,13 +322,9 @@ export default function CitiesAutocomplete({
                 aria-pressed={done}
                 title={done ? t("region_remove_title", { region: cityLabel(region.name) }) : undefined}
                 onClick={() => (done ? removeRegion(region) : addRegion(region))}
-                // MEH-4778: 44px on a phone, 32px from md (was 22px; DESIGN.md
-                // «Interactive sizing minimums», which also sets the 14px text).
-                className={`inline-flex items-center min-h-touch md:min-h-8 rounded-full border text-sm px-3 transition ${
-                  done
-                    ? "bg-green-50 border-primary/40 text-text hover:bg-danger-50 hover:border-danger-300"
-                    : "bg-surface border-border text-text hover:bg-background"
-                }`}
+                // MEH-4778: a 44px target (was 22px; DESIGN.md «Interactive sizing
+                // minimums», which also sets the 14px text): the answer chip has it.
+                className={chipLook(done, "answer")}
               >
                 {done ? `${cityLabel(region.name)} · ✓ ${t("region_added")}` : cityLabel(region.name)}
               </Pressable>

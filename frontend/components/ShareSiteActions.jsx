@@ -10,6 +10,8 @@ import { tryNativeShare } from "@/lib/share-link";
 import { copyText } from "@/lib/clipboard";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
+import { buttonLook } from "@/components/ui/button-look";
 
 /**
  * Module:   ShareSiteActions
@@ -38,19 +40,6 @@ const MAIL_FALLBACK_MS = 1200;
 
 // MEH-1223: real success — a double failure is reported as one, never as
 // «הועתק». copyText (lib/clipboard.js) answers true only on a real copy.
-
-const SHARE_TONE = {
-  light: "bg-primary text-background hover:bg-primary-dark",
-  dark: "bg-background text-primary hover:bg-surface-card",
-};
-
-// `full` stands under a form with its own green button: outlined, so the page
-// has one filled action (DESIGN.md «Action hierarchy», MEH-4467).
-const SHARE_OUTLINE = "border border-primary bg-surface-card text-primary hover:bg-primary/5 active:bg-primary/10";
-
-// MEH-3058: secondary actions are outlined pills, same shape as «שתפו» above them.
-const CARD_CLASSES =
-  "flex items-center justify-center gap-2 rounded-full border border-primary bg-surface-card px-3 min-h-touch text-sm font-semibold text-primary text-center leading-tight hover:bg-primary/5 active:bg-primary/10 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
 /**
  * @param {object} props
@@ -135,16 +124,19 @@ export default function ShareSiteActions({
     );
   }
 
+  // `full` stands under a form with its own green button: outlined, so the page
+  // has one filled action (DESIGN.md «Action hierarchy», MEH-4467).
   const shareButton = (
-    <Pressable
-      type="button"
+    <Button
+      variant={layout === "full" ? "outlined" : tone === "dark" ? "onDark" : "primary"}
+      size={layout === "full" ? "lg" : "sm"}
       onClick={share}
       data-testid="share-native"
-      className={`flex w-full items-center justify-center gap-2 rounded-full ${layout === "full" ? SHARE_OUTLINE : (SHARE_TONE[tone] ?? SHARE_TONE.light)} ${layout === "full" ? "min-h-[48px] text-base" : "min-h-touch text-sm"} px-4 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+      className="w-full"
     >
       <ShareNetwork size={18} aria-hidden="true" />
       {tShare("trigger")}
-    </Pressable>
+    </Button>
   );
 
   if (layout === "compact") {
@@ -157,11 +149,12 @@ export default function ShareSiteActions({
     <div className={className} data-testid="share-site-actions">
       {shareButton}
       <div className="mt-3 grid grid-cols-2 gap-2.5">
-        <Pressable type="button" onClick={copyLink} className={CARD_CLASSES} data-testid="share-copy">
+        {/* MEH-3058: secondary actions are outlined pills, same shape as «שתפו» above them. */}
+        <Button variant="outlined" size="sm" onClick={copyLink} data-testid="share-copy">
           <LinkSimple size={18} aria-hidden="true" />
           {t("copy")}
-        </Pressable>
-        <ExternalLink href={mailHref} onClick={handleEmailClick} className={CARD_CLASSES} data-testid="share-email">
+        </Button>
+        <ExternalLink href={mailHref} onClick={handleEmailClick} className={buttonLook("outlined", "sm")} data-testid="share-email">
           <EnvelopeSimple size={18} aria-hidden="true" />
           {t("email")}
         </ExternalLink>

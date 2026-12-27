@@ -18,6 +18,7 @@
 import { useTranslations } from "next-intl";
 import { ALLERGEN_CODES, toggleAllergen } from "@/lib/allergens";
 import Pressable from "@/components/ui/Pressable";
+import { chipLook } from "@/components/ui/chip-look";
 
 export default function AllergenPicker({ value, onChange, labelledBy, testId, groupTestId }) {
   const tProducts = useTranslations("settings.products.form");
@@ -32,9 +33,7 @@ export default function AllergenPicker({ value, onChange, labelledBy, testId, gr
             aria-pressed={pressed}
             onClick={() => onChange(toggleAllergen(value, code))}
             data-testid={`${testId}-${code}`}
-            className={`inline-flex items-center min-h-touch rounded-full border px-4 py-2 font-body-sm text-sm transition focus-ring ${
-              pressed ? "border-primary bg-green-50 text-primary" : "border-border text-fg-muted hover:border-primary"
-            }`}
+            className={chipLook(pressed, "answer")}
           >
             {tProducts(`allergen_${code}`)}
           </Pressable>

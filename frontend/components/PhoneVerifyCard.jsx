@@ -376,7 +376,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       )}
 
       {error && (
-        <InlineMessage size="xs" className="font-medium mt-3">
+        <InlineMessage size="xs" className="mt-3">
           {error}
         </InlineMessage>
       )}

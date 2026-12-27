@@ -375,7 +375,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
             {products.map((p) => (
               <li key={p.id}>
                 <Checkbox
-                  className="flex items-center gap-2 text-sm py-1"
+                  className="flex items-center gap-2 py-1"
                   checked={form.product_ids.includes(p.id)}
                   onChange={() => toggleProduct(p.id)}
                 >

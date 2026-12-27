@@ -459,7 +459,7 @@ export default function ChatWidget({ launcher = true } = {}) {
             />
             <IconButton
               type="submit" busy={sending} disabled={!input.trim()}
-              className="bg-primary text-white p-2 rounded-full hover:bg-primary-dark transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              look="solid"
               label={t("send_label")}
             >
               <PaperPlaneTilt size={16} weight="fill" style={{ transform: "scaleX(-1)" }} />

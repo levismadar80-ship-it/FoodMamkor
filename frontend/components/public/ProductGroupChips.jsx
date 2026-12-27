@@ -12,14 +12,12 @@
  */
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
+import { chipLook } from "@/components/ui/chip-look";
 
 /** Sentinel for «עוד מוצרים» — never a real group id (those are UUIDs). */
 export const UNGROUPED = "__ungrouped";
 /** Sentinel for «הכי מוזמנים» (MEH-4572, lib/product-menu-filter.js). */
 export const POPULAR = "__popular";
-
-const PILL =
-  "shrink-0 inline-flex items-center min-h-touch px-3.5 rounded-full border text-sm transition focus-visible:ring-2 focus-visible:ring-primary";
 
 /**
  * @param {{
@@ -44,7 +42,7 @@ export default function ProductGroupChips({ groups, withUngrouped, withPopular =
       role="group"
       aria-label={t("groups_aria")}
       data-testid="product-group-chips"
-      className="flex gap-2 overflow-x-auto pb-1 mb-3 -mx-1 px-1"
+      className="flex gap-2 overflow-x-auto py-1 mb-3 -mx-1 px-1"
     >
       {chips.map((chip) => {
         const on = active === chip.id;
@@ -55,11 +53,7 @@ export default function ProductGroupChips({ groups, withUngrouped, withPopular =
             aria-pressed={on}
             data-testid="product-group-chip"
             onClick={() => onChange(chip.id)}
-            className={`${PILL} ${
-              on
-                ? "bg-primary text-white border-primary"
-                : "bg-surface-card text-text border-border hover:border-primary/40"
-            }`}
+            className={`${chipLook(on)} shrink-0`}
           >
             {chip.label}
           </Pressable>

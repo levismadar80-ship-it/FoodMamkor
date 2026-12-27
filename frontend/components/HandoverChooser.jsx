@@ -162,7 +162,7 @@ function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
   return (
     <Dialog onClose={onClose} labelledBy={titleId} size="sm" testId="handover-dialog">
       <div className="flex items-start justify-between gap-3 mb-1">
-        <Heading level={2} variant="sans" id={titleId} className="!text-lg">{t(titleKey(options))}</Heading>
+        <Heading level={2} size={3} variant="sans" id={titleId}>{t(titleKey(options))}</Heading>
         <IconButton label={tSheet("close")} onClick={onClose} className="text-fg-muted">
           <X size={20} aria-hidden="true" />
         </IconButton>

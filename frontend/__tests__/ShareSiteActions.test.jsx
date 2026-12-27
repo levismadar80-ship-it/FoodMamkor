@@ -86,11 +86,11 @@ describe("ShareSiteActions", () => {
 
   it("full stands under the page's own green button, so it is outlined; compact keeps its fill", () => {
     const { unmount } = render(<ShareSiteActions layout="full" />);
-    expect(screen.getByTestId("share-native").className).not.toMatch(/(^| )bg-primary( |$)/);
-    expect(screen.getByTestId("share-native").className).toContain("border-primary");
+    expect(screen.getByTestId("share-native").className).not.toMatch(/(^| )bg-action-primary( |$)/);
+    expect(screen.getByTestId("share-native").className).toContain("border-action-primary");
     unmount();
     render(<ShareSiteActions layout="compact" />);
-    expect(screen.getByTestId("share-native").className).toMatch(/(^| )bg-primary( |$)/);
+    expect(screen.getByTestId("share-native").className).toMatch(/(^| )bg-action-primary( |$)/);
   });
 
   it("compact: the single «שתפו» button only", () => {

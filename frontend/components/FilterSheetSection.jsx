@@ -14,7 +14,7 @@ import Heading from "@/components/ui/Heading";
  * @param {{ title?: string | null, children: import("react").ReactNode, className?: string, fold?: boolean, startOpen?: boolean, testId?: string }} props */
 export default function FilterSheetSection({ title = null, children, className = "", fold = false, startOpen = false, testId }) {
   const [openAtFirst] = useState(startOpen);
-  const heading = title && <Heading level={3} size={4} variant="sans" className="!text-base !font-semibold !text-text">{title}</Heading>;
+  const heading = title && <Heading level={3} size={4} variant="sans">{title}</Heading>;
   if (fold) {
     return (
       <section className={`mt-3 ${className}`.trim()}>

@@ -14,6 +14,7 @@ import { useChipCopy } from "@/lib/use-chip-copy";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Pressable from "@/components/ui/Pressable";
+import { chipLook } from "@/components/ui/chip-look";
 
 /**
  * @param {{ onClear: () => void, onPickCategory?: (id: string | number) => void,
@@ -77,7 +78,7 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
               type="button"
               onClick={() => onPickCategory(c.id)}
               data-testid="producers-empty-category"
-              className="bg-surface border border-border text-text rounded-full inline-flex items-center min-h-11 px-4 py-1.5 text-sm hover:border-primary hover:text-primary transition"
+              className={chipLook(false)}
             >
               {categoryLabel(tRoot, c)}
             </Pressable>

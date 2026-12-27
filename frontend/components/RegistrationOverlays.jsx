@@ -122,7 +122,7 @@ export function StickyRegistrationBar({ note, children }) {
   if (footerInView) return null;
   return (
     <div
-      className="vv-pin lg:hidden fixed inset-x-0 bottom-[calc(var(--bottom-nav-clearance,calc(env(safe-area-inset-bottom)+72px))+8px+var(--cookie-banner-h,0px))] z-sticky-bar flex px-[14px] pointer-events-none"
+      className="vv-pin lg:hidden fixed inset-x-0 bottom-[calc(var(--bottom-nav-clearance,calc(env(safe-area-inset-bottom)+72px))+8px+var(--cookie-banner-h,0px))] z-sticky-bar flex px-3.5 pointer-events-none"
       data-testid="registration-bar"
       data-chat-hide=""
     >
