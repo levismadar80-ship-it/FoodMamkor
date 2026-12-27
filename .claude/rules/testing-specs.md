@@ -251,10 +251,10 @@ A green test is evidence only if it would go red when the code broke:
   `test-honesty-baseline.txt` only shrinks.
 - **Mutation testing on the money-and-permissions set** (`[tool.mutmut]
   only_mutate` in `backend/pyproject.toml`). A PR that changes one of those
-  files runs `bash scripts/mutation/run.sh --changed` (its own functions; the
-  whole file when a constant or an import changed) and pastes its `SCOPE:` lines
-  and table under `## Mutation`; the whole set (≈2 h) runs monthly (Sapir 27/12); `mutation-guard.sh` fails without it, with no `TOTAL |` line, or
-  with a VOID / INCOMPLETE verdict (fix the run, never write «not measured»).
+  files runs `bash scripts/mutation/run.sh --changed` and pastes its `SCOPE:`
+  lines and table under `## Mutation` (all of it: monthly);
+  `mutation-guard.sh` fails without a `TOTAL |` line or
+  with a VOID / INCOMPLETE verdict (fix the run).
   Every `NEW SURVIVOR` is killed by a new test or explained in
   `backend/mutation-survivors.txt`.
 - **Property tests for pure money and date math** (Hypothesis,
