@@ -100,7 +100,7 @@ def _issue_session(
 
 def _check_password(db: Session, user: User, password: str | None) -> None:
     # MEH-4900: wrong tries are counted per account, as in the settings.
-    email_change_guard.lock_account(db, user.id)
+    email_change_guard.lock_account(db, user)
     try:
         email_change_guard.check_current_password(
             user.id,  # type: ignore[arg-type]

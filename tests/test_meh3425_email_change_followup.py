@@ -158,6 +158,21 @@ class TestOtherDevicesSignedOut:
         assert client.get("/auth/me", headers=headers).status_code == 200
 
 
+class TestOtherFieldsInTheSameSave:
+    def test_a_name_sent_with_a_new_email_is_saved_too(self, client, db):
+        """MEH-4900: taking the row lock must not undo what was set before it."""
+        user = make_user(db, email="both1@example.com")
+        res = _patch_from(
+            client,
+            user,
+            {"name": "שם חדש", "email": "both1-new@example.com", "current_password": PASSWORD},
+            "192.0.2.97",
+        )
+        assert res.status_code == 200, res.text
+        db.refresh(user)
+        assert (user.name, user.email) == ("שם חדש", "both1-new@example.com")
+
+
 class TestAccountWithoutPassword:
     def test_gets_its_own_message(self, client, db):
         user = make_user(db, email="nopw@example.com")

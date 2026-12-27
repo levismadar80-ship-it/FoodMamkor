@@ -86,7 +86,7 @@ def _make_place(db: Session, ids: list[UUID], month: date, term: str) -> None:
         db.query(row.producer_id, row.term)
         .filter(row.producer_id.in_(full), row.month == month)
         .distinct(row.producer_id)
-        .order_by(row.producer_id, row.shown, row.term)
+        .order_by(row.producer_id, row.shown, row.term.desc())
         .all()
     )
     db.execute(

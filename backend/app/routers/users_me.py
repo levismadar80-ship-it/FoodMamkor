@@ -110,7 +110,7 @@ def _change_email(
     # this, a stolen session could change the address, ask for a password
     # reset there and take the account. MEH-3425: wrong passwords are capped
     # per account, and an account with no password gets its own message.
-    email_change_guard.lock_account(db, user.id)
+    email_change_guard.lock_account(db, user)
     email_change_guard.check_current_password(
         user.id,  # type: ignore[arg-type]
         user.password_hash,  # type: ignore[arg-type]
@@ -281,7 +281,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
 def _check_password_again(db: Session, user: User, password: str) -> None:
     """The row is free again on return: the checks of the new password that
     follow ask an outside service."""
-    email_change_guard.lock_account(db, user.id)
+    email_change_guard.lock_account(db, user)
     email_change_guard.check_current_password(
         user.id,  # type: ignore[arg-type]
         user.password_hash,  # type: ignore[arg-type]

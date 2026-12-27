@@ -184,7 +184,7 @@ def verify_deletion_credentials(
     if user.password_hash:
         # MEH-4900: wrong tries are counted per account, together with the
         # other steps that ask for the password again.
-        email_change_guard.lock_account(db, user.id)
+        email_change_guard.lock_account(db, user)
         email_change_guard.check_current_password(
             user.id,  # type: ignore[arg-type]
             str(user.password_hash),

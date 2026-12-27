@@ -16,7 +16,6 @@ History:  MEH-3425 (creation, 18/11/2026; follow-up to MEH-3104).
 from __future__ import annotations
 
 import logging
-from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -70,14 +69,13 @@ def _spend(user_id: UUID) -> None:
         logger.warning("email-change wrong-password cap unavailable: %s", e)
 
 
-def lock_account(db: Session, user_id: Any) -> None:
+def lock_account(db: Session, user: User) -> None:
     """Hold this user's row until the transaction ends. Test-then-spend on the
     counter is two steps around a ~100 ms bcrypt; without the lock a burst of
-    parallel wrong guesses all pass the check before any is counted. The row is
-    read again, so a request that waited sees the password of now."""
-    db.query(User).filter(
-        User.id == user_id
-    ).with_for_update().populate_existing().one()
+    parallel wrong guesses all pass the check before any is counted. Reads the
+    password again, for a request that waited, and only it: the caller may
+    hold other changes that are not saved yet."""
+    db.refresh(user, ["password_hash"], with_for_update=True)
 
 
 def check_current_password(
