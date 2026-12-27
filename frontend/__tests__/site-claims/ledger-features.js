@@ -57,6 +57,20 @@ export const FEATURE_CLAIMS = {
       { says: "the chat assistant answers from them", check: "pytest:tests/test_meh3506_producer_faqs.py::test_chat_context_carries_question_and_answer" },
     ],
   },
+  "business_features.items.punch_card.label": {
+    sha: "c5a6032db337",
+    claims: [
+      { says: "after enough orders a gift is due", check: "pytest:tests/test_punch_card.py::test_the_gift_starts_the_next_card_and_loses_no_stamp" },
+    ],
+  },
+  "business_features.items.punch_card.tip": {
+    sha: "f8aa78b95614",
+    claims: [
+      { says: "the business sets how many orders and what the gift is", check: "pytest:tests/test_punch_card.py::test_a_card_needs_both_answers" },
+      { says: "the site counts", check: "pytest:tests/test_punch_card.py::test_one_stamp_a_day_from_the_day_it_was_switched_on" },
+      { says: "customers see how many are left", check: "pytest:tests/test_punch_card.py::test_the_buyer_sees_her_card" },
+    ],
+  },
   "business_features.items.partner_stores.label": {
     sha: "941d9bffdc60",
     claims: [{ says: "«שמות החנויות שמוכרות גם את המוצרים שלכם» is a live tool of the page", check: () => hasFeature("partner_stores") }],

@@ -28,8 +28,10 @@ History:  MEH-3933 (creation, 27/11/2026); review round 1: a logged-in buyer
 
 import logging
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from types import ModuleType
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -38,6 +40,7 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.config import settings
+from app.data.site_languages import DEFAULT_LANGUAGE
 from app.limits import enforce_cap
 from app.models.catalog import Product
 from app.models.models import Producer, User
@@ -53,14 +56,14 @@ from app.models.utc_datetime import as_utc
 from app.schemas.product_order_buy import OrderCreateIn
 from app.sentry import capture_background_exception
 from app.services import product_multi_buy  # «3 ב-100»: the one line sum
+from app.services import product_order_copy as hebrew  # MEH-4467
 from app.services.business_owner import owner_email
-from app.services.email_dates import day_he
+from app.services.buyer_language import buyer_words, known_language, words_in
+from app.services.email_layout import text_to_html
 from app.services.email_outbox import enqueue_email
 from app.services.product_order_copy import (
     BUSINESS_SUBJECT,  # MEH-3691
     REPEAT_PRICE_BUSINESS,
-    REPEAT_PRICE_BUYER,
-    REPEAT_PRICE_BUYER_LATE,
     REPEAT_PRICE_WHY_WAITING,
     _no_links,
 )
@@ -346,9 +349,10 @@ def _buyer_line(db: Session, order: ProductOrder) -> str:
     """Offers to cancel this week only while the buyer still can."""
     from app.services import product_order_actions as actions  # import cycle
 
+    words = buyer_words(order)
     if actions.buyer_can_cancel(order, actions.cutoff_hours(db, order), utc_now()):
-        return REPEAT_PRICE_BUYER
-    return REPEAT_PRICE_BUYER_LATE
+        return str(words.REPEAT_PRICE_BUYER)
+    return str(words.REPEAT_PRICE_BUYER_LATE)
 
 
 def repeats_confirm(row: ProducerOrderSettings) -> bool:
@@ -470,31 +474,91 @@ def _buyer_email(db: Session, repeat: ProductOrderRepeat) -> str | None:
     return str(buyer.email) if buyer is not None and buyer.email else None
 
 
+def _locale(db: Session, repeat: ProductOrderRepeat) -> str | None:
+    """The language of the site this weekly order was started on. Read from its
+    first order, which the buyer sent herself, so it is written in one place."""
+    first = (
+        db.query(ProductOrder.buyer_locale)
+        .filter(ProductOrder.repeat_id == repeat.id)
+        .order_by(ProductOrder.created_at)
+        .first()
+    )
+    return first[0] if first is not None else None
+
+
+def _tell_buyer(
+    db: Session,
+    repeat: ProductOrderRepeat,
+    kind: str,
+    write: Callable[[ModuleType, str], tuple[str, str]],
+) -> None:
+    """One email to the buyer, in the language she started the repeat in.
+    `write` gets the texts of it and the business's page on that site, and
+    returns the subject and the body."""
+    locale = known_language(_locale(db, repeat)) or DEFAULT_LANGUAGE
+    producer = db.get(Producer, repeat.producer_id)
+    subject, body = write(words_in(locale), _page_link(producer, locale))
+    enqueue_email(
+        db,
+        kind,
+        _buyer_email(db, repeat),
+        subject,
+        body,
+        # Without html the sender builds the Hebrew frame itself.
+        html=text_to_html(subject, body, lang=locale)
+        if locale != DEFAULT_LANGUAGE
+        else None,
+        test_cause=_is_test(db, producer),
+    )
+
+
 def _is_test(db: Session, producer: Producer | None) -> bool:
     return bool(producer is not None and producer.is_test)
 
 
-def _when(start: datetime) -> str:
+def _when(start: datetime, words: ModuleType = hebrew) -> str:
     from app.services.product_order_facts import _hhmm
 
-    return f"{_repeat_day(start)} בשעה {_hhmm(start)}"
+    day = _repeat_day(start, words)
+    return str(words.DEADLINE.format(day=day, time=_hhmm(start)))
 
 
-def _repeat_day(start: datetime) -> str:
+def _repeat_day(start: datetime, words: ModuleType = hebrew) -> str:
     """«יום שישי, 01.01.2027,»: the date and not «השבוע», because the email
     can go out in the week before it."""
-    return f"{day_he(start.astimezone(ISRAEL_TZ).date())},"
+    day = start.astimezone(ISRAEL_TZ).date()
+    return str(
+        words.REPEAT_DAY.format(
+            name=words.DAYS[day.weekday()], day=day.day, month=day.month, year=day.year
+        )
+    )
 
 
-def _page_link(producer: Producer | None) -> str:
+def _page_link(producer: Producer | None, locale: str) -> str:
     if producer is None:
-        return f"{settings.frontend_url}/he"
-    return f"{settings.frontend_url}/he/{producer.slug or producer.id}"
+        return f"{settings.frontend_url}/{locale}"
+    return f"{settings.frontend_url}/{locale}/{producer.slug or producer.id}"
 
 
-def _weeks(count: int) -> str:
+def _weeks(words: ModuleType, count: int) -> str:
     """«שבועיים», «3 שבועות»."""
-    return "שבועיים" if count == 2 else f"{count} שבועות"
+    return str(words.WEEKS_TWO if count == 2 else words.WEEKS.format(count=count))
+
+
+def _warning(words: ModuleType, left: int) -> str:
+    if left > 1:
+        return str(words.REPEAT_WARNING.format(weeks=_weeks(words, left)))
+    return str(words.REPEAT_LAST_WARNING)
+
+
+def _why_skipped(words: ModuleType, reason: str) -> str:
+    """`reason` is a Hebrew sentence of the order form. The one a buyer can act
+    on has words in every language; any other is shown in Hebrew only."""
+    if reason == _NOT_TAKING_REASON:
+        return str(words.REPEAT_NOT_TAKING)
+    if words is hebrew:
+        return f"הסיבה: {reason}"
+    return str(words.REPEAT_OTHER_REASON)
 
 
 def _mail_skipped(
@@ -504,14 +568,7 @@ def _mail_skipped(
 
     producer = db.get(Producer, repeat.producer_id)
     name = producer.name if producer is not None else ""
-    when = _when(start)
     left = SKIP_LIMIT - int(repeat.skipped_in_row)
-    warning = (
-        f"אם ההזמנה לא תצא לפועל עוד {_weeks(left)} ברצף, ההזמנה הקבועה תיעצר."
-        if left > 1
-        else "אם ההזמנה לא תצא לפועל גם בשבוע שאחריו, ההזמנה הקבועה תיעצר."
-    )
-    test = _is_test(db, producer)
     enqueue_email(
         db,
         "order_repeat_skipped_business",
@@ -521,19 +578,26 @@ def _mail_skipped(
             subject=f"ההזמנה הקבועה של {_customer_line(repeat)} "
             f"ל{_repeat_day(start)} לא נוצרה",
         ),
-        f"ההזמנה הקבועה של {_customer_line(repeat)} ל{when} לא נוצרה.\n"
-        f"הסיבה: {reason}\n\n{warning}\n\nלכל ההזמנות: {business_link()}",
-        test_cause=test,
+        f"ההזמנה הקבועה של {_customer_line(repeat)} ל{_when(start)} לא נוצרה.\n"
+        f"הסיבה: {reason}\n\n{_warning(hebrew, left)}\n\n"
+        f"לכל ההזמנות: {business_link()}",
+        test_cause=_is_test(db, producer),
     )
-    enqueue_email(
+    _tell_buyer(
         db,
+        repeat,
         "order_repeat_skipped_buyer",
-        _buyer_email(db, repeat),
-        f"ההזמנה הקבועה מ{name} ל{_repeat_day(start)} לא נוצרה",
-        f"לא הצלחנו ליצור את ההזמנה הקבועה ל{when}.\nהסיבה: {reason}\n\n"
-        f"{warning}\n\nאפשר להזמין בעצמכם.\n"
-        f"לעמוד של בית העסק: {_page_link(producer)}",
-        test_cause=test,
+        lambda words, link: (
+            words.REPEAT_SKIPPED_SUBJECT.format(
+                business_name=name, day=_repeat_day(start, words)
+            ),
+            words.REPEAT_SKIPPED_BODY.format(
+                when=_when(start, words),
+                reason=_why_skipped(words, reason),
+                warning=_warning(words, left),
+                link=link,
+            ),
+        ),
     )
 
 
@@ -545,7 +609,7 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
     test = _is_test(db, producer)
     if by == "system":
         # A week the business declined or let expire counts too, so not «נוצרה».
-        why = f"היא לא יצאה לפועל {_weeks(SKIP_LIMIT)} ברצף"
+        why = f"היא לא יצאה לפועל {_weeks(hebrew, SKIP_LIMIT)} ברצף"
         subject = "הזמנה קבועה נעצרה"
         enqueue_email(
             db,
@@ -559,15 +623,16 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             f"לכל ההזמנות: {business_link()}",
             test_cause=test,
         )
-        enqueue_email(
+        _tell_buyer(
             db,
+            repeat,
             "order_repeat_stopped_buyer",
-            _buyer_email(db, repeat),
-            f"ההזמנה הקבועה מ{name} נעצרה",
-            f"ההזמנה הקבועה מ{name} נעצרה, כי {why}. "
-            "אפשר להזמין שוב.\n"
-            f"לעמוד של בית העסק: {_page_link(producer)}",
-            test_cause=test,
+            lambda words, link: (
+                words.REPEAT_STOPPED_SUBJECT.format(business_name=name),
+                words.REPEAT_STOPPED_BY_SITE.format(
+                    business_name=name, weeks=_weeks(words, SKIP_LIMIT), link=link
+                ),
+            ),
         )
     elif by == "customer":
         enqueue_email(
@@ -585,16 +650,14 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             test_cause=test,
         )
     else:
-        enqueue_email(
+        _tell_buyer(
             db,
+            repeat,
             "order_repeat_stopped_buyer",
-            _buyer_email(db, repeat),
-            f"ההזמנה הקבועה מ{name} נעצרה",
-            f"בית העסק {name} עצר את ההזמנה הקבועה. "
-            "הזמנות שכבר נוצרו ממנה לא השתנו. "
-            "אפשר להזמין שוב.\n"
-            f"לעמוד של בית העסק: {_page_link(producer)}",
-            test_cause=test,
+            lambda words, link: (
+                words.REPEAT_STOPPED_SUBJECT.format(business_name=name),
+                words.REPEAT_STOPPED_BY_BUSINESS.format(business_name=name, link=link),
+            ),
         )
 
 
@@ -617,15 +680,14 @@ def _mail_stopped_by_block(db: Session, repeat: ProductOrderRepeat) -> None:
         f"לכל ההזמנות: {business_link()}",
         test_cause=test,
     )
-    enqueue_email(
+    _tell_buyer(
         db,
+        repeat,
         "order_repeat_stopped_buyer",
-        _buyer_email(db, repeat),
-        f"ההזמנה הקבועה אצל {name} נעצרה",
-        f"החשבון שלכם במהמקור נחסם, ולכן ההזמנה הקבועה אצל {name} נעצרה. "
-        "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע.\n"
-        "חושבים שזו טעות? השיבו למייל הזה, ונבדוק שוב.",
-        test_cause=test,
+        lambda words, _link: (
+            words.REPEAT_BLOCKED_SUBJECT.format(business_name=name),
+            words.REPEAT_STOPPED_BY_BLOCK.format(business_name=name),
+        ),
     )
 
 
@@ -684,8 +746,9 @@ def _make_week(db: Session, repeat_id: Any, start: datetime) -> str:
     reason = None
     if done.first() is None:
         user = db.get(User, repeat.user_id) if repeat.user_id else None
+        body, locale = _week_body(repeat, start), _locale(db, repeat)
         try:
-            create_order(db, _week_body(repeat, start), user, repeat_id=repeat.id)
+            create_order(db, body, user, repeat_id=repeat.id, buyer_locale=locale)
         except HTTPException as exc:
             db.rollback()
             if exc.detail == RESTING_DETAIL:

@@ -16,6 +16,7 @@ import { z } from "zod";
 
 import api from "@/lib/api";
 import { fullAddress } from "@/lib/address-line"; // MEH-4467
+import { buyerLocaleOptions } from "@/lib/buyer-locale";
 import { israelToday } from "@/lib/israel-date";
 import { addDays } from "@/lib/order-date";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache";
@@ -85,9 +86,10 @@ export function customRequestBody(form) {
 /**
  * Send it; resolves to the status page's path, as an order does.
  * @param {ReturnType<typeof customRequestBody> & { idempotency_key: string }} body
+ * @param {string} [locale] the page's language, for her emails (MEH-4467)
  */
-export async function sendCustomRequest(body) {
-  const { data } = await api.post("/product-orders/custom", body);
+export async function sendCustomRequest(body, locale) {
+  const { data } = await api.post("/product-orders/custom", body, buyerLocaleOptions(locale));
   const sent = SentRequest.parse(data);
   clearMyOrdersNavGate();
   return `/order/${sent.id}#t=${encodeURIComponent(sent.status_token)}`;

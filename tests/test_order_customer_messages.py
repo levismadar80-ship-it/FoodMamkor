@@ -11,6 +11,7 @@ business's name → the name case goes red; no ownership check → the no-busine
 case goes 200.
 """
 
+from app.models.product_orders import ProductOrder
 from app.services import (
     product_order_copy,
     product_order_outbox,
@@ -83,8 +84,8 @@ def test_the_review_text_comes_from_the_body_the_email_uses(client, db, flag_on,
 
 
 def test_the_email_sender_uses_that_same_review_body():
-    sent = product_order_outbox.REVIEW_REQUEST_BODY
-    assert sent is product_order_copy.REVIEW_REQUEST_BODY
+    # The sender takes every buyer text from here; a Hebrew order gets this file.
+    assert product_order_outbox.buyer_words(ProductOrder()) is product_order_copy
 
 
 def test_a_name_with_a_line_break_is_flattened_as_the_sender_does(client, db, flag_on):
