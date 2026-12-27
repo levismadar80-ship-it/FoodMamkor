@@ -43,6 +43,18 @@ const QUIET = {
   "components/dashboard/orders/OrdersPushRow.jsx": "one switch",
 };
 
+// The same for a spinner drawn outside ui/Button and ui/Pressable.
+const QUIET_SPINNER = {
+  "app/[locale]/login/LoginClient.jsx": "says «נכנסים» beside it",
+  "app/[locale]/register/producer/steps/ConsentSubmit.jsx": "says what it does beside it",
+  "app/[locale]/home/HomeLocationControl.jsx": "waits for the location permission",
+  "components/LocationQuickActions.jsx": "waits for the location permission",
+  "components/PasskeyLoginButton.jsx": "waits for the person's finger or face",
+  "app/[locale]/map/components/MapPane.jsx": "the list beside the map speaks",
+  "components/PasswordInput.jsx": "a check beside the field, with its words",
+  "components/ReviewPhotoPicker.jsx": "says the picture is uploading beside it",
+};
+
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
@@ -103,6 +115,13 @@ describe("LoadingGuard (MEH-3068)", () => {
       .map((f) => f.rel);
     expect(silent.filter((rel) => !QUIET[rel])).toEqual([]);
     for (const rel of Object.keys(QUIET)) expect(byRel[rel]).toMatch(/<SkeletonBlock\b/);
+  });
+
+  it("a spinner that says nothing beside it says when it is slow", () => {
+    const silent = files
+      .filter((f) => f.rel !== SPIN_OWNER && /<ButtonSpinner\b/.test(f.src) && !/<SlowLoadingWatch\b/.test(f.src))
+      .map((f) => f.rel);
+    expect(silent.sort()).toEqual(Object.keys(QUIET_SPINNER).sort());
   });
 
   it("ui/Button's loading state is ButtonSpinner", () => {

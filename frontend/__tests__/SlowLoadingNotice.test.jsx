@@ -30,7 +30,10 @@ const wait = (ms) => act(() => vi.advanceTimersByTime(ms));
 beforeEach(() => {
   vi.useFakeTimers();
   top = 0;
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => /** @type {any} */ ({ top, bottom: top + 100, height: 100 }));
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function box() {
+    const height = /** @type {any} */ (this).hidden ? 0 : 100; // as in a browser
+    return /** @type {any} */ ({ top, bottom: top + height, height });
+  });
 });
 afterEach(() => {
   vi.restoreAllMocks();
