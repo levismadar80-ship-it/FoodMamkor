@@ -33,24 +33,16 @@ from app.routers.group_buys import (
     create_group_buy_for,
 )
 from app.schemas.group_buys_requests import GroupBuyCreate, GroupBuyStatusUpdate
-from app.services.mcp_confirm_token import dry_run, kept_note
 from app.services.mcp_directory import ToolInputError, site_url
+from app.services.mcp_confirm_token import dry_run, kept_note
 from app.services.mcp_owner_page import _READ, _require
 
 # One line per few names, so no import block repeats another owner module's.
-from app.services.mcp_owner_page_writes import (
-    _CONFIRM,
-    _WRITE,
-    _apply,
-    _confirm_flag,
-    _http_message,
-    _known_page_args,
-    _page_preview,
-    _page_token_ok,
-    _page_validated,
-    _require_write,
-    _stale,
-)
+from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply
+from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
+from app.services.mcp_owner_page_writes import _http_message
+from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
+from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
 from app.services.producer_me_writes import _lock_producer_updates
 
 _GROUP_BUYS_URL = "producer/dashboard/group-buys"
@@ -175,7 +167,7 @@ def _gb_saved(action: str, gb: GroupBuy) -> dict[str, Any]:
 _PRICES = ("price_per_unit_regular", "price_per_unit_group")
 
 
-def _kept(gb: GroupBuy) -> dict[str, Any]:
+def _group_as_saved(gb: GroupBuy) -> dict[str, Any]:
     """What the save fills in or rounds: the page's town when none was given,
     and a price to the agora."""
     return {"city": gb.city, **{k: str(getattr(gb, k)) for k in _PRICES}}
@@ -219,7 +211,7 @@ def tool_create_group_buy(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
                 background_tasks=tasks,
                 dry_run=True,
             ),
-            _kept,
+            _group_as_saved,
             _http_message,
         )
         after = {**args, **{k: kept[k] for k in ("city", *_PRICES) if kept[k]}}

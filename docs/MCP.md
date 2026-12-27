@@ -502,8 +502,8 @@ The order tools answer only when ordering is switched on
   because a bare time would be read as UTC and reach the customer two or three
   hours off. An event or a workshop runs its own save and undoes it
   (`services/mcp_confirm_token.py`), so `after` is what the page will hold and `note`
-  names a value the save drops; a new group buy or rescue bag does the same for
-  what the save refuses. No preview asks the AI text check: a text it turns
+  names a value the save drops; a new group buy or rescue bag does the same
+  (the item's name beside its product's price, the page's town). No preview asks the AI text check: a text it turns
   away is refused at the confirm. Guard: `tests/test_owner_mcp_truthful_preview.py`.
 - **The token is checked under the move's own locks** (business, then order),
   so the order cannot change between the check and the move. A failure inside

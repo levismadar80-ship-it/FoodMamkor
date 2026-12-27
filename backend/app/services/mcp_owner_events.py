@@ -34,26 +34,17 @@ from app.routers.events import (
 )
 from app.schemas.events import EventCreate, EventUpdate
 from app.services.mcp_admin_draft_sections import _EVENT_PROPS
-from app.services.mcp_confirm_token import dry_run, kept_note
 from app.services.mcp_directory import ToolInputError, site_url
+from app.services.mcp_confirm_token import dry_run, kept_note
 from app.services.mcp_owner_page import _READ, _require
 
 # One line per few names: the same list as a block is a clone of
 # mcp_owner_order_settings.py for clone-ratchet.
-from app.services.mcp_owner_page_writes import (
-    _CONFIRM,
-    _WRITE,
-    _apply,
-    _clear_list,
-    _confirm_flag,
-    _http_message,
-    _known_page_args,
-    _page_preview,
-    _page_token_ok,
-    _page_validated,
-    _require_write,
-    _stale,
-)
+from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply, _clear_list
+from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
+from app.services.mcp_owner_page_writes import _http_message
+from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
+from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
 
 _EVENTS_URL = "producer/dashboard/events"
 # The fields an assistant may write. No image_url: photos stay in the

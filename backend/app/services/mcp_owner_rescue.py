@@ -26,34 +26,22 @@ from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.models.models import (
-    RESCUE_MAX_QTY_PER_OFFER,
-    ProducerLocation,
-    RescueOffer,
-    RescueOrder,
-)
+from app.models.models import RESCUE_MAX_QTY_PER_OFFER, ProducerLocation, RescueOffer
+from app.models.models import RescueOrder
 from app.routers.rescue import _offer_for_update, cancel_offer_for, create_offer_for
 from app.schemas.rescue import RescueOfferCreate
 from app.schemas.rescue_schedule import MAX_AGOROT
 from app.services.capabilities import bags_open
-from app.services.mcp_confirm_token import dry_run, kept_note
 from app.services.mcp_directory import ToolInputError, site_url
+from app.services.mcp_confirm_token import dry_run, kept_note
 from app.services.mcp_owner_page import _READ, _require
 
 # One line per few names, so no import block repeats another owner module's.
-from app.services.mcp_owner_page_writes import (
-    _CONFIRM,
-    _WRITE,
-    _apply,
-    _confirm_flag,
-    _http_message,
-    _known_page_args,
-    _page_preview,
-    _page_token_ok,
-    _page_validated,
-    _require_write,
-    _stale,
-)
+from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply
+from app.services.mcp_owner_page_writes import _confirm_flag, _http_message
+from app.services.mcp_owner_page_writes import _known_page_args, _page_preview
+from app.services.mcp_owner_page_writes import _page_token_ok, _page_validated
+from app.services.mcp_owner_page_writes import _require_write, _stale
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.rescue_reads import business_offers_today, rescue_bags_enabled
 from app.utils.clock import israel_today
@@ -159,7 +147,7 @@ def _saved(action: str, offer: RescueOffer) -> dict[str, Any]:
     }
 
 
-def _kept(offer: RescueOffer) -> dict[str, Any]:
+def _bag_as_saved(offer: RescueOffer) -> dict[str, Any]:
     def shekels(agorot: Any) -> float | None:
         return None if agorot is None else agorot / 100
 
@@ -196,7 +184,7 @@ def tool_create_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
             lambda tasks: create_offer_for(
                 db, ctx.session.user, validated, tasks, dry_run=True
             ),
-            _kept,
+            _bag_as_saved,
             _http_message,
         )
         # Her words, except where the save has its own (rescue_items.py).
