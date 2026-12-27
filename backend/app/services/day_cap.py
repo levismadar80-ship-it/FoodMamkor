@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-4900 PR)
 """
 Module:   day_cap
 Purpose:  A daily count for something a per-IP limit does not bound: a new IP
