@@ -10,6 +10,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
+import OrderStepper from "@/components/public/OrderStepper";
 import OrderPairs from "@/components/public/OrderPairs";
 import ProductPairsField from "@/components/dashboard/orders/ProductPairsField";
 import { pairsFor } from "@/lib/product-pairs";
@@ -84,7 +85,7 @@ describe("in the order", () => {
       return (
         <form>
           <ul data-testid="order-sheet-lines">
-            {added && <li data-testid="order-stepper"><button data-testid="order-minus" /><button data-testid="order-plus" disabled={last} /></li>}
+            {added && <li><OrderStepper product={{ id: "jam", name: "ריבה", in_stock: true, left: last ? 1 : null }} qty={1} onChange={() => {}} /></li>}
           </ul>
           <OrderPairs products={[product("jam")]} onAdd={() => setAdded(true)} />
         </form>

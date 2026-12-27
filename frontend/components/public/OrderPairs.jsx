@@ -13,6 +13,7 @@ import { useId, useRef } from "react";
 import { useTranslations } from "next-intl";
 
 import OrderStepper from "@/components/public/OrderStepper";
+import Heading from "@/components/ui/Heading";
 import ProductThumb from "@/components/ui/ProductThumb";
 import { agorotToShekels } from "@/lib/money";
 import { quantityRule } from "@/lib/order-quantity";
@@ -54,7 +55,7 @@ export default function OrderPairs({ products, onAdd }) {
   };
   return (
     <section ref={root} aria-labelledby={titleId} className="mt-3 rounded-lg bg-background p-3" data-testid="order-pairs">
-      <h3 id={titleId} className="text-sm font-medium text-text">{t("pairs_title")}</h3>
+      <Heading level={3} size={5} variant="sans" id={titleId}>{t("pairs_title")}</Heading>
       <ul className="text-sm">
         {products.map((product) => {
           const { key } = pairLine(product);
