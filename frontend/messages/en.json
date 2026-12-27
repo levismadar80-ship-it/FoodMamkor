@@ -11054,6 +11054,7 @@
         "buyer_says_came": "The customer wrote that they came. If the no-show mark was a mistake, you can undo it.",
         "buyer_says_came_delivery": "The customer says the no-show mark is wrong. If you marked it by mistake, you can undo it.",
         "thanked": "Thank-you received",
+        "buyer_not_reached": "Our message about this order didn't reach the customer. It's worth calling them.",
         "calendar": {
           "mode_label": "How to show the orders",
           "mode_status": "By status",
@@ -14528,6 +14529,7 @@
     "sent": "Request sent, waiting for approval",
     "sent_to": "Your request went straight to {name}",
     "sent_to_business": "Your request went straight to the business",
+    "whatsapp_off": "You turned off our WhatsApp messages, so updates on this order will show here.",
     "waiting": "We'll message you as soon as there's an answer. If there's no answer by {deadline}, the request is cancelled.",
     "confirmed": "Order confirmed",
     "when_pickup_no_address": "Pickup on {day}, {from}–{until}",

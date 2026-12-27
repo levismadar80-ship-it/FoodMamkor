@@ -6207,6 +6207,11 @@
             ],
             "title": "Arrival Confirmed At"
           },
+          "buyer_not_reached": {
+            "default": false,
+            "title": "Buyer Not Reached",
+            "type": "boolean"
+          },
           "buyer_says_came": {
             "default": false,
             "title": "Buyer Says Came",
@@ -7337,6 +7342,11 @@
           "time_coordinated": {
             "default": false,
             "title": "Time Coordinated",
+            "type": "boolean"
+          },
+          "whatsapp_off": {
+            "default": false,
+            "title": "Whatsapp Off",
             "type": "boolean"
           }
         },
@@ -19128,6 +19138,11 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "whatsapp_off": {
+            "default": false,
+            "title": "Whatsapp Off",
+            "type": "boolean"
           }
         },
         "required": [
@@ -22708,6 +22723,11 @@
               }
             ],
             "title": "Arrival Confirmed At"
+          },
+          "buyer_not_reached": {
+            "default": false,
+            "title": "Buyer Not Reached",
+            "type": "boolean"
           },
           "buyer_says_came": {
             "default": false,

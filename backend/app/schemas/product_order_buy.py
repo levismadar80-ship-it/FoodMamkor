@@ -457,6 +457,8 @@ class BuyerOrderOut(_OrderOut):
     seen_by_business: bool = False
     # MEH-4467: what ran out and came off this order; [] = nothing.
     removed_items: list[RemovedItemOut] = []
+    # Her number asked us to stop: no WhatsApp about this open order will come.
+    whatsapp_off: bool = False
     # MEH-4008: the seller's business number (§14ג record after the order).
     seller_id_number: str | None = None
     # MEH-4467: the address the owner typed for «פרטי המוכר»; None = none.
@@ -521,6 +523,9 @@ class BusinessOrderOut(_OrderOut):
     buyer_says_came: bool = False
     # MEH-4867: when the buyer sent a private thank-you; None = she did not.
     thanked_at: datetime | None = None
+    # No channel took our message about the order's status to the buyer, so the
+    # card says to call (services/product_order_reach.py).
+    buyer_not_reached: bool = False
     # MEH-3962: taken on and not marked paid (services/product_order_paid.is_owed).
     owed: bool = False
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).

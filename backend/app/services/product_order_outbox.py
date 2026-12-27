@@ -983,6 +983,9 @@ class Kind:
     # event). MEH-4467: every WhatsApp that asks the buyer for an answer or
     # ends her order has one (test_order_answer_emails).
     email_instead: str | None = None
+    # The order statuses this message is the news of, to the buyer: the card
+    # says when none of them reached her (product_order_reach).
+    tells_buyer: tuple[str, ...] = ()
     # The rest are for a message to the business.
     # Its WhatsApp asks for approval, so an order already approved gets the
     # auto-approved text or none.
@@ -1017,18 +1020,32 @@ KINDS: dict[str, Kind] = {
     "buyer_thanks": Kind(to_business=business_text.news("buyer_thanks")),
     # To the buyer
     "confirmed": Kind(
-        buyer_whatsapp=_confirmed, buyer_email=_confirmed_email, names_place=True
+        buyer_whatsapp=_confirmed,
+        buyer_email=_confirmed_email,
+        names_place=True,
+        tells_buyer=("confirmed",),
     ),
     "change_proposed": Kind(
-        buyer_whatsapp=_change_proposed, email_instead="change_email"
+        buyer_whatsapp=_change_proposed,
+        email_instead="change_email",
+        tells_buyer=("change_proposed",),
     ),
     "change_waiting": Kind(
         buyer_whatsapp=change_waiting_buttons, email_instead="change_email"
     ),
     "day_before": Kind(buyer_whatsapp=_tomorrow, names_place=True),
     "day_of": Kind(buyer_whatsapp=_today, names_place=True),
-    "ready": Kind(buyer_whatsapp=_ready, names_place=True, email_instead="ready_email"),
-    "closed": Kind(buyer_whatsapp=_closed, email_instead="closed_email"),
+    "ready": Kind(
+        buyer_whatsapp=_ready,
+        names_place=True,
+        email_instead="ready_email",
+        tells_buyer=("ready",),
+    ),
+    "closed": Kind(
+        buyer_whatsapp=_closed,
+        email_instead="closed_email",
+        tells_buyer=("declined", "cancelled", "expired"),
+    ),
     "received": Kind(buyer_whatsapp=received_text, buyer_email=_received_email),
     "review_request": Kind(buyer_email=_review_request),
     "ready_email": Kind(buyer_email=_ready_email),
@@ -1221,7 +1238,7 @@ def _push_new_order_once(
 # A buyer with an account still hears by email when the WhatsApp will not reach
 # her: she opted out, WhatsApp is not set up, or Meta refused it or it failed
 # for good. A test or non-production skip is not a reason.
-_UNREACHABLE = (whatsapp.OUTCOME_OPTED_OUT, whatsapp.OUTCOME_UNCONFIGURED)
+UNREACHABLE = (whatsapp.OUTCOME_OPTED_OUT, whatsapp.OUTCOME_UNCONFIGURED)
 
 
 def _fall_back_to_email(
@@ -1235,7 +1252,7 @@ def _fall_back_to_email(
     if email_kind is None or row.channel != "whatsapp" or order.user_id is None:
         return
     gave_up = str(row.outcome) == "failed"
-    if gave_up or outcome in _UNREACHABLE:
+    if gave_up or outcome in UNREACHABLE:
         _owe(db, order, email_kind, ("email",), now)
 
 
