@@ -516,9 +516,7 @@ def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _create(
-    ctx: Any, cart: dict[str, Any], key: uuid.UUID, quote: Any
-) -> Created:
+def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID, quote: Any) -> Created:
     db: Session = ctx.db
     try:
         created = create_order(

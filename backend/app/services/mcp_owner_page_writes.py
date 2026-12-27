@@ -377,6 +377,10 @@ def _apply(
         ) from None
     _spend_budget(ctx.session.producer.id)
     _spend_token(str(token))
+    # The dashboard's button is marked before the pings, which can be slow.
+    on_saved = getattr(ctx.session, "on_saved", None)
+    if on_saved is not None:
+        on_saved()
     _run_after_commit(tasks)
     return result
 

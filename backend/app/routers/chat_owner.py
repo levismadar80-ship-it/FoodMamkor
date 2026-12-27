@@ -465,7 +465,9 @@ def owner_chat_confirm(
     if _was_applied(applied_key):
         logger.info("owner chat change pressed again: tool=%s", body.tool)
         return OwnerConfirmResponse(ok=True, reply=lines["change_saved"])
-    ctx = owner_assistant_tools.dashboard_context(db, user, producer)
+    ctx = owner_assistant_tools.dashboard_context(
+        db, user, producer, on_saved=lambda: _mark_applied(applied_key)
+    )
     payload, is_error = owner_assistant_tools.apply_change(
         ctx, body.tool, body.arguments, body.confirm_token
     )
@@ -474,7 +476,8 @@ def owner_chat_confirm(
         return OwnerConfirmResponse(ok=False, reply=lines["change_failed"])
     already = payload.get("already_applied") is True
     if is_error or not (payload.get("applied") is True or already):
-        # Two presses at once: the other one saved it while this one waited.
+        # Two presses at once, or a second press while the first one's pings
+        # ran: the first one saved it.
         if _was_applied(applied_key):
             return OwnerConfirmResponse(ok=True, reply=lines["change_saved"])
         # Never the tool's own text: it is written for a model, in English.
