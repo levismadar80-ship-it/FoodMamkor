@@ -1,7 +1,7 @@
 // The owner's percent discount from a quantity (27/12/2026): none, one step
 // and several, open and closed, what is refused before a request, and removal.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 vi.mock("@/lib/api", () => ({ default: { put: vi.fn(), delete: vi.fn() } }));
@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import he from "@/messages/he.json";
 import ProductDiscountField from "@/components/dashboard/ProductDiscountField";
 import ProductPrice from "@/components/ProductPrice";
+import { discountChoice, pickDiscount } from "./helpers/discount-choice";
 
 const t = he.settings.products.multi_buy;
 const STEPS = [{ min_qty: 5, percent: 10 }, { min_qty: 10, percent: 15 }];
@@ -18,18 +19,12 @@ const wrap = (node) => render(<NextIntlClientProvider locale="he" messages={he} 
 const field = (over, onSaved = () => {}) => wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={product(over)} onSaved={onSaved} />);
 const type = (id, values) => screen.getAllByTestId(id).forEach((input, i) => fireEvent.change(input, { target: { value: values[i] } }));
 
-/** «להוסיף הנחה», then one of the choices. */
-const pick = (kind) => {
-  fireEvent.click(screen.getByTestId("product-discount-open"));
-  fireEvent.click(document.getElementById(`discount-p1-${kind}`));
-};
-
 beforeEach(() => vi.clearAllMocks());
 
 describe("percent off from a quantity", () => {
   it("«ביטול» closes the form", () => {
     field();
-    pick("percent");
+    pickDiscount("percent");
     expect(screen.getAllByTestId("product-percent-row")).toHaveLength(1);
     expect(screen.queryByTestId("product-percent-drop")).toBeNull();
     fireEvent.click(screen.getByTestId("product-percent-cancel"));
@@ -42,11 +37,11 @@ describe("percent off from a quantity", () => {
 
     it("the set is closed, and the percent shows each option's price after it", async () => {
       field({ variants });
-      pick("percent");
-      expect(document.getElementById("discount-p1-sale")).toBeEnabled();
-      expect(document.getElementById("discount-p1-set")).toBeDisabled();
+      pickDiscount("percent");
+      expect(discountChoice("sale")).toBeEnabled();
+      expect(discountChoice("set")).toBeDisabled();
       expect(screen.getAllByText(he.settings.products.discount.one_price)).toHaveLength(1);
-      const lines = [...screen.getByTestId("discount-sizes").children].map(plain);
+      const lines = within(screen.getByTestId("discount-sizes")).getAllByRole("listitem").map(plain);
       expect(lines).toEqual(["קטנה: 18 ₪ במקום 20 ₪", "גדולה: 36 ₪ במקום 40 ₪"]);
       expect(screen.queryByTestId("discount-no-cost")).toBeNull();
       expect(screen.queryByTestId("discount-size-cost")).toBeNull();
@@ -56,7 +51,7 @@ describe("percent off from a quantity", () => {
 
     it("with a cost filled: says why nothing is counted from it", () => {
       wrap(<ProductDiscountField cost={900} onAddCost={() => {}} product={product({ price_min: null, variants: [variants[0]] })} onSaved={() => {}} />);
-      pick("percent");
+      pickDiscount("percent");
       expect(screen.getByTestId("discount-size-cost")).toBeTruthy();
       expect(screen.queryByTestId("discount-left")).toBeNull();
     });
@@ -64,9 +59,9 @@ describe("percent off from a quantity", () => {
     it("sold by weight: only the sale is open", () => {
       field({ price_unit: "kg", variants });
       fireEvent.click(screen.getByTestId("product-discount-open"));
-      expect(document.getElementById("discount-p1-sale")).toBeEnabled();
-      expect(document.getElementById("discount-p1-set")).toBeDisabled();
-      expect(document.getElementById("discount-p1-percent")).toBeDisabled();
+      expect(discountChoice("sale")).toBeEnabled();
+      expect(discountChoice("set")).toBeDisabled();
+      expect(discountChoice("percent")).toBeDisabled();
     });
   });
 
@@ -74,7 +69,7 @@ describe("percent off from a quantity", () => {
     const onSaved = vi.fn();
     api.put.mockResolvedValue({ data: { id: "p1" } });
     field({}, onSaved);
-    pick("percent");
+    pickDiscount("percent");
     fireEvent.click(screen.getByTestId("product-percent-add"));
     type("product-percent-qty", ["5", "10"]);
     type("product-percent-value", ["10", "15"]);
@@ -83,9 +78,20 @@ describe("percent off from a quantity", () => {
     expect(api.put).toHaveBeenCalledWith(ROUTE, { steps: STEPS });
   });
 
+  it("taking off the wrong step clears its error", () => {
+    field();
+    pickDiscount("percent");
+    fireEvent.click(screen.getByTestId("product-percent-add"));
+    type("product-percent-value", ["10", ""]);
+    fireEvent.click(screen.getByTestId("product-percent-save"));
+    expect(screen.getByText(t.percent_invalid)).toBeTruthy();
+    fireEvent.click(screen.getAllByTestId("product-percent-drop")[1]);
+    expect(screen.queryByText(t.percent_invalid)).toBeNull();
+  });
+
   it("three steps at most, and a step can be taken off", () => {
     field();
-    pick("percent");
+    pickDiscount("percent");
     fireEvent.click(screen.getByTestId("product-percent-add"));
     fireEvent.click(screen.getByTestId("product-percent-add"));
     expect(screen.queryByTestId("product-percent-add")).toBeNull();
@@ -104,7 +110,7 @@ describe("percent off from a quantity", () => {
     [["5", "10"], ["10", "10"], "percent_rising"],
   ])("%j then %j: nothing is sent", (first, second, key) => {
     field();
-    pick("percent");
+    pickDiscount("percent");
     fireEvent.click(screen.getByTestId("product-percent-add"));
     type("product-percent-qty", [first[0], second[0]]);
     type("product-percent-value", [first[1], second[1]]);
@@ -121,7 +127,7 @@ describe("percent off from a quantity", () => {
   ])("a refusal keeps the form and says why", async (err, message) => {
     api.put.mockRejectedValue(err);
     field();
-    pick("percent");
+    pickDiscount("percent");
     fireEvent.click(screen.getByTestId("product-percent-save"));
     expect(await screen.findByText(message)).toBeTruthy();
     expect(screen.getByTestId("product-percent-form")).toBeTruthy();

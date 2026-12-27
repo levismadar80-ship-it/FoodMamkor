@@ -86,8 +86,10 @@ PUT /producers/me/product-groups/assign	moves	as: product_ids
 PUT /producers/me/products/{product_id}/group	group_id	as: section_id
 POST /producers/me/product-orders/sold-out	order_id	no: answers one order only; the tool answers every order of the day, and decline_order one of them
 POST /product-orders	expected_total_agorot	no: the screen sends the total it showed; the tool prices the cart again and signs the preview
-POST /product-orders	gift	todo: send an order as a gift to someone else
-POST /product-orders	runs_out	todo: what to do when a product runs out
-PUT /producers/me/products/{product_id}/ordering	min_order_qty	todo: the fewest units of a product in one order
-PUT /producers/me/products/{product_id}/ordering	order_qty_step	todo: the step above the fewest units
-PUT /producers/me/products/{product_id}/ordering	pairs_with	todo: her products shown under «goes well with»
+POST /product-orders	gift	no: another person's name and phone; the buyer types them on the order page herself
+POST /product-orders	runs_out	no: the buyer's own choice on the order page; without it, a product that ran out comes off the order
+PUT /producers/me/products/{product_id}/ordering	pairs_with	no: she picks them from her own products in the dashboard, beside their photos
+PUT /producers/me/product-orders/{order_id}/lines	items	as: change_lines
+PUT /producers/me/product-orders/{order_id}/lines	free_items	as: add_free_lines
+PUT /producers/me/product-orders/{order_id}/lines	keep	no: the tool fills it with the lines nobody asked to change
+PUT /producers/me/punch-card	needed	as: orders_needed

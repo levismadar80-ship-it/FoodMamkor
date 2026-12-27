@@ -79,6 +79,7 @@ from app.utils.weekdays import days_of, mask_of
 _PRODUCTS_URL = "producer/dashboard/offer"
 _DAYS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
 _PER_DAY_MAX = 999
+_ORDER_QTY_MAX = 99
 _TRIES = "60/hour"  # as the dashboard's own routes
 _GROUPS_PAGE = 3
 # So the preview of all of them fits what the dashboard assistant can read.
@@ -90,11 +91,26 @@ _SETTING_FIELDS = {
     "can_order": "is_orderable",
     "days_ahead": "lead_days",
     "per_day": "daily_limit",
+    "min_order_qty": "min_order_qty",
+    "order_qty_step": "order_qty_step",
     "sale_days": "available_weekdays",
     "ships": "ships",
 }
+# Argument → its smallest and largest number, as in ProductOrderingIn.
+_SETTING_NUMBERS = {
+    "days_ahead": (1, PRODUCT_LEAD_DAYS_MAX),
+    "per_day": (1, _PER_DAY_MAX),
+    "min_order_qty": (2, _ORDER_QTY_MAX),
+    "order_qty_step": (2, _ORDER_QTY_MAX),
+}
 _SIZE_CLEARABLE = ("price_ils", "per_day")
-_SETTING_CLEARABLE = ("days_ahead", "per_day", "sale_days")
+_SETTING_CLEARABLE = (
+    "days_ahead",
+    "per_day",
+    "min_order_qty",
+    "order_qty_step",
+    "sale_days",
+)
 
 
 # ---------------------------------------------------------------- helpers
@@ -228,6 +244,8 @@ def _ordering_view(product: Product) -> dict[str, Any]:
         "can_order": bool(product.is_orderable),
         "days_ahead": product.lead_days,
         "per_day": product.daily_limit,
+        "min_order_qty": product.min_order_qty,
+        "order_qty_step": product.order_qty_step,
         "sale_days": [_DAYS[d] for d in days_of(mask)],  # type: ignore[arg-type]
         "ships": bool(product.ships) and not product.contains_alcohol,
     }
@@ -320,10 +338,10 @@ def tool_list_addon_groups(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
 # ------------------------------------------------------ update_product_settings
 
 
-def _whole_number(name: str, value: Any, top: int) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= top:
+def _whole_number(name: str, value: Any, top: int, low: int = 1) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= top:
         raise ToolInputError(
-            f"{name} must be a whole number from 1 to {top}; to remove it, "
+            f"{name} must be a whole number from {low} to {top}; to remove it, "
             "name it in clear"
         )
     return value
@@ -337,9 +355,11 @@ def _settings_change(arguments: dict[str, Any], clear: list[str]) -> dict[str, A
             if not isinstance(arguments[name], bool):
                 raise ToolInputError(f"{name} must be true or false")
             fields[_SETTING_FIELDS[name]] = arguments[name]
-    for name, top in (("days_ahead", PRODUCT_LEAD_DAYS_MAX), ("per_day", _PER_DAY_MAX)):
+    for name, (low, top) in _SETTING_NUMBERS.items():
         if name in arguments:
-            fields[_SETTING_FIELDS[name]] = _whole_number(name, arguments[name], top)
+            fields[_SETTING_FIELDS[name]] = _whole_number(
+                name, arguments[name], top, low
+            )
     if "sale_days" in arguments:
         days = arguments["sale_days"]
         if not isinstance(days, list) or not days or set(map(str, days)) - set(_DAYS):
@@ -1024,7 +1044,8 @@ PRODUCT_SETUP_TOOLS: list[dict[str, Any]] = [
         "title": "Change how products are ordered",
         "description": (
             "For one or more products: open or close ordering, how many days "
-            "ahead, how many per day, on which days it is sold, whether it "
+            "ahead, how many per day, the fewest units in an order and the step "
+            "above it, on which days it is sold, whether it "
             "ships. Send only what changes; to remove a limit, name it in "
             "clear. Preview first, then confirm with the token."
         ),
@@ -1050,6 +1071,18 @@ PRODUCT_SETUP_TOOLS: list[dict[str, Any]] = [
                     "minimum": 1,
                     "maximum": _PER_DAY_MAX,
                     "description": "The most units for one pickup day, all sizes together.",
+                },
+                "min_order_qty": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": _ORDER_QTY_MAX,
+                    "description": "The fewest units one order may ask for.",
+                },
+                "order_qty_step": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": _ORDER_QTY_MAX,
+                    "description": "Units go up by this many; a box of 6 = 6.",
                 },
                 "sale_days": {
                     "type": "array",

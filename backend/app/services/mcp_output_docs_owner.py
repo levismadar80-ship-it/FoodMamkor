@@ -765,6 +765,8 @@ _PRODUCT_SETTINGS: Docs = {
     "can_order": "False: shown on the page, not for ordering.",
     "days_ahead": "How many days ahead it must be ordered; null = no limit of its own.",
     "per_day": "The most units for one pickup day; null = no limit.",
+    "min_order_qty": "The fewest units one order may ask for; null = no rule.",
+    "order_qty_step": "Units go up by this many; null = no rule.",
     "sale_days": "The days it can be ordered for.",
     "ships": "True when it can be sent anywhere in the country.",
 }

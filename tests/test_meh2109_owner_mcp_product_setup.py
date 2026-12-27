@@ -70,6 +70,19 @@ def test_the_limits_are_set_and_cleared(setup):
     assert row.ships is True  # not named: kept
 
 
+def test_the_smallest_order_and_its_step(setup):
+    s = setup
+    args = {"product_ids": [s.pid], "min_order_qty": 6, "order_qty_step": 3}
+    _, done = _do(s, "update_product_settings", args)
+    row = s.db.get(Product, s.product.id)
+    assert (row.min_order_qty, row.order_qty_step) == (6, 3)
+    assert done["products"][0]["min_order_qty"] == 6
+    clear = {"product_ids": [s.pid], "clear": ["min_order_qty", "order_qty_step"]}
+    _do(s, "update_product_settings", clear)
+    row = s.db.get(Product, s.product.id)
+    assert (row.min_order_qty, row.order_qty_step) == (None, None)
+
+
 def test_what_the_dashboard_skips_in_silence_is_refused(setup):
     s = setup
     s.product.contains_alcohol = True
@@ -90,6 +103,7 @@ def test_what_the_dashboard_skips_in_silence_is_refused(setup):
         ({"sale_days": ["someday"]}, "sale_days"),
         ({"per_day": 0}, "per_day"),
         ({"days_ahead": True}, "days_ahead"),
+        ({"min_order_qty": 1}, "from 2 to 99"),
         ({"can_order": "no"}, "can_order"),
         ({"clear": ["ships"]}, "not one of"),
     ],
