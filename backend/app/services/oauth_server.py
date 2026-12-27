@@ -347,7 +347,13 @@ def _approve_admin(db: Session, user: User, req: AuthorizeRequest) -> str:
     return _add_grant(db, user, req, producer_id=None)
 
 
-def _add_grant(db: Session, user: User, req: AuthorizeRequest, producer_id: Any) -> str:
+def _add_grant(
+    db: Session,
+    user: User,
+    req: AuthorizeRequest,
+    producer_id: Any,
+    customer_details: bool = False,
+) -> str:
     code = secrets.token_urlsafe(32)
     now = utc_now()
     db.add(
@@ -358,6 +364,7 @@ def _add_grant(db: Session, user: User, req: AuthorizeRequest, producer_id: Any)
             client_id=req.client.client_id,
             client_name=req.client.name,
             scope=req.scope,
+            customer_details_since=now if customer_details else None,
             token_version=user.token_version or 0,
             created_at=now,
             code_hash=token_hash(code),
@@ -373,10 +380,13 @@ def _add_grant(db: Session, user: User, req: AuthorizeRequest, producer_id: Any)
     return _append_query(req.redirect_uri, query)
 
 
-def approve(db: Session, user: User, req: AuthorizeRequest) -> str:
+def approve(
+    db: Session, user: User, req: AuthorizeRequest, customer_details: bool = False
+) -> str:
     """The user said yes: one connection per (owner, business, app), or per
     (customer, app) — a new approval replaces the old one. Returns the
-    redirect URL with the code."""
+    redirect URL with the code. customer_details: the owner ticked «customer
+    details» on the consent page; nothing for the other audiences."""
     # Serialize approvals of one user, so two tabs cannot leave two rows.
     db.query(User).filter(User.id == user.id).with_for_update().one()
     if req.audience == CUSTOMER:
@@ -391,7 +401,13 @@ def approve(db: Session, user: User, req: AuthorizeRequest) -> str:
     ).delete(synchronize_session=False)
     # The legacy Column-style User model types this as Column[UUID].
     _make_room(db, cast(uuid.UUID, user.producer_id))
-    return _add_grant(db, user, req, producer_id=user.producer_id)
+    return _add_grant(
+        db,
+        user,
+        req,
+        producer_id=user.producer_id,
+        customer_details=customer_details,
+    )
 
 
 def deny_url(req: AuthorizeRequest) -> str:
@@ -559,6 +575,18 @@ class OwnerSession:
 
     def has_scope(self, scope: str) -> bool:
         return scope in (self.grant.scope or "").split()
+
+    @property
+    def customer_details_hidden(self) -> str | None:
+        """What stands in place of a customer's name and words, or None when
+        the owner lets this app see them. Read from the row on every call, so
+        switching it off works at once."""
+        # Imported here: mcp_customer_details reaches the tool modules.
+        from app.services.mcp_customer_details import switched_off_text
+
+        if self.grant.customer_details_since is not None:
+            return None
+        return switched_off_text()
 
 
 def _user_problem(db: Session, grant: OAuthGrant) -> str | None:

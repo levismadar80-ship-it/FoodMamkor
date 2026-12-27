@@ -408,6 +408,7 @@ def test_tools_list_and_initialize_are_the_owner_server(client, db):
         "save_location",
         "delete_location",
         "get_customer_numbers",
+        "list_my_customers",
         "update_opening_hours",
         "list_my_events",
         "create_event",

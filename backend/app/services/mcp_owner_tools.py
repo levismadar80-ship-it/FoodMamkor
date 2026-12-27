@@ -62,6 +62,7 @@ from app.services.mcp_owner_product_setup import (
     PRODUCT_SETUP_TOOLS,
 )
 from app.services.mcp_owner_profile import PROFILE_HANDLERS, PROFILE_TOOLS
+from app.services.mcp_customer_details import guarded
 from app.services.mcp_protocol import McpServer
 from app.services.oauth_server import OwnerSession
 
@@ -165,28 +166,31 @@ TOOLS = [
 OWNER_SERVER = McpServer(
     tools=TOOLS,
     handlers={
-        "get_my_business": get_my_business,
-        **PAGE_HANDLERS,
-        **PAGE_WRITE_HANDLERS,
-        **PROFILE_HANDLERS,
-        **PRODUCT_SETUP_HANDLERS,
-        **PAGE_CONTENT_HANDLERS,
-        **SECTION_HANDLERS,
-        **SCHEDULE_HANDLERS,
-        **PLACE_HANDLERS,
-        **CUSTOMER_HANDLERS,
-        **HOURS_HANDLERS,
-        **EVENT_HANDLERS,
-        **WORKSHOP_HANDLERS,
-        **GROUP_BUY_HANDLERS,
-        **RESCUE_HANDLERS,
-        **RECIPE_HANDLERS,
-        **REVIEW_HANDLERS,
-        **ORDER_SETTINGS_HANDLERS,
-        **PUNCH_CARD_HANDLERS,
-        **ORDER_HANDLERS,
-        **ORDER_EDIT_HANDLERS,
-        **ORDER_STATUS_HANDLERS,
+        name: guarded(handler)
+        for name, handler in {
+            "get_my_business": get_my_business,
+            **PAGE_HANDLERS,
+            **PAGE_WRITE_HANDLERS,
+            **PROFILE_HANDLERS,
+            **PRODUCT_SETUP_HANDLERS,
+            **PAGE_CONTENT_HANDLERS,
+            **SECTION_HANDLERS,
+            **SCHEDULE_HANDLERS,
+            **PLACE_HANDLERS,
+            **CUSTOMER_HANDLERS,
+            **HOURS_HANDLERS,
+            **EVENT_HANDLERS,
+            **WORKSHOP_HANDLERS,
+            **GROUP_BUY_HANDLERS,
+            **RESCUE_HANDLERS,
+            **RECIPE_HANDLERS,
+            **REVIEW_HANDLERS,
+            **ORDER_SETTINGS_HANDLERS,
+            **PUNCH_CARD_HANDLERS,
+            **ORDER_HANDLERS,
+            **ORDER_EDIT_HANDLERS,
+            **ORDER_STATUS_HANDLERS,
+        }.items()
     },
     instructions=INSTRUCTIONS,
     server_info={

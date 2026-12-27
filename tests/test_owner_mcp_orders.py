@@ -80,7 +80,8 @@ def test_get_order_leaves_out_phone_and_address(client, db, flag_on):
     text = str(body)
     assert PHONE_STORED not in text
     assert "הרצל 1" not in text
-    assert body["customer_name"] == "דנה לוי"
+    # Her name too, until the owner switches it on (test_meh2109_customer_details_switch).
+    assert "דנה" not in text
 
 
 def test_confirm_previews_first_and_applies_only_with_the_token(client, db, flag_on):
@@ -360,13 +361,19 @@ def test_get_order_shows_the_add_ons_of_each_line(client, db, flag_on):
     # MEH-4572: the kitchen reads the add-ons from the order the AI summarises.
     shop, token = _shop_and_token(client, db)
     order = stored_order(db, shop)
-    db.add(ProductOrderItem(
-        order_id=order.id, product_id=shop.bread.id, name="כריך", unit_price_agorot=4100, qty=1,
-        options=[
-            {"group": "לחם", "name": "מלא", "price_agorot": 300},
-            {"group": "תוספות", "name": "ביצה", "price_agorot": 400, "qty": 2},
-        ],
-    ))
+    db.add(
+        ProductOrderItem(
+            order_id=order.id,
+            product_id=shop.bread.id,
+            name="כריך",
+            unit_price_agorot=4100,
+            qty=1,
+            options=[
+                {"group": "לחם", "name": "מלא", "price_agorot": 300},
+                {"group": "תוספות", "name": "ביצה", "price_agorot": 400, "qty": 2},
+            ],
+        )
+    )
     db.commit()
     body = _ok(_call(client, token, "get_order", {"order_id": str(order.id)}))
     assert body["items"][0]["options"] == [
@@ -374,9 +381,22 @@ def test_get_order_shows_the_add_ons_of_each_line(client, db, flag_on):
         {"group": "תוספות", "name": "ביצה", "qty": 2},
     ]
     plain = stored_order(db, shop)
-    db.add(ProductOrderItem(order_id=plain.id, product_id=shop.bread.id, name="כריך", unit_price_agorot=3000, qty=1))
+    db.add(
+        ProductOrderItem(
+            order_id=plain.id,
+            product_id=shop.bread.id,
+            name="כריך",
+            unit_price_agorot=3000,
+            qty=1,
+        )
+    )
     db.commit()
-    assert _ok(_call(client, token, "get_order", {"order_id": str(plain.id)}))["items"][0]["options"] == []
+    assert (
+        _ok(_call(client, token, "get_order", {"order_id": str(plain.id)}))["items"][0][
+            "options"
+        ]
+        == []
+    )
 
 
 def test_a_refused_change_reads_as_the_validator_wrote_it(client, db, flag_on):

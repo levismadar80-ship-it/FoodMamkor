@@ -16,6 +16,7 @@ from test_meh2109_owner_mcp_product_setup import setup  # noqa: F401
 from test_owner_mcp_orders import _error, _ok, flag_on  # noqa: F401
 
 TOOL = "get_customer_numbers"
+WORDS = ("names", "dashboard_url")
 
 
 @pytest.fixture
@@ -47,7 +48,7 @@ def test_every_group_is_counted_once_per_phone(s):
     _order(s, "972520000005", 1, "declined")  # never a customer
     _order(s, "", 1)  # deleted her account
     out = _ok(s.call(TOOL, {}))
-    assert {k: v for k, v in out.items() if k != "dashboard_url"} == {
+    assert {k: v for k, v in out.items() if k not in WORDS} == {
         "customers": 5,
         "ordered_more_than_once": 3,
         "ordered_last_30_days": 3,
@@ -80,7 +81,7 @@ def test_nothing_about_anyone_is_in_the_answer(s):
     s.db.commit()
     out = _ok(s.call(TOOL, {}))
     assert out["customers"] == 1
-    assert all(isinstance(v, int) for k, v in out.items() if k != "dashboard_url")
+    assert all(isinstance(v, int) for k, v in out.items() if k not in WORDS)
     for told in ("דנה", "9876543", "אלרגית", "טובה"):
         assert told not in str(out)
 

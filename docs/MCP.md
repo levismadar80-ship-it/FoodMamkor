@@ -474,6 +474,7 @@ asks. The public server above is untouched and stays anonymous.
 | `answer_holiday_hours` | `business:write` | open as usual, or closed, on the coming holiday days she has not set |
 | `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand) with hours, phone, pickup days, order cutoff and pickup note; the street is never sent, and a pickup note of a place whose street is hidden is not sent either |
 | `get_customer_numbers` | `business:read` | how many customers she has, came back, are new or went quiet; numbers only, never who they are |
+| `list_my_customers` | `business:read` + the customer details switch | who ordered since 15/1/2027: name, how many orders, the day of the last one; no phone, sum or note. Not offered to the dashboard assistant |
 | `save_location` | `business:write` | add a place by its town, or change one; a street address and pin stay in the dashboard |
 | `delete_location` | `business:write` | delete a place, saying what goes with it (order times, alerts, surprise bags) |
 | `update_opening_hours` | `business:write` | change or clear one place's regular opening hours (the dashboard's location save, AI check of a live page included). Address, kind and the main place stay in the dashboard |
@@ -537,13 +538,13 @@ The order tools answer only when ordering is switched on
   another order or move, and it dies when the order changes underneath it. MCP
   hints are advice to the client, not a guarantee; this makes the confirmation
   step something the server holds.
-- **No phone and no street address.** An AI app gets the customer's name and
-  city, not her phone or address; those stay in the dashboard
+- **No phone and no street address.** An AI app gets the delivery town, when it
+  is a town the site knows, and not the customer's phone or address; those stay in the dashboard
   (`dashboard_url` in every answer). The owner rarely needs them in a chat, and
-  a chat transcript is a place they would otherwise be copied to. Free text
-  is passed as written (the customer's note, an item note, the owner's own
-  note), so a number a customer typed there reaches the app; the instructions
-  tell it to treat that text as data.
+  a chat transcript is a place they would otherwise be copied to. The
+  customer's name and notes need the switch («Customer details» below); with it
+  on they are passed as written, so a number a customer typed there reaches the
+  app, and the instructions tell it to treat that text as data.
 - **What is previewed is what is applied.** The preview returns `will_apply`,
   the exact arguments the token is bound to. Agorot must be whole numbers as
   sent (no `"6000"`, no `true`), and `slot_start` must carry a UTC offset,
@@ -554,6 +555,30 @@ The order tools answer only when ordering is switched on
   the move rolls back and comes back as a tool error, never a 500.
 - **No `producer_id` argument**, as for every owner tool: the business comes
   from the connection.
+
+## Customer details
+
+A customer's name (`customer_name`), her note on an order (`customer_note`) and
+her note on one line (`items[].note`) leave only through a connection whose
+`oauth_grants.customer_details_since` is set. The owner sets it: an unticked line
+on the consent page, or the switch «פרטי לקוחות» on that app's row in her
+settings. It is not an OAuth scope, so an app can neither ask for it nor lose a
+connection over it, and no tool changes it.
+
+- `services/mcp_customer_details.py` `guarded` wraps the whole handler table of
+  the owner server, so a new tool hides them without doing anything.
+- Off is the default, for connections made before 27/12/2026 too. In place of
+  each value the answer says it is hidden and gives the link to the switch.
+- The switch is read on every call: off works on the next one. What the app has
+  already read stays with the company that runs it; the card says so.
+- Her own note on an order (`owner_note`), phones and streets are never sent.
+- With the switch on, names on the orders themselves have no start date: the
+  policy told customers about those before 27/12/2026 too. What the owner types
+  herself (a proposal's note, an off-menu line) is not checked for names.
+- `list_my_customers` counts only orders from `CUSTOMER_LIST_FROM`, the day
+  /privacy names to customers. Never move it earlier; moving it later changes
+  the policy too (`tests/test_meh2109_customer_details_switch.py` holds the two).
+- The dashboard assistant has no consent step and never gets any of it.
 
 ## What ends a connection
 

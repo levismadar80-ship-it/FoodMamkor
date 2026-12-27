@@ -32,12 +32,17 @@ from sqlalchemy.orm import Session
 
 from app.models import Producer, User
 from app.services.ai_text import clean_for_reader
-from app.services.mcp_owner_tools import OWNER_SERVER, TOOLS, OwnerContext
+from app.services.mcp_customer_details import DASHBOARD_HIDDEN
+from app.services.mcp_owner_customers import CONNECTED_APPS_ONLY
+from app.services.mcp_owner_tools import OWNER_SERVER, OwnerContext
+from app.services.mcp_owner_tools import TOOLS as OWNER_TOOLS
 from app.services.mcp_protocol import ToolCrash, call_tool
 
 # The dashboard is her own signed-in session: it may read and write her page.
 DASHBOARD_SCOPE = "business:read business:write"
 _CONFIRM_KEYS = ("confirm", "confirm_token")
+# A tool that answers only behind the switch of a connected app is no tool here.
+TOOLS = [t for t in OWNER_TOOLS if t["name"] not in CONNECTED_APPS_ONLY]
 # A tool result handed back to the model is cut at this many characters.
 RESULT_MAX = 12_000
 
@@ -72,6 +77,13 @@ class _DashboardSession:
 
     def has_scope(self, scope: str) -> bool:
         return scope in self.grant.scope.split()
+
+    @property
+    def customer_details_hidden(self) -> str:
+        """Always hidden here (PR 6979 review, 21/12): the dashboard chat has
+        no consent step like the AI connector's, so what a customer typed about
+        herself never reaches the model from here."""
+        return DASHBOARD_HIDDEN
 
 
 @dataclass
@@ -194,39 +206,11 @@ def run_for_model(
                 if k not in ("confirm_token", "next_step")
             },
         }
-    text = _fit(_without_customer_text(payload))
+    text = _fit(payload)
     if change is not None and text == _TOO_LONG:
         # The model could not describe it, so she must not get a button for it.
         return _TOO_LONG_CHANGE, True, None
     return text, is_error, change
-
-
-# Privacy (PR 6979 review, 21/12): the dashboard chat has no connect-and-consent
-# step like the AI connector (ai_connect section), so what a customer typed
-# about herself never reaches the model from here: her name, her order note
-# and the note on each line. The owner reads them on the order card
-# (dashboard_url); the connector, behind its consent screen, still returns
-# them. The owner's internal order note is hidden too: the privacy notice says
-# it may hold a customer's allergy. A proposal's note (what she tells the
-# customer) stays.
-_CUSTOMER_KEYS = frozenset({"customer_name", "customer_note", "owner_note"})
-_HIDDEN = "Not shown in this chat. The owner sees it on the order card."
-
-
-def _without_customer_text(value: Any, key: str | None = None) -> Any:
-    if isinstance(value, dict):
-        out: dict[str, Any] = {}
-        for k, v in value.items():
-            if k in _CUSTOMER_KEYS and v:
-                out[k] = _HIDDEN
-            elif k == "note" and key == "items" and v:
-                out[k] = _HIDDEN
-            else:
-                out[k] = _without_customer_text(v, k)
-        return out
-    if isinstance(value, list):
-        return [_without_customer_text(v, key) for v in value]
-    return value
 
 
 _TOO_LONG = json.dumps({"truncated": True, "error": "The result is too long to show."})

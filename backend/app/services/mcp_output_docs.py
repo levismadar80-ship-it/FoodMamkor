@@ -309,13 +309,13 @@ _OWNER_ORDER_FIELDS: Docs = {
         "(ISO 8601, Israel time); null until set. When set, it is the hour to say."
     ),
     "agreed_end": "The agreed hour, end (ISO 8601, Israel time); null until set.",
-    "customer_name": "The customer's name.",
-    "gift_recipient_name": "Who a gift order is delivered to; the customer still pays, so nothing is collected at the door. Null when it is not a gift.",
+    "customer_name": "Who ordered, or that it is hidden: names need the customer details switch.",
+    "gift_recipient_name": "Who a gift order is delivered to; the customer still pays, so nothing is collected at the door. Null when it is not a gift; hidden like customer_name.",
     "if_runs_out": (
         "What the customer asked for if a product runs out: replace (something"
         " similar) or ask (speak to them first); null: take it off the order."
     ),
-    "gift_message": "The greeting the customer wrote for the gift; null when none.",
+    "gift_message": "The greeting the customer wrote for the gift; null when none, hidden like customer_name.",
     "total": f"Total, as text with a {_CUR} sign: final once set, else the estimate.",
     "total_agorot": f"The same total as a number, in agorot (1 {_CUR} = 100).",
     "is_custom": "True for a custom request («בקשה אישית»): no lines, the customer's text is in the note, priced by your proposal.",
@@ -351,8 +351,8 @@ _OWNER_ORDER_FIELDS: Docs = {
         "code is not shown here or in the dashboard; she reads it from the customer."
     ),
     "delivery_city": "Delivery town; null for a pickup.",
-    "customer_note": "The customer's note on the order.",
-    "owner_note": "Your private note on this order. The customer never sees it.",
+    "customer_note": "The customer's note on the order; hidden like customer_name.",
+    "owner_note": "She has a private note on this order; its text is only in the dashboard.",
     "proposal": "The change you offered; null unless change_proposed.",
     "proposal.slot_start": "Offered time, start (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.slot_end": "Offered time, end (ISO 8601 with a UTC offset; say it in Israel time).",

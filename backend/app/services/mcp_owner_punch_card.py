@@ -180,12 +180,15 @@ def tool_mark_punch_gift(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     args = {"order_id": str(order.id), "given": given}
     before = {"given": order.punch_gift_at is not None}
     action = (
-        f"Mark the punch card gift of {order.customer_name} as handed over"
+        "Mark the punch card gift as handed over"
         if given
-        else f"Take back the gift mark of {order.customer_name}"
+        else "Take back the gift mark"
     )
     if not _confirm_flag(arguments):
-        return _page_preview(ctx, tool, action, args, before, {"given": given})
+        # Whose card it is goes in its own field, never inside a sentence:
+        # mcp_customer_details.py hides names by field.
+        preview = _page_preview(ctx, tool, action, args, before, {"given": given})
+        return {**preview, "customer_name": order.customer_name}
     if not _page_token_ok(ctx, tool, args, before, arguments.get("confirm_token")):
         db.rollback()
         raise _stale()

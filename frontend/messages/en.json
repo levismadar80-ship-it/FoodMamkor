@@ -7151,7 +7151,7 @@
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
-            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, the name on your account, your orders and their status; for a business, the page details and what is on it, the orders received with the name, city and note given in them (without phone or street address), the reviews customers wrote (without the writer's name) and the figures on visits to the page. If you also allowed the assistant to sign you up and reserve for you, then for an event, a workshop or a surprise bag it checks for you, it sees whether you already signed up, joined a waitlist or asked to take part, and how many bags you reserved, even if you did so directly on the site. It also receives the pickup code of a reserved bag, and a message if you cannot reserve right now because two bags were not collected. For a sign-up, it sees which details go to the business (name, phone and email), but does not receive the phone and email themselves. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
+            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, the name on your account, your orders and their status; for a business, the page details and what is on it, the orders received and the delivery city, the reviews customers wrote (without the writer's name) and the figures on visits to the page. Customer details reach the assistant only if the business switched on a separate permission for it, which is off to begin with. When it is on, the assistant also sees the name and the notes given in an order, and a list of those who ordered from 15 January 2027 on: name, how many orders and when the last one was. A phone number, a street address and the business's own internal notes do not reach the assistant even then, unless the customer wrote them in a note. If you also allowed the assistant to sign you up and reserve for you, then for an event, a workshop or a surprise bag it checks for you, it sees whether you already signed up, joined a waitlist or asked to take part, and how many bags you reserved, even if you did so directly on the site. It also receives the pickup code of a reserved bag, and a message if you cannot reserve right now because two bags were not collected. For a sign-up, it sees which details go to the business (name, phone and email), but does not receive the phone and email themselves. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
           },
           "business_billing": {
             "label": "Billing a business:",
@@ -7417,7 +7417,7 @@
       },
       "customers": {
         "title": "3. Customer details",
-        "body": "A seller that asks for its orders to be sent also to extra email addresses or WhatsApp numbers is responsible for making sure only people who handle orders on its behalf receive them, and that whoever receives them keeps customer details with the same care the seller itself gives them. A seller may use a customer's details only to handle the order, and may not send them advertising without their consent."
+        "body": "A seller that asks for its orders to be sent also to extra email addresses or WhatsApp numbers is responsible for making sure only people who handle orders on its behalf receive them, and that whoever receives them keeps customer details with the same care the seller itself gives them. A seller may use a customer's details only to handle orders and to know its own customers, and may not send them advertising without their consent. This also holds when it connects an AI assistant and lets it see customer details."
       },
       "pricing": {
         "title": "4. Prices and payment",
@@ -11462,6 +11462,9 @@
         "connected_on": "Connected on {date}",
         "last_used": "last used on {date}",
         "never_used": "not used yet",
+        "customer_details": "Customer details",
+        "customer_details_hint": "When this is on, {app} sees names, order notes, how many times they ordered and when last.",
+        "customer_details_after_off": "Once switched off, what was already read stays with the company that runs {app}.",
         "disconnect": "Disconnect",
         "confirm_prompt": "Disconnect {app}? To connect it again, you will need to approve it again from the assistant.",
         "confirm_submit": "Yes, disconnect",
@@ -13979,10 +13982,13 @@
     },
     "change": {
       "apply": "Apply change",
-      "dropped": "The change was not saved. Your shop stays as it was.",
+      "dropped": "The change was not saved, and everything stays as it was.",
+      "failed": "We are not sure the change was saved. Try again in a moment.",
       "tools": {
         "update_page_details": "Update payment and delivery in the shop",
         "set_availability": "Update availability for orders",
+        "set_availability_accepting_orders": "Go back to taking orders",
+        "set_availability_on_vacation": "Go on a break, shown to customers in the shop",
         "update_product": "Update a product",
         "create_product": "Add a product",
         "update_business_profile": "Update business and contact details",
@@ -13995,10 +14001,14 @@
         "delete_location": "Delete a branch, pickup point or stand",
         "create_event": "Add an event",
         "update_event": "Update an event",
+        "update_event_cancel": "Cancel an event and tell the people who signed up",
         "create_workshop": "Add a workshop",
         "update_workshop": "Update a workshop",
+        "update_workshop_cancel": "Cancel a workshop and tell the people who signed up",
         "create_group_buy": "Open a group buy",
         "set_group_buy_status": "Cancel a group buy or mark it fulfilled",
+        "set_group_buy_status_cancelled": "Cancel a group buy and tell the people who joined",
+        "set_group_buy_status_fulfilled": "Mark a group buy as completed",
         "create_rescue_bag": "Add a surprise bag",
         "cancel_rescue_bag": "Cancel a surprise bag and its reservations",
         "create_recipe": "Add a recipe",
@@ -14019,7 +14029,7 @@
         "update_order_status_undo_no_show": "Take back the did-not-come mark",
         "update_order_status_cancel": "Cancel a customer's order",
         "update_order_status_stop_repeat": "Stop a customer's weekly order",
-        "sold_out_for_day": "Mark a product sold out and take it off one day's orders",
+        "sold_out_for_day": "Mark a product sold out and take it off that day's existing orders",
         "update_product_settings": "Update how products are ordered",
         "set_product_sizes": "Update a product's sizes or flavours",
         "save_addon_group": "Add or update an add-on group",
@@ -14288,6 +14298,8 @@
     "can_heading": "What the connection allows",
     "scope_read": "Read what is in your shop (details, contact details, hours, products, events, workshops, group buys, surprise bags and recipes), your orders, your reviews and the figures on visits to your shop",
     "scope_write": "Update for you your shop, contact details and hours. Update and delete products and recipes. Update and cancel events, workshops, group buys and surprise bags. Open and close new orders, confirm, decline or change orders, and reply to reviews. Customers affected by a cancellation are notified. Every change goes through the same check as a change you make yourself on Mehamakor.",
+    "customer_details": "Also see customer details: the name, what they wrote in the order notes, and how many times they ordered and when last",
+    "customer_details_hint": "Optional. You can switch it on or off later in your account settings, in the Security tab.",
     "ends_note": "The connection ends when you change your password or sign out of all devices.",
     "account_note": "Signed in as {email}",
     "return_note": "After you approve, you'll go back to {host}.",
