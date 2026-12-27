@@ -45,8 +45,10 @@ test.describe("a delivery order, buyer to driver (MEH-4467)", () => {
   test.skip(!LOCAL_BACKEND, NO_LOCAL_BACKEND);
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the project (device and engine), not the page: one owner login per run
   test.skip(({ isMobile, browserName }) => !isMobile || browserName !== "chromium", "the Chromium phone project only");
+
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's repeat index (one link a day, 20 orders an hour per IP), not on the page
   test.beforeEach(() => test.skip(test.info().repeatEachIndex >= REPEATS, "a day of its own for two repeats only"));
+
   test.describe.configure({ timeout: 180_000 });
 
   test("ordered, confirmed, delivered: each side sees what the other did", async ({ page, browser }) => {
