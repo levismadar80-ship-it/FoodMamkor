@@ -10,9 +10,16 @@ from datetime import timedelta
 from app.models.models import Experience, Registration
 import app.services.experience_writes as ew
 import app.services.registration_waitlist as wl
-from app.utils.clock import israel_today
+from app.utils.clock import israel_today, utc_now
 from conftest import auth_header
+from test_meh2763_registrations import _event, _owner, _signup
 from test_meh3441_session_signups import D1, _join, _s, _workshop, mail  # noqa: F401
+
+
+def _join_event(client, ev, email, **extra):
+    return client.post(
+        f"/events/{ev.id}/registrations", json={**_signup(email=email), **extra}
+    )
 
 
 def _offers(mail):
@@ -69,3 +76,44 @@ class TestNoOfferTheFormWouldRefuse:
         assert _join(client, ex, "w@example.com", D1, waitlist=True).status_code == 201
         assert _cancel(client, db, "a@example.com").status_code == 200
         assert _offers(mail) == ["w@example.com"]
+
+
+class TestAnOfferThatWasLostIsMadeAgain:
+    """Bug 23: the day's email quota swallowed the offer, but the row was
+    stamped, and an offer was once per row, ever."""
+
+    def _event_full(self, client, db, waiting):
+        owner = _owner(db, email="o@example.com")
+        ev = _event(db, owner, max_participants=2)
+        for who in ("a@example.com", "b@example.com"):
+            assert _join_event(client, ev, who).status_code == 201
+        for who in waiting:
+            res = _join_event(client, ev, who, waitlist=True)
+            assert res.status_code == 201
+        return ev
+
+    def _stamp(self, db, email, ago):
+        row = db.query(Registration).filter_by(email=email).one()
+        row.waitlist_offered_at = utc_now() - ago
+        db.commit()
+
+    def test_a_day_later_the_next_free_place_reaches_her_again(self, client, db, mail):
+        self._event_full(client, db, ["w@example.com"])
+        assert _cancel(client, db, "a@example.com").status_code == 200
+        assert _offers(mail) == ["w@example.com"]
+        self._stamp(db, "w@example.com", timedelta(hours=25))
+        assert _cancel(client, db, "b@example.com").status_code == 200
+        assert _offers(mail) == ["w@example.com", "w@example.com"]
+
+    def test_within_the_day_she_is_not_asked_twice(self, client, db, mail):
+        self._event_full(client, db, ["w@example.com"])
+        assert _cancel(client, db, "a@example.com").status_code == 200
+        self._stamp(db, "w@example.com", timedelta(hours=2))
+        assert _cancel(client, db, "b@example.com").status_code == 200
+        assert _offers(mail) == ["w@example.com"]
+
+    def test_whoever_was_never_asked_comes_first(self, client, db, mail):
+        self._event_full(client, db, ["w@example.com", "x@example.com"])
+        self._stamp(db, "w@example.com", timedelta(days=2))
+        assert _cancel(client, db, "a@example.com").status_code == 200
+        assert _offers(mail) == ["x@example.com"]

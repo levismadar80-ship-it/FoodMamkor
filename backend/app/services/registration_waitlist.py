@@ -30,7 +30,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import BackgroundTasks, HTTPException
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -178,7 +178,8 @@ def offer_places(
     """MEH-3315: offer the freed places, in list order, to every party that
     fits — a party of 4 first in line is skipped while only 1 place is free,
     and a cancelled party of 4 can be offered to more than one visitor.
-    `places` None = no cap: one offer. Each row is offered once, ever."""
+    `places` None = no cap: one offer. A row is offered again only a day
+    after its last offer (offer_next)."""
     if places is None:
         one = offer_next(db, item, None, *scope)
         return [one[0]] if one else []
@@ -230,7 +231,7 @@ def offer_after_outside_drop(
 def offer_next(
     db: Session, item: Event | Experience, max_party: int | None = None, *scope: Any
 ) -> tuple[Offer, int] | None:
-    """Stamp the first waitlisted visitor not yet offered (whose party fits
+    """Stamp the first waitlisted visitor not offered in the last day (whose party fits
     `max_party`, when given) and return what send_waitlist_offer needs (plain
     values) with her party size, or None. The caller commits, then queues the
     email."""
@@ -242,11 +243,21 @@ def offer_next(
         .filter(
             column == item.id,
             Registration.status == "waitlisted",
-            Registration.waitlist_offered_at.is_(None),
+            # MEH-4467 (23): never offered first, then whoever was offered
+            # over a day ago, as group buys do (group_buy_capacity
+            # ._next_in_line). An offer the day's email quota swallowed, or
+            # one she missed, does not spend her turn for good.
+            or_(
+                Registration.waitlist_offered_at.is_(None),
+                Registration.waitlist_offered_at < utc_now() - OFFER_STANDS,
+            ),
             *([Registration.party_size <= max_party] if max_party is not None else []),
             *scope,  # MEH-3441: a freed place goes to the same date's list
         )
-        .order_by(Registration.created_at.asc())
+        .order_by(
+            Registration.waitlist_offered_at.asc().nullsfirst(),
+            Registration.created_at.asc(),
+        )
         .with_for_update(skip_locked=True)
         .first()
     )
