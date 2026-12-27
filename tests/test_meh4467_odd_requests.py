@@ -121,6 +121,20 @@ def test_a_workshop_or_an_event_that_is_not_on_earth_is_refused():
         assert ("lng",) in [e["loc"] for e in caught.value.errors()]
 
 
+@pytest.mark.parametrize("sent", ["NaN", "-Infinity", "1e999"])
+@pytest.mark.parametrize("shape", ['{"lat": %s}', '{"name": {"deep": [%s]}, "lat": 1}'])
+def test_a_number_json_cannot_write_is_refused_and_not_a_server_error(
+    client, sent, shape
+):
+    """The raw body, as a robot sends it: Python's json reads these words."""
+    r = client.post(
+        "/auth/register/producer",
+        content=shape % sent,
+        headers={"Content-Type": "application/json"},
+    )
+    assert r.status_code == 422, r.text
+
+
 def test_a_search_near_nowhere_is_not_a_server_error(client, db):
     response = client.get("/producers", params={"lat": "NaN", "lng": "NaN"})
     assert response.status_code in (200, 422), response.text

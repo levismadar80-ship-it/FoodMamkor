@@ -255,7 +255,7 @@ def search_events(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     query = _event_filters(public_event_feed_query(db), arguments)
     total, rows = _page(
         query.options(joinedload(Event.producer)).order_by(
-            Event.event_date.asc(), Event.event_time.asc()
+            Event.event_date.asc(), Event.event_time.asc(), Event.id
         ),
         limit,
         offset,
@@ -348,7 +348,9 @@ def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
             )
         query = query.filter(Experience.category == category)
     total, rows = _page(
-        query.order_by(Experience.by_arrangement.asc(), Experience.event_date.asc()),
+        query.order_by(
+            Experience.by_arrangement.asc(), Experience.event_date.asc(), Experience.id
+        ),
         limit,
         offset,
     )
@@ -463,7 +465,7 @@ def search_group_buys(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
             selectinload(GroupBuy.commits),
             selectinload(GroupBuy.producer),
             selectinload(GroupBuy.pickup_location),
-        ).order_by(GroupBuy.deadline.asc()),
+        ).order_by(GroupBuy.deadline.asc(), GroupBuy.id),
         limit,
         offset,
     )
@@ -598,7 +600,7 @@ def search_recipes(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         query.options(
             joinedload(ProducerRecipe.producer),
             selectinload(ProducerRecipe.products),
-        ).order_by(ProducerRecipe.created_at.desc()),
+        ).order_by(ProducerRecipe.created_at.desc(), ProducerRecipe.id),
         limit,
         offset,
     )
