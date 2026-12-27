@@ -455,7 +455,7 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     | Signup / registration / onboarding | `signup-flow-cro`, `onboarding-cro`, `form-cro` |
     | Metadata, landing pages, sitemap, JSON-LD | `seo-audit`, `schema-markup`, `ai-seo`; Small Business plugin: `small-business:seo-ai-visibility` for showing up in Google and AI answers |
     | Email flows | `email-sequence` |
-    | Mehamakor outreach to businesses, business pages, social replies, scripts, Instagram posts, reels (these win over the generic `social-content` / `copywriting`) | `mehamakor-daily-outreach`, `mehamakor-business-page`, `mehamakor-business-photos`, `hebrew-human-comments`, `hebrew-spoken-script`, `mehamakor-instagram-posts`, `mehamakor-voice-reel` |
+    | Mehamakor outreach to businesses, business pages, social replies, scripts, Instagram posts, reels (these win over generic `social-content` / `copywriting`) | `mehamakor-daily-outreach`, `mehamakor-business-page`, `mehamakor-business-photos`, `hebrew-human-comments`, `hebrew-spoken-script`, `mehamakor-social-comments`, `mehamakor-instagram-posts`, `mehamakor-voice-reel` |
     | Pricing, plans, upgrade prompts; charging businesses, receipts, refunds | `pricing-strategy`, `paywall-upgrade-cro`; `israeli-billing-receipts` for anything that charges |
     | Personal data, consent, terms, legal | `israeli-privacy-shield`, `israeli-ecommerce-compliance`, `hebrew-legal-research` |
     | RTL / i18n | `hebrew-rtl-best-practices`, `hebrew-i18n` |
