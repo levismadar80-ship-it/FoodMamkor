@@ -121,7 +121,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
     setError(null);
     try {
       const body = customRequestBody({ ...form, producerId: producer.id, code: verified ? "" : form.code });
-      const href = await sendOnce({ kind: "custom", body }, sendCustomRequest);
+      const href = await sendOnce({ kind: "custom", body }, (keyed) => sendCustomRequest(keyed, locale));
       // The code proved her phone and her account kept it (as in OrderSheet).
       if (me && !verified) void auth?.refreshUser?.();
       forgetForm();

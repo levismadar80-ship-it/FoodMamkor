@@ -108,6 +108,8 @@ PRODUCT_ORDER_SOURCES = ("site", "owner")
 # the business page link, or the page that sent the buyer): a QR at the
 # stall, the business's WhatsApp, Instagram, Facebook. NULL = not known.
 PRODUCT_ORDER_CHANNELS = ("qr", "wa", "ig", "fb")
+# MEH-4467: the site language a buyer ordered in. NULL = Hebrew.
+PRODUCT_ORDER_LOCALES = ("he", "en")
 PRODUCT_ORDER_ACTORS = ("customer", "business", "admin", "system")
 PRODUCT_ORDER_MAX_QTY_PER_ITEM = 99
 LINE_NOTE_MAX = 140  # MEH-4073: «בלי כוסברה», one short line
@@ -508,6 +510,10 @@ class ProductOrder(OrderBuyerColumns, Base):
             name="product_orders_channel_check",
         ),
         CheckConstraint(
+            _check_in("buyer_locale", PRODUCT_ORDER_LOCALES),
+            name="product_orders_buyer_locale_check",
+        ),
+        CheckConstraint(
             "pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'",
             name="product_orders_pickup_code_check",
         ),
@@ -668,6 +674,10 @@ class ProductOrder(OrderBuyerColumns, Base):
     # (source "site"), written once by product_order_create. Read by the
     # owner's «סיכום החודש» (services/product_order_month_report.py).
     channel = Column(String(10), nullable=True)
+    # MEH-4467: which site she ordered on. Only her own emails and the link to
+    # her order page read it (services/product_order_copy_en.py); the business
+    # is always written to in Hebrew. NULL on an order the business added.
+    buyer_locale = Column(String(2), nullable=True)
     # MEH-4390: a custom request («בקשה להזמנה אישית»): no lines, the buyer's
     # text in `note`, priced only by a proposal the buyer accepts
     # (services/product_order_actions.py). The photo is the buyer's own upload.

@@ -20,6 +20,7 @@ from app.models import Producer, User
 from app.models.product_orders import ProductOrder, ProductOrderNotification
 from app.services import product_order_outbox as outbox
 from app.services.product_order_copy import no_show_text
+from app.services.product_order_copy_en import buyer_words
 from app.utils.clock import utc_now
 
 # Time for the business to undo a «לא הגיע» tapped by mistake.
@@ -66,6 +67,10 @@ def write_no_show(
     address, link = outbox._buyer_address(buyer), outbox.buyer_link(order)
     if address is None or link is None:
         return "no_address"
-    name, day = outbox.wa_param(str(producer.name)), outbox._day(order.slot_start)
-    subject, body = no_show_text(name, day, link, NO_SHOW_LIMIT, NO_SHOW_WINDOW.days)
-    return outbox._Message(outbox._mail(address, subject, body, test, "order_no_show"))
+    words = buyer_words(order)
+    name = outbox.wa_param(str(producer.name))
+    day = outbox._day(order.slot_start, words)
+    subject, body = no_show_text(
+        name, day, link, NO_SHOW_LIMIT, NO_SHOW_WINDOW.days, words
+    )
+    return outbox._buyer_mail(order, address, (subject, body), test, "order_no_show")

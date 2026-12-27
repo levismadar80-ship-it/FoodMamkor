@@ -8,7 +8,7 @@ Does NOT: decide who may get the link — the owner route checks the business is
           approved (routers/producer_me_review.py), the buyer view checks the
           order was handed (services/product_order_views.py).
 Related:  app/auth.py create_review_invite_token / decode_review_invite_token
-History:  MEH-3620 (moved out of routers/producer_me_review.py so the order
+History:  MEH-4467 (locale); MEH-3620 (moved out of routers/producer_me_review.py so the order
           page builds the same URL)
 """
 
@@ -17,9 +17,10 @@ from app.config import settings
 from app.models import Producer
 
 
-def review_invite_url(producer: Producer) -> str:
-    """`{frontend_url}/p/{slug}?rt=<token>`, or `/producer/{id}` without a slug."""
-    base = settings.frontend_url.rstrip("/")
+def review_invite_url(producer: Producer, locale: str = "he") -> str:
+    """`{frontend_url}/p/{slug}?rt=<token>`, or `/producer/{id}` without a slug.
+    `locale` "en": the same page on the English site."""
+    base = settings.frontend_url.rstrip("/") + ("/en" if locale == "en" else "")
     path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
     token = create_review_invite_token(producer.id)  # type: ignore[arg-type]
     return f"{base}{path}?rt={token}"

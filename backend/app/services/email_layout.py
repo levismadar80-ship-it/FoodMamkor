@@ -19,7 +19,9 @@ History:  MEH-3587 (creation; moved the frame here from
           MEH-3621 (every hand-built template — auth, newsletter, rescue,
           weekly summary, admin approve/reject, reports, owner detach — now
           calls frame(); added footer_html, note_row and an optional body cell;
-          tests/test_meh3621_email_frame_parts.py)
+          tests/test_meh3621_email_frame_parts.py);
+          MEH-4467 (lang="en": the same frame left-to-right, for a buyer who
+          ordered on the English site)
 """
 
 from __future__ import annotations
@@ -75,12 +77,13 @@ MAX_LINK_WORDS = 70
 _SIGNOFF = "צוות מהמקור"
 
 
-def frame(
+def frame(  # noqa: PLR0913 — the parts of one page, all but two optional
     heading: str,
     rows_html: str,
     button_html: str = "",
     footer_html: str = "",
     preheader: str = "",
+    lang: str = "he",
 ) -> str:
     """The branded document. Every argument is already HTML.
 
@@ -88,6 +91,7 @@ def frame(
     `<tr>` rows in `button_html` (a code box, a table). `footer_html` sits above
     the «צוות מהמקור» line (an unsubscribe link). MEH-3621.
     Hour ranges are kept in reading order here, for every email (MEH-4467).
+    `lang` "en" turns the whole document left-to-right (_left_to_right).
     """
     heading, rows_html, button_html, footer_html = (
         keep_prices(html_ranges_ltr(part))
@@ -101,7 +105,7 @@ def frame(
         else ""
     )
     footer = f"{footer_html}<br>\n        " if footer_html else ""
-    return f"""\
+    page = f"""\
 <!DOCTYPE html>
 <html dir="rtl" lang="he">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"></head>
@@ -109,7 +113,7 @@ def frame(
 {_preheader_html(preheader)}<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:{PAGE_BG};padding:24px 12px;direction:rtl;font-family:Arial,Helvetica,sans-serif;">
   <tr><td align="center">
     <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:520px;margin:0 auto;">
-      <tr><td style="text-align:right;padding:0 4px 14px;">{email_logo_html()}</td></tr>
+      <tr><td style="text-align:right;padding:0 4px 14px;">{email_logo_html(lang)}</td></tr>
       <tr><td style="background:#ffffff;border-radius:14px;border:1px solid {CARD_BORDER};overflow:hidden;">
         <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
           <tr><td style="background:{BRAND};color:#ffffff;padding:18px 22px;text-align:right;font-size:19px;font-weight:bold;line-height:1.4;">{heading}</td></tr>
@@ -117,12 +121,37 @@ def frame(
           {button_html}
         </table>
       </td></tr>
-      <tr><td style="text-align:center;padding:14px 4px 0;font-size:12px;color:{MUTED};line-height:1.6;">{footer}{email_signoff_html()}</td></tr>
+      <tr><td style="text-align:center;padding:14px 4px 0;font-size:12px;color:{MUTED};line-height:1.6;">{footer}{email_signoff_html(lang)}</td></tr>
     </table>
   </td></tr>
 </table>
 </body>
 </html>"""
+    return _left_to_right(page) if lang == "en" else page
+
+
+_SIDES = {"right": "left", "left": "right"}
+_ALIGN = re.compile(r"(?<=text-align:)(right|left)\b")
+_FOUR_SIDES = re.compile(
+    r"((?:padding|margin):){v} {v} {v} {v}(?=[;\"])".replace("{v}", r"([^\s;\"]+)")
+)
+
+
+def _left_to_right(page: str) -> str:
+    """The finished Hebrew page, mirrored for English: what the CSS tool RTLCSS
+    does to a stylesheet, on the few inline styles an email has. Inside tags
+    only, so a word of the text is never touched. One place, so a block added
+    to the frame later is mirrored too (tests/test_english_order_emails.py)."""
+
+    def mirror(tag: str) -> str:
+        tag = tag.replace('dir="rtl" lang="he"', 'dir="ltr" lang="en"')
+        tag = tag.replace("direction:rtl", "direction:ltr")
+        tag = _ALIGN.sub(lambda m: _SIDES[m.group(1)], tag)
+        return _FOUR_SIDES.sub(r"\1\2 \5 \4 \3", tag)
+
+    return "".join(
+        mirror(part) if part.startswith("<") else part for part in TAG.split(page)
+    )
 
 
 # The line an inbox shows next to the subject (the «preheader»). Hidden in
@@ -150,12 +179,15 @@ FIELD_LABEL_MAX = 20
 _FIELD = re.compile(
     r"^(?P<label>[^.!?:：\n]{2,%d})[:：]\s+(?P<value>\S.*)$" % FIELD_LABEL_MAX
 )
-_ITEM = re.compile(r"^\d+\s*×\s*\S")
+# «2 × חלה», or a weighed line («1.5 ק״ג עגבניות», product_order_copy.ITEM_WEIGHT_KG).
+# Without the weighed form such a line fell out of the card and took no photo, so
+# each photo after it stood beside the wrong item (MEH-4467, 26/12/2026).
+_ITEM = re.compile(r"^(?:\d+\s*×|\d+(?:\.\d+)?\s(?:ק״ג|גרם|kg|g)\s)\s*\S")
 # One digit is enough: the replacement keeps the digits before it, and `\d+` read
 # a long run of digits again from each of them (CodeQL, 25/12).
 _QUANTITY = re.compile(r"(\d) × (?=\S)")
 _BULLET = re.compile(r"^-\s+(?P<text>\S.*)$")
-_TOTAL_LABELS = ("לתשלום", "סה״כ", 'סה"כ', "סך הכול", "סך הכל")
+_TOTAL_LABELS = ("לתשלום", "סה״כ", 'סה"כ', "סך הכול", "סך הכל", "To pay")
 CARD_BG = "#faf7f2"
 
 
@@ -169,7 +201,10 @@ def _field(line: str) -> tuple[str, str] | None:
 _ITEM_PRICE = re.compile(
     r"^(?P<what>.+) · (?P<price>(?:כ-)?[\d.,]+ "
     + re.escape(MARKET.currency_symbol)
-    + r")$"
+    # English writes the sign first (product_order_copy_en.ITEM_PRICE).
+    + r"|(?:about )?"
+    + re.escape(MARKET.currency_symbol)
+    + r"[\d.,]+)$"
 )
 ITEM_IMAGE_SIZE = 48
 
@@ -606,7 +641,10 @@ def _last_block(html: str) -> str:
 
 
 def text_to_html(
-    subject: str, body: str, item_images: Sequence[str | None] = ()
+    subject: str,
+    body: str,
+    item_images: Sequence[str | None] = (),
+    lang: str = "he",
 ) -> str:
     """The branded HTML part for an email written as plain text.
 
@@ -629,4 +667,5 @@ def text_to_html(
         "".join(out.rows),
         footer_html="<br>\n".join(_stop_link_html(*stop) for stop in stops),
         preheader=_URL.sub("", out.first_text[0]) if out.first_text else "",
+        lang=lang,
     )

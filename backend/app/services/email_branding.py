@@ -42,6 +42,7 @@ from app.market import MARKET  # MEH-4443
 EMAIL_ASSET_ORIGIN = f"https://{MARKET.site_domain}"
 EMAIL_LOGO_PATH = "/email-logo.png"
 EMAIL_LOGO_ALT = "מהמקור"
+EMAIL_LOGO_ALT_EN = "Mehamakor"  # MEH-4467
 # frontend/public/email-logo.png is 272×68 → 136×34 on screen (MEH-3916: was
 # 240×60 on opaque white; MEH-2875: 240×70 with the tagline line).
 EMAIL_LOGO_WIDTH = 136
@@ -52,8 +53,10 @@ def email_logo_url() -> str:
     return f"{EMAIL_ASSET_ORIGIN}{EMAIL_LOGO_PATH}"
 
 
-def email_logo_html() -> str:
+def email_logo_html(lang: str = "he") -> str:
     """The <img> row content. RTL: `margin-left:auto` aligns it to the start (right)."""
+    if lang == "en":
+        return _english_logo_html()
     # height: Outlook desktop sizes images from the attribute, not CSS.
     # color/font on the img style the alt text when images are blocked, so the
     # fallback reads like the text wordmark it replaced in some templates.
@@ -64,19 +67,36 @@ def email_logo_html() -> str:
     )
 
 
+def _english_logo_html() -> str:
+    """The flower mark and the name in English, as the header of /en shows
+    them. Text and not an image of its own: production serves no English
+    lockup in a format a mail client draws. Sides are written for a
+    right-to-left page, as everywhere in the frame; email_layout mirrors them."""
+    size = EMAIL_LOGO_HEIGHT
+    return (
+        '<p style="margin:0 0 24px;">'
+        f'<img src="{html_escape(email_icon_url())}" width="{size}" height="{size}" '
+        'alt="·" style="display:inline-block;vertical-align:middle;border:0;'
+        'border-radius:8px;margin:0 0 0 8px;">'
+        '<span style="vertical-align:middle;color:#5A8F73;font-size:22px;'
+        f'font-weight:bold;">{EMAIL_LOGO_ALT_EN}</span></p>'
+    )
+
+
 # MEH-3594 (Sapir, 21/11): the team sign-off carries the flower mark beside
 # it. The square app icon (frontend/public/icon-192.png), on the same public
 # origin as the logo, shown at 22×22.
 EMAIL_ICON_PATH = "/icon-192.png"
 EMAIL_ICON_SIZE = 22
 EMAIL_SIGNOFF = "צוות מהמקור"
+EMAIL_SIGNOFF_EN = "The Mehamakor team"  # MEH-4467
 
 
 def email_icon_url() -> str:
     return f"{EMAIL_ASSET_ORIGIN}{EMAIL_ICON_PATH}"
 
 
-def email_signoff_html() -> str:
+def email_signoff_html(lang: str = "he") -> str:
     """«צוות מהמקור» with the flower mark before it (RTL: to its right).
 
     Inline content, so it sits inside whatever <p>/<td> the template already
@@ -84,9 +104,10 @@ def email_signoff_html() -> str:
     signs, so a blocked image must not print «מהמקור» twice; every email
     <img> carries a non-empty alt (tests/test_email_logo.py), and the server
     sends no emoji (no-emoji-backend-guard.sh, MEH-3668)."""
+    words = EMAIL_SIGNOFF_EN if lang == "en" else EMAIL_SIGNOFF
     return (
         f'<img src="{html_escape(email_icon_url())}" width="{EMAIL_ICON_SIZE}" '
         f'height="{EMAIL_ICON_SIZE}" alt="·" style="display:inline-block;'
         'vertical-align:middle;border:0;border-radius:5px;margin:0 0 0 6px;">'
-        f'<span style="vertical-align:middle;">{EMAIL_SIGNOFF}</span>'
+        f'<span style="vertical-align:middle;">{words}</span>'
     )

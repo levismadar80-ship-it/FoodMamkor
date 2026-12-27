@@ -340,7 +340,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       const [kind, send] = manual ? SEND.owner : SEND.customer; // MEH-4200
       const href = await sendOnce(
         { kind, body: orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, free }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
-        send,
+        (body) => send(body, locale),
       );
       if ((delivery || shipping) && addressChoice && saveChoice === addressChoice) {
         saveDeliveryAddress(addressAccount, currentAddress);

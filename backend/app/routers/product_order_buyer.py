@@ -21,16 +21,16 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933
 """
 
 import logging
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app import pricing  # MEH-3180
 from app.auth import get_current_user, get_current_user_optional
 from app.database import get_db
 from app.models.models import Producer, User
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import PRODUCT_ORDER_LOCALES, ProductOrder
 from app.rate_limit import limiter
 from app.routers.producer_me_review import _otp_test_code_for, _send_whatsapp_otp
 from app.services.product_order_guards import (
@@ -85,8 +85,17 @@ router = APIRouter(tags=["product-orders"])
 NOT_FOUND_DETAIL = "לא נמצא"
 CODE_SENT_DETAIL = "קוד נשלח"
 MAX_OWN_ORDERS = 50
+# MEH-4467: `?locale=en` from the English site, so her emails are in English.
+# DO NOT move it into the body: OrderCreateIn refuses a field it does not know,
+# and a release can put the new site live before the new server (MEH-4575).
+SiteLocale = Annotated[str | None, Query(max_length=20)]
 
 _GATE = [Depends(require_product_orders_enabled)]
+
+
+def _known_locale(value: str | None) -> str | None:
+    """An unknown language is dropped: it must not cost the business an order."""
+    return value if value in PRODUCT_ORDER_LOCALES else None
 
 
 def _private(response: Response) -> None:
@@ -179,10 +188,11 @@ def phone_known(
     dependencies=_GATE,
 )
 @limiter.limit("20/hour")
-def send_order(
+def send_order(  # noqa: PLR0913 — FastAPI injects each of them
     request: Request,
     response: Response,
     body: OrderCreateIn,
+    locale: SiteLocale = None,
     user: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> Any:
@@ -190,7 +200,9 @@ def send_order(
     logged-in buyer ordering to her own verified account phone (MEH-3680) and
     a guest whose browser proved this phone in the last 30 days (MEH-3684)."""
     device = request.cookies.get(order_device.COOKIE)
-    created = create_order(db, body, user, device=device)
+    created = create_order(
+        db, body, user, device=device, buyer_locale=_known_locale(locale)
+    )
     if created.guest_proof_id is not None:
         order_device.remember(response, created.guest_proof_id)
     _private(response)
@@ -204,17 +216,18 @@ def send_order(
     dependencies=_GATE,
 )
 @limiter.limit("20/hour")
-def send_custom_request(
+def send_custom_request(  # noqa: PLR0913 — FastAPI injects each of them
     request: Request,
     response: Response,
     body: CustomRequestIn,
+    locale: SiteLocale = None,
     user: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> Any:
     """MEH-4390: a custom request («בקשה להזמנה אישית»). The same phone proof,
     caps and status token as an order; the business answers with a price."""
     device = request.cookies.get(order_device.COOKIE)
-    created = create_custom_request(db, body, user, device)
+    created = create_custom_request(db, body, user, device, _known_locale(locale))
     if created.guest_proof_id is not None:
         order_device.remember(response, created.guest_proof_id)
     _private(response)

@@ -12,15 +12,34 @@ Related:  product_order_outbox.py, product_order_customer_messages.py (shows
           these texts in the admin).
 History:  MEH-3296 on (the texts); MEH-4467 (moved as they were out of
           product_order_outbox.py, which had reached the 1,500-line cap);
+          MEH-4467 (product_order_copy_en.py holds the buyer's texts in
+          English, under the same names);
           MEH-4467 (order_item_text: one owner for an ordered item as text —
           the «מחר אצלכם» email left out the size and the add-ons, and the
           owner's calendar and AI app the add-ons).
 """
 
 import re
+import sys
 from typing import Any
 
 from app.market import MARKET  # MEH-4443
+from app.services.prepay_copy import buyer_refund_line as refund_line
+
+__all__ = ["refund_line"]  # a buyer's words too; the English one is in the twin
+
+# Python's weekday(): Monday = 0.
+DAYS = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
+DAY_TEXT = "יום {name} {day}.{month}"
+DAY_AND_TIME = "{day} {time}"
+DEADLINE = "{day} בשעה {time}"
+FULFILMENT = {
+    "pickup": "איסוף",
+    "delivery": "משלוח",
+    "shipping": "משלוח לכל הארץ",  # MEH-4293 stage 0
+}
+# MEH-4293: a parcel has no hand-over hour; its slot is the day it leaves.
+SHIPPING_DAY = "(יום יציאת החבילה)"
 
 ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
 DELIVERY_ADDRESS_LINE = "כתובת למשלוח: {address}\n"
@@ -211,6 +230,7 @@ GRAMS_PER_KG = 1000
 # Email-structure doc 13/12: each line's price, last, as the big shops' order
 # emails show it; «כ-» when the business marked the price as an estimate.
 ITEM_PRICE = " · {approx}{price} " + MARKET.currency_symbol
+ITEM_APPROX = "כ-"
 ITEM_VARIANT = " · {variant}"
 # MEH-4572: «2 × פיצה · בלי בצל, 2 × גבינה» — the picks after the size.
 ITEM_OPTIONS = " · {options}"
@@ -253,6 +273,9 @@ READY_BODY = {
         "{facts}לפרטי ההזמנה: {link}\n\n{seller}"
     ),
 }
+# A parcel (MEH-4293) reaches her too. Without its own entry the email of a
+# ready «משלוח לכל הארץ» order failed and was never sent (26/12/2026).
+READY_BODY["shipping"] = READY_BODY["delivery"]
 # True only of an order the business never took on. Once confirmed the site
 # cannot know (she may have paid the business directly), so it is cut.
 NOT_CHARGED = " לא חויבתם."
@@ -270,27 +293,48 @@ NO_SHOW_BODY = (
 )
 
 
-def no_show_text(
-    name: str, day: str, link: str, limit: int, days: int
+TIMES_TWICE = "פעמיים"  # Hebrew has a word for «twice», and so has English
+TIMES = "{count} פעמים"
+
+
+# This module itself, as the default of `words`: a buyer who ordered in English
+# gets product_order_copy_en, which holds the same names.
+_HEBREW: Any = sys.modules[__name__]
+
+
+def town(name: str) -> str:
+    """A town as the reader's language writes it: the seller's, or a pickup
+    place that is only a town."""
+    return name
+
+
+def no_show_text(  # noqa: PLR0913 — the five facts the email states, + the language
+    name: str, day: str, link: str, limit: int, days: int, words: Any = None
 ) -> tuple[str, str]:
     """Subject and body of the «לא הגיע» email (MEH-3180)."""
-    times = {2: "פעמיים"}.get(limit, f"{limit} פעמים")  # Hebrew has a word for «twice»
-    body = NO_SHOW_BODY.format(
+    words = words or _HEBREW
+    times = words.TIMES_TWICE if limit == 2 else words.TIMES.format(count=limit)
+    body = words.NO_SHOW_BODY.format(
         business_name=name, day=day, link=link, times=times, days=days
     )
-    return NO_SHOW_SUBJECT.format(business_name=name), body
+    return str(words.NO_SHOW_SUBJECT.format(business_name=name)), str(body)
 
 
-def item_line_text(qty: int, name: str, price_unit: str | None) -> str:
+def item_line_text(
+    qty: int, name: str, price_unit: str | None, words: Any = None
+) -> str:
     """«2 × חלה», or the weight for a weighed line: «300 גרם עגבניות שרי»,
-    «1.5 ק״ג …». Same rule as weighedAmount in frontend/lib/product-orders.js."""
+    «1.5 ק״ג …». Same rule as weighedAmount in frontend/lib/product-orders.js.
+    `words`: the English twin, for a buyer who ordered in English."""
+    words = words or _HEBREW
     if price_unit == "kg":
-        return ITEM_WEIGHT_KG.format(kg=qty, name=name)
+        return str(words.ITEM_WEIGHT_KG.format(kg=qty, name=name))
     if price_unit == "100g":
         grams = qty * GRAMS_PER_STEP
         if grams < GRAMS_PER_KG:
-            return ITEM_WEIGHT_G.format(grams=grams, name=name)
-        return ITEM_WEIGHT_KG.format(kg=f"{grams / GRAMS_PER_KG:g}", name=name)
+            return str(words.ITEM_WEIGHT_G.format(grams=grams, name=name))
+        kilos = f"{grams / GRAMS_PER_KG:g}"
+        return str(words.ITEM_WEIGHT_KG.format(kg=kilos, name=name))
     return ITEM_LINE.format(qty=qty, name=name)
 
 
@@ -313,12 +357,13 @@ def _option_label(option: dict[str, Any]) -> str:
     return ITEM_OPTION_QTY.format(qty=qty, name=name) if qty > 1 else name
 
 
-def order_item_text(item: Any) -> str:
+def order_item_text(item: Any, words: Any = None) -> str:
     """One ordered item as text, without its price: «2 × פיצה · גדולה · בלי
     בצל». `item` is a ProductOrderItem. Every message, list and calendar that
     writes an order's items as text calls this, so none of them can leave out
     the size or the add-ons (tests/test_order_item_text.py checks it)."""
-    line = item_line_text(int(item.qty), _no_links(str(item.name)), item.price_unit)
+    name = _no_links(str(item.name))
+    line = item_line_text(int(item.qty), name, item.price_unit, words)
     if item.variant_name:
         line += ITEM_VARIANT.format(variant=_no_links(str(item.variant_name)))
     if item.options:  # MEH-4572
