@@ -971,7 +971,6 @@ mcp_docs.goals.manage e2847bcc5873
 mcp_docs.goals.order ecf18b5d1a19
 mcp_docs.goals.search 0f3a38baeb2d
 mcp_docs.goals.title ab1500dc34d9
-mcp_docs.heading 71d7f00f2d37
 mcp_docs.install.cursor ab9a0f265ae8
 mcp_docs.install.note c4f755a605e8
 mcp_docs.install.open 505b091bc165
