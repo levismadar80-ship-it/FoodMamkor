@@ -55,7 +55,7 @@ def bag(client, db, shop, rescue_on, outbox):
 
 def _reminder(db, oid):
     db.expire_all()
-    card = _reminder_card(db.get(RescueOrder, oid), utc_now())
+    card = _reminder_card(db.get(RescueOrder, oid), utc_now(), "he")
     _s, body, html = render_reservation_email(card, subject="תזכורת")
     return body, html
 
