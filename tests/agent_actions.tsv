@@ -18,7 +18,7 @@ DELETE /group-buys/{group_buy_id}/waitlist	customer	todo: leave a group-buy wait
 DELETE /oauth/connections/{grant_id}	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
 DELETE /producers/me/catalog-connections/{connection_id}	owner	todo: disconnect a product sheet
 DELETE /producers/me/faqs/{faq_id}	owner	tool: delete_faq
-DELETE /producers/me/locations/{location_id}	owner	todo: remove a place or pickup point
+DELETE /producers/me/locations/{location_id}	owner	tool: delete_location
 DELETE /producers/me/option-groups/{group_id}	owner	tool: delete_addon_group
 DELETE /producers/me/order-destinations/{destination_id}	owner	no: changes where her orders are sent, proven with a code; she does it herself
 DELETE /producers/me/orders-calendar	owner	no: makes a secret calendar link to her orders, shown once; she copies it herself
@@ -222,7 +222,7 @@ POST /producers/me/faqs/from-site	owner	no: an AI helper inside the dashboard fo
 POST /producers/me/faqs/{faq_id}/confirm	owner	tool: save_faq
 POST /producers/me/holiday-hours	owner	tool: answer_holiday_hours
 POST /producers/me/kashrut-request	owner	no: kashrut is shown only from a certificate a person checked; an agent may never claim it (fraud law, kashrut rule 27/11)
-POST /producers/me/locations	owner	todo: add a place or pickup point
+POST /producers/me/locations	owner	tool: save_location — a street address and pin are set in the dashboard
 POST /producers/me/menu-import/publish	owner	no: publishes what the menu reader found; an agent adds the products itself with create_product
 POST /producers/me/menu-import/read	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
 POST /producers/me/name-change-requests	owner	todo: ask to change the business name (Sapir approves each one)
@@ -320,7 +320,7 @@ PUT /producers/me/dismissed-hints	owner	no: state of the dashboard screen itself
 PUT /producers/me/faqs/{faq_id}	owner	tool: save_faq
 PUT /producers/me/google-profile	owner	todo: link the Google business profile
 PUT /producers/me/kashrut-none	owner	todo: say the business has no kashrut certificate (a «no», never a «yes»)
-PUT /producers/me/locations/{location_id}	owner	partial: update_opening_hours — the address, pickup notes and other fields of a place
+PUT /producers/me/locations/{location_id}	owner	tool: save_location, update_opening_hours — a street address and pin are set in the dashboard
 PUT /producers/me/option-groups/{group_id}	owner	tool: save_addon_group
 PUT /producers/me/option-groups/{group_id}/options/{option_id}/stock	owner	tool: set_addon_stock
 PUT /producers/me/option-groups/{group_id}/products	owner	tool: save_addon_group

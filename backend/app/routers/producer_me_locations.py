@@ -397,15 +397,15 @@ def list_my_locations(
     )
 
 
-@router.post("/locations", response_model=ProducerLocationOwnerOut, status_code=201)
-@limiter.limit("60/hour")
-def create_my_location(
-    request: Request,
+def create_owner_location(
+    db: Session,
+    user: User,
     data: ProducerLocationCreate,
     background_tasks: BackgroundTasks,
-    user: User = Depends(require_producer),
-    db: Session = Depends(get_db),
-) -> ProducerLocationOwnerOut | ProducerLocation:
+) -> ProducerLocation:
+    """POST /producers/me/locations, end to end. Moved verbatim out of the
+    route so the owner MCP tool (services/mcp_owner_places.py) adds a place
+    through the same checks (refs MEH-2109, 27/12/2026)."""
     # MEH-2073 chunk 2: snapshot before any mutation — adding a location that
     # becomes primary re-derives Producer.city, which is an identity change the
     # admin hears about when the business is already approved.
@@ -460,6 +460,18 @@ def create_my_location(
     db.refresh(loc)
     _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
     return loc
+
+
+@router.post("/locations", response_model=ProducerLocationOwnerOut, status_code=201)
+@limiter.limit("60/hour")
+def create_my_location(
+    request: Request,
+    data: ProducerLocationCreate,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> ProducerLocationOwnerOut | ProducerLocation:
+    return create_owner_location(db, user, data, background_tasks)
 
 
 def update_owner_location(
@@ -589,22 +601,11 @@ def update_my_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected (sl
     return update_owner_location(db, user, location_id, data, background_tasks)
 
 
-@router.delete("/locations/{location_id}", status_code=204)
-@limiter.limit("60/hour")  # MEH-3022
-def delete_my_location(
-    request: Request,  # required by slowapi (MEH-3022)
-    location_id: UUID,
-    background_tasks: BackgroundTasks,
-    user: User = Depends(require_producer),
-    db: Session = Depends(get_db),
-) -> None:
-    # MEH-2073 chunk 2: deleting the last remaining row is ALLOWED and leaves
-    # the business approved with no primary location — no pin on the map, and
-    # nothing to submit. Snapshot here so the post-commit check can see the
-    # true -> false edge on `has_primary` (Sapir's ruling, 02/09 evening).
-    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
-    loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
-    _reject_last_market_stand(db, user.producer_id, loc)  # type: ignore[arg-type]  # MEH-4423
+def refuse_delete(db: Session, loc: ProducerLocation) -> None:
+    """Every reason a place may not be deleted, as the answer she gets. The
+    owner MCP tool asks it for its preview too."""
+    producer_id: Any = loc.producer_id
+    _reject_last_market_stand(db, producer_id, loc)  # MEH-4423
     _reject_point_with_reserved_bags(db, loc)  # MEH-4467
 
     # MEH-1938 follow-up (Sapir, 02/09): the system does not guess which
@@ -623,7 +624,7 @@ def delete_my_location(
         others_remain = (
             db.query(ProducerLocation.id)
             .filter(
-                ProducerLocation.producer_id == user.producer_id,
+                ProducerLocation.producer_id == producer_id,
                 ProducerLocation.id != loc.id,
             )
             .first()
@@ -631,6 +632,20 @@ def delete_my_location(
         )
         if others_remain:
             raise HTTPException(status_code=422, detail=ONE_PRIMARY_REQUIRED_DETAIL)
+
+
+def delete_owner_location(
+    db: Session, user: User, location_id: UUID, background_tasks: BackgroundTasks
+) -> None:
+    """DELETE /producers/me/locations/{id}, end to end (see
+    create_owner_location)."""
+    # MEH-2073 chunk 2: deleting the last remaining row is ALLOWED and leaves
+    # the business approved with no primary location — no pin on the map, and
+    # nothing to submit. Snapshot here so the post-commit check can see the
+    # true -> false edge on `has_primary` (Sapir's ruling, 02/09 evening).
+    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
+    loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
+    refuse_delete(db, loc)
 
     # Deleting the LAST remaining location is allowed and leaves no primary.
     # The business stays approved but is unpinned and cannot submit — STRICT
@@ -647,3 +662,15 @@ def delete_my_location(
     db.delete(loc)
     db.commit()
     _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
+
+
+@router.delete("/locations/{location_id}", status_code=204)
+@limiter.limit("60/hour")  # MEH-3022
+def delete_my_location(
+    request: Request,  # required by slowapi (MEH-3022)
+    location_id: UUID,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> None:
+    delete_owner_location(db, user, location_id, background_tasks)

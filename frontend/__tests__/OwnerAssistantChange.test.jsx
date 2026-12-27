@@ -73,6 +73,8 @@ describe("a change the assistant prepared", () => {
     ["save_faq", { faq_id: "a" }, "save_faq_still_right"],
     ["set_page_video", { url: "https://youtu.be/x" }, "set_page_video"],
     ["set_page_video", { remove: true }, "set_page_video_remove"],
+    ["save_location", { kind: "pickup", city: "חיפה" }, "save_location_new"],
+    ["save_location", { location_id: "a", label: "הדוכן" }, "save_location"],
     ["save_sections", { sections: [], remove: [] }, "save_sections"],
     ["save_sections", { sections: [], remove: ["b"] }, "save_sections_remove"],
     ["arrange_products", { product_ids: ["a"], section_id: "s" }, "arrange_products_section"],
