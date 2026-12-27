@@ -125,7 +125,7 @@ function GroupBuyFacts({ gb }) {
   let progress = td("remaining_to_open", { n: remaining });
   if (joined >= gb.min_participants || noMoreJoins) progress = t("progress_joined", { commits: joined });
   else if (gb.status === "funded") progress = t("progress_label", { commits: joined, min: gb.min_participants });
-  // MEH-2651: one short line per answer (pickup / delivery); a group made
+  // One short line per answer (pickup / delivery); a group made
   // before the split shows its single note as before.
   /** @type {[string, import("@phosphor-icons/react").Icon, string | null][]} */
   const notes = gb.pickup_note || gb.delivery_note
