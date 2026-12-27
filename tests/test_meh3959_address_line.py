@@ -79,3 +79,86 @@ def test_a_city_that_ends_another_city_name_is_still_added():
 
 def test_a_trailing_full_stop_does_not_hide_the_city():
     assert address_line("הרצל 5, חיפה.", "חיפה") == "הרצל 5, חיפה"
+
+
+# MEH-4467 (Sapir 27/12, «מופיע כפול»): the owner types the city into a pickup
+# point's own name. The same table runs in frontend/__tests__/AddressLine.test.js.
+import json  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+import pytest  # noqa: E402
+
+from app.services import address_line as lines  # noqa: E402
+from app.services import product_order_facts as facts  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+CASES = json.loads(
+    (ROOT / "tests/fixtures/label_names_city.json").read_text(encoding="utf-8")
+)
+
+
+@pytest.mark.parametrize(("label", "city", "expected"), CASES["names"])
+def test_a_label_names_its_city(label, city, expected):
+    assert lines.label_names_city(label, city) is expected
+
+
+@pytest.mark.parametrize(("text", "shown"), CASES["lines"])
+def test_a_place_text_says_its_city_once(text, shown):
+    assert lines.place_once(text) == shown
+
+
+@pytest.mark.parametrize(("street", "city", "line"), CASES["addresses"])
+def test_an_event_place_that_ends_in_its_city(street, city, line):
+    assert address_line(street, city) == line
+
+
+def test_the_joined_towns_are_the_screens_own_list():
+    towns = json.loads(
+        (ROOT / "frontend/lib/towns-holding-a-town.json").read_text(encoding="utf-8")
+    )
+    assert sorted(lines.CALLED_BY_FIRST_NAME) == sorted(towns["called_by_first_name"])
+
+
+def test_a_group_buy_email_whose_branch_is_named_after_its_city():
+    loc = SimpleNamespace(
+        id=1,
+        label="הסניף בחיפה",
+        city="חיפה",
+        address="הנמל 4",
+        lat=None,
+        lng=None,
+        location_precision="exact",
+    )
+    assert place_line(loc) == "איפה: הסניף בחיפה, הנמל 4\n"
+    loc.location_precision = "approximate"
+    assert place_line(loc) == "איפה: הסניף בחיפה\n"
+
+
+@pytest.mark.parametrize("point_id", [None, 7])
+def test_an_order_kept_with_a_repeated_city_shows_it_once(point_id):
+    point = SimpleNamespace(
+        producer_id=1,
+        label="דוכן בחיפה",
+        address=None,
+        city="חיפה",
+        location_precision="approximate",
+    )
+    order = SimpleNamespace(
+        fulfilment="pickup",
+        status="confirmed",
+        producer_id=1,
+        pickup_location_id=point_id,
+        place_label="דוכן בחיפה, חיפה",
+    )
+    buyer = views._BuyerFacts(
+        producers={},
+        settings={},
+        primary={},
+        points={7: point},
+        closing={},
+        logged=set(),
+    )
+    assert buyer.pickup_address(order) == "דוכן בחיפה"
+    assert facts.business_pickup_place(order) == "דוכן בחיפה"
+    # The kept text stays as it is: orders of one place are matched by it.
+    assert order.place_label == "דוכן בחיפה, חיפה"

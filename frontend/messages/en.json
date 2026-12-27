@@ -11123,6 +11123,7 @@
         "kind_helper": "Branch: a fixed shop or point of sale. Pickup point: where customers collect an order. Market stand: a stall at a market on set days.",
         "label_label": "Name",
         "label_hint": "The name customers see next to the point",
+        "label_hint_days": "The name customers see next to the point. The day and the city have their own fields.",
         "pickup_note_label": "Pickup instructions",
         "pickup_note_hint": "Shown to anyone collecting here, for example on a surprise bag's page and in the email after ordering. Not shown for an approximate point. You can leave it empty.",
         "pickup_note_placeholder": "For example: come in through the back door and say the code at the counter",

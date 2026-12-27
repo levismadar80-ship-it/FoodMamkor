@@ -80,7 +80,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import Select from "@/components/ui/Select";
 import { addressLine } from "@/lib/address-line"; // MEH-3959
-import { labelNamesCity } from "@/lib/label-names-city";
+import { pointNameParts } from "@/lib/pickup-point-name";
 
 // Leaflet touches `window` at import time, so the confirmation map is loaded
 // client-side only. REUSES: RegisterProducerClient.jsx:24 — same dynamic import
@@ -228,8 +228,8 @@ function toEditForm(loc) {
 
 /** The place's name in the delete question: its label or kind, and its city when the label does not say it. @param {any} loc @param {string} kindLabel @param {(city: string) => string} cityLabel */
 function locationLabel(loc, kindLabel, cityLabel) {
-  const name = loc.label || kindLabel;
-  return loc.city && !labelNamesCity(name, loc.city) ? `${name} · ${cityLabel(loc.city)}` : name;
+  const { name, city } = pointNameParts({ label: loc.label || kindLabel, city: loc.city });
+  return city ? `${name} · ${cityLabel(city)}` : name;
 }
 
 // MEH-3333: the admin edit page mounts this editor against
@@ -1166,7 +1166,7 @@ function LocationForm({
         </summary>
 
         <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Field label={tForm("label_label")} hint={tForm("label_hint")}>
+          <Field label={tForm("label_label")} hint={tForm(form.kind === "branch" ? "label_hint" : "label_hint_days")}>
             <TextInput
               ref={labelRef}
               value={form.label}

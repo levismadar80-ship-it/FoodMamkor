@@ -7,9 +7,12 @@
 //
 // Not a spec: nothing here is matched by playwright.config.ts testMatch.
 import AxeBuilder from "@axe-core/playwright";
+import TOWNS from "../lib/towns-holding-a-town.json" with { type: "json" };
 
 /** A loading message the page still shows («טעינת מפה…»). One owner: the check
  * below reports it, and waitForLoadedState() waits for it to go. */
+/** @type {string[]} */
+const TOWNS_HOLDING_A_TOWN = TOWNS.towns;
 const LOADING_SOURCE = String.raw`(טוען|טעינת|בטעינה|Loading)[^\n]{0,24}(\.\.\.|…)\s*$`;
 
 /**
@@ -1233,15 +1236,31 @@ export async function navRowChecks(page) {
  * Skipped: words between which a card or a row of a list stands (two cards may
  * both have 3 products), lengths of time, and a «הצגת כל 6 הביקורות» button:
  * its number is what the tap brings.
- * Not covered: a repeat with no number in it («לכל הארץ» twice); for the
+ * The day of a pickup or a delivery counts too («איסוף ביום חמישי» right above
+ * «האיסוף הבא: יום חמישי 31.12», Sapir 27/12): the same day with the same word.
+ * So does one line that says a place twice («נקודת איסוף באבן יהודה · אבן יהודה»).
+ * Not covered: a repeat with no number or day in it («לכל הארץ» twice); for the
  * delivery rows __tests__/BusinessInfo.test.jsx holds it.
  * @param {import("@playwright/test").Page} page
  */
 export async function repeatedFactChecks(page) {
-  return page.evaluate(() => {
+  return page.evaluate((/** @type {string[]} */ towns) => {
     const PLACE = 'section,article,li,tr,dialog,[role="dialog"],[role="listitem"],[role="row"],[id^="section-"],[data-testid*="card"]';
     const FACT = /(?:^|[^\d.,:/–-])(?:[לבהמכש]{1,2}[־-]?)?(\d{1,3}|שני|שתי)\s+(ה?[א-ת]{2,}(?:ים|ות))(?![א-ת])/g;
-    const TIME = new Set(["ימים", "שעות", "דקות", "שניות", "שבועות", "חודשים"]);
+    // The nearest «איסוף» or «משלוח» before the day; «הזמנות עד יום רביעי» is another day.
+    const HANDOVER_DAY = /(איסוף|משלוח)(?:(?!איסוף|משלוח|הזמנ| עד ).)*?יום (ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?![א-ת])/g;
+    // A name that ends in a day («דוכן השוק · יום חמישי») says when, without saying what.
+    const DAY_PART = /^ב?יום (ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)$/;
+    const partsOf = (text) => text.split(/ ?[·•] ?/).filter(Boolean);
+    // «נקודת איסוף באבן יהודה · אבן יהודה»: one part of a line is the end of another.
+    // «גן יבנה · יבנה» is two towns.
+    const saidInLine = (text) => {
+      const parts = partsOf(text);
+      return parts.filter((part, i) => /[א-ת]{2}/.test(part) && parts.some((other, j) => i !== j
+        && ((other === part && j < i) || other === `ב${part}` || ((other.endsWith(` ${part}`) || other.endsWith(` ב${part}`)) && !towns.some((town) => town.endsWith(` ${part}`) && other.endsWith(town))))));
+    };
+    // Lengths of time, and the size of a pack in a product's name («אלפחורס, 12 יחידות»).
+    const TIME = new Set(["ימים", "שעות", "דקות", "שניות", "שבועות", "חודשים", "יחידות"]);
     const SHOW_ALL = /^הצגת\s/;
     const factsOf = (text) => {
       const found = new Set();
@@ -1250,10 +1269,17 @@ export async function repeatedFactChecks(page) {
         // «יום שני בשעות 10:00» is a week day, not two hours.
         if (!TIME.has(noun) && !TIME.has(word.replace(/^[בלמו]/, ""))) found.add(`${/\d/.test(n) ? n : 2} ${noun}`);
       }
+      for (const [, what, day] of text.matchAll(HANDOVER_DAY)) found.add(`${what} יום ${day}`);
+      const parts = partsOf(text);
+      for (const part of parts.length > 1 ? parts : []) {
+        const day = part.match(DAY_PART)?.[1];
+        if (day) for (const what of ["איסוף", "משלוח"]) found.add(`${what} יום ${day}`);
+      }
       return found;
     };
     const lines = new Map();
     const said = new Map();
+    const inLine = [];
     let blocks = 0;
     const main = document.querySelector("main") || document.body;
     const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
@@ -1274,6 +1300,7 @@ export async function repeatedFactChecks(page) {
       const text = raw.replace(/\s+/g, " ").trim();
       if (!text || SHOW_ALL.test(text)) continue;
       blocks += 1;
+      for (const part of saidInLine(text)) inLine.push({ severity: "WARN", checkName: "Same words twice in one line", detail: `«${part}»: "${text.slice(0, 80)}"` });
       const place = el.closest(PLACE) || main;
       for (const fact of factsOf(text)) {
         if (!said.has(place)) said.set(place, new Map());
@@ -1281,14 +1308,14 @@ export async function repeatedFactChecks(page) {
         here.set(fact, [...(here.get(fact) || []), text.slice(0, 60)]);
       }
     }
-    const out = [];
+    const out = inLine;
     for (const here of said.values()) {
       for (const [fact, texts] of here) {
         if (texts.length > 1) out.push({ severity: "WARN", checkName: "Same fact twice", detail: `«${fact}»: ${texts.slice(0, 3).map((t) => `"${t}"`).join(" and ")}` });
       }
     }
     return { out, metrics: { blocks } };
-  });
+  }, TOWNS_HOLDING_A_TOWN);
 }
 
 /**

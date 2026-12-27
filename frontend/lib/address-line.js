@@ -26,6 +26,20 @@ function trimEnd(text) {
 }
 
 /**
+ * True when the address already ends in its city: «הרצל 5, חיפה», «שוק
+ * האיכרים בחיפה» (MEH-4467). For a screen that prints the two apart.
+ * @param {string | null | undefined} address
+ * @param {string | null | undefined} city
+ */
+export function endsInCity(address, city) {
+  const street = trimEnd(squash(address));
+  const town = squash(city);
+  if (!street || !town) return false;
+  const last = street.split(",").pop()?.trim();
+  return last === town || street.endsWith(` ${town}`) || street.endsWith(` ב${town}`);
+}
+
+/**
  * «<address>, <city>», without repeating a city the address already carries.
  * A street NAMED after a city («דרך חיפה 5») still gets the city.
  * @param {string | null | undefined} address
@@ -35,9 +49,6 @@ function trimEnd(text) {
 export function addressLine(address, city) {
   const street = trimEnd(squash(address));
   const town = squash(city);
-  if (street && town) {
-    const last = street.split(",").pop()?.trim();
-    if (last === town || street.endsWith(` ${town}`)) return street;
-  }
+  if (endsInCity(street, town)) return street;
   return [street, town].filter(Boolean).join(", ");
 }

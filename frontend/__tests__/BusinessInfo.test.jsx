@@ -201,6 +201,7 @@ describe("the words", () => {
     ["no towns: the details say «בתיאום מראש»", "delivery", { offers_delivery: true }, null],
     ["several towns: only the line counts them", "delivery", { delivery_areas: [{ city: "עכו" }, { city: "חיפה" }] }, "לשני יישובים"],
     ["the pickup place is in the details, its price is not", "pickup", { locations: [POINT] }, "חינם"],
+    ["visits by arrangement: the title of the hours says it", "hours", { opening_hours: "Sun-Sat 09:00-17:00", by_arrangement: true, has_physical_location: true }, null],
     ["today's hours", "hours", { opening_hours: "Sun-Mon 09:00-17:00" }, "היום סגור למבקרים"],
   ])("open: %s", (_name, key, producer, line) => expect(infoRowOpenSummary(key, { ...BASE, ...producer }, { t, now })).toBe(line));
 

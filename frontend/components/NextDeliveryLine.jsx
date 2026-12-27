@@ -8,9 +8,11 @@
  *           the order window and the vacation state.
  * Related:  components/DeliveryBlock.jsx, components/DeliveryChecker.jsx.
  * History:  MEH-3485 (creation); MEH-3512 (`cutoff` — a pickup point's own
- *           «מזמינים עד» — and `pickup`, which says «האיסוף הבא»).
+ *           «מזמינים עד» — and `pickup`, which says «האיסוף הבא»);
+ *           useDayNamedByNext (Sapir 27/12: one day is said once).
  */
 import { useNow } from "@/lib/use-israel-today";
+import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { useLocale, useTranslations } from "next-intl";
 import { nextDeliveryDate } from "@/lib/next-delivery";
 import { isOnVacation } from "@/lib/availability";
@@ -57,6 +59,38 @@ export function useNextDateText() {
 }
 
 /**
+ * The date the line prints, or null for no line.
+ * @param {{ days?: string[] | null, producer?: any,
+ *   cutoff?: { dayIndex: number, close: string } | null,
+ *   upcoming?: import("@/lib/next-delivery").UpcomingDate[] | null }} args
+ */
+function useNextDate({ days, producer = null, cutoff = null, upcoming = null }) {
+  // Clock-derived: `now` is the page's render moment while hydrating and the
+  // visitor's clock after (useNow), so the line is in the server HTML instead
+  // of arriving after the paint (MEH-4452 follow-up).
+  const now = useNow();
+  return nextDeliveryDate({
+    now,
+    days,
+    orderWindow: producer?.order_window,
+    cutoff,
+    onVacation: isOnVacation(producer),
+    upcoming,
+  });
+}
+
+/**
+ * True when the line under it already names the only day there is («איסוף
+ * ביום חמישי» right above «האיסוף הבא: יום חמישי 31.12»), so the plain day is
+ * left out. Several days, or no next date (vacation), keep the plain days.
+ * @param {Parameters<typeof useNextDate>[0]} args the props the line gets
+ */
+export function useDayNamedByNext(args) {
+  const next = useNextDate(args);
+  return args.days?.length === 1 && next?.dayIndex === DELIVERY_DAYS.indexOf(args.days[0]);
+}
+
+/**
  * @param {{ days?: string[] | null, producer?: any, city?: string | null,
  *   cutoff?: { dayIndex: number, close: string } | null, pickup?: boolean,
  *   upcoming?: import("@/lib/next-delivery").UpcomingDate[] | null,
@@ -78,18 +112,7 @@ export default function NextDeliveryLine({
   const t = useTranslations("group_buys.delivery");
   const cityLabel = useCityLabel();
   const dateText = useNextDateText();
-  // Clock-derived: `now` is the page's render moment while hydrating and the
-  // visitor's clock after (useNow), so the line is in the server HTML instead
-  // of arriving after the paint (MEH-4452 follow-up).
-  const now = useNow();
-  const next = nextDeliveryDate({
-    now,
-    days,
-    orderWindow: producer?.order_window,
-    cutoff,
-    onVacation: isOnVacation(producer),
-    upcoming,
-  });
+  const next = useNextDate({ days, producer, cutoff, upcoming });
   if (!next) return null;
   const date = dateText(next);
   return (
