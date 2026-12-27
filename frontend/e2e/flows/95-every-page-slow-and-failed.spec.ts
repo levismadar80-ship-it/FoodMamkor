@@ -58,7 +58,11 @@ const EXTRA = "a side block that is left out; the page's own subject is on scree
  * here and shows no message fails, so a new read on a listed page is seen.
  */
 const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
-  "/": [[/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER]],
+  "/": [
+    [/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER],
+    // The home grid has the same «סינון» panel; same decision as /producers below.
+    [/^\/api\/producers\?facets$/, "the «סינון» numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
+  ],
   "/producers": [
     [/^\/api\/categories$/, FROM_SERVER],
     // Sapir, 27/12/2026, by delegating the decision («תחקור מה כדאי לעשות מאשרת מה שתחליט»): the «סינון»
