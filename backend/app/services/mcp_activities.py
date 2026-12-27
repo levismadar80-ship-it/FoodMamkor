@@ -39,8 +39,8 @@ from app.listing_filters import (
     RESCUE_DAYS,
     RESCUE_DIETS,
 )
-from app.services import mcp_apps
 from app.services import mcp_apps, product_weekdays
+from app.services.mcp_listing_args import (
     BUSINESS_SCHEMA,
     RESCUE_AGENT_SORTS,
     any_of,

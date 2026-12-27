@@ -23,7 +23,8 @@ special_hours is stored keyed by date, and is returned as a list of
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any, Callable
+from typing import Any, Callable, cast
+from uuid import UUID
 
 from app.models import Product
 from app.services.mcp_directory import ToolInputError, site_url
@@ -139,6 +140,9 @@ def _product_view(product: Product) -> dict[str, Any]:
         "sold_until": _season_day(product.available_until),
         "min_order_qty": product.min_order_qty,
         "order_qty_step": product.order_qty_step,
+        "goes_with": [
+            str(i) for i in cast(list[UUID] | None, product.pairs_with) or []
+        ],
     }
 
 
@@ -181,10 +185,18 @@ def tool_list_my_products(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         .limit(limit)
         .all()
     )
+    products = [{**_product_view(row), "sizes": _product_sizes(row)} for row in rows]
+    # A partner deleted since is not hers to name any more.
+    named = {UUID(i) for view in products for i in view["goes_with"]}
+    if named:
+        live = {
+            str(i)
+            for (i,) in query.with_entities(Product.id).filter(Product.id.in_(named))
+        }
+        for view in products:
+            view["goes_with"] = [i for i in view["goes_with"] if i in live]
     return {
-        "products": [
-            {**_product_view(row), "sizes": _product_sizes(row)} for row in rows
-        ],
+        "products": products,
         "total": total,
         "shown": len(rows),
         "next_offset": next_offset(offset, len(rows), total),

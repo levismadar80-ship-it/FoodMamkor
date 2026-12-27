@@ -56,6 +56,7 @@ import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
 import OrderSheetFold from "@/components/public/OrderSheetFold"; // MEH-4467
 import OrderSheetGift, { GiftPayer } from "@/components/public/OrderSheetGift"; // MEH-4876
+import OrderPairs from "@/components/public/OrderPairs";
 import OrderSheetVacation from "@/components/public/OrderSheetVacation"; // MEH-4467
 import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
@@ -100,6 +101,7 @@ import { splitKey } from "@/lib/product-variants";
 import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
 import { quantityMiss } from "@/lib/order-quantity";
+import { pairsFor, timesLeft } from "@/lib/product-pairs";
 import Checkbox from "@/components/ui/Checkbox";
 import { forgetGift, forgetRepeat, keepGiftMark, opensAsGift, opensRepeating } from "@/lib/repeat-mark"; // MEH-4467
 import { forgetChosenWay, noteChosenWay, openingWay } from "@/lib/chosen-way";
@@ -444,6 +446,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       <OrderSheetFold count={Object.keys(picks).length} names={[...new Set(Object.keys(picks).map((key) => splitKey(key).productId))].map((id) => byId.get(id)?.name ?? "")} fold={!manual} show={wrongAmount}>
         <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       </OrderSheetFold>
+      <OrderPairs onAdd={onChange} products={pairsFor(picks, byId, { menu, slots: timesLeft({ cityFirst, place, open: openSlots, reach: remaining }), slot, shipping, manual, now })} />
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
         {(!noTimes || delivery || shipping) && <RequiredNote />}

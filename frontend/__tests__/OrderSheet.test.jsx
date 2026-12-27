@@ -1,6 +1,7 @@
 // MEH-3216 stage 5c — the order sheet and its helpers.
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -102,6 +103,50 @@ function renderSheet(picks = { [BREAD]: 2 }, producer = { id: PRODUCER, payment_
     </NextIntlClientProvider>,
   );
 }
+
+describe("«מתאים גם» in the sheet", () => {
+  const JAM = "0d000000-0000-4000-8000-00000000000d";
+  const more = ["1", "2", "3"].map((n) => `0e000000-0000-4000-8000-00000000000${n}`);
+  const menu = (jam = {}) => ({
+    ...MENU,
+    products: [product(BREAD, { pairs_with: [JAM] }), product(JAM, { name: "ריבה", ...jam }), ...more.map((id, i) => product(id, { name: `עוגיה ${i}` }))],
+    slots: [slot(new Date(Date.now() + 2 * 86_400_000).toISOString(), new Date(Date.now() + 2 * 86_400_000 + 3_600_000).toISOString())],
+  });
+  /** The page around the sheet holds the cart. */
+  function Cart({ start, jam }) {
+    const [picks, setPicks] = useState(start);
+    return (
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrderSheet producer={{ id: PRODUCER }} menu={menu(jam)} picks={picks} onClose={() => {}}
+          onChange={(key, qty) => setPicks((old) => ({ ...old, [key]: qty }))} />
+      </NextIntlClientProvider>
+    );
+  }
+  beforeEach(() => { vi.mocked(api.post).mockReset(); forgetOrderDrafts(); });
+
+  it("one tap moves it from the offer to the order", async () => {
+    render(<Cart start={{ [BREAD]: 1 }} />);
+    fireEvent.click(within(screen.getByTestId("order-pairs")).getByTestId("order-add"));
+    expect(screen.queryByTestId("order-pairs")).toBeNull();
+    expect(screen.getByTestId("order-sheet-lines").textContent).toContain("ריבה");
+    await waitFor(() => expect(screen.getAllByTestId("order-plus")[1]).toHaveFocus());
+  });
+
+  it("the fourth line folds the list, and the focus goes to its row", async () => {
+    render(<Cart start={{ [BREAD]: 1, [more[0]]: 1, [more[1]]: 1 }} />);
+    fireEvent.click(within(screen.getByTestId("order-pairs")).getByTestId("order-add"));
+    await waitFor(() => expect(screen.getByTestId("order-sheet-fold")).toHaveFocus());
+  });
+
+  it("a folded cart still shows the offer, and one that is not sold now is not there", () => {
+    const four = { [BREAD]: 1, ...Object.fromEntries(more.map((id) => [id, 1])) };
+    const { unmount } = render(<Cart start={four} />);
+    expect(screen.getAllByTestId("order-pair")).toHaveLength(1);
+    unmount();
+    render(<Cart start={four} jam={{ in_stock: false }} />);
+    expect(screen.queryByTestId("order-pairs")).toBeNull();
+  });
+});
 
 const DAY_MS = 86_400_000;
 /** The menu's first slot, moved to start `ms` from now. */

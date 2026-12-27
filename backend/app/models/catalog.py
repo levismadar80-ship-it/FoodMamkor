@@ -190,6 +190,13 @@ class Product(CreatedAt, UpdatedAt, Base):
     # NULL = no rule. Checked for buyers only: services/product_daily_stock.py.
     min_order_qty = Column(SmallInteger, nullable=True)
     order_qty_step = Column(SmallInteger, nullable=True)
+    # «מתאים גם»: up to three of the business's own products, in her order,
+    # offered in the order sheet beside this one. Ids, not a foreign key: a
+    # deleted or hidden product is simply not on the menu that is read against
+    # (services/product_order_menu_view.py). NULL = none.
+    pairs_with: Column[list[uuid.UUID]] = Column(
+        ARRAY(UUID(as_uuid=True)), nullable=True
+    )
     # MEH-4293 stage 0: the product can travel by post or courier to anywhere
     # in the country (oil, honey, hard cheese). Off by default: a fresh loaf
     # must never be offered «משלוח לכל הארץ». Read by the order menu and
@@ -383,6 +390,10 @@ class Product(CreatedAt, UpdatedAt, Base):
         CheckConstraint(
             "min_order_qty % order_qty_step = 0",
             name="products_min_order_qty_in_steps_check",
+        ),
+        CheckConstraint(
+            "cardinality(pairs_with) <= 3",
+            name="products_pairs_with_check",
         ),
         # MEH-3962 (revision c6d3c555b20c): a cost is 0..10,000 shekels in agorot (a price caps at 10,000 too).
         CheckConstraint(

@@ -67,6 +67,7 @@ def menu_product(
         # How many units one order may take (product_daily_stock.py).
         "min_order_qty": product.min_order_qty,
         "order_qty_step": product.order_qty_step,
+        "pairs_with": list(product.pairs_with or []),
         # MEH-4572 chunk D: its group's serving hours, or None.
         "serve_hours": (group_hours or {}).get(str(product.group_id))
         if product.group_id
@@ -122,7 +123,9 @@ def menu_body(
         # Told to the buyer before she sends: the business confirms by itself.
         "auto_confirm": auto_confirms(row),
         "business_id_number": row.business_id_number,
-        "products": [menu_product(product, hours) for product in products],
+        "products": _with_pairs_on_menu(
+            [menu_product(product, hours) for product in products]
+        ),
         # Daily stock: units left per offered day of each limited line.
         "stock": product_daily_stock.menu_stock(db, producer.id, products, days),
         "slots": [_slot_out(slot) for slot in slots],
@@ -134,6 +137,15 @@ def menu_body(
         "pickup_needs_place": pickup_needs_place(db, producer, row),
         "shipping": _shipping_terms(row),  # MEH-4293
     }
+
+
+def _with_pairs_on_menu(products: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """«מתאים גם» names only products this menu sells: one that was deleted,
+    closed for ordering or is out of season is left out."""
+    here = {product["id"] for product in products}
+    for product in products:
+        product["pairs_with"] = [i for i in product["pairs_with"] if i in here]
+    return products
 
 
 def _shipping_terms(row: ProducerOrderSettings) -> dict[str, Any] | None:

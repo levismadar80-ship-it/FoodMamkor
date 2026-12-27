@@ -66,7 +66,11 @@ from app.services.availability_validation import (
     resolve_vacation_until,
     validate_transition,
 )
-from app.services.owner_products import apply_product_update, own_product_or_404
+from app.services.owner_products import (
+    apply_product_update,
+    own_pairs,
+    own_product_or_404,
+)
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.producer_owner_update import update_owner_producer
 
@@ -117,7 +121,10 @@ PRODUCT_FIELDS = {
     "sold_until": "available_until",
     "min_order_qty": "min_order_qty",
     "order_qty_step": "order_qty_step",
+    "goes_with": "pairs_with",
 }
+# A new product has no partners yet: they are chosen once it is saved.
+_NOT_ON_CREATE = {"in_stock", "goes_with"}
 _PRICE_ARGS = ("price_min_ils", "price_max_ils")
 # Optional product fields an app may clear (send their name in `clear`).
 _PRODUCT_CLEARABLE = (
@@ -132,6 +139,7 @@ _PRODUCT_CLEARABLE = (
     "sold_until",
     "min_order_qty",
     "order_qty_step",
+    "goes_with",
 )
 
 
@@ -611,6 +619,8 @@ def _product_args(product_like: dict[str, Any]) -> dict[str, Any]:
                 value = format(value.normalize(), "f")
             elif isinstance(value, date):
                 value = value.isoformat()
+            elif field == "pairs_with":
+                value = [str(i) for i in value or []]
             out[arg] = value
     return out
 
@@ -670,6 +680,14 @@ def _product_after(
     return {key: view.get(key) for key in keys}
 
 
+def _refuse_foreign_pairs(db: Session, product: Product, data: ProductUpdate) -> None:
+    """The save's own check of «מתאים גם», already at the preview."""
+    try:
+        own_pairs(db, product, data.pairs_with)
+    except HTTPException as exc:
+        raise ToolInputError(_http_message(exc)) from None
+
+
 def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known_page_args(arguments, set(PRODUCT_FIELDS) | {"product_id", "clear"})
     _require_write(ctx)
@@ -686,6 +704,7 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         raise ToolInputError("Nothing to change: give at least one field or clear.")
     _mirror_single_price(product, data)
     validated: ProductUpdate = _page_validated(ProductUpdate, data)
+    _refuse_foreign_pairs(db, product, validated)
     args = {
         "product_id": str(product.id),
         **_product_args(validated.model_dump(exclude_unset=True)),
@@ -744,7 +763,7 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _known_page_args(arguments, set(PRODUCT_FIELDS) - {"in_stock"})
+    _known_page_args(arguments, set(PRODUCT_FIELDS) - _NOT_ON_CREATE)
     _require_write(ctx)
     if "name" not in arguments:
         raise ToolInputError("name is required")
@@ -893,6 +912,12 @@ def _product_props() -> dict[str, Any]:
         "order_qty_step": {
             **_ORDER_QTY,
             "description": "Sold in this many units at a time (6 = by sixes).",
+        },
+        "goes_with": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {"type": "string", "format": "uuid", "maxLength": 36},
+            "description": "Ids of her other products, suggested beside it in the order. Replaces the list.",
         },
     }
 
