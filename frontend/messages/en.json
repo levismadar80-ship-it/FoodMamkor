@@ -13366,7 +13366,7 @@
     "shabbat_reminder": {
       "title": "A reminder to order for Shabbat",
       "body": "A weekly reminder in your calendar, linking to {business_name}. You send the order yourself.",
-      "day_label": "Which day?",
+      "day_label": "Which day for the reminder?",
       "day_hint": "Pick a day that is early enough for the business. An order deadline, if there is one, is written on its page.",
       "first": "The first reminder: {date}, at {time}. Then every week.",
       "add": "Add a weekly reminder",
