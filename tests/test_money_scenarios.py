@@ -5,6 +5,9 @@ here and not by her. Each scenario names the test that goes red when it breaks,
 or None: not built. While one is None, charging stays off. The reviewer's side
 of the same list is .claude/commands/adversarial-review-money.md.
 
+This is a checklist that holds a switch, not a proof: it sees that a test exists,
+and the money reviewer reads that the test runs the scenario it stands for.
+
 Building one: write its test and replace None. The sandbox line takes the path of
 the written record of the run (docs/…) instead of a test. When no None is left,
 remove BLOCKER from pricing.SWITCH_ON_BLOCKERS.
@@ -39,6 +42,7 @@ COUNTING = {
 SANDBOX = "the whole path was run in the provider's sandbox"
 # What code that takes money through a payment provider owes. None exists yet.
 CHARGING: dict[str, str | None] = {
+    "switch off: no call reaches the provider (its client mocked)": None,
     "declined card: not marked paid, the person is told, retries end": None,
     "expired or replaced card on a repeating charge": None,
     "no answer from the provider: ask it before charging again": None,
@@ -118,7 +122,7 @@ def test_every_named_test_exists():
 
 def test_the_list_only_grows_and_no_test_stands_for_two_scenarios():
     """Emptying the list, or pointing every line at one test, would open charging."""
-    assert len(CHARGING) >= 20
+    assert len(CHARGING) >= 21
     built = [t for t in CHARGING.values() if t]
     assert len(built) == len(set(built))
 

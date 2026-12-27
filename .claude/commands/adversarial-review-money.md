@@ -59,7 +59,10 @@ breaks. No such test is a finding. «Not checked» is an answer, a guess is not.
     the admin.
 
 A scenario in `tests/test_money_scenarios.py` that this diff builds moves there
-from `None` to its test, in the same PR. A test that mocks the provider proves
+from `None` to its test, in the same PR. That file checks only that the test
+exists: read that it runs the scenario and would go red without the code. The
+first one a provider client owes: with its switch off, a mocked client is never
+called, from any route or job. A test that mocks the provider proves
 our side only; it does not replace the run in the provider's sandbox.
 
 Output: numbered list of real issues only, with file + line number. Then two or

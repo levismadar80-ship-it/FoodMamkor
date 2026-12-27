@@ -160,9 +160,9 @@ changed_files() {  # 0 ok, 1 no base, 2 git failed
 all_changed_files() {  # deleted files and the old name of a renamed one included
   [ -n "${PR_EVIDENCE_ALL_FILES+x}" ] && { printf '%s\n' "$PR_EVIDENCE_ALL_FILES"; return 0; }
   [ -n "${PR_EVIDENCE_FILES+x}" ] && { printf '%s\n' "$PR_EVIDENCE_FILES"; return 0; }
-  [ -n "$diff_range" ] || return 0
+  [ -n "$diff_range" ] || return 2
   git diff --name-only --no-renames "$diff_range" 2>/dev/null \
-    || git diff --name-only --no-renames "${diff_range/.../ }" 2>/dev/null
+    || git diff --name-only --no-renames "${diff_range/.../ }" 2>/dev/null || return 2
 }
 
 he_added() {
@@ -544,9 +544,11 @@ check() {
   fi
   # Deleted and renamed files too: removing a check on money is a money change.
   if [ "$rc" -ne 2 ]; then
+    local every=""
+    every="$(all_changed_files)" || missing+=("could not list every changed file, deleted ones included, so money files cannot be ruled out")
     while IFS= read -r f; do
       [ -n "$f" ] && is_money_file "$f" && money="$f"
-    done < <(all_changed_files)
+    done <<<"$every"
   fi
   if [ -n "$money" ]; then
     local money_msg=""
@@ -554,6 +556,9 @@ check() {
       money_msg="rule 5a: $money changed but the Money review is explicitly pending or incomplete"
     elif ! answered "Money review" "$body" || no_review "Money review" "$body"; then
       money_msg="rule 5a: $money changed but no 'Money review:' line (what the fresh reviewer found with .claude/commands/adversarial-review-money.md; money code always gets one)"
+    elif ! reviewed "$body"; then
+      # The rule-5a check above sees no deleted file, so a PR that only deletes one lands here.
+      money_msg="rule 5a: $money changed but no 'Reviewer:' line; money code always gets a review"
     elif answered "Reviewer" "$body" && no_review "Reviewer" "$body"; then
       money_msg="rule 5a: $money changed but the Reviewer line says no review was needed; money code always gets one"
     fi
@@ -740,6 +745,15 @@ self_test() {
   CASE_TODAY="$d" run_case "a skipped second reviewer beside a real one" PASS "$rv"$'\nReviewer: skipped Fable'"$mr" "" "$ms" ""
   CASE_TODAY="$d" run_case "none left is a real Reviewer line" PASS $'Reviewer: none of the 3 findings left (Sonnet)'"$mr" "" "$ms" ""
   CASE_TODAY="$d" run_case "a deleted money file" FAIL "$rv" "" "backend/app/main.py" "" $'backend/app/main.py\nbackend/app/services/prepay_refunds.py'
+  local gone="backend/app/services/prepay_refunds.py"
+  CASE_TODAY="$d" run_case "only deletes a money file, no Reviewer" FAIL "${mr#?}" "" "" "" "$gone"
+  CASE_TODAY="$d" run_case "only deletes a money file, both lines" PASS "$rv$mr" "" "" "" "$gone"
+  CASE_TODAY="$d" run_case "renames a money file away, no Reviewer" FAIL "${mr#?}" "" "docs/a.md" "" $'docs/a.md\n'"$gone"
+  # The list with the deleted files could not be read: red, never «no money file».
+  if (all_changed_files() { return 2; }; PR_EVIDENCE_TODAY="$d" PR_EVIDENCE_BODY="$rv" PR_EVIDENCE_LABELS="" PR_EVIDENCE_FILES="docs/a.md" \
+      PR_EVIDENCE_HE_ADDED="" GITHUB_HEAD_REF="" check >/dev/null 2>&1); then
+    echo "  [XX] unreadable list of changed files → PASS, expected FAIL"; status=1
+  else echo "  [ok] unreadable list of changed files → FAIL"; fi
   # Every file is_money_file names is a real one: a renamed file must not drop out.
   for m in $(declare -f is_money_file | grep -oE '(backend|frontend|tests)/[A-Za-z0-9_./-]+\.(py|js)'); do
     [ -f "$m" ] || { echo "  [XX] is_money_file names a file that does not exist: $m"; status=1; }
