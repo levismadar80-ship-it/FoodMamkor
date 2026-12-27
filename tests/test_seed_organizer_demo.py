@@ -10,6 +10,7 @@ organizer exclusion on a row shaped like the one staging will carry.
 
 import importlib.util
 import sys
+from datetime import timedelta
 from pathlib import Path
 
 from sqlalchemy import text
@@ -17,6 +18,7 @@ from tests.conftest import make_producer
 
 from app.models.models import Event, Producer
 from app.services import chat_db_tools
+from app.utils.clock import israel_today
 
 SCRIPT = Path(__file__).resolve().parents[1] / "backend/scripts/seed_organizer_demo.py"
 
@@ -73,3 +75,12 @@ def test_seeded_organizer_is_hidden_from_business_tools_but_markets_show(db):
     assert {e["producer"] for e in events} == {"שוק גלם"}
     haifa = chat_db_tools.list_upcoming_events(city="חיפה")["results"]
     assert [e["title"] for e in haifa] == ["שוק גלם בחיפה"]
+
+
+def test_one_market_is_always_tomorrow(db):
+    """/events offers «סינון» only when an event falls today, tomorrow or this
+    weekend. A first market three days ahead left a Monday with none, and the
+    browser check of that button failed on every PR."""
+    organizer = _load().seed_organizer(db)
+    dates = {e.event_date for e in db.query(Event).filter_by(producer_id=organizer.id)}
+    assert israel_today() + timedelta(days=1) in dates
