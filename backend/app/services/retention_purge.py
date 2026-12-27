@@ -73,6 +73,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy import (
+    Date,
     ColumnElement,
     CursorResult,
     delete,
@@ -221,6 +222,18 @@ def _delete_in_batches(db: Session, model: Any, time_col: Any, cutoff: datetime)
     return delete_where_in_batches(db, model, time_col < cutoff)
 
 
+def _last_day(model: Any) -> ColumnElement[date]:
+    """The item's last day: a course's (MEH-3898) LAST meeting, else its date.
+
+    Bug 1, 27/12: a course's event_date is its FIRST meeting, so comparing it
+    purged the sign-ups of a long course while meetings were still ahead. The
+    meetings are stored soonest first (course_meetings.normalise_meetings)."""
+    if model is not Experience:
+        return cast("ColumnElement[date]", model.event_date)
+    last = func.cast(Experience.course_meetings[-1]["date"].astext, Date)
+    return func.coalesce(last, Experience.event_date)
+
+
 def _purge_registrations(db: Session, today: date) -> int:
     """MEH-2763: delete every sign-up whose item's date is more than
     REGISTRATION_RETENTION_DAYS behind `today` (Israel day), active or
@@ -232,7 +245,7 @@ def _purge_registrations(db: Session, today: date) -> int:
         (Registration.event_id, Event),
         (Registration.experience_id, Experience),
     ):
-        old_items = select(model.id).where(model.event_date < boundary)
+        old_items = select(model.id).where(_last_day(model) < boundary)
         if model is Experience:
             # MEH-3219 B12: a recurring experience's event_date is its FIRST
             # occasion and it stays open after it, so its date says nothing
