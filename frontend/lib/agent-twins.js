@@ -71,7 +71,7 @@ const SECTION_URLS = {
 };
 
 /** The steps of an assistant that has its own; the rest share `item_custom`. */
-const OWN_STEPS = { Claude: ["item_claude"], ChatGPT: ["item_chatgpt_settings", "item_chatgpt"] };
+const OWN_STEPS = { Claude: ["item_claude"], ChatGPT: ["item_chatgpt_settings", "item_chatgpt"], Antigravity: ["item_antigravity"] };
 
 /**
  * «How to connect» as lines: on the page each step sits under an assistant's

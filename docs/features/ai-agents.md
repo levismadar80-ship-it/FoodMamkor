@@ -93,7 +93,7 @@
 * `tests/test_bulkhead_mcp_cap.py` — קריאות MCP תקועות לא חוסמות את שאר האתר: עד 3 בבת אחת, ניתוק אחרי 20 שניות; קריאה רביעית מחכה עד 3 שניות למקום (עד 16 ממתינות), כך שכמה קריאות במקביל מאותו עוזר עוברות (MEH-4560).
 * `tests/test_meh2109_mcp_core.py` — מה ששני השרתים עושים אותו דבר: ‏Origin, גרסה, בדיקת קלט, קריסה, שורת לוג.
 * `tests/test_owner_mcp_oauth.py` — כל החיבור מקצה לקצה: רישום, הסכמה, PKCE, רענון, ניתוק, ומה שמסיים חיבור.
-* `tests/test_meh2109_more_assistants.py` — ‏Perplexity ו-Gemini מתחברים, השם בא מכתובת החזרה, ועוזר שלא ברשימה מגיע לסיכום היומי.
+* `tests/test_meh2109_more_assistants.py` — ‏Perplexity, ‏Gemini ו-Antigravity מתחברים, השם בא מכתובת החזרה, ועוזר שלא ברשימה מגיע לסיכום היומי.
 * `tests/test_owner_mcp_orders.py` — כלי ההזמנות: רק הזמנות של העסק, אסימון האישור, בלי טלפון וכתובת.
 * `tests/test_owner_mcp_page.py` · `tests/test_owner_mcp_page_writes.py` — כלי העמוד: רק העמוד והמוצרים שלה, תצוגה ואז אישור, אסימון שמת כשהערך השתנה, בלי שדה מחוץ לרשימה.
 * `tests/test_meh2109_owner_mcp_write_parity.py` — כל שדה שלוח הבקרה שומר (`ProducerUpdate`, `ProductUpdate`) ניתן לעריכה בכלי העוזר, מופיע ב-`NOT_WRITABLE` עם סיבה, או ברשימת 14/12 הקפואה שרק מתקצרת.
