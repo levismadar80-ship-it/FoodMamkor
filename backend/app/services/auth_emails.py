@@ -24,7 +24,7 @@ from types import ModuleType
 
 from app.config import settings
 from app.data.site_languages import DEFAULT_LANGUAGE
-from app.services.buyer_language import account_words, site_url
+from app.services.buyer_language import account_words, language_site_url
 from app.services.email import send_email, send_email_result
 from app.services.email_layout import (
     button,
@@ -140,7 +140,7 @@ def send_verify_email(  # noqa: PLR0913 — +locale (MEH-4467)
             mask_email_for_log(email),
         )
         return False
-    verify_url = f"{site_url(locale)}/verify-email?token={token}"
+    verify_url = f"{language_site_url(locale)}/verify-email?token={token}"
     if claim_code and looks_like_share_code(claim_code):
         verify_url += f"&claim={claim_code}"
     words = account_words(locale)
@@ -219,7 +219,7 @@ def send_welcome_email(
 
 def _customer_welcome(words: ModuleType, greeting: str, locale: str) -> tuple[str, str]:
     """(text, HTML)."""
-    base = site_url(locale)
+    base = language_site_url(locale)
     body = (
         f"{greeting}\n\n"
         f"{words.WELCOME_SUBJECT}\n\n"
@@ -371,7 +371,7 @@ def send_duplicate_attempt_email(  # noqa: PLR0913 — +locale (MEH-4467)
     body = template.format(
         greeting=_account_greeting(name, locale),
         provider="Google" if provider == "google" else "Apple",
-        login_url=f"{site_url(locale)}/login",
+        login_url=f"{language_site_url(locale)}/login",
         sign_off=words.SIGN_OFF,
     )
     send_email(
@@ -390,7 +390,7 @@ def send_deletion_email(
     words = account_words(locale)
     body = words.DELETED_BODY.format(
         greeting=_account_greeting(name, locale),
-        contact_url=f"{site_url(locale)}/contact",
+        contact_url=f"{language_site_url(locale)}/contact",
         sign_off=words.SIGN_OFF,
     )
     send_email(
@@ -437,7 +437,7 @@ def send_email_changed_notice(
     body = words.EMAIL_CHANGED_BODY.format(
         greeting=words.GREETING_NO_NAME,
         new_email=_hint(new_email),
-        contact_url=f"{site_url(locale)}/contact",
+        contact_url=f"{language_site_url(locale)}/contact",
         sign_off=words.SIGN_OFF,
     )
     send_email(
@@ -467,7 +467,7 @@ def send_password_changed_notice(
     `passkeys`: how many passkeys still sign in without the password. A new
     password does not remove them, so the mail says so.
     """
-    base = site_url(locale)
+    base = language_site_url(locale)
     words = account_words(locale)
     still_in = (
         words.PASSKEYS_STILL_IN.format(

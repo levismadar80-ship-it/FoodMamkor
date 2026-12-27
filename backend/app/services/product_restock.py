@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session
 from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.models.product_restock import ProductRestockRequest
-from app.services.buyer_language import notice_words, site_url, user_language
+from app.services.buyer_language import notice_words, language_site_url, user_language
 from app.services.email_outbox import enqueue_email
 from app.services.email_layout import button, frame, note_row
 from app.services.product_order_guards import (
@@ -165,7 +165,7 @@ def take_due_for_producer(db: Session, producer_id: Any) -> int:
 def _page_url(producer_id: str, locale: str) -> str:
     # The UUID route, not the slug: it always resolves (REUSES:
     # app/services/delivery_waitlist.py:185).
-    return f"{site_url(locale)}/producer/{producer_id}"
+    return f"{language_site_url(locale)}/producer/{producer_id}"
 
 
 def _restock_subject(product: str, business: str, words: ModuleType) -> str:

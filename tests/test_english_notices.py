@@ -27,7 +27,8 @@ from app.models.email_outbox import EmailOutbox
 from app.models.saved_carts import SavedCart
 from app.services import cart_reminder, product_order_slot_alerts, product_restock
 from app.services import notice_copy as hebrew
-from app.services.buyer_language import notice_words
+from app.services.buyer_language import notice_day, notice_words
+from app.services.email_dates import day_he
 from _test_meh3263_order_route__common import (  # noqa: F401
     Shop,
     flag_on,
@@ -113,7 +114,7 @@ EMAILS = {"back in stock": _restock, "time freed": _slot, "cart": _cart}
 
 
 @pytest.mark.parametrize("name", list(EMAILS))
-def test_an_english_account_gets_it_in_english(
+def test_an_english_account_gets_it_in_english(  # noqa: PLR0913
     client, db, flag_on, sent, monkeypatch, name
 ):
     subject, body, html = EMAILS[name](client, db, sent, monkeypatch, "en")
@@ -202,13 +203,19 @@ def test_a_new_language_is_one_entry_and_its_texts(
     assert '<html dir="rtl" lang="fr">' in html and ">Marque<" in html
 
 
+@pytest.mark.parametrize("day", range(4, 11))
+def test_a_hebrew_day_reads_as_in_the_other_hebrew_emails(day):
+    at = date(2027, 1, day)
+    assert notice_day(hebrew, at) == day_he(at)
+
+
 @pytest.mark.parametrize("locale", [k for k in LANGUAGES if k != DEFAULT_LANGUAGE])
 def test_no_notice_text_is_missing(locale):
     twin = notice_words(locale)
     names = {n for n in vars(hebrew) if re.fullmatch(r"[A-Z][A-Z_]+", n)}
     missing = {n for n in names if not hasattr(twin, n)}
     assert not missing - {"ADVERTISING_PREFIX"}
-    assert not HEBREW.search(twin.day_text(date(2027, 1, 8)))
+    assert not HEBREW.search(notice_day(twin, date(2027, 1, 8)))
     assert len(twin.DAYS) == 7 and twin.SLOT_KIND.keys() == hebrew.SLOT_KIND.keys()
     for name in names:
         ours, theirs = getattr(hebrew, name), getattr(twin, name, "")

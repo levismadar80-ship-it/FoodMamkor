@@ -33,7 +33,7 @@ from app.models.product_order_slot_alerts import ProductOrderSlotAlert
 from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
 from app.data.site_languages import DEFAULT_LANGUAGE
-from app.services.buyer_language import notice_words, site_url, user_language
+from app.services.buyer_language import notice_words, language_site_url, user_language
 from app.services.email_layout import button, frame, note_row
 from app.services.email_outbox import enqueue_email
 from app.services.product_order_guards import (
@@ -234,7 +234,7 @@ def slot_text(
 def _alert_page_url(producer_id: str, locale: str) -> str:
     # The UUID route, not the slug: it always resolves (REUSES:
     # app/services/product_restock.py _page_url).
-    return f"{site_url(locale)}/producer/{producer_id}"
+    return f"{language_site_url(locale)}/producer/{producer_id}"
 
 
 def _alert_subject(business: str, words: ModuleType) -> str:

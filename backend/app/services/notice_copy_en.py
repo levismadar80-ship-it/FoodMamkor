@@ -13,18 +13,11 @@ Related:  notice_copy.py, app/data/site_languages.py, tests/test_english_notices
 History:  MEH-4467 (creation)
 """
 
-from datetime import date
-
 from app.services.advertising_mail import SUPPORT_REPLY_TO
 from app.services.product_order_copy_en import DAYS
 
-__all__ = ["DAYS", "day_text"]
-
-
-def day_text(day: date) -> str:
-    """The day of something cancelled: «Friday, 08.01.2027»."""
-    return f"{DAYS[day.weekday()]}, {day:%d.%m.%Y}"
-
+__all__ = ["DAYS"]
+DATED_DAYS = DAYS
 
 SIGN_OFF = "The Mehamakor team"
 

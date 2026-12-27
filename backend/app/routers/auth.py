@@ -45,7 +45,11 @@ from app.services.auth_emails import (
     send_verify_email as _send_verify_email,
     send_welcome_email as _send_welcome_email,
 )
-from app.services.buyer_language import SiteLocale, page_language, site_url  # MEH-4467
+from app.services.buyer_language import (
+    SiteLocale,
+    page_language,
+    language_site_url,
+)  # MEH-4467
 from app.services.account_guards import (  # MEH-3248
     AccountDeleteRequest,
     assert_deletable,
@@ -858,7 +862,7 @@ def forgot_password(
             user.reset_token_expires_at,
         )
         language = page_language(locale)
-        reset_link = f"{site_url(language)}/reset-password?token={token}"
+        reset_link = f"{language_site_url(language)}/reset-password?token={token}"
         background_tasks.add_task(
             _send_reset_email,
             user.email,  # type: ignore[arg-type]

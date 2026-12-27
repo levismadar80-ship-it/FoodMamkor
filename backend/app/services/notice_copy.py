@@ -14,19 +14,12 @@ Related:  notice_copy_en.py (the English, under the same names),
 History:  MEH-4467 (creation)
 """
 
-from datetime import date
-
 from app.services.advertising_mail import ADVERTISING_PREFIX, SENDER_LINE
-from app.services.email_dates import day_he
 from app.utils.weekdays import HEBREW_DAY_NAMES as DAYS
 
-__all__ = ["DAYS", "SENDER_LINE", "day_text"]
-
-
-def day_text(day: date) -> str:
-    """The day of something cancelled: «יום שישי, 08.01.2027»."""
-    return day_he(day)
-
+__all__ = ["DAYS", "SENDER_LINE"]
+# In front of a date, as email_dates.day_he: «יום שבת, 09.01.2027».
+DATED_DAYS = tuple("יום שבת" if d == "שבת" else d for d in DAYS)
 
 SIGN_OFF = "צוות מהמקור"
 

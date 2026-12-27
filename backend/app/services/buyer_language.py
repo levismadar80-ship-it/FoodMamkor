@@ -16,6 +16,7 @@ History:  MEH-4467 (creation)
 
 from __future__ import annotations
 
+from datetime import date
 from importlib import import_module
 from types import ModuleType
 from typing import Annotated, Any
@@ -76,7 +77,12 @@ def notice_words(locale: str) -> ModuleType:
     return import_module(f"app.services.{LANGUAGES[locale].notice_texts}")
 
 
-def site_url(locale: str) -> str:
+def notice_day(words: ModuleType, day: date) -> str:
+    """A day in one of those emails: «יום שישי, 08.01.2027», «Friday, 08.01.2027»."""
+    return f"{words.DATED_DAYS[day.weekday()]}, {day:%d.%m.%Y}"
+
+
+def language_site_url(locale: str) -> str:
     """The site in this language, with no slash at its end: Hebrew pages have
     no prefix in our links."""
     return settings.frontend_url.rstrip("/") + (

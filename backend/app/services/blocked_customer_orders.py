@@ -38,7 +38,7 @@ from app.services import billing_ledger
 from app.services import group_buy_capacity as capacity
 from app.services.billing_unmarked_orders import GROUP_DAYS_TO_HAND_OVER
 from app.services.booking_cancellations import _host_name_for, owner_emails
-from app.services.buyer_language import notice_words, user_language
+from app.services.buyer_language import notice_day, notice_words, user_language
 from app.services.email_layout import text_to_html
 from app.services.email_outbox import enqueue_email
 from app.services.group_buy_delist import withdraw_user_commits
@@ -173,7 +173,7 @@ def _cancel_orders(db: Session, user: User, done: _Cancelled) -> None:
         apply_transition(db, order, "cancelled", SYSTEM, CUSTOMER_BLOCKED_NOTE)
         billing_ledger.take_back(db, "product_order", order.id)
         name = _producer_name(db, order.producer_id)
-        day = done.words.day_text(_local(order.slot_start).date())
+        day = notice_day(done.words, _local(order.slot_start).date())
         done.customer.append(done.words.BLOCKED_ORDER.format(business=name, day=day))
         done.count += 1
 
@@ -242,7 +242,7 @@ def _cancel_signups(
         item = signup_item(reg)
         # A workshop that repeats has no one date to name.
         recurring = getattr(item, "is_recurring", False) and not reg.session_date
-        day = "" if recurring else f", {done.words.day_text(signup_day(reg, item))}"
+        day = "" if recurring else f", {notice_day(done.words, signup_day(reg, item))}"
         host = _one_line(_host_name_for(item))
         by = done.words.BLOCKED_SIGNUP_BY.format(host=host) if host else ""
         done.customer.append(

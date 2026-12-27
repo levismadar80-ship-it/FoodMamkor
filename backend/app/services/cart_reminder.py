@@ -46,7 +46,7 @@ from app.services import email_link_token
 from app.services.advertising_mail import ADVERTISING_REPLY_TO
 from app.services.buyer_language import (
     notice_words,
-    site_url,
+    language_site_url,
     user_language,
     words_in,
 )
@@ -370,7 +370,7 @@ def page_link(
 ) -> str:
     """The business page with the cart in its `?cart=` query, so it fills on
     any device, not only the browser that kept it (lib/order-link.js)."""
-    page = f"{site_url(locale)}/producer/{producer.id}"
+    page = f"{language_site_url(locale)}/producer/{producer.id}"
     linked = []
     for key, _, qty in lines:
         if (m := _LINK_KEY.match(key)) is not None:
@@ -422,7 +422,9 @@ def render_reminder(
 
 
 def _stop_url(token: str, locale: str = DEFAULT_LANGUAGE) -> str:
-    return f"{site_url(locale)}{UNSUBSCRIBE_PATH}?{urlencode({'token': token})}"
+    return (
+        f"{language_site_url(locale)}{UNSUBSCRIBE_PATH}?{urlencode({'token': token})}"
+    )
 
 
 def reminder_unsubscribe_headers(token: str) -> dict[str, str]:
