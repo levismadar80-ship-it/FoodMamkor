@@ -51,7 +51,6 @@ from app.services import (
     owner_assistant,
     owner_assistant_tools,
     owner_assistant_turn,
-    owner_guides,
     page_filler,
 )
 from app.services.chat_intent_router import cached_text_block, log_cache_usage
@@ -110,7 +109,6 @@ LINES: dict[str, dict[str, str]] = {
             "השינוי לא נשמר, כי עברה יותר מרבע שעה או שהחנות שלכם עודכנה בינתיים. "
             "כתבו לי שוב מה לשנות ואכין שינוי חדש."
         ),
-        "guide_link": "המדריך המלא:",
     },
     "en": {
         "draft_ready": "I've prepared a suggestion. Tick what to keep and tap Save.",
@@ -152,7 +150,6 @@ LINES: dict[str, dict[str, str]] = {
             "page was updated in the meantime. Tell me again what to change and "
             "I'll prepare a new one."
         ),
-        "guide_link": "The full guide:",
     },
 }
 # Kept as names for the tests and callers that read them.
@@ -335,6 +332,10 @@ def owner_chat(
     if not ai_budget.allow("fast"):
         return OwnerChatResponse(reply=lines["offline"])
     rescue_on = site_chat._rescue_knowledge() is not None
+    question = next(
+        (m["content"] for m in reversed(api_messages) if m["role"] == "user"), ""
+    )
+    answer_lang = owner_assistant.answer_language(question, body.locale)
     ctx.topics = owner_assistant.topics(rescue_on)
     prompt = owner_assistant.system_prompt(
         rescue_on=rescue_on,
@@ -345,7 +346,6 @@ def owner_chat(
     # them, so the long list is cached), then the assistant's own.
     tools = [
         *owner_assistant_tools.model_tools(),
-        owner_guides.guide_tool(rescue_on),
         owner_assistant.FILL_TOOL,
         owner_assistant.PRODUCTS_TOOL,
         owner_assistant.SHOW_TOOL,
@@ -357,6 +357,7 @@ def owner_chat(
         "system": [
             cached_text_block(prompt),
             {"type": "text", "text": ctx.facts_block},
+            {"type": "text", "text": owner_assistant.ANSWER_LANGUAGE[answer_lang]},
         ],
         "tools": tools,
     }
@@ -367,7 +368,7 @@ def owner_chat(
             db,
             user,
             api_messages,
-            guide_label=lines["guide_link"],
+            answer_lang=answer_lang,
         )
     except Exception as e:  # noqa: BLE001 — network/quota; the widget stays up
         logger.warning("owner chat completion failed: %s", e)

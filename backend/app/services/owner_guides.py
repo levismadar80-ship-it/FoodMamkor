@@ -12,13 +12,20 @@ Does NOT: own the guides' words: messages/he.json and
 Related:  services/owner_assistant.py (the prompt says when to read one) ·
           services/owner_assistant_turn.py (runs the tool).
 History:  26/12 — Sapir: does the assistant know what the guides say? It knew
-          only that they exist. A tool and not the prompt: all the guides are
-          some 30,000 characters, and most questions need none of them.
+          only that they exist. First a tool (read_guide).
+          27/12 — the model often skipped the tool and answered without the
+          guide (post-deploy checks on staging, twice). All the guides are
+          some 31,000 characters, far under the 200,000 tokens where Anthropic
+          advises putting a knowledge base in the cached prompt instead of a
+          retrieval step (contextual retrieval, 2024): they are in the prompt
+          now (`prompt_block`), the model names the guide it used with a tag
+          from a closed list, and the code checks it and adds the link.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -36,7 +43,7 @@ def _guides() -> dict[str, dict[str, str]]:
 
 def guide_tool(rescue_on: bool) -> dict[str, Any]:
     """The tool with today's guides; the surprise-bags one only while bags are on."""
-    guides = [g for g in _guides().values() if "flag" not in g or rescue_on]
+    guides = _offered_guides(rescue_on)
     listed = "; ".join(f"{g['key']}: {g['title']}" for g in guides)
     return {
         "name": GUIDE_TOOL_NAME,
@@ -61,6 +68,33 @@ def read_guide(arguments: Any) -> tuple[str, bool]:
     return json.dumps(
         {k: guide[k] for k in ("title", "path", "text")}, ensure_ascii=False
     ), False
+
+
+LINK_LABEL = {"he": "המדריך המלא:", "en": "The full guide:"}
+# The tag the model ends an answer with when a guide answered it: «[מדריך: key]».
+_TAG = re.compile(r"\[\s*(?:מדריך|guide)\s*:\s*([A-Za-z_]+)\s*\]")
+
+
+def _offered_guides(rescue_on: bool) -> list[dict[str, str]]:
+    return [g for g in _guides().values() if "flag" not in g or rescue_on]
+
+
+def prompt_block(rescue_on: bool) -> str:
+    """Every guide offered today, whole, for the cached part of the prompt."""
+    parts = [
+        f"### {g['key']} · {g['title']} · {g['path']}\n{g['text']}"
+        for g in _offered_guides(rescue_on)
+    ]
+    return "**המדריכים לבעלי עסקים (מקור הכללים)**\n\n" + "\n\n".join(parts)
+
+
+def take_tags(text: str) -> tuple[str, list[str]]:
+    """The answer without its guide tags, and the paths of the guides they
+    name. A key that is not a guide is dropped, never turned into a link."""
+    paths = [
+        g["path"] for key in _TAG.findall(text) if (g := _guides().get(key)) is not None
+    ]
+    return _TAG.sub("", text).rstrip(), paths
 
 
 def guide_path(arguments: Any) -> str | None:
