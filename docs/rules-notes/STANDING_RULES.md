@@ -25,5 +25,3 @@
 
 - Posting: no other Chrome-driven Instagram actions (Meta restricted the account for "automation" on 22/11).
 - Reels need a cover frame (they open on an empty frame).
-- Real site footage only (Sapir 28/12/2026, MEH-4467): the first order demo reel used drawn screens.
-- Sources of the other rules here: Metricool to Meta Graph API, Sapir 09/12 (MEH-3324); the new-business brand post, Sapir 16/12 (MEH-3327); no other ad account 24/11; baskets 25/11; solid top bar 03/12.
