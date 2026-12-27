@@ -10,7 +10,11 @@
  *           browser's push subscription (read) · localStorage
  *           "mehamakor.order_push_back" (the account it comes back for) and
  *           "mehamakor.order_push_end" (the account whose sign-out the server
- *           has not confirmed yet; asked again until it answers).
+ *           has not confirmed yet; asked again until it answers) · Cache
+ *           Storage "order-push" (the same wait, for public/sw.js: it cannot
+ *           read localStorage, and until then it shows an order without the
+ *           buyer's name). Each is best effort: with storage blocked the
+ *           request still goes out.
  * Does NOT: unsubscribe the browser itself: the favorite-business alerts share
  *           that one subscription (OrdersPushRow). Does NOT run when a session
  *           only expires: the same person is still there. Never throws, and
@@ -30,6 +34,28 @@ const ROW = "/producers/me/push-subscription";
 const BACK_FOR = "mehamakor.order_push_back";
 const END_FOR = "mehamakor.order_push_end";
 
+// public/sw.js reads the same two names.
+const HOLD_CACHE = "order-push";
+const HOLD_KEY = "/order-push-ended";
+
+/** @param {string} key @param {string} value */
+function keep(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Storage blocked: only the later retry or return is lost.
+  }
+}
+
+/** Until the server confirms, an order that still arrives names nobody. */
+async function holdName() {
+  try {
+    await (await caches.open(HOLD_CACHE)).put(HOLD_KEY, new Response("1"));
+  } catch {
+    // No Cache Storage here.
+  }
+}
+
 function granted() {
   const win = /** @type {any} */ (globalThis);
   return win.Notification?.permission === "granted" && "serviceWorker" in (win.navigator ?? {});
@@ -37,15 +63,17 @@ function granted() {
 
 /** @param {string | undefined} accountId unknown when the site never learned who she is */
 async function endHere(accountId) {
+  let held = Promise.resolve();
   try {
     const sub = granted() ? await currentSubscription() : null;
     if (!sub) {
-      orderPushEndSettled();
+      await orderPushEndSettled();
       return;
     }
     // Written before the request: offline, a timeout or a closed page leaves it
     // for the next try (settleOrderPushHere).
-    localStorage.setItem(END_FOR, accountId ?? "");
+    keep(END_FOR, accountId ?? "");
+    held = holdName(); // not waited for: the page may be closing
     // Not lib/api.js: the session is ending, and a refresh there could bring it
     // back. The address in the body is what the server goes by. keepalive: it
     // still goes out when she closes the tab.
@@ -61,20 +89,28 @@ async function endHere(accountId) {
     // Busy or broken for now: ask again later. Any other refusal is final.
     if (!res.ok && (res.status >= 500 || res.status === 408 || res.status === 429)) return;
     const { subscribed } = res.ok ? await res.json() : { subscribed: false };
-    if (subscribed && accountId) localStorage.setItem(BACK_FOR, accountId);
-    orderPushEndSettled();
+    if (subscribed && accountId) keep(BACK_FOR, accountId);
+    await held;
+    await orderPushEndSettled();
   } catch {
-    // Offline, or storage blocked: signing out goes on.
+    // Offline: signing out goes on.
+  } finally {
+    await held; // a later step in line must not be overtaken by this write
   }
 }
 
 /** Nothing is left to end: the server confirmed it, or this browser's
  * notification was just turned on for whoever is signed in now. */
-export function orderPushEndSettled() {
+export async function orderPushEndSettled() {
   try {
     localStorage.removeItem(END_FOR);
   } catch {
     // Storage blocked: nothing was kept in it.
+  }
+  try {
+    await caches.delete(HOLD_CACHE);
+  } catch {
+    // No Cache Storage here.
   }
 }
 
@@ -106,7 +142,7 @@ async function bringBack(accountId) {
     const sub = granted() ? await currentSubscription() : null;
     if (sub) {
       await api.post(ROW, sub.toJSON());
-      orderPushEndSettled(); // the row is hers now: an older sign-out must not end it
+      await orderPushEndSettled(); // the row is hers now: an older sign-out must not end it
       setPushOffHere(false);
     }
     forgetOrderPushReturn();

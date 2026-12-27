@@ -214,6 +214,72 @@ describe("a sign-out the server never heard of", () => {
   });
 });
 
+/** Cache Storage as one map, the same for the page and for the worker. */
+function cacheStorage() {
+  const kept = new Map();
+  vi.stubGlobal("caches", {
+    open: async (name) => ({ put: async (key) => void kept.set(name, key) }),
+    delete: async (name) => kept.delete(name),
+    match: async (key, { cacheName }) => (kept.get(cacheName) === key ? {} : undefined),
+  });
+  return kept;
+}
+
+/** public/sw.js itself, answering one push with a fake notification centre. */
+async function pushArrives(payload) {
+  const handlers = {};
+  const showNotification = vi.fn(async () => {});
+  const setAppBadge = vi.fn(async () => {});
+  vi.stubGlobal("self", {
+    addEventListener: (name, fn) => void (handlers[name] = fn),
+    registration: { showNotification },
+    navigator: { setAppBadge },
+  });
+  vi.resetModules();
+  await import("../public/sw.js");
+  let done;
+  handlers.push({ data: { json: () => payload }, waitUntil: (p) => void (done = p) });
+  await done;
+  return { text: showNotification.mock.calls[0][1].body, badge: setAppBadge.mock.calls.length };
+}
+const ORDER = { title: "הזמנה חדשה", body: "דנה · 2 פריטים", url: "/he/producer/dashboard/orders", app_badge: 3 };
+const FAVORITE = { title: "מאפייה", body: "יש חדש", url: "/he/bakery" };
+
+describe("storage blocked", () => {
+  it("the sign-out request still goes out", async () => {
+    browser();
+    server(wasOn(true));
+    await signIn();
+    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+    try {
+      await act(async () => auth.logout());
+      await waitFor(() => expect(went).toContain(`POST ${ROW}/sign-out`));
+    } finally {
+      set.mockRestore();
+    }
+  });
+});
+
+describe("an order that arrives before the server heard of the sign-out", () => {
+  it("names nobody and leaves the icon; other alerts do not change; confirmed → the mark is gone", async () => {
+    browser();
+    const kept = cacheStorage();
+    server(() => Promise.reject(new Error("offline")));
+    await signIn();
+    expect(await pushArrives(ORDER)).toEqual({ text: ORDER.body, badge: 1 });
+    await act(async () => auth.logout());
+    await waitFor(() => expect(kept.size).toBe(1));
+    const held = await pushArrives(ORDER);
+    expect(held.text).not.toContain("דנה");
+    expect(held.badge).toBe(0);
+    expect((await pushArrives(FAVORITE)).text).toBe(FAVORITE.body);
+    server(wasOn(true));
+    await act(async () => window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(kept.size).toBe(0));
+    expect((await pushArrives(ORDER)).text).toBe(ORDER.body);
+  });
+});
+
 describe("signing in again on that browser", () => {
   it("the same account gets the notification back", async () => {
     browser();

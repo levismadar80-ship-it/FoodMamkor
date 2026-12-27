@@ -66,7 +66,7 @@ async function turnOn() {
   if (!sub?.endpoint) return false;
   await orderPushReturned(); // an earlier sign-out still on its way must not end this one
   await api.post("/producers/me/push-subscription", sub);
-  orderPushEndSettled();
+  await orderPushEndSettled();
   setPushOffHere(false);
   return true;
 }
