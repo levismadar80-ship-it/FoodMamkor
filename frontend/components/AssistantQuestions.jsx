@@ -40,7 +40,7 @@ export default function AssistantQuestions({ questions, onAsk, onPage = false, o
             type="button"
             aria-haspopup={opensDialog ? "dialog" : undefined}
             onClick={() => onAsk(label, id)}
-            className={`inline-flex min-h-touch items-center rounded-3xl px-3.5 py-1.5 text-start text-sm text-text press transition focus-visible:ring-2 focus-visible:ring-primary ${fill}`}
+            className={`inline-flex min-h-touch items-center rounded-lg px-3.5 py-1.5 text-start text-sm text-text press transition focus-visible:ring-2 focus-visible:ring-primary ${fill}`}
           >
             {label}
           </Pressable>

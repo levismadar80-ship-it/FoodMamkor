@@ -33,6 +33,8 @@ const DIFFERENT_ROLES = [
   ["dashboard.producer.billing.statements.status.unpaid", "dashboard.producer.orders.calendar.stat_to_collect"],
   // A toast in the dashboard, and the notice line on the group's page, a full sentence with a link after it.
   ["group_buys.dashboard.actions.toast_cancelled", "group_buys.detail.cancelled"],
+  // A card's state tag, and the sentence under «הגענו ליעד» on the group's page (MEH-4467).
+  ["group_buys.card.joins_closed", "group_buys.detail.funded_subtitle_closed"],
 ];
 
 const entries = flat(he).filter(([, v]) => typeof v === "string");

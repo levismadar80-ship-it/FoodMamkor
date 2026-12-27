@@ -10,6 +10,8 @@
  * History:  MEH-4467 (creation: moved out of HeroSearch.jsx, same rules)
  */
 
+import QUESTION_DATA from "./question-words.json";
+
 export const MAX_PER_SECTION = 5;
 // 24/12/2026: products sit under the businesses, a few only.
 const MAX_PRODUCTS = 3;
@@ -111,9 +113,8 @@ export function categoriesForLetter(all, letter, nameOf) {
     .map(({ c }) => c);
 }
 
-// How a question opens. «יש» is left out: «יש לי בטן» is a business name.
-const QUESTION_WORDS = new Set(["איך", "איזה", "איזו", "אילו", "אפשר", "לאן", "מה", "מהו", "מהי", "מי", "מתי", "איפה", "היכן", "למה", "מדוע", "כמה", "האם",
-  "how", "what", "who", "when", "where", "why", "which"]);
+// How a question opens (lib/question-words.json).
+const QUESTION_WORDS = new Set(QUESTION_DATA.opens_a_question);
 
 /**
  * Typed words that ask something (MEH-4467, Sapir 26/12). The search matches

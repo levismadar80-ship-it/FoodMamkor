@@ -260,6 +260,7 @@ export const NOT_FORMS: Record<string, string> = {
   "app/[locale]/admin/help/page.jsx": SEARCH,
   "app/[locale]/admin/producers/AdminProducersToolbar.jsx": SEARCH,
   "app/[locale]/admin/reviews/page.jsx": SEARCH,
+  "components/producer/DashboardSearch.jsx": SEARCH,
   "app/[locale]/admin/users/page.js": SEARCH,
   "app/[locale]/help/HelpClient.jsx": SEARCH,
   "app/[locale]/producer/[id]/components/BusinessQuickFind.jsx": SEARCH,

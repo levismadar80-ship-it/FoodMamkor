@@ -38,6 +38,7 @@ import { openEditCard, ownerSectionFor } from "@/lib/owner-pages";
 import { trackEvent } from "@/lib/analytics";
 import { openOwnerAssistant } from "@/lib/owner-page-updated";
 import { CHAT_INPUT_MAX } from "@/lib/business-chat"; // MEH-4443: the words go on to the assistant
+import QUESTION_DATA from "@/lib/question-words.json";
 
 // MEH-4037: «הזמנות» only while that tab is shown (ordering on); the others always.
 const ORDERS_TAB = { key: "orders", href: "/producer/dashboard/orders" };
@@ -53,7 +54,7 @@ const TABS = [
  * @typedef {{ key: string, href: string, label: string, haystack: string, guide?: boolean }} SearchItem
  */
 
-const QUESTION_WORDS = new Set(["איך", "איפה", "how", "where", "do", "i", "to"]);
+const QUESTION_WORDS = new Set(QUESTION_DATA.owner_search_filler);
 
 /**
  * Every word of the query must appear in the item's haystack (case-insensitive).
@@ -170,6 +171,7 @@ const ROW = "flex w-full items-center justify-between gap-3 min-h-touch py-2 tex
  */
 function SuggestedGuides({ close }) {
   const t = useTranslations("dashboard.producer");
+  const tGuide = useTranslations("dashboard.producer.guides.rows");
   const pathname = usePathname();
   const { data, error } = useUserApi("/producers/me");
   const headingId = useId();
@@ -184,7 +186,7 @@ function SuggestedGuides({ close }) {
           ? guides.map((guide) => (
             <li key={guide.key}>
               <Link href={guide.href} onClick={close} data-testid="dashboard-search-suggestion" className={ROW}>
-                {t(`guides.rows.${guide.key}`)}
+                {tGuide(guide.key)}
                 <CaretLeft size={16} aria-hidden="true" className="ltr:rotate-180 text-fg-muted shrink-0" />
               </Link>
             </li>
