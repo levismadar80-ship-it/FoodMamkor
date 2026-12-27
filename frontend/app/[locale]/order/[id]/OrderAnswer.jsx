@@ -36,14 +36,14 @@ export default function OrderAnswer({ order, busy, onAnswer }) {
   if (options.length === 0) return null;
   const noShow = order.status === "no_show";
   // MEH-4467: nobody «comes» to a delivery; the business comes to her.
-  const way = noShow && order.fulfilment === "delivery" ? "_delivery" : "";
+  const delivery = noShow && order.fulfilment === "delivery";
   const said = order.buyer_answer;
   if (said && !changing) {
     return (
       <div className="space-y-2" data-testid="order-answer-said">
         {/* The buttons it replaces held the focus. */}
         <p ref={answered ? focusIt : null} tabIndex={-1} role="status" className="text-text">
-          {t(noShow && options.includes(said) ? `said_no_show${way}` : `said_${said}`)}
+          {t(noShow && options.includes(said) ? (delivery ? "said_no_show_delivery" : "said_no_show") : `said_${said}`)}
         </p>
         {/* One answer only, already given: nothing to change it to. */}
         {options.length > 1 && (
@@ -55,7 +55,7 @@ export default function OrderAnswer({ order, busy, onAnswer }) {
     );
   }
   const pickKey = (/** @type {string} */ answer) => {
-    if (way) return answer === "came" ? "pick_came_delivery" : `pick_${answer}`;
+    if (delivery) return answer === "came" ? "pick_came_delivery" : `pick_${answer}`;
     return noShow && answer === "received" ? "pick_received_no_show" : `pick_${answer}`;
   };
   const pick = async (/** @type {string} */ answer) => {
@@ -65,7 +65,7 @@ export default function OrderAnswer({ order, busy, onAnswer }) {
   };
   return (
     <div className="space-y-3" role="group" aria-labelledby="order-answer-ask" data-testid="order-answer">
-      <p id="order-answer-ask" className="font-medium text-text">{t(`${ASK.get(order.status) ?? "ask_received"}${way}`)}</p>
+      <p id="order-answer-ask" className="font-medium text-text">{t(delivery ? "ask_no_show_delivery" : ASK.get(order.status) ?? "ask_received")}</p>
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap">
         {options.map((answer) => (
           <Button key={answer} variant="outlined" busy={busy} onClick={() => pick(answer)} data-testid={`order-answer-${answer}`}>
@@ -73,7 +73,7 @@ export default function OrderAnswer({ order, busy, onAnswer }) {
           </Button>
         ))}
       </div>
-      <p className="text-sm text-fg-muted">{t(noShow ? `private_no_show${way}` : "private")}</p>
+      <p className="text-sm text-fg-muted">{t(delivery ? "private_no_show_delivery" : noShow ? "private_no_show" : "private")}</p>
     </div>
   );
 }
