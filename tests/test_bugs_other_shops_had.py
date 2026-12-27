@@ -2,7 +2,8 @@
 
 Each of these already worked on our side, but nothing would have failed had it
 stopped: the list came from the public trackers of Open Food Network and
-WooCommerce and from lists of common bugs. The issue is named at each test.
+WooCommerce and from lists of common bugs. The comparison itself is in the
+project's Drive (MEH-4467).
 """
 
 import re
@@ -22,11 +23,12 @@ from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     flag_on,
     sent,
     slot_of,
+    stored_order,
     valid_order_payload,
 )
 from app.database import SessionLocal
 from app.models.models import GroupBuyCommit, Product, ProducerReview
-from app.models.product_orders import ProducerOrderSettings
+from app.models.product_orders import ProducerOrderSettings, ProductOrderItem
 from app.schemas.product_order_buy import OrderCreateIn
 from app.services import one_time_secret
 from app.services import product_daily_stock as ds
@@ -139,6 +141,27 @@ def test_the_daily_limit_counts_the_whole_day_when_the_clock_moves(day, hours):
     assert on_the_day(day.year, day.month, day.day, 23, 59)
     assert not on_the_day(before.year, before.month, before.day, 23, 59)
     assert not on_the_day(after.year, after.month, after.day, 0, 0)
+
+
+def test_the_daily_count_takes_the_last_minute_of_a_25_hour_day(db):
+    """The counting itself, not only its bounds."""
+    shop, day = Shop(db), date(2027, 10, 31)
+    for at, qty in ((datetime(2027, 10, 31, 23, 59), 2), (datetime(2027, 11, 1), 4)):
+        order = stored_order(
+            db, shop, slot_start=at.replace(tzinfo=ISRAEL_TZ).astimezone(UTC),
+            slot_end=(at + timedelta(minutes=30)).replace(tzinfo=ISRAEL_TZ).astimezone(UTC),
+        )  # fmt: skip
+        db.add(
+            ProductOrderItem(
+                order_id=order.id,
+                product_id=shop.bread.id,
+                name="חלה",
+                unit_price_agorot=2800,
+                qty=qty,
+            )
+        )
+    db.commit()
+    assert ds.booked(db, shop.producer.id, [day]).product == {(day, shop.bread.id): 2}
 
 
 # --- the weekly order --------------------------------------------------------
@@ -318,4 +341,4 @@ def test_a_status_that_does_not_exist_is_refused_not_read_as_all(client, db, fla
     ["٠٥٠١٢٣٤٥٦٧", "+972 (0)50-123-4567", "050-1234567", "\u202a0501234567\u202c"],
 )
 def test_one_phone_however_it_was_typed(typed):
-    assert canonical_il_msisdn(typed) == canonical_il_msisdn("0501234567")
+    assert canonical_il_msisdn(typed) == "972501234567"
