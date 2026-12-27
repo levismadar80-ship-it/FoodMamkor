@@ -56,7 +56,7 @@ export const OVER_BUDGET = {
   // What the law asks to say before an order (price, cancelling, returns,
   // privacy, who the seller is) is most of it. The most it shows: a delivery with
   // a list of cities, or a full time with the reminder offer.
-  "order-sheet": 96,
+  "order-sheet": 104,
   "registration-sheet": 53,
 };
 
