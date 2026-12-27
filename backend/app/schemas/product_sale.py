@@ -41,7 +41,8 @@ class QtyDiscountStep(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    min_qty: int = Field(..., ge=2, le=100)
+    # An order holds up to 99 of an item (PRODUCT_ORDER_MAX_QTY_PER_ITEM).
+    min_qty: int = Field(..., ge=2, le=99)
     percent: int = Field(..., ge=1, le=90)
 
 

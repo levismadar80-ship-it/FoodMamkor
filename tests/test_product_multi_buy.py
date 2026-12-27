@@ -15,7 +15,11 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.schemas.catalog import ProductOut
 from app.services import product_multi_buy as mb
+from app.services import product_search
+from app.services.mcp_business_out import product_extra
+from app.services.natural_search import parse_query
 from app.services.product_order_margin import order_margin  # noqa: F401 — imports cleanly
 from app.utils.clock import utc_now
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
@@ -270,3 +274,26 @@ def test_steps_refuse_a_range_and_another_owner(client, db):
     assert _put_steps(client, shop, STEPS, user=stranger).status_code == 404
     db.refresh(shop.bread)
     assert shop.bread.qty_discounts is None
+
+
+@pytest.mark.parametrize("change", [{"price_unit": "kg"}, {"price_max": 40}])
+def test_steps_refuse_a_weighed_or_a_ranged_price(client, db, change):
+    shop = Shop(db)
+    for field, value in change.items():
+        setattr(shop.bread, field, value)
+    db.commit()
+    assert _put_steps(client, shop, STEPS).status_code == 409
+
+
+def test_steps_reach_the_agents_business_and_menu(client, db, flag_on):
+    shop = Shop(db)
+    assert _put_steps(client, shop, STEPS).status_code == 200
+    db.refresh(shop.bread)
+    out = ProductOut.model_validate(shop.bread)
+    assert product_extra(out)["quantity_discounts"] == STEPS
+    menu = client.get(f"/producers/{shop.id}/order-menu").json()
+    bread = next(p for p in menu["products"] if p["id"] == str(shop.bread.id))
+    assert bread["qty_discounts"] == STEPS
+    cards = product_search.product_cards(db, parse_query("חלה"), "חלה")
+    card = next(c for c in cards if c["id"] == shop.bread.id)
+    assert card["qty_discounts"] == STEPS

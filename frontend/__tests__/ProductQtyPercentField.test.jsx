@@ -71,6 +71,8 @@ describe("percent off from a quantity", () => {
     type("product-percent-value", [first[1], second[1]]);
     fireEvent.click(screen.getByTestId("product-percent-save"));
     expect(screen.getByText(t[key])).toBeTruthy();
+    const wrong = screen.getAllByTestId("product-percent-qty").map((el) => el.getAttribute("aria-invalid") === "true");
+    expect(wrong).toEqual(first[0] === "1" ? [true, false] : [false, true]);
     expect(api.put).not.toHaveBeenCalled();
   });
 
@@ -90,8 +92,8 @@ describe("percent off from a quantity", () => {
     const onSaved = vi.fn();
     api.delete.mockResolvedValue({ data: { id: "p1" } });
     field({ set_qty_discounts: STEPS, qty_discounts: STEPS }, onSaved);
-    expect(screen.getByText("10% הנחה מ-5 יחידות")).toBeTruthy();
-    expect(screen.getByText("15% הנחה מ-10 יחידות")).toBeTruthy();
+    expect(screen.getByText("10% הנחה בהזמנה של 5 ומעלה")).toBeTruthy();
+    expect(screen.getByText("15% הנחה בהזמנה של 10 ומעלה")).toBeTruthy();
     expect(screen.queryByTestId("product-percent-paused")).toBeNull();
     fireEvent.click(screen.getByTestId("product-percent-remove"));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
@@ -105,7 +107,7 @@ describe("percent off from a quantity", () => {
 
   it("the page: a line for each step under the price, none without", () => {
     const { unmount } = wrap(<ProductPrice product={product({ qty_discounts: STEPS })} />);
-    expect(screen.getAllByTestId("product-price-qty-discount").map((el) => el.textContent.trim())).toEqual(["10% הנחה מ-5 יחידות", "15% הנחה מ-10 יחידות"]);
+    expect(screen.getAllByTestId("product-price-qty-discount").map((el) => el.textContent.trim())).toEqual(["10% הנחה בהזמנה של 5 ומעלה", "15% הנחה בהזמנה של 10 ומעלה"]);
     unmount();
     wrap(<ProductPrice product={product()} />);
     expect(screen.queryByTestId("product-price-qty-discount")).toBeNull();

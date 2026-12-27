@@ -24,7 +24,7 @@ import { detailToMessage } from "@/lib/errors";
 
 // The server's bounds (schemas/product_sale.py QtyDiscountStep / QtyDiscountIn).
 const MAX_STEPS = 3;
-const QTY = { min: 2, max: 100 };
+const QTY = { min: 2, max: 99 };
 const PERCENT = { min: 1, max: 90 };
 
 /** @typedef {{ min_qty: number, percent: number }} Step */
@@ -37,9 +37,10 @@ function wholeIn(text, range) {
 }
 
 /**
- * The rows as the server takes them, or the message key of what is wrong.
+ * The rows as the server takes them, or the message key of what is wrong
+ * and the row it is in.
  * @param {Row[]} rows
- * @returns {{ steps: Step[] } | { problem: "percent_invalid" | "percent_rising" }}
+ * @returns {{ steps: Step[] } | { problem: "percent_invalid" | "percent_rising", row: number }}
  */
 function readRows(rows) {
   /** @type {Step[]} */
@@ -47,9 +48,9 @@ function readRows(rows) {
   for (const row of rows) {
     const min_qty = wholeIn(row.qty, QTY);
     const percent = wholeIn(row.percent, PERCENT);
-    if (min_qty === null || percent === null) return { problem: "percent_invalid" };
+    if (min_qty === null || percent === null) return { problem: "percent_invalid", row: row.id };
     const last = steps.at(-1);
-    if (last && (min_qty <= last.min_qty || percent <= last.percent)) return { problem: "percent_rising" };
+    if (last && (min_qty <= last.min_qty || percent <= last.percent)) return { problem: "percent_rising", row: row.id };
     steps.push({ min_qty, percent });
   }
   return { steps };
@@ -95,11 +96,13 @@ export function PercentForm({ productId, onSaved, onClose }) {
   const [rows, setRows] = useState(/** @type {Row[]} */ ([{ id: 0, qty: "5", percent: "10" }]));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [badRow, setBadRow] = useState(/** @type {number | null} */ (null));
   /** @param {number} id @param {Partial<Row>} change */
   const edit = (id, change) => setRows((all) => all.map((row) => (row.id === id ? { ...row, ...change } : row)));
   const add = () => setRows((all) => [...all, { id: Math.max(...all.map((row) => row.id)) + 1, qty: "", percent: "" }]);
   const save = async () => {
     const read = readRows(rows);
+    setBadRow("problem" in read ? read.row : null);
     if ("problem" in read) return setError(t(read.problem));
     setBusy(true);
     setError("");
@@ -124,11 +127,11 @@ export function PercentForm({ productId, onSaved, onClose }) {
       {rows.map((row) => (
         <div key={row.id} className="flex items-end gap-2" data-testid="product-percent-row">
           <div className="min-w-0 flex-1">
-            <Input size="sm" inputMode="numeric" label={t("percent_from")} value={row.qty} onKeyDown={onEnter}
+            <Input size="sm" inputMode="numeric" label={t("percent_from")} invalid={badRow === row.id} value={row.qty} onKeyDown={onEnter}
               onChange={(e) => edit(row.id, { qty: e.target.value })} data-testid="product-percent-qty" />
           </div>
           <div className="min-w-0 flex-1">
-            <Input size="sm" inputMode="numeric" label={t("percent_off")} value={row.percent} onKeyDown={onEnter}
+            <Input size="sm" inputMode="numeric" label={t("percent_off")} invalid={badRow === row.id} value={row.percent} onKeyDown={onEnter}
               onChange={(e) => edit(row.id, { percent: e.target.value })} data-testid="product-percent-value" />
           </div>
           {rows.length > 1 && (

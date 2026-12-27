@@ -150,8 +150,10 @@ def product_saving_agorot(product: Product, total_qty: int) -> int:
 def apply(lines: Iterable[Any], products: dict[Any, Product]) -> None:
     """Set discount_agorot on new order lines (rule 3).
 
-    The saving of a product is spread over its lines in the buyer's order,
-    each taking at most its own cost, so no line goes below zero."""
+    A product's saving is shared over its lines by their quantity, so no line
+    reads as free while another pays in full. Each line takes the rounded-down
+    share of the units so far less what is already given: the shares add up to
+    the whole saving."""
     by_product: dict[Any, list[Any]] = defaultdict(list)
     for line in lines:
         line.discount_agorot = 0
@@ -160,11 +162,13 @@ def apply(lines: Iterable[Any], products: dict[Any, Product]) -> None:
         product = products.get(product_id)
         if product is None:
             continue
-        left = product_saving_agorot(product, sum(int(ln.qty) for ln in own))
+        total_qty = sum(int(ln.qty) for ln in own)
+        saving = product_saving_agorot(product, total_qty)
+        units = given = 0
         for line in own:
-            take = min(left, int(line.unit_price_agorot) * int(line.qty))
-            line.discount_agorot = take
-            left -= take
+            units += int(line.qty)
+            line.discount_agorot = saving * units // total_qty - given
+            given += line.discount_agorot
 
 
 def line_total_agorot(line: Any) -> int:

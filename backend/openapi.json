@@ -33781,7 +33781,7 @@
         "description": "`percent` off every unit of the product from `min_qty` units up.",
         "properties": {
           "min_qty": {
-            "maximum": 100.0,
+            "maximum": 99.0,
             "minimum": 2.0,
             "title": "Min Qty",
             "type": "integer"

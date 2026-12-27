@@ -6,12 +6,12 @@
     {"name": "exactly a set", "unit": 2800, "deal": {"qty": 3, "price_agorot": 7500}, "lines": [{"qty": 3, "unit": 2800}], "discounts": [900], "saving": 900},
     {"name": "a set and one more", "unit": 2800, "deal": {"qty": 3, "price_agorot": 7500}, "lines": [{"qty": 4, "unit": 2800}], "discounts": [900], "saving": 900},
     {"name": "two sets", "unit": 2800, "deal": {"qty": 3, "price_agorot": 7500}, "lines": [{"qty": 6, "unit": 2800}], "discounts": [1800], "saving": 1800},
-    {"name": "lines with different add-ons count together", "unit": 3500, "deal": {"qty": 3, "price_agorot": 10000}, "lines": [{"qty": 1, "unit": 3500}, {"qty": 2, "unit": 3800}], "discounts": [500, 0], "saving": 500},
-    {"name": "a saving bigger than the first line goes on to the next", "unit": 1000, "deal": {"qty": 4, "price_agorot": 1000}, "lines": [{"qty": 1, "unit": 1000}, {"qty": 3, "unit": 1000}], "discounts": [1000, 2000], "saving": 3000},
+    {"name": "lines with different add-ons count together", "unit": 3500, "deal": {"qty": 3, "price_agorot": 10000}, "lines": [{"qty": 1, "unit": 3500}, {"qty": 2, "unit": 3800}], "discounts": [166, 334], "saving": 500},
+    {"name": "a saving is shared by quantity, no line is free", "unit": 1000, "deal": {"qty": 4, "price_agorot": 1000}, "lines": [{"qty": 1, "unit": 1000}, {"qty": 3, "unit": 1000}], "discounts": [750, 2250], "saving": 3000},
     {"name": "percent: below the first step", "unit": 2800, "deal": null, "steps": [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}], "lines": [{"qty": 4, "unit": 2800}], "discounts": [0], "saving": 0},
     {"name": "percent: the first step takes it off every unit", "unit": 2800, "deal": null, "steps": [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}], "lines": [{"qty": 5, "unit": 2800}], "discounts": [1400], "saving": 1400},
     {"name": "percent: the higher step replaces the lower", "unit": 2800, "deal": null, "steps": [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}], "lines": [{"qty": 10, "unit": 2800}], "discounts": [4200], "saving": 4200},
-    {"name": "percent: lines count together, add-ons keep their price", "unit": 3500, "deal": null, "steps": [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}], "lines": [{"qty": 2, "unit": 3500}, {"qty": 3, "unit": 3800}], "discounts": [1750, 0], "saving": 1750},
+    {"name": "percent: lines count together, add-ons keep their price", "unit": 3500, "deal": null, "steps": [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}], "lines": [{"qty": 2, "unit": 3500}, {"qty": 3, "unit": 3800}], "discounts": [700, 1050], "saving": 1750},
     {"name": "percent: rounds down to a whole agora", "unit": 999, "deal": null, "steps": [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}], "lines": [{"qty": 5, "unit": 999}], "discounts": [499], "saving": 499}
   ]
 }
