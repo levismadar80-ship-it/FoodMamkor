@@ -6,6 +6,8 @@
  * Related:  frontend/__tests__/site-claims/ledger.js · docs/MCP.md «The customer server»
  * History:  MEH-2109 (sign-ups and surprise bags through an assistant).
  */
+import { CONNECTORS_SCREEN } from "@/lib/ai-assistants";
+
 const SIGNUPS = "pytest:tests/test_meh2109_customer_signups.py";
 const ORDERS = "pytest:tests/test_meh2109_customer_order_tools.py";
 
@@ -45,5 +47,20 @@ export const AI_CUSTOMER_CLAIMS = {
       { says: "a bag needs only a verified email", check: `${SIGNUPS}::test_a_bag_needs_only_a_verified_email` },
       { says: "an older connection is told to reconnect", check: `${SIGNUPS}::test_a_connection_without_the_scope_is_told_to_reconnect` },
     ],
+  },
+  // The clicks inside Claude and ChatGPT are theirs, so no code of ours holds
+  // them: read on 29/12/2026 in claude.com/docs/connectors/custom/add-unlisted,
+  // and for ChatGPT only as search excerpts of OpenAI's own docs.
+  "mcp_docs.sections.connect.item_claude": {
+    sha: "c1c7c4182319",
+    claims: [{ says: "the page that opens is Claude's Customize > Connectors", check: () => CONNECTORS_SCREEN.Claude === "https://claude.ai/customize/connectors" }],
+  },
+  "mcp_docs.sections.connect.item_chatgpt_settings": {
+    sha: "930af3f3aae5",
+    noClaim: "says where ChatGPT offers this and on which plans, nothing about our site",
+  },
+  "mcp_docs.sections.connect.item_chatgpt": {
+    sha: "e57a413d53a6",
+    claims: [{ says: "the page that opens is ChatGPT's Plugins", check: () => CONNECTORS_SCREEN.ChatGPT === "https://chatgpt.com/plugins" }],
   },
 };
