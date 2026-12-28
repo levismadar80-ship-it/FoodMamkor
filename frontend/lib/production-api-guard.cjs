@@ -25,7 +25,7 @@ function isProductionApi(url) {
   if (!url) return false;
   try {
     // A name may end in a dot («host.») and still be the same host.
-    return PRODUCTION_API_HOSTS.includes(new URL(url).hostname.replace(/\.$/, ""));
+    return PRODUCTION_API_HOSTS.includes(new globalThis.URL(url).hostname.replace(/\.$/, ""));
   } catch {
     return false; // not a URL: lib/env.client.js says so
   }
