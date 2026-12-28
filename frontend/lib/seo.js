@@ -1199,9 +1199,12 @@ export function buildExperienceJsonLd(experience, locale = "he") {
   if (experience.description) ev.description = experience.description;
   if (experience.image_url) ev.image = structuredImageUrl(experience.image_url) || undefined;
   if (experience.host?.name) {
-    ev.organizer = { "@type": "Person", name: experience.host.name };
-    // MEH-3348: the host's public business page, when she has one.
+    // MEH-3348: the host's public business page, when she has one. MEH-4467: the
+    // organizer is then the business; her own name is not for a search engine.
     const host = experience.host;
+    ev.organizer = host.producer_name
+      ? { "@type": "Organization", name: host.producer_name }
+      : { "@type": "Person", name: host.name };
     if (host.producer_slug) ev.organizer.url = `${SITE_URL}/${encodeURIComponent(host.producer_slug)}`;
     else if (host.producer_id) ev.organizer.url = `${SITE_URL}/producer/${host.producer_id}`;
   }
