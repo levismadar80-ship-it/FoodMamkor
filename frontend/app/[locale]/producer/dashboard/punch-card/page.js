@@ -26,6 +26,7 @@ import SHARED from "@/lib/server-constants.json";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import Button from "@/components/ui/Button";
+import RequiredNote from "@/components/ui/RequiredNote";
 import Card from "@/components/ui/Card";
 import DashboardPage from "@/components/ui/DashboardPage";
 import Heading from "@/components/ui/Heading";
@@ -108,6 +109,7 @@ function PunchCardEditor({ saved, name, onSaved }) {
       <Card padding="lg">
         <form onSubmit={save} className="space-y-4" data-testid="punch-card-form">
           {/* Before the first save there is no card to switch: the button switches it on. */}
+          <RequiredNote />
           {!isNew && <div className="flex items-center justify-between gap-3">
             <span id={switchId} className="font-semibold text-text">{t("active")}</span>
             <Switch checked={form.active} onClick={() => change({ active: !form.active })} aria-labelledby={switchId} data-testid="punch-card-active" />
@@ -115,6 +117,7 @@ function PunchCardEditor({ saved, name, onSaved }) {
           {!form.active && saved.active && !raised && <p className="text-sm text-fg-muted" data-testid="punch-card-off-note">{t("off_note")}</p>}
           <Input
             label={t("needed")}
+            required
             inputMode="numeric"
             className="max-w-28"
             value={form.needed}
@@ -125,6 +128,7 @@ function PunchCardEditor({ saved, name, onSaved }) {
           />
           <Input
             label={t("reward")}
+            required
             value={form.reward}
             maxLength={REWARD_MAX}
             placeholder={t("reward_placeholder")}

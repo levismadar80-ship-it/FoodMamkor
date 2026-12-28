@@ -98,7 +98,7 @@ LEFT_OUT: dict[str, frozenset[str]] = {
         # The owner's and customers' own material.
         + """
         logo_url story_card_url owner_bio owner_photo_url testimonial_images
-        video posts faqs reviews_count avg_rating favorites_count report_count
+        video posts faqs reviews_count avg_rating favorites_count
         """.split()
         # Offers, orders and certificates: rows of their own, not the page.
         + """

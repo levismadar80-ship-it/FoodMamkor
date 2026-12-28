@@ -118,6 +118,7 @@ PUT /producers/me/option-groups/{group_id}/products	dish_options
 GET /producers/me/order-destinations	product_orders
 POST /producers/me/order-destinations	product_orders
 DELETE /producers/me/order-destinations/{destination_id}	product_orders
+PATCH /producers/me/order-destinations/{destination_id}	product_orders
 POST /producers/me/order-destinations/{destination_id}/sample	product_orders
 POST /producers/me/order-destinations/{destination_id}/send-code	product_orders
 GET /producers/me/order-menu/preview	product_orders
@@ -152,6 +153,8 @@ GET /producers/me/product-orders/export	month_summary
 POST /producers/me/product-orders/manual	manual_orders
 POST /producers/me/product-orders/manual/quote	manual_orders
 GET /producers/me/product-orders/month	month_summary
+POST /producers/me/product-orders/practice	product_orders
+POST /producers/me/product-orders/practice/quote	product_orders
 POST /producers/me/product-orders/seen	product_orders
 POST /producers/me/product-orders/sold-out	product_orders
 POST /producers/me/product-orders/{order_id}/cancel	product_orders
@@ -159,12 +162,15 @@ POST /producers/me/product-orders/{order_id}/confirm	product_orders
 POST /producers/me/product-orders/{order_id}/decline	product_orders
 POST /producers/me/product-orders/{order_id}/handed	product_orders
 GET /producers/me/product-orders/{order_id}/history	product_orders
+POST /producers/me/product-orders/{order_id}/late	product_orders
+PUT /producers/me/product-orders/{order_id}/lines	product_orders
 POST /producers/me/product-orders/{order_id}/no-show	product_orders
 PUT /producers/me/product-orders/{order_id}/owner-note	product_orders
 POST /producers/me/product-orders/{order_id}/paid	product_orders
 POST /producers/me/product-orders/{order_id}/payments	product_orders
 DELETE /producers/me/product-orders/{order_id}/payments/{payment_id}	product_orders
 POST /producers/me/product-orders/{order_id}/propose-change	product_orders
+POST /producers/me/product-orders/{order_id}/punch-gift	punch_card
 POST /producers/me/product-orders/{order_id}/ready	product_orders
 POST /producers/me/product-orders/{order_id}/repeat/stop	standing_orders
 POST /producers/me/product-orders/{order_id}/undo-no-show	product_orders
@@ -182,9 +188,13 @@ DELETE /producers/me/products/{product_id}/quantity-discounts	product_discounts
 PUT /producers/me/products/{product_id}/quantity-discounts	product_discounts
 DELETE /producers/me/products/{product_id}/sale	product_discounts
 PUT /producers/me/products/{product_id}/sale	product_discounts
+GET /producers/me/punch-card	punch_card
+PUT /producers/me/punch-card	punch_card
 DELETE /producers/me/push-subscription	product_orders
 GET /producers/me/push-subscription	product_orders
 POST /producers/me/push-subscription	product_orders
+POST /producers/me/push-subscription/sign-out	product_orders
+POST /producers/me/push-subscription/test	product_orders
 GET /producers/me/recipes	recipes
 POST /producers/me/recipes	recipes
 DELETE /producers/me/recipes/{recipe_id}	recipes
@@ -210,6 +220,7 @@ PUT /producers/me/social-consent	none: account or page state, not a tool: consen
 GET /producers/me/staff	staff_accounts
 POST /producers/me/staff	staff_accounts
 DELETE /producers/me/staff/{staff_id}	staff_accounts
+PATCH /producers/me/staff/{staff_id}	staff_accounts
 POST /producers/me/submit-for-review	none: account or page state, not a tool: sends the page for approval
 GET /producers/me/testimonials	testimonial_screenshots
 POST /producers/me/testimonials	testimonial_screenshots
@@ -247,6 +258,7 @@ POST /product-orders/status/accept-change	none: customer or visitor action, not 
 POST /product-orders/status/cancel	none: customer or visitor action, not a business tool
 POST /product-orders/status/repeat/stop	none: customer or visitor action, not a business tool
 POST /product-orders/status/report	none: customer or visitor action, not a business tool
+POST /product-orders/status/thank	none: customer or visitor action, not a business tool
 PUT /products/{product_id}/option-groups	dish_options
 DELETE /products/{product_id}/restock-request	none: customer or visitor action, not a business tool
 PUT /products/{product_id}/restock-request	none: customer or visitor action, not a business tool

@@ -300,6 +300,8 @@ export const NOT_FORMS: Record<string, string> = {
   "app/[locale]/admin/settings/PasskeySettings.jsx": CODE,
   "components/PasswordInput.jsx": PART,
   "components/dashboard/orders/OrderEditDialog.jsx": "plus and minus on what was ordered; its one typed field, the final price, shows only for a product priced as an estimate, and OrderEdit.test.jsx sends it empty and right",
+  "components/dashboard/orders/OrderLate.jsx": "one tap on a new hour for an order on its way; the hour is picked, not typed (OrderLate.test.jsx)",
+  "components/dashboard/orders/ProductPairsField.jsx": PART,
   "components/dashboard/orders/FreeLines.jsx": "adds a line to an order on the page; the order itself is sent by the order sheet",
   "components/dashboard/orders/WindowRow.jsx": PART,
   "components/PricingCalculator.jsx": "it counts on the page itself and saves nothing",

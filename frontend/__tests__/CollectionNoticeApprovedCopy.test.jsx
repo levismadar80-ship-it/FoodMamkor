@@ -127,6 +127,8 @@ const APPROVED = {
   review: "הביקורת, עם תמונות אם תצרפו, מתפרסמת באתר אחרי בדיקה אוטומטית של בינה מלאכותית (Anthropic).",
   reply: "התשובה מתפרסמת באתר אחרי בדיקה אוטומטית של בינה מלאכותית (Anthropic).",
   certificate: "את צילום התעודה קוראת גם בינה מלאכותית (Anthropic), ואדם מהצוות בודק אותו.",
+  // MEH-1266: a visitor's report on a business (Sapir 27/12, on PR 8073).
+  report: "הדיווח נשלח אלינו לעיון ואינו מתפרסם באתר.",
   stamp: "צילום החותמת נשלח לבינה מלאכותית של Anthropic כדי לקרוא אותה.",
 };
 // The link label is a REUSE of the registration pages' string, per the card —

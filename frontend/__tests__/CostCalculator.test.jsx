@@ -20,6 +20,8 @@ vi.mock("@/lib/api", () => ({
 
 const P = he.settings.products;
 const F = P.form;
+/** A field's name, with or without the star or «(לא חובה)» after it. @param {string} name */
+const starts = (name) => (/** @type {string} */ text) => text.startsWith(name);
 const BATCH = { ingredients: "90", units: "10", minutes: "60", hourlyRate: "50", packaging: "1.5" };
 const field = (name) => screen.getByTestId(`cost-calc-${name}`);
 const type = (name, value) => fireEvent.change(field(name), { target: { value } });
@@ -71,13 +73,13 @@ describe("CostCalculator in the product form", () => {
 
   it("opens in place, says what is missing, and fills both cost fields", async () => {
     await openCalculator();
-    for (const { label } of Object.values(F.cost_calc_fields)) expect(screen.getByLabelText(label)).toBeInTheDocument();
+    for (const { label } of Object.values(F.cost_calc_fields)) expect(screen.getByLabelText(starts(label))).toBeInTheDocument();
     expect(result()).toBe(F.cost_calc_need);
     fireEvent.click(screen.getByText(F.cost_calc_use));
     expect(field("ingredients")).toHaveFocus();
 
     fill(BATCH);
-    expect(result()).toBe("כל יחידה עולה לכם 10.50 ₪ בחומרי גלם ואריזה, ו-5 ₪ בעבודה");
+    expect(result()).toBe("כל יחידה עולה לכם 10.50 ₪ בחומרי גלם ואריזה, ו-5 ₪ בעבודה");
     fireEvent.click(screen.getByText(F.cost_calc_use));
     expect(screen.queryByTestId("cost-calc")).toBeNull();
     expect(screen.getByTestId("cost-calc-open")).toHaveFocus();
@@ -89,7 +91,7 @@ describe("CostCalculator in the product form", () => {
     await openCalculator();
     fireEvent.change(costOf("labour"), { target: { value: "7" } });
     fill({ ingredients: "20", units: "4" });
-    expect(result()).toBe("כל יחידה עולה לכם 5 ₪ בחומרי גלם ואריזה");
+    expect(result()).toBe("כל יחידה עולה לכם 5 ₪ בחומרי גלם ואריזה");
     fireEvent.click(screen.getByText(F.cost_calc_use));
     expect(costOf("materials").value).toBe("5");
     expect(costOf("labour").value).toBe("7");
@@ -110,7 +112,7 @@ describe("CostCalculator in the product form", () => {
     await openCalculator();
     fireEvent.change(costOf("materials"), { target: { value: "18" } });
     fill({ ingredients: "50000", units: "1" });
-    expect(result()).toBe("יוצא יותר מ-10,000 ₪. כדאי לבדוק את המספרים שמילאתם");
+    expect(result()).toBe("יוצא יותר מ-10,000 ₪. כדאי לבדוק את המספרים שמילאתם");
     fireEvent.click(screen.getByText(F.cost_calc_use));
     expect(costOf("materials").value).toBe("18");
     expect(field("units")).toHaveFocus();
@@ -122,17 +124,17 @@ describe("CostCalculator in the product form", () => {
     fireEvent.click(screen.getByText(F.cost_calc_use));
     expect(field("units")).toHaveFocus();
     type("units", "10");
-    expect(result()).toBe("כל יחידה עולה לכם 5 ₪ בעבודה");
+    expect(result()).toBe("כל יחידה עולה לכם 5 ₪ בעבודה");
   });
 
   it("a changed price unit does not read a count of units as kilos", async () => {
     await openCalculator();
     fill(BATCH);
     fireEvent.change(screen.getByLabelText(F.price_unit_label), { target: { value: "100g" } });
-    await waitFor(() => expect(screen.getByLabelText(F.cost_calc_fields_kg.units.label)).toHaveValue(""));
+    await waitFor(() => expect(screen.getByLabelText(starts(F.cost_calc_fields_kg.units.label))).toHaveValue(""));
     expect(result()).toBe(F.cost_calc_need);
     fill({ units: "2.5" });
-    expect(result()).toBe("כל 100 גרם עולים לכם 3.60 ₪ בחומרי גלם ואריזה, ו-2 ₪ בעבודה");
+    expect(result()).toBe("כל 100 גרם עולים לכם 3.60 ₪ בחומרי גלם ואריזה, ו-2 ₪ בעבודה");
   });
 
   it("Enter uses the numbers and does not save the product", async () => {
@@ -146,9 +148,9 @@ describe("CostCalculator in the product form", () => {
   it("a product priced per kilo is asked in kilos", async () => {
     await openCalculator();
     fireEvent.change(screen.getByLabelText(F.price_unit_label), { target: { value: "kg" } });
-    expect(await screen.findByLabelText(F.cost_calc_fields_kg.units.label)).toBeInTheDocument();
+    expect(await screen.findByLabelText(starts(F.cost_calc_fields_kg.units.label))).toBeInTheDocument();
     fill({ ingredients: "90", units: "2.5" });
-    expect(result()).toBe("כל קילו עולה לכם 36 ₪ בחומרי גלם ואריזה");
+    expect(result()).toBe("כל קילו עולה לכם 36 ₪ בחומרי גלם ואריזה");
   });
 
   it("closing changes nothing and keeps the answers for the next opening", async () => {

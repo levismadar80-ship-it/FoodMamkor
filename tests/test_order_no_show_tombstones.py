@@ -39,8 +39,10 @@ RECENT = timedelta(days=3)
 def _leaves(client, db, shop, *, marks=NO_SHOW_LIMIT, ago=RECENT, **over):
     """A buyer with `marks` no-shows deletes her account."""
     buyer = make_user(db, email="left@example.com")
+    day = utc_now() - ago  # the day of the order is what counts, not the mark's
+    over = {"slot_start": day - timedelta(hours=1), "slot_end": day, **over}
     for _ in range(marks):
-        owner_no_show(db, shop, user_id=buyer.id, closed_at=utc_now() - ago, **over)
+        owner_no_show(db, shop, user_id=buyer.id, closed_at=day, **over)
     res = client.post(
         "/auth/me/delete", json={"password": "Zx7Yp9Mq2Lr4"}, headers=auth_header(buyer)
     )

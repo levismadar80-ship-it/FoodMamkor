@@ -345,6 +345,7 @@
       "lead_days",
       "may_contain",
       "min_order_qty",
+      "multi_buy",
       "name",
       "no_allergens",
       "nuts_detail",
@@ -356,6 +357,8 @@
       "price_min",
       "price_range",
       "price_unit",
+      "qty_discounts",
+      "sale",
       "source_producer",
       "storage_info",
       "variants"

@@ -47,7 +47,7 @@ describe("delivery days in the page's language", () => {
   });
 
   it.each([
-    ["en", ["שני"], "Pickup on Monday"],
+    ["en", ["ראשון", "שני"], "Pickup on Sunday and Monday"],
     ["en", ["שני", "חמישי"], "Pickup on Monday and Thursday"],
     ["he", ["שני", "חמישי"], "שני וחמישי"],
   ])("names a pickup point's days in %s: %s", (locale, days, text) => {

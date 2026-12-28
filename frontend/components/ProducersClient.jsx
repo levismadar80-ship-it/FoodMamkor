@@ -1303,7 +1303,7 @@ export default function ProducersClient({
             itself if it ever overflows, and a line break sends the service chips
             to a second line. The micro-label is for screen readers only. */}
         {categories.length > 0 && (
-          <div className="relative shrink-0 lg:shrink lg:flex-1 lg:min-w-0" data-testid="producers-category-row">
+          <div className="relative shrink-0 lg:shrink lg:flex-1 lg:min-w-0" data-testid="producers-category-row" data-discovery-slot="chipRow">
             {/* relative: the sr-only label is absolute; with no positioned ancestor
                 inside the rail it escaped the rail's clipping, and its static
                 position widened the page at 200% text (44-text-scale, MEH-4360). */}

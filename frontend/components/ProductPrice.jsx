@@ -47,7 +47,7 @@ export default function ProductPrice({ product }) {
         <>
           {" "}
           {/* Relative, so it stays smaller than the sale price in a text-xs row. */}
-          <WasPrice agorot={sale.regular_agorot} className="text-[0.875em]" testId="product-price-sale" />
+          <WasPrice agorot={sale.regular_agorot} className="text-compact" testId="product-price-sale" />
           {" "}
           <SaleUntil endsAt={sale.ends_at} />
         </>
