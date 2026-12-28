@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolveDeliveryFee } from "@/lib/delivery-fee";
+import { resolveDeliveryFee, resolveDeliveryMinimum, slimCardList } from "@/lib/delivery-fee";
 
 // MEH-2602 — card and business page read ONE fee. The staging sweep found the
 // card «25₪» beside the page «מ-20₪» for the same business.
@@ -42,5 +42,22 @@ describe("resolveDeliveryFee", () => {
       fee: null,
       from: false,
     });
+  });
+});
+
+describe("resolveDeliveryMinimum — one minimum for the whole business, or none on the card", () => {
+  it.each([
+    ["its own, no areas", { delivery_min_order: 150 }, 150],
+    ["its own, areas that add nothing", { delivery_min_order: 150, delivery_areas: [{ min_order: null }, {}] }, 150],
+    ["the same in every area", { delivery_areas: [{ min_order: 199 }, { min_order: 199 }] }, 199],
+    ["in some areas only", { delivery_areas: [{ min_order: 199 }, {}] }, null],
+    ["another one in one area", { delivery_min_order: 150, delivery_areas: [{ min_order: 200 }, {}] }, null],
+    ["every area with its own instead", { delivery_min_order: 150, delivery_areas: [{ min_order: 200 }, { min_order: 200 }] }, 200],
+    ["nationwide: its zones are other terms", { delivery_min_order: 100, delivery_nationwide: true, delivery_areas: [{ min_order: 300 }] }, 100],
+    ["none, or zero", { delivery_min_order: 0, delivery_areas: null }, null],
+    ["nothing stated", {}, null],
+  ])("%s", (_name, producer, expected) => {
+    expect(resolveDeliveryMinimum(producer)).toBe(expected);
+    expect(resolveDeliveryMinimum(slimCardList([producer])[0])).toBe(expected);
   });
 });

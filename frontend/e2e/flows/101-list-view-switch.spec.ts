@@ -7,10 +7,13 @@ import { hydrated } from "./_hydrated";
  * WHAT IT CHECKS, in a real layout (BusinessListBar.test.jsx has the logic):
  *  1. The choice is painted on the first frame of the next page: a list that
  *     starts with two and turns into one would move under the finger.
- *  2. «מפה» floats over the list only after the line has scrolled away, clear of
- *     the bottom bar.
+ *  2. Once the line has scrolled away there is one «מפה» at the bottom: a tab of
+ *     the bottom bar when neither events nor opportunities have anything, else a
+ *     button floating clear of the bar.
  *  3. From the map, a view button returns to the same place in the list.
- *  4. With no results the sheet's line is a message, so the list has its own link.
+ *  4. On the large card a finger brings in a product with its name and price,
+ *     clear of the dots, and a tap still opens the business.
+ *  5. With no results the sheet's line is a message, so the list has its own link.
  */
 const PHONE = { width: 390, height: 760 };
 test.use({ viewport: PHONE });
@@ -42,21 +45,56 @@ test("the large card is kept from the list to home, from the first paint", async
   expect(await columns(page, "home-producers-grid")).toBe(1);
 });
 
-test("«מפה» floats once the line has scrolled away, and leads back to the same place", async ({ page }) => {
+test("one «מפה» stays at hand once the line has scrolled away, and leads back to the same place", async ({ page }) => {
   await page.goto("/producers");
+  const bar = page.getByTestId("bottom-nav");
+  // Which of the two depends on the server's events and opportunities.
   const floating = page.getByTestId("producers-map-link");
+  const atHand = bar.getByRole("link", { name: "מפה" }).or(floating).filter({ visible: true });
   await hydrated(page.getByTestId("list-view-map"), "map link");
   await expect(floating).toBeHidden();
   await page.evaluate(() => window.scrollTo(0, 1200));
-  await expect(floating).toBeVisible();
-  const [pill, bar] = [(await floating.boundingBox())!, (await page.getByTestId("bottom-nav").boundingBox())!];
-  expect(pill.y + pill.height).toBeLessThan(bar.y);
+  await expect(page.getByTestId("list-view-map")).not.toBeInViewport();
+  await expect(atHand).toHaveCount(1);
+  const [button, box] = [(await atHand.boundingBox())!, (await bar.boundingBox())!];
+  const inBar = button.y >= box.y;
+  expect(inBar || button.y + button.height < box.y).toBe(true);
   const before = await page.evaluate(() => window.scrollY);
-  await floating.click();
+  await atHand.click();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/map");
   await page.getByTestId("map-bottom-sheet").locator('[data-view-option="two"]').click();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/producers");
   await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(120);
+});
+
+test("a finger on the large card brings in a product with its name and price", async ({ page, request }) => {
+  const rows = await (await request.get("/api/producers?limit=100")).json();
+  const long = "לחם מחמצת כפרי עם אגוזים ודבש מהגליל העליון";
+  const image_url = "https://res.cloudinary.com/demo/image/upload/bread.jpg";
+  let asked = 0;
+  await page.route("**/api/search/card-products", async (route) => {
+    asked += 1;
+    await route.fulfill({
+      json: rows.map((row: { id: string }) => ({ producer_id: row.id, products: [{ name: long, image_url, price_min: "25", variants: [] }] })),
+    });
+  });
+  await page.addInitScript(() => localStorage.setItem("meh_card_view", "large"));
+  await page.goto("/producers");
+  const card = page.getByTestId("producer-card").filter({ has: page.getByTestId("card-photo-swipe") }).first();
+  const strip = card.getByTestId("card-photo-swipe");
+  await expect(strip).toBeVisible();
+  await strip.scrollIntoViewIfNeeded();
+  await strip.evaluate((el) => el.scrollTo({ left: (getComputedStyle(el).direction === "rtl" ? -1 : 1) * el.clientWidth, behavior: "instant" }));
+  const label = card.getByTestId("card-photo-product");
+  await expect(label).toBeInViewport();
+  await expect(label).toContainText("25");
+  // A long name is cut, not the price, and the label stays off the dots.
+  const [pill, dots, photo] = [(await label.boundingBox())!, (await card.getByTestId("card-photo-dots").boundingBox())!, (await strip.boundingBox())!];
+  expect(pill.x).toBeGreaterThan(dots.x + dots.width);
+  expect(pill.x + pill.width).toBeLessThanOrEqual(photo.x + photo.width);
+  expect(asked, "one answer serves every card").toBe(1);
+  await strip.click();
+  await expect.poll(() => new URL(page.url()).pathname).toMatch(/^\/producer\//);
 });
 
 test("a map with nothing to show still leads to the list", async ({ page }) => {

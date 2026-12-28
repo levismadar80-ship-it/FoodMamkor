@@ -429,7 +429,7 @@ describe("MEH-1703 chunk 4 — items declared on both platforms render on both",
       // dedicated case below. Without this the suite's default (gate open)
       // would call the approved swap a missing item.
       const yields = Object.values(item.surfaces).some(
-        (surface) => surface.yieldsTo === "listing-supply",
+        (surface) => surface.yieldsTo?.includes("listing-supply"),
       );
       if (yields) experiencesGateRef.current = false;
 
@@ -472,11 +472,12 @@ describe("MEH-1703 chunk 4 — items declared on both platforms render on both",
     const yielding = NAV_ITEMS.flatMap((item) =>
       Object.entries(item.surfaces)
         .filter(([, surface]) => surface.yieldsTo)
-        .map(([name, surface]) => ({ id: item.id, name, gate: surface.yieldsTo })),
+        .flatMap(([name, surface]) => surface.yieldsTo.map((gate) => ({ id: item.id, name, gate }))),
     );
-    // The about item, the only surface that yielded, left the pill on 15/12
-    // (About is reached from the Footer, like Airbnb and Wolt tab bars, which
-    // carry no About tab). The loop keeps any future `yieldsTo` honest.
+    // «מפה» in the bottom bar (28/12). The about item yielded before it and left
+    // the pill on 15/12 (About is reached from the Footer, like Airbnb and Wolt
+    // tab bars, which carry no About tab).
+    expect(yielding.map(({ id }) => id)).toEqual(["map", "map"]);
     expect(NAV_ITEMS.find((i) => i.id === "about"), "About is reached from the Footer, not a nav tab").toBeUndefined();
     for (const { id, name, gate } of yielding) {
       const takers = NAV_ITEMS.filter((item) => item.dataGate === gate && item.surfaces[name]);

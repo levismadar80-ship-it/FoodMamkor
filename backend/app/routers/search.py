@@ -35,6 +35,7 @@ from app.services.spelling import correct_query  # MEH-1665
 from app.models import Category, DeliveryArea, Producer, Product
 from app.rate_limit import limiter
 from app.schemas.schemas import (
+    CardProductsOut,
     CategoryHit,
     ProducerHit,
     ProductCardOut,
@@ -45,6 +46,7 @@ from app.services.natural_search import fallback_queries, parse_query
 from app.services.offer_search import matching_offers
 from app.services.product_search import (  # 14/12/2026: product results
     CARDS_MAX,
+    card_products,
     matching_products,
     product_cards,
     token_conditions,
@@ -137,6 +139,15 @@ def smart_search(  # noqa: PLR0913 — query parameters FastAPI reads
                 corrected.corrected_query = alternative
                 return corrected
     return result
+
+
+@router.get("/search/card-products", response_model=list[CardProductsOut])
+@limiter.limit("60/minute")
+def list_card_products(
+    request: Request, db: Session = Depends(get_db)
+) -> list[dict[str, Any]]:
+    """The products on the photos of the large card, by business (28/12/2026)."""
+    return card_products(db)
 
 
 @router.get("/search/products", response_model=list[ProductCardOut])

@@ -6,12 +6,13 @@
  *           phone, how to look at them: two in a row, one large card, or the
  *           map. The same line on home, /producers, a category or an area page
  *           and the map's sheet. Once it has scrolled away on a phone, a small
- *           «מפה» button floats above the bottom bar.
+ *           «מפה» button floats above the bottom bar, unless the bar has «מפה»
+ *           itself (BottomNav.jsx hides the button and opens this list's map).
  * Does NOT: change the wide screens: from md up the switch is not drawn and the
  *           floating map button is the one that was there.
  * Related:  lib/card-view.js (the choice), components/BusinessCardGrid.jsx (the
  *           lists that follow it), components/DiscoveryMapLink.jsx (the button).
- * History:  MEH-4467 (Sapir 28/12/2026; the bottom bar has no map tab).
+ * History:  MEH-4467 (Sapir 28/12/2026).
  */
 import { useEffect, useRef, useState } from "react";
 import { MapTrifold, Rows, SquaresFour } from "@phosphor-icons/react";
@@ -20,7 +21,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import Pressable from "@/components/ui/Pressable";
 import { trackEvent } from "@/lib/analytics";
-import { LARGE, TWO, listIsOneBack, noteLeftListForMap, noteMapOpened, setCardView, useCardView } from "@/lib/card-view";
+import { LARGE, TWO, listIsOneBack, noteLeftListForMap, noteMapOpened, offerListMap, setCardView, useCardView } from "@/lib/card-view";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 
 const OPTIONS = /** @type {const} */ ([
@@ -137,14 +138,16 @@ function useInsideList(ref) {
 export default function BusinessListBar({ children, className = "", mapHref, mapLabel, mapTestId, listHref, phoneOnlyMap = false, attrs = {}, "data-testid": testId }) {
   const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
   const inside = useInsideList(ref);
+  const ownMap = listHref === undefined ? mapHref ?? "/map" : null;
+  useEffect(() => (ownMap ? offerListMap(ownMap) : undefined), [ownMap]);
   return (
     <>
       <div ref={ref} data-testid={testId} {...attrs} className={`flex items-center gap-x-3 ${className}`}>
         <div className="min-w-0 flex-1">{children}</div>
         <ListViewSwitch mapHref={mapHref} listHref={listHref} />
       </div>
-      {listHref === undefined && (
-        <DiscoveryMapLink href={mapHref ?? "/map"} label={mapLabel} testId={mapTestId} floating
+      {ownMap && (
+        <DiscoveryMapLink href={ownMap} label={mapLabel} testId={mapTestId} floating
           onPhone={inside} phoneOnly={phoneOnlyMap} onOpen={noteLeftListForMap} />
       )}
     </>

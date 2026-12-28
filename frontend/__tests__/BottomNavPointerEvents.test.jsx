@@ -100,9 +100,9 @@ describe("BottomNav pointer-events shield (MEH-1253)", () => {
   it("keeps interactive tabs inside the pointer-events-auto <nav> subtree", () => {
     const { container } = render(<BottomNav />);
     const nav = container.querySelector("nav");
-    // The two core route links + the account-toggle button live inside <nav>, so
+    // The route links + the account-toggle button live inside <nav>, so
     // nothing interactive is stranded in the pointer-events-none band.
-    expect([...nav.querySelectorAll("a[href]")].map((a) => a.getAttribute("href"))).toEqual(["/", "/cart"]);
+    expect([...nav.querySelectorAll("a[href]")].map((a) => a.getAttribute("href"))).toEqual(["/", "/map", "/cart"]);
     expect(nav.querySelector('button[aria-haspopup="dialog"]')).not.toBeNull();
   });
 });

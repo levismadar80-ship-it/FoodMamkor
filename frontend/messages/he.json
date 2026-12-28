@@ -1944,6 +1944,7 @@
       "save_cta": "שמירה",
       "save_error": "השמירה נכשלה. נסו שוב.",
       "card_free_above": "חינם מעל {amount}",
+      "card_minimum": "מינימום {amount}",
       "card_delivery_sr": "משלוח"
     },
     "extra_hours": {

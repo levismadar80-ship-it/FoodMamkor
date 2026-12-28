@@ -17,7 +17,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { isProducerDetail } from "@/lib/producer-route";
 import { isRegisterRoute } from "@/lib/register-route"; // MEH-2927
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { House, CalendarBlank, ShoppingBagOpen, Tag, User, UsersThree } from "@phosphor-icons/react";
+import { House, CalendarBlank, MapTrifold, ShoppingBagOpen, Tag, User, UsersThree } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import { useTranslations } from "next-intl";
@@ -27,6 +27,7 @@ import { useEventsNavGate } from "@/lib/use-events-nav-gate";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { HUB_GROUPS, hubLandingHref, isHubHref, isHubPath } from "@/lib/hub-landing";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
+import { noteLeftListForMap, useListMap } from "@/lib/card-view";
 import { isAdminRoute, isOwnerDashboardRoute, isDraftPreview } from "@/lib/bottom-nav-routes";
 import Avatar from "@/components/ui/Avatar";
 import BottomNavCart from "@/components/BottomNavCart"; // MEH-4821
@@ -71,14 +72,16 @@ const TAB_LABEL_CLS = "relative z-10 max-w-full truncate text-2xs leading-none f
 // MEH-4467 (Sapir 27/12): it stays its own tab beside «אירועים», and the map
 // moved to the line above each list (BusinessListBar.jsx) to make the room: גלו · אירועים ·
 // הזדמנויות · חשבון, and the cart after them (BottomNavCart) — the
-// Apple / Material cap of five.
-const BOTTOM_NAV_ORDER = ["home", "whatsOn", "opportunities"];
+// Apple / Material cap of five. 28/12: with neither of the two, «מפה» is here
+// instead (גלו · מפה · חשבון), and a list's floating «מפה» is not drawn.
+const BOTTOM_NAV_ORDER = ["home", "map", "whatsOn", "opportunities"];
 // Icons stay shell-local for the same reason: the pill's 22px Phosphor set is
 // a rendering decision, not an identity one, and the Header uses none of them.
 const BOTTOM_NAV_ICONS = {
   // A house, with the word «גלו»: the drawing says it is the home page, the
   // word says what is there.
   home: House,
+  map: MapTrifold,
   whatsOn: CalendarBlank,
 };
 // MEH-3125: which hub group each gated pill tab opens (lib/hub-landing.js).
@@ -145,8 +148,11 @@ export default function BottomNav() {
     "opportunity-supply": showGroupBuys || showRescue,
   };
 
-  const isActive = (href) => {
+  const listMap = useListMap();
+  /** @param {string} link */
+  const isActive = (link) => {
     const path = pathname || "/";
+    const [href] = link.split("?");
     if (href === "/") return path === "/";
     // MEH-2975: the hub tab's href is whichever hub route has supply, so the
     // test is "is this a hub href", not "is this /events". MEH-3125: and only
@@ -170,8 +176,7 @@ export default function BottomNav() {
     // (`yieldsTo`), not what the current supply is.
     .filter(({ item, surface }) => {
       if (item.dataGate in HUB_GROUP_BY_GATE) return gateOpen[item.dataGate];
-      if (surface.yieldsTo in HUB_GROUP_BY_GATE) return !gateOpen[surface.yieldsTo];
-      return true;
+      return !surface.yieldsTo?.some((gate) => gateOpen[gate]);
     })
     .map((entry) => ({
       id: entry.item.id,
@@ -180,7 +185,8 @@ export default function BottomNav() {
       href:
         entry.item.dataGate in HUB_GROUP_BY_GATE
           ? hubLandingHref(supply, HUB_GROUP_BY_GATE[entry.item.dataGate])
-          : entry.item.href,
+          : // Over a list, its own businesses on the map, as the button above it.
+            (entry.item.id === "map" && listMap) || entry.item.href,
       Icon: entry.item.id === "opportunities"
         ? showGroupBuys && showRescue ? Tag : showGroupBuys ? UsersThree : ShoppingBagOpen
         : BOTTOM_NAV_ICONS[entry.item.id],
@@ -309,6 +315,7 @@ export default function BottomNav() {
       "transition-colors duration-fast ease-quart motion-reduce:transition-none",
       active ? "text-primary" : "text-fg-muted",
     ].join(" ");
+  const mapTab = destinations.some(({ id }) => id === "map");
   const selectedIndex = sheetOpen ? destinations.length : destinations.findIndex(({ href }) => isActive(href));
   const slotCount = destinations.length + 1;
   const slotWidth = `calc((100% - ${slotCount - 1} * var(--bottom-tab-gap)) / ${slotCount})`;
@@ -352,7 +359,7 @@ export default function BottomNav() {
     <>
       <style
         data-flat-bottom-nav=""
-        dangerouslySetInnerHTML={{ __html: `@media (max-width: 767.98px){:root{--bottom-nav-clearance:${BAR_CLEARANCE}}}` }}
+        dangerouslySetInnerHTML={{ __html: `@media (max-width: 767.98px){:root{--bottom-nav-clearance:${BAR_CLEARANCE}}${mapTab ? "a[data-floating-map]{display:none}" : ""}}` }}
       />
       {/* The shell is as high as the room the bar takes, so the measured reserve
           protects the cookie banner, toasts and the map. Its fade keeps what
@@ -401,6 +408,7 @@ export default function BottomNav() {
                   // MEH-3628: load the page from the first touch (Sapir 21/11);
                   // not the tab already open.
                   {...(active ? {} : intent(tab.href))}
+                  onClick={tab.id === "map" && listMap ? noteLeftListForMap : undefined}
                   className={tabCls(selected)}
                   aria-label={tab.label}
                   aria-current={active ? "page" : undefined}

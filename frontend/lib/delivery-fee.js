@@ -37,6 +37,22 @@ export function resolveDeliveryFee(producerFee, areas = []) {
   return { fee: fallback, from: false };
 }
 
+/**
+ * The delivery minimum a card may state for the whole business: only when it is
+ * the same everywhere it delivers. A city's own minimum replaces the business's
+ * (as on its page), so with different ones the card, which has no city, says
+ * nothing. A nationwide business's rows are zones on other terms, as above.
+ * @param {{ delivery_min_order?: number|null, delivery_nationwide?: boolean|null, delivery_areas?: Array<{min_order?: number|null}|null>|null }} producer
+ * @returns {number|null}
+ */
+export function resolveDeliveryMinimum(producer) {
+  const own = producer.delivery_min_order ?? null;
+  const areas = producer.delivery_nationwide ? [] : (producer.delivery_areas ?? []).filter((area) => area != null);
+  const all = new Set(areas.length ? areas.map((area) => area.min_order ?? own) : [own]);
+  const [only] = all;
+  return all.size === 1 && only ? only : null;
+}
+
 /** The photos a card can show: the large card turns between them (CardPhotoSwipe.jsx). */
 export const CARD_PHOTOS = 3;
 
@@ -66,8 +82,9 @@ function dropUnreadCardFields(row) {
  * MEH-3891: a list page's first paint (home, /producers) carried every card's
  * full delivery_areas, and one business with 191 cities (62 KB) put the home
  * page over the Lighthouse byte budget. A card reads those rows only through
- * resolveDeliveryFee above, whose answer depends only on the SET of per-area
- * fees. So the server page keeps the first row of each distinct fee: the card
+ * resolveDeliveryFee and resolveDeliveryMinimum above, whose answers depend only
+ * on the SET of per-area fees and minimums. So the server page keeps the first row
+ * of each distinct pair: the card
  * shows exactly what it showed with the full list, at a fraction of the bytes.
  * A row that is free from an order total is kept beside a same-fee row that is
  * not: the «משלוח חינם» gate reads it (producer-filters.js, MEH-4074).
@@ -78,7 +95,7 @@ function dropUnreadCardFields(row) {
  * filter is rendered from client fetches, which keep their rows (the region
  * fallback reads delivery days per city, HomeProducersGrid.jsx).
  *
- * @template {{ delivery_areas?: Array<{delivery_fee?: number|null, free_delivery_above?: number|null}|null>|null }} P
+ * @template {{ delivery_areas?: Array<{delivery_fee?: number|null, free_delivery_above?: number|null, min_order?: number|null}|null>|null }} P
  * @param {P[]|null|undefined} list
  * @returns {P[]|null|undefined}
  */
@@ -95,7 +112,7 @@ export function slimCardList(list) {
         if (!area) return false;
         // The total itself, not only whether there is one: the card compares
         // each city's total with the business's (ProducerCard, 26/12).
-        const key = `${area.delivery_fee ?? ""}|${area.free_delivery_above ?? ""}`;
+        const key = `${area.delivery_fee ?? ""}|${area.free_delivery_above ?? ""}|${area.min_order ?? ""}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;

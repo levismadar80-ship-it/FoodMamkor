@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { StrictMode } from "react";
 import { render, screen, within, fireEvent, act } from "@testing-library/react";
 import BottomNav from "@/components/BottomNav";
+import { offerListMap } from "@/lib/card-view";
 
 const pathnameRef = { current: "/" };
 // MEH-729: BottomNav reads usePathname from the next-intl wrapper
@@ -58,6 +59,7 @@ vi.mock("@phosphor-icons/react", () => ({
   CalendarBlank: (props) => <span data-testid="icon-calendar" {...props} />,
   UsersThree: (props) => <span data-testid="icon-group-buy" {...props} />,
   ShoppingBag: (props) => <span data-testid="icon-cart" {...props} />, ShoppingCartSimple: (props) => <span data-testid="icon-cart" {...props} />,
+  MapTrifold: (props) => <span data-testid="icon-map" {...props} />,
   ShoppingBagOpen: (props) => <span data-testid="icon-rescue-bag" {...props} />,
   Tag: (props) => <span data-testid="icon-opportunities" {...props} />,
   User: (props) => <span data-testid="icon-user" {...props} />,
@@ -92,18 +94,41 @@ describe("BottomNav", () => {
     for (const key of Object.keys(gates)) gates[key] = false;
   });
 
-  // The map is above each list (BusinessListBar.test.jsx); the account is a button
-  // (it toggles the sheet).
-  it("renders only Discover when the hubs have no supply", () => {
+  // Sapir 28/12: with nothing to show in either group the map takes their place;
+  // the account is a button (it toggles the sheet).
+  it("renders Discover and the map when the hubs have no supply", () => {
     render(<BottomNav />);
-    const labels = tabLinks().map((a) => a.textContent);
-    expect(labels).toEqual(["גלו"]);
+    expect(tabLinks().map((a) => a.textContent)).toEqual(["גלו", "מפה"]);
+  });
+
+  it("over a list the map tab opens that list's businesses, and is current on the map", () => {
+    const { rerender } = render(<BottomNav />);
+    const map = () => screen.getByRole("link", { name: "מפה" });
+    expect(map()).toHaveAttribute("href", "/map");
+    let undo;
+    act(() => { undo = offerListMap("/map?category=bread"); });
+    expect(map()).toHaveAttribute("href", "/map?category=bread");
+    expect(map()).not.toHaveAttribute("aria-current");
+    act(() => undo());
+    pathnameRef.current = "/map";
+    rerender(<BottomNav />);
+    expect(map()).toHaveAttribute("href", "/map");
+    expect(map()).toHaveAttribute("aria-current", "page");
+  });
+
+  it("a list's floating map button is off on a phone only while the bar has the map", () => {
+    const css = () => document.querySelector("style[data-flat-bottom-nav]").textContent;
+    const { rerender } = render(<BottomNav />);
+    expect(css()).toMatch(/^@media \(max-width: 767\.98px\)\{.*a\[data-floating-map\]\{display:none\}\}$/);
+    gates.rescue = true;
+    rerender(<BottomNav />);
+    expect(css()).not.toContain("data-floating-map");
   });
 
   it("keeps About out of the main tab bar", () => {
     render(<BottomNav />);
     const hrefs = tabLinks().map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/"]);
+    expect(hrefs).toEqual(["/", "/map"]);
   });
 
   // MEH-2965 (Sapir 12/11) reverses the events half of this case: with no
@@ -187,7 +212,7 @@ describe("BottomNav", () => {
 
     gates.experiences = false;
     rerender(<BottomNav />);
-    expect(tabLinks().map((a) => a.textContent)).toEqual(["גלו"]);
+    expect(tabLinks().map((a) => a.textContent)).toEqual(["גלו", "מפה"]);
     expect(current()).toEqual([]);
   });
 
@@ -371,8 +396,8 @@ describe("BottomNav", () => {
   it.each(["/", "/map", "/favorites", "/producer/dashboardx/foo", "/registerx/foo"])("still renders on %s", (path) => {
     pathnameRef.current = path;
     render(<BottomNav />);
-    // No supply in this case, so «גלו» is the only tab link (the map is in the header).
-    expect(tabLinks().map((a) => a.getAttribute("href"))).toEqual(["/"]);
+    // No supply in this case, so «מפה» stands beside «גלו».
+    expect(tabLinks().map((a) => a.getAttribute("href"))).toEqual(["/", "/map"]);
   });
 
   it("account tab is a dialog-toggle button, not a route", () => {
@@ -540,7 +565,7 @@ describe("bottom clearance on routes without a pill (MEH-2490)", () => {
     pathnameRef.current = "/";
     // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString gives a string, not a render result
     const html = renderToString(<BottomNav />);
-    expect(html).toContain("@media (max-width: 767.98px){:root{--bottom-nav-clearance:calc(4.5rem + env(safe-area-inset-bottom, 0px))}}");
+    expect(html).toContain("@media (max-width: 767.98px){:root{--bottom-nav-clearance:calc(4.5rem + env(safe-area-inset-bottom, 0px))}");
     // …and the bar is 3.75rem of it.
     expect(html).toMatch(/data-testid="bottom-nav"[^>]*class="[^"]*\bh-\[3\.75rem\]/);
   });

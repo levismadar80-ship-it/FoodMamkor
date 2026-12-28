@@ -2,28 +2,58 @@
 "use client";
 /**
  * Module:   CardPhotoSwipe
- * Purpose:  The other photos of a business, over the large card's own photo: a
+ * Purpose:  More photos over the large card's own photo: first two products of the
+ *           business, each with its name and price, then its other photos. A
  *           sideways finger brings the next one in, and dots say where it is.
  *           The browser's own scrolling and snapping, so it follows the finger,
  *           runs in the page's direction and leaves an up or down finger to the
  *           page. A tap still opens the business: this sits inside its link.
+ * Touches:  GET /search/card-products, one answer for every card on the page.
  * Does NOT: load another photo before the first touch (a list has many cards),
  *           or show anywhere but the large card on a phone.
- * Related:  components/ProducerCard.jsx (mounts it), lib/card-view.js.
- * History:  MEH-4467 (Sapir 28/12/2026).
+ * Related:  components/ProducerCard.jsx (mounts it), lib/card-view.js,
+ *           backend/app/services/product_search.py (chooses the products).
+ * History:  MEH-4467 (Sapir 28/12/2026; the products the same day, as Wolt).
  */
 import { useState } from "react";
 import Image from "next/image";
+import ProductPrice from "@/components/ProductPrice";
+import { CardProductsSchema } from "@/lib/api-responses";
 import { CARD_PHOTOS } from "@/lib/delivery-fee";
 import { IMAGE_RATIOS, optimizeCloudinary } from "@/lib/cloudinary";
+import { useApi } from "@/lib/use-api";
 
-/** @param {{ images: string[], name: string }} props */
-export default function CardPhotoSwipe({ images, name }) {
-  const [touched, setTouched] = useState(false);
+/** @typedef {Parameters<typeof ProductPrice>[0]["product"] & { name: string, image_url: string }} CardProduct */
+/** @typedef {{ url: string, product?: CardProduct }} Slide */
+
+/** @param {unknown} data @returns {Map<string, CardProduct[]>} */
+function byBusiness(data) {
+  const parsed = CardProductsSchema.safeParse(data);
+  return new Map((parsed.success ? parsed.data : []).map((row) => [String(row.producer_id), row.products]));
+}
+
+/** The card's own photo, then products, then what is left of the business's photos.
+ *  @param {string[]} images @param {CardProduct[]} products @returns {Slide[]} */
+function slidesOf(images, products) {
+  const [cover, ...others] = images;
+  /** @type {Slide[]} */
+  const slides = [{ url: cover }, ...products.map((product) => ({ url: product.image_url, product })), ...others.map((url) => ({ url }))];
+  return slides.filter(({ url }, i) => slides.findIndex((slide) => slide.url === url) === i);
+}
+
+/** @param {{ producerId: string | number, images: string[], name: string, aboveBadges?: boolean }} props
+ *  `aboveBadges`: the card's badges stand at the start of the photo's bottom edge. */
+export default function CardPhotoSwipe({ producerId, images, name, aboveBadges = false }) {
+  const { data } = useApi("/search/card-products", { transform: byBusiness, view: "by-business" });
+  // The photos stay as they were at the first touch: an answer that comes later
+  // must not change them under the finger.
+  const [taken, setTaken] = useState(/** @type {Slide[] | null} */ (null));
   const [index, setIndex] = useState(0);
   const [broken, setBroken] = useState(/** @type {string[]} */ ([]));
-  const photos = images.slice(0, CARD_PHOTOS).filter((url) => !broken.includes(url));
-  if (photos.length < 2) return null;
+  const all = taken ?? slidesOf(images, data?.get(String(producerId)) ?? []);
+  const slides = all.filter(({ url }) => !broken.includes(url)).slice(0, CARD_PHOTOS);
+  if (slides.length < 2) return null;
+  const take = () => setTaken((was) => was ?? all);
   return (
     <>
       <div
@@ -31,27 +61,34 @@ export default function CardPhotoSwipe({ images, name }) {
         // Chrome makes a scrolling box a Tab stop of its own; the card is one.
         tabIndex={-1}
         className="scrollbar-hide absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
-        onTouchStart={() => setTouched(true)}
-        onPointerDown={() => setTouched(true)}
+        onTouchStart={take}
+        onPointerDown={take}
         onScroll={(event) => {
-          setTouched(true);
+          take();
           const { scrollLeft, clientWidth } = event.currentTarget;
           if (clientWidth > 0) setIndex(Math.round(Math.abs(scrollLeft) / clientWidth));
         }}
       >
         {/* The card's own photo shows through the first, empty place. */}
-        {photos.map((url, i) => (
+        {slides.map(({ url, product }, i) => (
           <span key={url} className={`relative h-full w-full shrink-0 snap-start snap-always ${i > 0 ? "bg-background" : ""}`}>
-            {i > 0 && touched && (
-              <Image src={optimizeCloudinary(url, { aspectRatio: IMAGE_RATIOS.square, width: 828 })} alt={name} fill
+            {i > 0 && taken && (
+              <Image src={optimizeCloudinary(url, { aspectRatio: IMAGE_RATIOS.square, width: 828 })} alt={product?.name ?? name} fill
                 loading="eager" sizes="100vw"
                 onError={() => setBroken((urls) => [...urls, url])} className="object-cover object-center" />
+            )}
+            {product && (
+              <span data-testid="card-photo-product"
+                className={`absolute start-3 flex max-w-[calc(100%-5.5rem)] items-baseline gap-2 rounded-full bg-surface px-3 py-1.5 text-sm text-text ${aboveBadges ? "bottom-12" : "bottom-3"}`}>
+                <span className="min-w-0 truncate">{product.name}</span>
+                <span className="shrink-0 font-semibold"><ProductPrice product={product} /></span>
+              </span>
             )}
           </span>
         ))}
       </div>
       <span data-testid="card-photo-dots" className="pointer-events-none absolute bottom-3 end-3 flex gap-1 rounded-full bg-black/45 px-2 py-1.5">
-        {photos.map((url, i) => (
+        {slides.map(({ url }, i) => (
           <span key={url} className={`size-1.5 rounded-full bg-white ${i === index ? "" : "opacity-50"}`} />
         ))}
       </span>

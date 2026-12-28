@@ -5,17 +5,19 @@ Purpose:  Find products by what the shopper typed, across every business:
           the product rows the hero dropdown reads, and the product cards the
           results page shows above the businesses («גבינת עיזים» → goat cheese
           from several businesses, each with «הוספה לעגלה» when it can be added
-          as is).
+          as is). Also the products on the photos of a business's large card.
 Touches:  products, producers, producer_order_settings (reads only).
 Does NOT: search businesses (services/search_service.py) or read the query's
           words (services/natural_search.py). Does not save a cart: the
           browser keeps one per business (frontend lib/order-cart-saved.js).
-Related:  routers/search.py (GET /search, GET /search/products),
+Related:  routers/search.py (GET /search, GET /search/products,
+          GET /search/card-products),
           services/product_order_menu.py (menu_product_clause,
           attach_takes_site_orders_list: the same "can be ordered" answer
           as the business page).
 History:  14/12/2026 (creation: product results in search, Sapir's buying-gaps
-          list; the product sub-query moved here from routers/search.py).
+          list; the product sub-query moved here from routers/search.py);
+          28/12/2026 card_products (Sapir: name and price on the photos).
 """
 
 from __future__ import annotations
@@ -24,9 +26,9 @@ from collections import Counter
 from typing import Any
 
 from sqlalchemy import and_, not_, or_, select
-from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.orm import Session, joinedload, lazyload, selectinload
 
-from app.models import Producer, Product
+from app.models import Producer, Product, ProductVariant
 from app.models.product_orders import WEIGHED_PRICE_UNITS
 from app.services import product_options, product_variants
 from app.services.natural_search import (
@@ -47,6 +49,8 @@ CARDS_MAX = 8
 # At most this many cards from one business, so «גבינת עיזים» shows several
 # businesses' cheese before a second page of one business's menu.
 PER_BUSINESS = 2
+# The large card turns between three photos: the business's own, then these.
+CARD_PRODUCTS = 2
 # Rows read before the per-business cap thins them.
 _READ_FACTOR = 4
 
@@ -211,3 +215,52 @@ def product_cards(
             }
         )
     return cards
+
+
+def card_products(db: Session) -> list[dict[str, Any]]:
+    """Up to CARD_PRODUCTS products of every live business, in the order the
+    owner put them: only ones with a photo, a price and stock.
+
+    One answer for the whole site, asked for once by a visitor who picked the
+    large card, so the lists themselves carry no products.
+    """
+    priced_variant = (
+        select(ProductVariant.id)
+        .where(
+            ProductVariant.product_id == Product.id,
+            ProductVariant.price_agorot.isnot(None),
+        )
+        .exists()
+    )
+    rows = (
+        db.query(Product)
+        .options(
+            selectinload(Product.variants),
+            lazyload(Product.option_links),
+            lazyload(Product.source_producer),
+        )
+        .join(Producer, Producer.id == Product.producer_id)
+        .filter(is_business())  # MEH-2459
+        .filter(Product.is_draft.is_(False))  # MEH-2312
+        .filter(Product.hidden_by_admin_at.is_(None))  # MEH-3926
+        .filter(Product.image_url.isnot(None), Product.image_url != "")
+        .filter(or_(Product.price_min > 0, priced_variant))
+        .order_by(
+            Product.producer_id,
+            Product.position.is_(None),
+            Product.position,
+            Product.created_at,
+            Product.id,
+        )
+        .all()
+    )
+    chosen: dict[Any, list[Product]] = {}
+    for row in rows:
+        picked = chosen.setdefault(row.producer_id, [])
+        if len(picked) < CARD_PRODUCTS and product_variants.has_stock(row):
+            picked.append(row)
+    return [
+        {"producer_id": producer_id, "products": products}
+        for producer_id, products in chosen.items()
+        if products
+    ]

@@ -5,7 +5,8 @@ import ProducerCard from "@/components/ProducerCard";
 /**
  * Module:   ProducerCardFreeDeliveryTerms
  * Purpose:  The card states the business's own «free from» order total, the
- *           fact the «משלוח חינם» filter matches on (Sapir 26/12, MEH-4821).
+ *           fact the «משלוח חינם» filter matches on (Sapir 26/12, MEH-4821), and
+ *           its delivery minimum (Sapir 28/12).
  *           Kept out of ProducerCard.test.jsx, which is at its size limit.
  * Does NOT: cover an offer's threshold on its own (ProducerCard.test.jsx).
  */
@@ -72,5 +73,24 @@ describe("ProducerCard — the business's own free-from total", () => {
   it("an offer's threshold wins over the business's own", () => {
     render(<ProducerCard producer={{ ...base, delivers: true, delivery_nationwide: true, delivery_fee: 35, free_delivery_above: 500, active_offer: freeOffer }} />);
     expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent(/^משלוח לכל הארץ חינם מעל 150 ₪$/);
+  });
+});
+
+describe("ProducerCard — the delivery minimum", () => {
+  const line = (producer) => {
+    render(<ProducerCard producer={{ ...base, delivers: true, active_offer: null, ...producer }} />);
+    return screen.getByTestId("card-fulfillment");
+  };
+
+  it("stands after the fee", () => {
+    expect(line({ delivery_fee: 20, delivery_min_order: 150 })).toHaveTextContent(/^משלוח: 20 ₪, מינימום 150 ₪$/);
+  });
+
+  it("stands after free delivery from a total", () => {
+    expect(line({ delivery_fee: 35, free_delivery_above: 500, delivery_min_order: 150 })).toHaveTextContent(/^משלוח חינם מעל 500 ₪, מינימום 150 ₪$/);
+  });
+
+  it("belongs to delivery: a business without it states no minimum", () => {
+    expect(line({ delivers: false, offers_pickup: true, delivery_min_order: 150 })).not.toHaveTextContent("מינימום");
   });
 });

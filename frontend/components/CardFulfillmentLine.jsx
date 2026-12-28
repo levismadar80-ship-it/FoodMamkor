@@ -7,16 +7,19 @@
  *           business takes orders on the site, «הזמנה במהמקור» in green and
  *           bold (Sapir 03/12: «אני רוצה שיזמינו באתר»).
  * Does NOT: decide which services a business offers (fulfillmentTags does)
- *           or price a delivery (lib/delivery-fee.js resolveDeliveryFee).
+ *           or price a delivery (lib/delivery-fee.js resolveDeliveryFee and
+ *           resolveDeliveryMinimum).
  * Related:  components/MapProducerCard.jsx (the map twin, same tags),
  *           components/ProducerCard.jsx (the only caller).
  * History:  MEH-1678 fee row; MEH-2676/2744 free-above threshold; MEH-3508
- *           «משלוחים בלבד» as the fact line; MEH-4222 one shared line.
+ *           «משלוחים בלבד» as the fact line; MEH-4222 one shared line;
+ *           28/12/2026 the delivery minimum (Sapir).
  */
 import { Fragment } from "react";
 import { CalendarBlank, Storefront } from "@phosphor-icons/react";
 import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
 import { fulfillmentTags } from "@/lib/fulfillment-tags";
+import { resolveDeliveryMinimum } from "@/lib/delivery-fee";
 import { contactHref, orderFormOnWebsite } from "@/lib/contact-method";
 import { formatPrice } from "@/lib/utils";
 
@@ -109,6 +112,7 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
   }
 
   const nationwide = !!p.delivery_nationwide;
+  const minimum = resolveDeliveryMinimum(p);
   const tags = fulfillmentTags(
     {
       delivers: !!p.delivers,
@@ -138,7 +142,18 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
               {!tag.key.startsWith("delivery") ? (
                 tag.label
               ) : (
-                <DeliveryText t={t} label={tag.label} fee={fee} freeAbove={freeAbove} nationwide={nationwide} />
+                <>
+                  <DeliveryText t={t} label={tag.label} fee={fee} freeAbove={freeAbove} nationwide={nationwide} />
+                  {/* A comma and not a dot: it may end a line. */}
+                  {minimum && (
+                    <>
+                      {", "}
+                      <span className="whitespace-nowrap" data-testid="card-delivery-minimum">
+                        {t("producer.offer.card_minimum", { amount: formatPrice(minimum) })}
+                      </span>
+                    </>
+                  )}
+                </>
               )}
             </span>
             </Fragment>

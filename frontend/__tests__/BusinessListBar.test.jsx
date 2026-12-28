@@ -12,7 +12,7 @@ import BusinessCardGrid from "@/components/BusinessCardGrid";
 import BusinessListBar from "@/components/BusinessListBar";
 import CardPhotoSwipe from "@/components/CardPhotoSwipe";
 import ListCount from "@/components/ListCount";
-import { CARD_VIEW_KEY, noteLeftListForMap, noteMapOpened, setCardView, useIsLargeCard } from "@/lib/card-view";
+import { CARD_VIEW_KEY, noteLeftListForMap, noteMapOpened, setCardView, useIsLargeCard, useListMap } from "@/lib/card-view";
 import { runFlagsScript } from "./helpers/run-flags-script";
 
 const back = vi.hoisted(() => vi.fn());
@@ -21,6 +21,10 @@ vi.mock("@/i18n/navigation", () => ({
     <a href={href} {...rest} onClick={(event) => { rest.onClick?.(event); event.preventDefault(); }}>{children}</a>
   ),
   useRouter: () => ({ back, push: vi.fn(), prefetch: vi.fn() }),
+}));
+const products = vi.hoisted(() => ({ data: undefined }));
+vi.mock("@/lib/use-api", () => ({
+  useApi: (path, { transform }) => ({ data: path === "/search/card-products" && products.data ? transform(products.data) : undefined }),
 }));
 vi.mock("next/image", () => ({ default: ({ fill: _fill, ...props }) => <img {...props} /> }));
 
@@ -115,6 +119,19 @@ describe("the floating map button on a phone", () => {
   });
 });
 
+describe("«מפה» in the bottom bar", () => {
+  it("opens the map of the list on screen, and the plain map once there is none", () => {
+    const Tab = () => <i data-testid="tab">{useListMap() ?? "none"}</i>;
+    const page = (bar) => <NextIntlClientProvider locale="he" messages={he}><Tab />{bar}</NextIntlClientProvider>;
+    const { rerender } = render(page(<BusinessListBar mapHref="/map?category=bread" />));
+    expect(screen.getByTestId("tab")).toHaveTextContent("/map?category=bread");
+    rerender(page(<BusinessListBar mapHref="/map?category=honey" />));
+    expect(screen.getByTestId("tab")).toHaveTextContent("/map?category=honey");
+    rerender(page(<BusinessListBar listHref="/producers" />)); // the map itself
+    expect(screen.getByTestId("tab")).toHaveTextContent("none");
+  });
+});
+
 describe("on the map", () => {
   it("marks the map and links both views to the list", () => {
     show(<BusinessListBar listHref="/producers?category=bread" />);
@@ -175,6 +192,55 @@ describe("the count", () => {
 });
 
 describe("the photos of a large card", () => {
+  const SHOP = "11111111-1111-4111-8111-111111111111";
+  const product = (name, file, extra = {}) => ({ name, image_url: `https://x.test/${file}`, price_min: "25", variants: [], ...extra });
+  const swipe = (images, props = {}) => (
+    <NextIntlClientProvider locale="he" messages={he}>
+      <CardPhotoSwipe producerId={SHOP} images={images.map((file) => `https://x.test/${file}`)} name="מאפייה" {...props} />
+    </NextIntlClientProvider>
+  );
+  const files = () => screen.getAllByRole("img").map((img) => img.getAttribute("src").split("/").pop());
+  const labels = () => screen.queryAllByTestId("card-photo-product").map((label) => label.textContent);
+  afterEach(() => { products.data = undefined; });
+
+  it("after the card's own photo come two products with name and price, and no fourth photo", () => {
+    products.data = [{ producer_id: SHOP, products: [
+      product("לחם מחמצת", "p1.jpg"),
+      product("דבש", "p2.jpg", { price_min: null, variants: [{ id: SHOP, name: "קטן", price_agorot: 2500, in_stock: true }, { id: SHOP, name: "גדול", price_agorot: 6000, in_stock: true }] }),
+    ] }];
+    render(swipe(["a.jpg", "b.jpg", "c.jpg"]));
+    fireEvent.touchStart(screen.getByTestId("card-photo-swipe"));
+    expect(files()).toEqual(["p1.jpg", "p2.jpg"]);
+    expect(labels()[0]).toMatch(/לחם מחמצת.*25/);
+    expect(labels()[1]).toMatch(/דבש.*מ-.*25/);
+    expect(screen.getAllByRole("img")[0]).toHaveAccessibleName("לחם מחמצת");
+  });
+
+  it("one product is followed by the business's other photo, and the cover is not shown twice", () => {
+    products.data = [{ producer_id: SHOP, products: [product("לחם", "a.jpg"), product("עוגה", "p.jpg")] }];
+    render(swipe(["a.jpg", "b.jpg"]));
+    fireEvent.touchStart(screen.getByTestId("card-photo-swipe"));
+    expect(files()).toEqual(["p.jpg", "b.jpg"]);
+    expect(labels()).toHaveLength(1);
+  });
+
+  it("a business with one photo turns once it has a product, and stays still with none", () => {
+    const { rerender } = render(swipe(["a.jpg"]));
+    expect(screen.queryByTestId("card-photo-swipe")).toBeNull();
+    products.data = [{ producer_id: SHOP, products: [product("עוגה", "p.jpg")] }];
+    rerender(swipe(["a.jpg"], { aboveBadges: true }));
+    expect(screen.getByTestId("card-photo-dots").children).toHaveLength(2);
+    expect(screen.getByTestId("card-photo-product")).toHaveClass("bottom-12");
+  });
+
+  it("an answer that comes after the first touch does not change the photos under the finger", () => {
+    const { rerender } = render(swipe(["a.jpg", "b.jpg"]));
+    fireEvent.touchStart(screen.getByTestId("card-photo-swipe"));
+    products.data = [{ producer_id: SHOP, products: [product("עוגה", "p.jpg")] }];
+    rerender(swipe(["a.jpg", "b.jpg"]));
+    expect(files()).toEqual(["b.jpg"]);
+  });
+
   it("loads another photo only once a finger is on the card, and marks where it is", () => {
     show(<CardPhotoSwipe images={["https://x.test/a.jpg", "https://x.test/b.jpg", "https://x.test/c.jpg"]} name="מאפייה" />);
     const strip = screen.getByTestId("card-photo-swipe");

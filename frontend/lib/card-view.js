@@ -8,7 +8,8 @@
  *           sets before the first paint, so a returning visitor's list does not
  *           change shape after it is drawn.
  *           Also: whether the map was opened from a list, so its way back is the
- *           browser's own Back, to the same place in the list.
+ *           browser's own Back, to the same place in the list; and the map link of
+ *           the list on screen, for «מפה» in the bottom bar (BottomNav.jsx).
  * Does NOT: change anything from md up.
  * Related:  components/BusinessListBar.jsx (the control),
  *           components/BusinessCardGrid.jsx (the lists that follow it),
@@ -54,6 +55,25 @@ export function useIsLargeCard() {
   const phone = useMediaQuery("(max-width: 767.98px)") === true;
   return follows && phone && view === LARGE;
 }
+
+/** @type {string | null} */
+let listMap = null;
+
+/** The list on screen opens the map with its own filters. Returns the undo.
+ *  @param {string} href */
+export function offerListMap(href) {
+  listMap = href;
+  notifyClientStore();
+  return () => {
+    if (listMap !== href) return;
+    listMap = null;
+    notifyClientStore();
+  };
+}
+
+const readListMap = () => listMap;
+/** The map link of the list on screen, or null on a page with no list. */
+export const useListMap = () => useStoredValue(readListMap, null);
 
 const FRESH_MS = 15_000;
 let leftListAt = 0;

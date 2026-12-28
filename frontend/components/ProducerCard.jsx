@@ -10,6 +10,8 @@ import { resolveCategoryGlyph } from "@/lib/category-registry";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import Image from "next/image";
+import dynamic from "next/dynamic";
+import { optionalChunk } from "@/lib/optional-chunk";
 import { Clock, MapPin } from "@phosphor-icons/react";
 import BadgeRow, { resolveBadgeLabel } from "./BadgeRow";
 import CardFulfillmentLine from "./CardFulfillmentLine";
@@ -51,13 +53,15 @@ import { TAGLINE_MAX } from "@/lib/business-text-limits";
 import { addsCardFact } from "@/lib/producer-card-tagline";
 import Pressable from "@/components/ui/Pressable";
 import CardHeart from "./CardHeart";
-import CardPhotoSwipe from "./CardPhotoSwipe";
 import { useIsLargeCard } from "@/lib/card-view";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
+
+// Only the large card on a phone turns its photos, so its code comes with it.
+const CardPhotoSwipe = dynamic(optionalChunk(() => import("./CardPhotoSwipe"), "CardPhotoSwipe"), { ssr: false });
 
 /**
  * @param {object} props
@@ -523,7 +527,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 )}
               </div>
             )}
-            {large && showsPhoto && allPhotos.length > 1 && <CardPhotoSwipe images={allPhotos} name={producer.name} />}
+            {large && showsPhoto && <CardPhotoSwipe producerId={producer.id} images={allPhotos} name={producer.name} aboveBadges={earnedBadges > 0} />}
           </BusinessCardPhoto>
           </ViewTransition>
         </Link>

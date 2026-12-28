@@ -148,11 +148,13 @@ export const NAV_ITEMS = Object.freeze([
     href: "/map",
     surfaces: {
       listPhone: { labelKey: "nav.map", audience: "all" },
+      bottomNav: { labelKey: "nav.map", audience: "all", yieldsTo: ["listing-supply", "opportunity-supply"] },
     },
     only: "mobile",
     note:
       "MEH-4467 (Sapir 28/12): on a phone the map is one of the ways to look at a list of businesses, " +
-      "in the line above it (BusinessListBar.jsx); until then it was a tab of the bottom bar. " +
+      "in the line above it (BusinessListBar.jsx). It is also a tab of the bottom bar while neither " +
+      "«אירועים» nor «הזדמנויות» has anything to show; either one takes its place (`yieldsTo`). " +
       "MEH-3080 (Sapir 11/12, header like Wolt and Yelp): the desktop header is logo, search and account only; on desktop this page is reached from the Footer and from the show-on-map button beside the business list.",
   },
   // About has one public entry point in Footer, not a primary app tab.

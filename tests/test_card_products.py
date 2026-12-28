@@ -1,0 +1,83 @@
+"""GET /search/card-products (28/12/2026): the products on a large card's photos."""
+
+import uuid
+
+from sqlalchemy import event
+
+from app.models.catalog import Product, ProductVariant
+from app.utils.clock import utc_now
+from tests.conftest import engine, make_producer
+
+PHOTO = "https://res.cloudinary.com/demo/image/upload/a.jpg"
+
+
+def _product(db, producer, name, **fields):
+    values = {"price_min": 40, "image_url": PHOTO, **fields}
+    product = Product(id=uuid.uuid4(), producer_id=producer.id, name=name, **values)
+    db.add(product)
+    db.commit()
+    return product
+
+
+def _names(client):
+    resp = client.get("/search/card-products")
+    assert resp.status_code == 200, resp.text
+    return {r["producer_id"]: [p["name"] for p in r["products"]] for r in resp.json()}
+
+
+def test_two_products_in_the_owners_order(client, db):
+    bakery = make_producer(db, name="מאפיית הבוקר")
+    _product(db, bakery, "שלישי", position=3)
+    _product(db, bakery, "בלי מקום")
+    _product(db, bakery, "ראשון", position=1)
+    _product(db, bakery, "שני", position=2)
+    assert _names(client) == {str(bakery.id): ["ראשון", "שני"]}
+
+
+def test_only_what_can_be_shown_with_a_photo_and_a_price(client, db):
+    shop = make_producer(db, name="חוות הגדי")
+    _product(db, shop, "בלי תמונה", image_url=None)
+    _product(db, shop, "תמונה ריקה", image_url="")
+    _product(db, shop, "בלי מחיר", price_min=None)
+    _product(db, shop, "אזל", in_stock=False)
+    _product(db, shop, "טיוטה", is_draft=True)
+    _product(db, shop, "הוסתר", hidden_by_admin_at=utc_now())
+    waiting = make_producer(db, name="ממתין", status="pending")
+    _product(db, waiting, "לא מאושר")
+    assert _names(client) == {}
+    _product(db, shop, "גבינה")
+    assert _names(client) == {str(shop.id): ["גבינה"]}
+
+
+def test_a_product_priced_by_size_brings_its_sizes(client, db):
+    shop = make_producer(db, name="משק")
+    honey = _product(db, shop, "דבש", price_min=None)
+    db.add(ProductVariant(product_id=honey.id, name="קטן", price_agorot=2500))
+    db.add(ProductVariant(product_id=honey.id, name="גדול", price_agorot=6000))
+    db.commit()
+    [row] = client.get("/search/card-products").json()
+    prices = {v["price_agorot"] for v in row["products"][0]["variants"]}
+    assert prices == {2500, 6000}
+
+
+def test_queries_do_not_grow_with_products(client, db):
+    shop = make_producer(db, name="משק")
+    _product(db, shop, "אחד")
+
+    def count():
+        seen = []
+
+        def hook(*args):
+            seen.append(args[2])
+
+        event.listen(engine, "before_cursor_execute", hook)
+        try:
+            _names(client)
+        finally:
+            event.remove(engine, "before_cursor_execute", hook)
+        return len(seen)
+
+    one = count()
+    for i in range(6):
+        _product(db, shop, f"מוצר {i}")
+    assert count() == one

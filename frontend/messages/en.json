@@ -1944,6 +1944,7 @@
       "save_cta": "Save",
       "save_error": "Save failed. Please try again.",
       "card_free_above": "free over {amount}",
+      "card_minimum": "minimum {amount}",
       "card_delivery_sr": "Delivery"
     },
     "extra_hours": {

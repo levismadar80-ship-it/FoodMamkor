@@ -222,7 +222,7 @@ function expectedLinks(surfaceName, state, gates = {}) {
     .filter(({ item }) => !item.dataGate || gates[item.dataGate])
     // MEH-2965: a surface that shares its slot gives it up while the gate it
     // names is open (the pill's «אודות» ↔ «אירועים»).
-    .filter(({ surface }) => !surface.yieldsTo || !gates[surface.yieldsTo])
+    .filter(({ surface }) => !surface.yieldsTo?.some((gate) => gates[gate]))
     .filter(({ surface }) => {
       const suppress = surface.suppressOnRoute;
       if (!suppress) return true; // no route gate on this surface → keep
