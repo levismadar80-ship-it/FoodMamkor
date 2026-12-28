@@ -41,6 +41,7 @@ import { installFrame, onDrawnPage, openDrawn } from "./_drawn-page";
 import { RUN_FIXTURE_NAME, stableCards, stableCatalog } from "./_stable-catalog";
 import { hydrated } from "./_hydrated";
 import { CHANGED, findFlashes, recordStrips } from "./_flash-detect";
+import { readList } from "./_list-read";
 
 type BackFrame = {
   y: number;
@@ -121,7 +122,7 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
   let slugs: string[] = [];
 
   test.beforeAll(async ({ request }) => {
-    const res = await request.get("/api/producers");
+    const res = await readList(request, "/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
     slugs = stableCatalog((await res.json()) as Array<{ id: string; name?: string; slug?: string }>)
       .map((p) => p.slug)
@@ -542,7 +543,7 @@ test("directory keeps the selected category rail pinned as results scroll, sort 
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   // Use real card data, but keep a selected-category result set tall even if
   // this environment only has a few businesses in that particular category.
-  const catalog = await page.request.get("/api/producers?limit=16");
+  const catalog = await readList(page.request, "/api/producers?limit=16");
   expect(catalog.ok()).toBe(true);
   const rows = stableCatalog(await catalog.json());
   expect(rows.length).toBeGreaterThanOrEqual(6);
@@ -593,7 +594,7 @@ for (const width of [320, 390]) for (const count of [1, 3]) {
     // under the header over an empty page and the map/sort row stayed alone.
     await page.setViewportSize({ width, height: 700 });
     await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
-    const catalog = await page.request.get("/api/producers?limit=16");
+    const catalog = await readList(page.request, "/api/producers?limit=16");
     expect(catalog.ok()).toBe(true);
     const rows = stableCatalog(await catalog.json()).slice(0, count);
     expect(rows).toHaveLength(count);
