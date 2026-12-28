@@ -2,12 +2,12 @@
 #
 # Module:   whole-screen-guard.sh
 # Purpose:  A pull request that changes a screen says that the whole screen was
-#           checked, and why pages were photographed by hand.
-#           1. `Screen order:` with the order of the parts, `said twice:` (what
-#              the screen says or offers twice, or none) and `removed:` (what
-#              went, or none). Or `Screen order: n/a — <reason>`.
-#           2. When the `Screenshots:` link is not the CI artifact: a line
-#              `Own pictures: <what the CI pictures do not show>`.
+#           checked, and why pages were photographed by hand. Two lines:
+#           `Screen order:` with the order of the parts, `said twice:` (what
+#           the screen says or offers twice, or none) and `removed:` (what
+#           went, or none). Or `Screen order: n/a — <reason>`.
+#           And when the `Screenshots:` link is not the CI artifact: a line
+#           `Own pictures: <what the CI pictures do not show>`.
 # Touches:  nothing — reads the PR body and the changed-file list. In CI it may
 #           deepen the base branch with `git fetch` (writes .git only).
 # Does NOT: judge the answers: the CI `Visual review` reads the `Screen order:`
@@ -62,7 +62,8 @@ changed_files() {
 is_screen_file() {
   case "$1" in
     *__tests__*|*.test.*|*.spec.*|*.stories.*) return 1 ;;
-    frontend/app/*.jsx|frontend/app/*.tsx|frontend/app/*/page.js|frontend/components/*.jsx|frontend/components/*.tsx) return 0 ;;
+    frontend/app/*/page.js|frontend/app/*/layout.js|frontend/app/*/template.js|frontend/app/*/loading.js|frontend/app/*/error.js|frontend/app/*/not-found.js|frontend/app/layout.js|frontend/app/not-found.js|frontend/app/global-error.js) return 0 ;;
+    frontend/app/*.jsx|frontend/app/*.tsx|frontend/components/*.jsx|frontend/components/*.tsx) return 0 ;;
   esac
   return 1
 }
@@ -75,35 +76,49 @@ body = re.sub(r"<!--.*?-->", "", sys.stdin.read(), flags=re.S)
 body = re.sub(r"^(```|~~~).*?^\1", "", body, flags=re.S | re.M)
 NA = re.compile(r"n/?a\s*[—–:,-]+\s*\S.{2,}", re.I | re.S)
 
+ORDER_PART = re.compile(r"(said twice|removed)\s*:", re.I)
+
 def values(label):
-    """Every «label: …» entry, wrapped lines included, up to a blank line, a new item or a new label."""
-    out, cur = [], None
+    """Every answer to «label»: its line (a ticked list item too) with the lines it wraps to, or the
+    text under a heading of that name. A list below it belongs to it when the line itself is empty."""
+    out, cur, heading = [], None, False
     for raw in body.splitlines():
-        line = re.sub(r"^\s*(?:[-*]\s+)?", "", raw).replace("**", "").strip()
+        item = re.match(r"\s*[-*]\s+", raw)
+        line = re.sub(r"^\s*(?:[-*]\s+)?(?:\[[xX]\]\s+)?", "", raw).replace("**", "").strip()
+        title = re.match(r"\s{0,3}#{1,6}\s+(.*)$", raw)
         start = re.match(re.escape(label) + r":\s*(.*)$", line, re.I)
-        if start:
-            cur = [start[1]]
-            out.append(cur)
-        elif not line or re.match(r"\s*([-*]\s|#)", raw) or re.match(r"(?!said twice|removed)[A-Z][\w -]{2,30}:\s", line):
+        if title or start:
+            heading = bool(title)
             cur = None
-        elif cur is not None:
-            cur.append(line)
-    return [" ".join(v).strip() for v in out if " ".join(v).strip()]
+            if start or title[1].strip(" :*").lower() == label.lower():
+                cur = [start[1]] if start else []
+                out.append(cur)
+        elif cur is None:
+            continue
+        elif not line:
+            if any(cur) and not heading:
+                cur = None
+        elif not ORDER_PART.match(line) and (re.match(r"[A-Z][\w -]{2,30}:\s", line) or (item and any(cur) and not cur[-1].startswith("; ") and not heading)):
+            cur = None
+        else:
+            cur.append(("; " if item or ORDER_PART.match(line) else "") + line)
+    return [v for v in (" ".join(c).strip(" ;") for c in out) if v]
 
 def order_ok(v):
     if NA.match(v):
         return True
-    named = lambda k: re.search(k + r":\s*[^\s;.,<]", v, re.I)
-    first = re.split(r"(?:said twice|removed):", v, flags=re.I)[0].strip(" ;.,")
+    named = lambda k: re.search(k + r"\s*:\s*[^\s;.,<]", v, re.I)
+    first = ORDER_PART.split(v)[0].strip(" ;.,")
     return bool(first and named("said twice") and named("removed"))
 
 if not any(order_ok(v) for v in values("Screen order")):
     print("no full `Screen order: <the parts in order>; said twice: <what, or none>; removed: <what, or none>` line, or `Screen order: n/a — <reason>` (docs/DESIGN.md «Screen order»)")
 
 links = [u for v in values("Screenshots") for u in re.findall(r"https://[^\s)\]>]+", v)]
-ci = [u for u in links if re.match(r"https://github\.com/[^/]+/[^/]+/actions/runs/\d+", u)]
+# A run, a PR or its comment on GitHub, or an address of the site itself, is not a picture taken by hand.
+other = re.compile(r"https://(github\.com/[^/]+/[^/]+/(actions/runs|pull|issues)/\d+|([\w-]+\.)*mehamakor\.co\.il)")
 own = [v for v in values("Own pictures") if len(v) > 3 and not re.fullmatch(r"(n/?a|none|no|yes)\W*", v, re.I)]
-if len(links) > len(ci) and not own:
+if any(not other.match(u) for u in links) and not own:
     print("`Screenshots:` links pictures that CI did not take, with no `Own pictures: <what the CI pictures do not show>` line; the `PR screenshots` job already takes the changed pages at 390 and 1280 (docs/STANDING_RULES.md «A page is not photographed twice»)")
 ' <<<"$1"
 }
@@ -179,6 +194,17 @@ self_test() {
   check "bare n/a → warns"                   "WARNING" "Screen order: n/a" "$ui"
   check "only inside a comment → warns"      "WARNING" "<!-- $good -->" "$ui"
   check "only inside a code block → warns"   "WARNING" '```'$'\n'"$good"$'\n''```' "$ui"
+  check "a list under the line → ok"         "OK — the PR body" $'Screen order: 1 title; 2 list\n- said twice: none\n- removed: none' "$ui"
+  check "capitalised lines → ok"             "OK — the PR body" $'Screen order: 1 title; 2 list\nSaid twice: none\nRemoved: the second button' "$ui"
+  check "ticked item → ok"                   "OK — the PR body" "- [x] $good" "$ui"
+  check "unticked item → warns"              "WARNING" "- [ ] $good" "$ui"
+  check "heading → ok"                       "OK — the PR body" $'## Screen order\n\n1. title\n2. list\n\n- said twice: none\n- removed: none\n\n## Next' "$ui"
+  check "the next heading ends it → warns"   "WARNING" $'## Screen order\n\ntitle, list\n\n## Notes\nsaid twice: none; removed: none' "$ui"
+  check "own pictures under a heading"       "CI did not take" "$good"$'\n\n## Screenshots\n\n'"$drive" "$ui"
+  check "own pictures on a ticked item"      "CI did not take" "$good"$'\n'"- [x] Screenshots: $drive" "$ui"
+  check "own pictures as a list"             "CI did not take" "$good"$'\n'"Screenshots:"$'\n'"- $ci"$'\n'"- $drive" "$ui"
+  check "the PR comment and the site → ok"   "OK — the PR body" "$good"$'\n'"Screenshots: https://github.com/o/r/pull/1#issuecomment-2 (of https://staging.mehamakor.co.il/cart)" "$ui"
+  check "a layout in .js → warns"            "WARNING" "" "frontend/app/[locale]/layout.js"
   check "CI pictures → ok"                   "OK — the PR body" "$good"$'\n'"Screenshots: $ci (390 and 1280)" "$ui"
   check "own pictures, no reason → warns"    "CI did not take" "$good"$'\n'"Screenshots: $drive" "$ui"
   check "CI and own, no reason → warns"      "CI did not take" "$good"$'\n'"Screenshots: $ci , $drive" "$ui"

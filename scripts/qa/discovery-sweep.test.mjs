@@ -337,4 +337,14 @@ test("end to end: a page with a current picture is measured and not photographed
   assert.deepEqual(reused, { 390: [false, join(store, "one/home.jpg")], 1280: [true, null] });
   assert.deepEqual(forced, { 390: [true, null], 1280: [true, null] });
   await assert.rejects(sweep("--again"), /--again needs a reason/);
+  await assert.rejects(sweep("--stale", "--again", "x"), /pick one/);
+});
+
+test("end to end: the sample page is one the site links to, not an old address of the picture set", async () => {
+  const store = mkdtempSync(join(tmpdir(), "screens-"));
+  mkdirSync(join(store, "one"));
+  writeFileSync(join(store, "one/gone.jpg"), "x");
+  writeFileSync(join(store, "one/index.tsv"), formatIndex([{ route: "/gone-business", width: "390", viewer: "guest", data: "local demo", commit: resolveCommit("HEAD"), taken: new Date().toISOString(), file: "gone.jpg", state: "", ignore: "", note: "" }]));
+  const r = await sweepAgainst(page(`<a href="/he/real-business">עסק</a>`), { shots: true, env: { SCREENS_DIR: store }, args: ["--only", "/,/real-business", "--widths", "390", "--no-states", "--no-band"] });
+  assert.deepEqual(r.report.filter((x) => x.route === "/[slug]").map((x) => x.path), ["/real-business"], r.stdout);
 });

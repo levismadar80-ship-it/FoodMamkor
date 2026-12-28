@@ -18,7 +18,8 @@
 //                [--widths 390,1280] [--stale] [--again "REASON"] [--commit SHA] [--no-save]
 //           Every page is measured, but one with a current picture in the
 //           shared set (scripts/qa/screens.mjs check) is not photographed
-//           again (Sapir 24/12 and 28/12): flagged.md points at that picture.
+//           again at 390 or 1280 (Sapir 24/12 and 28/12): flagged.md
+//           points at that picture. The set holds no tablet pictures.
 //           --again    photograph it all the same, and say why
 //           --stale    skip those pages altogether
 //           --commit   the staging commit --base runs; a local server is taken
@@ -223,6 +224,7 @@ function args(argv) {
     else if (k === "--no-band") a.band = false;
     else if (k === "--widths") a.widths = argv[++i].split(",").map((s) => s.trim());
   }
+  if (a.stale && a.again) throw new Error("--stale skips pages with a picture and --again photographs them: pick one");
   if (!ROLES.has(a.role)) throw new Error("--role must be anon, owner, consumer or admin");
   Object.assign(a, sweepTarget(a.base, a.role, Boolean(a.stateFile)));
   // Signed-in pages can include private information even on a demo account.
@@ -425,14 +427,10 @@ async function main() {
     const rows = readStore(storeDir());
     const since = changeReader(ROOT);
     const lines = plan({ routes: ask, rows, since, viewer: "guest", data: a.local ? "local demo" : "live content" });
-    // Their own addresses first, so a sample page is the one that has a picture.
-    for (const { current } of lines.filter((l) => l.current)) {
-      pictured.set(`${current.route} ${current.width}`, current.abs);
-      known.push(current.route);
-    }
+    if (a.shots) for (const { current } of lines) if (current) pictured.set(`${current.route} ${current.width}`, current.abs);
     const need = new Set(lines.filter((l) => !l.current).map((l) => l.route));
     // The pages that link to a sample may be skipped: the last picture's address is the sample.
-    for (const r of rows) if (need.has(patternOf(r.route, all))) known.push(r.route);
+    if (a.stale) for (const r of rows) if (need.has(patternOf(r.route, all))) known.push(r.route);
     const note = serverNote(lines, since);
     if (note) console.log(note);
     console.log(`${need.size} of ${routes.length} page(s) need a new picture; the others are not photographed again (--again "<reason>" does)`);
@@ -555,10 +553,13 @@ async function main() {
   // Rounds: a sample page carries links to other samples (a business page
   // links its category page), so repeat until a round finds nothing new.
   let todo = dynamics.filter((r) => !skipReason(r));
+  // Among the addresses the site links to, one that has a picture comes first.
+  const hasPicture = (h) => screens.some((s) => pictured.has(`${h} ${s.vpName}`));
+  const linked = () => [...hrefs].sort((x, y) => hasPicture(y) - hasPicture(x));
   for (let found = true; found && todo.length; ) {
     found = false;
     for (const r of [...todo]) {
-      const sample = sampleFor(r, [...hrefs], all);
+      const sample = sampleFor(r, linked(), all);
       if (!sample) continue;
       found = true;
       todo = todo.filter((x) => x !== r);

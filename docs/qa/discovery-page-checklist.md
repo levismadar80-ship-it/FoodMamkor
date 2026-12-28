@@ -31,7 +31,7 @@ machine measures.
    `screenChecks` (`frontend/e2e/_screen-checks.mjs`). `--role owner|consumer|admin`
    sweeps staging signed-in pages with an existing demo account fixture; `--changed` only the page
    files the branch changed; `--only /a,/b` named routes. A page with a current picture in
-   the shared set (`scripts/qa/screens.mjs`) is measured but not photographed again
+   the shared set (`scripts/qa/screens.mjs`) is measured but not photographed again at 390 or 1280
    (`--again "<reason>"` does; `--stale` skips it altogether). An anonymous sweep of staging code adds its whole
    390 and 1280 pictures to that set (`--commit` names the commit a deployed address runs;
    `--no-save` turns it off). It writes
