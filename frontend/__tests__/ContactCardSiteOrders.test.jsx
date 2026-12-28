@@ -1,10 +1,10 @@
 /**
  * MEH-4001 — a business that takes orders on the site leads with «להזמנה».
  *
- * The contact card (and the phone sticky bar while the cart is empty) shows a
- * filled «להזמנה» that scrolls to the «מוצרים» section, with the business's own
- * contact as a round icon beside it: same href, label and tracking as the
- * contact button it replaces. Every other business keeps its contact button.
+ * The contact card shows a filled «להזמנה» that scrolls to the «מוצרים»
+ * section, with the business's own contact as a round icon beside it: same
+ * href, label and tracking as the contact button it replaces. On a phone the
+ * bar has «להזמנה» alone (BusinessCardPhone.test.jsx has the card's contact). Every other business keeps its contact button.
  * States: takes orders × (0 / 1 / many products), does not take orders,
  * owner preview, no contact detail, website method, hidden bar.
  */
@@ -137,11 +137,12 @@ describe("ContactCard — «להזמנה» first (MEH-4001)", () => {
   });
 });
 
-describe("StickyContactBar — the same pairing on the phone (MEH-4001)", () => {
-  it("takes orders: «להזמנה» + circle, no contact pill", () => {
+describe("StickyContactBar — «להזמנה» on the phone (MEH-4001)", () => {
+  it("takes orders: «להזמנה» alone, no contact pill and no circle", () => {
     render(<StickyContactBar producer={takes(3)} isVacation={false} isBarVisible />);
     expect(screen.getByTestId("sticky-site-order-cta")).toHaveTextContent(ORDER_CTA);
-    expect(screen.getByTestId("sticky-site-order-contact")).toHaveAttribute("aria-label", he.contact_cta.whatsapp);
+    // 27/12: the contact is in the business card, one screen up.
+    expect(screen.queryByTestId("sticky-site-order-contact")).toBeNull();
     expect(screen.queryByTestId("sticky-primary-cta")).toBeNull();
   });
 
@@ -159,18 +160,6 @@ describe("StickyContactBar — the same pairing on the phone (MEH-4001)", () => 
   it("hidden bar: the pair is out of reach (inert shell)", () => {
     render(<StickyContactBar producer={takes(2)} isVacation={false} isBarVisible={false} />);
     expect(screen.getByTestId("sticky-contact-bar")).toHaveAttribute("inert");
-  });
-
-  it("owner preview: the bar's circle does not act", () => {
-    render(
-      <PreviewModeProvider>
-        <StickyContactBar producer={takes(1)} isVacation={false} isBarVisible />
-      </PreviewModeProvider>,
-    );
-    const circle = screen.getByTestId("sticky-site-order-contact");
-    expect(circle).not.toHaveAttribute("href");
-    fireEvent.click(circle);
-    expect(tracked).not.toHaveBeenCalled();
   });
 
   it("takes orders, no contact detail: the bar still shows «להזמנה», as the card does", () => {

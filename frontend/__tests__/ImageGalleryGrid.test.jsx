@@ -175,27 +175,25 @@ describe("ImageGallery imaged state — desktop editorial grid (MEH-1047)", () =
 });
 
 describe("ImageGallery imaged state — mobile carousel (MEH-1047 chunk 2)", () => {
-  it("shows a counter chip (current/total) and a gold progress bar, no dots", () => {
+  it("shows a counter chip (current/total), no progress bar and no dots", () => {
     render(<ImageGallery images={urls(5)} />);
     expect(screen.getByTestId("gallery-counter")).toHaveTextContent("1/5");
     // Bottom-end since 22/12: at the top it stood beside the way back, and
     // the arrow read as the gallery's «next».
-    expect(screen.getByTestId("gallery-counter").className).toMatch(/\bend-4\b.*\bbottom-4\b/);
+    expect(screen.getByTestId("gallery-counter").className).toMatch(/\bend-4\b.*\bbottom-14\b/);
     expect(screen.getByTestId("gallery-counter").className).not.toMatch(/\btop-/);
-    const progress = screen.getByTestId("gallery-progress");
-    expect(progress).toBeInTheDocument();
-    // gold fill child present
-    expect(progress.querySelector(".bg-current.text-accent")).not.toBeNull();
+    // 27/12: the business card covers the photo's last 44px, where the gold
+    // bar was; the counter says the same thing above it.
+    expect(screen.queryByTestId("gallery-progress")).not.toBeInTheDocument();
     // dots + arrows removed — their aria-labels must no longer exist
     expect(screen.queryByLabelText(/עבור לתמונה/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText("תמונה קודמת")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("תמונה הבאה")).not.toBeInTheDocument();
   });
 
-  it("omits counter + progress bar for a single image", () => {
+  it("omits the counter for a single image", () => {
     render(<ImageGallery images={urls(1)} />);
     expect(screen.queryByTestId("gallery-counter")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("gallery-progress")).not.toBeInTheDocument();
   });
 });
 
@@ -238,7 +236,7 @@ describe("ImageGallery backButton — the start corner (Sapir 22/12)", () => {
 
   it("a business with a video: the counter stands above «סרטון», not on it", () => {
     render(<ImageGallery images={urls(3)} video={{ provider: "youtube", id: "abcdefghijk", url: "https://youtu.be/abcdefghijk", plays_in_page: true }} />);
-    expect(screen.getByTestId("gallery-counter").className).toMatch(/\bbottom-16\b/);
+    expect(screen.getByTestId("gallery-counter").className).toMatch(/\bbottom-\[6\.5rem\]/);
   });
 
   it("no back button: no empty corner", () => {

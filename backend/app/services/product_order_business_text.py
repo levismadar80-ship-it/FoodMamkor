@@ -76,7 +76,7 @@ def _email_only(subject: str, body: str) -> Text:
 
 
 def _customer(order: ProductOrder) -> str:
-    return wa_param(str(order.customer_name))
+    return _no_links(wa_param(str(order.customer_name))) or "—"
 
 
 def _deadline(order: ProductOrder) -> str:

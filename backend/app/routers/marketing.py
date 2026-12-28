@@ -5,6 +5,7 @@ about page contact form). All endpoints are anonymous — no auth required.
 """
 
 from datetime import datetime, timedelta, timezone
+from html import escape
 from typing import Any
 import logging
 
@@ -17,9 +18,12 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.config import settings
 from app.utils.clock import utc_now
 from app.services.advertising_mail import NEWSLETTER_ADVERTISING_VERSIONS
+from app.services import admin_digest, day_cap  # MEH-4900
+from app.services.whatsapp_templates import flatten_wa_param
 from app.services.email_layout import button, frame, note_row
 from app.services.email import send_email
 from app.services.email_link_token import one_click_headers, read_link, sign_link
@@ -195,6 +199,18 @@ def get_stats(request: Request, db: Session = Depends(get_db)) -> StatsOut:
     )
 
 
+# MEH-4900: the mail plan is 100 a day (email_day_warning.DAILY_LIMIT), and
+# verification and password mails come out of the same 100. These two forms are
+# open to anyone, so together they stop below it: a confirmation can bring one
+# welcome mail, so 2 x 25 + 20 = 70 at most.
+NEWSLETTER_CONFIRMS_PER_DAY = 25
+CONTACT_MAILS_PER_DAY = 20
+NEWSLETTER_FULL_DETAIL = api_error_detail(
+    "newsletter_full", "לא הצלחנו לשלוח היום מייל אישור. אפשר לנסות שוב מחר."
+)
+# How much of a message past the count goes into the morning email.
+CONTACT_DIGEST_CHARS = 300
+
 # ============================================================
 # NEWSLETTER — POST /newsletter
 # ============================================================
@@ -220,6 +236,9 @@ def subscribe_newsletter(
     subscribed.
     """
     require_human(request, "newsletter")  # MEH-4467
+    # MEH-4900: before the lookup, so a full day answers every address alike.
+    if not day_cap.take("newsletter-confirm", NEWSLETTER_CONFIRMS_PER_DAY):
+        raise HTTPException(status_code=429, detail=NEWSLETTER_FULL_DETAIL)
     email = canonical_email(data.email)
     existing = (
         db.query(NewsletterSubscriber)
@@ -473,7 +492,19 @@ def submit_contact(
     # committed, so no notification failure may turn a saved submission into an
     # error response.
     try:
-        _send_contact_email(msg, label)
+        # MEH-4900: a day of messages must not use up the mail that sign-up and
+        # passwords need. Past the count they come together in the admin's
+        # morning email, so each is still read.
+        if day_cap.take("contact-mail", CONTACT_MAILS_PER_DAY):
+            _send_contact_email(msg, label)
+        else:
+            admin_digest.defer(
+                admin_digest.CHECK,
+                "פנייה מהאתר: "
+                + flatten_wa_param(
+                    f"{msg.name}, {msg.email}. {msg.message}", CONTACT_DIGEST_CHARS
+                ),
+            )
     except Exception as exc:  # noqa: BLE001 — fail-open, submission already saved
         # REUSES: app/sentry.py:73 capture_background_exception — fail-open,
         # no-ops when the SDK is absent or BACKEND_SENTRY_DSN is unset, and
@@ -539,6 +570,13 @@ def _send_contact_email(msg: ContactMessage, label: str) -> None:
         recipient,
         f"מהמקור: פנייה חדשה ({label}) מ-{msg.name}",
         body,
+        # The visitor's words as they were typed: escaped, and never turned
+        # into our links or buttons (MEH-4900).
+        html=frame(
+            f"פנייה חדשה ({escape(label)})",
+            f'<div style="font-size:15px;line-height:1.8;white-space:pre-wrap;">'
+            f"{escape(body)}</div>",
+        ),
         reply_to=msg.email,  # type: ignore[arg-type]
         kind="contact_message",
     )

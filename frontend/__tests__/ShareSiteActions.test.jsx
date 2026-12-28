@@ -27,7 +27,7 @@ vi.mock("next-intl", async () => {
     fn.raw = fn;
     return fn;
   };
-  return { useTranslations: make, useLocale: () => "he" };
+  return { hasLocale: (locales, locale) => locales.includes(locale), useTranslations: make, useLocale: () => "he" };
 });
 vi.mock("@/i18n/navigation", () => ({
   // MEH-3059: Footer prefetches «כל בתי העסק» on intent via router.prefetch.

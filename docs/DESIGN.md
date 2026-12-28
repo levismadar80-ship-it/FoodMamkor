@@ -1269,8 +1269,19 @@ screens change the most: such a part is missing an option.
   also linking to `#reviews`. **Zero reviews → the whole strip is absent** (no
   "0 ביקורות"); a producer with only rating-only reviews shows the pill but no
   excerpt. Numerals stay Latin + bidi-isolated. RTL logical props only.
+- **Business card on a phone (MEH-4467, Sapir 27/12/2026, «כרטיס אחד על
+  התמונה»):** below `lg` the logo (60px), name, facts, next pickup and contact
+  are ONE white card that covers the photo's last 44px (`-mt-11`, phones only).
+  It is the same DOM as the desktop, where `lg:contents` drops the box. It does
+  not cover the photo on the owner's own page (her pencil is there), from `md`
+  («כל התמונות» is there) or with no photo (the masthead has the logo and name).
+  - Takes orders on the site: a clock line from the first free slot («איסוף מחר,
+    מ-08:00», `hooks/useNextHandover.js`; no slot, no line). 1–2 channels are
+    bare 48px circles beside it; from 3 they are the named grid with «עוד».
+    «להזמנה» is the floating pill alone, on screen from the start.
+  - Does not: the contact button and the named grid, as in the desktop card.
 - **Business page order (MEH-4467, Sapir 23/12/2026):** photo → name → facts →
-  contact card → section nav (sticky) → products + questions → «משלוח, שעות
+  contact → section nav (sticky) → products + questions → «משלוח, שעות
   והגעה» → אודות → reviews → events, group buys, bags, recipes. The practical
   facts are one flat list of rows, with no frame around it or inside it (`BusinessInfo.jsx`, `ui/InfoDisclosureRow.jsx`): on a
   phone a row says its short answer and opens on a tap, from `lg` it is open.

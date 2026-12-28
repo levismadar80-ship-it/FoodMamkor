@@ -25,7 +25,8 @@ import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { detailToMessage } from "@/lib/errors";
+import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
+import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import OrderScopeSelect from "@/components/dashboard/orders/OrderScopeSelect";
 import { orderGroups, scopeBody, scopeValue } from "@/lib/order-scope";
 import { loadSettings, loadWindows } from "@/lib/product-orders";
@@ -161,7 +162,7 @@ export default function StaffCard() {
   const { ask, question } = useAskFirst();
   const { state, reload } = useStaff();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState(/** @type {{ tone: "error" | "success", text: string } | null} */ (null));
+  const [message, setMessage] = useState(/** @type {{ tone: "error" | "success", text: string, verifyFirst?: boolean } | null} */ (null));
 
   const run = async (/** @type {() => Promise<any>} */ action, /** @type {string | null} */ success) => {
     setBusy(true);
@@ -172,7 +173,7 @@ export default function StaffCard() {
       await reload();
       return true;
     } catch (err) {
-      setMessage({ tone: "error", text: reason(err, tFailed("failed")) });
+      setMessage({ tone: "error", text: reason(err, tFailed("failed")), verifyFirst: isUnverifiedEmailError(err) });
       return false;
     } finally {
       setBusy(false);
@@ -227,7 +228,8 @@ export default function StaffCard() {
             <InviteForm onSend={send} groups={state.groups} busy={busy} full={counted >= state.max} />
           </>
         )}
-        {message && <InlineMessage tone={message.tone} data-testid="staff-message">{message.text}</InlineMessage>}
+        {message?.verifyFirst && <UnverifiedEmailNotice text={message.text} />}
+        {message && !message.verifyFirst && <InlineMessage tone={message.tone} data-testid="staff-message">{message.text}</InlineMessage>}
         {question}
       </Card>
     </section>
