@@ -188,16 +188,16 @@ export default function OfferBadge({ offer, variant = "badge", className = "" })
     content = t(`text.${offer.offer_type}`);
   }
 
-  // First in the line of badges on the business card's photo: one line, and an
-  // owner's long offer ends in «…» (the business page has it whole).
+  // First in the line of badges on the business card's photo: a long offer takes
+  // two lines and then «…» (Sapir 28/12); the business page has it whole.
   if (variant === "photo") {
     return (
       <span
         data-testid="offer-chip"
-        className={`inline-flex min-w-0 items-center gap-1 rounded-full border border-primary/30 bg-surface-card px-2 py-0.5 text-xs font-semibold text-primary-dark ${className}`}
+        className={`inline-flex min-w-0 items-start gap-1 rounded-xl border border-primary/30 bg-surface-card px-2 py-0.5 text-xs font-semibold text-primary-dark ${className}`}
       >
-        <Gift size={12} weight="fill" aria-hidden="true" className="shrink-0" />
-        <span className="min-w-0 truncate" data-photo-lead="">{content}</span>
+        <Gift size={12} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0" />
+        <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]" data-photo-lead="">{content}</span>
       </span>
     );
   }

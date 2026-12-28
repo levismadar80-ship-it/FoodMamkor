@@ -2103,7 +2103,8 @@ page.
   «מקרר פתוח», a holiday, an opening day, a pre-order. Closed for orders says
   nothing on the card; the business page says when it opens. The pill clears the
   heart's 44px, and under 360px of screen it stands one row lower.
-- **An offer** is the first badge at the bottom of the photo, on one line.
+- **An offer** is the first badge at the bottom of the photo: up to two lines,
+  then «…» (Sapir 28/12). One that needs the second line has only «+N» beside it.
 
 Files: `components/CardWords.jsx`, `CardFulfillmentLine.jsx`,
 `CardPhotoStatus.jsx`. Held by `e2e/flows/45-card-grid-equal-height.spec.ts`:

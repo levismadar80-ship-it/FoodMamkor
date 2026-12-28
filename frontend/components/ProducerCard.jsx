@@ -100,8 +100,9 @@ function useBadgesThatFit(lineRef, earned, hasLead) {
     const el = lineRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const lead = el.querySelector("[data-photo-lead]");
-    const leadCut = lead !== null && lead.scrollWidth > lead.clientWidth + 1;
-    if (shown > least && (leadCut || el.scrollWidth > el.clientWidth + 1)) {
+    // An offer that needs its second line gets the width: the badges go into «+N».
+    const leadWraps = lead !== null && lead.clientHeight > parseFloat(getComputedStyle(lead).lineHeight) * 1.5;
+    if (shown > least && (leadWraps || el.scrollWidth > el.clientWidth + 1)) {
       // Idempotent step (from the count this render measured, not "one less
       // than whatever is queued"): StrictMode runs this effect twice against
       // the same DOM, and a relative step took 2 → 1 → 0 pills.

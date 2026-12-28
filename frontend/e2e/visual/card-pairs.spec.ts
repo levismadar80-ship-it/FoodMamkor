@@ -15,7 +15,7 @@ const PIXEL =
 // These may end in «…»: the business page shows them whole.
 const MAY_BE_CUT = ["card-identity", "card-description", "card-title"];
 // The list card is one size (Sapir 28/12), so there each of these is one line.
-const ONE_LINE = ["card-place", "location-line", "card-category-short", "card-fulfillment", "offer-chip"]
+const ONE_LINE = ["card-place", "location-line", "card-category-short", "card-fulfillment"]
   .map((id) => `[data-testid=producer-card] [data-testid=${id}]`)
   .join(",");
 
