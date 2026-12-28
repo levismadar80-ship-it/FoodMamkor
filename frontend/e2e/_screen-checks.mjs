@@ -357,7 +357,12 @@ export async function runLayoutChecks(page, viewportName) {
     });
 
     // MEH-3816: measured while a loading message was still on screen.
-    const loadingText = Array.from(document.querySelectorAll("body *"))
+    // 28/12: with a modal window open, only the window counts. The page under it
+    // is covered and does not scroll, so its scroll-loaded parts (the home
+    // page's small map) say «טעינה» until the window closes.
+    const windows = Array.from(document.querySelectorAll('[aria-modal="true"]')).filter(isVisible);
+    const loadingText = (windows.length ? windows : [document.body])
+      .flatMap((root) => [root, ...Array.from(root.querySelectorAll("*"))])
       .filter((el) => el.children.length === 0 && isVisible(el) && !isScreenReaderOnly(el))
       .map((el) => (el.textContent || "").trim())
       .find((t) => LOADING_RE.test(t));
