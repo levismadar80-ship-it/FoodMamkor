@@ -57,7 +57,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ListDivider from "@/components/ui/ListDivider";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
-import { DISCOVERY_CHIP_ICON, DISCOVERY_SWITCH, DISCOVERY_SWITCH_TAB } from "@/components/ui/discovery-chip";
+import { DISCOVERY_CHIP, DISCOVERY_CHIP_ICON, DISCOVERY_CHIP_IDLE, DISCOVERY_SWITCH, DISCOVERY_SWITCH_TAB } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
 import { releaseOfferCityGate } from "@/lib/offer-city-gate-inline";
 
@@ -456,7 +456,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // the shared DiscoveryBar, one row: categories · view toggle. City and
   // «סינון» are in the header's bar at every width (Sapir 26/12). «מתי» moves into «סינון», as the
   // delivery day and «למתי?» do there. A phone has the same row of categories
-  // under its header, and the same «סינון» (Sapir 26/12).
+  // under its header, and the same «סינון» (Sapir 26/12). At that row's end it has one
+  // button to the other view, in place of the two-way switch on a row of its own
+  // (Sapir 28/12); it stays put while the kinds scroll sideways.
   const renderSheetGroups = (groups) => showChipRow && <div className="contents" data-testid="events-sheet-refinements">{groups.map(([group, title, inGroup]) => {
     const groupChips = gatedChips.filter(inGroup);
     if (groupChips.length === 0) return null;
@@ -473,13 +475,15 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   })}</div>;
   const WHEN_GROUP = ["when", t("sheet_when"), (c) => c.key.startsWith(WHEN_CHIP_PREFIX)];
 
+  const otherView = view === "list" ? "calendar" : "list";
+  const OtherViewIcon = view === "list" ? CalendarBlank : Rows;
   const discoveryToolbar = !datasetEmpty && (
     <DiscoveryBar testId="events-discovery-toolbar" phoneChips className="md:mx-auto md:max-w-5xl md:px-4" slots={{
-      chipRow: "max-md:px-4",
-      end: "max-md:flex max-md:justify-end max-md:px-4 max-md:pt-2",
+      chipRow: "max-md:flex max-md:min-h-[52px] max-md:items-center max-md:gap-2 max-md:px-4",
+      end: "max-md:hidden",
     }}
-      chipRow={showChipRow && gatedCategoryChips.some((c) => c.key !== "all") && (
-        <div data-testid="events-chips-category">
+      chipRow={<>
+        {showChipRow && gatedCategoryChips.some((c) => c.key !== "all") && <div className="min-w-0 max-md:flex-1" data-testid="events-chips-category">
           <ChipScrollRow
             variant="category"
             ariaLabel={tWhen("field_category")}
@@ -487,8 +491,13 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             activeKeys={activeChipKeys}
             onChipClick={onChipClick}
           />
-        </div>
-      )}
+        </div>}
+        <Pressable onClick={() => setView(otherView)} data-testid="events-view-other"
+          className={`${DISCOVERY_CHIP} ${DISCOVERY_CHIP_IDLE} ms-auto shrink-0 md:hidden`}>
+          <OtherViewIcon size={18} className="text-primary" aria-hidden="true" />
+          {t(`view_${otherView}`)}
+        </Pressable>
+      </>}
       end={<>
               {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
               <div

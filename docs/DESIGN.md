@@ -928,7 +928,9 @@ same green as a chosen option in the filter panel; a selected category or servic
 swaps its glyph for a ✓ (WCAG 1.4.1). The category's own colour stays on the glyph
 of an unselected chip and on the map pin. One home:
 `frontend/components/ui/discovery-chip.js`. The switch at the end of the row («רשימה /
-לוח שנה») is the same 38px from `md` up (`DISCOVERY_SWITCH`). Controls that stand
+לוח שנה») is the same 38px from `md` up (`DISCOVERY_SWITCH`). On a phone it is one
+chip with the name of the other view, fixed at the end of the row while the kinds
+scroll beside it (Sapir, 28/12/2026). Controls that stand
 in one row share one height; `screenChecks` warns on the captured pages of a screen
 PR when they do not.
 

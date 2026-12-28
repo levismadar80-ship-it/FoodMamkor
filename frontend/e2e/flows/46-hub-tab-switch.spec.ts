@@ -228,9 +228,10 @@ test("mobile event and experience routes share one city filter and keep the view
   for (const route of ["/events", "/experiences"]) {
     await openHub(page, `${route}?city=${encodeURIComponent("חיפה")}`);
     await expectCity(page, "חיפה");
-    const calendar = page.locator('[role="tab"][data-tab-value="calendar"]').filter({ visible: true });
-    await calendar.click();
-    await expect(calendar).toHaveAttribute("aria-selected", "true");
+    const view = page.getByTestId("events-view-other").filter({ visible: true });
+    await expect(view).toHaveText("לוח שנה");
+    await view.click();
+    await expect(view).toHaveText("רשימה");
   }
 });
 

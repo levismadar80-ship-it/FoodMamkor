@@ -44,8 +44,8 @@ export const DISCOVERY_PINNED_PHONE =
   "max-md:sticky max-md:top-[var(--chrome-top,82px)] max-md:z-30 max-md:bg-background max-md:py-1";
 
 /** A two-way switch at the end of a discovery bar («רשימה / לוח שנה»): one box
- * as low as the chips beside it from md up. On a phone, where it stands beside
- * the page tabs, each half is 44px. The frame does not clip (no overflow-hidden): ::after reaches past it. */
+ * as low as the chips beside it. From md up only: a phone has one chip to the
+ * other view instead (EventsClient). The frame does not clip (no overflow-hidden): ::after reaches past it. */
 export const DISCOVERY_SWITCH = "inline-flex shrink-0 rounded-full border border-border bg-surface-card";
 
 /** One half of the switch: 36px inside the frame's two 1px borders is the

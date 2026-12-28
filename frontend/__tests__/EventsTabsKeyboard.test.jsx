@@ -235,3 +235,30 @@ describe("EventsClient — list/calendar view tablist keyboard (MEH-2199)", () =
     await waitFor(() => expect(listTab).toHaveAttribute("aria-selected", "true"));
   });
 });
+
+// Sapir 28/12/2026: on a phone the switch had a row of its own; one button at
+// the end of the row of kinds opens the other view instead.
+describe("EventsClient — the phone's one view button", () => {
+  it("is named for the other view, and goes there and back", async () => {
+    render(<EventsClient />, { wrapper: FreshSwr });
+    const [listTab, calendarTab] = tabsIn(await viewTablist());
+    const button = screen.getByTestId("events-view-other");
+    expect(button).toHaveTextContent(VIEW_CALENDAR);
+
+    fireEvent.click(button);
+    expect(calendarTab).toHaveAttribute("aria-selected", "true");
+    expect(button).toHaveTextContent(VIEW_LIST);
+
+    fireEvent.click(button);
+    expect(listTab).toHaveAttribute("aria-selected", "true");
+    expect(button).toHaveTextContent(VIEW_CALENDAR);
+  });
+
+  it("is not drawn over an empty tab, like the switch", async () => {
+    const { default: api } = await import("@/lib/api");
+    api.get.mockResolvedValue({ data: [] });
+    render(<EventsClient />, { wrapper: FreshSwr });
+    await waitFor(() => expect(screen.queryByTestId("events-view-other")).toBeNull());
+    api.get.mockResolvedValue({ data: [ROW] });
+  });
+});

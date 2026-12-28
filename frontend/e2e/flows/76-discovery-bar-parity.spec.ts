@@ -116,6 +116,13 @@ const KNOWN: readonly Known[] = [
     reason:
       "/map keeps its phone row below lg (768): the same shortcut chips as the phone rail. From lg the desktop shell picks them in the city dialog.",
   },
+  {
+    page: /^\/(events|experiences)$/,
+    side: "desktop",
+    label: /^רשימה$/,
+    reason:
+      "The view already on screen. The phone has one button, named for the other view (Sapir 28/12/2026); it reads «רשימה» once the calendar is open (spec 08).",
+  },
 ];
 
 type Side = "phone" | "desktop";
@@ -155,7 +162,7 @@ async function choicesIn(page: Page, root: string): Promise<string[]> {
     const out = new Set<string>();
     for (const root of document.querySelectorAll(rootSel)) {
       const sel =
-        "[aria-pressed], [role=tab], [role=radio], [role=checkbox], [role=switch], input[type=checkbox], input[type=radio], [data-key]";
+        "[aria-pressed], [role=tab], [role=radio], [role=checkbox], [role=switch], input[type=checkbox], input[type=radio], [data-key], [data-testid=events-view-other]";
       for (const el of root.querySelectorAll<HTMLElement>(sel)) {
         if (el.closest("[aria-hidden='true'], .leaflet-container")) continue;
         // «מיון» is not a filter; where it sits and its options have their own test below.
@@ -570,6 +577,8 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         await trigger.click();
         const panel = page.locator(SHEET);
         await expect(panel).toBeVisible();
+        // The panel has no groups until their numbers answer: a slow answer read as «no h3».
+        await expect(panel.getByTestId("filter-sheet-choices-pending")).toHaveCount(0);
         await stableChoices(page, SHEET);
         const size = await panel.evaluate((el) => ({
           // The whole panel as if nothing in it were scrolled away: only its body scrolls.
