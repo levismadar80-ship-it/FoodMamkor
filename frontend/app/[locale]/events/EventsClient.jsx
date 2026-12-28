@@ -17,7 +17,7 @@ import {
 } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import DiscoveryBar from "@/components/DiscoveryBar";
-import LocationModal from "@/components/LocationModal";
+import LocationModal from "@/components/LocationModalLazy";
 import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import { unstable_serialize, useSWRConfig } from "swr";
 import { apiKey, useApi } from "@/lib/use-api";

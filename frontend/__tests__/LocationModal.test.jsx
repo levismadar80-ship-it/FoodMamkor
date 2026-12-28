@@ -28,6 +28,7 @@ vi.mock("@/lib/api", () => ({
 }));
 
 import LocationModal from "@/components/LocationModal";
+import LocationModalLazy from "@/components/LocationModalLazy";
 import { STORAGE_KEY, EVENT_NAME } from "@/lib/user-location";
 
 afterEach(() => vi.clearAllMocks());
@@ -194,5 +195,15 @@ describe("LocationModal focus on a parent re-render (15/12 review)", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("LocationModalLazy (post-deploy check of 1.5.52)", () => {
+  it("draws nothing while closed, and the window once it is opened", async () => {
+    const props = { onClose: () => {}, onSelectCity: () => {} };
+    const { container, rerender } = render(<LocationModalLazy open={false} {...props} />);
+    expect(container).toBeEmptyDOMElement();
+    rerender(<LocationModalLazy open {...props} />);
+    expect(await screen.findByRole("combobox", {}, { timeout: 5000 })).toBeInTheDocument();
   });
 });

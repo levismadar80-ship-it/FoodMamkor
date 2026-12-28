@@ -103,7 +103,7 @@ vi.mock("@/components/CalendarView", () => ({ default: () => null }));
 // CitySearch stand-in: a controlled input that forwards onChange(value).
 // MEH-3080: the desktop city is the row + LocationModal now. Stand-in: an
 // input that picks the city the way the dialog does (onSelectCity).
-vi.mock("@/components/LocationModal", () => ({
+vi.mock("@/components/LocationModalLazy", () => ({
   default: ({ currentCity, onSelectCity }) => (
     <input data-testid="city-input" value={currentCity} onChange={(e) => onSelectCity(e.target.value)} />
   ),

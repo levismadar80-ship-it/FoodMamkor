@@ -140,7 +140,7 @@ export function multiBuySavingAgorot(picks, products) {
  * @param {MenuProduct} product @param {number} units
  * @param {number} worth those units at their own sizes' prices, before add-ons
  */
-export function dealSavingAgorot(product, units, worth) {
+function dealSavingAgorot(product, units, worth) {
   const deal = product.multi_buy;
   if (deal) return Math.floor(units / deal.qty) * Math.max(0, deal.qty * unitPriceAgorot(product) - deal.price_agorot);
   return Math.floor((worth * reachedPercent(product, units)) / 100);
