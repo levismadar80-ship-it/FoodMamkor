@@ -10,11 +10,15 @@
  * History:  MEH-4467 (creation, Sapir 28/12)
  */
 
-/** Words before the amount that only name the container. */
-const CONTAINERS = new Set("פח|בקבוק|צנצנת|כד|שקית|שק|קופסה|קופסת|מארז|חבילה|אריזה|זכוכית|מהודר|קטן|קטנה|גדול|גדולה|bottle|jar|bag|box|pack|tin|can".split("|"));
-/** «שלישית פח 1 ליטר» is three of them. */
-const MULTIPLE = /** @type {Record<string, number>} */ ({ זוג: 2, שלישית: 3, רביעית: 4, שישייה: 6, שישיית: 6 });
-const AMOUNT = String.raw`\d{1,3}(?:,\d{3})+|\d+(?:[.,]\d+)?|\d+/\d+|חצי|רבע`;
+// Input vocabulary in owner-entered names, independent of the reader's locale.
+import terms from "./size-terms.json";
+
+const CONTAINERS = new Set(terms.containers);
+/** @type {Record<string, number>} */
+const MULTIPLE = terms.multiples;
+/** @type {Record<string, number>} */
+const FRACTIONS = terms.fractions;
+const AMOUNT = String.raw`\d{1,3}(?:,\d{3})+|\d+(?:[.,]\d+)?|\d+/\d+|${Object.keys(FRACTIONS).join("|")}`;
 /** Each unit: its dimension, and how many base units (gram, ml, piece) it is. */
 const UNITS = /** @type {[RegExp, "g" | "ml" | "piece", number][]} */ ([
   [/^(?:ק[״"']?ג|קילו|קילוגרם|kg)$/i, "g", 1000],
@@ -23,7 +27,7 @@ const UNITS = /** @type {[RegExp, "g" | "ml" | "piece", number][]} */ ([
   [/^(?:מ[״"']?ל|מיליליטר|ml)$/i, "ml", 1],
   [/^(?:יחידות|יח['׳]?|כדורים|pieces|units|pcs)$/i, "piece", 1],
 ]);
-const HELD = new RegExp(String.raw`^(${AMOUNT}) ?([^\s\d]+)(?: במבצע)?$`, "i");
+const HELD = new RegExp(String.raw`^(${AMOUNT}) ?([^\s\d]+)(?: ${terms.promotion})?$`, "i");
 
 /**
  * The name with its first words taken off: how many, the containers, «של».
@@ -31,16 +35,15 @@ const HELD = new RegExp(String.raw`^(${AMOUNT}) ?([^\s\d]+)(?: במבצע)?$`, "
  */
 function heldIn(text) {
   const words = text.split(" ");
-  const times = MULTIPLE[words[0]] ? words.shift() : undefined;
+  const times = Object.hasOwn(MULTIPLE, words[0]) ? words.shift() : undefined;
   while (words.length > 1 && CONTAINERS.has(words[0].toLowerCase())) words.shift();
-  if (words[0] === "של") words.shift();
+  if (words[0] === terms.of) words.shift();
   return { times, match: HELD.exec(words.join(" ")) };
 }
 
 /** @param {string} text */
 function numberIn(text) {
-  if (text === "חצי") return 0.5;
-  if (text === "רבע") return 0.25;
+  if (Object.hasOwn(FRACTIONS, text)) return FRACTIONS[text];
   if (/\.\d{3}$/.test(text)) return NaN; // «1.000»: one, or a thousand
   const [first, ...rest] = text.split(",");
   const thousands = rest.length > 0 && first.length <= 3 && rest.every((part) => /^\d{3}$/.test(part));
