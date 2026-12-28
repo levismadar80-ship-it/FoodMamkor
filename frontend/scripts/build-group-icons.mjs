@@ -19,7 +19,7 @@ const PHOSPHOR = {
   leaf: "Leaf", pepper: "Pepper", bowl: "BowlFood", soup: "BowlSteam", pot: "CookingPot", sandwich: "Hamburger",
   pizza: "Pizza", cheese: "Cheese", egg: "Egg", fish: "FishSimple", jar: "Jar", nuts: "Acorn", grains: "Grains",
   coffee: "Coffee", tea: "TeaBag", wine: "Wine", beer: "BeerBottle", drink: "PintGlass", tray: "ForkKnife",
-  basket: "Basket", workshop: "ChalkboardTeacher", plant: "PottedPlant", flower: "FlowerTulip", soap: "HandSoap",
+  basket: "Basket", workshop: "ChefHat", plant: "PottedPlant", flower: "FlowerTulip", soap: "HandSoap",
   gift: "Gift", package: "Package",
 };
 
