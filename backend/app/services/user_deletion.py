@@ -21,6 +21,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models import Producer, Product, User
+from app.services.staff_membership import end_staff_membership
 from app.models.models import (
     ContactMessage,
     DeliveryWaitlistEntry,
@@ -54,7 +55,10 @@ from app.services import (
 from app.services.booking_cancellations import delist_business  # MEH-3227
 from app.services.product_order_device import forget_phones  # MEH-3684
 from app.services.product_order_guards import refuse_delete_with_open_orders
-from app.services.group_buy_delist import withdraw_user_commits  # MEH-2503
+from app.services.group_buy_delist import (  # MEH-2503
+    offer_places_she_leaves,
+    withdraw_user_commits,
+)
 from app.services.product_order_privacy import release_buyer_orders  # MEH-3263
 from app.services.prepay_refunds import queue_mails, user_leaving_mails  # MEH-4467
 from app.services.rescue_business_emails import queue_business_refund_email
@@ -236,6 +240,7 @@ def delete_user_and_data(
     # MEH-4467: what she may have paid ahead is told to each business first.
     queue_mails(background_tasks, user_leaving_mails(db, user.id))
     withdraw_user_commits(db, user, background_tasks)
+    offer_places_she_leaves(db, user, background_tasks)  # MEH-4467
     # MEH-2871: her reserved surprise bags go back to stock before the rows
     # cascade away with her.
     release_reserved_bags(db, user, background_tasks)
@@ -422,6 +427,7 @@ def _erase_contact_trail(
       phone and, when her business goes with her, the business phone.
     - email_log (MEH-3404): the rows of the emails we sent her, by account and
       by the fingerprint of her address.
+    - producer_staff: an invitation to a business's staff that is still open.
     - outreach_leads: the lead is about a business and stays; only the
       suggester's name and email are cleared, with her update consent.
 
@@ -464,6 +470,12 @@ def _erase_contact_trail(
             },
             synchronize_session=False,
         )
+    # MEH-4467: an invitation she never accepted has no account on it, so it
+    # does not cascade. Only an address she proved is hers.
+    # REUSES: services/staff_membership.py::end_staff_membership — the one
+    # owner of "the pending invites sent to a proved address".
+    if user.email and user.email_verified:
+        end_staff_membership(db, None, str(user.email))
     waitlist = db.query(DeliveryWaitlistEntry).filter(
         DeliveryWaitlistEntry.user_id == user.id
     )
