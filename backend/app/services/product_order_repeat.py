@@ -349,7 +349,7 @@ def _told_on_sending(db: Session, order: ProductOrder) -> bool:
     """The buyer's «נשלחה» email went out and said it. It is dropped when the
     order is answered first, and then «אושרה» is the one to say it."""
     sent = db.query(ProductOrderNotification.id).filter_by(
-        order_id=order.id, kind="received", outcome="sent"
+        order_id=order.id, kind="received", channel="email", outcome="sent"
     )
     return sent.first() is not None
 

@@ -25,13 +25,14 @@ from tests.conftest import auth_header, make_user
 URL = "/producers/me/product-orders/customer-messages"
 
 
-def test_the_owner_sees_the_seven_messages_in_order(client, db, flag_on):
+def test_the_owner_sees_the_messages_in_order(client, db, flag_on):
     shop = Shop(db)
     res = client.get(URL, headers=shop.headers)
     assert res.status_code == 200
     assert res.headers["cache-control"] == "no-store"
     rows = res.json()["messages"]
     assert [(r["kind"], r["channel"]) for r in rows] == [
+        ("received", "whatsapp"),  # MEH-4467: a buyer with no email on file
         ("received", "email"),  # MEH-4066
         ("confirmed", "whatsapp"),
         ("day_before", "whatsapp"),

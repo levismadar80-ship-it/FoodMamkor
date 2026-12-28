@@ -153,7 +153,7 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "buyer_cancelled",  # to the business
     "day_before",  # to the buyer: tomorrow's hand-over
     "review_request",  # to the buyer, by email: a day after the hand-over (MEH-3624)
-    "received",  # to the buyer, by email: her order went out (MEH-4066)
+    "received",  # to the buyer: her order went out (MEH-4066, MEH-4467)
     "closed_email",  # to the buyer, by email: the «closed» news (MEH-4066)
     "ready_email",  # to the buyer, by email: the business marked it ready (MEH-4113)
     "ready",  # to the buyer, by WhatsApp: the same moment, every buyer (MEH-4113)
