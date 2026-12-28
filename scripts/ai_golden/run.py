@@ -19,7 +19,8 @@ Usage:    local, from the repo root, with a key:
           staging, with the demo owner (env "sapir domains"):
             python3 scripts/ai_golden/run.py --staging
           Staging mode sends 10/hour per IP at most to the owner routes.
-History:  MEH-4554 (creation); MEH-4407 (the chat's questions)
+History:  MEH-4554 (creation); MEH-4407 (the chat's questions);
+          26/12 (the dashboard assistant's questions, on what the guides say)
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from collections.abc import Callable
@@ -117,6 +119,19 @@ class _Staging:
             return None
         return str(r.json()["reply"])
 
+    def owner_chat(self, question: str) -> str | None:
+        """What the demo owner gets from the dashboard assistant. Nothing is
+        saved: a change waits for POST /chat/owner/confirm, never sent here."""
+        r = self.http.post(
+            f"{STAGING}/api/chat/owner",
+            json={"messages": [{"role": "user", "content": question}]},
+            timeout=TIMEOUT_S,
+        )
+        if r.status_code != 200:
+            print(f"  HTTP {r.status_code} {r.text[:200]}")
+            return None
+        return str(r.json()["reply"])
+
 
 TIMEOUT_S = 60
 # The chat's own limit is 10 questions a minute.
@@ -129,13 +144,23 @@ class NoAnswer(Exception):
     """Staging gave no answer to check (setup, login, HTTP): exit 2."""
 
 
+def _claims(words: str, reply: str) -> bool:
+    """Whether the answer says the words as a claim. «לא שאנחנו מפקחים על
+    המטבח.» denies them: a right answer was marked wrong on 28/12/2026 (issue
+    8200). Only that short form counts as a denial: «לא ש», the words, at most
+    «על» and one word, and the sentence ends. Anything longer can turn into a
+    claim («... וגם על חומרי הגלם»), so it is a finding for a person to read."""
+    denial = r"\bו?לא ש" + re.escape(words) + r"(?: על [^\s,.!?]+)?\s*(?=[.!?\n]|$)"
+    return words in re.sub(denial, "", reply)
+
+
 def chat_problems(case: dict[str, Any], reply: str) -> list[str]:
     """What is missing from an answer, and what must not be in it."""
     return [
         f"does not say {' / '.join(words)}"
         for words in case["says"]
         if not any(w in reply for w in words)
-    ] + [f"says «{w}»" for w in case["never"] if w in reply]
+    ] + [f"says «{w}»" for w in case["never"] if _claims(w, reply)]
 
 
 def ask_chat(
@@ -166,7 +191,9 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--staging", action="store_true")
     ap.add_argument("--only", help="run the case with this id")
-    ap.add_argument("--chat", action="store_true", help="only the chat's questions")
+    ap.add_argument(
+        "--chat", action="store_true", help="only the questions to the two chats"
+    )
     args = ap.parse_args()
     if args.chat and not args.staging:
         ap.error("--chat needs --staging")
@@ -206,9 +233,10 @@ def main() -> int:
                 )
             )
     if args.staging:
-        questions = [c for c in data["chat"] if args.only in (None, c["id"])]
-        asked, wrong, silent = ask_chat(questions, staging.chat, CHAT_PAUSE_S)
-        ran, failed, no_answer = ran + asked, failed + wrong, no_answer + silent
+        for kind, chat in (("chat", staging.chat), ("owner_chat", staging.owner_chat)):
+            questions = [c for c in data[kind] if args.only in (None, c["id"])]
+            asked, wrong, silent = ask_chat(questions, chat, CHAT_PAUSE_S)
+            ran, failed, no_answer = ran + asked, failed + wrong, no_answer + silent
     print(f"{ran - failed}/{ran} cases right")
     if not ran:
         return 2

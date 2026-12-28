@@ -269,6 +269,21 @@ describe("MyOrdersClient", () => {
       expect(lines(row)).toEqual(["שק תפוחי אדמה", "01.11.2026"]);
     });
 
+    // MEH-4467: the row said «open to join» about a group nobody could join.
+    it.each([
+      ["joins stopped", { joins_closed: true }, DAY, he.group_buys.card.joins_closed],
+      ["no place left", { full: true }, DAY, he.group_buys.detail.full],
+      ["still open", { joins_closed: false, full: false }, DAY, copy.group_buy_status.open],
+      ["deadline passed, daily job not run yet", {}, -DAY, null],
+    ])("an open group's status word: %s", async (_name, over, fromNow, word) => {
+      const deadline = iso(NOW + fromNow).replace("Z", "");
+      serve({ groupBuys: [{ ...groupBuy(2, "open", "חוות הגליל", deadline), ...over }] });
+      mount();
+      const row = await screen.findByTestId("my-orders-row");
+      const words = [he.group_buys.card.joins_closed, he.group_buys.detail.full, copy.group_buy_status.open];
+      expect(words.filter((w) => within(row).queryByText(w))).toEqual(word ? [word] : []);
+    });
+
     it("a running row's status is green, a past one's is quiet", async () => {
       serve({
         orders: [order(1, "confirmed", "גבינות", iso(NOW - DAY), iso(NOW + 3 * DAY))],

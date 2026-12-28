@@ -7,9 +7,11 @@ import { showToast } from "@/lib/toast";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { buildBusinessQrUrl, QR_RENDER_OPTIONS, qrFileName, renderQrSvg } from "@/lib/qr";
-import Pressable from "@/components/ui/Pressable";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import ActionRow from "@/components/ui/ActionRow";
+import Button from "@/components/ui/Button";
+import { buttonLook } from "@/components/ui/button-look";
 
 /**
  * Module:   BusinessQrCard
@@ -116,33 +118,33 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
           dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}
         />
 
-        <div className="flex flex-col gap-2 flex-1">
-          <Pressable
+        <ActionRow className="flex-1">
+          <Button
             type="button"
             onClick={downloadSvg}
             disabled={!svg}
             data-testid="business-qr-download-svg"
-            className="min-h-touch md:min-h-8 text-sm border border-border rounded-sm px-3 py-1.5 hover:border-primary transition disabled:opacity-50 disabled:hover:border-border"
+            variant="outlined" size="sm"
           >
             {t("download_svg")}
-          </Pressable>
-          <Pressable
+          </Button>
+          <Button
             type="button"
             onClick={downloadPng}
             disabled={!svg}
             data-testid="business-qr-download-png"
-            className="min-h-touch md:min-h-8 text-sm border border-border rounded-sm px-3 py-1.5 hover:border-primary transition disabled:opacity-50 disabled:hover:border-border"
+            variant="outlined" size="sm"
           >
             {t("download_png")}
-          </Pressable>
+          </Button>
           <LocaleLink
             href="/producer/dashboard/qr-card"
             data-testid="business-qr-print-card"
-            className="min-h-touch md:min-h-8 inline-flex items-center justify-center text-sm text-center border border-border rounded-sm px-3 py-1.5 hover:border-primary transition"
+            className={buttonLook("outlined", "sm")}
           >
             {t("print_card")}
           </LocaleLink>
-        </div>
+        </ActionRow>
       </div>
 
       <p className="text-xs text-fg-muted mt-4">{t("hint")}</p>

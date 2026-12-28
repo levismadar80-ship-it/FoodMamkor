@@ -42,9 +42,9 @@ export const FEATURE_CLAIMS = {
     ],
   },
   "business_features.items.faq_answers.label": {
-    sha: "967b1bd37cc8",
+    sha: "b2b04137c48e",
     claims: [
-      { says: "the business writes up to 10, and the eleventh is refused", check: () => serverConstants.max_faqs === 10 },
+      { says: "the business writes up to 10 answers, and the eleventh is refused", check: () => serverConstants.max_faqs === 10 },
       { says: "the cap is held by the server", check: "pytest:tests/test_meh3506_producer_faqs.py::test_over_the_cap_is_409_in_hebrew" },
       { says: "they show on its page", check: "vitest:__tests__/ResolvedQuestionsParity.test.jsx::sit after the automatic answers and before the WhatsApp questions" },
     ],
@@ -66,8 +66,11 @@ export const FEATURE_CLAIMS = {
     claims: [{ says: "«תשלום מראש או מקדמה, שעובר ישירות אליכם» is a live tool of the page", check: () => hasFeature("prepay_deposit") }],
   },
   "business_features.items.restock_alerts.label": {
-    sha: "f108dcb91013",
-    claims: [{ says: "«כפתור \"לעדכן אותי כשיחזור\" על מוצר שאזל» is a live tool of the page", check: () => hasFeature("restock_alerts") }],
+    sha: "816132cc9843",
+    claims: [
+      { says: "on a sold-out product a customer asks to be told", check: "vitest:__tests__/RestockControl.test.jsx::signed in: the tap asks once, then shows the waiting line" },
+      { says: "when it is back, each one who asked gets one email", check: "pytest:tests/test_meh4000_restock_requests.py::test_back_in_stock_sends_one_email_each_and_only_once" },
+    ],
   },
   "business_features.items.staff_accounts.label": {
     sha: "dfef13d66c20",
@@ -173,7 +176,7 @@ export const FEATURE_CLAIMS = {
     ],
   },
   "business_features.items.page_fill.label": {
-    sha: "ec57ee1e0cb4",
+    sha: "42056f7d0cfa",
     claims: [
       { says: "the owner's own words become a draft of the page fields, nothing saved yet", check: "pytest:tests/test_meh3483_page_fill.py::test_owner_gets_a_draft_and_nothing_is_saved" },
       { says: "only the rows she checked are written, after «שמירה»", check: "vitest:__tests__/PageFill.test.jsx::many rows: only the checked ones are written; nothing before «שמירה»" },
@@ -312,6 +315,84 @@ export const FEATURE_CLAIMS = {
       { says: "YouTube, Instagram and Facebook links are accepted", check: "pytest:tests/test_meh339_producer_video.py::test_parse_accepts" },
       { says: "the video is public after approval", check: "pytest:tests/test_meh339_producer_video.py::test_admin_approve_makes_it_public" },
       { says: "and plays on the page", check: "vitest:__tests__/VideoChipMeh339.test.jsx::YouTube: no iframe before the tap; the tap opens a youtube-nocookie player" },
+    ],
+  },
+  "business_features.groups.found.card_line": {
+    sha: "aea6e79e700a",
+    claims: [
+      { says: "on the map and in search: an approved business is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+      { says: "search by city finds it", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_producer_city" },
+      { says: "a filter like vegan finds a business with a vegan product", check: "pytest:tests/test_dietary_filter.py::test_vegan_filter_returns_producer_with_at_least_one_vegan_product" },
+      { says: "Google: every approved business URL is in the sitemap", check: "vitest:__tests__/sitemap.test.js::walks past 100: 150 businesses → 150 Hebrew URLs, no /en twins" },
+    ],
+  },
+  "business_features.groups.return.lead": {
+    sha: "da2a6c4dc2be",
+    claims: [
+      { says: "a weekly order repeats by itself", check: "pytest:tests/test_meh3933_order_repeats.py::test_when_due_one_order_is_made_and_a_second_run_makes_none" },
+      { says: "a waiting buyer is mailed when a product is back", check: "pytest:tests/test_meh4000_restock_requests.py::test_back_in_stock_sends_one_email_each_and_only_once" },
+    ],
+  },
+  "business_features.items.discovery.label": {
+    sha: "b94ad96216ad",
+    claims: [
+      { says: "on the map: an approved business is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+      { says: "on the home page: the daily order brings every business near the top", check: "pytest:tests/test_producers_sort.py::TestDailyOrder::test_every_business_reaches_the_top_half" },
+      { says: "search by city finds it", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_producer_city" },
+      { says: "a filter like vegan finds a business with a vegan product", check: "pytest:tests/test_dietary_filter.py::test_vegan_filter_returns_producer_with_at_least_one_vegan_product" },
+    ],
+  },
+  "business_features.items.discovery.tile_line": {
+    sha: "b5daaed4008b",
+    claims: [
+      { says: "search by city finds it", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_producer_city" },
+      { says: "a filter like vegan finds a business with a vegan product", check: "pytest:tests/test_dietary_filter.py::test_vegan_filter_returns_producer_with_at_least_one_vegan_product" },
+    ],
+  },
+  "business_features.items.group_buys.tile_line": {
+    sha: "600ca1f63d13",
+    claims: [
+      { says: "a customer joins on the site and the group is funded only at the number the business set", check: "pytest:tests/_test_group_buys_api__p01.py::TestFullLifecycle::test_create_join_fund_cancel_reopen" },
+    ],
+  },
+  "business_features.items.hours.label": {
+    sha: "2449807f45d0",
+    claims: [
+      { says: "opening hours say whether it is open now", check: "vitest:__tests__/hours.test.js::open: now is within today's window" },
+      { says: "order hours are their own set, apart from visiting hours", check: "vitest:__tests__/ProducerHoursSection.test.jsx::orders-only, closed: one section, one «מקבלים הזמנות» set, no location section" },
+      { says: "special hours for a date override the week", check: "vitest:__tests__/ExtraHours.test.jsx::a date marked closed in «שעות מיוחדות» hides a 24/7 service that day only" },
+      { says: "a service like a self-service fridge has its own hours", check: "vitest:__tests__/ExtraHours.test.jsx::a 24/7 fridge: its name, «פתוח עכשיו» and the 24/7 line" },
+    ],
+  },
+  "business_features.items.qr_code.tile_line": {
+    sha: "fda573ba4e65",
+    claims: [
+      { says: "the code opens the business's own page", check: "vitest:__tests__/BusinessQr.test.js::points at /producer/{id}, not at the slug" },
+      { says: "an approved business can download and print it", check: "vitest:__tests__/BusinessQr.test.js::renders the card for an approved, complete business" },
+    ],
+  },
+  "business_features.items.rescue_bags.tile_line": {
+    sha: "96e9daddc058",
+    claims: [
+      { says: "a business publishes a bag for today", check: "pytest:tests/test_rescue.py::TestPublish::test_approved_business_publishes_todays_bag" },
+    ],
+  },
+  "business_features.items.reviews_contacted.tile_title": {
+    sha: "e18baeab8522",
+    claims: [
+      { says: "a review needs a contact click (or the business's review link) from that account", check: "pytest:tests/test_reviews.py::test_post_review_requires_some_contact_click" },
+    ],
+  },
+  "business_features.items.reviews_contacted.tile_line": {
+    sha: "e1876491ce7e",
+    claims: [
+      { says: "the owner's reply to a review is saved and answered back", check: "pytest:tests/test_meh4127_review_ordered_here.py::test_owner_reply_answers_with_the_label" },
+    ],
+  },
+  "business_features.items.wa_prefill.label": {
+    sha: "22e8b2d03c74",
+    claims: [
+      { says: "the WhatsApp button's prefilled message says she came through Mehamakor", check: "vitest:__tests__/PrimaryContactButton.test.jsx::whatsapp variant — green button with WhatsApp icon" },
     ],
   },
 };

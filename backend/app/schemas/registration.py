@@ -22,6 +22,7 @@ from pydantic import (
 )
 from app.limits import (
     DELIVERY_CITIES_DETAIL,
+    ID_TOKEN_MAX,
     MAX_DELIVERY_CITIES,
     MAX_SMALL_LIST,
     cap_list,
@@ -43,8 +44,9 @@ from app.schemas.partner_stores import (
     has_location_way,
     normalize_partner_stores,
 )
-from app.validation_messages import not_in_list
+from app.validation_messages import NUL_IN_TEXT, not_in_list
 from app.schemas.schemas import (
+    BUSINESS_NAME_MAX,
     EMAIL_MAX_LENGTH,
     PhoneNumberField,
     SanitizedBusinessNameField,
@@ -63,7 +65,34 @@ from app.schemas.schemas import (
 )
 
 
-class UserRegister(BaseModel):
+class _StorableText(BaseModel):
+    """MEH-4891: Postgres text cannot hold a NUL character. Refused here, before
+    the handler does anything, as every other bad value of the form is."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_nul(cls, data: Any) -> Any:
+        if _has_nul(data):
+            raise ValueError(NUL_IN_TEXT)
+        return data
+
+
+def _has_nul(value: Any) -> bool:
+    # A list of what is left, not recursion: a deeply nested body must not
+    # reach Python's recursion limit.
+    left = [value]
+    while left:
+        item = left.pop()
+        if isinstance(item, dict):
+            left.extend(item.values())
+        elif isinstance(item, list):
+            left.extend(item)
+        elif isinstance(item, str) and "\x00" in item:
+            return True
+    return False
+
+
+class UserRegister(_StorableText):
     email: EmailStr = Field(max_length=EMAIL_MAX_LENGTH)
     # MEH-1626 chunk 1: bleach only — NO letter floor. Two-letter Hebrew given
     # names (גל, טל, בר, רן) are legitimate, so the ≥3-letter floor used for
@@ -123,7 +152,7 @@ class ResetTokenCheckRequest(BaseModel):
 
 
 class ResetPasswordRequest(BaseModel):
-    token: str
+    token: str = Field(max_length=200)
     # MEH-306: PasswordField — 12-char floor; full policy + reuse check run
     # inside the reset_password handler.
     new_password: PasswordField
@@ -135,7 +164,7 @@ class CheckPasswordRequest(BaseModel):
     candidate: PasswordField
 
 
-class ProducerRegister(BaseModel):
+class ProducerRegister(_StorableText):
     # User account — optional when upgrading an already-authenticated user
     # (MEH-143). Required for new (unauthenticated) registrations; the
     # router validates and raises 422 when they are absent in that case.
@@ -158,7 +187,7 @@ class ProducerRegister(BaseModel):
     # MEH-1626 chunk 1: was the MEH-1623 hand-rolled sanitize+floor pair; now
     # the first consumer of the shared type. Behaviour is byte-identical —
     # _sanitized_business_name is those two validators in the same order.
-    producer_name: SanitizedBusinessNameField
+    producer_name: SanitizedBusinessNameField = Field(max_length=BUSINESS_NAME_MAX)
     description: str | None = None
     short_description: str | None = Field(default=None, max_length=160)
     # MEH-2015 chunk B: required on BOTH paths (new registration + MEH-143
@@ -173,8 +202,8 @@ class ProducerRegister(BaseModel):
     # siblings (out of scope for this PR — they're unmodified elsewhere).
     city: str = Field(..., min_length=1, max_length=100)
     address: str | None = Field(default=None, max_length=255)
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lng: float | None = Field(None, ge=-180, le=180)
     phone: str | None = None
     instagram: str | None = None  # capped after normalising (_normalize_instagram)
     website: str | None = Field(default=None, max_length=200)
@@ -547,7 +576,7 @@ class ProducerRegister(BaseModel):
 
 
 class GoogleAuthRequest(BaseModel):
-    id_token: str
+    id_token: str = Field(max_length=ID_TOKEN_MAX)
     # MEH-2080 chunk 2: the /register checkbox, forwarded when the consumer
     # signs up with Google. Optional — /login sends nothing — and only a True
     # value is ever written (NULL stays the honest state).
@@ -568,7 +597,7 @@ class GoogleCodeResponse(BaseModel):
 
 
 class AppleAuthRequest(BaseModel):
-    id_token: str
+    id_token: str = Field(max_length=ID_TOKEN_MAX)
     # MEH-3671: emoji dropped, not refused — the person cannot edit this name.
     name: SanitizedImportedNameField | None = None  # Apple sends it once
     terms_accepted: bool = False  # MEH-2080 chunk 2, as GoogleAuthRequest
@@ -580,14 +609,14 @@ class AppleAuthRequest(BaseModel):
 # (the UI then redirects to /login instead of silently logging in).
 class ProducerOAuthSignupRequest(BaseModel):
     provider: str = Field(pattern="^(google|apple)$")
-    id_token: str
+    id_token: str = Field(max_length=ID_TOKEN_MAX)
     # MEH-3671: emoji dropped, not refused — the person cannot edit this name.
     name: SanitizedImportedNameField | None = None  # Apple sends it once
 
 
 class LoginRequest(BaseModel):
     email: EmailStr = Field(max_length=EMAIL_MAX_LENGTH)
-    password: str
+    password: str = Field(max_length=1024)
 
 
 class Token(BaseModel):

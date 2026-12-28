@@ -53,7 +53,7 @@ def _usable(value: object) -> bool:
     # a stray boolean would read as latitude 1. Mirrors submission_gate.
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
-    return not math.isnan(value)
+    return math.isfinite(value)
 
 
 def _as_centroid(row: City | None) -> Centroid | None:

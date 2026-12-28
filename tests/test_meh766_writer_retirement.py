@@ -35,7 +35,11 @@ def test_admin_create_emits_no_is_verified(client, db):
     veggies = make_category(db, name="ירקות", emoji="🥬")
     resp = client.post(
         "/admin/producers",
-        json={"name": "עסק ללא תיוג", "category_ids": [veggies.id]},
+        json={
+            "name": "עסק ללא תיוג",
+            "category_ids": [veggies.id],
+            "by_arrangement": True,
+        },
         headers=auth_header(admin),
     )
     assert resp.status_code == 201, resp.text
@@ -51,7 +55,12 @@ def test_admin_create_ignores_is_verified_in_payload(client, db):
     veggies = make_category(db, name="ירקות", emoji="🥬")
     resp = client.post(
         "/admin/producers",
-        json={"name": "עסק מתחזה", "category_ids": [veggies.id], "is_verified": True},
+        json={
+            "name": "עסק מתחזה",
+            "category_ids": [veggies.id],
+            "is_verified": True,
+            "by_arrangement": True,
+        },
         headers=auth_header(admin),
     )
     assert resp.status_code == 201, resp.text

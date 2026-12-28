@@ -4,13 +4,13 @@ Use this variant when the diff touches `backend/app/services/`,
 `backend/app/routers/`, background tasks, or any `try:`/`except:` block in code
 that owns a side effect (email send, DB commit, external API call).
 
-The base `/adversarial-review` FINDER doesn't reliably catch the MEH-325 class:
+The base `/adversarial-review` doesn't reliably catch the MEH-325 class:
 `_send_verify_email` swallowed an exception and `logger.info("[EMAIL] Sent ...")`
 ran anyway — the log claimed success while Resend never received the email. The
 fail-open contract for email/AI/moderation is documented (CLAUDE.md → AI fail-open;
 ADR-002 → email fail-open if `RESEND_API_KEY` is unset), but it is *not* a license
 for silent failure on the success path. The corrected shape lives at
-`backend/app/services/email.py:50-53` — `logger.info("Sent")` is inside the `try:`
+`backend/app/services/email.py`: `logger.info("Sent")` is inside the `try:`
 *after* `resend.Emails.send()`, never inside the `except:`.
 
 ---
@@ -48,7 +48,7 @@ for silent failure on the success path. The corrected shape lives at
 - Is the failure logged at `logger.error(..., exc_info=True)` (or `logger.exception`)
   with a traceback? Reject pattern #5.
 - Is the "log success" line *outside* the `except:` and *after* the side-effect
-  call (the email.py:50-53 shape)? Reject pattern #1.
+  call (the email.py shape)? Reject pattern #1.
 - Is the function intentionally fire-and-forget via `BackgroundTasks` and the
   caller doesn't need a result? Reject pattern #6 if the route's success
   semantics are "request accepted", not "side effect completed".

@@ -310,7 +310,7 @@ def order_in_every_status(db: Any) -> int:
 
 
 def _buyer_order(db: Any) -> str:
-    from app.services.product_order_outbox import buyer_link
+    from app.services.product_order_facts import buyer_link
 
     from app.services.one_time_secret import token_hash
 

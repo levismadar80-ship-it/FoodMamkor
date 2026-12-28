@@ -21,6 +21,7 @@ import {
   MISSING_LOCATION,
   MISSING_PHONE_VERIFIED,
   MISSING_PRODUCT,
+  MISSING_RECEIVING,
   ORGANIZER_MISSING_DESCRIPTION,
   ORGANIZER_SUBMISSION_REQUIREMENTS,
   SUBMISSION_REQUIREMENTS,
@@ -44,6 +45,8 @@ const CODE_TO_ANCHOR = {
   [MISSING_PRODUCT]: "products",
   [MISSING_CATEGORY]: "categories",
   [MISSING_LOCATION]: "locations",
+  // MEH-4467: the card that asks how customers get the goods.
+  [MISSING_RECEIVING]: "delivery",
 
   // The OTP card itself lives in the dashboard's draft banner, not in this
   // accordion — but the PHONE it verifies is typed on the contact card, so

@@ -171,7 +171,7 @@ prior "WhatsApp button green / Share button gray" rule.
 - [ ] Both icons 24px, tap target 44×44px.
 
 ### Map (`/map`)
-- [ ] Z-index tokens: tiles 0 → markers 400 → tooltips 500 → bottom-sheet 600 → legend 800 → controls 1000 → chat 9999 → cookie 9998. **Bottom sheets always below controls.**
+- [ ] Z-index: values come from the ledger in `.claude/rules/rtl.md`. **Bottom sheets always below controls.**
 - [ ] Cluster markers styled with brand colors, not Leaflet default blue.
 - [ ] Locate button on map uses physical positioning (`// rtl-ok`) — geographic, not directional.
 - [ ] Pins readable at 375px; tap target ≥ 44px including halo.

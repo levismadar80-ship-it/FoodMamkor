@@ -31,7 +31,7 @@ export function AdminProductSummary({ product }) {
   // Below sm the name takes its own line instead of being truncated (MEH-3456).
   return (
     <span className="flex-1 min-w-0 basis-full sm:basis-auto">
-      <span className="font-medium block truncate">{product.name}</span>
+      <span className="font-medium block truncate own-direction">{product.name}</span>
       <span className="text-sm text-muted">
         <ProductPrice product={product} />
       </span>

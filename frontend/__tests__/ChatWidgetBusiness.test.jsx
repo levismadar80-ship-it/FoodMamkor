@@ -9,6 +9,7 @@ import he from "../messages/he.json";
  * that business, and the question carries producer_id.
  */
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/",
   Link: ({ href, children, ...rest }) => (
     <a href={typeof href === "string" ? href : "#"} {...rest}>
       {children}
@@ -163,6 +164,8 @@ describe("MEH-3505: the questions differ per business", () => {
     const suggestions = within(screen.getByRole("dialog")).getByTestId("business-chat-suggestions");
     expect(within(suggestions).getByRole("button", { name: B.prompts.hours })).toBeInTheDocument();
     expect(within(suggestions).getAllByRole("button").length).toBeLessThanOrEqual(3);
+    // The questions are one named group for a screen reader.
+    expect(suggestions).toHaveAccessibleName(B.page_title.replace("{name}", PRODUCER.name));
     expect(post).not.toHaveBeenCalled();
   });
 
@@ -308,7 +311,7 @@ it("the site chat (with a launcher) still sends no producer_id", async () => {
   renderPage({});
   fireEvent.click(screen.getByTestId("chat-launcher"));
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: he.chat.prompts.what_is }));
+    fireEvent.click(screen.getByRole("button", { name: he.chat.prompts.is_free }));
   });
   await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
   expect(post.mock.calls[0][1]).not.toHaveProperty("producer_id");
@@ -422,7 +425,7 @@ it("MEH-4467: a question carries the robot check's token beside its own timeout"
   mockMatchMedia(true);
   renderPage({});
   fireEvent.click(screen.getByTestId("chat-launcher"));
-  fireEvent.click(screen.getByRole("button", { name: he.chat.prompts.what_is }));
+  fireEvent.click(screen.getByRole("button", { name: he.chat.prompts.is_free }));
   await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
   expect(post.mock.calls[0][2]).toEqual({ timeout: 60000, ...TOKEN });
   expect(humanCheck).toHaveBeenCalledWith("chat", screen.getByRole("log"));

@@ -206,7 +206,7 @@ function formatTierDate(isoDate) {
  * verified_at drops the whole " נבדק ב-…" clause instead of leaving a dangling
  * preposition or an empty placeholder.
  */
-export function getVerifiedPopoverBody(producer, t) {
+function getVerifiedPopoverBody(producer, t) {
   const date = formatTierDate(producer?.verified_at);
   const key =
     {
@@ -461,7 +461,7 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
             data-badge={badge.key}
             className={`${badgeHitArea(surface)}group inline-flex items-center justify-center min-h-[24px] min-w-[24px] max-w-full focus:outline-none`}
           >
-            <span className={`inline-flex items-center max-w-full ${compact ? "min-w-0 gap-0.5 px-2 text-compact" : "gap-1 px-2.5 text-xs"} py-0.5 rounded-xl font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary transition ${colorClass}`}>
+            <span className={`inline-flex items-center max-w-full ${compact ? "min-w-0 gap-0.5 px-2 text-compact" : "gap-1 px-2.5 text-compact"} py-0.5 rounded-xl font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary transition ${colorClass}`}>
               {/* MEH-2584: same glyph as the filter chip (lib/chip-icons.js),
                   aria-hidden — the label stays the accessible name. */}
               {icon && <span aria-hidden="true" className="inline-flex shrink-0">{icon}</span>}
@@ -473,7 +473,16 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
                   aria-label and the tap note keep the full words. The business
                   page still wraps: it has the room. */}
               <span className={compact ? "min-w-0 truncate" : "min-w-0 [overflow-wrap:anywhere]"}>
-                {compact ? badge.cardLabel ?? badge.label : badge.label}
+                {compact || !badge.cardLabel || badge.cardLabel === badge.label ? (
+                  badge.cardLabel ?? badge.label
+                ) : (
+                  // On a phone the page takes the short label too, so this badge
+                  // and «מאומת» share one line beside the logo (Sapir 28/12).
+                  <>
+                    <span className="md:hidden">{badge.cardLabel}</span>
+                    <span className="hidden md:inline">{badge.label}</span>
+                  </>
+                )}
               </span>
               {/* MEH-4171: same ⓘ signifier as the «מאומת» chip, page only. */}
               {!compact && <Info size={12} aria-hidden="true" className="shrink-0" data-testid={`badge-info-icon-${badge.key}`} />}

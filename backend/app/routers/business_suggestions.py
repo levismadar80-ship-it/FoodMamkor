@@ -104,7 +104,8 @@ def _append_second_suggestion_note(lead: OutreachLead, reason: str | None) -> No
         f"{SECOND_SUGGESTION_PREFIX}: {reason}" if reason else SECOND_SUGGESTION_PREFIX
     )
     merged = f"{lead.notes}\n{line}" if lead.notes else line
-    if len(merged) > NOTES_MAX_LEN:
+    # MEH-4900: a repeat suggestion leaves room for what the business sends.
+    if len(merged) > NOTES_MAX_LEN // 2:
         return
     lead.notes = merged  # type: ignore[assignment]
 
@@ -274,23 +275,19 @@ def _update_existing_for_own_request(
 ) -> None:
     """The business asked about a lead we already have.
 
-    Moves it to `self_request`, so it shows under «ביקשו עמוד»; fills a contact
-    the lead lacks; never overwrites one it has. A different phone goes into
-    the note instead, because the dedupe key (name + city) is public: an
-    anonymous caller must not be able to redirect the /v/ link of a lead to a
-    number of their choosing.
+    Moves it to `self_request`, so it shows under «ביקשו עמוד»; fills a link
+    the lead lacks; never overwrites one it has. A phone the lead does not have
+    goes into the note instead, because the dedupe key (name + city) is public:
+    an anonymous caller must not be able to direct the /v/ link of a lead to a
+    number of their choosing. A lead that said no stays «declined»: the note
+    and the mail tell the admin, and she decides (MEH-4900).
     """
     lead.source = SELF_REQUEST_SOURCE  # type: ignore[assignment]
     # MEH-4841: a repeat request may change no other column, and the two-year
     # purge of leads counts from here.
     lead.updated_at = utc_now()  # type: ignore[assignment]
-    if lead.status == "declined":
-        lead.status = "new"  # type: ignore[assignment]
-        lead.status_changed_at = utc_now()  # type: ignore[assignment]  # MEH-2638
     note = OWN_REQUEST_NOTE
-    if not lead.phone:
-        lead.phone = body.phone  # type: ignore[assignment]
-    elif body.phone and phone_key(body.phone) != phone_key(str(lead.phone)):
+    if body.phone and phone_key(body.phone) != phone_key(str(lead.phone or "")):
         note = f"{OWN_REQUEST_NOTE}: {body.phone}"
     if not lead.instagram and body.instagram:
         lead.instagram = body.instagram  # type: ignore[assignment]

@@ -20,25 +20,24 @@ const PAGE_ROWS = 20;
  * @template T
  * @param {T[] | null | undefined} list the whole list, after filters
  * @param {string} [resetKey] changes when the filters change
- * @param {number} [size]
  */
-export function usePaged(list, resetKey = "", size = PAGE_ROWS) {
+export function usePaged(list, resetKey = "") {
   const [at, setAt] = useState({ key: resetKey, page: 1 });
   // React's own form for state that follows a value: set while rendering, so
   // a filter that is turned off and on again starts at page 1 too.
   if (at.key !== resetKey) setAt({ key: resetKey, page: 1 });
   const all = list ?? [];
   const total = all.length;
-  const totalPages = Math.max(1, Math.ceil(total / size));
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_ROWS));
   const page = at.key === resetKey ? clampPage(at.page, totalPages) : 1;
-  const start = (page - 1) * size;
+  const start = (page - 1) * PAGE_ROWS;
   return {
-    rows: all.slice(start, start + size),
+    rows: all.slice(start, start + PAGE_ROWS),
     page,
     totalPages,
     total,
     from: total === 0 ? 0 : start + 1,
-    to: Math.min(start + size, total),
+    to: Math.min(start + PAGE_ROWS, total),
     /** @param {number} next */
     goTo: (next) => setAt({ key: resetKey, page: next }),
   };

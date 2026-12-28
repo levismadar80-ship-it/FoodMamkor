@@ -206,3 +206,37 @@ def test_order_list_is_capped_at_the_product_cap(client, db):
     ids = [str(uuid.uuid4()) for _ in range(limits.MAX_PRODUCTS + 1)]
     r = client.put("/producers/me/product-order", json={"product_ids": ids}, headers=auth_header(user))
     assert r.status_code == 422
+
+
+def test_a_group_s_icon_is_saved_kept_when_left_out_and_cleared(client, db):
+    """28/12/2026: null = the site matches by the name, "none" = no icon."""
+    user, producer = _owner(db)
+    headers = auth_header(user)
+    url = "/producers/me/product-groups"
+
+    def put(**fields):
+        res = client.put(url, json={"groups": [fields]}, headers=headers)
+        assert res.status_code == 200, res.text
+        return res.json()[0]
+
+    group = put(name="דבש", icon="honey")
+    assert group["icon"] == "honey"
+    gid = group["id"]
+    assert put(id=gid, name="דבש פרחים")["icon"] == "honey"
+    assert client.get(f"/producers/{producer.id}").json()["product_groups"][0]["icon"] == "honey"
+    assert put(id=gid, name="דבש", icon="none")["icon"] == "none"
+    assert put(id=gid, name="דבש", icon=None)["icon"] is None
+    for bad in ("<b>", "A", "x" * 31):
+        res = client.put(url, json={"groups": [{"name": "דבש", "icon": bad}]}, headers=headers)
+        assert res.status_code == 422, bad
+
+
+def test_an_icon_changed_elsewhere_is_not_overwritten(client, db):
+    user, producer = _owner(db)
+    headers = auth_header(user)
+    url = "/producers/me/product-groups"
+    group = client.put(url, json={"groups": [{"name": "דבש"}]}, headers=headers).json()[0]
+    one = {"id": group["id"], "name": "דבש"}
+    client.put(url, json={"groups": [{**one, "icon": "gift"}]}, headers=headers)
+    stale = client.put(url, json={"groups": [{**one, "icon": "jar"}], "seen": {"groups": [one]}}, headers=headers)
+    assert stale.status_code == 409, stale.text

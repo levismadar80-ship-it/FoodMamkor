@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
 from app.services import group_buy_capacity as capacity
 from app.services.group_buy_notifications import send_cancelled_notifications
+from app.services.group_buy_state import move
 from app.utils.clock import utc_now
 
 # Statuses a participant is still waiting on. fulfilled/cancelled are final.
@@ -95,9 +96,10 @@ def cancel_live_group_buys(
             .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
             .filter(GroupBuyCommit.group_buy_id == gb.id)
             .filter(_not_own(producer))
+            .filter(User.email_verified.is_(True))  # MEH-4900
             .all()
         ]
-        gb.status = "cancelled"  # type: ignore[assignment]
+        move(gb, "cancelled")
         if emails:
             background_tasks.add_task(
                 send_cancelled_notifications,
@@ -154,6 +156,6 @@ def withdraw_user_commits(
             .scalar()
         )
         if not capacity.at_goal(gb, remaining):  # MEH-4802: counts off-site people
-            gb.status = "open"  # type: ignore[assignment]
+            move(gb, "open")
             if gb.producer_id != user.producer_id:  # her own business goes too
                 notify_below_goal(db, gb, background_tasks, user.id)

@@ -14,8 +14,13 @@
  * Related:  components/rescue/RescueList.jsx;
  *           backend/app/services/rescue_reads.py `_public_row` (kosher_verified,
  *           vegan_all, category_slug); lib/category-taxonomy.js (the slugs).
+ *           A chip added here goes into backend/app/listing_filters.py too
+ *           (__tests__/ListingFilters.test.js fails otherwise).
  * History:  rescue-filters (creation, 04/12/2026)
  */
+import { toggleInSet } from "@/lib/toggle-in-set";
+
+import SHARED from "./server-constants.json";
 
 /** @typedef {"today" | "tomorrow"} BagDay */
 /** @typedef {{ key: string, group: string, match: (o: any, day: BagDay) => boolean }} FilterDef */
@@ -23,29 +28,12 @@
 /**
  * Bag type from the business's primary category. A bag has no type of its
  * own, so the business's main category stands for it. A slug not listed
- * here (care products, an admin-made category) has no type and is shown
- * only under «הכל».
- * @type {Readonly<Record<string, "meal" | "bakery" | "deli" | "produce">>}
+ * (care products, an admin-made category) has no type and is shown only
+ * under «הכל». The map is backend/app/listing_filters.py, which the
+ * assistants' bag search reads too.
+ * @type {Readonly<Record<string, string>>}
  */
-const BAG_TYPE_BY_CATEGORY = Object.freeze({
-  prepared: "meal",
-  "cooked-to-order": "meal",
-  bread: "bakery",
-  "cakes-desserts": "bakery",
-  chocolate: "bakery",
-  dairy: "deli",
-  eggs: "deli",
-  meat: "deli",
-  fish: "deli",
-  ferments: "deli",
-  oil: "deli",
-  spices: "deli",
-  honey: "deli",
-  drinks: "deli",
-  coffee: "deli",
-  veg: "produce",
-  fruit: "produce",
-});
+const BAG_TYPE_BY_CATEGORY = SHARED.rescue_bag_type_by_category;
 
 /** @param {any} o */
 export function bagType(o) {
@@ -136,10 +124,7 @@ export function filterCounts(rows, active, dayOf) {
  */
 export function toggleFilter(active, key) {
   if (key === "all") return new Set();
-  const next = new Set(active);
-  if (next.has(key)) next.delete(key);
-  else next.add(key);
-  return next;
+  return toggleInSet(active, key);
 }
 
 /**

@@ -67,7 +67,7 @@ pr-checks-cancelled-not-failure	applied	.github/workflows/pr-checks.yml	is_cance
 pr-checks-one-lane	applied	.github/workflows/pr-checks.yml	Sapir 21/12/2026: ONE lane per PR	2026-12-21	Same patch (docs/ci/e2e-queue-only.patch.md): label, body and ready runs wait in the code lane instead of holding a runner; final file /mnt/project-files/ci/e2e-queue-only.pr-checks.yml sha256 e77f4256…2c66; applied by the thread on the PR branch (Sapir card 21/12)
 repo-guards	applied	.github/workflows/pr-checks.yml	scripts/checks/run-all.sh	-	-
 settings-hooks-cleanup	applied	.claude/settings.json	scripts/hooks/stop-build-and-test.sh	-	hunk 2 was a deletion, so it has no marker
-staging-co-il	applied	.claude/hooks/check-webfetch-allowlist.sh	staging.mehamakor.co.il|*.mehamakor.co.il	-	-
+staging-co-il	applied	.claude/hooks/check-webfetch-allowlist.sh	mehamakor.co.il|*.mehamakor.co.il	-	-
 staging-health	applied	.github/workflows/staging-health.yml	name: Staging health	-	-
 uptime-30min	applied	.github/workflows/uptime.yml	cron: "*/30 * * * *"	-	-
 vrt-label-trigger	applied	.github/workflows/vrt-update.yml	vrt-regen:	-	-

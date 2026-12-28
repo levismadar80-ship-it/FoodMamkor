@@ -144,7 +144,7 @@ class TestDeleteThePrimary:
     def test_a_non_primary_row_still_deletes(self, client, db):
         """The control. Without it every assertion above would also pass
         against an endpoint that refused every delete outright."""
-        user, producer = _producer_user(db)
+        user, producer = _producer_user(db, by_arrangement=True)
         _add(client, user)
         pickup = _add(client, user, kind="pickup", city="פרדס חנה")
 

@@ -42,9 +42,10 @@ import { useHydrated, useMediaQuery } from "@/lib/use-client-store";
 import { israelToday } from "@/lib/israel-date";
 import { useCityLabel } from "@/lib/place-names-context";
 import { useNow } from "@/lib/use-israel-today";
-import { INFO_SECTION_ID, infoGroupLabel, infoRowSummary, infoRowTitle, infoRowsOf } from "../lib/info-rows";
+import { INFO_SECTION_ID, infoGroupLabel, infoRowOpenSummary, infoRowSummary, infoRowTitle, infoRowsOf } from "../lib/info-rows";
 import { REVEAL_EVENT } from "../lib/reveal-section";
 import { ProducerHoursSection } from "./OrderWindowStrip";
+import { toggleInSet } from "@/lib/toggle-in-set";
 
 /** @typedef {import("../lib/info-rows").InfoRowKey} InfoRowKey */
 
@@ -95,12 +96,7 @@ function useOpenRows() {
     };
   }, []);
   /** @param {string} id */
-  const toggle = (id) =>
-    setOpen((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  const toggle = (id) => setOpen((prev) => toggleInSet(prev, id));
   return { open, toggle };
 }
 
@@ -166,8 +162,8 @@ function rowDetails({ rowKey, producer, holdMap }) {
   return null;
 }
 
-/** @param {{ producer: any }} props */
-export default function BusinessInfo({ producer }) {
+/** @param {{ producer: any, underTabs?: boolean }} props `underTabs`: at most the assistant's box stands between the tabs and this section */
+export default function BusinessInfo({ producer, underTabs = false }) {
   const t = useTranslations();
   const locale = useLocale();
   const cityLabel = useCityLabel();
@@ -178,16 +174,21 @@ export default function BusinessInfo({ producer }) {
   if (rows.length === 0) return null;
   const single = rows.length === 1;
 
+  // From lg the assistant's box is in the side column, so this heading would sit
+  // right under the tab of the same name: it stays for screen readers only.
+  const named = underTabs ? "lg:[.assistant-only+section_&]:sr-only" : "";
+  const gap = underTabs ? "lg:[.assistant-only+&]:mt-6" : "";
+
   const drawn = rows.map(({ key, id }) => {
-    // Alone and open, «לכל הארץ» would stand right above DeliveryBlock's own
-    // «משלוחים לכל הארץ».
-    const saidBelow = single && key === "delivery" && producer.delivery_nationwide;
-    const line = saidBelow ? null : infoRowSummary(key, producer, { t, now, cityLabel });
+    const context = { t, now, cityLabel };
+    const line = infoRowOpenSummary(key, producer, context);
+    const closedLine = single ? null : infoRowSummary(key, producer, context);
     return {
       key,
       id,
       title: infoRowTitle(key, t),
       summary: key === "stores" ? <PartnerStoresLine producer={producer} /> : line && <HoursText text={line} />,
+      closedSummary: closedLine && closedLine !== line ? <HoursText text={closedLine} /> : null,
       // Leaflet cannot size itself inside a closed row, so on a phone the map
       // waits for the tap; its box is held (MiniMapLazy).
       details: rowDetails({ rowKey: key, producer, holdMap: !single && !wide && !open.has(id) }),
@@ -196,12 +197,12 @@ export default function BusinessInfo({ producer }) {
   });
 
   return (
-    <section id={INFO_SECTION_ID} className={`mt-12 ${SCROLL_MT}`} data-testid="business-info">
+    <section id={INFO_SECTION_ID} className={`mt-12 ${gap} ${SCROLL_MT}`} data-testid="business-info">
       {single ? (
         drawn.map((row) => (
           <div key={row.key} id={row.id} className={SCROLL_MT} data-testid={`info-${row.key}`}>
             <div className="mb-3 flex items-center gap-2">
-              <SectionHeading size="content">{row.title}</SectionHeading>
+              <SectionHeading size="content" className={named}>{row.title}</SectionHeading>
               {row.action}
             </div>
             {row.summary && (
@@ -212,7 +213,7 @@ export default function BusinessInfo({ producer }) {
         ))
       ) : (
         <>
-          <SectionHeading size="content" className="mb-4">
+          <SectionHeading size="content" className={`mb-4 ${named}`}>
             {infoGroupLabel(rows.map((r) => r.key), t, { locale })}
           </SectionHeading>
           <div className="divide-y divide-border border-y border-border">
@@ -224,6 +225,7 @@ export default function BusinessInfo({ producer }) {
                 icon={ICONS[row.key]}
                 title={row.title}
                 summary={row.summary}
+                closedSummary={row.closedSummary}
                 open={open.has(row.id)}
                 onToggle={() => toggle(row.id)}
                 action={row.action}

@@ -1,13 +1,13 @@
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import { useState } from "react";
 import { expectBackCloses, standOnPage } from "./helpers/phone-back";
 
 /**
- * MEH-3720 — one «צרו קשר» pattern: the dashboard sheet offers WhatsApp ·
- * email · form in that order, the welcome card opens that sheet, and /contact
+ * MEH-3720 — one «צרו קשר» pattern: the dashboard sheet offers the
+ * assistant · guides · WhatsApp · email · form in that order, the welcome card opens that sheet, and /contact
  * carries the same WhatsApp row above its email row.
  */
 
@@ -20,6 +20,9 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/contact",
 }));
 
+const { openAssistant } = vi.hoisted(() => ({ openAssistant: vi.fn() }));
+vi.mock("@/lib/owner-page-updated", async (orig) => ({ ...(await orig()), openOwnerAssistant: openAssistant }));
+
 import SupportContactSheet from "@/components/SupportContactSheet";
 import OwnerWelcomeCard from "@/components/producer/OwnerWelcomeCard";
 import ContactClient from "@/app/[locale]/contact/ContactClient";
@@ -27,15 +30,27 @@ import ContactClient from "@/app/[locale]/contact/ContactClient";
 const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
 
 describe("SupportContactSheet (MEH-3720)", () => {
-  it("lists WhatsApp, email, form — in that order — and the form row opens /contact?topic=business", () => {
+  it("lists the guides, WhatsApp, email, form — in that order — and the form row opens /contact?topic=business", () => {
     wrap(<SupportContactSheet onClose={() => {}} />);
     const sheet = screen.getByTestId("support-contact-sheet");
     const rows = within(sheet).getAllByRole("link");
-    expect(rows.map((r) => r.dataset.testid)).toEqual(["support-whatsapp", "support-email", "support-form"]);
-    expect(rows[0].getAttribute("href")).toMatch(/^https:\/\/wa\.me\//);
-    expect(rows[1].getAttribute("href")).toBe("mailto:contact@mehamakor.co.il");
-    expect(rows[2]).toHaveAttribute("href", "/contact?topic=business");
-    expect(rows[2]).toHaveTextContent("טופס פנייה");
+    expect(rows.map((r) => r.dataset.testid)).toEqual(["support-guides", "support-whatsapp", "support-email", "support-form"]);
+    expect(rows[0]).toHaveAttribute("href", "/about/for-businesses/guides");
+    expect(rows[1].getAttribute("href")).toMatch(/^https:\/\/wa\.me\//);
+    expect(rows[2].getAttribute("href")).toBe("mailto:contact@mehamakor.co.il");
+    expect(rows[3]).toHaveAttribute("href", "/contact?topic=business");
+    expect(rows[3]).toHaveTextContent("טופס פנייה");
+    expect(screen.queryByTestId("support-assistant")).toBeNull(); // no assistant on this page
+  });
+
+  it("the assistant is the first row; a tap closes the sheet and opens it", async () => {
+    const onClose = vi.fn();
+    wrap(<SupportContactSheet canAsk onClose={onClose} />);
+    const row = screen.getByTestId("support-assistant");
+    expect(row.compareDocumentPosition(screen.getByTestId("support-guides")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(row);
+    expect(onClose).toHaveBeenCalledOnce();
+    await waitFor(() => expect(openAssistant).toHaveBeenCalledOnce());
   });
 
   it("«סגרו» calls onClose", () => {

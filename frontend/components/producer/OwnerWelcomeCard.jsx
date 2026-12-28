@@ -26,11 +26,11 @@ import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { buttonLook } from "@/components/ui/button-look";
 
 const STAGES = /** @type {const} */ (["draft", "pending", "live"]);
 
-const OUTLINED =
-  "min-h-touch inline-flex items-center rounded-full px-4 border border-primary text-primary text-sm font-medium hover:bg-primary/5 transition focus-ring";
+const OUTLINED = buttonLook("outlined", "sm");
 
 /**
  * @param {{ stage: "draft" | "pending" | "live" }} props

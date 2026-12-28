@@ -27,6 +27,7 @@
 |---|---|
 | Pages look or behave wrong; the API answers correctly | frontend only |
 | The API errors or answers wrong; `/api/health` shows the new `git_sha` | backend |
+| Right answers, only slow, and `/health/readiness` slowed down too | the machine: redeploy the same release first (`docs/SLO.md` «After a release») |
 | The backend fails on a column or table | schema |
 | Rows are wrong or missing | data |
 

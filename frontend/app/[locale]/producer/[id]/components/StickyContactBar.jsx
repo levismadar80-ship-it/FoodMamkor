@@ -11,7 +11,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import Button from "@/components/ui/Button";
 import ExternalLink from "@/components/ui/ExternalLink";
-import { ContactCircle, scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
+import { scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
 
 // MEH-1411: the sticky CTA mirrors the inline button's per-method icon.
 // MEH-2813: icon AND colour now come from the same map the inline button reads
@@ -37,10 +37,13 @@ import { ContactCircle, scrollToProducts, takesSiteOrdersFirst } from "@/compone
 // darker alpha because this pill is solid, not glass. rgba — no shadow token.
 const PILL_SHADOW = "shadow-lg";
 
+const fromMd = (shown) => (shown ? "" : "md:hidden");
+
 export default function StickyContactBar({
   producer,
   isVacation,
   isBarVisible,
+  cardButtonGone = isBarVisible,
 }) {
   const isPreview = usePreviewMode(); // MEH-2916
   const t = useTranslations();
@@ -87,7 +90,7 @@ export default function StickyContactBar({
       // (Sapir, 13/11). A pill's ends follow the screen corner instead.
       // pointer-events-none on the shell + auto on the pill: the transparent
       // gutter band passes taps through to the page (MEH-1253's BottomNav fix).
-      className="vv-pin lg:hidden fixed bottom-0 md:bottom-[var(--cookie-banner-h,0px)] inset-x-0 z-sticky-bar flex px-[14px] pointer-events-none"
+      className={`vv-pin fixed bottom-0 md:bottom-[var(--cookie-banner-h,0px)] inset-x-0 z-sticky-bar flex justify-center px-[14px] pointer-events-none md:[&>*]:max-w-md ${fromMd(cardButtonGone)}`}
       data-testid="sticky-contact-bar"
       style={{
         // MEH-2148: with the bar flush, its own height is the whole distance it
@@ -124,22 +127,19 @@ export default function StickyContactBar({
       {/* MEH-3027: the ≥3-review rating that sat beside the CTA is dropped
           from the floating pill (Sapir, 13/11) — it already shows in the page
           header, and a floating control carries the one action only. */}
-      {/* MEH-4001: a business that takes site orders — «להזמנה» with the
-          contact as a circle beside it, the order bar's pairing before any
-          product is picked. OrderBar takes over once one is. */}
+      {/* MEH-4001: a business that takes site orders leads with «להזמנה»,
+          alone (27/12: its contact is in the business card, one screen up).
+          OrderBar takes over once a product is picked. */}
       {takesSiteOrdersFirst(producer) && (
-        <div className="flex w-full gap-3">
-          <ContactCircle producer={producer} className={isBarVisible ? PILL_SHADOW : ""} testId="sticky-site-order-contact" />
-          <Button
-            variant="primary"
-            size="lg"
-            className={`pointer-events-auto flex-1 ${isBarVisible ? PILL_SHADOW : ""}`}
-            onClick={scrollToProducts}
-            data-testid="sticky-site-order-cta"
-          >
-            {t("producer.detail.order_cart.cta")}
-          </Button>
-        </div>
+        <Button
+          variant="primary"
+          size="lg"
+          className={`pointer-events-auto w-full ${isBarVisible ? PILL_SHADOW : ""}`}
+          onClick={scrollToProducts}
+          data-testid="sticky-site-order-cta"
+        >
+          {t("producer.detail.order_cart.cta")}
+        </Button>
       )}
       {/* Primary CTA */}
       {href && !takesSiteOrdersFirst(producer) && (

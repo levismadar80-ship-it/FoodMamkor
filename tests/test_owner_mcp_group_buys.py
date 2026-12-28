@@ -111,7 +111,9 @@ def test_cancel_emails_the_participants_after_the_confirm(client, db):
     _, group, token = _setup(client, db)
     _join(db, group, 2)
     args = {"group_buy_id": str(group.id), "status": "cancelled"}
-    with mock.patch("app.routers.group_buys.send_cancelled_notifications") as sent:
+    with mock.patch(
+        "app.services.group_buy_writes.send_cancelled_notifications"
+    ) as sent:
         preview = _ok(_call(client, token, "set_group_buy_status", args))
         assert "2 joined" in preview["action"]
         assert _row(db, group.id).status == "open"

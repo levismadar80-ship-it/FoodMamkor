@@ -314,6 +314,7 @@ def test_run_watchdog_empty_table_returns_zero_counters(db):
         "sent_after_hours": 0,
         "sent_vacation": 0,
         "send_failed": 0,
+        "skipped_answered": 0,
     }
 
 
@@ -325,3 +326,35 @@ def test_watchdog_disabled_in_test_env():
     from app.config import settings as cfg
 
     assert cfg.watchdog_enabled is False
+
+
+def test_run_watchdog_answers_a_person_once_in_twelve_hours(db):
+    """MEH-4900: several messages in a row are one conversation."""
+    now = _frozen_now_after_hours()
+    for minutes in (3, 2, 1):
+        _make_inbound(db, minutes_ago=minutes)
+    with patch(
+        "app.services.auto_reply_watchdog.send_template", return_value=True
+    ) as send:
+        first = run_watchdog(db, now=now)
+        _make_inbound(db, anchor=now + timedelta(hours=1), minutes_ago=1)
+        run_watchdog(db, now=now + timedelta(hours=1))
+    assert send.call_count == 1
+    assert (first["sent_after_hours"], first["skipped_answered"]) == (1, 2)
+
+
+def test_run_watchdog_a_vacation_notice_follows_an_after_hours_one(db):
+    """The two say different things, so one does not stand for the other."""
+    now = _frozen_now_after_hours()
+    _make_inbound(db, minutes_ago=2)
+    with patch(
+        "app.services.auto_reply_watchdog.send_template", return_value=True
+    ) as send:
+        run_watchdog(db, now=now)
+        back = (now + timedelta(days=5)).date().isoformat()
+        db.add(AdminSetting(key="vacation_mode_active", value="true"))
+        db.add(AdminSetting(key="vacation_return_date", value=back))
+        db.commit()
+        _make_inbound(db, anchor=now + timedelta(hours=1), minutes_ago=1)
+        second = run_watchdog(db, now=now + timedelta(hours=1))
+    assert send.call_count == 2 and second["sent_vacation"] == 1

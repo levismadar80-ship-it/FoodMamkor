@@ -29,6 +29,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.services.producer_queries import business_not_found
 from app.models import DeliveryWaitlistEntry, Producer, User
 from app.schemas.schemas import (
@@ -38,6 +39,7 @@ from app.schemas.schemas import (
 )
 from app.services import delivery_waitlist  # MEH-2618
 from app.services.producer_listing import is_business
+from app.services.signup_race import canonical_email
 from app.utils.clock import utc_now
 
 
@@ -98,6 +100,7 @@ def add_to_delivery_waitlist(
                     db.rollback()  # releases the advisory lock, nothing to write
                     host_confirm = verdict
         return DeliveryWaitlistOut(status="exists", host_confirm=host_confirm), False
+    _refuse_too_many_cities(db, data.email, producer.id)
     entry = delivery_waitlist.add_entry(
         db, producer, email=data.email, city=data.city, user=current_user
     )
@@ -132,6 +135,31 @@ def add_to_delivery_waitlist(
             test_cause=test_cause,
         )
     return DeliveryWaitlistOut(status="added", host_confirm=host_confirm), True
+
+
+# MEH-4900: anyone may type any address here, and each entry is one email to it
+# later. Far above what one person waits for.
+MAX_CITIES_PER_BUSINESS = 5
+MAX_ENTRIES_PER_ADDRESS = 30
+
+
+def _refuse_too_many_cities(db: Session, email: str, producer_id: Any) -> None:
+    waiting = db.query(DeliveryWaitlistEntry.id).filter(
+        DeliveryWaitlistEntry.email == canonical_email(email),
+        DeliveryWaitlistEntry.notified_at.is_(None),
+    )
+    here = waiting.filter(DeliveryWaitlistEntry.producer_id == producer_id)
+    if (
+        here.count() >= MAX_CITIES_PER_BUSINESS
+        or waiting.count() >= MAX_ENTRIES_PER_ADDRESS
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "waitlist_too_many_cities",
+                "כתובת המייל הזאת כבר רשומה לכמה ערים, ואי אפשר להוסיף עוד.",
+            ),
+        )
 
 
 def confirm_host(

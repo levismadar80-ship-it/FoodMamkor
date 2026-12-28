@@ -84,6 +84,14 @@ def quota_was_reached() -> bool:
     return bool(getattr(_last_send, "quota_reached", False))
 
 
+def _is_passing(exc: BaseException) -> bool:
+    """A failure that a second try minutes later may get past: too many sends
+    at once (429), Resend down (5xx), the network. A refused address or key
+    (any other 4xx) fails the same way again."""
+    code = str(getattr(exc, "code", "") or "")
+    return code == "429" or not code.startswith("4")
+
+
 def _kind_tag(kind: str | None) -> list[dict[str, str]]:
     value = kind if kind and KIND_RE.fullmatch(kind) else DEFAULT_KIND
     return [{"name": "kind", "value": value}]
@@ -251,6 +259,10 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
 ) -> None:
     """Send a plain-text + HTML email via Resend. Always fail-open.
 
+    MEH-4467: a passing failure (Resend down, too many at once, the day's
+    quota) hands the email to the queue, which tries again
+    (email_quota_wait.keep_for_later says which kinds).
+
     MEH-3587: `html` defaults to the branded frame built from `body`.
 
     MEH-2112, MEH-4467: an answer to any email reaches SUPPORT_REPLY_TO
@@ -290,7 +302,8 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
         return
 
     outcome = _deliver(to, subject, body, html, reply_to, headers, kind)
-    if outcome == "failed" and quota_was_reached():
+    if outcome == "failed" and getattr(_last_send, "passing", False):
+        # MEH-4467: one failed try used to be the end of it.
         # Lazy: email_quota_wait imports this module.
         from app.services.email_quota_wait import keep_for_later
 
@@ -342,7 +355,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
     kind: str | None = None,
     sender: str | None = None,
 ) -> str:
-    _last_send.quota_reached = False
+    _last_send.quota_reached = _last_send.passing = False
     # MEH-4443: text a business or customer typed (a business name, a
     # customer's name, an event title) reaches ~20 subjects, and only some
     # callers flattened it. One place for all: a line break or tab in a
@@ -450,6 +463,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
         # Sentry event. Reported every time: it fires only on actual failures,
         # so there is no flood to latch against.
         _last_send.quota_reached = getattr(e, "error_type", None) in _QUOTA_ERRORS
+        _last_send.passing = _is_passing(e)
         _report(e, to=to, subject=subject, stage="send-failed")
         record_send(meant_for, tags[0]["value"], "failed", error=type(e).__name__)
         return "failed"
