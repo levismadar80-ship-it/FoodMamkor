@@ -20,10 +20,11 @@
  *           buying-gaps list)
  */
 
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import SectionHeading from "@/components/ui/SectionHeading";
-import SearchProductCard from "@/components/SearchProductCard";
+import { optionalChunk } from "@/lib/optional-chunk";
 import { useApi } from "@/lib/use-api";
 import { SearchProductsSchema } from "@/lib/api-responses";
 
@@ -31,6 +32,41 @@ import { SearchProductsSchema } from "@/lib/api-responses";
 function parseCards(data) {
   const parsed = SearchProductsSchema.safeParse(data);
   return parsed.success ? parsed.data : [];
+}
+
+// 28/12: the card brings the cart code (quantities, saved carts). Only a search
+// draws it, so it is fetched next to the results, not with the page's first load.
+const loadCard = optionalChunk(
+  () => import("@/components/SearchProductCard").then((mod) => ({ Card: mod.default })),
+  "SearchProductCard",
+);
+
+/**
+ * The card's own code, once a search asked for it. After a failed download
+ * the answer has no `Card` (optionalChunk gives its own `default` instead): the
+ * row stays away and the businesses are listed.
+ * @param {boolean} wanted
+ */
+function useCardCode(wanted) {
+  const [code, setCode] = useState(/** @type {{ Card: any } | null} */ (null));
+  useEffect(() => {
+    if (!wanted) return;
+    let live = true;
+    loadCard().then((mod) => live && setCode({ Card: "Card" in mod ? mod.Card : null }));
+    return () => {
+      live = false;
+    };
+  }, [wanted]);
+  return code;
+}
+
+/**
+ * The answer is not here yet, or it has cards and their code is not.
+ * @param {Array<any> | undefined} data
+ * @param {object | null} code
+ */
+function stillComing(data, code) {
+  return data === undefined || (data.length > 0 && !code);
 }
 
 /**
@@ -48,20 +84,22 @@ export function useSearchProducts(query, asTyped = false) {
     transform: parseCards,
     view: "cards",
   });
-  return { cards: data ?? [], pending: Boolean(q) && data === undefined && !error };
+  const code = useCardCode(Boolean(q));
+  const pending = Boolean(q) && !error && stillComing(data, code);
+  return { cards: data ?? [], Card: code?.Card, pending };
 }
 
 /**
- * `cards` from a caller that already holds them (the results page, which
+ * `found` from a caller that already holds the answer of useSearchProducts (the results page, which
  * waits for them); otherwise the row fetches its own for `query`.
- * @param {{ query?: string, asTyped?: boolean, cards?: Array<any> }} props
+ * @param {{ query?: string, asTyped?: boolean, found?: { cards: Array<any>, Card: any } }} props
  */
-export default function SearchProductRow({ query = "", asTyped = false, cards: given }) {
+export default function SearchProductRow({ query = "", asTyped = false, found }) {
   const t = useTranslations("producers.product_results");
-  const own = useSearchProducts(given ? "" : query, asTyped);
-  const cards = given ?? own.cards;
+  const own = useSearchProducts(found ? "" : query, asTyped);
+  const { cards, Card } = found ?? own;
   // 0 products: nothing at all, the business list stays where it was.
-  if (cards.length === 0) return null;
+  if (cards.length === 0 || !Card) return null;
   // Photo tiles only when every product has one; otherwise text cards.
   const textRow = cards.some((card) => !card.image_url);
   return (
@@ -77,7 +115,7 @@ export default function SearchProductRow({ query = "", asTyped = false, cards: g
       >
         {cards.map((card) => (
           <li key={card.id} className={`snap-start shrink-0 ${textRow ? "w-64 md:w-72" : "w-48"}`}>
-            <SearchProductCard card={card} textRow={textRow} />
+            <Card card={card} textRow={textRow} />
           </li>
         ))}
       </ul>
