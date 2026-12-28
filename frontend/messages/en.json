@@ -12034,6 +12034,7 @@
     },
     "counter_card": {
       "title": "Mehamakor surprise bag",
+      "subtitle": "Ask for the code, check it, hand it over, mark it",
       "print_hint": "To print: Ctrl+P (or Print in the browser menu). The card prints at A5.",
       "back": "Back to surprise bags",
       "step": {
