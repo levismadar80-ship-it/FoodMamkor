@@ -1,0 +1,292 @@
+"use client";
+// @ts-check
+
+/**
+ * Module:   producer/dashboard/edit/cards/ContactChannelsCard
+ * Purpose:  Owner-facing contact channels editor (primary method + the value fields), saved via PUT /producers/me.
+ * Does NOT: validate the method or URLs: the server does (schemas.ProducerUpdate).
+ * Related:  ../page.js (renders this card inside its accordion).
+ * History:  MEH-3157 — moved VERBATIM out of edit/page.js (1,747 lines) into
+ *           its own file; the per-change history is in the comments below.
+ */
+
+import { serverTextLimit } from "@/lib/server-text-limit";
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Warning } from "@phosphor-icons/react";
+import { CHANNEL_ICONS } from "@/lib/channel-icons";
+import api from "@/lib/api";
+import WhatsThis from "@/components/WhatsThis";
+import Checkbox from "@/components/ui/Checkbox";
+import Input from "@/components/ui/Input";
+import { AutofillScope } from "@/components/ui/autofill-scope";
+import { detailToMessage } from "@/lib/errors";
+import { ViewOnPageLink } from "../cards";
+import CardSaveButton from "./CardSaveButton";
+import InlineMessage from "@/components/ui/InlineMessage";
+import PhoneVerifyCard from "@/components/PhoneVerifyCard";
+import SHARED from "@/lib/server-constants.json";
+import { isMehamakorLink } from "@/lib/own-page-link"; // MEH-3999
+import ContactPreview from "./ContactPreview"; // MEH-3999
+import ContactChannelFields from "@/components/ContactChannelFields"; // MEH-4399
+import SocialConsentToggle from "@/components/SocialConsentToggle"; // MEH-3326
+import { useSeen } from "@/lib/use-seen";
+
+// Which value field backs each primary method (empty-on-save guard). Shared
+// by the contact preview above and ContactChannelsCard below. MEH-1165 item 5
+// (PR #1682 nit): declared before its first use (the preview composition)
+// instead of after ContactChannelsCard's section banner.
+export const METHOD_FIELD = {
+  whatsapp: "phone",
+  phone: "phone",
+  instagram: "instagram",
+  email: "contact_email",
+  website: "website",
+  facebook: "facebook",
+  external_order: "external_order_form",
+  reservation: "reservation_url", // MEH-4564
+};
+
+// ============================================================
+// MEH-296 Chunk 3b: producer-facing contact-channels editor.
+// Mirrors CustomQuestionsCard — local form seeded from profile, saves the
+// contact subset via PUT /producers/me. The 7-value method guard + http(s)
+// URL guard run server-side (Chunk 2, schemas.ProducerUpdate); 422 detail is
+// surfaced inline. whatsapp + phone both back onto the `phone` value field.
+// ============================================================
+
+// MEH-3999: options whose bare name is already a key in edit_accordion.
+const SHARED_NAME = { whatsapp: "channel_whatsapp", phone: "channel_phone" };
+
+// MEH-3999: fields whose link leads OUT of the business page.
+const OWN_LINK_FIELDS = ["website", "external_order_form", "reservation_url"];
+
+const PRIMARY_METHODS = [
+  "whatsapp",
+  "phone",
+  "instagram",
+  "email",
+  "website",
+  "facebook",
+  "external_order",
+  "reservation", // MEH-4564
+];
+
+/**
+ * @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void,
+ *   onMethodChange?: (method: any) => void, onPhoneVerified?: () => void, productsCount?: number | null }} props
+ */
+export function ContactChannelsCard({
+  profile,
+  onSave,
+  reportDirty = () => {},
+  // MEH-2207: report the LIVE radio selection up so the questions card can warn
+  // that custom questions only render on the public page for a WhatsApp-primary
+  // business. Same lift-up shape as reportDirty; this card's own behaviour is
+  // unchanged.
+  onMethodChange = () => {},
+  // Grill B8: a live business that changed its number re-verifies here.
+  onPhoneVerified = () => {},
+  // MEH-3999 follow-up: the live product count from the products card, so the
+  // orders preview knows about a product added in this visit.
+  productsCount = null,
+}) {
+  const t = useTranslations("dashboard.producer.contact_channels");
+  const seen = useSeen(profile); // MEH-3625
+  // MEH-1115: point-of-decision explainers (top-level whats_this namespace).
+  const tWhat = useTranslations("whats_this");
+  // MEH-3999: a bare channel name already has a key (messages-hygiene).
+  const tAcc = useTranslations("dashboard.producer.edit_accordion");
+  const seed = {
+    phone: profile?.phone || "",
+    // MEH-3339: optional second number + label (text line on the page).
+    secondary_phone: profile?.secondary_phone || "",
+    secondary_phone_label: profile?.secondary_phone_label || "",
+    instagram: profile?.instagram || "",
+    website: profile?.website || "",
+    // MEH-1242 PR3: whatsapp_group — backend whitelist already accepts it and
+    // the public ContactCard already renders it; this is the missing editor.
+    whatsapp_group: profile?.whatsapp_group || "",
+    contact_email: profile?.contact_email || "",
+    facebook: profile?.facebook || "",
+    tiktok: profile?.tiktok || "", // MEH-4564
+    external_order_form: profile?.external_order_form || "",
+    reservation_url: profile?.reservation_url || "",
+    primary_contact_method: profile?.primary_contact_method || "whatsapp",
+  };
+  const [form, setForm] = useState(seed);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [hintField, setHintField] = useState(null);
+  const [errorMsg, setErrorMsg] = useState(null);
+
+  const dirty = Object.keys(seed).some((k) => form[k] !== seed[k]);
+  // MEH-2207: fires on mount (reporting the seeded value) and on every change
+  // of the radio — including a change the owner has NOT saved yet, which is the
+  // whole point.
+  useEffect(() => {
+    onMethodChange(form.primary_contact_method);
+  }, [form.primary_contact_method, onMethodChange]);
+  // MEH-1100: lift to the page-level unsaved-changes aggregate.
+  useEffect(() => {
+    reportDirty("contact", dirty);
+    return () => reportDirty("contact", false);
+  }, [dirty, reportDirty]);
+
+  const upd = (field, value) => {
+    setForm((f) => ({ ...f, [field]: value }));
+    setSaved(false);
+    // Clear a stale empty-primary hint/summary when its backing field is
+    // edited, OR when the primary method changes (the prior hint targeted a
+    // field that may no longer back the chosen method). PR #1137 review.
+    if (hintField === field || field === "primary_contact_method") {
+      setHintField(null);
+      setErrorMsg(null);
+    }
+  };
+
+  const handleSave = async () => {
+    // Validate on save (not while typing): the chosen primary method must
+    // have its backing value field filled. Inline hint + block, no disable.
+    const backing = METHOD_FIELD[form.primary_contact_method];
+    if (backing && !form[backing].trim()) {
+      setHintField(backing);
+      setErrorMsg(t("error_summary"));
+      return;
+    }
+    setHintField(null);
+    setErrorMsg(null);
+    setSaving(true);
+    setSaved(false);
+    try {
+      const payload = {
+        phone: form.phone.trim() || null,
+        secondary_phone: form.secondary_phone.trim() || null,
+        // MEH-3339 (review): as typed — a label with no number is a visible 422.
+        secondary_phone_label: form.secondary_phone_label.trim() || null,
+        instagram: form.instagram.trim() || null,
+        website: form.website.trim() || null,
+        whatsapp_group: form.whatsapp_group.trim() || null,
+        contact_email: form.contact_email.trim() || null,
+        facebook: form.facebook.trim() || null,
+        tiktok: form.tiktok.trim() || null,
+        external_order_form: form.external_order_form.trim() || null,
+        reservation_url: form.reservation_url.trim() || null,
+        primary_contact_method: form.primary_contact_method,
+      };
+      const res = await api.put("/producers/me", seen.add(payload));
+      seen.saved(payload, res);
+      // Grill B8: a changed number comes back unverified; carry that up so
+      // the verify box below opens without a reload.
+      const verified = res?.data?.phone_verified;
+      onSave(typeof verified === "boolean" ? { ...payload, phone_verified: verified } : payload);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch (err) {
+      // Surface the server contact guards inline (Chunk-2 scheme / 7-value +
+      // MEH-1537 email/phone/whatsapp_group format). detailToMessage handles
+      // BOTH the string detail (400/409) and the 422 RequestValidationError
+      // array — the earlier `typeof detail === "string"` check collapsed the
+      // 422 array to the generic copy, hiding the specific Hebrew field error.
+      setErrorMsg(detailToMessage(err?.response?.data?.detail) || t("save_error"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // MEH-3999: a link back to Mehamakor is named under its field before save
+  // (the server refuses a new one with the same sentence).
+  const fieldError = (field) => {
+    if (hintField === field) return t("hint_empty");
+    if (OWN_LINK_FIELDS.includes(field) && isMehamakorLink(form[field])) return t("own_link_warning");
+    return undefined;
+  };
+
+  return (
+    <div>
+      {/* MEH-1116: card chrome + heading moved to the EditAccordionCard header. */}
+      <p className="text-xs text-fg-muted mb-4">{t("subtitle")}</p>
+      {/* MEH-1306: back-link to the public contact-card section. */}
+      <ViewOnPageLink producerId={profile?.id} status={profile?.status} kind={profile?.kind} slug={profile?.slug} anchor="section-contact" />
+      {/* MEH-3999: the contact card as customers will see it, from the unsaved form. */}
+      <ContactPreview producer={{ ...profile, ...form }} productsCount={productsCount} />
+
+      <div className="space-y-3">
+        <Input type="tel" inputMode="tel" dir="ltr" startAdornment={<CHANNEL_ICONS.phone size={20} className="text-fg-muted" />} label={t("field_phone")} helperText={t("phone_field_helper")} value={form.phone}
+          onChange={(e) => upd("phone", e.target.value)} error={fieldError("phone")} />
+        {/* Grill B8 (Sapir 14/11, «שניהם»): a draft verifies in its submit
+            banner; a live business whose new number is unverified does it here,
+            right under the field. The dashboard home shows the same box. */}
+        {profile?.status !== "draft" && profile?.phone && profile?.phone_verified === false && (
+          <PhoneVerifyCard variant="reverify" onVerified={onPhoneVerified} />
+        )}
+        {/* MEH-3339: the second number never drives a button — call, WhatsApp
+            and the sticky bar stay on the main number above. */}
+        {/* MEH-4467: a second number is often another person's (a partner, a shop), not the one saved in her browser. */}
+        <AutofillScope>
+        <Input type="tel" inputMode="tel" dir="ltr" startAdornment={<CHANNEL_ICONS.phone size={20} className="text-fg-muted" />} label={t("field_secondary_phone")} value={form.secondary_phone}
+          placeholder={t("secondary_phone_placeholder")} helperText={t("secondary_phone_where")}
+          onChange={(e) => upd("secondary_phone", e.target.value)} error={fieldError("secondary_phone")} />
+        </AutofillScope>
+        <Input type="text" label={t("field_secondary_phone_label")} value={form.secondary_phone_label} {...serverTextLimit(SHARED.field_max.ProducerUpdate.secondary_phone_label)}
+          onChange={(e) => upd("secondary_phone_label", e.target.value)} />
+        {/* MEH-4399: the channel value fields live in one component, shared
+            with the «הכינו לי אתר» form (MEH-1597 placeholders, MEH-2626
+            updates link, MEH-1115 order-form explainer are there now). */}
+        {/* MEH-3326: the brand-post switch sits under the Instagram field and
+            saves on its own tap. */}
+        <ContactChannelFields values={form} onChange={upd} errorFor={fieldError}
+          after={{ instagram: <SocialConsentToggle /> }} />
+      </div>
+
+      <fieldset className="mt-5">
+        <legend className="text-sm font-medium text-text">{t("primary_legend")}</legend>
+        {/* MEH-1115: what the primary channel means, at the point of choice. */}
+        <WhatsThis content={tWhat("primary_channel")} label={t("primary_legend")} className="mb-1" testId="whats-this-primary-channel" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {PRIMARY_METHODS.map((m) => {
+            // MEH-1093 F5: disable a method whose backing field is empty up-front
+            // (except the current selection — the save-time guard + inline hint
+            // still cover that), so the owner can't pick a channel that would
+            // only fail on save. Filling the field re-enables it live.
+            const backing = METHOD_FIELD[m];
+            const backingEmpty = backing && !form[backing].trim();
+            const disabled = backingEmpty && form.primary_contact_method !== m;
+            return (
+              <Checkbox
+                key={m}
+                radio
+                title={disabled ? t("hint_empty") : undefined}
+                name="primary_contact_method"
+                value={m}
+                checked={form.primary_contact_method === m}
+                disabled={disabled}
+                onChange={() => upd("primary_contact_method", m)}
+                className="flex items-start text-sm"
+              >
+                {/* MEH-3999: where the big button takes the customer, per option. */}
+                <span className="flex flex-col">
+                  <span>{SHARED_NAME[m] ? tAcc(SHARED_NAME[m]) : t(`primary_${m}`)}</span>
+                  <span className="text-xs text-fg-muted">{t(`primary_${m}_desc`)}</span>
+                </span>
+              </Checkbox>
+            );
+          })}
+        </div>
+        {PRIMARY_METHODS.some((m) => {
+          const b = METHOD_FIELD[m];
+          return b && !form[b].trim() && form.primary_contact_method !== m;
+        }) && <p className="text-xs text-fg-muted mt-2">{t("hint_empty")}</p>}
+      </fieldset>
+
+      {errorMsg && (
+        <InlineMessage size="xs" className="mt-3 flex items-center gap-1.5">
+          <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
+          {errorMsg}
+        </InlineMessage>
+      )}
+
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty} className="mt-4" />
+    </div>
+  );
+}

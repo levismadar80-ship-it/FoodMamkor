@@ -1,0 +1,35 @@
+name: Reclaim stale PR checks
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: write
+
+concurrency:
+  group: stale-pr-maintenance
+  cancel-in-progress: false
+
+jobs:
+  reclaim:
+    if: github.repository == 'levismadar80-ship-it/FoodMamkor' && github.ref == 'refs/heads/staging'
+    # Keep maintenance out of the self-hosted build queue (MEH-4071).
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci
+            .github/workflows
+      - name: Check cancellation policy
+        run: python3 -m unittest discover -s scripts/ci -p 'test_stale_pr_runs.py'
+      - name: Recheck queued runs (manual dispatch is read-only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/stale_pr_runs.py ${{ github.event_name == 'schedule' && '--apply' || '' }}

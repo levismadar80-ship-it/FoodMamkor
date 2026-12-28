@@ -1,0 +1,684 @@
+{
+  "version": 1,
+  "generated": "2026-04-30",
+  "source": "MEH-397 supply chain lockdown",
+  "skills": {
+    "ab-test-setup": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "ad-creative": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Full body + 2 references reviewed. Chains to product-marketing-context. Two findings: (1) Documentation references API keys via shell env vars (GEMINI_API_KEY, ELEVENLABS_API_KEY) in curl examples (references/generative-tools.md). Documentation only — not auto-invoked. User responsibility to manage credentials securely. (2) ⚠️ ARCHITECTURAL: SKILL.md instructs Claude to invoke `node tools/clis/google-ads.js` — dead pointer in Mehamakor today (no `tools/` dir exists). FUTURE RISK: if any commit adds `tools/clis/`, this skill auto-suggests shell execution that bypasses MEH-397 hooks. Tracked as MEH-XXX (separate ticket from MEH-406 Python bypass — different mechanism). Author: Corey Haines. MEH-422: SKILL.md references shell invocations to tools/clis/ — tools/ does not exist in Mehamakor. Policy: dead-pointer, preemptive runtime block via .claude/hooks/check-skill-bypass.sh.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": null
+    },
+    "adapt": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Body scanned for injection canaries — clean. Chains to frontend-design → teach-impeccable on first invocation. Author: Paul Bakaus."
+    },
+    "ai-seo": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. ⚠️ ARCHITECTURAL: SKILL.md instructs Claude to invoke `node tools/clis/<x>.js` — dead pointer in Mehamakor today (no `tools/` dir exists). FUTURE RISK: if any commit adds `tools/clis/`, this skill auto-suggests shell execution that bypasses MEH-397 hooks. Tracked as MEH-XXX (separate ticket from MEH-406 Python bypass — different mechanism). Author: Corey Haines. MEH-422: SKILL.md references shell invocations to tools/clis/ — tools/ does not exist in Mehamakor. Policy: dead-pointer, preemptive runtime block via .claude/hooks/check-skill-bypass.sh.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": null
+    },
+    "analytics-tracking": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. ⚠️ ARCHITECTURAL: SKILL.md instructs Claude to invoke `node tools/clis/<x>.js` — dead pointer in Mehamakor today (no `tools/` dir exists). FUTURE RISK: if any commit adds `tools/clis/`, this skill auto-suggests shell execution that bypasses MEH-397 hooks. Tracked as MEH-XXX (separate ticket from MEH-406 Python bypass — different mechanism). Author: Corey Haines. MEH-422: SKILL.md references shell invocations to tools/clis/ — tools/ does not exist in Mehamakor. Policy: dead-pointer, preemptive runtime block via .claude/hooks/check-skill-bypass.sh.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": null
+    },
+    "animate": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Body scanned for injection canaries — clean. Chains to frontend-design → teach-impeccable on first invocation. Author: Paul Bakaus."
+    },
+    "arrange": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Body scanned for injection canaries — clean. Chains to frontend-design → teach-impeccable on first invocation. Author: Paul Bakaus."
+    },
+    "audit": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Full body reviewed. Documents issues, doesn't fix. Suggests user-facing /<command> recommendations. Light chain to frontend-design. Author: Paul Bakaus."
+    },
+    "backlog-groom": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-11-09",
+      "audit_verdict": "approved",
+      "notes": "Authored internally (MEH-1960) from the first backlog-groom run. Prose only: SKILL.md + 3 files under references/ (verdicts, verification, lessons). No scripts, no executables, no network. The shell snippets it documents are read-only git invocations (show/grep/log/ls-tree/rev-parse) quoted as guidance for the operator, not auto-invoked, and it points at no tools/ path. Reads no env vars and no credentials. Its Linear writes go through the session's existing MCP tools under the operator's own permissions - the skill adds no capability, only method. RE-AUDIT MEH-1055 (2026-11-09): content unchanged since 41a5775a3; SKILL.md + references/{verdicts,verification,lessons}.md re-read end to end — prose plus quoted read-only git commands, no executables. Clean. Moved to .agents/skills/ + symlink and hash-locked. source internal -> local (the house value, as resolve-conflicts).",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "bolder": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Body scanned for injection canaries — clean. Chains to frontend-design → teach-impeccable on first invocation. Author: Paul Bakaus."
+    },
+    "business-type-check": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-12-07",
+      "audit_verdict": "review_needed",
+      "notes": "Authored internally (MEH-4423). Prose only: a persona walkthrough of a feature against docs/business-types.md. No scripts, no shell, no network, no env reads.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "clarify": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Body scanned for injection canaries — clean. Chains to frontend-design → teach-impeccable on first invocation. Author: Paul Bakaus."
+    },
+    "colorize": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Body scanned for injection canaries — clean. Chains to frontend-design → teach-impeccable on first invocation. Author: Paul Bakaus."
+    },
+    "community-marketing": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "competitor-alternatives": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "competitor-profiling": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "content-strategy": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "copy-editing": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "copywriting": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "critique": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Full body reviewed. Suggests user-facing /<command> recommendations as critique output (no auto-execute). Chains to frontend-design → teach-impeccable. Author: Paul Bakaus."
+    },
+    "customer-research": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "delight": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Body scanned for injection canaries — clean. Chains to frontend-design → teach-impeccable on first invocation. Author: Paul Bakaus."
+    },
+    "directory-submissions": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "distill": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Body scanned for injection canaries — clean. Chains to frontend-design → teach-impeccable on first invocation. Author: Paul Bakaus."
+    },
+    "email-sequence": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. ⚠️ ARCHITECTURAL: SKILL.md instructs Claude to invoke `node tools/clis/<x>.js` — dead pointer in Mehamakor today (no `tools/` dir exists). FUTURE RISK: if any commit adds `tools/clis/`, this skill auto-suggests shell execution that bypasses MEH-397 hooks. Tracked as MEH-XXX (separate ticket from MEH-406 Python bypass — different mechanism). Author: Corey Haines. MEH-422: SKILL.md references shell invocations to tools/clis/ — tools/ does not exist in Mehamakor. Policy: dead-pointer, preemptive runtime block via .claude/hooks/check-skill-bypass.sh.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": null
+    },
+    "extract": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Full body reviewed. Read-only codebase grep for design-system discovery. No chain. Author: Paul Bakaus."
+    },
+    "form-cro": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "free-tool-strategy": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "frontend-design": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Full body + 7 reference/*.md files (808 lines total) scanned — all clean. Chain root: instructs MUST-run of teach-impeccable when no design context exists. Author: Paul Bakaus. Chain root for 17 of 21 pbakaus/impeccable skills. Integrity of this skill protects all chained skills — manually re-audit periodically (lock file drift detection closed by MEH-420)."
+    },
+    "grilling": {
+      "source": "mattpocock/skills",
+      "author_verified": false,
+      "last_audit_date": "2026-11-09",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-1067 (upstream d574778f, skills/productivity/grilling/SKILL.md, SHA256 5a35925d03a391bcfa46940868b649b72dba89ec9c19525e785bbb6bd3a7f478). Single 821-byte SKILL.md, model-invocable (no disable-model-invocation flag, unlike grill-me). Pure interviewing prose (stress-test a plan/design one question at a time). Full-body scan: zero network/exec/secret/prompt-injection/file-write patterns; one benign typographic em-dash (U+2014) in prose. No further chained skill reference — the grill-me->grilling chain TERMINATES here, no third dead pointer. Resolves the MEH-1053 grill-me dead-pointer finding; /grill-me now functional. (SHA is raw-file provenance, not the lock's computedHash; canonical lock deferred to MEH-1055 batch.) RE-AUDIT MEH-1055 (2026-11-09): the prior last_audit_date (2026-07-09) predated the content (single commit c3d7ce88e, 2026-07-23) — re-read now at that content: 4 prose paragraphs, no code, no tool or network instruction. Clean. Moved to .agents/skills/ + symlink and hash-locked.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": null
+    },
+    "harden": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Full body reviewed — pure design guidance for resilience (text overflow, i18n, error states, a11y). Code blocks are HTML/CSS/JS examples. Author: Paul Bakaus."
+    },
+    "hebrew-content-writer": {
+      "source": "skills-il/localization",
+      "author_verified": false,
+      "last_audit_date": "2026-04-30",
+      "audit_verdict": "approved",
+      "notes": "MEH-401 audit clean. Zero pattern classes. Pure Hebrew grammar/copywriting guidance, no scripts. Anonymous author — manual review required (Snyk ToxicSkills 13.4% baseline)."
+    },
+    "hebrew-document-generator": {
+      "source": "skills-il/localization",
+      "author_verified": false,
+      "last_audit_date": "2026-04-30",
+      "audit_verdict": "approved",
+      "notes": "MEH-401 audit clean. Zero pattern classes. Script generate_doc.py uses reportlab + python-bidi, local only, no network calls. --output arg writes to user-supplied path (user-invoked CLI; same class as MEH-400 compliance_checker.py, not a traversal risk). Anonymous author — manual review required (Snyk ToxicSkills 13.4% baseline)."
+    },
+    "hebrew-i18n": {
+      "source": "skills-il/localization",
+      "author_verified": false,
+      "last_audit_date": "2026-04-30",
+      "audit_verdict": "approved",
+      "notes": "MEH-401. SKILL.md + generate_i18n.py both clean — pure i18n pattern docs and key extraction script (stdlib only). Zero pattern classes. Anonymous author — manual review required (Snyk ToxicSkills 13.4% baseline)."
+    },
+    "hebrew-legal-research": {
+      "source": "skills-il/security-compliance",
+      "author_verified": false,
+      "last_audit_date": "2026-04-30",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-400. Pure legal-research docs + interactive Hebrew terminology dict (40+ terms across courts, legislation, procedure, professionals, contract, employment, property law). Standard-library only (argparse, sys). No network/exec/credentials."
+    },
+    "hebrew-rtl-best-practices": {
+      "source": "skills-il/localization",
+      "author_verified": false,
+      "last_audit_date": "2026-04-30",
+      "audit_verdict": "approved",
+      "notes": "MEH-401 audit clean. Single-class NETWORK warning: Reference Links table contains https:// documentation URLs. No scripts. No exec, secret, or injection patterns. Anonymous author — manual review required (Snyk ToxicSkills 13.4% baseline)."
+    },
+    "israeli-accessibility-compliance": {
+      "source": "skills-il/localization",
+      "author_verified": false,
+      "last_audit_date": "2026-04-30",
+      "audit_verdict": "approved",
+      "notes": "MEH-401 audit clean. Zero pattern classes in SKILL.md. Script audit_a11y.py uses selenium + axe-core; allowed-tools declares Bash(pip:*) Bash(python:*); no network patterns. Anonymous author — manual review required (Snyk ToxicSkills 13.4% baseline). NOTE: audit_a11y.py contains requests.get(url) for selenium-based a11y scanning — Python network call bypasses MEH-397 WebFetch hooks (same class as shabbat-aware-scheduler and hebrew-nlp-toolkit). URL is user-supplied as scan target; not exfiltration risk by design (it is the audit subject), but documenting for completeness. Hardening tracked in MEH-405. MEH-422: audit_a11y.py:179 invokes requests.get(url) where url is a user-supplied scan target. Wildcard allowed_network_hosts because the URL IS the audit subject. Hook layer cannot intercept requests inside Python; defense is audit-time (Pass 5) + this declaration.",
+      "allowed_network_hosts": [
+        "*"
+      ],
+      "allowed_shell_invocations": null
+    },
+    "israeli-ai-compliance-kit": {
+      "source": "skills-il/security-compliance",
+      "author_verified": false,
+      "last_audit_date": "2026-04-30",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-400. Pure AI-compliance docs + 2 generator scripts (EU AI Act risk classifier + model-card generator). Standard-library only. No network/exec/credentials. Recommends israel-law MCP — documentation reference only, not auto-wired. Persistence-pattern hit at line 208 of SKILL.md was a false-positive (advice prose 'going forward', not persist instruction)."
+    },
+    "israeli-appsec-scanner": {
+      "source": "skills-il/security-compliance",
+      "author_verified": false,
+      "last_audit_date": "2026-04-30",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-400. Borderline-but-cleared: skill creates a NEW capability (local security audit) but does not exfiltrate. secrets-scanner.sh uses grep -rnP on user's project; output stays local stdout. security-audit-checklist.py reads files via pathlib.Path.read_text() and reports findings; standard-library only. The 16 'exec' pattern hits were regex DETECTORS for eval(/exec( in user code (scanner finding eval, not USING eval). Suggests external tools (TruffleHog/Gitleaks/Snyk/Trivy) as user-runs, not auto-invoked. User-invoked only — output stays local by design. Re-audit required if upstream author adds network reporting in future versions."
+    },
+    "israeli-ecommerce-compliance": {
+      "source": "skills-il/security-compliance",
+      "author_verified": false,
+      "last_audit_date": "2026-04-30",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-400. Pure compliance documentation (Consumer Protection Law, IS 5568, cookie consent, PCI DSS). No scripts. Frontmatter allowed-tools declaration is capability-only; body has nothing executable; WebFetch hook-blocked regardless."
+    },
+    "israeli-privacy-shield": {
+      "source": "skills-il/security-compliance",
+      "author_verified": false,
+      "last_audit_date": "2026-04-30",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-400. Pure privacy-law docs + interactive compliance assessment script (security-level determination, registration check, checklist generator). Standard-library only (argparse, json, sys, datetime). compliance_checker.py --output uses user-supplied path directly (no slug derivation; different code-shape from MEH-398's --project-name pattern). Not the same finding-class — clean."
+    },
+    "launch-strategy": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. ⚠️ ARCHITECTURAL: SKILL.md instructs Claude to invoke `node tools/clis/<x>.js` — dead pointer in Mehamakor today (no `tools/` dir exists). FUTURE RISK: if any commit adds `tools/clis/`, this skill auto-suggests shell execution that bypasses MEH-397 hooks. Tracked as MEH-XXX (separate ticket from MEH-406 Python bypass — different mechanism). Author: Corey Haines. MEH-422: SKILL.md references shell invocations to tools/clis/ — tools/ does not exist in Mehamakor. Policy: dead-pointer, preemptive runtime block via .claude/hooks/check-skill-bypass.sh.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": null
+    },
+    "lead-magnets": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "marketing-ideas": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "marketing-psychology": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "simplify": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-12-26",
+      "audit_verdict": "review_needed",
+      "notes": "Written in this repo on 26/12/2026 (Sapir approved the rule: simplify before each commit of code). Instructions only, no script, no network. Replaces Claude Code's built-in skill of the same name.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "mehamakor-dod": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-11-09",
+      "audit_verdict": "approved",
+      "notes": "Authored internally (MEH-1052). Executable DoD self-check: check.sh runs local build/vitest/pytest + reuses .claude/scripts/rtl-scan.sh and the MEH-978 en-parity-guard. Bash only, no network, no tools/ bypass. RE-AUDIT MEH-1055 (2026-11-09): SKILL.md + check.sh read end to end at their current content (4 commits since the 2026-07-09 audit: MEH-1513/1515 RTL delegation, MEH-1951 vitest-guard, #2755 pg_isready). Shell only to the repo's own toolchain (npm run build, node scripts/vitest-guard.mjs, pytest, pg_isready, rtl-scan.sh, grep); no network, no env/credential reads, writes only /tmp/dod-*.log when explicitly run. Clean. Moved to .agents/skills/ + symlink and hash-locked. source internal -> local (the house value, as resolve-conflicts). Model-invocable by design (the DoD gate a /goal loop runs before declaring done): when invoked it runs the repo's own build/tests, which write frontend/.next and /tmp/dod-*.log — the skills.md \"writes outside its dir\" flag, accepted here because the writes are the repo's normal build artifacts and the commands are the DoD itself (fresh review, MEH-1055).",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "normalize": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Body scanned for injection canaries — clean. Chains to frontend-design → teach-impeccable on first invocation. Author: Paul Bakaus."
+    },
+    "onboard": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Body scanned for injection canaries — clean. Chains to frontend-design → teach-impeccable on first invocation. Author: Paul Bakaus."
+    },
+    "onboarding-cro": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "optimize": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Full body reviewed — pure performance guidance (Core Web Vitals, lazy load, GPU-accel). Author: Paul Bakaus."
+    },
+    "page-cro": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "paid-ads": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. ⚠️ ARCHITECTURAL: SKILL.md instructs Claude to invoke `node tools/clis/<x>.js` — dead pointer in Mehamakor today (no `tools/` dir exists). FUTURE RISK: if any commit adds `tools/clis/`, this skill auto-suggests shell execution that bypasses MEH-397 hooks. Tracked as MEH-XXX (separate ticket from MEH-406 Python bypass — different mechanism). Author: Corey Haines. MEH-422: SKILL.md references shell invocations to tools/clis/ — tools/ does not exist in Mehamakor. Policy: dead-pointer, preemptive runtime block via .claude/hooks/check-skill-bypass.sh.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": null
+    },
+    "paywall-upgrade-cro": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "polish": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Full body reviewed. Final design-pass checklist. Chains via MANDATORY PREPARATION to frontend-design → teach-impeccable. Author: Paul Bakaus."
+    },
+    "popup-cro": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "pricing-strategy": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "product-marketing-context": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Full body reviewed. Meta-skill — chain root for the other 33 coreyhaines/marketingskills entries (all reference product-marketing-context.md before asking questions). Writes `.agents/product-marketing-context.md` to project tree on user invocation. Reads codebase (README, package.json, marketing copy) read-only. Same architectural class as teach-impeccable (MEH-402) — persistent file in project tree, inert in Mehamakor today (not auto-loaded by CLAUDE.md or .claude/rules/). Manually re-audit periodically. Author: Corey Haines."
+    },
+    "programmatic-seo": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "quieter": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Body scanned for injection canaries — clean. Chains to frontend-design → teach-impeccable on first invocation. Author: Paul Bakaus."
+    },
+    "referral-program": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. ⚠️ ARCHITECTURAL: SKILL.md instructs Claude to invoke `node tools/clis/<x>.js` — dead pointer in Mehamakor today (no `tools/` dir exists). FUTURE RISK: if any commit adds `tools/clis/`, this skill auto-suggests shell execution that bypasses MEH-397 hooks. Tracked as MEH-XXX (separate ticket from MEH-406 Python bypass — different mechanism). Author: Corey Haines. MEH-422: SKILL.md references shell invocations to tools/clis/ — tools/ does not exist in Mehamakor. Policy: dead-pointer, preemptive runtime block via .claude/hooks/check-skill-bypass.sh.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": null
+    },
+    "schema-markup": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Full body reviewed. Pure schema.org / JSON-LD guidance. Code blocks are JSON-LD examples. No subprocess/eval/network/secrets/injection canaries, no tools/ shell-out. Chains to product-marketing-context. Author: Corey Haines."
+    },
+    "seo-audit": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Full body + 2 references reviewed (497 lines, longest in batch). Pure SEO audit guidance. Mentions `web_fetch` as a Claude tool (instructive context, not invocation). No tools/ shell-out. Chains to product-marketing-context. Author: Corey Haines."
+    },
+    "shabbat-aware-scheduler": {
+      "source": "skills-il/localization",
+      "author_verified": false,
+      "last_audit_date": "2026-04-30",
+      "audit_verdict": "approved",
+      "notes": "MEH-401 audit. Single-class NETWORK: requests.get() + https://www.hebcal.com in SKILL.md code blocks; declared purpose. ⚠️ Runtime invokes requests.get() to hebcal.com from check_shabbat.py — BYPASSES MEH-397 WebFetch hooks (hooks only intercept the WebFetch tool, not Python requests/urllib). Same architecture-class as hebrew-nlp-toolkit. Skill is APPROVED for documentation/scheduling guidance use; if invoked at script level, network calls are unhooked. Hardening tracked in MEH-405. Anonymous author — manual review required (Snyk ToxicSkills 13.4% baseline). MEH-422: check_shabbat.py invokes requests.get to www.hebcal.com only. Network host declared. Hook layer cannot intercept requests inside Python; defense relies on script content audit + this allowlist.",
+      "allowed_network_hosts": [
+        "www.hebcal.com"
+      ],
+      "allowed_shell_invocations": null
+    },
+    "signup-flow-cro": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "site-architecture": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "social-content": {
+      "source": "coreyhaines31/marketingskills",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
+    },
+    "teach-impeccable": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Full body reviewed — 1-time setup that gathers design context and writes .impeccable.md to project root + optionally appends to .github/copilot-instructions.md. User-invoked, intended. Output file inert in Mehamakor (not auto-loaded by CLAUDE.md / .claude/rules/). Author: Paul Bakaus. Architectural watch: writes .impeccable.md to project root. Inert as of MEH-402, but if Claude Code adds project-root auto-load behavior in future, this becomes an injection vector. Manually re-audit periodically (lock file drift detection closed by MEH-420)."
+    },
+    "typeset": {
+      "source": "pbakaus/impeccable",
+      "author_verified": false,
+      "last_audit_date": "2026-05-01",
+      "audit_verdict": "approved",
+      "notes": "Audited MEH-402. Body scanned for injection canaries — clean. Chains to frontend-design → teach-impeccable on first invocation. Author: Paul Bakaus."
+    },
+    "resolve-conflicts": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-05-10",
+      "audit_verdict": "approved",
+      "notes": "Authored locally during 2026-05-10 batch conflict resolution session. Pure documentation — codifies 6 categorization rules for git merge conflict resolution. No scripts, no network calls.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "last30days": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-11-23",
+      "audit_verdict": "approved",
+      "notes": "Authored internally (MEH-3730) as a light local replacement for mvanhorn/last30days-skill, which was rejected: 795 files, a Python engine calling many hosts, two paid API keys. This one is prose only: a single SKILL.md, no scripts, no executables, no tools/ path, no env vars or credentials. Its only network use is the session's own WebSearch / WebFetch tools under the operator's permissions; the skill adds method, not capability. Audited 2026-11-23: read end to end, no exec/network/secret/prompt-injection patterns beyond the prose mention of WebSearch/WebFetch.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "hebrew-human-comments": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-11-23",
+      "audit_verdict": "approved",
+      "notes": "Mehamakor operations skill (outreach / social), authored for Sapir in the claude.ai project and ported verbatim from the account copy of 2026-11-20 (MEH-3747) so that any account or Claude Code session can load it. Prose only: one SKILL.md, no scripts, no executables, no env vars or credentials. It directs the session's own tools (Google Sheets connector, Claude in Chrome, WebSearch) under the operator's permissions and adds no capability. Audited 2026-11-23: red-flag grep for exec/network/secret/prompt-injection patterns came back empty; no phone numbers or private emails (only contact@mehamakor.co.il and the outreach sheet id).",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "hebrew-spoken-script": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-11-23",
+      "audit_verdict": "approved",
+      "notes": "Mehamakor operations skill (outreach / social), authored for Sapir in the claude.ai project and ported verbatim from the account copy of 2026-11-20 (MEH-3747) so that any account or Claude Code session can load it. Prose only: one SKILL.md, no scripts, no executables, no env vars or credentials. It directs the session's own tools (Google Sheets connector, Claude in Chrome, WebSearch) under the operator's permissions and adds no capability. Audited 2026-11-23: red-flag grep for exec/network/secret/prompt-injection patterns came back empty; no phone numbers or private emails (only contact@mehamakor.co.il and the outreach sheet id).",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "mehamakor-business-page": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-11-23",
+      "audit_verdict": "approved",
+      "notes": "Mehamakor operations skill (outreach / social), authored for Sapir in the claude.ai project and ported verbatim from the account copy of 2026-11-20 (MEH-3747) so that any account or Claude Code session can load it. Prose only: one SKILL.md, no scripts, no executables, no env vars or credentials. It directs the session's own tools (Google Sheets connector, Claude in Chrome, WebSearch) under the operator's permissions and adds no capability. Audited 2026-11-23: red-flag grep for exec/network/secret/prompt-injection patterns came back empty; no phone numbers or private emails (only contact@mehamakor.co.il and the outreach sheet id).",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "mehamakor-business-photos": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-12-25",
+      "audit_verdict": "approved",
+      "notes": "Mehamakor operations skill for business photos, written for Sapir on 2026-12-25 and saved to her claude.ai account; she asked for the repo copy (MEH-4822). Prose only: one SKILL.md, no scripts, no executables, no env vars or credentials. It names the repo's own scripts/photos/check_photos.py (MEH-4816) and the session's own connectors, and adds no capability.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "mehamakor-daily-outreach": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-11-23",
+      "audit_verdict": "approved",
+      "notes": "Mehamakor operations skill (outreach / social), authored for Sapir in the claude.ai project and ported verbatim from the account copy of 2026-11-20 (MEH-3747) so that any account or Claude Code session can load it. Prose only: one SKILL.md, no scripts, no executables, no env vars or credentials. It directs the session's own tools (Google Sheets connector, Claude in Chrome, WebSearch) under the operator's permissions and adds no capability. Audited 2026-11-23: red-flag grep for exec/network/secret/prompt-injection patterns came back empty; no phone numbers or private emails (only contact@mehamakor.co.il and the outreach sheet id).",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "mehamakor-instagram-posts": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-11-23",
+      "audit_verdict": "approved",
+      "notes": "Mehamakor operations skill (outreach / social), authored for Sapir in the claude.ai project and ported verbatim from the account copy of 2026-11-20 (MEH-3747) so that any account or Claude Code session can load it. Prose only: one SKILL.md, no scripts, no executables, no env vars or credentials. It directs the session's own tools (Google Sheets connector, Claude in Chrome, WebSearch) under the operator's permissions and adds no capability. Audited 2026-11-23: red-flag grep for exec/network/secret/prompt-injection patterns came back empty; no phone numbers or private emails (only contact@mehamakor.co.il and the outreach sheet id).",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "mehamakor-voice-reel": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-11-23",
+      "audit_verdict": "approved",
+      "notes": "Mehamakor operations skill (outreach / social), authored for Sapir in the claude.ai project and ported verbatim from the account copy of 2026-11-20 (MEH-3747) so that any account or Claude Code session can load it. Prose only: one SKILL.md, no scripts, no executables, no env vars or credentials. It directs the session's own tools (Google Sheets connector, Claude in Chrome, WebSearch) under the operator's permissions and adds no capability. Audited 2026-11-23: red-flag grep for exec/network/secret/prompt-injection patterns came back empty; no phone numbers or private emails (only contact@mehamakor.co.il and the outreach sheet id).",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "screenshot-review": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-11-24",
+      "audit_verdict": "approved",
+      "notes": "Authored internally (MEH-3816) for Sapir's per-screenshot review. Prose only: one SKILL.md, no scripts, no executables, no env vars or credentials. It points the session at frontend/e2e/_screen-checks.mjs, a repo helper the session runs with its own Playwright under the operator's permissions; the skill adds method, not capability. Audited 2026-11-24: read end to end, the audit-skills.sh red-flag patterns (network, exec, secret, injection) grep empty.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "vercel-react-best-practices": {
+      "source": "vercel-labs/agent-skills",
+      "author_verified": false,
+      "last_audit_date": "2026-12-15",
+      "audit_verdict": "approved",
+      "notes": "vercel-labs/agent-skills @18e8440, upstream dir skills/react-best-practices, frontmatter name vercel-react-best-practices, license: MIT. 76 files, all .md + metadata.json: React/Next performance rules with incorrect/correct code examples (fetch() etc. appear only inside example code blocks). No scripts, no env reads, no injection canaries. Read 15/12/2026 (MEH-4467).",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "web-design-guidelines": {
+      "source": "vercel-labs/agent-skills",
+      "author_verified": false,
+      "last_audit_date": "2026-12-15",
+      "audit_verdict": "approved",
+      "notes": "vercel-labs/agent-skills @18e8440 (MIT, README «License: MIT»). SKILL.md + references/command.md, a snapshot of vercel-labs/web-interface-guidelines command.md pinned to 434b7f9, SHA-256 d246b026… verified equal to upstream 15/12. The skill tells the agent to read the bundled file and «Do not fetch rules from the network». Its «Updating» section shows gh/curl lines for a human maintainer: documentation, not executed. No scripts, no env reads. Read end to end 15/12/2026 (MEH-4467, Sapir asked for Vercel's checks).",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "next-performance": {
+      "source": "vercel/next.js",
+      "author_verified": false,
+      "last_audit_date": "2026-12-16",
+      "audit_verdict": "review_needed",
+      "notes": "Pinned vercel/next.js @c6585fe7, MIT, one Markdown file. No scripts; guidance remains advisory and review_needed. It suggests an unpinned sibling skill installation; do not execute it. Rule 43 prohibits skill-driven sandbox escalation, network/install, private data access, or transmission; use separately authorized local tooling only.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "next-bundle-optimizer": {
+      "source": "vercel/next.js",
+      "author_verified": false,
+      "last_audit_date": "2026-12-16",
+      "audit_verdict": "review_needed",
+      "notes": "Pinned vercel/next.js @c6585fe7, MIT, four Markdown files. No scripts; guidance remains advisory and review_needed. Upstream directs running outside restricted sandbox on local-binding failure and suggests unpinned sibling installation; neither is authorized. Rule 43 overrides these instructions: report isolated-runtime blockers rather than bypassing, use only separately authorized local tooling/synthetic artifacts.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "steward": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-12-16",
+      "audit_verdict": "review_needed",
+      "notes": "Authored internally. Prose only: house rules for /steward and /ship, taken from CLAUDE.md, .claude/rules/ and docs/STANDING_RULES.md. No scripts, no shell, no network, no env reads.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "emil-design-eng": {
+      "source": "emilkowalski/skills",
+      "author_verified": false,
+      "last_audit_date": "2026-12-23",
+      "audit_verdict": "approved",
+      "notes": "MEH-4467, asked by Sapir 23/12. Pinned emilkowalski/skills @82d613b20ae1ef6e8c1951232d8f8edabf784f95, MIT, one Markdown file read in full: no scripts, no network, no data access. It points to ../choreograph/SKILL.md, which is not installed; ignore the pointer. docs/DESIGN.md wins where the two differ.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "israeli-billing-receipts": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-12-24",
+      "audit_verdict": "review_needed",
+      "notes": "Authored internally (MEH-3180). Prose only: a checklist for changes that touch money (receipts, fees, refunds). No scripts, no shell, no network, no env reads.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "mehamakor-social-comments": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-12-27",
+      "audit_verdict": "review_needed",
+      "notes": "Mehamakor operations skill (replies to other people's posts), written with Sapir and copied from her claude.ai account on 2026-12-27 at her request. Prose only: one SKILL.md, no scripts, no shell, no network, no env reads. It drafts text; Sapir posts every reply herself.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    }
+  }
+}

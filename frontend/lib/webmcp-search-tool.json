@@ -1,0 +1,259 @@
+{
+  "name": "search_businesses",
+  "description": "Find approved local food businesses in Israel on Mehamakor. All filters are optional. Returns at most 20, each with its page URL. Text is Hebrew.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "maxLength": 200,
+        "description": "Free text over name, description and products, e.g. 'לחם מחמצת'."
+      },
+      "category": {
+        "type": "string",
+        "maxLength": 100,
+        "description": "A category name or slug from list_categories."
+      },
+      "city": {
+        "type": "string",
+        "maxLength": 100,
+        "description": "Hebrew city name. Businesses located there or delivering there."
+      },
+      "region": {
+        "type": "string",
+        "maxLength": 100,
+        "description": "Hebrew region word, e.g. 'הצפון', 'השרון', 'הנגב', 'גוש דן'. Businesses located in its towns."
+      },
+      "kosher": {
+        "type": "boolean",
+        "description": "Only businesses with a kashrut certificate on file."
+      },
+      "free_delivery": {
+        "type": "boolean",
+        "description": "Only businesses that say a delivery can be free: always, or from an order total they state (given in the business's delivery terms). With city, for that city."
+      },
+      "open_saturday": {
+        "type": "boolean",
+        "description": "Only businesses open on Saturday (Shabbat): their opening hours or order hours include Saturday. Businesses that gave no hours are left out."
+      },
+      "no_kashrut_certificate": {
+        "type": "boolean",
+        "description": "Only businesses whose owner said they have no kashrut certificate. Businesses that said nothing are left out."
+      },
+      "delivery_day": {
+        "type": "string",
+        "enum": [
+          "ראשון",
+          "שני",
+          "שלישי",
+          "רביעי",
+          "חמישי",
+          "שישי",
+          "שבת"
+        ],
+        "description": "Only businesses that deliver on this weekday."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 20,
+        "description": "How many businesses to return, 1 to 20. Default 10."
+      },
+      "offset": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000,
+        "description": "Skip this many results: pass next_offset from the previous call to get the next page."
+      },
+      "cursor": {
+        "type": "string",
+        "maxLength": 200,
+        "description": "Pass next_cursor from the previous call to get the next page. Unlike offset, a business that joins while you page does not repeat a row. Use cursor or offset, not both."
+      },
+      "diet": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "gluten_free",
+            "lactose_free",
+            "no_added_sugar",
+            "vegan",
+            "vegetarian"
+          ]
+        },
+        "uniqueItems": true,
+        "maxItems": 5,
+        "description": "Only businesses with at least one product carrying EACH of these diet marks. vegetarian also counts vegan products; vegan also counts a business that declares its whole range vegan. gluten_free, lactose_free and no_added_sugar are the business's own declaration: tell the user so, and that someone with a medical need should ask it."
+      },
+      "fully": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "vegan",
+            "vegetarian"
+          ]
+        },
+        "uniqueItems": true,
+        "maxItems": 2,
+        "description": "Only businesses that declare their WHOLE range vegan / vegetarian (stricter than diet)."
+      },
+      "allergen_free": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "gluten",
+            "milk",
+            "eggs",
+            "tree_nuts",
+            "peanuts",
+            "sesame",
+            "soy",
+            "fish",
+            "crustaceans",
+            "molluscs",
+            "celery",
+            "mustard",
+            "sulphites",
+            "lupin",
+            "fava_beans"
+          ]
+        },
+        "uniqueItems": true,
+        "maxItems": 15,
+        "description": "Only businesses with at least one product declared free of ALL of these allergens (the business's declaration; may_contain is separate)."
+      },
+      "kosher_level": {
+        "type": "string",
+        "enum": [
+          "mehadrin"
+        ],
+        "description": "Only businesses with a checked mehadrin (or stricter) kashrut certificate."
+      },
+      "kashrut_type": {
+        "type": "string",
+        "enum": [
+          "dairy",
+          "meat",
+          "parve"
+        ],
+        "description": "Only businesses whose checked kashrut is dairy / meat / parve."
+      },
+      "cuisine": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "mizrahi",
+            "mediterranean",
+            "israeli_modern",
+            "yemenite",
+            "ashkenazi",
+            "asian",
+            "italian",
+            "world"
+          ]
+        },
+        "uniqueItems": true,
+        "maxItems": 8,
+        "description": "Cooking style of prepared food; any of these."
+      },
+      "supervisor": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "sup-edah-charedit",
+            "sup-beit-yosef",
+            "sup-landa",
+            "sup-rubin",
+            "sup-machpud",
+            "sup-sheerit-israel",
+            "sup-chatam-sofer",
+            "sup-kehilot",
+            "sup-belz",
+            "sup-tzohar"
+          ]
+        },
+        "uniqueItems": true,
+        "maxItems": 10,
+        "description": "Supervised by any of these private kashrut bodies, by its checked document. NOT a kosher filter: some of these businesses have no rabbinate certificate (see supervision.kosher in each result)."
+      },
+      "service": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "delivery",
+            "pickup",
+            "walk_in_store"
+          ]
+        },
+        "uniqueItems": true,
+        "maxItems": 3,
+        "description": "How the user gets the food; businesses offering ANY of these. walk_in_store = a store with opening hours; pickup also counts walk-in stores and businesses whose site orders are collected at their address, as on the site."
+      },
+      "delivers_to": {
+        "type": "string",
+        "maxLength": 100,
+        "description": "Hebrew city name: businesses that deliver there (stricter than city, which also counts businesses located there). Joins the service group: with service it means delivers there OR offers one of those services, as on the site."
+      },
+      "takes_orders": {
+        "type": "boolean",
+        "description": "true: only businesses that take orders on Mehamakor (get_order_menu)."
+      },
+      "order_date": {
+        "type": "string",
+        "format": "date",
+        "maxLength": 10,
+        "description": "YYYY-MM-DD, today to 59 days ahead (Israel date). Only businesses with a free order time that day on Mehamakor."
+      },
+      "order_hours_open_now": {
+        "type": "boolean",
+        "description": "true: only businesses whose declared order hours (orders by message or phone) are open right now. Not about takes_orders."
+      },
+      "offers": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "rescue_today",
+            "group_buy",
+            "event",
+            "experience"
+          ]
+        },
+        "uniqueItems": true,
+        "maxItems": 4,
+        "description": "Businesses with ANY of these right now: rescue_today = a rescue bag today (search_rescue_bags), group_buy = an open group buy, event = an upcoming event, experience = a listed experience (the search_* tools)."
+      },
+      "verified": {
+        "type": "boolean",
+        "description": "true: only businesses whose licence Mehamakor checked and that is still current."
+      },
+      "in_season": {
+        "type": "boolean",
+        "description": "true: only businesses in season now: an editor marked them, or what they sell is in season this month (e.g. honey in August and September)."
+      },
+      "grass_fed": {
+        "type": "boolean",
+        "description": "true: only businesses that declare grass-fed animals."
+      },
+      "sort": {
+        "type": "string",
+        "enum": [
+          "newest",
+          "rating"
+        ],
+        "description": "newest or rating (highest first). Default: an order that changes daily."
+      }
+    },
+    "additionalProperties": false
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "untrustedContentHint": true
+  }
+}

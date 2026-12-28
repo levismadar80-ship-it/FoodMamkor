@@ -1,0 +1,45 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "app/**/{page,layout,loading,error,not-found,route}.{js,jsx}",
+    "app/**/page.{js,jsx}",
+    "middleware.js",
+    "next.config.js",
+    "instrumentation.js",
+    "instrumentation-client.js",
+    "sentry.server.config.js",
+    "sentry.edge.config.js",
+    "playwright.config.ts",
+    "e2e/**/*.spec.ts",
+    "vitest.config.js",
+    "e2e/self-skip.eslint.config.mjs",
+    "e2e/_redact-reporter.ts",
+    "__tests__/**/*.{js,jsx,ts,tsx}"
+  ],
+  "project": [
+    "app/**/*.{js,jsx,ts,tsx}",
+    "components/**/*.{js,jsx,ts,tsx}",
+    "lib/**/*.{js,jsx,ts,tsx}",
+    "e2e/**/*.ts"
+  ],
+  "ignore": [
+    "**/*.d.ts"
+  ],
+  "ignoreDependencies": [
+    "autoprefixer",
+    "postcss",
+    "tailwindcss"
+  ],
+  "ignoreIssues": {
+    "lib/generated/**": [
+      "exports",
+      "types"
+    ],
+    "lib/env.server.js": [
+      "files"
+    ],
+    "components/ui/index.js": [
+      "exports"
+    ]
+  }
+}

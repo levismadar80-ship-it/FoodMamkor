@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+state	חלונות ושורות סגורות: טקסט ב-200%	look	2	passed	2026-12-26	91ad6b9c17	project-files:train3/press-twice/evidence		על 91ad6b9c17 (רכבת 3) עם התיקונים של אותו שינוי, מסד לדוגמה חדש: spec 94 בטלפון מדומה 146 עברו, spec 96 בטלפון 144 ובמחשב 135, כל הדפים בלי חלוקה ללילות. לא נבדק: אייפון אמיתי, Safari.

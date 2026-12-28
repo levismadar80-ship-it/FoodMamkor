@@ -1,0 +1,28 @@
+# Module:   retired-wording.tsv (MEH-4780, 22/12/2026)
+# Purpose:  Sentences the owner replaced. When a decision changes a sentence,
+#           its old form gets a row here, and retired-wording-guard.sh lists
+#           every living file that still carries it: the red list is the to-do
+#           list (docs/decisions/README.md «When a decision changes»).
+# Format:   id <TAB> old wording (POSIX ERE) <TAB> say instead <TAB> decided
+#           <TAB> an example the row must catch <TAB> same-line exception ERE or -
+#           No ? * + { on a bare Hebrew letter: it is two bytes; use a group.
+# Leaving:  a row may go once it has matched nothing for a few months.
+descriptor-near-home	קרוב לבית, במקום אחד|עסק מקומיים קרוב לבית	the definition in ADR-047	Sapir 22/12/2026, ADR-047	אוכל טוב קרוב לבית, במקום אחד	-
+buy-directly	קונים ישירות מהם	«ההזמנה והתשלום ישירות מול בית העסק»	Sapir 22/12/2026, ADR-047	מוצאים אוכל וקונים ישירות מהם	-
+descriptor-en	near you, all in one place	the English definition in seo.home.description	Sapir 22/12/2026, ADR-047	Good food near you, all in one place	-
+chosen-personally	שבחרנו אישית|נבדק(ו|ת|ים)?[[:space:]]+אישית|hand-picked by us|we personally chose	«שבחרנו», «אנחנו מאשרות כל בית עסק לפני שהוא עולה לאתר»	Sapir 22/12/2026, ADR-047	בתי עסק שבחרנו אישית	-
+two-founders	ספיר וטופז|המייסדות של מהמקור|ממייסדות מהמקור|אחותי טופז|two founders|Sapir (\+|and|&) Topaz	one founder: «ספיר», «המייסדת»	Sapir 22/12/2026	ספיר וטופז, המייסדות של מהמקור	-
+founder-surname	ספיר לוי|Sapir Levi	ספיר שנפ	Sapir 22/12/2026	ספיר לוי	-
+approval-deadline	עד (3|שלושה) ימי עסקים	«בדרך כלל תוך 3 ימי עסקים» (nothing in the code enforces a deadline)	Sapir 22/12/2026, MEH-4779	נאשר את העמוד עד 3 ימי עסקים	זמן מענה|משלוח|החזר|זיכוי
+every-business-checked	כל בית עסק נבדק|every business is checked	«אנחנו מאשרות כל בית עסק»; «מאומת» only where documents were checked	Sapir 22/12/2026, ADR-022	כל בית עסק נבדק ידנית	-
+verified-review	ביקורת מאומתת|ביקורות מאומתות|verified reviews?	«ביקורת» (nobody verifies the purchase)	Sapir 22/12/2026, MEH-4779	12 ביקורות מאומתות	-
+home-hero-places	מהחווה, מהמאפייה|מזמינים ישירות מהמקור, במשלוח	עוגות, פירות, ירקות, שמנים ועוד, ישר מבתי העסק	Sapir 22/12/2026, MEH-4780	ישר מהמקור אליכם: מהחווה, מהמאפייה ומהמטבחים הקרובים	-
+owner-page-word	העמוד שלכם|עמוד העסק שלכם|עמוד בית העסק שלכם|הדף שלכם|צפייה בעמוד העסק	«החנות שלכם», ולסדנאות ולמארגנים «העמוד שלכם»	Sapir 23/12/2026, ADR-049	העמוד שלכם נשלח לבדיקה	פייסבוק|אינסטגרם|ORGANIZER|organizers|האירועים|מארגני|לאשר את העסק|לא «עמוד»
+owner-site-word	נכין לכם אתר|לכם אתר במהמקור|האתר שלכם (במהמקור|מוכן|נשלח|באוויר|חינם|בחינם|עולה)	«חנות אונליין במהמקור» בהצעה, «החנות שלכם» בכל מקום אחר	Sapir 23/12/2026, ADR-049	נכין לכם אתר במהמקור	-
+site-platform	פלטפורמה (ישראלית )?לאוכל|בתי עסק מקומיים מורשים	SITE_ROLE in moderation_prompt.py, the words of ADR-047	Sapir 22/12/2026, ADR-047	אתר מהמקור — פלטפורמה לאוכל בריא ומקומי	/experiences meta description
+every-business-verified	מאמתות (כל )?בית עסק	«מאשרות»; «מאומת» only where documents were checked	Sapir 22/12/2026, ADR-022	איך אנחנו מאמתות בית עסק	-
+reject-needs-licence	(למשל )?התקבל רישיון	«אם משהו השתנה»: a business may join without a licence, without the «מאומת» badge	Sapir 17/11/2026, 25/12/2026	אם המצב השתנה (למשל התקבל רישיון)	-
+claim-link-days	הקישור בתוקף 14 (יום|ימים)	leave the validity out of a message to a business; send a new link when one expired	outreach skill «קישור שפג», Sapir 25/12/2026	בדיקה קצרה. הקישור בתוקף 14 יום.	אחרי שהיא שולחת לבדיקה
+business-was-checked	בודק כל בית עסק|בודקת כל בית עסק|בודקות כל בית עסק|שהעסק נבדק|בדקנו את העסק|נבחר ואושר ידנית|each hand-picked|checks every business	«מאשרות כל בית עסק», and name the document where one was checked	Sapir 22/12/2026, ADR-022	מישהו מהצוות בודק כל בית עסק לפני שהוא עולה לאתר	-
+find-in-business	חיפוש בעסק	«חיפוש בבית העסק»	Sapir 26/12/2026	חיפוש בעסק	-
+theme-by-device	לפי המכשיר	«אוטומטי», the word chosen 06/12/2026 (ThemePicker.jsx)	Sapir 26/12/2026: «לא מובן»	לפי המכשיר	-

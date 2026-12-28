@@ -1,0 +1,129 @@
+# MEH-3523 — backend routes with no caller in frontend/, each with a reason.
+# Format: METHOD<TAB>PATH<TAB>REASON[<TAB>DETAIL]. Reasons and rules:
+# scripts/checks/lib/unwired_routes.py. This file only shrinks: a route that
+# gets a caller (or is deleted) must leave it, and a new unwired route fails.
+#
+# --- the scanner misses a call built from a variable; DETAIL is the real caller
+GET	/openapi-public.json	scanner-miss	frontend/app/openapi.json/route.js
+POST	/delivery-waitlist/unsubscribe	scanner-miss	frontend/app/[locale]/delivery-waitlist/unsubscribe/UnsubscribeClient.jsx
+GET	/search/products	scanner-miss	frontend/components/SearchProductRow.jsx
+GET	/producers/{_}/kashrut-cert/{_}	scanner-miss	frontend/components/KashrutBadgeStrip.jsx
+POST	/newsletter/unsubscribe	scanner-miss	frontend/app/[locale]/newsletter/unsubscribe/UnsubscribeClient.jsx
+POST	/weekly-summary/unsubscribe	scanner-miss	frontend/app/[locale]/unsubscribe/weekly/UnsubscribeClient.jsx
+POST	/owner-emails/unsubscribe	scanner-miss	frontend/app/[locale]/unsubscribe/owner/OwnerUnsubscribeClient.jsx
+POST	/newsletter/confirm	scanner-miss	frontend/app/[locale]/newsletter/confirm/ConfirmClient.jsx
+POST	/order-destinations/unsubscribe	scanner-miss	frontend/app/[locale]/unsubscribe/order-copies/UnsubscribeClient.jsx
+POST	/cart-reminders/unsubscribe	scanner-miss	frontend/app/[locale]/unsubscribe/cart-reminders/UnsubscribeClient.jsx
+PUT	/users/me/saved-carts/{_}	scanner-miss	frontend/lib/saved-cart-server.js
+DELETE	/users/me/saved-carts/{_}	scanner-miss	frontend/lib/saved-cart-server.js
+GET	/organizers/{_}	scanner-miss	frontend/app/[locale]/organizers/[slug]/page.js
+POST	/producers/me/page-fill/read	scanner-miss	frontend/app/[locale]/producer/dashboard/edit/page.js
+POST	/admin/producers/{_}/page-fill/read	scanner-miss	frontend/app/[locale]/admin/producers/[id]/edit/page.js
+GET	/producers/me/weekly-summary	scanner-miss	frontend/components/producer/WeeklySummaryToggle.jsx
+PATCH	/producers/me/weekly-summary	scanner-miss	frontend/components/producer/WeeklySummaryToggle.jsx
+POST	/producers/me/verify-phone	scanner-miss	frontend/components/PhoneVerifyCard.jsx
+POST	/producers/me/verify-phone/confirm	scanner-miss	frontend/components/PhoneVerifyCard.jsx
+POST	/users/me/verify-phone	scanner-miss	frontend/components/PhoneVerifyCard.jsx
+POST	/users/me/verify-phone/confirm	scanner-miss	frontend/components/PhoneVerifyCard.jsx
+POST	/producers/me/product-description/suggest	scanner-miss	frontend/components/ProductDescriptionSuggest.jsx
+POST	/admin/producers/{_}/product-description/suggest	scanner-miss	frontend/components/ProductDescriptionSuggest.jsx
+GET	/events/{_}/registrations	scanner-miss	frontend/components/RegistrationsList.jsx
+POST	/events/{_}/registrations	scanner-miss	frontend/components/RegistrationCta.jsx
+GET	/admin/producers/{_}/locations	scanner-miss	frontend/components/admin/ProducerForm.jsx
+POST	/admin/producers/{_}/locations	scanner-miss	frontend/components/admin/ProducerForm.jsx
+PUT	/admin/producers/{_}/locations/{_}	scanner-miss	frontend/components/admin/ProducerForm.jsx
+DELETE	/admin/producers/{_}/locations/{_}	scanner-miss	frontend/components/admin/ProducerForm.jsx
+GET	/producers/{_}/recipes/{_}	scanner-miss	frontend/app/[locale]/[slug]/recipes/[recipe_id]/page.jsx
+PUT	/admin/producers/{_}/product-order	scanner-miss	frontend/components/ProductOrganizer.jsx
+PUT	/admin/producers/{_}/products/{_}/group	scanner-miss	frontend/components/ProductOrganizer.jsx
+PUT	/admin/producers/{_}/product-groups/assign	scanner-miss	frontend/components/ProductOrganizer.jsx
+POST	/admin/producers/{_}/product-groups/suggest	scanner-miss	frontend/components/ProductGroupSuggest.jsx
+GET	/producers/me/product-groups	scanner-miss	frontend/components/ProductOrganizer.jsx
+PUT	/producers/me/product-groups	scanner-miss	frontend/components/ProductOrganizer.jsx
+PUT	/producers/me/product-order	scanner-miss	frontend/components/ProductOrganizer.jsx
+PUT	/producers/me/products/{_}/group	scanner-miss	frontend/components/ProductOrganizer.jsx
+PUT	/producers/me/product-groups/assign	scanner-miss	frontend/components/ProductOrganizer.jsx
+POST	/producers/me/product-groups/suggest	scanner-miss	frontend/components/ProductGroupSuggest.jsx
+GET	/organizers	scanner-miss	frontend/app/sitemap.js
+#
+# --- outside callers
+# The golden E2E (staging smoke) asks each admin queue directly.
+GET	/admin/producers/pending	scanner-miss	frontend/e2e/golden/07-a1-admin.spec.ts
+GET	/admin/recipes/pending	scanner-miss	frontend/e2e/golden/07-a1-admin.spec.ts
+# Called by hand with an admin token; the doc says how.
+POST	/admin/seed-cities	ops-manual	docs/DEPLOYMENT.md
+GET	/webhook/whatsapp	webhook
+POST	/webhook/resend	webhook
+POST	/webhook/whatsapp	webhook
+# MEH-2109: the owner MCP server and its OAuth — called by AI apps (an outside client), never by the site.
+GET	/mcp	webhook
+GET	/mcp/owner	webhook
+POST	/mcp/owner	webhook
+GET	/mcp/customer	webhook
+GET	/mcp/admin	webhook
+POST	/mcp/admin	webhook
+GET	/.well-known/oauth-protected-resource/api/mcp/admin	webhook
+POST	/mcp/customer	webhook
+# MEH-3962: the owner's private calendar feed — read by her calendar app (Google, iPhone), never by the site.
+GET	/calendar/orders/{_}.ics	webhook
+HEAD	/calendar/orders/{_}.ics	webhook
+GET	/.well-known/oauth-protected-resource/api/mcp/customer	webhook
+GET	/.well-known/oauth-protected-resource	webhook
+GET	/.well-known/oauth-protected-resource/api/mcp/owner	webhook
+GET	/.well-known/oauth-authorization-server	webhook
+POST	/oauth/register	webhook
+POST	/oauth/token	webhook
+POST	/oauth/revoke	webhook
+POST	/oauth/authorize/approve	scanner-miss	frontend/app/[locale]/oauth/authorize/OAuthAuthorizeClient.jsx
+POST	/oauth/authorize/deny	scanner-miss	frontend/app/[locale]/oauth/authorize/OAuthAuthorizeClient.jsx
+GET	/recipes/in-season	scanner-miss	frontend/app/[locale]/page.js
+POST	/producers/me/catalog-connections/{_}/run	scanner-miss	frontend/components/CatalogSync.jsx
+# MEH-4310: the leads Google Sheet's Apps Script pulls it with a shared secret.
+GET	/internal/leads-sync	webhook
+GET	/health	health
+GET	/health/places	health
+GET	/health/ai	health
+GET	/health/whatsapp	health
+GET	/health/email	health
+GET	/health/liveness	health
+GET	/health/readiness	health
+#
+# --- real gaps: built on the server, no screen yet. Each has its card.
+GET	/admin/holiday-campaigns	pending-ui	MEH-4210
+GET	/admin/holiday-campaigns/audience	pending-ui	MEH-4210
+POST	/admin/holiday-campaigns	pending-ui	MEH-4210
+PUT	/admin/holiday-campaigns/{_}	pending-ui	MEH-4210
+POST	/admin/holiday-campaigns/{_}/approve	pending-ui	MEH-4210
+POST	/admin/holiday-campaigns/{_}/cancel	pending-ui	MEH-4210
+PUT	/admin/producers/{_}/video	admin-no-ui	MEH-4856
+DELETE	/admin/producers/{_}/video	admin-no-ui	MEH-4856
+GET	/admin/producers/{_}/order-destinations	pending-ui	MEH-4856
+POST	/admin/producers/{_}/order-destinations	pending-ui	MEH-4856
+DELETE	/admin/producers/{_}/order-destinations/{_}	pending-ui	MEH-4856
+POST	/admin/producers/{_}/order-destinations/{_}/resume	pending-ui	MEH-4856
+DELETE	/producers/me/option-groups/{_}	scanner-miss	frontend/lib/option-groups.js
+GET	/producers/me/option-groups	scanner-miss	frontend/lib/option-groups.js
+POST	/producers/me/option-groups	scanner-miss	frontend/lib/option-groups.js
+PUT	/producers/me/option-groups/{_}	scanner-miss	frontend/lib/option-groups.js
+PUT	/producers/me/option-groups/{_}/options/{_}/stock	scanner-miss	frontend/lib/option-groups.js
+PUT	/producers/me/option-groups/{_}/products	scanner-miss	frontend/lib/option-groups.js
+GET	/shared-favorites/{_}	scanner-miss	frontend/app/[locale]/favorites/shared/[token]/page.js
+#
+# --- old spellings kept through a release, each with the card that removes it
+POST	/rescue/orders/{_}/no_show	unused	MEH-3711
+GET	/admin/pages/{_}	unused	MEH-4467
+PUT	/admin/pages/{_}	unused	MEH-4467
+#
+# --- the owners' passkeys: the server ships first, off by OWNER_PASSKEYS_ON; the settings card and login button wire them
+#
+# --- the site calls these, by a path the scanner cannot read (built from a variable)
+POST	/producers/me/locations	scanner-miss	frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx
+DELETE	/producers/me/locations/{_}	scanner-miss	frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx
+GET	/producers/me/recipes	scanner-miss	frontend/app/[locale]/producer/dashboard/recipes/page.js
+DELETE	/producers/me/recipes/{_}	scanner-miss	frontend/app/[locale]/producer/dashboard/recipes/page.js
+GET	/producers/me/recipes/{_}	scanner-miss	frontend/app/[locale]/producer/dashboard/recipes/[id]/edit/page.js
+GET	/events	scanner-miss	frontend/lib/listing-supply.js
+POST	/experiences/{_}/registrations	scanner-miss	frontend/components/RegistrationCta.jsx
+PUT	/admin/producers/{_}/product-groups	scanner-miss	frontend/components/ProductOrganizer.jsx
+# called by pages opened before the site moved to POST; LEGACY(2027-02-28) in auth.py
+GET	/auth/verify-email	unused	MEH-4467

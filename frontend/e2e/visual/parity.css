@@ -1,0 +1,73 @@
+/*
+ * MEH-991 Chunk 3 — VRT determinism stylesheet, injected per-screenshot via
+ * toHaveScreenshot({ stylePath }). NOT shipped to users.
+ *
+ * Rule of thumb: MASK regions whose *content* varies (live data — handled in
+ * parity.spec.ts), HIDE regions whose *presence* varies (calendar-dependent
+ * banners) — a mask can't compensate for the layout shift of a section that
+ * appears and disappears with the date.
+ */
+
+/* Date/weekday-dependent surfaces — presence varies by calendar day.
+ * MEH-3080 (11/12): the holiday shelf now sits inside the one seasonal section
+ * (holiday heading, story line, shelf, season items), whose whole shape follows
+ * the date, so the section is hidden with it. */
+[data-testid="home-season"],
+[data-testid="home-holiday-shelf"],
+[data-testid="friday-delivery-strip"] {
+  display: none !important;
+}
+
+/* MEH-1917: the "היום" chip on the weekly order-window list marks whichever day
+ * it currently is in Asia/Jerusalem, so its POSITION moves with the calendar —
+ * a baseline captured on a Sunday disagrees with every other day of the week.
+ * Presence varies by date → HIDE, per the rule of thumb above. Belt-and-braces
+ * today: the panel is collapsed by default and the block sits far below the
+ * fold, and the producer-detail shots are viewport-only (see the fullPage note
+ * in parity.spec.ts), so no current baseline can reach it. This exists so that
+ * stops being load-bearing the moment a shot grows or the section moves up. */
+[data-testid="order-window-today-chip"] {
+  display: none !important;
+}
+
+/* The policy line shows for about a month after a material change
+ * (lib/policy-notice.js). Presence varies by date → HIDE. */
+[data-policy-notice] {
+  display: none !important;
+}
+
+/* app/globals.css pulls home's photo under the phone header only on a page with
+ * no notice. With the notice hidden here, the photo must be pulled up as on the
+ * days it does not show, or the frame opens with an empty band. */
+@media (width < 768px) {
+  body:has([data-home-search-header]) #main-content > [data-home-root] {
+    margin-top: calc(-1 * var(--chrome-top)) !important;
+  }
+}
+
+/* Cookie-consent banner overlays the bottom of the viewport until it gets a
+ * localStorage flag; the spec pre-seeds consent, this is belt-and-braces. */
+.cookie-banner {
+  display: none !important;
+}
+
+/* MEH-1583: the CustomCursor dot (components/CustomCursor.jsx:122) follows the
+ * mouse and scales up on hover, so every CLICK-then-shoot test parks a green
+ * disc on the element it just clicked — its position tracks the click
+ * coordinates, which move with layout. It is already baked into the
+ * producer-detail-phone-revealed baseline (renamed -phone-single, no click, in
+ * MEH-2775; the two-channel-revealed shot still clicks), sitting on the row that
+ * baseline exists to prove. Presence varies with interaction, so HIDE. */
+.custom-cursor {
+  display: none !important;
+}
+
+/* Kill residual CSS animation/transition frames beyond reducedMotion. */
+*,
+*::before,
+*::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}

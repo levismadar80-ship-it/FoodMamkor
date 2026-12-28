@@ -1,0 +1,271 @@
+cases:
+  - name: pr-4145
+    base: 9d7e7a29cbba7120dfa6cd9631a6ad35340bdbef
+    head: 8776e7c486630bde58e038df40b3abf3a3a69bbd
+    expected_findings:
+      - file: frontend/e2e/marketing/join-screenshots.mjs
+        line: 553
+        severity: important
+        summary: "The \"business page rendered almost no text\" pre-flight check can no longer fail, because apiText (the producer and reviews JSON, always well over 500 characters) is appended to the same body string that the body.length < 500 check reads."
+        failure_scenario: "The page renders empty, the API JSON adds 2,000 characters, and the check passes."
+      - file: frontend/e2e/marketing/join-screenshots.mjs
+        line: 553
+        severity: important
+        summary: "page.textContent(\"body\") counts inline script contents, and Next inlines the RSC payload there, so the length floor passes even on an empty page; the visible text is innerText."
+        failure_scenario: "An empty error page carries 200,000 characters of inline script and passes the floor."
+    source: "PR 4145, fixed in PR 4152"
+  - name: pr-5708
+    base: 0569b4d86174a770fe9ab037e13ed67c530c928d
+    head: 6a2c20bfce8e064d3a0d6f9a4f4a5533ac14c08b
+    expected_findings:
+      - file: backend/app/services/product_order_menu.py
+        line: 238
+        severity: important
+        summary: "Slots are now expanded per pickup point, but the per-slot cap (_full_slot_starts and the auto-confirm cap) still counts every order at a start time together, so orders at one pickup point fill the same hour at every other point."
+        failure_scenario: The cap is 3 per slot; 3 orders at point A for 10:00 hide 10:00 at point B too.
+    source: "PR 5708, fixed in PR 5720"
+  - name: pr-4250
+    base: 892ea5f4833614f853b291e4aec6af3433240aa5
+    head: aab455418f06e7308f02699979e134c9b851e582
+    expected_findings:
+      - file: backend/app/routers/group_buys.py
+        line: 569
+        severity: important
+        summary: "The admin status route now accepts only the owner's transition table and checks expected_status, but the admin group-buys page still offers a button for every status and sends no expected_status, so most clicks get a 409."
+        failure_scenario: "An admin clicks \"cancelled\" then \"open\" on a group buy, gets 409, and the error banner stays."
+    source: "PR 4250, fixed in PR 4258"
+  - name: pr-5798
+    base: 1431e3708f1f58d5a94e220c2c8a20ef4cbdd82a
+    head: 8914f7ff79667a34bf1e7769dfc8b06a4beb5521
+    expected_findings: []
+    source: PR 5798
+    labels:
+      - answer: real
+        file: scripts/backup_production_db.py
+        line: 234
+        summary: "Nothing in the log proves the new name was read. `load_config` writes a line only when it falls back to a legacy name, so a run that reads R2_BACKUP_* says nothing about names. ENVIRONMENT.md rule 7(א) says the script prints which name it found, and the step (ב) runbook says to confirm the new name … [+277 chars]"
+      - answer: not_worth_raising
+        file: scripts/backup_production_db.py
+        line: 219
+        summary: "If only some of the new names are set, one run can use a key from one R2 token and a secret from another, or the new key with the old bucket. Nothing reports the mix. `_resolve_env` picks new or legacy for each variable on its own, so it happens whenever step (b) adds the three `R2_BACKUP_*` values … [+266 chars]"
+      - answer: not_worth_raising
+        file: docs/DEPLOYMENT.md
+        line: 1912
+        summary: "The runbook for creating the cron service says to copy the R2 variables 'from the backup-cron service, production'. This step is what creates that service, so there is nothing to copy from. The new names are also not set anywhere yet (env-registry has `set_in = []`). The old text said to copy them f… [+214 chars]"
+  - name: pr-5781
+    base: dc3255a5c97a747b6d0ca971ea5693e4f14a62dd
+    head: 60fafcb1231266d466c85c44ad4bebfea5e30d95
+    expected_findings: []
+    source: PR 5781
+    labels:
+      - answer: not_worth_raising
+        file: frontend/e2e/flows/manual/home-01.spec.ts
+        line: 489
+        summary: "The test «the verification chip carries the taxonomy label…» is likely to fail now. It still uses `mockApi(page)` + `gotoHome(page)` on a plain `/`, and it expects the count-gated `chip-verified` (`gate: \"count\", gateMin: 1`) in the sheet. This PR moved the sibling test at :564 to `gotoFixtureFeed` … [+222 chars]"
+      - answer: not_worth_raising
+        file: frontend/lib/use-catalog-snapshot.js
+        line: 90
+        summary: "A seeded snapshot is always marked complete, even when ProducersFeedSchema dropped rows from the server list. The fetch path at line 54 computes `complete` from the parsed length against X-Total-Count, so a dropped row there makes `complete` false. The seed path hardcodes `complete: true`, so the tw… [+219 chars]"
+  - name: pr-5730
+    base: 81e7fc3d80ddc058de025de94469bcd521d97715
+    head: 91cdffd5306d912d8ab239a9371830167e2b0dff
+    expected_findings: []
+    source: PR 5730
+    labels:
+      - answer: not_worth_raising
+        file: frontend/components/dashboard/orders/OrderDayRow.jsx
+        line: 121
+        summary: "A site order confirmed less than 26 hours before its slot gets no reminder at all. The site sends none, and the day sheet hides the link because the order's source is not 'owner'. The gate `order.source === \"owner\"` rests on 'the site already reminds the buyer the day before', but `product_order_out… [+357 chars]"
+
+  - name: pr-3883
+    base: 22e1a2b3b6022edd69785290b653ccd014658173
+    head: 66303b8ce309703cd2dd6c64fff37e833f3b7dbd
+    expected_findings:
+      - file: "frontend/app/[locale]/map/state/useProducersFeed.js"
+        line: 58
+        severity: important
+        summary: "The filtered load is chained through the `then` callback, but `then` is only invoked on\nthe success path of `loadProducers`. When the unfiltered snapshot response fails Zod validation\n(the early `handleLoadFailure(...); return;`) or the request rejects (`.catch(handleLoadFailure)`),\n`then` never runs, so the filtered fetch for the URL chips is never issued. `.finally` also still\nclears the loading flag. A deep link to the map with filters ends up with an empty map while the\nchip shows as pressed."
+        failure_scenario: "A buyer opens /map?on_site=1 from the list. The first request for the unfiltered\nproducer snapshot times out (or returns a malformed body). handleLoadFailure shows the error toast,\n`then` is skipped, no second request for the on_site filter is made, and the map stays empty with\nthe on-site chip active."
+    source: "PR 3883, fixed in PR 3886"
+  - name: pr-4181
+    base: eb7eff54dfff38356b2cd7e8c677d9259d4897a9
+    head: d9cf5faa1f1202d3fa21a73424da7d38fd6cc993
+    expected_findings: []
+    source: "PR 4181, control for PR 3883"
+    labels:
+      - answer: real
+        file: "frontend/app/[locale]/map/MapClient.jsx"
+        line: 735
+        summary: "Coming back to /map can lose the open business and delete the saved selection. The restore only looks in the first-load list (`filteredByCategory`), which is the unfiltered, unbounded `/producers` call capped at 100 rows (`producers.py:229`). A business picked after «חפשו באזור זה» (geo refetch via … [+324 chars]"
+      - answer: real
+        file: frontend/e2e/flows/manual/map-back-restore.spec.ts
+        line: 52
+        summary: "After goBack, waitForMap only checks that window.__MAP_CENTER__ is not undefined. If the producer link navigates client-side (likely a Next Link; I could not confirm it), window still holds the first visit's value, so the wait returns at once and `center` is read before the map remounts. Fix: delete… [+97 chars]"
+      - answer: not_worth_raising
+        file: "frontend/app/[locale]/map/MapClient.jsx"
+        line: 730
+        summary: "The saved business reopens on any visit to /map within 30 minutes, not only when coming back with Back. The restore effect reads the session record on mount and has no check for how the visitor arrived, so the BottomNav map tab, a header link or the home list's «הצגה במפה» link all reopen an old car… [+324 chars]"
+      - answer: not_worth_raising
+        file: "frontend/app/[locale]/map/MapClient.jsx"
+        line: 752
+        summary: "With the select-then-tap gesture the saved camera can be the one from before the map moved to the business. The persist effect writes the selection right away and keeps the camera already saved. The camera for the pick is only saved on the moveend after `focusProducer` (a 250 ms delay plus a 1.2 s f… [+305 chars]"
+      - answer: not_worth_raising
+        file: "frontend/app/[locale]/map/state/useMapSync.js"
+        line: 181
+        summary: "On a phone the restored card can end up scrolled out of view. `restoreSelection` mounts `MobileSheetSelectedCard` as the first child of the sheet's scroller, and that component's `useLayoutEffect` (MobileSheetSelectedCard.jsx:55-65) always adds the panel's height to `scroller.scrollTop` so the list … [+337 chars]"
+  - name: pr-4732
+    base: 62f8d9dd519bf5fc8608b1110b24b56fd948821d
+    head: 33fab4c63afef14e350f49801482a28a162c067c
+    expected_findings:
+      - file: backend/app/routers/producer_draft_preview.py
+        line: 134
+        severity: important
+        summary: "The new GET /producer-preview/{token} route carries a signed 14-day bearer JWT in the URL\npath (and the page form /draft-preview/<token> can arrive as a Referer), but `_URL_TOKEN_PATTERNS`\nin backend/app/utils/pii.py was not extended. That list already scrubs /claim/, /owner-invite/ and\nsimilar token paths from Sentry transaction names, URLs and logs; this path is not matched, so the\npreview token is stored in clear in backend error reports and request logs. Anyone with access to\nthose can open the unpublished draft before the business has agreed. The PR message says the token\nis redacted from Sentry, but only the frontend side was changed."
+        failure_scenario: "An admin sends a draft business its preview link. The recipient opens it and the\nbackend raises an error while serving /producer-preview/eyJabc.def.ghi. The Sentry event URL and\ntransaction name contain the whole token, which stays readable by anyone with Sentry or log access\nfor the life of the link."
+    source: "PR 4732, fixed in PR 4812"
+  - name: pr-4050
+    base: a5b8880675dc230c1c052b701ecfe57cc1956034
+    head: d40ae0e6725e3628b65dfe92b144f651e258d5dc
+    expected_findings: []
+    source: "PR 4050, control for PR 4732"
+    labels:
+      - answer: not_worth_raising
+        file: "frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx"
+        line: 57
+        summary: "The «תגים» summary says «2 תגים פעילים» for a business that declared both vegan and vegetarian, but the public card shows only one badge for it. `activeTagCount` counts `vegan_scope === \"all\"` and `vegetarian_scope === \"all\"` as two tags, while `lib/badges.js:420` hides `vegetarian_all` whenever `ve… [+337 chars]"
+  - name: pr-3634
+    base: 1c8e9f678855bc0f3c4ffb884b95e82d082c48de
+    head: 6f0340ca320c3951e35e9d6c066c69f0f93572b9
+    expected_findings:
+      - file: "frontend/app/[locale]/admin/reviews/page.jsx"
+        line: 349
+        severity: important
+        summary: "The hide/unhide button is set `disabled={togglingIds.has(r.id)}` while its request is in\nflight. Chromium moves keyboard focus off a button that becomes disabled, to the page body, so after\nevery hide or unhide a keyboard-only admin loses their place in the table and is sent back to the\ntop of the page. The in-flight guard should live in `toggleHidden` with `aria-disabled` on the button,\nso the button keeps focus."
+        failure_scenario: "An admin tabs to the hide button of the fifth review row and presses Enter. While\nthe PUT is pending the button turns disabled and focus falls to the document body; the next Tab\nstarts again from the top of the page instead of moving to the next row's button."
+    source: "PR 3634, fixed in PR 3646"
+  - name: pr-3558
+    base: 8cefa5c9bf04c980ec7000f7705e93be76abf65a
+    head: 51168bd8b1fe9065194dc59b31e9cb5a931d65de
+    expected_findings: []
+    source: "PR 3558, control for PR 3634"
+    labels:
+      - answer: real
+        file: backend/app/routers/reviews.py
+        line: 338
+        summary: "After this purge, a customer who contacted a WhatsApp-primary business more than about 90 days ago can no longer leave a first review and gets a 403. The review form accepts a WhatsApp click as proof of contact (via `producer_whatsapp_clicks.user_id`), and `run_purge` now deletes those rows after 90… [+350 chars]"
+  - name: pr-3621
+    base: bb14ae67800be020b27d7d1577372e359278ba11
+    head: 66dc06a9b1287d846260f58ed8faa0f17450c695
+    expected_findings:
+      - file: backend/app/routers/reviews.py
+        line: 111
+        severity: important
+        summary: "A moderation fail-open (no AI client, API error, unreadable reply) makes _moderate_review_body\nreturn \"APPROVED\", and _checked_ai_status stores that on the row as ai_moderation_status. _ai_status_for_write\nthen returns the stored verdict whenever the body is unchanged and the status is not None, so the\nreview is never sent to the model again, even after the API recovers. A review that was never actually\nchecked stays permanently labelled APPROVED, and the admin FLAGGED view cannot surface it. The fail-open\ncase needs to be stored as NULL (no verdict) so the next save re-checks."
+        failure_scenario: "The AI key is missing when a user posts a review whose body is \"Awful scam, call\n050-0000000 for a better deal\". Moderation fails open, the review publishes and the row stores APPROVED.\nThe key is restored later and the author re-saves the same body, but the unchanged body returns\nthe stored APPROVED without calling the model, so the review is never flagged for the admin."
+    source: "PR 3621, fixed in PR 3648"
+  - name: pr-3601
+    base: cff89e59cfe1b8cc72985bb7926ebadf419eca88
+    head: cae932eaca912d2ffa7baadcddc04d1809a02444
+    expected_findings: []
+    source: "PR 3601, control for PR 3621"
+    labels:
+      - answer: real
+        file: scripts/docs/knowledge_freshness.py
+        line: 55
+        summary: "One of the three watched docs, docs/PROJECT_INSTRUCTIONS.md, does not exist (only PROJECT_INSTRUCTIONS_AUDIT.md is tracked). For a missing file doc_findings returns only a NOTICE, and run-all.sh surfaces only WARNING/WARNED, so this doc is silently never checked while README.md advertises it as watc… [+87 chars]"
+      - answer: not_worth_raising
+        file: scripts/docs/knowledge_freshness.py
+        line: 59
+        summary: "On Windows, both handoff-check and archive-handoff crash unless the `tzdata` package is installed. The cause is `ZoneInfo(\"Asia/Jerusalem\")`: Windows has no system tz database. The self-test never calls today_from, so the preflight passes and then the real check throws ZoneInfoNotFoundError. Fix: ca… [+118 chars]"
+      - answer: not_worth_raising
+        file: scripts/docs/knowledge_freshness.py
+        line: 140
+        summary: "The archiver leaves undated subsections of old sessions behind in HANDOFF.md as orphans. Every `## ` line starts a new section and undated ones are always kept, so subsections like `## Next session pickup` (HANDOFF.md:13419), `## Session ledger` (:13668) and `## MEH-1748 scope note` (:1647) stay whi… [+258 chars]"
+      - answer: not_worth_raising
+        file: docs/ci/meh-2346-session-start-handoff.patch.md
+        line: 31
+        summary: "Following the patch as written breaks session-start.sh. It says to replace 'everything from `### docs/CHANGELOG.md` through the HANDOFF `fi`'. But in the real hook, `### docs/CHANGELOG.md (latest 15 lines)` is the last line inside the opening OUTPUT=\"...\" string, whose closing quote comes right afte… [+344 chars]"
+      - answer: not_worth_raising
+        file: scripts/docs/knowledge_freshness.py
+        line: 107
+        summary: "HANDOFF is split into sections on every line that starts with `## `, with no tracking of code fences. A fenced markdown or diff example containing a `## YYYY-MM-DD` line becomes a section boundary. The archiver can then move half a section and leave an unclosed fence in HANDOFF.md. The checker also … [+110 chars]"
+      - answer: not_worth_raising
+        file: scripts/docs/knowledge_freshness.py
+        line: 205
+        summary: "The two warn-only guards can fail the Repo guards job because of what HANDOFF.md or CONTEXT.md contain. The self-test runs before every guard call and includes `real/HANDOFF-has-dated-sections` and `real/CONTEXT-has-last-reviewed`; if either is false, both guards exit 1. Fix: move these checks on th… [+165 chars]"
+  - name: pr-1667
+    base: 281673b00d322d35a2f127cf0f4865e1a0972bc6
+    head: caf871ac643204f385d09577ff425ab40f7db9f0
+    expected_findings:
+      - file: frontend/lib/analytics.js
+        line: 15
+        severity: important
+        summary: "The PR makes lib/analytics.js load posthog-js and send events to NEXT_PUBLIC_POSTHOG_HOST,\ndefaulting to https://eu.posthog.com, but the Content-Security-Policy built in next.config.js is\nnot extended. connect-src (and script-src) list no PostHog origin, so once NEXT_PUBLIC_POSTHOG_KEY\nis set in production every capture request and the remote-config script are blocked by the browser.\nThe default host is also the PostHog app UI rather than its ingestion host."
+        failure_scenario: "The owner sets NEXT_PUBLIC_POSTHOG_KEY in the production environment and a visitor\naccepts all cookies on /register/producer. trackEvent calls posthog.capture, the browser refuses\nthe request to the PostHog host with a CSP connect-src violation, and no funnel event ever arrives."
+    source: "PR 1667, fixed in PR 3845"
+  - name: pr-1849
+    base: 299ff8c7ec27138d23b559ec6fb0ea139fbcccd7
+    head: 45b885f18e042cc9aa3f4a6706f7f8eeea8c4760
+    expected_findings: []
+    source: "PR 1849, control for PR 1667"
+    labels:
+      - answer: not_worth_raising
+        file: "frontend/app/[locale]/producer/dashboard/edit/cards.jsx"
+        line: 1079
+        summary: "Screen readers may not announce the license save success. The status `<p role=\"status\">` is created at the moment it already contains its text. Many screen readers (VoiceOver, NVDA with some browsers) only announce changes inside a live region that already exists. The old code kept a permanent `aria… [+206 chars]"
+      - answer: not_worth_raising
+        file: HANDOFF.md
+        line: 25
+        summary: "HANDOFF.md now contains a stray merge-conflict marker. The branch adds `>>>>>>> origin/staging` at the end of the MEH-1074 session-3 section, and the matching `<<<<<<<` and `=======` lines are missing. This comes from a staging merge that was resolved by hand and only partly cleaned up. Fix: delete … [+61 chars]"
+      - answer: not_worth_raising
+        file: "frontend/app/[locale]/producer/dashboard/ChangesRequestedBanner.jsx"
+        line: 61
+        summary: "The \"sent for review\" panel does not last for the session as the PR claims. It disappears as soon as the producer leaves the Overview page. `status` is local `useState` in a component that `dashboard/page.js:325` renders, so going to `/producer/dashboard/edit` (the banner's own CTA) and coming back … [+273 chars]"
+      - answer: not_worth_raising
+        file: "frontend/app/[locale]/producer/dashboard/edit/cards.jsx"
+        line: 1024
+        summary: "The success message can now show permanently while the card still counts as unsaved. `onSave` stores the trimmed value (`value.trim() || null`), but the local `value` keeps its spaces, so `dirty = value !== seed` stays true. Before, the 3s timeout hid the contradiction; now \"נשמר\" sits next to an en… [+139 chars]"
+  - name: pr-113
+    base: d2af93fbe29ccd7683b73513a13da93f4e9ca093
+    head: d8652c4d1a3764413c427bef856bd9a9f449b959
+    expected_findings:
+      - file: frontend/components/Header.jsx
+        line: 407
+        severity: important
+        summary: "The avatar dropdown panel is positioned with insetInlineStart: 0 inside a relative wrapper\nthat sits in the last column of the desktop header grid (justify-self-end). On a Hebrew (RTL) page\nthat column is the visual left edge, so the panel hangs from the avatar's inline start and opens\nfurther to the left, away from the page. With minWidth 160 and a 34px avatar a large part of the\nmenu lies past the left edge of the screen, so the first characters of every row are clipped. It\nshould hang from the inline end so it opens into the page."
+        failure_scenario: "A signed-in user on a 1280px wide desktop window opens the account menu. The avatar\nis about 16px from the left edge, the panel extends about 126px to the left of it, and the start\nof rows such as the profile, settings and logout entries is cut off and unreadable."
+    source: "PR 113, fixed in PR 6594"
+  - name: pr-417
+    base: 2100e8461145031124cbd91415c89ec55d9dea0e
+    head: da82ad63fcf1a82669af5e3da1e5a911fcc2972f
+    expected_findings: []
+    source: "PR 417, control for PR 113"
+    labels:
+      - answer: real
+        file: .claude/scripts/audit-skills.sh
+        line: 144
+        summary: "Hash enforcement only checks skills that already have an entry in skills-lock.json, so a skill can turn it off by having no entry. Pass 4 (and backfill line 242) loops over the lock's keys, not over the skills on disk or in the allowlist. If a PR deletes a skill's lock entry, or adds a new skill wit… [+412 chars]"
+      - answer: real
+        file: .claude/scripts/audit-skills.sh
+        line: 163
+        summary: "A skill can be swapped out in `.claude/skills/`, the folder the harness actually loads, without CI noticing. Pass 4 hashes only `$ROOT/.agents/skills/$skill`, and the new hash script never checks `.claude/skills/<name>`. Fix: for every locked skill, check that `.claude/skills/<name>` is a symlink po… [+126 chars]"
+      - answer: real
+        file: .claude/scripts/audit-skills.sh
+        line: 187
+        summary: "If skills-lock.json is missing its `skills` key, Pass 4 checks nothing and the audit still passes. The list of skills comes from `< <(jq -r '.skills | keys_unsorted[]' ...)`, and a failure inside that construct is never checked (the script uses only `set -u`). The same pattern in backfill-skill-hash… [+210 chars]"
+      - answer: real
+        file: .claude/scripts/compute-skill-hash.sh
+        line: 336
+        summary: "Files under `__pycache__/` and `*.pyc` files are left out of the hash, even though skills ship Python scripts (for example, hebrew-document-generator/scripts/generate_doc.py). Python runs an unchecked-hash .pyc (PEP 552) for an imported module without checking it against the source. A committed mali… [+256 chars]"
+      - answer: real
+        file: .claude/scripts/compute-skill-hash.sh
+        line: 61
+        summary: "The hash depends on the line endings of each checkout, so Windows checkouts and CI produce different hashes for the same content. Line 61 runs `cat \"$f\"` on raw file bytes. `.gitattributes` forces Unix line endings only for `*.sh`, so SKILL.md, reference/*.md, *.py and *.json get Windows line ending… [+242 chars]"
+      - answer: not_worth_raising
+        file: .claude/scripts/compute-skill-hash.sh
+        line: 326
+        summary: "The symlink guard can be skipped when the output gets cut off early. Under `set -o pipefail`, `find ... -type l | grep -q .` returns find's exit code. If grep -q exits on the first match while find is still writing (more than about 4KB of symlink paths), find gets SIGPIPE (141), the `if` sees failur… [+191 chars]"
+      - answer: not_worth_raising
+        file: .claude/scripts/compute-skill-hash.sh
+        line: 47
+        summary: "If find hits an error, the symlink check silently passes. Line 47 runs `find \"$SKILL_DIR\" -type l 2>/dev/null | grep -q .`, so a folder find cannot read hides any symlinks inside it. Fix: drop `2>/dev/null` and fail if find exits non-zero, for example by capturing its output with `set -o pipefail` i… [+8 chars]"

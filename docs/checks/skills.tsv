@@ -1,0 +1,10 @@
+evidence	skills
+project-files:audits/skills-sweep/coverage.md	critique,polish,screenshot-review,web-design-guidelines
+project-files:audits/design-improvements/2-business-ordering.md	screenshot-review
+project-files:audits/skills-sweep/arrangement/report.md	arrange,distill,extract,typeset
+project-files:audits/unseen-states/README.md	critique,polish,screenshot-review
+project-files:audits/card-rows/README.md	arrange,critique,screenshot-review
+project-files:audits/card-lines/README.md	screenshot-review
+project-files:next-train/messages-after-action/MERGE-NOTES.md	screenshot-review
+project-files:next-train/rare-states/README.md	screenshot-review
+project-files:next-train/one-button-shape/README.md	extract,normalize,screenshot-review

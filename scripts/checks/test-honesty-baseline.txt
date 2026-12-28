@@ -1,0 +1,4 @@
+# MEH-3295 test-honesty baseline — findings that predate the guard.
+# Delete a line when you fix it. Never add one: a new finding gets fixed,
+# a card in its reason, or (no-verify only) a '# no-assert: <reason>' comment.
+# The three xfails that held known bugs without a card now name MEH-3317/3318/3319.

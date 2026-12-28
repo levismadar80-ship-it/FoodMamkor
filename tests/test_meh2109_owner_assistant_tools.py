@@ -1,0 +1,638 @@
+"""MEH-2109 (20/12/2026): the dashboard assistant gets the owner MCP tools.
+
+What is held here: the model reads her page through the tools; a change comes
+back as a preview and nothing is saved; a confirm the model sends itself is
+dropped; only the confirm route (her button) applies it, once, with the same
+arguments; and the tool list the model sees has no confirm field at all.
+"""
+
+from __future__ import annotations
+
+import inspect
+from types import SimpleNamespace
+
+import pytest
+
+from app.config import settings
+from app.routers import chat, chat_owner
+from app.schemas.owner_chat import OwnerChatRequest, OwnerConfirmRequest
+from app.services import owner_assistant, owner_guides
+from app.services import owner_assistant_tools as tools
+from conftest import make_producer, make_user
+
+NEW_SHORT = "לחם מחמצת שנאפה הבוקר"
+
+
+def _owner(db):
+    producer = make_producer(db, status="approved")
+    producer.short_description = "ישן"
+    user = make_user(db, role="producer")
+    user.producer_id = producer.id
+    db.commit()
+    return user, producer
+
+
+def _request():
+    return SimpleNamespace(
+        headers={}, client=SimpleNamespace(host="203.0.113.71"), state=SimpleNamespace()
+    )
+
+
+def _scripted(monkeypatch, rounds):
+    """A client that answers each create() with the next round's blocks."""
+    calls: list[dict] = []
+    queue = list(rounds)
+
+    class _Client:
+        class messages:  # mirrors the SDK attribute name
+            @staticmethod
+            def create(**kwargs):
+                calls.append(kwargs)
+                return SimpleNamespace(content=queue.pop(0) if queue else [])
+
+        def with_options(self, **options):
+            def create(**kwargs):  # the call is recorded with its own options
+                return self.messages.create(**options, **kwargs)
+
+            return SimpleNamespace(messages=SimpleNamespace(create=create))
+
+    monkeypatch.setattr(chat, "_get_client", lambda: _Client())
+    monkeypatch.setattr(chat, "_global_chat_allowed", lambda: True)
+    return calls
+
+
+def _use(name, tool_input, use_id="tu_1"):
+    return SimpleNamespace(type="tool_use", name=name, input=tool_input, id=use_id)
+
+
+def _text(text):
+    return SimpleNamespace(type="text", text=text)
+
+
+def _ask(db, user, text, locale="he"):
+    body = OwnerChatRequest(messages=[{"role": "user", "content": text}], locale=locale)
+    return inspect.unwrap(chat_owner.owner_chat)(_request(), body, user, db)
+
+
+def _confirm(db, user, change, **override):
+    body = OwnerConfirmRequest(
+        tool=override.get("tool", change.tool),
+        arguments=override.get("arguments", change.arguments),
+        confirm_token=change.confirm_token,
+    )
+    return inspect.unwrap(chat_owner.owner_chat_confirm)(_request(), body, user, db)
+
+
+def _tool_results(call):
+    return [
+        block
+        for message in call["messages"]
+        if message["role"] == "user" and isinstance(message["content"], list)
+        for block in message["content"]
+    ]
+
+
+def test_the_model_reads_her_page_through_a_tool(db, monkeypatch):
+    user, producer = _owner(db)
+    calls = _scripted(
+        monkeypatch,
+        [[_use("get_my_profile", {})], [_text("התיאור הקצר שלכם: ישן")]],
+    )
+    out = _ask(db, user, "מה כתוב בתיאור הקצר?")
+    assert out.reply == "התיאור הקצר שלכם: ישן"
+    assert out.change is None
+    results = _tool_results(calls[1])
+    assert len(results) == 1 and results[0]["tool_use_id"] == "tu_1"
+    assert results[0]["is_error"] is False
+    assert "ישן" in results[0]["content"]
+
+
+def test_a_change_is_a_preview_and_saves_nothing(db, monkeypatch):
+    user, producer = _owner(db)
+    calls = _scripted(
+        monkeypatch,
+        [
+            [_use("update_business_profile", {"short_description": NEW_SHORT})],
+            [_text("התיאור הקצר ישתנה מ«ישן» ל«" + NEW_SHORT + "».")],
+        ],
+    )
+    out = _ask(db, user, "תשני את התיאור הקצר")
+    assert out.change is not None
+    assert out.change.tool == "update_business_profile"
+    assert out.change.arguments == {"short_description": NEW_SHORT}
+    assert out.change.confirm_token
+    # After the preview the model only writes words.
+    assert calls[1]["tool_choice"] == {"type": "none"}
+    # The model never sees the token.
+    assert out.change.confirm_token not in _tool_results(calls[1])[0]["content"]
+    db.refresh(producer)
+    assert producer.short_description == "ישן"
+
+
+def test_a_confirm_the_model_sends_itself_is_dropped(db, monkeypatch):
+    user, producer = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [
+                _use(
+                    "update_business_profile",
+                    {
+                        "short_description": NEW_SHORT,
+                        "confirm": True,
+                        "confirm_token": "1.x",
+                    },
+                )
+            ],
+            [_text("הנה השינוי")],
+        ],
+    )
+    out = _ask(db, user, "תשני ותשמרי")
+    assert out.change is not None
+    assert "confirm" not in out.change.arguments
+    db.refresh(producer)
+    assert producer.short_description == "ישן"
+
+
+def test_her_button_applies_the_change_once(db, monkeypatch):
+    user, producer = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("update_business_profile", {"short_description": NEW_SHORT})],
+            [_text("הנה השינוי")],
+        ],
+    )
+    change = _ask(db, user, "תשני את התיאור הקצר").change
+    first = _confirm(db, user, change)
+    assert first.ok is True
+    db.refresh(producer)
+    assert producer.short_description == NEW_SHORT
+    again = _confirm(db, user, change)
+    assert again.ok is False
+    assert again.reply == chat_owner.LINES["he"]["change_stale"]
+
+
+def test_the_button_refuses_arguments_other_than_the_preview(db, monkeypatch):
+    user, producer = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("update_business_profile", {"short_description": NEW_SHORT})],
+            [_text("הנה השינוי")],
+        ],
+    )
+    change = _ask(db, user, "תשני את התיאור הקצר").change
+    out = _confirm(db, user, change, arguments={"short_description": "משהו אחר"})
+    assert out.ok is False
+    db.refresh(producer)
+    assert producer.short_description == "ישן"
+
+
+def test_the_button_refuses_a_read_tool(db):
+    user, _ = _owner(db)
+    change = SimpleNamespace(tool="get_my_profile", arguments={}, confirm_token="1.x")
+    assert _confirm(db, user, change).ok is False
+
+
+def test_another_owners_token_does_not_pass(db, monkeypatch):
+    user, producer = _owner(db)
+    other, _ = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("update_business_profile", {"short_description": NEW_SHORT})],
+            [_text("הנה השינוי")],
+        ],
+    )
+    change = _ask(db, user, "תשני את התיאור הקצר").change
+    assert _confirm(db, other, change).ok is False
+
+
+def test_two_changes_in_one_round_keep_only_the_first(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(
+        monkeypatch,
+        [
+            [
+                _use("update_business_profile", {"short_description": NEW_SHORT}, "a"),
+                _use("update_business_profile", {"owner_bio": "אופה"}, "b"),
+            ],
+            [_text("הנה השינוי")],
+        ],
+    )
+    out = _ask(db, user, "תשני שני דברים")
+    assert out.change.arguments == {"short_description": NEW_SHORT}
+    second = [r for r in _tool_results(calls[1]) if r["tool_use_id"] == "b"][0]
+    assert second["is_error"] is True
+
+
+def test_the_model_sees_no_confirm_field():
+    for tool in tools.model_tools():
+        props = tool["input_schema"].get("properties", {})
+        assert "confirm" not in props and "confirm_token" not in props, tool["name"]
+        assert "confirm" not in tool["input_schema"].get("required", [])
+    assert tools.WRITE_TOOLS and tools.READ_TOOLS
+    assert not tools.WRITE_TOOLS & tools.READ_TOOLS
+
+
+def test_a_change_with_no_words_shows_no_button(db, monkeypatch):
+    user, producer = _owner(db)
+    _scripted(
+        monkeypatch,
+        [[_use("update_business_profile", {"short_description": NEW_SHORT})], []],
+    )
+    out = _ask(db, user, "תשני את התיאור הקצר")
+    assert out.change is None
+    assert out.reply == chat_owner.LINES["he"]["failed"]
+
+
+def test_an_oversized_arguments_body_is_refused_before_any_tool_runs(db):
+    import pytest
+    from app.schemas.owner_chat import ARGUMENTS_MAX_BYTES, OwnerConfirmRequest
+    from pydantic import ValidationError
+
+    ok = {"short_description": "x" * 100}
+    OwnerConfirmRequest(tool="update_business_profile", arguments=ok, confirm_token="t")
+    big = {"description": "א" * ARGUMENTS_MAX_BYTES}
+    with pytest.raises(ValidationError):
+        OwnerConfirmRequest(
+            tool="update_business_profile", arguments=big, confirm_token="t"
+        )
+
+
+def test_a_long_result_is_shrunk_to_valid_json_and_says_so():
+    import json
+
+    rows = [{"id": i, "note": "ח" * 200} for i in range(200)]
+    text = tools._fit({"next_step": "tell her", "orders": rows})
+    data = json.loads(text)
+    assert len(text) <= tools.RESULT_MAX
+    assert data["truncated"] is True
+    assert data["next_step"] == "tell her"
+    assert 0 < len(data["orders"]) < 200
+
+
+def test_a_short_result_is_left_alone():
+    import json
+
+    data = json.loads(tools._fit({"next_step": "x", "orders": [1, 2, 3]}))
+    assert data == {"next_step": "x", "orders": [1, 2, 3]}
+
+
+def test_a_crashed_tool_gets_its_own_line_not_the_stale_one(db, monkeypatch):
+    user, _producer = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("update_business_profile", {"short_description": NEW_SHORT})],
+            [_text("הנה השינוי")],
+        ],
+    )
+    change = _ask(db, user, "תשני את התיאור הקצר").change
+    monkeypatch.setattr(
+        tools,
+        "_call_tool",
+        lambda *_a, **_k: ({"error": "boom", "crashed": True}, True),
+    )
+    out = _confirm(db, user, change)
+    assert out.ok is False
+    assert out.reply == chat_owner.LINES["he"]["change_failed"]
+    assert out.reply != chat_owner.LINES["he"]["change_stale"]
+
+
+def test_a_tool_answer_that_is_not_applied_is_not_reported_as_saved(db, monkeypatch):
+    user, _producer = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("update_business_profile", {"short_description": NEW_SHORT})],
+            [_text("הנה השינוי")],
+        ],
+    )
+    change = _ask(db, user, "תשני את התיאור הקצר").change
+    monkeypatch.setattr(
+        tools, "_call_tool", lambda *_a, **_k: ({"preview": True}, False)
+    )
+    out = _confirm(db, user, change)
+    assert out.ok is False
+    assert out.reply == chat_owner.LINES["he"]["change_stale"]
+
+
+def test_customer_name_and_notes_never_reach_the_model(db, monkeypatch):
+    """PR 6979 privacy review: no consent screen in the dashboard chat, so the
+    order tools' customer text stays out of what the model reads."""
+    from _test_meh3263_order_route__common import Shop, stored_order
+
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
+    shop = Shop(db)
+    order = stored_order(
+        db, shop, note="אלרגיה לבוטנים, לבן שלי", owner_note="רגישה לגלוטן"
+    )
+    calls = _scripted(
+        monkeypatch,
+        [[_use("get_order", {"order_id": str(order.id)})], [_text("יש הזמנה")]],
+    )
+    _ask(db, shop.owner, "מה בהזמנה?")
+    content = _tool_results(calls[1])[0]["content"]
+    assert str(order.id) in content  # the tool ran and answered
+    assert "דנה לוי" not in content
+    assert "אלרגיה לבוטנים" not in content
+    assert "רגישה לגלוטן" not in content
+    assert tools._HIDDEN in content
+
+
+def test_line_and_owner_notes_are_hidden_but_a_proposal_note_is_kept():
+    out = tools._without_customer_text(
+        {
+            "items": [{"name": "חלה", "note": "בלי שומשום, לאמא"}],
+            "owner_note": "אישרתי בטלפון",
+            "proposal": {"note": "אפשר בשעה 10"},
+            "customer_name": None,
+        }
+    )
+    assert out["items"][0]["note"] == tools._HIDDEN
+    assert out["items"][0]["name"] == "חלה"
+    assert out["owner_note"] == tools._HIDDEN
+    assert out["proposal"]["note"] == "אפשר בשעה 10"
+    assert out["customer_name"] is None
+
+
+# --- the owner guides (Sapir 26/12) ---
+
+
+def test_the_model_answers_from_a_guide(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(
+        monkeypatch,
+        [[_use("read_guide", {"guide": "getting_paid"})], [_text("תשובה לפי המדריך")]],
+    )
+    out = _ask(db, user, "איך לקוחות משלמים לי?")
+    # Ends with the guide's link even when the model leaves it out (27/12).
+    assert out.reply.startswith("תשובה לפי המדריך")
+    assert out.reply.endswith("/about/for-businesses/guides/getting-paid")
+    result = _tool_results(calls[1])[0]
+    assert result["is_error"] is False
+    assert "/about/for-businesses/guides/getting-paid" in result["content"]
+    assert "ביט" in result["content"]
+
+
+def test_an_answer_that_already_links_the_guide_is_left_as_it_is(db, monkeypatch):
+    user, _ = _owner(db)
+    answer = "כך מוסיפים ביט. /about/for-businesses/guides/getting-paid"
+    _scripted(
+        monkeypatch,
+        [[_use("read_guide", {"guide": "getting_paid"})], [_text(answer)]],
+    )
+    assert _ask(db, user, "איך לקוחות משלמים לי?").reply == answer
+
+
+def test_an_english_answer_gets_the_link_in_english(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("read_guide", {"guide": "getting_paid"})],
+            [_text("Customers pay you directly.")],
+        ],
+    )
+    reply = _ask(db, user, "How do customers pay me?", locale="en").reply
+    assert reply.endswith("The full guide: /about/for-businesses/guides/getting-paid")
+    assert "המדריך" not in reply
+
+
+def test_the_link_goes_once_after_the_last_text_block(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("read_guide", {"guide": "getting_paid"})],
+            [_text("חלק ראשון."), _text("חלק שני.")],
+        ],
+    )
+    reply = _ask(db, user, "איך לקוחות משלמים לי?").reply
+    assert reply.count("/about/for-businesses/guides/getting-paid") == 1
+    assert reply.endswith("/about/for-businesses/guides/getting-paid")
+
+
+def test_an_unknown_guide_adds_no_link(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(
+        monkeypatch, [[_use("read_guide", {"guide": "nope"})], [_text("אין מדריך כזה")]]
+    )
+    assert _ask(db, user, "שאלה").reply == "אין מדריך כזה"
+
+
+def test_a_guide_tag_becomes_its_link_and_never_reaches_her(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("צלמו ליד חלון.\n[מדריך: product_photography]")]])
+    reply = _ask(db, user, "איך לצלם?").reply
+    assert "[מדריך" not in reply
+    assert reply.endswith(
+        "המדריך המלא: /about/for-businesses/guides/product-photography"
+    )
+
+
+def test_a_tag_in_a_block_of_its_own_still_gives_the_link(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(
+        monkeypatch,
+        [[_text("צלמו ליד חלון."), _text("[מדריך: product_photography]")]],
+    )
+    assert _ask(db, user, "איך לצלם?").reply == (
+        "צלמו ליד חלון.\n\nהמדריך המלא: /about/for-businesses/guides/product-photography"
+    )
+
+
+def test_a_tag_with_no_words_invents_no_answer(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("[מדריך: product_photography]")]])
+    assert _ask(db, user, "איך לצלם?").reply == chat_owner.LINES["he"]["unclear"]
+
+
+def test_an_answer_with_no_tag_is_asked_for_it_once(db, monkeypatch):
+    """Staging 27/12: two good answers came with no tag, so with no link."""
+    user, _ = _owner(db)
+    calls = _scripted(
+        monkeypatch,
+        [[_text("מחשבים חומרי גלם וזמן.")], [_text("[מדריך: product_pricing]")]],
+    )
+    reply = _ask(db, user, "איך מתמחרים ריבה?").reply
+    assert reply == (
+        "מחשבים חומרי גלם וזמן.\n\n"
+        "המדריך המלא: /about/for-businesses/guides/product-pricing"
+    )
+    # Same system and tools, so the cached prompt is read and not paid again.
+    assert calls[1]["system"] == calls[0]["system"]
+    assert calls[1]["tools"] == calls[0]["tools"]
+    # Her answer is ready: the tag gets one short attempt.
+    assert (calls[1]["max_retries"], calls[1]["timeout"]) == (0, 5.0)
+    assert len(calls) == 2
+
+
+def test_an_answer_that_says_no_guide_fits_is_not_asked_again(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("שלום\n[מדריך: none]")]])
+    assert _ask(db, user, "שלום").reply == "שלום"
+    assert len(calls) == 1
+
+
+def test_a_failed_question_for_the_tag_keeps_her_answer(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("תשובה טובה")]])
+    client = chat._get_client()
+    first = client.messages.create
+    tries = []
+
+    def create(**kwargs):
+        tries.append(1)
+        if len(tries) > 1:
+            raise TimeoutError
+        return first(**kwargs)
+
+    monkeypatch.setattr(client.messages, "create", staticmethod(create))
+    monkeypatch.setattr(chat, "_get_client", lambda: client)
+    assert _ask(db, user, "שאלה").reply == "תשובה טובה"
+    assert len(tries) == 2
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_a_tag_of_the_bags_guide_links_only_while_bags_are_on(db, monkeypatch, on):
+    user, _ = _owner(db)
+    monkeypatch.setattr(chat, "_rescue_knowledge", lambda: "סלים" if on else None)
+    _scripted(monkeypatch, [[_text("תשובה.\n[מדריך: rescue]")]])
+    reply = _ask(db, user, "איך מוכרים סלי הפתעה?").reply
+    assert ("/join/rescue" in reply) is on
+
+
+@pytest.mark.parametrize(
+    ("question", "locale", "language"),
+    [
+        ("How do customers pay me?", "he", "en"),
+        ("How do I price חלה?", "he", "en"),
+        ("איך מחברים Google Business Profile?", "en", "he"),
+        ("Instagram לא מתחבר", "en", "he"),
+        ("Instagram", "he", "he"),
+        ("https://www.example.com/my-shop", "he", "he"),
+        ("instagram.com/laluna.bakery", "he", "he"),
+        ("050-1234567", "en", "en"),
+        ("", "he", "he"),
+    ],
+)
+def test_the_answer_is_in_the_language_of_her_question(question, locale, language):
+    assert owner_assistant.answer_language(question, locale) == language
+
+
+def test_an_english_question_on_the_hebrew_site_is_answered_in_english(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("They pay you.\n[מדריך: getting_paid]")]])
+    reply = _ask(db, user, "How do customers pay me?").reply
+    assert calls[0]["system"][-1]["text"].startswith("Answer language: English")
+    assert reply.endswith("The full guide: /about/for-businesses/guides/getting-paid")
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "[מדריך: product-photography]",
+        "[מדריך: orders, rescue]",
+        "[מדריך: pro",
+        "[Guide: pro",
+    ],
+)
+def test_a_broken_or_cut_tag_never_reaches_her(db, monkeypatch, tag):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text(f"תשובה.\n{tag}")]])
+    assert _ask(db, user, "שאלה").reply == "תשובה."
+
+
+def test_a_capitalized_english_tag_is_a_tag(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("Add costs.\n[Guide: product_pricing]")]])
+    assert _ask(db, user, "How do I price jam?").reply == (
+        "Add costs.\n\nThe full guide: /about/for-businesses/guides/product-pricing"
+    )
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("stop", ["client", "budget"])
+@pytest.mark.parametrize(
+    ("question", "locale", "language"),
+    [("How do I price jam?", "he", "en"), ("איך מתמחרים ריבה?", "en", "he")],
+)
+def test_the_offline_line_is_in_her_questions_language(
+    db, monkeypatch, stop, question, locale, language
+):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [])
+    if stop == "client":
+        monkeypatch.setattr(chat, "_get_client", lambda: None)
+    else:
+        monkeypatch.setattr(chat_owner.ai_budget, "allow", lambda _tier: False)
+    reply = _ask(db, user, question, locale=locale).reply
+    assert reply == chat_owner.LINES[language]["offline"]
+    assert calls == []
+
+
+def test_a_tab_a_guide_names_carries_its_path():
+    block = owner_guides.prompt_block(False)
+    assert "לשונית «הזמנות» (/producer/dashboard/orders)" in block
+    assert "לשונית «כלים» (/producer/dashboard/tools)" in block
+
+
+def test_a_tag_that_names_no_guide_is_dropped_without_a_link(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("תשובה.\n[מדריך: nope]")]])
+    assert _ask(db, user, "שאלה").reply == "תשובה."
+
+
+def test_the_guides_are_in_the_cached_prompt_and_no_tool_is_needed(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("שלום")]])
+    _ask(db, user, "מה קורה להזמנה אם לא עניתי עליה?")
+    system = calls[0]["system"]
+    assert "/join/orders" in system[0]["text"] and "24 שעות" in system[0]["text"]
+    assert "read_guide" not in [t["name"] for t in calls[0]["tools"]]
+    assert system[-1]["text"].startswith("שפת התשובה: עברית")
+
+
+def test_a_hebrew_question_on_the_english_site_is_answered_in_hebrew(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("תשובה.\n[מדריך: getting_paid]")]])
+    reply = _ask(db, user, "איך לקוחות משלמים לי?", locale="en").reply
+    assert calls[0]["system"][-1]["text"].startswith("שפת התשובה: עברית")
+    assert reply.endswith("המדריך המלא: /about/for-businesses/guides/getting-paid")
+
+
+def test_an_answer_with_no_guide_gets_no_link(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("שלום")]])
+    assert _ask(db, user, "שלום").reply == "שלום"
+
+
+def test_an_unknown_guide_is_an_error_and_not_a_crash(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(
+        monkeypatch, [[_use("read_guide", {"guide": "nope"})], [_text("אין מדריך כזה")]]
+    )
+    assert _ask(db, user, "שאלה").reply == "אין מדריך כזה"
+    assert _tool_results(calls[1])[0]["is_error"] is True
+
+
+def test_the_surprise_bags_guide_is_offered_only_while_bags_are_on():
+    def keys(on):
+        return owner_guides.guide_tool(on)["input_schema"]["properties"]["guide"][
+            "enum"
+        ]
+
+    assert "rescue" in keys(True)
+    assert "rescue" not in keys(False)
+    assert {"getting_paid", "orders", "delivery_days"} <= set(keys(False))
+
+
+def test_no_guide_is_cut_on_its_way_to_the_model():
+    for key in owner_guides.guide_tool(True)["input_schema"]["properties"]["guide"][
+        "enum"
+    ]:
+        text, is_error = owner_guides.read_guide({"guide": key}, True)
+        assert not is_error and len(text) < tools.RESULT_MAX

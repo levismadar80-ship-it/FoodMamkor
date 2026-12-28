@@ -1,0 +1,2 @@
+# Gaps that predate MEH-4460 (8/12/2026). Only shrinks: tests/test_table_rules.py
+# fails a line whose gap is fixed. Fixes: step C of MEH-4443. Format: rule<TAB>subject

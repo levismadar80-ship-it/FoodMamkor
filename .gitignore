@@ -1,1 +1,93 @@
+__pycache__/
+*.pyc
+.env
+.env.staging
+.env.*
+*.egg-info/
+dist/
+build/
+.venv/
 venv/
+node_modules
+frontend/dist/
+.DS_Store
+.claude/worktrees/
+*.db
+# MEH-445: PostToolUse lint-feedback hook state files (per-file 3-strikes counter)
+.claude/hooks/.lint-attempts/
+# MEH-621: SubagentStop trace log (local-only, append-only ndjson — wired manually post-merge)
+docs/audits/subagent-trace.log
+# MEH-489: pytest-cov local artifacts
+.coverage
+coverage.xml
+# MEH-558: mutmut scratch tree (regenerated on every `mutmut run`)
+backend/mutants/
+backend/mutants-run.log
+.hypothesis/
+# Playwright test artifacts (generated when run from repo root)
+test-results/
+playwright-report/
+htmlcov/
+
+# Local autonomy infrastructure
+.claude/settings.json.backup-pre-autonomy
+.claude/settings.local.json
+
+# design-sync (claude.ai/design) — staged scripts, build output, machine state
+.ds-sync/
+ds-bundle/
+.design-sync/.cache/
+.design-sync/learnings/
+.design-sync/node_modules
+frontend/.ds-barrel.mjs
+frontend/.ds-sync-css/ds.css
+frontend/.ds-dist/
+
+# IDE
+.idea/
+
+# Debug artifacts
+e2e-failure-tail.txt
+headers.txt
+runs-may6-7.json
+OVERNIGHT-REPORT.md
+.vercel/
+
+# /session-save scratchpad — local only, never committed (MEH-2346)
+/session-state.md
+
+# Spreadsheets with contact data never go in this public repo (MEH-2356)
+/*.xlsx
+
+# Screenshots and recordings stay out of git (MEH-3534). QA evidence goes to the
+# folder linked from the PR body; the old files are in history, see
+# docs/media-archive.md. Text evidence (md/json/log) in these folders is still
+# tracked. scripts/checks/heavy-media-guard.sh is the gate; this only stops an
+# accidental `git add`.
+qa-artifacts/**/*.png
+qa-artifacts/**/*.jpg
+qa-artifacts/**/*.jpeg
+qa-artifacts/**/*.webp
+qa-artifacts/**/*.gif
+qa-artifacts/**/*.mp4
+qa-artifacts/**/*.mov
+qa-artifacts/**/*.webm
+frontend/qa-artifacts/**/*.png
+frontend/qa-artifacts/**/*.jpg
+frontend/qa-artifacts/**/*.jpeg
+frontend/qa-artifacts/**/*.webp
+frontend/qa-artifacts/**/*.gif
+frontend/qa-artifacts/**/*.mp4
+frontend/qa-artifacts/**/*.mov
+frontend/qa-artifacts/**/*.webm
+docs/audits/**/*.png
+docs/audits/**/*.jpg
+docs/audits/**/*.webp
+docs/design-audit/**/*.png
+docs/design-audit/**/*.jpg
+docs/design-audit/**/*.webp
+tests/screenshots/
+
+# MEH-3693: built from the code by frontend/scripts/build-copy-screens.mjs on
+# npm install / dev / build — never committed, so it cannot go stale on a branch.
+frontend/lib/copy-screens.json

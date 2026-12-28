@@ -1,0 +1,25 @@
+{
+  "_about": "MEH-4166. One set of cases for the next pickup/delivery date, read by tests/test_next_handover.py (backend/app/services/next_handover.py) and frontend/__tests__/nextHandoverShared.test.js (frontend/lib/next-delivery.js). `plain` cases carry no holiday, closed date or vacation, so the browser's own computation must give the same first date as the server. `now` is UTC; the comment gives the Israel clock.",
+  "cases": [
+    {"name": "no cutoff: never today", "israel": "Tue 24/11/2026 09:00", "now": "2026-11-24T07:00:00Z", "days": ["שלישי"], "first": "2026-12-01", "plain": true},
+    {"name": "row cutoff, a minute before", "israel": "Mon 23/11/2026 11:59", "now": "2026-11-23T09:59:00Z", "days": ["חמישי"], "cutoff": ["שני", "12:00"], "first": "2026-11-26", "plain": true},
+    {"name": "row cutoff, on the minute", "israel": "Mon 23/11/2026 12:00", "now": "2026-11-23T10:00:00Z", "days": ["חמישי"], "cutoff": ["שני", "12:00"], "first": "2026-12-03", "plain": true},
+    {"name": "cutoff on the delivery day itself", "israel": "Fri 27/11/2026 09:00", "now": "2026-11-27T07:00:00Z", "days": ["שישי"], "cutoff": ["שישי", "10:00"], "first": "2026-11-27", "plain": true},
+    {"name": "Friday 13:59 and a Friday 14:00 cutoff for Sunday", "israel": "Fri 27/11/2026 13:59", "now": "2026-11-27T11:59:00Z", "days": ["ראשון"], "cutoff": ["שישי", "14:00"], "first": "2026-11-29", "plain": true},
+    {"name": "Friday 14:00 and a Friday 14:00 cutoff for Sunday", "israel": "Fri 27/11/2026 14:00", "now": "2026-11-27T12:00:00Z", "days": ["ראשון"], "cutoff": ["שישי", "14:00"], "first": "2026-12-06", "plain": true},
+    {"name": "23:30 in Israel is already the next UTC-less day", "israel": "Mon 23/11/2026 23:30", "now": "2026-11-23T21:30:00Z", "days": ["שלישי"], "first": "2026-11-24", "plain": true},
+    {"name": "business window with one open day is the cutoff", "israel": "Mon 23/11/2026 12:30", "now": "2026-11-23T10:30:00Z", "days": ["חמישי"], "window": {"monday": [{"open": "08:00", "close": "12:00"}]}, "first": "2026-12-03", "plain": true},
+    {"name": "business window with two open days states no cutoff", "israel": "Wed 25/11/2026 23:00", "now": "2026-11-25T21:00:00Z", "days": ["חמישי"], "window": {"monday": [{"open": "08:00", "close": "12:00"}], "tuesday": [{"open": "08:00", "close": "12:00"}]}, "first": "2026-11-26", "plain": true},
+    {"name": "spring DST week, a minute before a Friday cutoff", "israel": "Fri 27/03/2026 13:59 (UTC+3 since 02:00)", "now": "2026-03-27T10:59:00Z", "days": ["ראשון"], "cutoff": ["שישי", "14:00"], "first": "2026-03-29", "plain": true},
+    {"name": "spring DST week, on a Friday cutoff", "israel": "Fri 27/03/2026 14:00", "now": "2026-03-27T11:00:00Z", "days": ["ראשון"], "cutoff": ["שישי", "14:00"], "first": "2026-04-05", "plain": true},
+    {"name": "autumn DST night, Saturday 23:30", "israel": "Sat 24/10/2026 23:30 (UTC+3)", "now": "2026-10-24T20:30:00Z", "days": ["ראשון"], "first": "2026-10-25", "plain": true},
+    {"name": "autumn DST night, Sunday 00:30", "israel": "Sun 25/10/2026 00:30 (UTC+3 until 02:00)", "now": "2026-10-24T21:30:00Z", "days": ["ראשון"], "first": "2026-11-01", "plain": true},
+    {"name": "Yom Kippur on the delivery day is skipped", "israel": "Sun 20/09/2026 10:00", "now": "2026-09-20T07:00:00Z", "days": ["שני"], "first": "2026-09-28", "plain": false},
+    {"name": "first day of Pesach on the pickup day is skipped", "israel": "Mon 19/04/2027 10:00", "now": "2027-04-19T07:00:00Z", "days": ["חמישי"], "first": "2027-04-29", "plain": false},
+    {"name": "a date the owner closed is skipped", "israel": "Tue 24/11/2026 09:00", "now": "2026-11-24T07:00:00Z", "days": ["שלישי"], "closed": {"dates": ["2026-12-01"]}, "first": "2026-12-08", "plain": false},
+    {"name": "vacation until a date: the first day after it", "israel": "Tue 24/11/2026 09:00", "now": "2026-11-24T07:00:00Z", "days": ["שלישי"], "closed": {"until": "2026-12-05"}, "first": "2026-12-08", "plain": false},
+    {"name": "vacation with no return date: nothing", "israel": "Tue 24/11/2026 09:00", "now": "2026-11-24T07:00:00Z", "days": ["שלישי"], "closed": {"open_ended": true}, "first": null, "plain": false},
+    {"name": "Saturday is offered when the owner chose it", "israel": "Wed 25/11/2026 10:00", "now": "2026-11-25T08:00:00Z", "days": ["שבת"], "first": "2026-11-28", "plain": true},
+    {"name": "no days: nothing", "israel": "Wed 25/11/2026 10:00", "now": "2026-11-25T08:00:00Z", "days": [], "first": null, "plain": true}
+  ]
+}

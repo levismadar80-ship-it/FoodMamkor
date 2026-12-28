@@ -1,0 +1,327 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-4467 size split)
+"""
+Module:   product_order_copy
+Purpose:  The words of the messages an order sends by email and in the site
+          inbox: subjects, bodies and the line that names one ordered item.
+Touches:  nothing.
+Does NOT: decide when a message is owed or send it (product_order_outbox),
+          or hold the WhatsApp templates' approved text
+          (whatsapp_template_bodies.py). A change of words here needs Sapir's
+          approval, word for word (workflow rule 22).
+Related:  product_order_outbox.py, product_order_customer_messages.py (shows
+          these texts in the admin).
+History:  MEH-3296 on (the texts); MEH-4467 (moved as they were out of
+          product_order_outbox.py, which had reached the 1,500-line cap);
+          MEH-4467 (order_item_text: one owner for an ordered item as text —
+          the «מחר אצלכם» email left out the size and the add-ons, and the
+          owner's calendar and AI app the add-ons).
+"""
+
+import re
+from typing import Any
+
+from app.market import MARKET  # MEH-4443
+
+ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
+DELIVERY_ADDRESS_LINE = "כתובת למשלוח: {address}\n"
+FEE_LINE = "דמי משלוח: {fee} " + MARKET.currency_symbol + "\n"
+# Screen survey 23/12, topic 9: the buyer's emails give one fact per line, so
+# the email frame draws them as a details card (email_layout.text_to_html),
+# like the business's new-order email. The labels are that email's.
+DAY_LINE = "תאריך: {day}\n"
+HOURS_LINE = "שעה: {hours}\n"
+FULFILMENT_LINE = "אופן קבלה: {fulfilment}\n"
+TOTAL_LINE = "לתשלום: {total} " + MARKET.currency_symbol + "\n"
+# After the «שעה:» label, while a day order's hour is still open.
+HOURS_COORDINATED = "בתיאום"
+
+NEW_ORDER_SUBJECT = "הזמנה חדשה מחכה לאישור"
+WAITING_SUBJECT = "הזמנה מחכה לתשובה"
+NEW_ORDER_AUTO_SUBJECT = "הזמנה חדשה התקבלה ואושרה"
+BUYER_CANCELLED_SUBJECT = "הזמנה בוטלה"
+# Sapir 16/12 00:57 «מאשרת»: the buyer tapped «לא מסתדר לי» (v4).
+BUYER_CANT_COME_SUBJECT = "בקשה לתאם מועד איסוף אחר"
+BUYER_CANT_COME_BODY = (
+    "התקבלה בקשה מ{customer}: לא מסתדר להגיע לאיסוף ב{day}, {hours}. "
+    "כדאי לחזור לתיאום.\nלפרטי ההזמנה: {link}"
+)
+# MEH-4467 (Fable's wording, approved by Sapir 24/12): what the business hears,
+# by email, about a move it did not make. A custom request got a price, not a
+# change, and has its own words. «ההזמנה … בוטלה כי» names the reason, so the
+# owner knows if an answer of hers was missing or the buyer's.
+ORDER_NEWS = {
+    "change_accepted": {
+        "order": (
+            "השינוי שהצעתם אושר",
+            (
+                "השינוי שהצעתם להזמנה של {customer} אושר, וההזמנה מאושרת ל{day}. "
+                "לפרטי ההזמנה: {link}"
+            ),
+        ),
+        "custom": (
+            "המחיר שהצעתם אושר",
+            (
+                "המחיר שהצעתם לבקשה של {customer} אושר, וההזמנה מאושרת ל{day}. "
+                "לפרטי ההזמנה: {link}"
+            ),
+        ),
+    },
+    "expired": {
+        "order": (
+            "הזמנה בוטלה כי לא נענתה בזמן",
+            (
+                "ההזמנה של {customer} ל{day} לא נענתה בזמן, ולכן בוטלה. "
+                "לפרטי ההזמנה: {link}"
+            ),
+        ),
+        "custom": (
+            "בקשה אישית בוטלה כי לא נענתה בזמן",
+            (
+                "הבקשה האישית של {customer} ל{day} לא קיבלה מחיר בזמן, ולכן בוטלה. "
+                "לפרטי הבקשה: {link}"
+            ),
+        ),
+    },
+    "change_unanswered": {
+        "order": (
+            "הזמנה בוטלה: אין תשובה על השינוי שהצעתם",
+            (
+                "לא קיבלנו בזמן תשובה מ{customer} על השינוי שהצעתם להזמנה שנקבעה ל{day}, "
+                "ולכן ההזמנה בוטלה. לפרטי ההזמנה: {link}"
+            ),
+        ),
+        "custom": (
+            "בקשה אישית בוטלה: אין תשובה על המחיר שהצעתם",
+            (
+                "לא קיבלנו בזמן תשובה מ{customer} על המחיר שהצעתם לבקשה ל{day}, "
+                "ולכן הבקשה בוטלה. לפרטי הבקשה: {link}"
+            ),
+        ),
+    },
+}
+# The buyer's email when the «change» WhatsApp cannot reach her (same approval).
+CHANGE_EMAIL = {
+    "order": (
+        "בית העסק {business_name} הציע שינוי בהזמנה שלכם",
+        (
+            "בית העסק {business_name} הציע שינוי בהזמנה שלכם, שנקבעה ל{day}. "
+            "צריך לאשר את השינוי או לבטל את ההזמנה עד {deadline}. "
+            "בלי תשובה עד אז, ההזמנה תתבטל. לצפייה בשינוי: {link}"
+        ),
+    ),
+    "custom": (
+        "בית העסק {business_name} שלח מחיר לבקשה שלכם",
+        (
+            "בית העסק {business_name} שלח מחיר לבקשה שלכם ל{day}. "
+            "צריך לאשר את המחיר או לוותר על הבקשה עד {deadline}. "
+            "בלי תשובה עד אז, הבקשה תתבטל. לצפייה במחיר: {link}"
+        ),
+    ),
+}
+# Email-structure doc 13/12: the inbox line says the sum and the day, and the
+# first line says what is needed (Postmark / Litmus order-email practice).
+NEW_ORDER_SUMMARY = "{total} " + MARKET.currency_symbol + ", {fulfilment} ב{day}"
+NEW_ORDER_OPENING = "הזמנה חדשה ממהמקור מחכה לאישור שלכם."
+NEW_ORDER_OPENING_BY = "הזמנה חדשה ממהמקור מחכה לאישור שלכם עד {deadline}."
+NEW_ORDER_AUTO_OPENING = "הזמנה חדשה ממהמקור אושרה אוטומטית. אין צורך לאשר אותה."
+BUSINESS_ITEMS_HEADING = "מה הוזמן:"
+# MEH-3691 (04/12): every email to the business opens with its own name.
+BUSINESS_SUBJECT = "{business_name}: {subject}"
+# MEH-3624: a service message about one order — no offer, no other business.
+REVIEW_REQUEST_SUBJECT = "איך היה אצל {business_name}?"
+REVIEW_REQUEST_BODY = (
+    "תודה על ההזמנה אצל {business_name} דרך מהמקור. "
+    "ביקורת קצרה עוזרת לאחרים לבחור, ולבית העסק לדעת מה אהבתם. "
+    "לכתיבת ביקורת: {link}"
+)
+
+# MEH-4008: the written record after the order (Consumer Protection Law
+# §14ג): who sold it and her number. The WhatsApp template's approved text
+# cannot carry it, so the email does, and the order page its link opens.
+CONFIRMED_SUBJECT = "ההזמנה אושרה: {business_name}"
+CONFIRMED_BODY = (
+    "בית העסק אישר את ההזמנה.\n{facts}{cancel}לפרטי ההזמנה: {link}\n\n{seller}"
+)
+CANCEL_UNTIL_LINE = "אפשר לבטל עד {cutoff}.\n"
+# {city} = " · <town>" or nothing (services/seller_details.seller_line).
+SELLER_LINE = (
+    "המוכר: {name} · מס׳ עוסק / ת״ז {number}{city}. מהמקור לא המוכרת ולא צד לעסקה."
+)
+SELLER_LINE_NO_NUMBER = "המוכר: {name}{city}. מהמקור לא המוכרת ולא צד לעסקה."
+
+# Refs MEH-4467 (Sapir 24/12): a weekly order whose sum changed. One line right
+# under the email's opening. No colon: «label: value» would become a table row.
+_SUM = " " + MARKET.currency_symbol
+REPEAT_PRICE_BUYER = (
+    "הסכום של ההזמנה הקבועה השתנה מ-{before}" + _SUM + " ל-{after}" + _SUM + ". "
+    "אם זה לא מתאים לכם, אפשר לבטל בעמוד ההזמנה את ההזמנה של השבוע, "
+    "או לעצור את ההזמנה הקבועה מהשבוע הבא."
+)
+# Approved, and the business's cancellation time has passed.
+REPEAT_PRICE_BUYER_LATE = (
+    "הסכום של ההזמנה הקבועה השתנה מ-{before}" + _SUM + " ל-{after}" + _SUM + ". "
+    "את ההזמנה של השבוע כבר אי אפשר לבטל באתר. אם הסכום לא מתאים לכם, "
+    "אפשר לעצור בעמוד ההזמנה את ההזמנה הקבועה מהשבוע הבא."
+)
+REPEAT_PRICE_BUSINESS = (
+    "זו הזמנה קבועה, והסכום שלה השתנה מ-{before}" + _SUM + " ל-{after}" + _SUM + "."
+)
+REPEAT_PRICE_WHY_WAITING = " לכן צריך לאשר אותה, גם כשהאישור האוטומטי פעיל."
+
+# MEH-4066: what the big sites send a buyer with an account. Copy drafted
+# 30/11; Sapir's word-for-word approval is recorded in the PR (rule 22). «לפרטי ההזמנה: <link>» sits on its own
+# line, so the email frame (email_layout.text_to_html) draws a button. One
+# button text for one order in every email (Fable's check, 24/12/2026).
+RECEIVED_SUBJECT = "ההזמנה נשלחה אל {business_name}"
+RECEIVED_BODY = (
+    "ההזמנה שלכם נשלחה אל {business_name} ומחכה לאישור. נעדכן אתכם כשתהיה תשובה.\n"
+    # The pay line is the approved WhatsApp template's (whatsapp_template_bodies.py).
+    "{facts}התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\nלפרטי ההזמנה: {link}\n\n{seller}"
+)
+# MEH-4390: a custom request has no lines and no price yet, so the order
+# wording («X פריטים» with a sum, «לאישור») does not fit it. Email and the site only:
+# there is no approved WhatsApp template for it (Fable, 07/12). Sapir approved
+# the wording of this work 07/12 07:59Z («מאשרת מה שתחליט»).
+CUSTOM_NEW_SUBJECT = "בקשה אישית חדשה מחכה למחיר"
+CUSTOM_NEW_BODY = (
+    "בקשה אישית חדשה ממהמקור: {customer}, ל-{guests} מוזמנים, "
+    "{fulfilment} ב{day}.\nמה ביקשו: {note}\n"
+    "כדי לענות שולחים מחיר, והלקוח מאשר אותו.\nלבקשה: {link}"
+)
+CUSTOM_WAITING_SUBJECT = "בקשה אישית מחכה למחיר"
+CUSTOM_WAITING_BODY = (
+    "בקשה אישית עדיין מחכה למחיר. אם לא תענו עד {deadline}, היא תתבטל.\nלבקשה: {link}"
+)
+CUSTOM_RECEIVED_SUBJECT = "הבקשה נשלחה אל {business_name}"
+CUSTOM_RECEIVED_BODY = (
+    "הבקשה שלכם נשלחה אל {business_name}. בית העסק יחזור אליכם עם מחיר, "
+    "ואז תוכלו לאשר אותו או לוותר.\n"
+    "{fulfilment} ב{day}, ל-{guests} מוזמנים.\nלפרטי הבקשה: {link}"
+)
+ITEMS_HEADING = "מה הזמנתם:"
+ITEM_LINE = "{qty} × {name}"
+# MEH-3962 (persona day, 15/12): a product priced by weight is ordered in
+# kilos or in 100 g steps, so «3 × עגבניות שרי» would read as three boxes.
+# The line names the weight, as grocery sites print a weighed line.
+ITEM_WEIGHT_KG = "{kg} ק״ג {name}"
+ITEM_WEIGHT_G = "{grams} גרם {name}"
+GRAMS_PER_STEP = 100
+GRAMS_PER_KG = 1000
+
+# Email-structure doc 13/12: each line's price, last, as the big shops' order
+# emails show it; «כ-» when the business marked the price as an estimate.
+ITEM_PRICE = " · {approx}{price} " + MARKET.currency_symbol
+ITEM_VARIANT = " · {variant}"
+# MEH-4572: «2 × פיצה · בלי בצל, 2 × גבינה» — the picks after the size.
+ITEM_OPTIONS = " · {options}"
+ITEM_OPTION_QTY = "{qty} × {name}"
+
+# Subject and opening line per way an order closes without a hand-over. The
+# subject names the business; the line says «בית העסק» with a singular verb,
+# because a plural verb after a name reads oddly (Fable, 24/12/2026).
+CLOSED_EMAIL = {
+    "declined": (
+        "ההזמנה מ{business_name} לא אושרה",
+        "בית העסק לא יכול למלא את ההזמנה שלכם ל{day}. לא חויבתם.",
+    ),
+    "cancelled": (
+        "ההזמנה מ{business_name} בוטלה",
+        "בית העסק ביטל את ההזמנה שלכם ל{day}. לא חויבתם.",
+    ),
+    "expired": (
+        "ההזמנה מ{business_name} לא אושרה בזמן",
+        "בית העסק לא ענה על ההזמנה בזמן, ולכן היא בוטלה. לא חויבתם.",
+    ),
+    # Neither the business's decline nor its silence: the site took the
+    # business off (a system cancel), or the buyer did not answer the change
+    # the business proposed. The same words as the «closed» WhatsApp.
+    "neutral": (
+        "ההזמנה מ{business_name} בוטלה",
+        "ההזמנה שלכם מ{business_name} ל{day} בוטלה. לא חויבתם.",
+    ),
+}
+# MEH-4113: the business marked the order ready. Shopify's «Ready for pickup»
+# notification is the model: one email, when to come, the order link.
+READY_SUBJECT = "ההזמנה מ{business_name} מוכנה"
+READY_BODY = {
+    "pickup": (
+        "ההזמנה שלכם מ{business_name} מוכנה לאיסוף. מחכים לכם.\n"
+        "{facts}לפרטי ההזמנה: {link}\n\n{seller}"
+    ),
+    "delivery": (
+        "ההזמנה שלכם מ{business_name} מוכנה, ותגיע אליכם במשלוח.\n"
+        "{facts}לפרטי ההזמנה: {link}\n\n{seller}"
+    ),
+}
+# True only of an order the business never took on. Once confirmed the site
+# cannot know (she may have paid the business directly), so it is cut.
+NOT_CHARGED = " לא חויבתם."
+CLOSED_NOTE_LINE = "בית העסק כתב: {note}"
+CLOSED_LINK_LINE = "לפרטי ההזמנה: {link}"
+# MEH-3180: the business marked «לא הגיע». {times} and {days} are the phone
+# block's own numbers (product_order_create.NO_SHOW_LIMIT / NO_SHOW_WINDOW).
+NO_SHOW_SUBJECT = "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה"
+NO_SHOW_BODY = (
+    "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה ל{day}.\n"
+    "אם זו טעות, אפשר לעדכן אותנו בעמוד ההזמנה.\n"
+    "אחרי {times} שלא מגיעים בתוך {days} יום, אי אפשר להזמין באתר מאותו מספר טלפון. "
+    "אם תעדכנו שהגעתם, ההזמנה הזאת לא תיספר.\n"
+    "לפרטי ההזמנה: {link}"
+)
+
+
+def no_show_text(
+    name: str, day: str, link: str, limit: int, days: int
+) -> tuple[str, str]:
+    """Subject and body of the «לא הגיע» email (MEH-3180)."""
+    times = {2: "פעמיים"}.get(limit, f"{limit} פעמים")  # Hebrew has a word for «twice»
+    body = NO_SHOW_BODY.format(
+        business_name=name, day=day, link=link, times=times, days=days
+    )
+    return NO_SHOW_SUBJECT.format(business_name=name), body
+
+
+def item_line_text(qty: int, name: str, price_unit: str | None) -> str:
+    """«2 × חלה», or the weight for a weighed line: «300 גרם עגבניות שרי»,
+    «1.5 ק״ג …». Same rule as weighedAmount in frontend/lib/product-orders.js."""
+    if price_unit == "kg":
+        return ITEM_WEIGHT_KG.format(kg=qty, name=name)
+    if price_unit == "100g":
+        grams = qty * GRAMS_PER_STEP
+        if grams < GRAMS_PER_KG:
+            return ITEM_WEIGHT_G.format(grams=grams, name=name)
+        return ITEM_WEIGHT_KG.format(kg=f"{grams / GRAMS_PER_KG:g}", name=name)
+    return ITEM_LINE.format(qty=qty, name=name)
+
+
+# REUSES: backend/app/services/email_layout.py:43 — the pattern the email frame
+# turns into a button.
+_LINK = re.compile(r"https?://[^\s<>\"']+")
+
+
+def _no_links(text: str) -> str:
+    """Text a business wrote (a note, an item name), on one line and with any
+    link removed. DO NOT drop this — the email frame turns a link into a
+    branded button, so a note «https://…» would become a Mehamakor button to
+    another site (MEH-4066 review)."""
+    return " ".join(_LINK.sub("", text).split())
+
+
+def _option_label(option: dict[str, Any]) -> str:
+    name = _no_links(str(option.get("name", "")))
+    qty = int(option.get("qty", 1) or 1)
+    return ITEM_OPTION_QTY.format(qty=qty, name=name) if qty > 1 else name
+
+
+def order_item_text(item: Any) -> str:
+    """One ordered item as text, without its price: «2 × פיצה · גדולה · בלי
+    בצל». `item` is a ProductOrderItem. Every message, list and calendar that
+    writes an order's items as text calls this, so none of them can leave out
+    the size or the add-ons (tests/test_order_item_text.py checks it)."""
+    line = item_line_text(int(item.qty), _no_links(str(item.name)), item.price_unit)
+    if item.variant_name:
+        line += ITEM_VARIANT.format(variant=_no_links(str(item.variant_name)))
+    if item.options:  # MEH-4572
+        names = ", ".join(_option_label(o) for o in item.options)
+        line += ITEM_OPTIONS.format(options=names)
+    return line

@@ -1,0 +1,204 @@
+import type { Locator } from "@playwright/test";
+import { test, expect, type Page } from "../_cloudinary-stub";
+
+/**
+ * Spec:     manual/register-producer
+ * Purpose:  docs/MANUAL_TESTING.md → the `/register/producer` sections,
+ *           converted under MEH-1249 stage 2 (chunk 9 — one page per PR).
+ *           Every test carries a `// MT:<section>:<n>` marker naming the
+ *           matrix row it discharges (docs/qa/manual-testing-matrix.md).
+ * Touches:  READ PATH ONLY. `GET /categories` (frame 02) is the single API
+ *           call any test here depends on. Nothing is submitted: no
+ *           `POST /auth/register/producer`, no account created, no WhatsApp.
+ *           That is deliberate — see § "What this file does NOT convert".
+ * Does NOT: assert the wizard's submit, its success screen, or any funnel
+ *           event that only exists in a dev build. Those rows are named
+ *           below with their reasons; they are deferred, not forgotten.
+ * Locators: `getByTestId` only (docs/E2E-LOCATORS.md), except where the
+ *           element is addressed by ARIA role inside a testid'd wrapper —
+ *           the combobox/listbox/option triple of CitySearch and
+ *           CitiesAutocomplete, which `flows/18-producer-register-wizard.spec.ts:67`
+ *           already reaches the same way. Roles are copy-independent, which
+ *           is the property the locator rule exists to protect.
+ * Related:  frontend/e2e/flows/18-producer-register-wizard.spec.ts (the
+ *           MEH-866 wizard walk — ACCOUNT→CONFIRM against a mocked submit,
+ *           the ARIA error states, and the MEH-971 license-pending bypass).
+ *           This file does not repeat any of it.
+ * History:  MEH-1249 chunk 9 (creation).
+ *
+ * ── What this file does NOT convert, and why ────────────────────────────────
+ *
+ * 10 of the 33 in-matrix rows on this page are matrix-`destructive = yes`.
+ * Sapir's 13/07 decision binds: a destructive row runs ONLY against a local
+ * backend + ephemeral Postgres (`scripts/local-backend.sh`), NEVER against the
+ * deployed backend — and `e2e.yml` points `/api/*` at Railway staging. So
+ * every row whose subject is a completed registration stays out of this file:
+ *   · MEH-435 row 2 (submitted + error events)
+ *   · MEH-853 rows 2-5 (city/address in the POST body; both paths; the freeze)
+ *   · MEH-287 rows 1-5 (the WhatsApp welcome and both success-screen banners)
+ * Mocking `POST /auth/register/producer` to reach the success screen is exactly
+ * the case the MEH-1968 three-condition exception has to settle first, and that
+ * ruling is OPEN (PR #3379 is parked on it). Do not route around it here.
+ *
+ * MEH-435 row 1 (`[track] producer_register_step_viewed` in the console) is
+ * NOT converted for a different and more mechanical reason:
+ * `frontend/lib/analytics.js:45-48` emits that console line only when
+ * `process.env.NODE_ENV !== "production"`. The E2E target is a production
+ * `next build && next start` (e2e.yml), so the line provably never appears
+ * there — a console-listener spec would report zero logs on a healthy build
+ * and on a broken one alike. That is a null that is also the reassuring
+ * answer (.claude/rules/testing.md), so the row is reported rather than
+ * converted. Its consent half is already covered by
+ * `frontend/__tests__/CookieConsent.test.js:13-31`.
+ */
+
+const REGISTER = "/register/producer";
+
+/** The matrix's `city autocomplete` row needs a query that matches ≥1 entry of
+ *  the STATIC list CitySearch filters (`frontend/data/cities.js` — merged with
+ *  `GET /cities` only when `useBackend` is passed, which the wizard does not).
+ *  Two chars is also the component's own `q.length < 2` threshold, so the two
+ *  states below are the boundary either side of it. */
+const CITY_QUERY_TOO_SHORT = "ת";
+const CITY_QUERY = "תל א";
+
+/** Computed `direction`, not the `dir` attribute: the RTL rows are about what
+ *  the browser actually lays the field out as. An attribute read would pass on
+ *  an element whose direction is overridden by CSS. */
+async function directionOf(locator: Locator): Promise<string> {
+  return locator.evaluate((el) => getComputedStyle(el).direction);
+}
+
+/** Open frame 01. MEH-3656 removed the MEH-994 intro screen in front of it. */
+async function startWizard(page: Page) {
+  await page.goto(REGISTER);
+  await expect(page.getByTestId("register-frame-account")).toBeVisible();
+}
+
+/** ACCOUNT → DETAILS. The email is unique per run but NOTHING is submitted,
+ *  so no account is created and the `/auth/register` limiter is untouched. */
+async function gotoDetails(page: Page) {
+  await startWizard(page);
+  await page.getByTestId("register-account-name").fill("טסט בדיקה");
+  await page.getByTestId("register-account-email").fill(`c9+${Date.now()}@mehamakor.online`);
+  await page.getByTestId("register-account-password").fill("Abcdefgh1234");
+  await page.getByTestId("register-account-next").click();
+  await expect(page.getByTestId("register-frame-details")).toBeVisible();
+}
+
+test.describe("/register/producer — MANUAL_TESTING conversion (MEH-1249 chunk 9)", () => {
+  // MT:MEH-853:1 — city autocomplete: dropdown opens, a pick fills the field,
+  // ✕ clears it. Both sides of the component's own 2-character threshold are
+  // asserted (CitySearch.jsx:84 `if (q.length < 2) return []`) — the 5-state
+  // rule's "0 items / 1 / many" applied to a reveal.
+  test("DETAILS city: under 2 chars no list, 2+ opens it, a pick fills, ✕ clears", async ({ page }) => {
+    await gotoDetails(page);
+
+    const city = page.getByTestId("register-details-city");
+    const input = city.getByRole("combobox");
+
+    await input.fill(CITY_QUERY_TOO_SHORT);
+    await expect(
+      city.getByRole("listbox"),
+      "one character is below the component's own 2-char threshold — no list may open",
+    ).toHaveCount(0);
+
+    await input.fill(CITY_QUERY);
+    await expect(city.getByRole("listbox")).toBeVisible();
+    const options = city.getByRole("option");
+    const count = await options.count();
+    expect(count, `«${CITY_QUERY}» matched no city in the static list`).toBeGreaterThan(0);
+    for (const text of await options.allTextContents()) {
+      expect(text, "every suggestion must contain the typed query").toContain(CITY_QUERY);
+    }
+
+    const picked = (await options.first().textContent())?.trim() ?? "";
+    expect(picked.length, "the first suggestion must carry text").toBeGreaterThan(0);
+    await options.first().click();
+    await expect(input).toHaveValue(picked);
+    await expect(city.getByRole("listbox"), "the list closes on pick").toHaveCount(0);
+
+    // The ✕ renders only while the field has a value (CitySearch.jsx:198), so
+    // it is present here by construction rather than by luck.
+    await city.getByRole("button").click();
+    await expect(input).toHaveValue("");
+  });
+
+  // MT:Registration-forms-RTL:6 — «/register/producer שלב 1 — שדה שם מלא — RTL».
+  // Asserted together with the two fields the same section calls intentionally
+  // LTR on the sibling /register page: name RTL *while* email and password are
+  // LTR is a claim the whole-document dir cannot satisfy on its own, so this
+  // goes red if any of the three `dir` attributes is dropped.
+  test("ACCOUNT: full-name is RTL while email and password stay LTR", async ({ page }) => {
+    await startWizard(page);
+
+    expect(await directionOf(page.getByTestId("register-account-name"))).toBe("rtl");
+    expect(await directionOf(page.getByTestId("register-account-email"))).toBe("ltr");
+    expect(await directionOf(page.getByTestId("register-account-password"))).toBe("ltr");
+  });
+
+  // MT:Registration-forms-RTL:7 (שם העסק) + MT:Registration-forms-RTL:9 (עיר).
+  // Same shape as ACCOUNT: the LTR phone field is the discriminator.
+  test("DETAILS: business name and city are RTL while phone stays LTR", async ({ page }) => {
+    await gotoDetails(page);
+
+    expect(await directionOf(page.getByTestId("register-details-name"))).toBe("rtl");
+    expect(await directionOf(page.getByTestId("register-details-city").getByRole("combobox"))).toBe(
+      "rtl",
+    );
+    expect(await directionOf(page.getByTestId("register-details-phone"))).toBe("ltr");
+  });
+
+  // MT:Registration-forms-RTL:10 — the surviving half. The item says «שלב 3 —
+  // שדות "עיר משלוח" ו-"יום משלוח"». MEH-2640 (#3960) moved the delivery-cities
+  // picker off the wizard to the dashboard (EditTabDeliveryCard owns it), and
+  // there never was a delivery-DAY field. What DETAILS asks instead is the one
+  // «איך קונים אצלכם?» question — its direction is asserted where it is.
+  test("DETAILS: the «איך קונים אצלכם?» question is RTL", async ({ page }) => {
+    await gotoDetails(page);
+    const question = page.getByTestId("register-fulfilment");
+    await expect(question).toBeVisible();
+    expect(await directionOf(question)).toBe("rtl");
+  });
+
+  // MT:MEH-435:3 — «no-op בלי מפתח»: with no NEXT_PUBLIC_POSTHOG_KEY in the
+  // build, walking the funnel must issue ZERO PostHog requests.
+  //
+  // Two things make this a signal rather than a coincidence:
+  //   · consent is pre-set to "all", so `trackEvent`'s consent gate
+  //     (analytics.js:41) is NOT what produces the zero — the missing key is;
+  //   · the recorder's own liveness is asserted (it saw other requests) and the
+  //     frames are asserted to have advanced, so `trackEvent` really ran.
+  // Without those, "zero PostHog requests" is equally the output of a page that
+  // never loaded.
+  test("no PostHog request is issued when the build carries no key", async ({ page }) => {
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem("cookieConsent", "all");
+      } catch {
+        /* private mode — the assertion below reports it */
+      }
+    });
+
+    // ORDER IS LOAD-BEARING: the recorder attaches BEFORE the first navigation.
+    // `gotoDetails` walks two frames (ACCOUNT -> DETAILS), and a
+    // refactor that hoisted it above this line would silently narrow the window
+    // the zero below is asserted over — the recorder would still report `[]`,
+    // and it would mean less. Keep the listener first.
+    const seen: string[] = [];
+    page.on("request", (r) => seen.push(r.url()));
+
+    await gotoDetails(page);
+    await expect(page.getByTestId("register-frame-details")).toBeVisible();
+
+    expect(
+      await page.evaluate(() => localStorage.getItem("cookieConsent")),
+      "consent must be 'all', otherwise trackEvent returns at the consent gate and the zero below means nothing",
+    ).toBe("all");
+    expect(seen.length, "control: the request recorder must have seen traffic").toBeGreaterThan(0);
+    expect(
+      seen.filter((u) => /posthog/i.test(u)),
+      "posthog-js must not be loaded and no event may be sent without a key",
+    ).toEqual([]);
+  });
+});

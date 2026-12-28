@@ -1,0 +1,15 @@
+--- a/.github/workflows/pr-screenshots.yml
++++ b/.github/workflows/pr-screenshots.yml
+@@ -197,6 +197,12 @@
+         if: steps.pages.outputs.ui == 'true'
+         env:
+           FRONTEND_DIR: ${{ github.workspace }}/app/frontend
++          # MEH-3816 (21/12): pages behind login are shot as the staging demo
++          # accounts (the same secrets e2e.yml passes); step-scoped, so the
++          # visual reviewer step never sees them.
++          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
++          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
++          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+         run: |
+           set -euo pipefail
+           CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" node ci/scripts/ci/pr-screenshots.mjs

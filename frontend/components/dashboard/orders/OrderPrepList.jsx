@@ -1,0 +1,193 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   OrderPrepList
+ * Purpose:  «מה להכין» above the order lists: for each pickup day from today
+ *           for a week, how many of each product and size to prepare —
+ *           confirmed, and apart from it what still waits for her answer —
+ *           with the day's limit when she set one («12 מתוך 20»).
+ * Touches:  GET /producers/me/orders/prep (re-read whenever the orders change).
+ * Does NOT: count the orders itself — the server does, on the Israel day, with
+ *           the same statuses that hold stock (services/product_daily_stock.py).
+ *           Renders nothing when the week has no order, group buy or bag.
+ * Related:  lib/daily-stock-owner.js (the read), OrderProductsCard.jsx (the limits)
+ * History:  MEH-3216 gaps (creation: today, confirmed, summed in the browser);
+ *           daily stock (27/11/2026: a week of days from the server, waiting
+ *           requests apart, limits, sizes); MEH-4201 (a link to the day's
+ *           whole sheet, orders/day); MEH-4462 (the day's group buys and
+ *           surprise bags under the products, PrepToolLines.jsx); MEH-4296
+ *           («נגמר» on a product's first row, PrepSoldOut.jsx)
+ */
+
+import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+
+import Heading from "@/components/ui/Heading";
+import Card from "@/components/ui/Card";
+import Button from "@/components/ui/Button";
+import InlineMessage from "@/components/ui/InlineMessage";
+import { addOnsText, loadPrepList, prepDayName, prepRows } from "@/lib/daily-stock-owner";
+import { orderLineName } from "@/lib/product-variants";
+import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
+import { isolate } from "@/lib/bidi";  // MEH-3978
+import { Link } from "@/i18n/navigation";  // MEH-4201
+import PrepToolLines from "./PrepToolLines"; // MEH-4462
+import WhatsThis from "@/components/WhatsThis"; // MEH-4462
+import PrepSoldOut, { SoldOutResult } from "./PrepSoldOut"; // MEH-4296
+
+/** @param {{ line: any, soldOut?: import("react").ReactNode }} props */
+function PrepLine({ line, soldOut = null }) {
+  const t = useTranslations("dashboard.producer.orders.prep");
+  const weighed = useWeighedLine();
+  const total = line.confirmed + line.waiting;
+  return (
+    <li className="flex flex-wrap items-center gap-x-3" data-testid="orders-prep-line">
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+        <span className="text-text">
+          {weighed({ price_unit: line.price_unit, qty: total, name: isolate(orderLineName(line)) }) ?? t("line", { count: total, name: isolate(orderLineName(line)) })}
+          {line.all && <span className="text-fg-muted"> {t("all_kinds")}</span>}
+          {addOnsText(line, "all") && (
+            <span className="block text-xs text-fg-muted" data-testid="orders-prep-add-ons">{addOnsText(line, "all")}</span>
+          )}
+        </span>
+        <span className="text-xs text-fg-muted">
+          {line.waiting > 0 && t("waiting", { count: line.waiting })}
+          {line.waiting > 0 && typeof line.limit === "number" && " · "}
+          {typeof line.limit === "number" && t("of_limit", { limit: line.limit })}
+        </span>
+      </div>
+      {/* MEH-4296: «נגמר במלאי» at the row's end, the same place on every row. */}
+      {soldOut}
+    </li>
+  );
+}
+
+/** @param {{ onRetry: () => void }} props */
+function PrepFailed({ onRetry }) {
+  const t = useTranslations("dashboard.producer.orders");
+  return (
+    <div className="space-y-2" data-testid="orders-prep-failed">
+      <InlineMessage tone="error">{t("prep.load_error")}</InlineMessage>
+      <Button type="button" variant="outlined" size="sm" onClick={onRetry} data-testid="orders-prep-retry">
+        {t("retry")}
+      </Button>
+    </div>
+  );
+}
+
+/** The rows that carry «נגמר»: a product's first row (sizes share one product). */
+function firstRows(/** @type {any[]} */ rows) {
+  const seen = new Set();
+  return new Set(rows.filter((line) => {
+    if (!line.product_id || line.all || seen.has(line.product_id)) return false;
+    seen.add(line.product_id);
+    return true;
+  }));
+}
+
+/** @param {{ orders: any[], initial?: { orders: any[], days: any[] } | null, onChanged?: (order: any) => void }} props
+ * orders: the page's list, read again when it changes. initial: the prep list
+ * the page read together with those orders, so nothing is read twice. */
+export default function OrderPrepList({ orders, initial = null, onChanged }) {
+  const t = useTranslations("dashboard.producer.orders.prep");
+  const tWhat = useTranslations("whats_this"); // MEH-4462
+  const tOrders = useTranslations("dashboard.producer.orders");
+  const locale = useLocale();
+  const [days, setDays] = useState(/** @type {any[] | null} */ (initial?.days ?? null));
+  const [picked, setPicked] = useState(/** @type {string | null} */ (null));
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // MEH-4296: what «נגמר» did, kept here: its row may be gone after the re-read.
+  const [soldOut, setSoldOut] = useState(/** @type {{ result: any, name: string, dayName: string } | null} */ (null));
+  const known = attempt === 0 && initial?.orders === orders;
+  useEffect(() => {
+    if (known) return undefined;
+    let live = true;
+    loadPrepList()
+      .then((rows) => {
+        if (!live) return;
+        setFailed(false);
+        setDays(rows);
+      })
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [orders, attempt, known]);
+  const soldOutBox = (
+    <div aria-live="polite">
+      {soldOut && <SoldOutResult done={soldOut} onClose={() => setSoldOut(null)} />}
+    </div>
+  );
+  // A failed refresh hides stale prep rows, not a completed sold-out receipt.
+  if (failed) return (
+    <>
+      <PrepFailed onRetry={() => setAttempt((n) => n + 1)} />
+      {soldOut && soldOutBox}
+    </>
+  );
+  if (!days || days.length === 0) return soldOut ? soldOutBox : null;
+  const day = days.find((d) => d.day === picked) ?? days[0];
+  const rows = prepRows(day.lines);
+  const first = firstRows(rows);
+  return (
+    <Card as="details" open className="group space-y-3" data-testid="orders-prep">
+      <summary className="cursor-pointer list-none min-h-touch flex items-center focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
+        <Heading level={2} variant="sans" id="orders-prep-title" className="font-bold text-lg text-text">{t("title")}</Heading>
+      </summary>
+      {/* MEH-4462 (Sapir 8/12): what the list sums up, for an owner who
+          doesn't know the words «קבוצת רכישה» / «סל הפתעה». */}
+      <WhatsThis content={tWhat("prep_list")} testId="whats-this-prep-list" className="!-mt-2" />
+      {days.length > 1 && (
+        <div role="group" aria-label={t("days")} className="flex flex-wrap gap-2">
+          {days.map((d) => (
+            <Button
+              key={d.day}
+              size="sm"
+              variant={d.day === day.day ? "primary" : "outlined"}
+              aria-pressed={d.day === day.day}
+              onClick={() => setPicked(d.day)}
+              data-testid="orders-prep-day"
+            >
+              {prepDayName(d.day, locale, tOrders)}
+            </Button>
+          ))}
+        </div>
+      )}
+      {days.length === 1 && <p className="text-sm text-fg-muted">{prepDayName(day.day, locale, tOrders)}</p>}
+      {soldOutBox}
+      <ul className="max-w-xl text-sm space-y-1" aria-labelledby="orders-prep-title">
+        {rows.map((/** @type {any} */ line) => (
+          <PrepLine
+            key={`${line.product_id}-${line.variant_id}-${line.name}`}
+            line={line}
+            soldOut={first.has(line) && (
+              <PrepSoldOut
+                key={day.day}
+                productId={line.product_id}
+                name={line.name}
+                day={day.day}
+                dayName={prepDayName(day.day, locale, tOrders)}
+                onDone={(/** @type {any} */ result) => {
+                  [...result.changed, ...result.closed].forEach((/** @type {any} */ order) => onChanged?.(order));
+                  setSoldOut({ result, name: line.name, dayName: prepDayName(day.day, locale, tOrders) });
+                }}
+              />
+            )}
+          />
+        ))}
+        {/* MEH-4462: the day's group buys and surprise bags, under the products. */}
+        <PrepToolLines day={day} />
+      </ul>
+      {/* MEH-4201: the whole day — by place, the deliveries, to print. */}
+      <Link
+        href={`/producer/dashboard/orders/day?d=${day.day}`}
+        className="inline-flex items-center min-h-touch text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring rounded-sm"
+        data-testid="orders-prep-day-link"
+      >
+        {t("day_link", { day: prepDayName(day.day, locale, tOrders) })}
+      </Link>
+    </Card>
+  );
+}

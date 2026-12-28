@@ -1,0 +1,50 @@
+{
+  "name": "מהמקור: בתי עסק מקומיים בתחום המזון",
+  "short_name": "מהמקור",
+  "description": "במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F0E8",
+  "theme_color": "#2e6853",
+  "dir": "rtl",
+  "lang": "he",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-monochrome.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "monochrome"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "מפה",
+      "url": "/map",
+      "icons": [{ "src": "/shortcut-map.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "מועדפים",
+      "url": "/favorites",
+      "icons": [{ "src": "/shortcut-favorites.png", "sizes": "96x96", "type": "image/png" }]
+    }
+  ]
+}

@@ -1,0 +1,595 @@
+"""MEH-54: Favorite alert preferences + push notification triggers.
+
+Endpoints (all require auth):
+  GET  /users/me/favorites/{producer_id}/alerts  — get current prefs
+  PUT  /users/me/favorites/{producer_id}/alerts  — upsert prefs + optional push sub
+
+Exported helper:
+  fire_alerts(db, producer_id, alert_type, content, target_cities=None)
+    alert_type: "new_event" | "new_product" | "delivery_area" | "new_recipe"
+    content: AlertContent(title, body, url)
+    target_cities: optional list[str] — when provided (delivery_area), only
+      users whose User.city normalizes to one of them receive the alert
+      (MEH-1360); "{cities}" in content.body is replaced per-recipient with
+      their matched cities only.
+    Called from events.py + producer_me.py via FastAPI BackgroundTasks.
+"""
+
+from __future__ import annotations
+
+from typing import cast
+import logging
+import re
+from datetime import datetime, timedelta
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy.orm import Session, joinedload
+
+from app.rate_limit import limiter
+from app.auth import get_current_user
+from app.data.cities import town_key
+from app.database import end_transaction, get_db
+from app.models import AlertLog, Favorite, FavoriteAlert, Producer, User
+from app.services.producer_listing import is_business
+from app.services import user_phone_verify  # MEH-3302
+from app.services.whatsapp import send_template
+from app.services.whatsapp_templates import FavoriteAlertHeV1, flatten_wa_param
+
+# MEH-460 Pkg 4: schemas relocated to app.schemas.schemas per ADR-006 R1.
+# AlertContent is re-exported here so existing
+# `from app.routers.alerts import AlertContent` callers
+# (events.py, producer_me.py) keep working without scope creep.
+from app.schemas.schemas import AlertContent as AlertContent
+from app.schemas.schemas import AlertPrefsIn, AlertPrefsOut
+from app.utils.clock import utc_now
+
+log = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/users/me/favorites", tags=["alerts"])
+
+
+# ============================================================
+# Endpoints
+# ============================================================
+
+
+@router.get("/{producer_id}/alerts", response_model=AlertPrefsOut)
+def get_alert_prefs(
+    producer_id: UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> AlertPrefsOut:
+    alert = (
+        db.query(FavoriteAlert)
+        .filter(
+            FavoriteAlert.user_id == user.id,
+            FavoriteAlert.producer_id == producer_id,
+        )
+        .first()
+    )
+    if not alert:
+        return AlertPrefsOut(
+            enabled=False,
+            notify_new_product=False,
+            notify_new_event=False,
+            notify_delivery_area=False,
+            notify_new_recipe=False,
+            notify_new_group_buy=False,
+            notify_new_rescue=False,
+            notify_new_post=False,
+            whatsapp_opt_in=False,
+            has_push=False,
+        )
+    return AlertPrefsOut(
+        enabled=True,
+        notify_new_product=bool(alert.notify_new_product),
+        notify_new_event=bool(alert.notify_new_event),
+        notify_delivery_area=bool(alert.notify_delivery_area),
+        notify_new_recipe=bool(alert.notify_new_recipe),
+        notify_new_group_buy=_pref_on(alert.notify_new_group_buy),  # type: ignore[arg-type]
+        notify_new_rescue=_pref_on(alert.notify_new_rescue),  # type: ignore[arg-type]
+        notify_new_post=bool(alert.notify_new_post),
+        whatsapp_opt_in=bool(alert.whatsapp_opt_in),
+        has_push=bool(alert.push_subscription),
+    )
+
+
+@router.put("/{producer_id}/alerts", response_model=AlertPrefsOut)
+@limiter.limit("60/minute")  # MEH-3022
+def upsert_alert_prefs(
+    request: Request,  # required by slowapi (MEH-3022)
+    producer_id: UUID,
+    data: AlertPrefsIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> AlertPrefsOut:
+    fav = (
+        db.query(Favorite)
+        .filter(
+            Favorite.user_id == user.id,
+            Favorite.producer_id == producer_id,
+        )
+        .first()
+    )
+    if not fav:
+        raise HTTPException(
+            status_code=400, detail="יש לשמור את בית העסק במועדפים תחילה"
+        )
+
+    # MEH-1191: defense-in-depth. Refuse to persist whatsapp_opt_in=true when the
+    # user has no phone on file — otherwise fire_alerts (:194) skips the WhatsApp
+    # branch silently and the toggle promises a delivery it can never make. The
+    # :194 guard STAYS (correct last-line defense); this is the first line.
+    if data.whatsapp_opt_in and not (user.phone and user.phone.strip()):
+        raise HTTPException(
+            status_code=422,
+            detail="יש להזין מספר טלפון כדי להפעיל עדכונים בוואטסאפ",
+        )
+
+    alert = (
+        db.query(FavoriteAlert)
+        .filter(
+            FavoriteAlert.user_id == user.id,
+            FavoriteAlert.producer_id == producer_id,
+        )
+        .first()
+    )
+
+    if alert:
+        alert.notify_new_product = data.notify_new_product  # type: ignore[assignment]
+        alert.notify_new_event = data.notify_new_event  # type: ignore[assignment]
+        alert.notify_delivery_area = data.notify_delivery_area  # type: ignore[assignment]
+        alert.notify_new_recipe = data.notify_new_recipe  # type: ignore[assignment]
+        alert.notify_new_group_buy = data.notify_new_group_buy  # type: ignore[assignment]
+        alert.notify_new_rescue = data.notify_new_rescue  # type: ignore[assignment]
+        alert.notify_new_post = data.notify_new_post  # type: ignore[assignment]
+        alert.whatsapp_opt_in = data.whatsapp_opt_in  # type: ignore[assignment]
+        if data.push_subscription is not None:
+            alert.push_subscription = data.push_subscription  # type: ignore[assignment]
+    else:
+        alert = FavoriteAlert(
+            user_id=user.id,
+            producer_id=producer_id,
+            notify_new_product=data.notify_new_product,
+            notify_new_event=data.notify_new_event,
+            notify_delivery_area=data.notify_delivery_area,
+            notify_new_recipe=data.notify_new_recipe,
+            notify_new_group_buy=data.notify_new_group_buy,
+            notify_new_rescue=data.notify_new_rescue,
+            notify_new_post=data.notify_new_post,
+            whatsapp_opt_in=data.whatsapp_opt_in,
+            push_subscription=data.push_subscription,
+        )
+        db.add(alert)
+
+    db.commit()
+    db.refresh(alert)
+    return AlertPrefsOut(
+        enabled=True,
+        notify_new_product=bool(alert.notify_new_product),
+        notify_new_event=bool(alert.notify_new_event),
+        notify_delivery_area=bool(alert.notify_delivery_area),
+        notify_new_recipe=bool(alert.notify_new_recipe),
+        notify_new_group_buy=_pref_on(alert.notify_new_group_buy),  # type: ignore[arg-type]
+        notify_new_rescue=_pref_on(alert.notify_new_rescue),  # type: ignore[arg-type]
+        notify_new_post=bool(alert.notify_new_post),
+        whatsapp_opt_in=bool(alert.whatsapp_opt_in),
+        has_push=bool(alert.push_subscription),
+    )
+
+
+# ============================================================
+# Alert firing helper (called via BackgroundTasks from other routers)
+# ============================================================
+
+_ALERT_COL = {
+    "new_event": "notify_new_event",
+    "new_product": "notify_new_product",
+    "delivery_area": "notify_delivery_area",
+    # MEH-1361: fired from admin_recipes.approve_recipe at the moment a
+    # recipe first becomes publicly visible (published AND approved).
+    "new_recipe": "notify_new_recipe",
+    # MEH-2828: fired from group_buys.create_group_buy once the group buy is
+    # committed (status open) — not on edit, funded or cancel.
+    "new_group_buy": "notify_new_group_buy",
+    # MEH-3117: fired from rescue.create_offer once an offer dated TODAY is
+    # committed — not for a later date, not on cancel or reservation.
+    "new_rescue": "notify_new_rescue",
+    # MEH-4569: fired from producer_posts.create_my_post once the post is
+    # committed and public (an approved business) — not on delete.
+    "new_post": "notify_new_post",
+}
+
+
+def _pref_on(value: bool | None) -> bool:
+    """A NULL-is-ON preference read: only an explicit False is off."""
+    return value is not False
+
+
+# MEH-1338: frequency cap — at most one message per (user, producer, channel)
+# in a rolling 24h window (a producer adding 5 products in a row sends ONE
+# message per channel, not 5). alert_type is not part of this 24h key (but see
+# _TYPE_CAP_WINDOWS below for new_rescue's own week). Blocked
+# alerts are dropped in v1 — a digest is a follow-up.
+_CAP_WINDOW = timedelta(hours=24)
+# «טוב שנשאר» (Sapir 13/12): a follower hears about a business's rescue bags
+# and leftover items at most once a week, on top of the 24h cap above. Keyed
+# on the alert type, so a new product the same week still gets through.
+_TYPE_CAP_WINDOWS = {"new_rescue": timedelta(days=7)}
+_CHANNEL_PUSH = "push"
+_CHANNEL_WHATSAPP = "whatsapp"
+
+
+def _recently_sent(
+    db: Session,
+    user_id: UUID,
+    producer_id: UUID,
+    channel: str,
+    alert_type: str | None = None,
+) -> bool:
+    """True if `channel` already delivered to (user, producer) within 24h, or,
+    for an alert type with its own longer window (`_TYPE_CAP_WINDOWS`), an
+    alert of that type within that window."""
+    if _sent_since(db, user_id, producer_id, channel, utc_now() - _CAP_WINDOW):
+        return True
+    window = _TYPE_CAP_WINDOWS.get(alert_type or "")
+    return window is not None and _sent_since(
+        db, user_id, producer_id, channel, utc_now() - window, alert_type
+    )
+
+
+def _sent_since(  # noqa: PLR0913 — the cap key, one argument per column
+    db: Session,
+    user_id: UUID,
+    producer_id: UUID,
+    channel: str,
+    cutoff: datetime,
+    alert_type: str | None = None,
+) -> bool:
+    query = db.query(AlertLog).filter(
+        AlertLog.user_id == user_id,
+        AlertLog.producer_id == producer_id,
+        AlertLog.channel == channel,
+        AlertLog.sent_at >= cutoff,
+    )
+    if alert_type is not None:
+        query = query.filter(AlertLog.alert_type == alert_type)
+    return cast(bool, db.query(query.exists()).scalar())
+
+
+def _record_alert_send(
+    db: Session, user_id: UUID, producer_id: UUID, channel: str, alert_type: str
+) -> None:
+    """Append an AlertLog row so the next same-channel event within 24h is capped."""
+    db.add(
+        AlertLog(
+            user_id=user_id,
+            producer_id=producer_id,
+            channel=channel,
+            alert_type=alert_type,
+        )
+    )
+    db.commit()
+
+
+# MEH-1360: geographic targeting for delivery_area alerts. City strings come
+# from two unvalidated sources (User.city free text vs the producer's city
+# picker), so equality must survive the notation drift the cities data already
+# carries: surrounding whitespace, letter case (latin entries), and the
+# hyphen/maqaf/en-dash family ("תל אביב-יפו" vs "תל אביב – יפו"). Hebrew
+# geresh/gershayim are mapped to their ASCII lookalikes for the same reason.
+def _normalize_city(value: str | None) -> str:
+    """Collapse a city string to a comparison form; "" when unusable.
+
+    MEH-2456: the rule lives in app.data.cities (town_key), shared with the
+    site's filters, so a town's everyday name matches its official one.
+    """
+    return town_key(value)
+
+
+def _matched_target_cities(
+    user: User | None, targets: list[tuple[str, str]]
+) -> list[str]:
+    """The original target-city strings whose normalized form equals the
+    user's normalized city; [] when the user has no usable city or no match."""
+    norm = _normalize_city(user.city if user else None)  # type: ignore[arg-type]
+    if not norm:
+        return []
+    return [orig for norm_t, orig in targets if norm_t == norm]
+
+
+def _normalize_targets(target_cities: list[str] | None) -> list[tuple[str, str]] | None:
+    """(normalized, original) pairs; None passes through (targeting off).
+    Entries that normalize to "" are dropped — they can never match a city."""
+    if target_cities is None:
+        return None
+    return [(_normalize_city(c), c) for c in target_cities if _normalize_city(c)]
+
+
+def _recipient_body(
+    alert: FavoriteAlert, content: AlertContent, targets: list[tuple[str, str]] | None
+) -> str | None:
+    """The per-recipient push body, or None when the recipient is geo-filtered.
+
+    MEH-1360: with targeting on, a non-matching (or city-less) user returns
+    None — the caller skips them BEFORE the MEH-1338 cap check, so a
+    suppressed alert never writes an AlertLog row (which would silently cap
+    a future, genuinely relevant one). "{cities}" is filled with only the
+    recipient's matched cities.
+    """
+    if targets is None:
+        return content.body
+    matched = _matched_target_cities(alert.user, targets)
+    if not matched:
+        return None
+    return content.body.replace("{cities}", ", ".join(matched))
+
+
+def fire_alerts(
+    db: Session,
+    producer_id: UUID,
+    alert_type: str,
+    content: AlertContent,
+    target_cities: list[str] | None = None,
+) -> None:
+    """Background-task entry point: fan out, then give the connection back.
+
+    MEH-2889: callers hand this the REQUEST's session. The fan-out opens a
+    transaction with its query and commits only inside `_record_alert_send`,
+    so with nothing to send it returned with the transaction still open, and
+    the connection stayed checked out through every later task of the same
+    request (Resend sends included). Ending the transaction here returns it.
+    Not `db.close()`: that would detach every instance the caller still holds
+    (a test, or a later task reading `producer.id`).
+    """
+    try:
+        _fan_out_alerts(db, producer_id, alert_type, content, target_cities)
+    finally:
+        end_transaction(db)
+
+
+def _fan_out_alerts(
+    db: Session,
+    producer_id: UUID,
+    alert_type: str,
+    content: AlertContent,
+    target_cities: list[str] | None = None,
+) -> None:
+    """Fan-out notifications to all users who opted in for alert_type on producer_id.
+
+    Sends:
+      - Web Push (if push_subscription set and VAPID configured)
+      - WhatsApp (if whatsapp_opt_in and user.phone set)
+
+    MEH-1338: each channel is frequency-capped to at most one message per
+    (user, producer, channel) in a rolling 24h window (AlertLog ledger).
+
+    MEH-1360: when target_cities is provided, only users whose User.city
+    normalizes to one of them are considered at all — a geo-filtered user is
+    skipped BEFORE the cap check, so no AlertLog row is written for an alert
+    that was never sent. "{cities}" in content.body is replaced per recipient
+    with only THEIR matched cities. target_cities=None → behavior unchanged.
+
+    Fail-open: exceptions are logged but never re-raised so the background
+    task never crashes the request that triggered it.
+    """
+    col_name = _ALERT_COL.get(alert_type)
+    if not col_name:
+        log.warning("fire_alerts: unknown alert_type=%s", alert_type)
+        return
+
+    try:
+        alerts = _opted_in_alerts(db, producer_id, col_name)
+    except Exception as exc:
+        log.error("fire_alerts: DB query failed: %s", exc)
+        return
+
+    _send_to_each(db, producer_id, alert_type, content, alerts, target_cities)
+
+
+def _opted_in_alerts(
+    db: Session, producer_id: UUID, col_name: str
+) -> list[FavoriteAlert]:
+    """Every alert row that has `col_name` switched on for a live business.
+
+    MEH-4281: shared by the fan-out and by `alert_reach`, so the number an
+    owner is shown and the people who get the message can't drift apart.
+    """
+    return (
+        db.query(FavoriteAlert)
+        .options(
+            joinedload(FavoriteAlert.user),
+            joinedload(FavoriteAlert.producer),
+        )
+        # MEH-2513: a business that is not live (suspended, rejected,
+        # draft, pending) alerts no one — every alert links to its page,
+        # which is a 404 for the public. One gate here covers every
+        # caller (new product / event / delivery area / recipe).
+        .join(Producer, Producer.id == FavoriteAlert.producer_id)
+        .filter(
+            FavoriteAlert.producer_id == producer_id,
+            # MEH-4443 C2: every flag is NOT NULL, so only TRUE fires.
+            getattr(FavoriteAlert, col_name).is_(True),
+            is_business(),
+        )
+        .all()
+    )
+
+
+def _alert_whatsapp_reachable(alert: FavoriteAlert) -> bool:
+    """A WhatsApp alert can go to this row: opted in, a phone, and consent."""
+    return bool(
+        alert.whatsapp_opt_in
+        and alert.user
+        and alert.user.phone
+        # MEH-3302 (D14): only a verified phone with standing consent. The
+        # opt-in flag is kept, so verifying resumes alerts.
+        and user_phone_verify.can_get_whatsapp(alert.user)
+    )
+
+
+def alert_reach(db: Session, producer_id: UUID, alert_type: str) -> int:
+    """MEH-4281: how many customers an `alert_type` alert would reach right now.
+
+    Counts the rows `_fan_out_alerts` sends to on at least one channel (push,
+    or WhatsApp to a verified phone). Ignores the 24h cap and the city filter:
+    the owner is told "up to one message a day", and delivery-area alerts are
+    not counted here.
+    """
+    col_name = _ALERT_COL[alert_type]
+    return sum(
+        1
+        for alert in _opted_in_alerts(db, producer_id, col_name)
+        if alert.push_subscription or _alert_whatsapp_reachable(alert)
+    )
+
+
+def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out unchanged (MEH-4281)
+    db: Session,
+    producer_id: UUID,
+    alert_type: str,
+    content: AlertContent,
+    alerts: list[FavoriteAlert],
+    target_cities: list[str] | None,
+) -> None:
+    from app.services.push import send_push_notification
+
+    producer_name = alerts[0].producer.name if alerts and alerts[0].producer else ""
+
+    targets = _normalize_targets(target_cities)
+
+    for alert in alerts:
+        # MEH-1360: None → geo-filtered, skip this recipient entirely (before
+        # the cap check — rationale in _recipient_body).
+        body = _recipient_body(alert, content, targets)
+        if body is None:
+            continue
+
+        # MEH-1338: each channel is capped independently — skip a channel that
+        # already delivered to this (user, producer) within the last 24h. The
+        # AlertLog row is written only after a non-raising send, so a failed
+        # send doesn't suppress the next attempt.
+        # MEH-1373: the cap check and the AlertLog write are NOT atomic — safe
+        # only while the backend runs a single replica (true on Railway today).
+        # Scale-out lets two workers pass _recently_sent concurrently and
+        # double-send; closing it needs a unique constraint on
+        # (user_id, producer_id, channel, window-bucket) or an advisory lock.
+        if alert.push_subscription and not _recently_sent(
+            db,
+            alert.user_id,  # type: ignore[arg-type]
+            producer_id,
+            _CHANNEL_PUSH,
+            alert_type,
+        ):
+            try:
+                send_push_notification(
+                    alert.push_subscription,  # type: ignore[arg-type]
+                    title=content.title,
+                    body=body,
+                    url=content.url,
+                )
+                _record_alert_send(
+                    db,
+                    alert.user_id,  # type: ignore[arg-type]
+                    producer_id,
+                    _CHANNEL_PUSH,
+                    alert_type,
+                )
+            except Exception as exc:
+                log.warning("push failed for user %s: %s", alert.user_id, exc)
+
+        if _alert_whatsapp_reachable(alert) and not _recently_sent(
+            db,
+            alert.user_id,  # type: ignore[arg-type]
+            producer_id,
+            _CHANNEL_WHATSAPP,
+            alert_type,
+        ):
+            try:
+                # MEH-1329: business-initiated favorite alerts must go out as the
+                # approved utility template favorite_alert_he_v1 — a free-form
+                # text message only delivers inside the 24h service window, which
+                # a favoriting customer almost never has open → Meta 131047
+                # window_expired and the alert vanishes silently.
+                _send_whatsapp_alert(
+                    alert.user.phone,
+                    producer_name,
+                    content,
+                    # MEH-2952: is_business() already drops a test business;
+                    # a test recipient account is dropped at the send layer.
+                    test_cause=bool(
+                        alert.user.is_test
+                        or (alert.producer is not None and alert.producer.is_test)
+                    ),
+                )
+                _record_alert_send(
+                    db,
+                    alert.user_id,  # type: ignore[arg-type]
+                    producer_id,
+                    _CHANNEL_WHATSAPP,
+                    alert_type,
+                )
+            except Exception as exc:
+                log.warning("whatsapp alert failed for user %s: %s", alert.user_id, exc)
+
+
+# MEH-1329: Meta template parameters reject newline / tab / 4+ consecutive
+# spaces, and a leading emoji weakens the UTILITY-category classification.
+# Strip a leading emoji/symbol run, then collapse every whitespace run to a
+# single space.
+# MEH-1373: ZWJ + VS16 as explicit escapes — the first version carried them
+# as INVISIBLE literals inside the character class, a trap for the next
+# editor (copy-paste, linter, merge all silently drop or duplicate them).
+_ZWJ = "\u200d"  # zero-width joiner
+_VS16 = "\ufe0f"  # variation selector-16 (emoji presentation)
+_LEADING_EMOJI = re.compile(
+    "^[\\s" + _ZWJ + _VS16 + "\U0001f300-\U0001faff"
+    "\U00002600-\U000027bf"
+    "\U0001f1e6-\U0001f1ff"
+    "]+"
+)
+
+
+def _sanitize_wa_param(text: str) -> str:
+    """Emoji-strip + single-line a WhatsApp template body parameter.
+    MEH-4443: flattening and the cap are `flatten_wa_param`'s."""
+    return flatten_wa_param(_LEADING_EMOJI.sub("", text))
+
+
+def _send_whatsapp_alert(
+    to: str, producer_name: str, content: AlertContent, test_cause: bool = False
+) -> None:
+    # MEH-1329: business-initiated, so send the approved utility template
+    # favorite_alert_he_v1 (not a free-form text message). {{1}} = business name,
+    # {{2}} = the sanitized headline; content.body carries a newline and is
+    # NOT sent over WhatsApp (Meta rejects newline params) — the push channel
+    # still gets title+body unchanged. url_path is the leading-"/" path; the
+    # domain lives on the Meta template button, not concatenated here.
+    # send_template fail-opens on missing config / HTTP errors; fire_alerts()
+    # also wraps this call so a transient failure can't break the loop.
+    #
+    # Both body params run through the sanitizer — a producer name/title with a
+    # newline / tab / 4+ spaces (both are unvalidated free text) would otherwise
+    # trip Meta 131008. Sanitizing can also collapse an all-emoji value to "" —
+    # an empty Meta param is itself a 131008. Skip loudly rather than fire a
+    # doomed template (which would only be generically logged by the transport).
+    name = _sanitize_wa_param(producer_name)
+    update_line = _sanitize_wa_param(content.title)
+    if not name or not update_line:
+        log.warning(
+            "whatsapp alert skipped — empty template param after sanitize "
+            "(producer_name=%r, title=%r)",
+            producer_name,
+            content.title,
+        )
+        return
+    send_template(
+        to,
+        FavoriteAlertHeV1(
+            producer_name=name,
+            update_line=update_line,
+            url_path=content.url,
+        ),
+        test_cause=test_cause,
+    )

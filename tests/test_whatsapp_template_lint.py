@@ -1,0 +1,160 @@
+"""MEH-3296: a WhatsApp template body is checked against Meta's automatic
+rejection rules before it is submitted.
+
+The control is real: on 18/11/2026 Meta blocked bodies 1 and 3 of the first
+round below («too many variables for its length») and accepted 2, 4, 5 and 6
+for review. A linter that does not give exactly that verdict is wrong.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from app.market import MARKETS
+from app.services import whatsapp_templates
+from app.services.whatsapp_template_bodies import META_BODIES_BY_LANGUAGE
+from app.services.whatsapp_template_lint import VAR, lint
+
+_CLASSES = {
+    cls.name: cls
+    for cls in vars(whatsapp_templates).values()
+    if isinstance(cls, type)
+    and issubclass(cls, whatsapp_templates.WhatsAppTemplate)
+    and getattr(cls, "name", None)
+}
+# Fields that fill a URL button, not the body (see each class's to_components).
+_BUTTON_ONLY_FIELDS = {
+    "favorite_alert_he_v1": {"url_path"},
+    # MEH-4467: the quick-reply button's payload (the order id), not a body var.
+    "product_order_tomorrow_v3": {"payload"},
+    # MEH-4467: v4's two quick-reply buttons' payloads (arrive:/cant:).
+    "product_order_tomorrow_v4": {"payload", "cant_payload"},
+    "product_order_today_v1": {"payload", "cant_payload"},  # MEH-4772
+}
+
+ROUND_1 = {
+    "product_order_new_v1": (
+        "הזמנה חדשה ממהמקור מאת {{1}}: {{2}} פריטים בסך {{3}} ₪, {{4}} ב{{5}} "
+        "בשעות {{6}} עד {{7}}. לאישור ההזמנה: {{8}}\nצוות מהמקור",
+        False,
+    ),
+    "product_order_waiting_v1": (
+        "הזמנה מחכה לתשובה כבר {{1}} שעות. אם לא תענו עד {{2}}, היא תתבטל. "
+        "לתשובה: {{3}}\nצוות מהמקור",
+        True,
+    ),
+    "product_order_confirmed_v1": (
+        "ההזמנה שלכם מ{{1}} אושרה: {{2}} ב{{3}} בשעות {{4}} עד {{5}}. "
+        "לתשלום לבית העסק: {{6}} ₪. פרטים: {{7}}\nצוות מהמקור",
+        False,
+    ),
+    "product_order_change_v1": (
+        "בית העסק {{1}} מציע שינוי בהזמנה שלכם. לצפייה ולאישור: {{2}}\nצוות מהמקור",
+        True,
+    ),
+    "product_order_closed_v1": ("ההזמנה מ{{1}} בוטלה. פרטים: {{2}}\nצוות מהמקור", True),
+    "product_order_tomorrow_v1": (
+        "תזכורת: מחר {{1}} מ{{2}}, בשעות {{3}} עד {{4}}. לא מסתדר? "
+        "אפשר לבטל כאן: {{5}}\nצוות מהמקור",
+        True,
+    ),
+}
+
+
+@pytest.mark.parametrize("name", sorted(ROUND_1))
+def test_reproduces_metas_verdict_of_18_11(name):
+    body, meta_accepted = ROUND_1[name]
+    assert (lint(body) == []) is meta_accepted, lint(body)
+
+
+def test_the_blocked_ones_fail_on_the_ratio_metas_message_named():
+    for name in ("product_order_new_v1", "product_order_confirmed_v1"):
+        assert any("for its length" in p for p in lint(ROUND_1[name][0])), name
+
+
+@pytest.mark.parametrize(
+    ("body", "problem"),
+    [
+        ("{{1}} מציעים שינוי בהזמנה שלכם, לצפייה ולאישור היכנסו לקישור באתר", "starts"),
+        ("ההזמנה שלכם אושרה, לכל הפרטים והשינויים היכנסו לקישור הזה: {{1}}.", "ends"),
+        ("שלום, ההזמנה שלכם {{1}}, {{2}} אושרה והיא מחכה לכם בבית העסק עכשיו", "no word"),
+        ("שלום, ההזמנה {{2}} מבית העסק {{1}} אושרה ומחכה לכם לאיסוף היום", "in order"),
+        ("שלום {{1}}, הזמנה {{2}} מוכנה {{3}}", "length"),
+    ],
+)
+def test_each_rule_names_what_it_caught(body, problem):
+    assert any(problem in p for p in lint(body)), lint(body)
+
+
+def test_a_body_with_no_variables_passes():
+    assert lint("שלום, ההזמנה שלכם התקבלה") == []
+
+
+# Meta writes an authentication template's text itself; the utility-copy
+# rules do not apply (producer_otp_v1 starts with {{1}}), so those are left
+# out of the cases rather than skipped (MEH-4443).
+@pytest.mark.parametrize(
+    ("language", "name"),
+    sorted(
+        (lang, n)
+        for lang, bodies in META_BODIES_BY_LANGUAGE.items()
+        for n in bodies
+        if _CLASSES[n].meta_category != "AUTHENTICATION"
+    ),
+)
+def test_every_submitted_body_passes(language, name):
+    assert lint(META_BODIES_BY_LANGUAGE[language][name]) == []
+
+
+def test_every_market_language_has_every_template():
+    """MEH-4443: one template name, one approved translation per language.
+    A market whose language lacks a body another language has would send a
+    name Meta has no translation for (132001)."""
+    names = {n for bodies in META_BODIES_BY_LANGUAGE.values() for n in bodies}
+    for market in MARKETS.values():
+        bodies = META_BODIES_BY_LANGUAGE.get(market.whatsapp_language)
+        assert bodies is not None, (
+            f"{market.code}: no WhatsApp bodies for {market.whatsapp_language!r}"
+        )
+        assert set(bodies) == names, (market.code, sorted(names - set(bodies)))
+
+
+@pytest.mark.parametrize(
+    ("language", "name"),
+    sorted((lang, n) for lang, bodies in META_BODIES_BY_LANGUAGE.items() for n in bodies),
+)
+def test_every_body_matches_its_template_class(language, name):
+    assert name in _CLASSES, f"no template class named {name}"
+    body = META_BODIES_BY_LANGUAGE[language][name]
+    fields = set(_CLASSES[name].model_fields) - _BUTTON_ONLY_FIELDS.get(name, set())
+    assert len(VAR.findall(body)) == len(fields)
+
+
+@pytest.mark.parametrize("market", sorted(MARKETS))
+def test_every_order_template_class_has_a_body(market):
+    """Per market language (MEH-4443): a class with no body in that language
+    fails even when no other language has it either."""
+    bodies = META_BODIES_BY_LANGUAGE.get(MARKETS[market].whatsapp_language, {})
+    order = {
+        cls.name
+        for cls in vars(whatsapp_templates).values()
+        if isinstance(cls, type)
+        and issubclass(cls, whatsapp_templates.WhatsAppTemplate)
+        and getattr(cls, "name", "").startswith("product_order_")
+    }
+    assert order == set(bodies) & order and order
+
+
+@pytest.mark.parametrize("market", sorted(MARKETS))
+def test_every_template_class_has_a_body(market):
+    """Every template the code can send has its approved text in this market's
+    language (copied from WhatsApp Manager 9/12/2026, MEH-4443)."""
+    bodies = META_BODIES_BY_LANGUAGE.get(MARKETS[market].whatsapp_language, {})
+    missing = sorted(set(_CLASSES) - set(bodies))
+    assert not missing, f"{market}: no body for {missing}"
+
+
+def test_only_the_otp_template_skips_the_copy_rules():
+    # The skip above is keyed on meta_category; this pins who it covers.
+    skipped = {n for n, c in _CLASSES.items() if c.meta_category == "AUTHENTICATION"}
+    assert skipped == {"producer_otp_v1"}

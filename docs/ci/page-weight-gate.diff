@@ -1,0 +1,25 @@
+--- a/.github/workflows/e2e.yml	2026-12-21 08:46:01.007374447 +0000
++++ b/.github/workflows/e2e.yml	2026-12-21 08:46:01.019419234 +0000
+@@ -577,6 +577,22 @@
+           if ! npx --yes @lhci/cli@0.17.0 assert --config=scripts/checks/lighthouserc.cjs; then
+             echo "::warning title=Lighthouse budget (warn-only)::This PR's build crosses a line in scripts/checks/lighthouserc.cjs. See this step's log and the lighthouse-pr artifact. Not blocking."
+           fi
++          # MEH-4088: the bytes per page, printed on every run (lhci assert
++          # prints only the lines that fail).
++          node scripts/checks/page-weight-gate.mjs lhci-report || true
++
++      # MEH-4088 (Sapir 21/12): the absolute lines above are production's and
++      # this local build (seed data, no Sentry) stays under them while
++      # production goes over (1.5.47, 1.5.48). This step compares the same
++      # report with a baseline from a staging-based run of this job
++      # (scripts/checks/page-weight-baseline.json) and fails on growth past
++      # a fixed allowance. It blocks on merge-queue batches and release PRs;
++      # on any other PR it shows the same red step without failing the job.
++      # A missing report fails it: a gate that did not run is not a pass.
++      - name: Page weight vs staging
++        if: always() && steps.lighthouse-pr.outcome != 'skipped' && steps.lighthouse-pr.outcome != ''
++        continue-on-error: ${{ !(startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') }}
++        run: node scripts/checks/page-weight-gate.mjs lhci-report --gate scripts/checks/page-weight-baseline.json
+ 
+       - name: Keep the PR Lighthouse report
+         if: always() && steps.lighthouse-pr.outcome != 'skipped' && steps.lighthouse-pr.outcome != ''

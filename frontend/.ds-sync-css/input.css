@@ -1,0 +1,5 @@
+/* design-sync DS stylesheet input. The 3 brand families loaded via <link> in
+   app/[locale]/layout.js are added here as @import; globals.css carries Heebo +
+   @tailwind + the custom utility layer the components depend on. */
+@import url('https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700;900&family=Cormorant+Garamond:wght@400;600&family=DM+Sans:wght@400;500;600&display=swap');
+@import "../app/globals.css";

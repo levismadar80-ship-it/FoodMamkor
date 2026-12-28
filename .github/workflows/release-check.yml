@@ -1,0 +1,40 @@
+name: Release check
+
+# MEH-4448, docs/SLO.md «After a release»: Sapir approved it on 23/12/2026.
+# Every hour, compare the newest production release with the last one that
+# met the targets (failed requests and answers over 2 s, from Sentry). Most runs find no
+# release from the last day and end within seconds. All logic is in
+# scripts/release/release_check.py; it opens or closes one issue and never
+# rolls anything back. A red run means there is no answer (Sentry refused the
+# token or sent nothing); the script opens one issue for that too.
+
+"on":
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Newest release vs the one before
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/release
+      - name: Compare and report
+        env:
+          SENTRY_RELEASE_READ_TOKEN: ${{ secrets.SENTRY_RELEASE_READ_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 scripts/release/release_check.py

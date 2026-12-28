@@ -1,0 +1,44 @@
+"""
+Module:   holiday_hours (schemas)
+Purpose:  Request and response bodies of the pre-holiday hours reminder
+          routes (MEH-4568): the owner's dashboard answer and the signed
+          email link's answer.
+Does NOT: validate special_hours (schemas.py _special_hours_validator does,
+          inside services/holiday_hours.apply_choice).
+Related:  app/routers/holiday_hours.py, app/services/holiday_hours.py
+History:  MEH-4568 (creation, 11/12/2026)
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class HolidayHoursDay(BaseModel):
+    date: str
+    holiday: str
+
+
+class HolidayHoursQuestionOut(BaseModel):
+    """The dashboard row. `season` is tishrei / pesach / shavuot."""
+
+    season: str
+    days: list[HolidayHoursDay]
+
+
+class HolidayHoursChoiceIn(BaseModel):
+    choice: Literal["as_usual", "closed"]
+
+
+class HolidayHoursConfirmIn(BaseModel):
+    token: str = Field(..., min_length=1, max_length=2048)
+    choice: Literal["as_usual", "closed", "stop"]
+
+
+class HolidayHoursResultOut(BaseModel):
+    """`written` = how many dates were set (0 for «stop», or when the dates
+    were already set)."""
+
+    business_name: str
+    choice: str
+    written: int

@@ -1,0 +1,45 @@
+diff --git a/.github/workflows/pr-checks.yml b/.github/workflows/pr-checks.yml
+index e9715e2191c..ebc1fee3830 100644
+--- a/.github/workflows/pr-checks.yml
++++ b/.github/workflows/pr-checks.yml
+@@ -237,8 +237,12 @@ jobs:
+     # to 35 minutes for the code run of the same commit (see that step).
+     timeout-minutes: 45
+     outputs:
+-      frontend: ${{ steps.filter.outputs.frontend }}
+-      backend: ${{ steps.filter.outputs.backend }}
++      # MEH-4467: a merge-queue batch is the last gate before staging, so it runs
++      # every frontend and backend leg whatever the paths filter says (a test can
++      # read a file outside its own tree). Repository variable BATCH_FULL_TESTS=off
++      # switches this off, for a private repo with a minutes budget.
++      frontend: ${{ (startsWith(github.head_ref, 'mergify/merge-queue/') && vars.BATCH_FULL_TESTS != 'off') && 'true' || steps.filter.outputs.frontend }}
++      backend: ${{ (startsWith(github.head_ref, 'mergify/merge-queue/') && vars.BATCH_FULL_TESTS != 'off') && 'true' || steps.filter.outputs.backend }}
+       workflows: ${{ steps.filter.outputs.workflows }}
+       deps: ${{ steps.filter.outputs.deps }}
+       reuse: ${{ steps.reuse.outputs.reuse }}
+@@ -268,6 +272,14 @@ jobs:
+             backend:
+               - 'backend/**'
+               - 'tests/**'
++              # MEH-4467 (18/12): pytest files read the frontend dependency list
++              # and two docs trees (tests/test_privacy_recipients.py,
++              # tests/test_privacy_column_ledger.py, tests/test_db_schema_doc.py).
++              # #6758 dropped axios from frontend/package.json, pytest was skipped,
++              # and the stale ledger row turned staging red.
++              - 'frontend/package.json'
++              - 'docs/privacy/**'
++              - 'docs/DB_SCHEMA.md'
+               # MEH-2486: the contract tool is covered by tests/ (pytest, incl.
+               # --self-test) and by the static audit, both gated on this filter.
+               # Without this line a PR touching only the tool skips both.
+@@ -301,8 +313,8 @@ jobs:
+       - name: Reuse the code run of this commit (label / body events)
+         id: reuse
+         env:
+-          FE: ${{ steps.filter.outputs.frontend }}
+-          BE: ${{ steps.filter.outputs.backend }}
++          FE: ${{ (startsWith(github.head_ref, 'mergify/merge-queue/') && vars.BATCH_FULL_TESTS != 'off') && 'true' || steps.filter.outputs.frontend }}
++          BE: ${{ (startsWith(github.head_ref, 'mergify/merge-queue/') && vars.BATCH_FULL_TESTS != 'off') && 'true' || steps.filter.outputs.backend }}
+           WF: ${{ steps.filter.outputs.workflows }}
+           DEPS: ${{ steps.filter.outputs.deps }}
+           EVENT_ACTION: ${{ github.event.action }}

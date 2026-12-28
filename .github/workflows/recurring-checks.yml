@@ -1,0 +1,702 @@
+name: Recurring checks
+
+# Sapir, 16/12/2026 (workflow rule 49, docs/ops/recurring-checks.md «הצעה»):
+# recurring checks run as code on a free clock, never as Claude scheduled
+# tasks. Each job opens a GitHub issue only when it finds something (or, for
+# the reminders, once a week / month / quarter); a clean run sends nothing. One open
+# issue per title: a repeat finding adds a comment instead of a new issue.
+#
+# The job's `if:` conditions match these cron strings verbatim
+# (github.event.schedule). Change a cron here = change it there too.
+
+on:
+  schedule:
+    - cron: "40 4 * * 1"       # weekly maintenance + traffic report reminder + checks tracker + pictures of our screens, Monday 06:40 Israel (winter)
+    - cron: "23 6 1 * *"       # monthly: MCP version + reminder issue
+    - cron: "23 7 2 1,4,7,10 *" # quarterly reminder issue
+    - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
+    - cron: "17 22 3 * *"      # monthly mutation run (about 2 hours), the 4th, 00:17 Israel (winter)
+    - cron: "37 1 * * 6"       # functions that do the same job in other words, Saturday 03:37 Israel (winter), up to 5 hours the first time
+    - cron: "17 5 * * *"       # daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter)
+    - cron: "37 3 * * 2"       # random requests to the API + passive scan of the live site, Tuesday 05:37 Israel (winter)
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "weekly | checks_tracker | traffic_report | site_pictures | monthly | quarterly | ai_golden | staging_data | mutation | ready_not_queued | api_fuzz | passive_scan | similar_code"
+        required: true
+        default: weekly
+
+# MEH-4765: nothing at the workflow level; each job opens or closes its issue
+# and gets the same read set plus issues: write.
+permissions: {}
+
+# A dispatch and a cron of the same job never run side by side, so two runs
+# cannot both miss the open issue and open two.
+concurrency:
+  group: recurring-checks-${{ inputs.job || github.event.schedule }}
+  cancel-in-progress: false
+
+jobs:
+  # MEH-4440 (Topaz 19/12): a PR that is green but never got the merge-queue
+  # label sits forever (6737). Mergify does not queue unlabeled PRs on
+  # purpose (do-not-merge, held work), so this only LISTS them once a day.
+  ready_not_queued:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    name: Green PRs not in the merge queue
+    if: github.event.schedule == '17 5 * * *' || inputs.job == 'ready_not_queued'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: List them in one issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const prs = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', base: 'staging', per_page: 100 });
+            const skip = new Set(['merge-queue', 'do-not-merge', 'queued']);
+            const rows = [];
+            for (const pr of prs) {
+              if (pr.draft || pr.labels.some((l) => skip.has(l.name))) continue;
+              const runs = await github.paginate(github.rest.checks.listForRef, { owner, repo, ref: pr.head.sha, per_page: 100 });
+              const gate = runs.filter((r) => /^(CI gate \(required\)|Deploy gate \(required\)|Repo guards)$/.test(r.name));
+              if (gate.length < 3 || gate.some((r) => r.conclusion !== 'success')) continue;
+              rows.push(`- #${pr.number} ${pr.title}`);
+            }
+            const title = 'PR ירוקים שלא נכנסו לתור';
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
+            if (!rows.length) {
+              if (existing) await github.rest.issues.update({ owner, repo, issue_number: existing.number, state: 'closed' });
+              return;
+            }
+            const body = ['ה-PR האלה ירוקים (CI, Deploy, Repo guards) ובלי התווית merge-queue. כל אחד: להוסיף merge-queue, או do-not-merge עם הסיבה.', '', ...rows].join('\n');
+            if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body });
+
+  weekly:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    name: Weekly maintenance
+    if: github.event.schedule == '40 4 * * 1' || inputs.job == 'weekly'
+    # Always GitHub-hosted, also in private mode: about 25 min a month of the
+    # 2,000 included, and Sapir's PC (the private-mode runner) may be asleep.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true  # run-all.sh guards fetch the base branch
+          fetch-depth: 2
+      - name: Guards and the register
+        id: scan
+        run: |
+          set +e
+          out="$RUNNER_TEMP/report.txt"
+          : > "$out"
+          bash scripts/checks/run-all.sh > "$RUNNER_TEMP/guards.txt" 2>&1
+          guards=$?
+          grep -E '^───── (WARN|FAIL)' "$RUNNER_TEMP/guards.txt" >> "$out"
+          python3 scripts/ops/recurring_checks_drift.py > "$RUNNER_TEMP/drift.txt" 2>&1
+          drift=$?
+          grep '^MISSING' "$RUNNER_TEMP/drift.txt" >> "$out"
+          # Exit 2 = the drift check could not run (register or folder gone).
+          if [ "$drift" -gt 1 ]; then { echo "drift check did not run (exit $drift):"; tail -20 "$RUNNER_TEMP/drift.txt"; } >> "$out"; fi
+          # A broken run-all.sh with no WARN/FAIL line still says why.
+          if [ "$guards" != "0" ] && [ ! -s "$out" ]; then { echo "run-all.sh exit $guards, last lines:"; tail -40 "$RUNNER_TEMP/guards.txt"; } >> "$out"; fi
+          if [ -s "$out" ] || [ "$guards" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
+          cat "$out"
+      - name: Open or update the issue
+        if: steps.scan.outputs.found == '1'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync(process.env.RUNNER_TEMP + '/report.txt', 'utf8');
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            await upsert(github, context, 'בדיקה שבועית: אזהרות בריפו',
+              ['שורות WARN ו-FAIL מ-`scripts/checks/run-all.sh`, ו-workflow מתוזמן בלי שורה ב-`docs/ops/recurring-checks.md`.', '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n'));
+            async function upsert(github, context, title, body) {
+              const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+              const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
+              if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
+              else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
+            }
+
+  # MEH-4467 (Sapir 24/12): what was never checked on the site, what expired
+  # and which automated check failed or stopped running. One issue whose text is
+  # replaced every week, so it is always the current picture; no AI.
+  checks_tracker:
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    name: What was not checked yet
+    if: github.event.schedule == '40 4 * * 1' || inputs.job == 'checks_tracker'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # what changed since each check (check_tracker_changes.py)
+      - name: Build the report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=0
+          python3 scripts/ops/check_tracker.py report --runs --repo "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/tracker.md" || code=$?
+          cat "$RUNNER_TEMP/tracker.md"
+          # 4 = at least one automated check could not be read; the report says so and is
+          # still posted. Anything else is a broken report: fail the job.
+          [ "$code" = "0" ] || [ "$code" = "4" ]
+      - name: Update the issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+            const title = 'מה עוד לא נבדק באתר';
+            const body = [fs.readFileSync(process.env.RUNNER_TEMP + '/tracker.md', 'utf8').slice(0, 60000),
+              'איך מסמנים שבדקנו: `docs/checks/README.md`. הטקסט כאן מתחלף לבד פעם בשבוע.'].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
+            if (existing) await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body });
+
+  # MEH-4467 (Sapir 25/12): functions that do the same job written differently.
+  # jscpd compares them with a small model that runs on this runner; no code
+  # leaves it and no AI service is called. One issue whose text is replaced.
+  # The cache holds the model and what was already read, so only the first run
+  # is long.
+  similar_code:
+    permissions:
+      contents: read
+      issues: write
+    name: Same job, written twice
+    if: github.event.schedule == '37 1 * * 6' || inputs.job == 'similar_code'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Keep the model and what was read
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/jscpd-cache
+          key: jscpd-semantic-${{ github.run_id }}
+          restore-keys: jscpd-semantic-
+      - name: Compare the functions
+        env:
+          JSCPD_CACHE_DIR: ${{ runner.temp }}/jscpd-cache
+        run: python3 scripts/ci/similar_code.py weekly "$RUNNER_TEMP/similar.md"
+      - name: Update the issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+            const title = 'קוד שאולי עושה אותו דבר פעמיים';
+            const body = [fs.readFileSync(process.env.RUNNER_TEMP + '/similar.md', 'utf8').slice(0, 60000),
+              'הטקסט כאן מתחלף לבד פעם בשבוע (`scripts/ci/similar_code.py`).'].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
+            if (existing) await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body });
+
+  # MEH-4733: the report needs judgement, so the clock only reminds. One open
+  # issue: an unanswered week adds a comment. No figures here, the repo is public.
+  traffic_report:
+    permissions:
+      issues: write
+    name: Weekly traffic report reminder
+    if: github.event.schedule == '40 4 * * 1' || inputs.job == 'traffic_report'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const title = 'תזכורת: דוח כניסות שבועי';
+            const body = [
+              'הגיע הזמן לדוח הכניסות של השבוע שהסתיים בשבת.',
+              'כדי לקבל אותו, כותבים לפרויקט ב-Claude: «דוח כניסות שבועי». ההוראות ב-`docs/ops/weekly-traffic-report.md`.',
+              'אחרי שהדוח מוכן, סוגרים את ה-issue.',
+            ].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
+            if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body });
+
+  # MEH-4407 (Sapir 24/12): the guides and /join/orders show pictures of our own
+  # screens. Taken again every week; a PR opens only when a screen changed, and
+  # a person looks at it before it merges.
+  site_pictures:
+    permissions:
+      contents: read
+    name: Pictures of our screens
+    if: github.event.schedule == '40 4 * * 1' || inputs.job == 'site_pictures'
+    # One run at a time, Monday's and a manual one alike, so only one PR opens.
+    concurrency:
+      group: recurring-checks-site-pictures
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: staging
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Install
+        working-directory: frontend
+        run: npm ci --ignore-scripts && npm run postinstall && npx playwright install --with-deps chromium
+      - name: Take the pictures
+        id: take
+        working-directory: frontend
+        env:
+          QA_BASE_URL: https://staging.mehamakor.co.il
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          code=0
+          node e2e/marketing/site-pictures.mjs --report "$RUNNER_TEMP/pictures.md" || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          # 2 = it refused to run, so there is nothing to open a PR from.
+          [ "$code" -lt 2 ]
+          # A failed demo login also exits 1 but writes no report: stop here,
+          # so the log shows that cause and not "no report file" later.
+          test -s "$RUNNER_TEMP/pictures.md" || { echo "::error::no pictures report (exit $code)"; exit 1; }
+      # The app's token, not GITHUB_TOKEN: a PR opened with that one starts no CI.
+      - name: Token
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.VRT_BOT_APP_ID }}
+          private-key: ${{ secrets.VRT_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Open the PR
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: bash scripts/ops/open-pictures-pr.sh "$RUNNER_TEMP/pictures.md"
+      - name: Fail when a picture could not be taken
+        env:
+          CODE: ${{ steps.take.outputs.code }}
+        run: test "$CODE" = "0"
+
+  monthly:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    name: Monthly MCP version + quality report + reminder
+    if: github.event.schedule == '23 6 1 * *' || inputs.job == 'monthly'
+    # Always GitHub-hosted, also in private mode: about 25 min a month of the
+    # 2,000 included, and Sapir's PC (the private-mode runner) may be asleep.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0             # the quality report compares with last month
+      - name: MCP SDK major version
+        id: mcp
+        run: |
+          set +e
+          python3 scripts/ops/mcp_version_check.py | tee "$RUNNER_TEMP/mcp.txt"
+          echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      # MEH-4467: numbers against last month and the big files that change most.
+      - name: Code quality report
+        run: python3 scripts/ops/quality_report.py > "$RUNNER_TEMP/quality.md" 2> "$RUNNER_TEMP/quality.err" || cat "$RUNNER_TEMP/quality.err"
+      # MEH-4407: links from our pages to other sites (scripts/link-check.mjs
+      # crawls only our own).
+      - name: Links to other sites
+        run: python3 scripts/ops/outside_links.py > "$RUNNER_TEMP/links.txt" 2>&1 || true
+      - name: Issues
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          MCP_CODE: ${{ steps.mcp.outputs.code }}
+        with:
+          script: |
+            const fs = require('fs');
+            const read = (name) => { try { return fs.readFileSync(`${process.env.RUNNER_TEMP}/${name}`, 'utf8').trim(); } catch (e) { return ''; } };
+            const quality = read('quality.md') || `הדוח לא נוצר: ${read('quality.err') || 'בלי הודעת שגיאה'}`;
+            const month = new Date().toISOString().slice(0, 7);
+            await upsert(`בדיקות חודשיות עם AI — ${month}`, [
+              'תזכורת חודשית. ספיר מחליטה מה מריצים החודש, כל בדיקה בשיחה אחת בחשבון הבית (workflow rule 49).',
+              '',
+              '- [ ] נראות ב-AI (`docs/ops/ai-visibility-protocol.md`)',
+              '- [ ] פיצ\'ר אחד על בתי עסק אמיתיים (`docs/ops/scheduled-tasks-account-b.md`, שלב 2)',
+              '- [ ] סקילים מוכנים חדשים (`docs/ops/recurring-checks.md`)',
+              '- [ ] מה האתר יודע מול מה שהוא מספר (`docs/audits/announce-check.md`)',
+              '- [ ] ציד בדיקות לא יציבות (`docs/testing/monthly-flaky-hunt.md`)',
+              '- [ ] כמה הסברים מודפסים על כל מסך (`docs/COPY_STYLE.md` §9)',
+              '- [ ] זיכרון הפרויקט: גודל הרשימה הראשית וכללים שלא עברו לריפו (`scripts/ops/memory_rules_sweep.py`)',
+              '',
+              'בדיקה שמצאה בעיה פותחת issue משלה. את ה-issue הזה סוגרים בסוף החודש.',
+              '',
+              '## קישורים מהאתר לאתרים אחרים',
+              '',
+              'BROKEN: מתקנים או מסירים. NOT CHECKED: האתר חסם רובוט, פותחים ביד.',
+              '',
+              '```',
+              (read('links.txt') || 'הבדיקה לא רצה').slice(0, 15000),
+              '```',
+              '',
+              '## איכות הקוד',
+              '',
+              quality,
+            ].join('\n'));
+            // After the reminder, so a broken MCP step never costs the reminder.
+            let mcp = '(mcp_version_check.py wrote no output)';
+            try { mcp = fs.readFileSync(process.env.RUNNER_TEMP + '/mcp.txt', 'utf8'); } catch (e) {}
+            if (process.env.MCP_CODE !== '0') {
+              await upsert('MCP: גרסה ראשית חדשה או בדיקה שלא רצה', mcp);
+            }
+            async function upsert(title, body) {
+              const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+              const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
+              if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
+              else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
+            }
+
+  quarterly:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    name: Quarterly reminder
+    if: github.event.schedule == '23 7 2 1,4,7,10 *' || inputs.job == 'quarterly'
+    # Always GitHub-hosted, also in private mode: about 25 min a month of the
+    # 2,000 included, and Sapir's PC (the private-mode runner) may be asleep.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const q = new Date().toISOString().slice(0, 7);
+            const title = `בדיקה רבעונית: פרטיות, תקנון ונגישות — ${q}`;
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+            if (open.some((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]')) return;
+            await github.rest.issues.create({
+              owner: context.repo.owner, repo: context.repo.repo,
+              title,
+              body: [
+                'תזכורת רבעונית (workflow rule 49). האם הטקסטים המשפטיים עדיין תואמים למה שהאתר עושה, ומה השתנה בחוק.',
+                'שיחה אחת בחשבון הבית, עם הסקילים israeli-privacy-shield, israeli-ecommerce-compliance ו-israeli-accessibility-compliance.',
+                '',
+                'הוראות שלנו על אפליקציות אחרות: לפתוח כל אחת ולראות שהכפתורים עדיין נקראים ככה (MEH-4407). ב-`frontend/messages/he.json`: `story.canvas.owner.links` (וואטסאפ, אינסטגרם, גוגל), `google_profile` (פרופיל בגוגל), `screenshot_import.wolt_how` (וולט), ומדריך וואטסאפ לעסקים.',
+                '',
+                'כל פער נפתח כ-issue משלו. שינוי טקסט מחכה לאישור של ספיר, מילה במילה.',
+              ].join('\n'),
+            });
+
+  ai_golden:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    name: AI readers golden set (staging)
+    # Real owner texts through staging's own AI routes, as the demo owner
+    # (scripts/ai_golden/run.py --staging, MEH-4554). Staging pays the model
+    # calls with its own key: about 40 short calls a week. No new secret.
+    if: github.event.schedule == '13 8 * * 0' || inputs.job == 'ai_golden'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the golden set
+        id: run
+        env:
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set +e
+          # pip fails the step (and the job), so scheduled-failure-alert.yml
+          # reports it as a broken run, not as a wrong AI answer.
+          pip install --quiet requests==2.32.5 || exit 1
+          python3 scripts/ai_golden/run.py --staging > "$RUNNER_TEMP/golden.txt" 2>&1
+          code=$?
+          cat "$RUNNER_TEMP/golden.txt"
+          # run.py: 1 = an answer was wrong, 2 = no answer (login, HTTP, limit).
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Open or update the issue
+        if: steps.run.outputs.found == '1'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync(process.env.RUNNER_TEMP + '/golden.txt', 'utf8');
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const wrong = process.env.CODE === '1';
+            const title = wrong ? 'סט הזהב של ה-AI: תשובה שגויה' : 'סט הזהב של ה-AI: הבדיקה לא קיבלה תשובה';
+            const lead = wrong
+              ? 'טקסט אמיתי של בעל עסק עבר דרך ה-AI ב-staging, והתשובה שחזרה שונה מהנכונה (`scripts/ai_golden/cases.json`). שיחה בפרויקט מתקנת את הסיבה.'
+              : 'הבדיקה לא קיבלה תשובה מ-staging (כניסה, HTTP או מגבלת קצב). זו לא טעות של ה-AI: בודקים את staging ואת הסודות של הבדיקה.';
+            const body = [lead, '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
+            if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
+
+  # MEH-4877 (Sapir 26/12/2026): staging's demo data is older than a week, so
+  # the weekly reset did not run. Staging sleeps since 13/12 and the reset is a
+  # job inside the backend, so it missed 19/12 and nobody saw it. One GET to
+  # staging's public API, Monday after the Saturday-night reset; no AI.
+  staging_data:
+    permissions:
+      contents: read
+      issues: write
+    name: Staging data age
+    if: github.event.schedule == '40 4 * * 1' || inputs.job == 'staging_data'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: How old the demo data is
+        id: run
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set +e
+          python3 scripts/ops/staging_data_age.py > "$RUNNER_TEMP/age.txt" 2>&1
+          code=$?
+          cat "$RUNNER_TEMP/age.txt"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Open or update the issue
+        if: steps.run.outputs.found == '1'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync(process.env.RUNNER_TEMP + '/age.txt', 'utf8');
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const stale = process.env.CODE === '1';
+            const title = stale ? 'staging: נתוני הדוגמה ישנים, האיפוס השבועי לא רץ' : 'staging: בדיקת גיל הנתונים לא קיבלה תשובה';
+            const lead = stale
+              ? 'העסקים לדוגמה ב-staging בני יותר משבוע, או שהעסק הראשי חסר. האיפוס של מוצאי שבת לא רץ. מריצים אותו לפי docs/DEPLOYMENT.md «Resetting staging data» ובודקים למה הוא נעצר.'
+              : 'הבדיקה לא קיבלה תשובה מ-staging (סוד, HTTP או זמן). זה לא אומר שהנתונים ישנים.';
+            const body = [lead, '', '```', report.slice(0, 20000), '```', '', `הריצה: ${run}`].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
+            if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
+
+  # MEH-4467 (Sapir 25/12/2026): random requests to every API route, in-process
+  # against a throw-away database. The decision to run it weekly is of 17/11.
+  api_fuzz:
+    permissions:
+      contents: read
+      issues: write
+    name: Random requests to the API
+    if: github.event.schedule == '37 3 * * 2' || inputs.job == 'api_fuzz'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mehamakor_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+      - name: Install dependencies
+        run: uv sync --frozen
+        working-directory: backend
+      - name: Send the requests
+        id: run
+        # Below the job's own limit, so the issue step still runs after a hang.
+        timeout-minutes: 50
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
+          FUZZ_BRIEF: "1"  # the repo is public: how many routes, never which
+        run: |
+          code=0
+          PATH="$PWD/backend/.venv/bin:$PATH" bash scripts/ops/api_fuzz.sh > "$RUNNER_TEMP/fuzz.txt" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/fuzz.txt"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Open or update the issue
+        # failure(): the setup broke or the run hung, so there is no verdict.
+        if: failure() || steps.run.outputs.code != '0'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+        with:
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+            const file = process.env.RUNNER_TEMP + '/fuzz.txt';
+            const report = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'No report: a step before the run failed.';
+            const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const title = process.env.CODE === '1' ? 'בקשה אקראית הפילה את השרת' : 'בדיקת הקלט האקראי: אין תשובה מההרצה';
+            const body = ['כאן רק הכמות, כי הריפו ציבורי. איזו כתובת נפלה רואים בהרצה מקומית עם אותו seed: `scripts/ops/api_fuzz.sh`.', '', '```', report.slice(-20000), '```', '', `הריצה: ${run}`].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
+            if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body });
+      - name: Red when there was no clean answer
+        # docs/checks/automated.tsv reads this job's result into the tracker.
+        if: steps.run.outputs.code != '0'
+        run: exit 1
+
+  # MEH-4467 (Sapir 25/12/2026): OWASP ZAP reads the live site's answers. One
+  # plain GET per public address, no attack. The repo is public, so --brief
+  # writes how many, never what.
+  passive_scan:
+    permissions:
+      contents: read
+      issues: write
+    name: Passive scan of the live site
+    if: github.event.schedule == '37 3 * * 2' || inputs.job == 'passive_scan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan
+        id: run
+        timeout-minutes: 30
+        run: |
+          code=0
+          python3 scripts/ops/passive_scan.py --brief > "$RUNNER_TEMP/scan.txt" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/scan.txt"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Open or update the issue
+        if: failure() || steps.run.outputs.code != '0'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+        with:
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+            const file = process.env.RUNNER_TEMP + '/scan.txt';
+            const report = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'No report: a step before the run failed.';
+            const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const title = process.env.CODE === '1' ? 'סריקת האתר החי: יש ממצא מסוג חדש' : 'סריקת האתר החי: אין תשובה מההרצה';
+            const body = ['כאן רק הכמות, כי הריפו ציבורי. את הפירוט רואים בהרצה מקומית: `python3 scripts/ops/passive_scan.py`.', '', '```', report.slice(-20000), '```', '', `הריצה: ${run}`].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
+            if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body });
+      - name: Red when there was no clean answer
+        # docs/checks/automated.tsv reads this job's result into the tracker.
+        if: steps.run.outputs.code != '0'
+        run: exit 1
+
+  # MEH-4448: do the tests still catch bugs in the money-and-permissions code?
+  mutation:
+    permissions:
+      contents: read
+      issues: write
+    name: Mutation run (money and permissions)
+    if: github.event.schedule == '17 22 3 * *' || inputs.job == 'mutation'
+    # 2 h 05 min on 4 cores (22/12/2026). Free while the repo is public.
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mehamakor_mutation
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+      - name: Install dependencies
+        run: uv sync --frozen
+        working-directory: backend
+      - name: Run every mutant
+        id: run
+        # Below the job's own limit, so the issue step still runs after a hang.
+        timeout-minutes: 325
+        env:
+          # Stop after 5 h, so a slow runner reports INCOMPLETE instead of being killed.
+          MUTATION_BUDGET: "18000"
+          SECRET_KEY: ci-test-secret-not-for-production
+        run: |
+          set +e
+          bash scripts/mutation/run.sh > "$RUNNER_TEMP/mutation.txt" 2>&1
+          code=$?
+          cat "$RUNNER_TEMP/mutation.txt"
+          # run.sh: 1 = a new survivor, 2 = the run is void or incomplete.
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Open or update the issue
+        # failure(): the setup broke or the run hung, so there is no verdict.
+        if: failure() || steps.run.outputs.found == '1'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+        with:
+          script: |
+            const fs = require('fs');
+            const file = process.env.RUNNER_TEMP + '/mutation.txt';
+            const report = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'No report: a step before the run failed.';
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const missed = process.env.CODE === '1';
+            const title = missed ? 'בדיקת מוטציות: באג מכוון שאף טסט לא תפס' : 'בדיקת מוטציות: ההרצה לא הושלמה';
+            const body = ['```', report.slice(-60000), '```', '', `הריצה: ${run}`].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
+            if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });

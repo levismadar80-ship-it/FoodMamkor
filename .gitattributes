@@ -1,0 +1,62 @@
+# Enforce LF line endings for shell scripts on all platforms.
+# Prevents CRLF corruption on Windows clones that would break #!/bin/bash shebangs.
+*.sh text eol=lf
+# The banned-phrase list is read by awk in CI and by Python in the send gate;
+# a CRLF copy would make the two disagree (review of #7010).
+scripts/checks/*.txt text eol=lf
+scripts/checks/*.tsv text eol=lf
+
+# Append-only session log — use git's built-in `union` merge driver so
+# concurrent additions from different branches both land instead of
+# conflicting. Removes the manual Accept-Both resync every batch PR needed
+# on `## Unreleased` (MEH-985/986/959 sessions). Caveat: union keeps BOTH
+# sides of a conflict hunk and may interleave line-adjacent edits — an
+# acceptable trade for an append-only changelog (never edit old entries
+# in-place expecting a clean 3-way merge).
+docs/CHANGELOG.md merge=union
+# MEH-1385: HANDOFF.md + MANUAL_TESTING.md are the same append-only class as
+# CHANGELOG (new dated sections prepended each session) but lacked the union
+# driver — so concurrent PRs conflicted on them while CHANGELOG auto-merged.
+# During a staging-churn storm this re-dirtied every feature PR on HANDOFF each
+# CI cycle and forced a manual Accept-Both resync (root cause found while
+# landing #1988). Same built-in `union` driver + same caveat: append only,
+# never edit old entries in-place expecting a clean 3-way merge.
+HANDOFF.md merge=union
+docs/MANUAL_TESTING.md merge=union
+
+# MEH-4440: merge drivers for scripts/merge-staging.sh, which registers them in
+# the clone's .git/config. Without that config (GitHub's merge button, Mergify,
+# a clone that never ran the script) git ignores these and merges as text.
+frontend/messages/*.json merge=json3
+backend/openapi.json merge=regen
+
+# MEH-4694: skills are hashed byte for byte (.claude/scripts/compute-skill-hash.sh)
+# against the lock CI computes. With core.autocrlf on Windows, git rewrote line
+# endings on checkout, so the same commit hashed differently there. -text keeps
+# the bytes exactly as committed on every platform (14 skill files are CRLF in
+# the repo, so eol=lf would change their locked hashes instead).
+.agents/skills/** -text
+# A skill's shell script still commits as LF (a CRLF shebang breaks Git Bash).
+# Every skill .sh is LF today, so this changes no locked hash.
+.agents/skills/**/*.sh text eol=lf
+# MEH-4440 (Sapir 19/12, merges done smarter): append-only registers keep both
+# sides, the same class as CHANGELOG. Same caveat: add rows, never edit a row
+# in place expecting a clean three-way merge.
+docs/ci/patch-register.tsv merge=union
+docs/data/retention.tsv merge=union
+docs/privacy/columns.tsv merge=union
+# Two PRs that change the same row leave it twice, and checks-tracker-guard.sh
+# fails on a row that is there twice.
+docs/checks/rows/*.tsv merge=union
+docs/checks/skills.tsv merge=union
+# MEH-4440: generated docs are kept from this branch during the merge, then
+# scripts/merge-staging.sh rebuilds them from the merged code (as openapi.json).
+docs/CI_CATALOG.md merge=regen
+docs/DB_SCHEMA.md merge=regen
+docs/ENVIRONMENT.md merge=regen
+docs/JOBS.md merge=regen
+docs/NOTIFICATIONS.md merge=regen
+docs/ROUTE_ACCESS.md merge=regen
+docs/mcp-tool-fingerprints.json merge=regen
+docs/release/action-map.md merge=regen
+frontend/lib/server-constants.json merge=regen

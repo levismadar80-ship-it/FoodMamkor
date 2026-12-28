@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { matchBusinessFind, normalizeBusinessText } from "@/lib/business-find-keywords";
+
+const flour = { id: "spelt", name: "לֶחֶם־כּוּסְמִין מחמצת", description: "לחם בעבודת יד" };
+const buckwheat = { id: "buckwheat", name: "לחם כוסמת", description: "מכיל גלוטן, לא מתאים למי שמחפש לחם ללא גלוטן" };
+const verified = { id: "verified", name: "לחם אורז", is_gluten_free: true };
+const delivery = { id: "section-delivery", terms: ["משלוח", "משלוח תל אביב"] };
+const city = { id: "section-location", terms: ["חיפה", "הגעה ומיקום"] };
+const hours = { id: "section-business-hours", terms: ["שעות פתיחה"] };
+const all = [buckwheat, verified, flour];
+
+describe("business search: Hebrew words backed by the business page", () => {
+  it("normalizes punctuation and vowel marks without confusing different products", () => {
+    expect(normalizeBusinessText("  לֶחֶם־כּוּסְמִין  ")).toBe("לחם כוסמין");
+    expect(matchBusinessFind("כוסמין לחם", all, []).products).toEqual([flour]);
+    expect(matchBusinessFind("כוסמת לחם", all, []).products).toEqual([buckwheat]);
+    expect(matchBusinessFind("לחם כוסמ", all, []).products).toEqual([buckwheat, flour]);
+  });
+
+  it("recognizes safe equivalents, and ranks exact names above descriptions", () => {
+    const literal = { id: "yes", name: "לחם שאור" };
+    const mention = { id: "other", name: "ריבה", description: "מוגשת עם לחם שאור" };
+    expect(matchBusinessFind("לחם שאור", [mention, flour, literal], []).products).toEqual([literal, flour, mention]);
+    const oats = { id: "oat", name: "שיבולת שועל" };
+    expect(matchBusinessFind("שועל שבולת", [oats], []).products).toEqual([oats]);
+    const tomatoes = { id: "cherry", name: "עגבניות שרי" };
+    expect(matchBusinessFind("עגבניה צ׳רי", [tomatoes, { name: "שרימפס" }], []).products).toEqual([tomatoes]);
+  });
+
+  it("uses declared product flags for exclusions, and never infers allergy safety", () => {
+    expect(matchBusinessFind("לחם ללא גלוטן", all, [city])).toEqual({ products: [verified], topics: [] });
+    expect(matchBusinessFind("לחם ללא גלוטן", [buckwheat, { name: "לחם", is_gluten_free: "true" }], [city])).toEqual({ products: [], topics: [] });
+    expect(matchBusinessFind("מתאים לצליאק ללא גלוטן", all, [])).toEqual({ products: [], topics: [] });
+    expect(matchBusinessFind("לחם בלי אגוזים", all, [])).toEqual({ products: [], topics: [] });
+    expect(matchBusinessFind("ללא תוספת סוכר", [{ name: "ריבה", is_no_added_sugar: true }], []).products).toHaveLength(1);
+  });
+
+  it("finds a declared section for a generic term, not a delivery promise about a day", () => {
+    expect(matchBusinessFind("מישלוחים", all, [delivery, city]).topics).toEqual([delivery]);
+    expect(matchBusinessFind("פתיחה שעות", all, [delivery, hours]).topics).toEqual([hours]);
+    expect(matchBusinessFind("משלוח ביום שישי", [{name: "מארז", description: "משלוח ביום שישי אינו זמין"}], [delivery])).toEqual({ products: [], topics: [] });
+    expect(matchBusinessFind("משלוח חיפה", all, [delivery, city])).toEqual({ products: [], topics: [] });
+    expect(matchBusinessFind("איסוף", all, [delivery, city]).topics).toEqual([]);
+  });
+
+  it("does not create a result for punctuation-only text", () => {
+    expect(matchBusinessFind("?", all, [city])).toEqual({ products: [], topics: [] });
+    expect(matchBusinessFind("", all, [city])).toEqual({ products: [], topics: [city] });
+  });
+});

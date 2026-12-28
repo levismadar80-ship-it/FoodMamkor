@@ -1,0 +1,146 @@
+---
+name: "screenshot-review"
+description: "Review every screenshot before it reaches Sapir: measure the screen (overflow, tap targets, broken images, axe) and walk one checklist (states, widths, RTL, prices, times, consistency). Use whenever a task captures screenshots: QA, PR evidence, a gallery, a bug report."
+---
+
+# screenshot-review — one fixed check for every screenshot
+
+Sapir chose this on 24/11/2026 (MEH-3816): every thread that captures a screen
+runs the same two halves on it, and the gallery says what was checked.
+
+- **Measured half** (a machine can do it): run `screenChecks` on the page you
+  just captured.
+- **Judged half** (needs eyes): open the PNG and walk the checklist below.
+
+An empty measured half means the measurable part passed. It does not mean the
+screen is right. Both halves run on every screenshot.
+
+This is the light, per-screenshot step. A full design review of a PR is still
+the `design-review` agent and `critique` / `polish` (workflow rule 43).
+
+## 0. Is there already a picture?
+
+Before you capture a page of the site as it is on staging, run
+`node scripts/qa/screens.mjs check --routes /a,/b`. A `CURRENT` line names a
+picture that nothing has changed since: open that file, do not shoot the page
+again. Capture only the `CAPTURE` lines (`discovery-sweep.mjs --stale` does the
+public pages and saves them for the next thread; for staging itself add
+`--base https://staging.mehamakor.co.il --commit <the commit it runs>`, or it
+shoots `localhost:3000`). A page whose images come from another site is not
+saved by the sweep: capture it yourself, then `screens.mjs save <folder>`. Not for a PR's own screens,
+a state no address opens, or a screen behind login: those are captured as below.
+
+After a capture, open only the pictures it printed as new or different.
+
+## 1. Measure the screen you captured
+
+In the same Playwright page, right after `page.screenshot(...)`, and only once
+the screen is in a stable state (wait on the element or response that proves
+it, never a fixed delay):
+
+```js
+import { screenChecks } from "<repo>/frontend/e2e/_screen-checks.mjs";
+const r = await screenChecks(page, "390 list-3-items");
+// r.problems: one line per problem. Read every line.
+```
+
+Run it with the Playwright that `frontend/node_modules` installs (the helper
+imports `@axe-core/playwright` from there).
+
+Staging needs the TLS cap and the bypass cookie of `.claude/rules/testing.md`
+«Driving Playwright against staging»; a screen behind login uses the demo
+accounts of the same section. Put the harness in a scratch directory, never in
+a test glob (workflow rule 42).
+
+What it measures, and how to read it:
+
+| Line | Meaning | How to judge it |
+|---|---|---|
+| `Horizontal overflow` | the page scrolls sideways | Always a finding at phone width. |
+| `Clipped by overflow:hidden` / `Modal exceeds viewport` / `Nav/tab bar cut off` / `Header/footer overlaps body` | something is cut or covered | A finding unless the clip is intended (Leaflet panes are already excluded). |
+| `Tap target < 44px` / `< 32px` | a control smaller than the floor of docs/DESIGN.md «Interactive sizing minimums»: 44 on a phone, 32 from 768px up | A finding. Already skipped: a link inside running text, the Leaflet attribution, a hit area widened by `::before`/`::after`, and the badge pills on a business card, which are held to 24px (DESIGN.md «Documented exceptions», MEH-4162). The three 34px sites DESIGN.md names (MEH-1687) are known: name them, don't re-report them. |
+| `Still loading` | a «טוען…» message was on screen | Not a finding: you measured too early. Call `await waitForLoadedState(page)` (same file) before the screenshot; «network idle» is not enough (MEH-4778). Still there after 10 s: the screen is stuck, and that is a finding. |
+| `Unintentional truncation` | text ends in a literal "..." | A finding unless the text really ends that way. |
+| `Broken image` / `Image without alt` | an image did not load, or has no alt | A finding. In the sandbox, check first that the host was reachable. |
+| `Search shown twice` | two search fields visible on one page | Always a finding (the 15/12 home page). |
+| `Same label on two controls` / `Same heading twice` | the same words on two or three controls, or on two headings, in `<main>` | A finding unless one is a sticky copy of the other on purpose; say which. A label on every card of a list is not reported. |
+| `Layout shift` | CLS above 0.1 since the page loaded (Chromium only) | A finding: name what moved. |
+| `Nothing to do in the first screen` | no control at all in the first screen | A finding on a page a visitor browses; read the screen. |
+| `Numbers side by side not on one line` | two big numbers in one strip sit at different heights, mostly because one label is longer (the home strip of 23/12) | A finding: put the number before its label, or give the cells shared rows (`grid-rows-subgrid`). Labels that start at different heights over aligned numbers are not measured: look for them. |
+| `Small button alone on a row, card after card` | on a phone, a small button takes a row of its own in two cards or more (the «הוספה» button of the search results, 24/12) | Look at the row above it. If there is room beside a price, a title or another button, it is a finding: move the button there. A row of its own is right for a reply link under a review, or where a mistaken tap would do harm. A card shown once, cards whose classes differ by state, a button beside a photo as tall as the card, a dialog and a desktop width are not measured: look for them. |
+| `Buttons one under the other, not one size` / `Two filled buttons in one card` | in one card, a button right under another differs from it in width or height, or two buttons with different words are both filled (the finished order page, 25/12: the two came from two components, which the code guard can't see) | A finding: one width and one height, and one filled button at most (docs/DESIGN.md, buttons in a row). Say so when the pair is two separate things on purpose. |
+| `One name in a row of tabs or links looks different` | in a nav or a tab row, one name has its own text size, weight, colour, height or space beside the words («צפייה בחנות» in the dashboard tabs, 26/12) | A finding unless it is meant to stand out: give it the class its neighbours use. The current tab, a boxed button, an icon alone, equal slots and rows outside a nav or a tablist are not measured: look for them. |
+| `axe <rule>` | critical or serious accessibility problem | A finding. `color-contrast` on BottomNav inactive labels, the dairy map card and the image-missing placeholder is known and deferred (MEH-919, MEH-815): name it, don't re-report it. |
+
+## 2. Walk the checklist on the PNG
+
+A page a visitor browses to find a business (home, map, lists, a business
+page, events) also gets `docs/qa/discovery-page-checklist.md`; a whole-site
+pass starts from `scripts/qa/discovery-sweep.mjs`, not from screenshots taken
+by hand.
+
+Open each image and look. For each line, it either passes, is a finding, or
+is "not captured" (say which screenshot is missing).
+
+1. **States.** Every list, filter or reveal on the screen: 0 items, 1 item,
+   many items, each closed and open (CLAUDE.md, the 5-state rule: count the
+   cells, not two lists). Plus loading and error where the screen has them.
+2. **Widths.** A phone (390 or 375) and a desktop (1280 or 1440) shot.
+   Nothing cut off, no sideways scroll, no overlapping text, no sticky bar
+   covering content.
+3. **Contrast and tap size.** Step 1 measures them. Also check by eye any text
+   over a photo, which axe cannot measure.
+4. **RTL.** Text and lists start on the right. Directional icons (arrows,
+   chevrons, "back") point the right way. A price keeps ₪ and the number
+   together on one line, in the order the rest of the site uses. Times are
+   24-hour (18:00, never 6:00 PM). Dates read day/month.
+5. **Consistency.** The same action uses the same word and the same button
+   style as on other screens. «בית עסק», never «יצרן». Business-owner screens
+   use neutral wording (docs/BRAND.md §9). No phrase forbidden by the brand
+   rules.
+6. **5-second test.** Look at the shot for five seconds, then write down the
+   main action. If you can't name it, or there are two that compete, that is a
+   finding.
+7. **New Hebrew text.** Any copy that appears for the first time went through
+   `hebrew-content-writer` and `clarify`, and matches the card's approved
+   table word for word.
+8. **Icons at their real size.** For every icon next to a word, cover the
+   word and name what the icon shows at the size it is drawn (often 14–16px).
+   If it reads as something else, that is a finding. On 15/12 the
+   «הזמנה במהמקור» bag drew as a square box at 14px; every test passed and
+   no reviewer was asked, because the question was not on this list. The same
+   icon for two different words, or two icons for one word across screens, is
+   a finding too.
+
+## 3. Report
+
+**Per screenshot, one caption line** for the gallery Sapir gets (project
+memory «screenshots-drive-link»: an Artifact gallery plus the Drive evidence
+folder of `.claude/rules/testing.md` «QA screenshots live outside the repo»),
+and for the PR body under `## Screenshot review`:
+
+```
+390 · רשימה עם 3 פריטים, פתוחה · נמדד: תקין · נבדק: מצבים, RTL, מחירים ושעות, פעולה ראשית «הזמנה»
+```
+
+When something failed, the line names it:
+
+```
+390 · רשימה ריקה · נמדד: כפתור «סינון» 30×30 · נבדק: אין צילום של מצב שגיאה
+```
+
+**Findings.** Before you report a problem as a bug: measure it in a stable
+state, get at least 3 matching measurements, and keep a screenshot. Until then
+call it «חשד, לא מאומת» (Sapir, 24/11/2026). If `frontend/e2e/_verify-finding.mjs`
+exists (MEH-3814), run the finding through `verifyFinding`.
+
+Write every Hebrew caption through `hebrew-content-writer`. Keep each one to a
+single line.
+
+## What this skill does not do
+
+- It does not take the screenshots. The task does, at the sizes of workflow
+  rule 38.
+- It does not upload them. The Drive folder (testing.md) and the gallery
+  (project memory) do that.
+- It does not replace the rule-5a reviewer or a full design review.

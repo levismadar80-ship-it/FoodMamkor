@@ -1,0 +1,219 @@
+# MEH-1045: hardened after the 2026-07 Edge Requests incident. Search
+# engines (Googlebot/Bingbot & the rest of *) stay allowed; AI / bulk
+# crawlers with no discovery value for an IL food marketplace are blocked.
+#
+# MEH-2109: Content-Signal (contentsignals.org, Cloudflare's robots.txt
+# extension) says what our content may be USED for once fetched: search
+# indexing yes, live answers in AI assistants (ai-input) yes, model training
+# no. It matches the access rules below: the training crawlers (GPTBot,
+# CCBot, ClaudeBot...) are blocked, the search / user-fetch agents allowed.
+# The line sits in every group that allows crawling, because a bot obeys only
+# its own group.
+
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+
+# Authenticated-only surfaces — no SEO value, may leak PII in referer logs
+# MEH-1955 gap-check: /register/producer is an INDEXABLE acquisition landing
+# page the sitemap submits (sitemap.js, priority 0.7). `Disallow: /register`
+# below prefix-matches it, so without this Allow the sitemap advertised a URL
+# robots forbade — a GSC "submitted URL blocked by robots.txt" error and an
+# uncrawlable landing page. Longest-match wins (Google/Bing), so the more
+# specific Allow overrides the shorter Disallow.
+Allow: /register/producer
+Disallow: /admin$
+Disallow: /admin/
+Disallow: /api/
+# MEH-3962: an owner's private calendar link. Google Calendar's «add by URL»
+# obeys robots.txt (Atlassian CONFSERVER-36148), so the feed path stays open;
+# the token keeps it private and the feed answers X-Robots-Tag: noindex.
+Allow: /api/calendar/orders/
+Disallow: /settings
+Disallow: /favorites
+Disallow: /producer/dashboard$
+Disallow: /producer/dashboard/
+Disallow: /login
+Disallow: /register
+
+# MEH-2368: routing is localePrefix "as-needed" (i18n/routing.js), so every
+# route above also exists under /en/. robots.txt rules are plain prefixes —
+# "/admin/" does not match "/en/admin/" — so each rule needs its /en twin.
+Allow: /en/register/producer
+Disallow: /en/admin$
+Disallow: /en/admin/
+Disallow: /en/settings
+Disallow: /en/favorites
+Disallow: /en/producer/dashboard$
+Disallow: /en/producer/dashboard/
+Disallow: /en/login
+Disallow: /en/register
+
+# AI / bulk crawlers — full disallow (MEH-1045)
+User-agent: GPTBot
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Amazonbot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: PetalBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /
+
+# AI SEARCH crawlers — explicitly allowed, with the same Disallows as `*`
+# (MEH-2786). Search is not training: OpenAI and Anthropic ship SEPARATE
+# user-agents for the two jobs, so the GPTBot / ClaudeBot blocks above say
+# nothing about OAI-SearchBot, Claude-SearchBot or Claude-User. Per
+# Anthropic's crawler docs, blocking Claude-SearchBot or Claude-User can
+# reduce our visibility in Claude's search answers — so they are named here
+# rather than left to `*`.
+#
+# WHY EACH GROUP REPEATS THE DISALLOWS, AND MUST KEEP REPEATING THEM:
+# a crawler obeys exactly ONE group — its most specific match — and ignores
+# `*` entirely once a group names it. A group holding only `Allow: /` would
+# therefore hand that bot /admin/, /api/, /settings, /favorites and
+# /producer/dashboard/. The two `Allow: /register/producer` lines are part of
+# the mirror too: with `Allow: /` present, the longer `Disallow: /register`
+# still wins on longest-match and would make the MEH-1955 acquisition landing
+# page uncrawlable for these bots alone. Keep these groups and the `*` group
+# byte-identical below their first line; if `*` changes, change all six.
+
+# OAI-SearchBot — OpenAI's SEARCH crawler — serves ChatGPT search results. NOT GPTBot.
+User-agent: OAI-SearchBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+Allow: /register/producer
+Disallow: /admin$
+Disallow: /admin/
+Disallow: /api/
+Disallow: /settings
+Disallow: /favorites
+Disallow: /producer/dashboard$
+Disallow: /producer/dashboard/
+Disallow: /login
+Disallow: /register
+Allow: /en/register/producer
+Disallow: /en/admin$
+Disallow: /en/admin/
+Disallow: /en/settings
+Disallow: /en/favorites
+Disallow: /en/producer/dashboard$
+Disallow: /en/producer/dashboard/
+Disallow: /en/login
+Disallow: /en/register
+
+# ChatGPT-User — fetches a page when a ChatGPT user follows a link or asks it to browse.
+User-agent: ChatGPT-User
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+Allow: /register/producer
+Disallow: /admin$
+Disallow: /admin/
+Disallow: /api/
+Disallow: /settings
+Disallow: /favorites
+Disallow: /producer/dashboard$
+Disallow: /producer/dashboard/
+Disallow: /login
+Disallow: /register
+Allow: /en/register/producer
+Disallow: /en/admin$
+Disallow: /en/admin/
+Disallow: /en/settings
+Disallow: /en/favorites
+Disallow: /en/producer/dashboard$
+Disallow: /en/producer/dashboard/
+Disallow: /en/login
+Disallow: /en/register
+
+# Claude-SearchBot — Anthropic's SEARCH index. Blocking it can drop us out of Claude's search answers.
+User-agent: Claude-SearchBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+Allow: /register/producer
+Disallow: /admin$
+Disallow: /admin/
+Disallow: /api/
+Disallow: /settings
+Disallow: /favorites
+Disallow: /producer/dashboard$
+Disallow: /producer/dashboard/
+Disallow: /login
+Disallow: /register
+Allow: /en/register/producer
+Disallow: /en/admin$
+Disallow: /en/admin/
+Disallow: /en/settings
+Disallow: /en/favorites
+Disallow: /en/producer/dashboard$
+Disallow: /en/producer/dashboard/
+Disallow: /en/login
+Disallow: /en/register
+
+# Claude-User — fetches a page on behalf of a Claude user, per request. NOT ClaudeBot.
+User-agent: Claude-User
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+Allow: /register/producer
+Disallow: /admin$
+Disallow: /admin/
+Disallow: /api/
+Disallow: /settings
+Disallow: /favorites
+Disallow: /producer/dashboard$
+Disallow: /producer/dashboard/
+Disallow: /login
+Disallow: /register
+Allow: /en/register/producer
+Disallow: /en/admin$
+Disallow: /en/admin/
+Disallow: /en/settings
+Disallow: /en/favorites
+Disallow: /en/producer/dashboard$
+Disallow: /en/producer/dashboard/
+Disallow: /en/login
+Disallow: /en/register
+
+# PerplexityBot — indexes pages so they can be cited in Perplexity answers.
+User-agent: PerplexityBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+Allow: /register/producer
+Disallow: /admin$
+Disallow: /admin/
+Disallow: /api/
+Disallow: /settings
+Disallow: /favorites
+Disallow: /producer/dashboard$
+Disallow: /producer/dashboard/
+Disallow: /login
+Disallow: /register
+Allow: /en/register/producer
+Disallow: /en/admin$
+Disallow: /en/admin/
+Disallow: /en/settings
+Disallow: /en/favorites
+Disallow: /en/producer/dashboard$
+Disallow: /en/producer/dashboard/
+Disallow: /en/login
+Disallow: /en/register
+
+# MEH-1322: canonical public domain is mehamakor.co.il (Sapir 18/07) — the
+# sitemap host now matches the SITE_URL origin that generates /sitemap.xml.
+# (Supersedes the MEH-1045 note that had set this to .online.)
+Sitemap: https://mehamakor.co.il/sitemap.xml
+
+# MEH-2109: the agent resource catalog (Agentic Resource Discovery).
+Agentmap: https://mehamakor.co.il/.well-known/ard.json
+Schemamap: https://mehamakor.co.il/schemamap.xml

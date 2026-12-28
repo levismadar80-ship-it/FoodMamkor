@@ -1,0 +1,47 @@
+{
+  "_comment": "Skills a PR must have run in the session that opens it, by the files it changes (MEH-4731, 19/12/2026). Read by .claude/hooks/pr_skills_gate.py at PR creation. A path matches when it starts with a prefix and ends with one of the suffixes (empty list = any file). Add a row only for a skill the rule-43 table already makes required for those files. Also read in CI by scripts/checks/required-skills-guard.sh (the Skills: line), because cloud threads load no hooks.",
+  "required": [
+    {
+      "skill": "web-design-guidelines",
+      "prefixes": ["frontend/app/", "frontend/components/"],
+      "suffixes": [".tsx", ".jsx", ".css"],
+      "why": "rule 43: a new or changed page, block or component"
+    },
+    {
+      "skill": "critique",
+      "prefixes": ["frontend/app/", "frontend/components/"],
+      "suffixes": [".tsx", ".jsx", ".css"],
+      "why": "rule 43: a new or changed page, block or component (MEH-3816 follow-up, 21/12: 158 of 210 UI PRs skipped it)"
+    },
+    {
+      "skill": "polish",
+      "prefixes": ["frontend/app/", "frontend/components/"],
+      "suffixes": [".tsx", ".jsx", ".css"],
+      "why": "rule 43: before the PR of a page, block or component"
+    },
+    {
+      "skill": "arrange",
+      "prefixes": ["frontend/app/", "frontend/components/"],
+      "suffixes": [".tsx", ".jsx", ".css"],
+      "why": "rule 43: a new or changed page, block or component (25/12: a card with a month stepper, a period pill and download pills passed every check)"
+    },
+    {
+      "skill": "screenshot-review",
+      "prefixes": ["frontend/app/", "frontend/components/"],
+      "suffixes": [".tsx", ".jsx", ".css"],
+      "why": "rule 43: a UI PR takes screenshots (rule 38); #6413 merged with a broken row nobody read"
+    },
+    {
+      "skill": "israeli-privacy-shield",
+      "prefixes": ["backend/alembic/versions/", "backend/app/models/"],
+      "suffixes": [".py"],
+      "why": "rule 43: models and migrations keep personal data"
+    },
+    {
+      "skill": "israeli-billing-receipts",
+      "prefixes": ["backend/app/pricing.py", "backend/app/services/billing_", "backend/app/routers/billing", "backend/app/models/billing", "backend/app/services/prepay_refunds", "backend/app/services/payment"],
+      "suffixes": [".py"],
+      "why": "rule 43: charging businesses, receipts, refunds (the row named the skill, and nothing asked for it)"
+    }
+  ]
+}

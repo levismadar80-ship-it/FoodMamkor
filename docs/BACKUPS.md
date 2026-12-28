@@ -1,0 +1,202 @@
+# מהמקור — גיבוי ושחזור Postgres (Railway)
+
+> **גיבוי שלא שוחזר פעם אחת = לא קיים.** המסמך הזה הוא הצ'קליסט: איך מוודאים
+> שיש גיבוי, איך מגבים ידנית, ואיך מריצים restore drill שמוכיח שהגיבוי שמיש.
+> קהל: ספיר, טרמינל Windows/MINGW (Git Bash).
+>
+> **Alembic הוא הסמכות היחידה לשינויי סכמה** ([MEH-267](./MIGRATIONS.md)) — ה-runbook
+> הזה לא מציע עריכות schema, רק `dump` / `restore`. שחזור מחזיר את המצב שהיה
+> בגיבוי; מיגרציות מתקנות סכמה, גיבויים מתקנים data.
+>
+> **אזהרת credentials:** כל הפקודות למטה משתמשות ב-`$DATABASE_URL` בלבד — לעולם
+> אל תדביקי URL אמיתי או סיסמה לתוך המסמך, ל-shell history, או ל-PR. קבלי את
+> ה-URL מ-Railway בזמן ריצה (ראו §2).
+
+---
+
+## 1 · בדיקת automatic backups ב-Railway
+
+Railway מריצה snapshots אוטומטיים על ה-Postgres volume. לוודא שהם פעילים:
+
+1. בדשבורד Railway → הפרויקט `believable-tenderness` → בחרי את שירות ה-Postgres.
+2. תחת שירות ה-Postgres, בטאב הגיבויים/Backups — ודאי שה-automatic backups
+   מסומנים כפעילים ושמופיע לפחות snapshot אחד עם timestamp עדכני.
+3. **Retention:** ודאי מהי מדיניות השמירה (כמה snapshots / כמה ימים אחורה)
+   ורשמי אותה. אם אין snapshot מהשבוע האחרון — זו התראה, לא "בסדר".
+
+> אם שם המסך המדויק ב-Railway UI שונה — חפשי תחת שירות ה-Postgres את הקטע
+> שמציג snapshots/backups. אל תסתמכי על "כנראה מופעל" — ודאי snapshot ממשי עם
+> תאריך.
+
+**מה זה מכסה ומה לא:** snapshots של Railway מגנים מפני אובדן volume ומאפשרים
+point-in-time restore בגבול ה-retention. הם **לא** מחליפים dump ידני לפני
+שינוי מסוכן (§2), ולא מוכיחים שהשחזור עובד — רק drill מוכיח (§3).
+
+---
+
+## 2 · Manual dump (גיבוי ידני לפני שינוי מסוכן)
+
+לפני migration מסוכן, seed גדול, או כל פעולה שעלולה לאבד data — קחי dump ידני.
+
+```bash
+# 1. קבלי את ה-DATABASE_URL של הסביבה מ-Railway (Variables של שירות ה-Postgres),
+#    והכניסי אותו למשתנה סביבה בטרמינל שלך בלבד — לא לקובץ, לא ל-git.
+export DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DBNAME"   # placeholder — הדביקי את האמיתי בטרמינל
+
+# 2. dump בפורמט custom (-Fc) — דחוס וניתן ל-pg_restore סלקטיבי.
+#    שם הקובץ כולל תאריך כדי לא לדרוס גיבוי קודם.
+pg_dump "$DATABASE_URL" -Fc -f "mehamakor_$(date +%Y%m%d_%H%M%S).dump"
+
+# 3. ודאי שהקובץ נוצר ואינו ריק.
+ls -lh mehamakor_*.dump
+```
+
+> **לעולם אל תשמרי את קובץ ה-dump או את ה-URL בתוך הריפו.** ה-dump מכיל data
+> אמיתי (מיילים, טלפונים) — שמרי אותו מחוץ ל-git, במקום מוצפן/פרטי.
+>
+> אחרי סיום העבודה: `unset DATABASE_URL` כדי לא להשאיר את ה-URL בסביבת הטרמינל.
+
+---
+
+## 3 · Restore drill (ההוכחה שהגיבוי שמיש)
+
+drill = שחזור של גיבוי ל-DB **זמני** (לא production, לא staging) + הרצת שאילתות
+אימות. זה הצעד שהופך "יש לנו גיבוי" ל-"הגיבוי עובד".
+
+```bash
+# 1. הרימי DB זמני מקומי (Docker) — לא נוגעים ב-Railway.
+docker run --rm -d --name mm_restore_drill \
+  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=mehamakor_drill \
+  -p 5433:5432 postgres:18
+# 18, the version production runs (MEH-2950). A dump from pg_dump 17+ starts
+# with `SET transaction_timeout = 0;`, which 15 and 16 reject — an older drill
+# DB reports errors even when the backup is fine. The pg_restore client in
+# step 2 must be 17+ too (an older one rejects the dump's header); without one
+# on the host, run it inside the container: `docker exec -i mm_restore_drill
+# pg_restore --no-owner --no-acl -U postgres -d mehamakor_drill < <file>.dump`.
+
+# 2. שחזרי את ה-dump מ-§2 ל-DB הזמני.
+export DRILL_URL="postgresql://postgres:postgres@localhost:5433/mehamakor_drill"
+pg_restore --no-owner --no-acl -d "$DRILL_URL" mehamakor_YYYYMMDD_HHMMSS.dump
+# MEH-3406: a raw pg_restore leaves real personal details in the drill DB.
+# Anonymize before anything else touches it (scripts/restore_from_backup.py
+# does both steps on its own and is the supported path for a production dump).
+# The raw file below assumes the newest schema: on an older dump it stops with
+# "column ... does not exist" and changes nothing, so use the script instead.
+PGCLIENTENCODING=UTF8 psql "$DRILL_URL" -X --single-transaction -v ON_ERROR_STOP=1 -f scripts/anonymize_restored_db.sql
+
+# 3. שאילתות אימות — הן ה-Definition of Done של ה-drill.
+```
+
+**אימות א' — ספירת טבלאות.** חייבת להתאים למספר הטבלאות שהמודלים מגדירים
+(`backend/.venv/bin/python scripts/ci/schema_tables.py --count`; מאז MEH-4428 אין
+מספר ידני ב-`pr-checks.yml`). המספר זז כל שבוע, ולכן הסקריפט ב-§3א סופר בזמן
+ריצה ולא מעתיק אותו.
+
+```bash
+psql "$DRILL_URL" -tAc \
+  "SELECT COUNT(*) FROM information_schema.tables
+   WHERE table_schema='public'
+     AND table_type='BASE TABLE'
+     AND table_name <> 'alembic_version';"
+# מצופה: הפלט של scripts/ci/schema_tables.py --count
+```
+
+**אימות ב' — data אמיתי קיים.** הטבלאות המרכזיות חייבות להחזיר count > 0
+(גיבוי ריק = data-drift כמו ב-[MEH-1349](https://linear.app/mehamakor/issue/MEH-1349)):
+
+```bash
+psql "$DRILL_URL" -tAc "SELECT COUNT(*) FROM producers;"   # מצופה: > 0
+psql "$DRILL_URL" -tAc "SELECT COUNT(*) FROM users;"       # מצופה: > 0
+psql "$DRILL_URL" -tAc "SELECT COUNT(*) FROM producer_reviews;"   # מצופה: > 0  (השם בפועל — אין טבלה `reviews`; models.py:1641)
+```
+
+```bash
+# 4. ניקוי — הפילי את ה-DB הזמני.
+docker stop mm_restore_drill
+unset DRILL_URL
+```
+
+**ה-drill נחשב מוצלח רק אם:** `pg_restore` הסתיים ללא שגיאות, ספירת הטבלאות =
+מספר טבלאות המודלים, ושלוש הספירות > 0. תעדי תוצאה + תאריך ב-Chunk 2 של
+[MEH-1442](https://linear.app/mehamakor/issue/MEH-1442).
+
+### 3א · אותו drill כסקריפט (MEH-1517) — ידני נשאר ה-fallback
+
+`scripts/ci/backup-restore-verify.sh` מריץ את §3 בדיוק — `pg_dump -Fc` →
+`pg_restore --no-owner --no-acl` ל-DB **ריק** → אימות א' (`--expect-table-count auto`
+סופר את טבלאות המודלים בזמן ריצה) ואימות ב'
+(`--expect-nonempty producers,users,producer_reviews`) — ומוסיף השוואת ספירת שורות
+לכל טבלה שה-models מגדירים (נגזר מ-`models.py`, לא מוקלד). `--self-test` מוכיח
+שהוא מאדים על טבלה שנמחקה מהעותק ועל שורות שאבדו, וירוק על עותק נאמן — גם כשכותבים
+למקור באמצע הריצה (ספירת המקור נלקחת מה-snapshot של ה-dump, MEH-2912).
+
+```bash
+bash scripts/ci/backup-restore-verify.sh --source "$DATABASE_URL" --target "$DRILL_URL" \
+  --expect-table-count auto --expect-nonempty producers,users,producer_reviews
+```
+
+**ה-workflow המתוזמן שמריץ אותו הוחל** —
+[`.github/workflows/backup-restore-verify.yml`](../.github/workflows/backup-restore-verify.yml)
+(cron שבועי + `workflow_dispatch`, job `mechanics`). הצעדים הידניים למעלה
+נשארים ה-fallback למקרה שהאוטומציה לא זמינה. שימי לב: ה-job ב-CI מוכיח את
+**מכניקת** ה-drill על DB מזורע (הרצת `--self-test` שלו כבקרה קודם); הוא אינו
+מוכיח שהגיבוי **האמיתי** של staging משוחזר. לזה יש job שני, `staging-drill`.
+
+**`staging-drill` (MEH-1517).**
+- **החיבור:** קורא את ה-DB **האמיתי** של staging דרך ה-secret `STAGING_DATABASE_URL_READONLY`.
+  - ה-role הוא `ci_backup_ro`, ‏SELECT בלבד. ספיר יצרה אותו ב-10/11/2026. גם `migration-timing.yml` (מיגרציות של PR על עותק של staging) משתמש בו ובסוד שלו, אז החלפה או מחיקה של ה-role נוגעת בשניהם.
+  - שתי בדיקות ה-read-only עברו.
+  - ה-job מוודא שה-secret מצביע על ה-proxy של staging, ונכשל אם לא. ‏production לא נקרא אף פעם.
+- **סדר הצעדים:**
+  1. בדיקה שה-role הוא read-only: `CREATE TABLE` חייב להיחסם. אם הוא לא נחסם, ה-job נכשל ואומר איך למחוק את ה-role.
+  2. שחזור ל-PostgreSQL 18 ריק. ‏staging רץ על 18, ו-`pg_dump` לא יכול להיות ישן ממנו.
+  3. אותו סקריפט ואותם אימותים כמו ב-`mechanics`.
+- **ה-dump** מכיל נתונים אמיתיים, ולכן הוא לא עולה כ-artifact.
+- **ספירת המקור באה מאותו snapshot של ה-dump (MEH-2912):**
+  - session אחד על המקור: `BEGIN ISOLATION LEVEL REPEATABLE READ, READ ONLY` → `pg_export_snapshot()` → `COUNT(*)` לכל טבלה → `pg_dump --snapshot=<id>` → `COMMIT`. הספירה באה **לפני** ה-dump, כך שנעילות ה-AccessShare שלה מוחזקות עד ה-`COMMIT`, לאורך כל ה-dump: ‏`TRUNCATE` או שכתוב טבלה במקור (שאינם MVCC-safe) לא יכולים להיכנס בין ה-dump לספירה. אין צורך בהרשאה מעבר ל-SELECT; ה-self-test מריץ את זה כ-role שהוא SELECT בלבד.
+  - כתיבה ל-staging באמצע הריצה (למשל ריצת E2E) לא נכנסת לא ל-dump ולא לספירה. לכן «row count differs» הוא תמיד אובדן אמיתי. אין סף «הפרש קטן מותר», ואין «מריצים שוב».
+  - עד MEH-2912 הספירה נלקחה חיה **אחרי** השחזור. הריצה האמיתית הראשונה נכשלה כך על `producer_page_views` (‏180347 במקור, 180344 בעותק).
+
+---
+
+## 4 · תדירות
+
+| מתי | פעולה |
+|---|---|
+| לפני כל migration מסוכן / seed גדול | manual dump (§2) |
+| **חודשי — עד ההשקה** | restore drill מלא (§3) + תיעוד תוצאה + תאריך |
+| אחרי ההשקה | drill רבעוני (או אחרי כל שינוי סכמה מרכזי) |
+
+drill שלא תועד = drill שלא קרה. רשמי תאריך + תוצאה כל פעם.
+
+---
+
+## 5 · Disaster scenarios — הצעד הראשון
+
+| תרחיש | צעד ראשון |
+|---|---|
+| **מחיקת data בטעות** (DELETE/TRUNCATE שגוי, seed שדרס) | אל תריצי כלום נוסף על ה-DB. קחי dump של המצב הנוכחי (§2), ואז שחזרי את ה-snapshot האחרון מ-Railway (§1) ל-DB זמני, אמתי (§3), ורק אז החליטי על point-in-time restore. |
+| **Migration שגוי** (סכמה נשברה) | `alembic downgrade -1` ידנית דרך Railway Shell ([MIGRATIONS.md → Rollback](./MIGRATIONS.md)). אם ה-data נפגע ולא רק הסכמה — שחזרי מ-snapshot כמו בתרחיש המחיקה. |
+| **Railway outage** (השירות למטה) | בדקי [status.railway.app](https://status.railway.app). זו לא בעיית data — אין מה לשחזר. אל תריצי restore בזמן outage. חכי לחזרת השירות, ואז ודאי ש-`GET /health` של ה-backend חוזר 200. |
+
+---
+
+## קישורים
+
+- [docs/MIGRATIONS.md](./MIGRATIONS.md) — Alembic, rollback, ה-CI drift gate + ספירת הטבלאות הנגזרת
+- [MEH-265](https://linear.app/mehamakor/issue/MEH-265) — post-mortem schema/data drift (הרציונל)
+- [MEH-1263](https://linear.app/mehamakor/issue/MEH-1263) / [MEH-1349](https://linear.app/mehamakor/issue/MEH-1349) — data drift ב-staging (ה-evidence)
+
+---
+
+## ניטור הגיבוי הלילי ב-Sentry (MEH-3533)
+
+כל ריצה של `scripts/backup_production_db.py` מדווחת ל-Sentry:
+
+* **Crons check-in** למוניטור `production-db-backup` (‏`0 23 * * *` UTC, מרווח 60 דקות): ריצה שנכשלה, נתקעה או לא קרתה בכלל פותחת issue. המוניטור צריך מקום פנוי ב-Crons של Sentry; בלי מקום פנוי הוא מוצג כ«disabled» ומתעלם מה-check-ins. זה המצב גם ב-22/12/2026.
+* **אירוע שגיאה** בכל ריצה שנכשלה (exit 1/2/3), שמגיע להתראות ה-issues הקיימות של הפרויקט, בכל תוכנית.
+* **גיבוי שלא רץ בכלל:** אחרי העלאה מוצלחת ל-R2 הסקריפט רושם את השעה ב-`admin_settings` (מפתח `job_ok:production-db-backup`). ה-backend ב-production בודק את השורה כל 30 דקות, וכשעברו יותר מ-26 שעות הוא שולח `ops_alert` ל-Sentry (או מייל לאדמין כש-Sentry כבוי), פעם ביום עד שיש גיבוי חדש. הקוד: `backend/app/services/job_staleness.py`, ‏`OUTSIDE_JOBS`. deploy לא מאפס את השעון הזה. אם הרישום עצמו נכשל הגיבוי עדיין תקין, וההתראה תגיע למחרת: בודקים קודם את הלוג של `backup-cron` («Could not record the backup time»).
+
+תנאי: משתנה הסביבה `SENTRY_DSN` מוגדר בשירות `backup-cron` ב-Railway כהפניה `${{FoodMamkor.BACKEND_SENTRY_DSN}}`. בשירות ה-backend אין משתנה בשם `SENTRY_DSN`, השם שם הוא `BACKEND_SENTRY_DSN`. ההפניה מוגדרת ב-production מ-21/11/2026. בלעדיו הגיבוי רץ כרגיל ושום דבר לא נשלח.
+

@@ -1,0 +1,145 @@
+# patch	state	target	marker	since	note
+adversarial-review	dead	-	-	-	claude-review.yml disabled until MEH-569
+adversarial-review-blocking	dead	-	-	-	claude-review.yml disabled until MEH-569
+check-bash-safety	applied	.claude/hooks/check-bash-safety.sh	MEH-1500 C1 — write-redirection to a protected path	-	-
+check-semantics	applied	.github/workflows/e2e.yml	echo "executed=$EXECUTED" >> "$GITHUB_OUTPUT"	-	-
+ci-gate-skip-green	applied	.github/workflows/pr-checks.yml	check_ran "	-	-
+claude-review-status	dead	-	-	-	workflow.md moved past both versions of the block (13/08, then the 13/11 trim)
+cls-measure	applied	.github/workflows/cls-measure.yml	qa-meh1853-cls.mjs	-	-
+deferral-and-e2e-lint	dead	-	-	-	declined 20/11 (Sapir delegated the call): both gates are warn-only, and warn-only lint is what MEH-3160 measured as unread (17,440 warnings). eslint-ratchet gates app/components/lib only, so nothing would block. If the class matters it goes in as a ratcheted guard on a new card
+deploy-gate-strict-skip	applied	.github/workflows/deploy.yml	check_ran "Frontend lint	-	-
+dnm-gate-regex	dead	-	-	-	-
+e2e-auth-fixtures	applied	.github/workflows/e2e.yml	DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}	-	-
+e2e-concurrency	applied	.github/workflows/e2e.yml	|| github.run_id }}	-	mechanism 1; mechanism 2 is e2e-skip-green
+e2e-gate	applied	.github/workflows/e2e.yml	  e2e-gate:	-	the ruleset half was decided against (ADR-028)
+e2e-gate-strict-skip	applied	.github/workflows/e2e.yml	check_ran "Playwright E2E (Vercel preview)"	-	-
+e2e-local-backend	applied	.github/workflows/e2e.yml	scripts/e2e/start-local-backend.sh	-	-
+e2e-one-backend-queue	dead	-	-	-	-
+e2e-queue-only	applied	.github/workflows/e2e.yml	Sapir 21/12/2026 (MEH-4440 follow-up)	2026-12-21	Sapir 21/12: full E2E on a PR only in the merge queue or with run-e2e; apply docs/ci/e2e-queue-only.diff; final file /mnt/project-files/ci/e2e-queue-only.e2e.yml sha256 6b00acbf…d838; applied by the thread on the PR branch (Sapir card 21/12)
+e2e-release-coverage	applied	.github/workflows/e2e.yml	branches: [staging, main]	-	applied 20/11 via the web editor
+e2e-skip-green	applied	.github/workflows/e2e.yml	needs.e2e.result == 'skipped' && needs.filter.result == 'success'	-	applied 20/11, adapted to the current if:
+e2e-stability	applied	.github/workflows/e2e.yml	cron: "30 1 * * *"	-	-
+e2e-two-shards	applied	.github/workflows/e2e.yml	e2e-staging-backend-{0}	-	-
+i18n-lint	applied	frontend/eslint.config.mjs	i18next/no-literal-string	-	-
+meh-0000-deploy-sha-gate	applied	.github/workflows/post-deploy-checks.yml	scripts/checks/wait_for_deploy.py	-	-
+meh-1511-rule23-amendment	dead	-	-	-	was applied 14/08; rule 23 was then replaced by the 22/10 amendment (MEH-2302)
+meh-1516-qa-screenshots	dead	-	-	-	obsolete after E2E sharding
+meh-1517-staging-drill	applied	.github/workflows/backup-restore-verify.yml	  staging-drill:	-	-
+meh-1603-automerge	external	-	-	-	repo setting allow_auto_merge, not a file
+meh-1603-merge-queue	dead	-	-	-	-
+meh-1868-knip-ratchet	applied	.github/workflows/pr-checks.yml	node ../scripts/checks/lint-ratchet.mjs --self-test	-	-
+meh-1868-mypy-ratchet	applied	.github/workflows/pr-checks.yml	scripts/mypy_baseline.py	-	-
+meh-1873-checkout-timeout	applied	.github/workflows/pr-checks.yml	timeout-minutes: 10	-	weak marker: the value is common in the file
+meh-1905-railway-healthcheck-path	applied	.railway/railway.ts	/health/readiness	-	-
+meh-1907-cancelled-guard-f9	dead	-	-	-	wording of one error message only, no behaviour change; not applied (20/11)
+meh-1907-workflows-only-enforcement	applied	.github/workflows/pr-checks.yml	WORKFLOWS_TOUCHED: ${{ needs.changes.outputs.workflows }}	-	-
+meh-1910-ci-speedup	dead	-	-	-	PR-A/caches judged low value; other halves landed elsewhere
+meh-1911-pytest-parallel	applied	.github/workflows/pr-checks.yml	-n auto	-	-
+meh-1912-vitest-shard	dead	-	-	-	-
+meh-1980-coverage-ratchet	applied	.github/workflows/pr-checks.yml	coverage-ratchet.mjs	-	-
+meh-2052-bash-safety-sed-regex	applied	.claude/hooks/check-bash-safety.sh	sed[[:space:]]+-i.*[[:space:]]	2026-11-20	committed on its own PR (#4967) via the web editor; Sapir merges, and that PR flips this row
+meh-2062-vercel-git-deployments	applied	frontend/vercel.json	deploymentEnabled	-	-
+branch-name-data-env	applied	.github/workflows/pr-checks.yml	BRANCH: ${{ github.head_ref }}	2026-12-20	GitHub browser commit 20c578ad; exact bytes verified; staging only
+meh-2077-branch-name-delete	applied	.claude/hooks/check-branch-name.sh	(--delete|-d)	-	-
+meh-2079-expected-tables-43	applied	.github/workflows/pr-checks.yml	MEH-2079 chunk A: producer_analytics_daily	-	applied as 43; the number has moved on since
+meh-2117-stop-hook-in-repo	applied	.claude/settings.json	scripts/hooks/stop-build-and-test.sh	-	-
+meh-2202-uptime-workflow	applied	.github/workflows/uptime.yml	name: Uptime probe	-	-
+meh-2212-actions-cost	dead	-	-	-	case rested on private-repo billing; repo is public
+meh-2244	applied	.github/workflows/pr-checks.yml	PR_AUTHOR: ${{ github.event.pull_request.user.login }}	-	hunk 1 only; hunk 2 (make the rule block) is Sapir's call and has no row of its own
+meh-2244-reconcile	applied	.github/workflows/pr-reconcile.yml	scripts/oneoff/pr-reconcile.mjs	-	-
+meh-2244-stale	applied	.github/workflows/stale.yml	do-not-merge,keep-open	-	only the label exemption, on the existing stale.yml; the second bot file is not applied
+meh-2285-tag-push-hook	dead	-	-	-	declined 20/11 (Sapir delegated the call): hunk 1 exits 0 when a refs/tags/ token or --tags appears anywhere in the push, so `git push origin <bad-branch> --tags` would skip the branch check. Tag pushes stay a human step (docs/DEPLOYMENT.md)
+meh-2346-session-start-handoff	applied	.claude/hooks/session-start.sh	awk '/^## /{n++} n==1'	-	-
+meh-2749-post-deploy-checks	applied	.github/workflows/post-deploy-checks.yml	scripts/checks/live_security_headers.py	-	-
+meh-2779-ci-sharding	applied	.github/workflows/pr-checks.yml	  pytest-shard:	-	-
+meh-3151-pr-template	applied	.github/pull_request_template.md	Self-checks by the session	-	applied 20/11 via the web editor
+meh-3153-webkit-alert	applied	.github/workflows/e2e.yml	Alert on a red WebKit night	-	-
+meh-3308-pin-actions-sha	applied	.github/workflows/pr-checks.yml	actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	-	-
+meh-3507-nightly-skip	applied	.github/workflows/e2e.yml	nightly_unchanged	-	-
+meh-449-settings-hook-registration	applied	.claude/settings.json	check-artifact-location.sh	-	-
+meh-784-protected-path-gate	dead	-	-	-	declined 20/11 (Sapir delegated the call): needs a label from Sapir on every PR that touches a workflow, lockfile, package.json or alembic revision, and CC can add the label itself, so it records and does not prevent. The PR and its diff are already the record; alembic waits for her OK (rule 38)
+osm-tile-probe	applied	.github/workflows/uptime.yml	TILE_URL	-	-
+palette-selector-widen	applied	frontend/eslint.config.mjs	Literal[value=	-	-
+placeholder-search-cron	applied	.github/workflows/placeholder-search-cron.yml	scripts/check_placeholder_search.py	-	applied 20/11 via the web editor
+places-health-probe	applied	.github/workflows/uptime.yml	PLACES_URL	-	applied 20/11; every tick, not hourly
+post-deploy-trim	applied	.github/workflows/post-deploy-checks.yml	17 3 * * 0	-	-
+pr-checks-cancelled-not-failure	applied	.github/workflows/pr-checks.yml	is_cancelled() {	-	-
+pr-checks-one-lane	applied	.github/workflows/pr-checks.yml	Sapir 21/12/2026: ONE lane per PR	2026-12-21	Same patch (docs/ci/e2e-queue-only.patch.md): label, body and ready runs wait in the code lane instead of holding a runner; final file /mnt/project-files/ci/e2e-queue-only.pr-checks.yml sha256 e77f4256…2c66; applied by the thread on the PR branch (Sapir card 21/12)
+repo-guards	applied	.github/workflows/pr-checks.yml	scripts/checks/run-all.sh	-	-
+settings-hooks-cleanup	applied	.claude/settings.json	scripts/hooks/stop-build-and-test.sh	-	hunk 2 was a deletion, so it has no marker
+staging-co-il	applied	.claude/hooks/check-webfetch-allowlist.sh	mehamakor.co.il|*.mehamakor.co.il	-	-
+staging-health	applied	.github/workflows/staging-health.yml	name: Staging health	-	-
+uptime-30min	applied	.github/workflows/uptime.yml	cron: "*/30 * * * *"	-	-
+vrt-label-trigger	applied	.github/workflows/vrt-update.yml	vrt-regen:	-	-
+webkit-project	applied	frontend/playwright.config.ts	webkit-iphone13	-	-
+meh-3535-expected-tables-65	applied	.github/workflows/pr-checks.yml	MEH-3535: email_outbox	2026-11-20	committed 21/11 via the web editor (Claude in Chrome), 99592bf, sha256 matched the prepared file
+meh-3153-webkit-core	applied	.github/workflows/e2e.yml	e2e-webkit-core:	2026-11-20	applied by Claude in Chrome in 0b55272ae (sha256 4c36ed67…, verified byte for byte)
+meh-3153-webkit-deps	applied	.github/workflows/e2e.yml	MEH-3153 webkit deps: runs on a cache hit too	2026-11-21	applied by Claude in Chrome in bc3d7f455 (sha256 ad68750b…, verified byte for byte)
+meh-3555-uptime-journey	applied	.github/workflows/uptime.yml	smoke_production.py --quick	2026-11-21	uptime tick also walks the user journey
+load-test	applied	.github/workflows/load-test.yml	K6_CLOUD_STACK_ID	-	manual k6 load test, cloud or runner; stack ID added 21/11 (MEH-3564)
+meh-3617-expected-tables-65	dead	-	-	-	superseded by meh-3617-expected-tables-66 once MEH-3535 (email_outbox) took 65 on staging
+meh-3617-expected-tables-66	dead	-	-	-	superseded by release-train-3-expected-tables-67 (variants and group_buy_waitlist together)
+meh-3592-expected-tables	dead	-	-	-	superseded by release-train-3-expected-tables-67 (variants and group_buy_waitlist together)
+release-train-3-expected-tables-67	applied	.github/workflows/pr-checks.yml	v1.5.6 train 3:	2026-11-21	committed 21/11 via the web editor (Claude in Chrome), 2cf40e0ef, sha256 matched; applied as 67, the number has moved on since (68, MEH-3839)
+meh-3694-path-filters	applied	.github/workflows/pr-checks.yml	MEH-3694 (Sapir 22/11): only THIS file.	2026-11-22	tests-only and unrelated workflow-only PRs skip heavy jobs; committed 22/11 via the web editor (Claude in Chrome), 7ea7921a2 · 075085948 · e8b8365f1, sha256 matched all three prepared files
+pr-checks-edited-trigger	applied	.github/workflows/pr-checks.yml	unlabeled, edited]	2026-11-22	committed 22/11 via the web editor (Claude in Chrome), 7e80274567, sha256 matched the prepared file
+ai-health-probe	applied	.github/workflows/uptime.yml	AI_URL: https://mehamakor.co.il/api/health/ai	-	-
+meh-3750-tailwind-major-ignore	applied	.github/dependabot.yml	dependency-name: "tailwindcss"	2026-11-23	committed 23/11 via the web editor (Claude in Chrome); sha256 checked against the prepared file
+meh-3806-mypy-ai-fill	applied	backend/pyproject.toml	"app/services/form_filler.py",	2026-11-24	committed 24/11 via the web editor (Claude in Chrome), 97bf5e47ce, sha256 matched the prepared file
+meh-3839-expected-tables-68	applied	.github/workflows/pr-checks.yml	MEH-3839: email_events	2026-11-24	committed 25/11 via the web editor (Claude in Chrome), 8079fd63a, sha256 matched the prepared file
+meh-3526-expected-tables-69	applied	.github/workflows/pr-checks.yml	MEH-3526: producer_staff	2026-11-25	committed 25/11 via the web editor (Claude in Chrome), 97fa9f100, sha256 matched the prepared file
+meh-3896-expected-tables-70	applied	.github/workflows/pr-checks.yml	MEH-3896: share_links	2026-11-26	committed 26/11 via the web editor (Claude in Chrome), e2f451202, sha256 matched the prepared file
+meh-3933-expected-tables-71	applied	.github/workflows/pr-checks.yml	MEH-3933: product_order_repeats	2026-11-27	committed 27/11 via the web editor (Claude in Chrome), f65c39275, sha256 matched the prepared file
+meh-4000-expected-tables-72	applied	.github/workflows/pr-checks.yml	MEH-4000: product_restock_requests	2026-11-29	committed 30/11 via the web editor (Claude in Chrome), 9f3ef6388, sha256 matched the prepared file
+meh-4038-expected-tables-72	applied	.github/workflows/pr-checks.yml	MEH-4038: producer_customer_notes	2026-11-30	committed 30/11 via the web editor (Claude in Chrome), 72d3a0ef3, sha256 matched the prepared file
+meh-4038-expected-tables-73	applied	.github/workflows/pr-checks.yml	MEH-4038: producer_customer_notes	2026-11-30	committed 30/11 via the web editor (Claude in Chrome), d01b5f969, sha256 matched the prepared file; applied as 73, the number has moved on since (74, owner MCP)
+render-smoke-rollback	applied	.github/workflows/post-deploy-checks.yml	id: render_setup	2026-12-01	committed 01/12 via the web editor (Claude in Chrome) in two commits, 589e3a6c8 and 3c56f43e1 (after the rule-5a review), sha256 matched the prepared file both times; needs secret VERCEL_TOKEN
+meh-4132-credential-probes	applied	.github/workflows/uptime.yml	WHATSAPP_URL: https://mehamakor.co.il/api/health/whatsapp	2026-12-03	committed 03/12 via the web editor (Claude in Chrome) after both prod probes read ok; sha256 a474aa23 matched the prepared file
+meh-4173-meta-event-ci	applied	.github/workflows/pr-checks.yml	EVENT_ACTION: ${{ github.event.action }}	2026-12-02	-
+meh-4178-stale-draft-gate	applied	.github/workflows/pr-checks.yml	name: Stale draft run	2026-12-02	committed 02/12 via the web editor (Claude in Chrome), 226ad2357, sha256 matched the prepared file
+ios-safari-check	applied	.github/workflows/ios-safari-check.yml	name: iOS Safari check (simulator)	2026-12-02	new workflow; paste docs/ci/ios-safari-check.yml via the web editor
+meh-4175-staging-health-pull-request	applied	.github/workflows/staging-health.yml	pull_request:	2026-12-02	committed 02/12 via the web editor (Claude in Chrome), bed73e0ee, sha256 matched the prepared file
+meh-4249-vrt-app-token	applied	.github/workflows/vrt-update.yml	Mint push token (GitHub App)	2026-12-03	committed 03/12 via the web editor (Claude in Chrome), 8a84b0d9f, sha256 matched the prepared file; secrets by Sapir
+owner-mcp-expected-tables-74	applied	.github/workflows/pr-checks.yml	Owner MCP: oauth_grants	2026-12-03	committed 03/12 via the web editor (Claude in Chrome), 7901fed08, sha256 matched the prepared file
+meh-4071-uptime-hosted-runner	applied	.github/workflows/uptime.yml	MEH-4071: always GitHub-hosted	2026-12-03	committed 03/12 via the web editor (Claude in Chrome), 8c1fbb14a, sha256 matched the prepared file
+meh-4210-expected-tables-75	applied	.github/workflows/pr-checks.yml	MEH-4210: holiday_campaigns	2026-12-04	committed 04/12 via the web editor (Claude in Chrome), c65a7b26b, sha256 matched the prepared file
+meh-4237-expected-tables-76	applied	.github/workflows/pr-checks.yml	MEH-4237: product_tags	2026-12-04	committed 04/12 via the web editor (Claude in Chrome), 9038d9db1, sha256 matched the prepared file
+meh-4371-e2e-burn-in	applied	.github/workflows/e2e.yml	MEH-4371 — E2E BURN-IN	2026-12-06	committed 06/12 via the web editor (Claude in Chrome), 9da2548a6, sha256 matched the prepared file
+meh-4374-flaky-to-linear	applied	.github/workflows/e2e.yml	MEH-4374 — off pull requests a flaky test opens a Linear card	2026-12-06	applied 06/12 in ff8d4d5ab (web editor), sha256 020b3fd4 checked
+meh-2109-expected-tables-77	applied	.github/workflows/pr-checks.yml	MEH-2109: agent_usage_daily	2026-12-07	committed 07/12 via the web editor (Claude in Chrome), bd9f78ae9, sha256 matched the prepared file
+scheduled-failure-alert	applied	.github/workflows/scheduled-failure-alert.yml	scripts/ci/scheduled-failure-alert.sh --self-test	-	applied 2026-12-07 by the Chrome keeper, sha256 checked
+npm-ignore-scripts	applied	.github/workflows/pr-checks.yml	npm ci --ignore-scripts && npm run postinstall	-	applied 2026-12-07 by the Chrome keeper, sha256 checked
+meh-4226-ci-waste-e2e	applied	.github/workflows/e2e.yml	ready_for_review]	2026-12-03	committed 03/12 via the web editor (Claude in Chrome), f1ab0a288, sha256 matched the prepared file
+meh-4226-ci-waste	applied	.github/workflows/pr-checks.yml	wait_and_relookup()	2026-12-03	committed 03/12 via the web editor (Claude in Chrome), 07759f01a, sha256 matched the prepared file
+meh-4230-clarity-csp	applied	frontend/next.config.js	https://*.clarity.ms https://c.bing.com	2026-12-03	three CSP lines via the web editor (Claude in Chrome)
+meh-4422-expected-tables-78	dead	-	-	-	superseded: the CI thread replaces the hand-kept EXPECTED_TABLES with a check against Base.metadata (scripts/ci/schema_tables.py)
+meh-4428-derived-table-count	applied	.github/workflows/pr-checks.yml	MEH-4428: the table set is DERIVED	2026-12-08	two web-editor commits (Claude in Chrome), 0bc1fb985 + f58328638
+migration-timing	applied	.github/workflows/migration-timing.yml	name: Migrations on a copy of staging	2026-12-23	applied by the thread in an ordinary PR (MEH-4766 route); runner pins refreshed; docs/ci/migration-timing.yml is the same file, sha256 2c90b8cc…ab98
+deploy-pr-concurrency	applied	.github/workflows/deploy.yml	deploy-pr-{0}	2026-12-09	superseded PR runs cancel themselves; web-editor commit (Claude in Chrome), sha256 matched
+meh-4467-token-guard-settings	applied	.claude/settings.json	scripts/hooks/token_guard.py	2026-12-23	approved by Sapir 09/12, pasted by Sapir 23/12 in the GitHub web editor (75892bbb4); sha256 84878b0d…5960
+squawk	applied	.github/workflows/squawk.yml	name: squawk on new migrations	2026-12-23	applied by the thread in an ordinary PR (MEH-4766 route); runner pins refreshed; docs/ci/squawk.yml is the same file, sha256 67051fd5…dc46
+ios-safari-release-gate	applied	.github/workflows/ios-safari-check.yml	IOS_GATE:	2026-12-10	release-PR trigger + gate mode (Sapir 10/12); paste docs/ci/ios-safari-check.yml via the web editor (Claude in Chrome)
+golden-path	applied	.github/workflows/golden-path.yml	name: Golden path	2026-12-10	two web-editor commits (Claude in Chrome), 2fea44567 + a6fd84d65; sha256 checked
+meh-4545-reuse-timeout	applied	.github/workflows/pr-checks.yml	rc=0; wait_and_relookup || rc=$?	-	committed by the Chrome keeper, ece766daf (sha256 checked)
+meh-4424-expected-tables-78	dead	-	-	-	superseded 08/12: EXPECTED_TABLES is retired for a Base.metadata compare (CI thread, scripts/ci/schema_tables.py)
+advisor-security-guidance	applied	.claude/settings.json	"advisorModel"	-	MEH-4695: advisor + security-guidance plugin; applied by Sapir 23/12 in the web editor
+postgres-mirror	applied	.github/workflows/pr-checks.yml	mirror.gcr.io/library/postgres	2026-12-16	MEH-4440 staging red: Docker Hub 429; applied 16/12 by the Chrome keeper (9aeb1bb5, 9186de33, 583dfc43), sha256 of all three files checked
+codeql-advanced	applied	.github/workflows/codeql.yml	languages: ${{ matrix.language }}	2026-12-16	committed by the Chrome keeper, 2fed1bab0 (sha256 checked); Default setup turned off 16/12
+e2e-smart-select	applied	.github/workflows/e2e.yml	scripts/ci/e2e-select-specs.mjs --base	2026-12-15	MEH-4467, Sapir 15/12 «smart tests only»; apply after the 16/12 release
+merge-queue-batches	applied	.github/workflows/pr-checks.yml	mergify/merge-queue/	2026-12-16	MEH-4440 batches, re-based 16/12 (13/12 copy on #6464 never merged); Chrome keeper applies on feature/meh-4440-merge-queue-batches-v2
+recurring-checks	applied	.github/workflows/recurring-checks.yml	name: Recurring checks	2026-12-16	Sapir 16/12, workflow rule 49 + stage 4 (job ai_golden, v4 sha 4b80bd86, pasted 16/12 commit 6fbac24f); Chrome keeper pastes
+webkit-core-container	applied	.github/workflows/e2e.yml	mcr.microsoft.com/playwright:v	2026-12-18	MEH-4716, apt mirror stall timed out WebKit core; Chrome keeper applies
+backend-filter-readers	applied	.github/workflows/pr-checks.yml	docs/DB_SCHEMA.md	2026-12-18	MEH-4467: pytest skipped when package.json or privacy ledgers change, and full tests on every merge-queue batch (off switch BATCH_FULL_TESTS=off); apply docs/ci/backend-filter-readers.diff | applied 23/12/2026 in one PR (both patches, result sha256 e5b4825a); Sapir approved on a card
+backend-filter-inputs	applied	.github/workflows/pr-checks.yml	pytest-frontend-readers	2026-12-18	MEH-3694; delta that applies AFTER backend-filter-readers: docs/ci/backend-filter-frontend-readers.diff (extra filter lines + no-DB pytest leg); final file /mnt/project-files/ci/pr-checks-after-readers.yml sha256 0a496c16…f451; Chrome keeper applies | applied 23/12/2026 in one PR (both patches, result sha256 e5b4825a); Sapir approved on a card
+tsc-ratchet-gate	applied	.github/workflows/pr-checks.yml	name: Frontend tsc strict (ratchet)	2026-12-20	MEH-581, Sapir 20/12 item 4: tsc e2e job blocking via ratchet (96 frozen errors); six in-place edits listed in docs/ci/tsc-ratchet-gate.patch.md; Chrome keeper applies
+deploy-staging-pr-cancelled-gate	applied	.github/workflows/deploy.yml	Superseded staging PR runs must not consume a runner to report a failure.	2026-12-20	Web-editor commit fd9251dd on this PR branch; hosted validation and staging merge pending
+npm-audit-gate	applied	.github/workflows/pr-checks.yml	name: Frontend dependency audit (npm audit)	2026-12-20	Sapir 20/12 item 3: npm audit high blocks like pip-audit; apply docs/ci/npm-audit-gate.diff; final file /mnt/project-files/ci/pr-checks-npm-audit.yml sha256 0017c222…690a; Chrome keeper applies
+lighthouse-pr-budget	applied	.github/workflows/e2e.yml	name: Lighthouse budget (warn-only, this PR's build)	2026-12-20	Sapir 20/12 item 5 (card: measure the PR's own build): apply docs/ci/lighthouse-pr-budget.diff; final file /mnt/project-files/ci/e2e-lighthouse-pr.yml sha256 97b8ec07…aff2bd; Chrome keeper applies
+mergify-runner-wait	applied	.github/workflows/pr-checks.yml	Batch lane: no completed reusable verdict	2026-12-20	web-editor commit b52286f1; exact bytes verified; staging-only
+send-gate-banned-phrases	applied	.claude/hooks/agent_guardrails.py	def load_banned_phrases()	2026-12-20	web-editor commit aef2f363 by the Chrome keeper; sha256 28db0e7b…993b verified byte for byte
+visual-review	applied	.github/workflows/pr-screenshots.yml	Visual review (a fresh Claude reads the screenshots)	2026-12-20	MEH-3816 follow-up; apply docs/ci/visual-review.diff on the PR branch before it merges (.mergify.yml already requires the status); Chrome keeper; sha256 410635f0…d6e7
+pr-screenshots-login	applied	.github/workflows/pr-screenshots.yml	DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}	2026-12-21	MEH-3816: shots of pages behind login ended on /login (#7046 run 50758293850); apply docs/ci/pr-screenshots-login.diff; web-editor commit da02b7b7; sha256 5fa1867b…e58d verified
+page-weight-gate	applied	.github/workflows/e2e.yml	name: Page weight vs staging	2026-12-21	MEH-4088, Sapir 21/12 approved; apply docs/ci/page-weight-gate.diff; final file /mnt/project-files/ci/e2e-page-weight-gate.yml sha256 14965acb…a34aa5; web-editor commit b30cad137; exact bytes verified
+meh-4775-header-hardening	applied	frontend/next.config.js	"frame-ancestors 'none'",	2026-12-22	MEH-4213 ZAP findings; web editor (Claude in Chrome) on the PR branch; sha256 09bea976…c07b
+visual-review-git-root	applied	.github/workflows/pr-screenshots.yml	sparse-checkout: /scripts/ci/	2026-12-21	MEH-3816 fix: claude-code-action needs a git root (#7041 run 50756676345); apply docs/ci/visual-review-git-root.diff; web-editor commit 623c26fa; sha256 e6201ba0…1648 verified; #7040 supersedes the PR-root checkout with workflow scripts at root and the exact PR under app/
+release-check	applied	.github/workflows/release-check.yml	name: Release check	2026-12-22	MEH-4448, Sapir 23/12 (card): hourly check after a release; final file /mnt/project-files/ci/release-check.yml sha256 98a74313…8ae5; needs secret SENTRY_RELEASE_READ_TOKEN before merge; web-editor commit 7248effb5; exact bytes verified

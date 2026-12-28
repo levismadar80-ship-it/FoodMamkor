@@ -1,0 +1,89 @@
+name: Golden path
+
+# MEH-2892 (anchor plan §C.2, §D). Walks the seven seeded golden personas
+# (frontend/e2e/golden/, `--project=golden`) on STAGING: once a week on a
+# schedule, and by hand before a release (RELEASE_CHECKLIST § ד׳).
+#
+# A failed scheduled run is picked up by scheduled-failure-alert.yml (this
+# workflow's name is on its list), which opens a `ci-alert` issue that the
+# GitHub → Linear sync copies into Linear: a staging break reaches Linear
+# with no new account and no new secret.
+#
+# Not a merge gate and never required: it drives a live target, so a red can
+# be «staging was down» as easily as «the code regressed».
+#
+# Secrets: only existing ones (DEMO_*_PASSWORD, VERCEL_AUTOMATION_BYPASS_SECRET),
+# the same the E2E and CLS jobs read. The bypass secret goes to the target
+# once, through e2e/_bypass-scope.mjs in global-setup, never into a URL.
+"on":
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Base URL (staging only: the seed refuses production)"
+        required: false
+        default: "https://staging.mehamakor.co.il"
+        type: string
+  schedule:
+    # Monday 04:00 UTC = 06:00/07:00 Israel: after the 01:30 nightly, before
+    # anyone works on staging. /auth/login is 5/minute per IP, so this must
+    # not overlap another job that logs in to staging.
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: golden-path
+  cancel-in-progress: false
+
+jobs:
+  golden:
+    name: Golden path (staging)
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci --ignore-scripts && npm run postinstall
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: Refuse a production target
+        env:
+          TARGET: ${{ inputs.url || 'https://staging.mehamakor.co.il' }}
+        run: |
+          case "$TARGET" in
+            https://staging.mehamakor.co.il|https://staging.mehamakor.online) ;;
+            *) echo "::error::golden path runs on staging only, got: $TARGET"; exit 1 ;;
+          esac
+
+      - name: Walk the seven personas
+        env:
+          TEST_URL: ${{ inputs.url || 'https://staging.mehamakor.co.il' }}
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: npx playwright test --project=golden
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: golden-path-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
+          retention-days: 14

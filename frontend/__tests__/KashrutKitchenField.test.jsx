@@ -1,0 +1,88 @@
+/**
+ * MEH-4379 — «המטבח שלכם» in the kashrut card, and its mark on the business page.
+ * Real NextIntlClientProvider + he.json, same harness as EditTabKashrutCard.
+ */
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
+import api from "@/lib/api";
+import { KashrutCard } from "@/app/[locale]/producer/dashboard/edit/cards";
+import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
+
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+}));
+vi.mock("@/lib/api", () => ({
+  default: { get: vi.fn(), put: vi.fn(), post: vi.fn() },
+}));
+
+const K = he.dashboard.producer.kashrut;
+
+const wrap = (ui) =>
+  render(
+    <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+      {ui}
+    </NextIntlClientProvider>,
+  );
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  api.get.mockResolvedValue({ data: [] });
+  api.put.mockResolvedValue({ data: {} });
+});
+
+describe("dashboard: «המטבח שלכם»", () => {
+  it("shows the label, the where-line and the three choices, none picked", () => {
+    wrap(<KashrutCard profile={{ kashrut_badges: [] }} />);
+    expect(screen.getByLabelText(K.kitchen_label)).toBeInTheDocument();
+    expect(screen.getByText(K.kitchen_helper)).toBeInTheDocument();
+    const select = screen.getByTestId("kashrut-kitchen-select");
+    expect(select.value).toBe("");
+    expect([...select.options].map((o) => o.textContent)).toEqual([
+      K.kitchen_placeholder, "חלבי", "בשרי", "פרווה",
+    ]);
+  });
+
+  it("a choice saves at once and reports the patch to the page", async () => {
+    const onSave = vi.fn();
+    wrap(<KashrutCard profile={{ kashrut_badges: [] }} onSave={onSave} />);
+    fireEvent.change(screen.getByTestId("kashrut-kitchen-select"), { target: { value: "meat" } });
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith("/producers/me", { kashrut_dairy: "meat" }),
+    );
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ kashrut_dairy: "meat" }));
+  });
+
+  it("back to «not chosen» sends null, and a failed save puts the old value back", async () => {
+    api.put.mockRejectedValueOnce({ response: { data: { detail: "x" } } });
+    wrap(<KashrutCard profile={{ kashrut_badges: [], kashrut_dairy: "dairy" }} />);
+    const select = screen.getByTestId("kashrut-kitchen-select");
+    expect(select.value).toBe("dairy");
+    fireEvent.change(select, { target: { value: "" } });
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith("/producers/me", { kashrut_dairy: null }),
+    );
+    await waitFor(() => expect(select.value).toBe("dairy"));
+  });
+});
+
+describe("business page: the kitchen beside the kashrut line", () => {
+  const strip = (props) =>
+    wrap(<KashrutBadgeStrip variant="quiet" badges={["rabanut"]} {...props} />);
+
+  it("shows «· בשרי» after the badge when the business chose meat", () => {
+    strip({ kitchen: "meat" });
+    expect(screen.getByTestId("kashrut-kitchen-mark").textContent).toBe("· בשרי");
+  });
+
+  it("shows nothing when no kitchen was chosen", () => {
+    strip({ kitchen: null });
+    expect(screen.queryByTestId("kashrut-kitchen-mark")).toBeNull();
+  });
+
+  it("hides the mark with the badge once the certificate expired", () => {
+    strip({ kitchen: "dairy", expires_at: "2000-01-01T00:00:00" });
+    expect(screen.queryByTestId("kashrut-kitchen-mark")).toBeNull();
+  });
+});

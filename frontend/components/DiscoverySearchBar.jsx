@@ -1,0 +1,185 @@
+// @ts-check
+/** Purpose: The search bar, city · search · filter in one pill: every discovery page at every width (Header.jsx; HomeHero on home). */
+"use client";
+
+import { MagnifyingGlass, MapPin } from "@phosphor-icons/react";
+import { useTranslations } from "next-intl";
+import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
+import SavedCityPlace, { savedCityOffer } from "@/components/SavedCityOffer";
+import { useCityLabel } from "@/lib/place-names-context";
+import Pressable from "@/components/ui/Pressable";
+
+/**
+ * The search bar: city · search · filter, in one pill (MEH-3080).
+ *
+ * ONE component on every page (Sapir 15/12, «למה יש 2 בכלל?»). The header
+ * renders it on every discovery page; on home, HomeHero renders it under the
+ * title in a sticky slot, so the same bar rises with the page and docks into
+ * the top row (the iOS search-in-navigation-bar pattern, Airbnb's docking
+ * search). Before this, home had a second, bigger search built separately,
+ * and the header's copy stayed hidden until it scrolled away.
+ *
+ * `wide` (Sapir 22/12): home on a tablet and a desktop. The same three parts in
+ * the same order, 48px high, the search field drawn as the header's desktop
+ * search. Until then the desktop had a search alone, and city and filter in a
+ * row of their own under it.
+ *
+ * At 200% text (MEH-2522) rem widths double: the city part is capped in vw
+ * and the filter keeps a 44px box in px, so the bar fits 375px. The search
+ * part's own padding and gap are in px for the same reason: in rem they
+ * doubled to 72px and pushed the filter 4px off a 375px screen. The city
+ * part leaves 104px for the other two: the filter (44) and an icon-only
+ * search (60).
+ *
+ * MEH-4778: words that have no room are left out whole, never cut to «ח…».
+ * The search part measures itself (a container query): under 4.8rem («חיפוש»
+ * plus the magnifier, with room to spare) it shows the magnifier alone, a
+ * wide bar whose sentence does not fit says «חיפוש» (WordsThatFit), and
+ * the words stay in its aria-label. That is a 320px screen, large text, or a
+ * long city name. The rem follows the text size. A long city name itself takes
+ * a second line.
+ */
+const COMPACT_SEARCH_CLASS =
+  "min-w-0 items-center justify-between gap-[6px] min-h-11 rounded-full " +
+  "ps-[12px] pe-[10px] focus-ring text-text [container:search-pill/inline-size]";
+const WORDS_IF_ROOM = "[@container_search-pill_(max-width:4.8rem)]:hidden";
+const ICON_ALONE = "[@container_search-pill_(max-width:4.8rem)]:mx-auto";
+
+const WIDE_SEARCH_CLASS =
+  "min-w-0 items-center justify-between gap-3 rounded-full ps-4 pe-1 focus-ring text-fg";
+
+// Below lg this bar is no wider than a phone's, so the search is drawn as there.
+const NARROW_BELOW_LG = "max-lg:gap-[6px] max-lg:ps-[12px] max-lg:pe-[10px] max-lg:[container:search-pill/inline-size]";
+
+/**
+ * @param {{
+ *   className?: string, showLocation?: boolean, locationTestId: string,
+ *   locationLabel?: string | null, locationAriaName: string, onLocation: () => void,
+ *   searchTestId: string, searchLabel: string, searchAriaLabel?: string,
+ *   searchContext?: string, onSearch: (target: HTMLElement) => void,
+ *   toolbar?: any, reserveFilter?: boolean, filterTestId?: string,
+ *   wide?: boolean, shortSearchLabel?: string, twoLineLabel?: boolean,
+ *   savedCity?: import("@/components/SavedCityOffer").SavedCity,
+ * }} props
+ * shortSearchLabel: below lg, where the header has the assistant too, the search is the phone's, with this word.
+ * twoLineLabel: the phone's words are a sentence, not «חיפוש» (the owner's
+ *   «מה תרצו לעשות?»): where one line has no room they go on to a second,
+ *   whole, instead of being cut (spec 78 at 320px, spec 98 in English).
+ * savedCity: the city of an earlier visit, offered as «חיפה?» while no place is
+ *   chosen; one tap applies it (components/SavedCityOffer.jsx).
+ * Both buttons carry data-replay-tap: a tap before React runs is kept
+ * (lib/prehydration-tap-inline.js), so neither is disabled until then.
+ */
+export default function DiscoverySearchBar({
+  className = "", showLocation = true, locationTestId, locationLabel, locationAriaName, onLocation,
+  searchTestId, searchLabel, searchAriaLabel, searchContext, onSearch,
+  toolbar, reserveFilter = false, filterTestId, wide = false, savedCity, shortSearchLabel, twoLineLabel = false,
+}) {
+  const t = useTranslations();
+  // One empty label on every page and both widths (review 15/12: the phone
+  // said «עיר», the desktop row «בחרו עיר»). Callers pass the city, «קרוב
+  // אליי», or nothing; the empty state is decided here only.
+  const empty = t("home.location.choose_locality");
+  const { offered, pending } = savedCityOffer(savedCity, locationLabel);
+  const cityLabel = useCityLabel();
+  const offeredName = offered ? cityLabel(offered) : null;
+  const place = locationLabel || empty;
+  // «Choose a town» needs two lines under 360px, so the narrowest phones read
+  // «Town». Hebrew is short in both.
+  const short = t("home.location.choose_locality_short");
+  const shownPlace = locationLabel || short === empty ? place : (
+    <><span className="min-[360px]:hidden">{short}</span><span className="max-[359px]:hidden">{empty}</span></>
+  );
+  const placeName = place === locationAriaName ? place : `${locationAriaName} · ${place}`;
+  return (
+    <div className={`flex min-w-0 items-center ${wide ? "h-12" : "h-11"} rounded-full border border-border bg-surface ${className}`}
+      data-mobile-discovery-cluster="">
+      {showLocation && (
+        <Pressable type="button" data-replay-tap="" aria-haspopup={offered ? undefined : "dialog"} data-testid={locationTestId}
+          aria-label={offered ? t("modals.location.use_saved_city", { city: offeredName }) : placeName}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            if (offered) savedCity?.onPick(offered);
+            else onLocation();
+          }}
+          className={`focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw,calc(100%-104px))] shrink-0 items-center gap-1 border-e border-border font-semibold text-primary ${wide ? "ps-4 pe-3 text-sm" : "ps-2 pe-1.5 text-compact"}`}>
+          <MapPin size={16} aria-hidden="true" className="shrink-0" />
+          {/* A long city left «חיפוש» beside it one letter on a phone. */}
+          <SavedCityPlace place={shownPlace} offered={offeredName} pending={pending} twoLines maxWidth={wide ? "100%" : "min(4.5rem, 19vw)"} />
+        </Pressable>
+      )}
+      <Pressable
+        data-replay-tap=""
+        onClick={(event) => onSearch(event.currentTarget)}
+        aria-label={searchAriaLabel || undefined}
+        aria-haspopup="dialog"
+        className={`flex h-11 flex-1 ${wide ? `${WIDE_SEARCH_CLASS} ${shortSearchLabel ? NARROW_BELOW_LG : ""}` : COMPACT_SEARCH_CLASS}`}
+        data-testid={searchTestId}
+      >
+        {wide && shortSearchLabel ? <>
+          <span className="contents lg:hidden"><SearchPillContent label={shortSearchLabel} quiet /></span>
+          <span className="contents max-lg:hidden"><SearchPillContent label={searchLabel} shortLabel={t("nav.search_label")} iconEnd /></span>
+        </> : <SearchPillContent label={searchLabel} shortLabel={t("nav.search_label")} quiet={!wide} iconEnd={wide} context={searchContext}
+          twoLines={twoLineLabel && !searchContext} />}
+      </Pressable>
+      <DiscoveryFilterButton toolbar={toolbar} embedded reserve={reserveFilter} testId={filterTestId}
+        label={wide ? t("filters.button") : ""} />
+    </div>
+  );
+}
+
+/**
+ * The sentence, or the short word where the sentence has no room: never «חפשו מ…».
+ * One line high. A sentence that does not fit wraps to a second line, which is
+ * clipped, and uncovers the word that stands behind it. No width is written
+ * here, so it holds in every language and text size.
+ * @param {{ long: string, short: string }} props
+ */
+function WordsThatFit({ long, short }) {
+  return (
+    <span className="flex h-6 min-w-0 flex-1 flex-wrap overflow-clip text-start text-base leading-6 font-medium text-fg-muted">
+      <span aria-hidden="true" data-short={short} className="w-0 whitespace-nowrap before:content-[attr(data-short)]" />
+      <span className="relative whitespace-nowrap bg-surface">{long}</span>
+    </span>
+  );
+}
+
+/** @param {{ label: string, shortLabel?: string, labelClassName?: string, iconEnd?: boolean, quiet?: boolean, context?: string, twoLines?: boolean }} props
+ * shortLabel: what the desktop field says when `label` has no room.
+ * twoLines: the phone's words may take a second line (two lines of
+ * leading-tight fit the 44px pill); a scope line under them keeps them to one. */
+export function SearchPillContent({ label, shortLabel = "", labelClassName = "", iconEnd = false, quiet = false, context = "", twoLines = false }) {
+  if (quiet) return <>
+    <span className={`min-w-0 text-start leading-tight ${WORDS_IF_ROOM}`}>
+      <span className={`block ${twoLines ? "" : "truncate "}text-base font-medium`}>{label}</span>
+      {context && <span className="block truncate text-xs text-fg-muted" data-testid="header-discovery-scope">{context}</span>}
+    </span>
+    <MagnifyingGlass size={20} className={`shrink-0 text-primary ${ICON_ALONE}`} aria-hidden="true" />
+  </>;
+  const icon = (
+    <span
+      className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "w-8 h-8"}`}
+      aria-hidden="true"
+    >
+      <MagnifyingGlass size={18} weight="bold" />
+    </span>
+  );
+  // MEH-3080: the desktop field reads like a text box (label at the start,
+  // quiet), with the green magnifier at its end; the phone pill keeps its
+  // icon-first, bold label.
+  if (iconEnd) {
+    return (
+      <>
+        {shortLabel ? <WordsThatFit long={label} short={shortLabel} />
+          : <span className={`truncate text-base font-medium text-fg-muted ${labelClassName}`}>{label}</span>}
+        {icon}
+      </>
+    );
+  }
+  return (
+    <>
+      {icon}
+      <span className={`truncate text-base font-semibold ${labelClassName}`}>{label}</span>
+    </>
+  );
+}

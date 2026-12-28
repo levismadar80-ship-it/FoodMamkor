@@ -1,0 +1,174 @@
+{
+  "clip-contact": {
+    "src": "/images/join/clips/contact.64845578.mp4",
+    "poster": "/images/join/clips/contact-poster.a6793248.webp",
+    "width": 600,
+    "height": 480
+  },
+  "clip-found": {
+    "src": "/images/join/clips/found.689005ca.mp4",
+    "poster": "/images/join/clips/found-poster.1bd4d16c.webp",
+    "width": 600,
+    "height": 480
+  },
+  "clip-insights": {
+    "src": "/images/join/clips/insights.4bcce877.mp4",
+    "poster": "/images/join/clips/insights-poster.81416d21.webp",
+    "width": 600,
+    "height": 480
+  },
+  "clip-page": {
+    "src": "/images/join/clips/page.1c90f395.mp4",
+    "poster": "/images/join/clips/page-poster.5dd1c618.webp",
+    "width": 600,
+    "height": 480
+  },
+  "clip-return": {
+    "src": "/images/join/clips/return.ad5d86da.mp4",
+    "poster": "/images/join/clips/return-poster.a4225a29.webp",
+    "width": 600,
+    "height": 480
+  },
+  "clip-trust": {
+    "src": "/images/join/clips/trust.43d1dd5d.mp4",
+    "poster": "/images/join/clips/trust-poster.e541ed95.webp",
+    "width": 600,
+    "height": 480
+  },
+  "clip-video-shop": {
+    "src": "/images/join/clips/video-shop.fcedb607.mp4",
+    "poster": "/images/join/clips/video-shop-poster.387b86b2.webp",
+    "width": 1080,
+    "height": 1350
+  },
+  "compare-map-area": {
+    "src": "/join/compare/map-area.aabf15f1.webp",
+    "width": 920,
+    "height": 640
+  },
+  "for-bakery-order-hour": {
+    "src": "/join/for/bakery-order-hour.0dee738d.webp",
+    "width": 720,
+    "height": 1508
+  },
+  "for-cakes-by-size": {
+    "src": "/join/for/cakes-by-size.262e492f.webp",
+    "width": 800,
+    "height": 1650
+  },
+  "for-cooked-prep-day": {
+    "src": "/join/for/cooked-prep-day.c364d065.webp",
+    "width": 720,
+    "height": 760
+  },
+  "for-dairy-front": {
+    "src": "/join/for/dairy-front.b4ba5e07.webp",
+    "width": 800,
+    "height": 1668
+  },
+  "for-delivery-yes": {
+    "src": "/join/for/delivery-yes.2821fe9c.webp",
+    "width": 700,
+    "height": 450
+  },
+  "for-farm-delivery": {
+    "src": "/join/for/farm-delivery.da0157e9.webp",
+    "width": 780,
+    "height": 1218
+  },
+  "for-pantry-by-size": {
+    "src": "/join/for/pantry-by-size.6dd9f7b5.webp",
+    "width": 800,
+    "height": 1280
+  },
+  "for-workshops-guest-list": {
+    "src": "/join/for/workshops-guest-list.7a659b09.webp",
+    "width": 705,
+    "height": 813
+  },
+  "for-workshops-signup": {
+    "src": "/join/for/workshops-signup.ee6ffc46.webp",
+    "width": 800,
+    "height": 1318
+  },
+  "group-buys-customer-1-listed": {
+    "src": "/join/group-buys/customer-1-listed.cb7c22b8.webp",
+    "width": 720,
+    "height": 663
+  },
+  "group-buys-customer-2-pick-amount": {
+    "src": "/join/group-buys/customer-2-pick-amount.4bebb928.webp",
+    "width": 720,
+    "height": 1538
+  },
+  "group-buys-customer-3-confirmed": {
+    "src": "/join/group-buys/customer-3-confirmed.27291eca.webp",
+    "width": 720,
+    "height": 815
+  },
+  "group-buys-hero-vegetables": {
+    "src": "/join/group-buys/hero-vegetables.c3330486.webp",
+    "width": 800,
+    "height": 1753
+  },
+  "group-buys-owner-progress": {
+    "src": "/join/group-buys/owner-progress.42d80479.webp",
+    "width": 720,
+    "height": 645
+  },
+  "group-buys-price-group": {
+    "src": "/join/group-buys/price-group.41fb9db6.webp",
+    "width": 650,
+    "height": 810
+  },
+  "rescue-customer-1-bag": {
+    "src": "/join/rescue/customer-1-bag.8cddbaf3.webp",
+    "width": 880,
+    "height": 783
+  },
+  "rescue-customer-2-price-line": {
+    "src": "/join/rescue/customer-2-price-line.e0c60e13.webp",
+    "width": 720,
+    "height": 690
+  },
+  "rescue-customer-3-pickup-number": {
+    "src": "/join/rescue/customer-3-pickup-number.8b2b76c0.webp",
+    "width": 720,
+    "height": 795
+  },
+  "rescue-hero-bakery": {
+    "src": "/join/rescue/hero-bakery.172bb2ed.webp",
+    "width": 800,
+    "height": 1260
+  },
+  "rescue-owner-evening": {
+    "src": "/join/rescue/owner-evening.18dd7e39.webp",
+    "width": 720,
+    "height": 823
+  },
+  "shop-bakery-front": {
+    "src": "/join/shop/bakery-front.68375fe1.webp",
+    "width": 800,
+    "height": 1045
+  },
+  "shop-bakery-products": {
+    "src": "/join/shop/bakery-products.92ae1831.webp",
+    "width": 800,
+    "height": 675
+  },
+  "shop-spices-front": {
+    "src": "/join/shop/spices-front.30b82bce.webp",
+    "width": 800,
+    "height": 1045
+  },
+  "shop-spices-products": {
+    "src": "/join/shop/spices-products.347cb569.webp",
+    "width": 800,
+    "height": 1295
+  },
+  "shop-visits": {
+    "src": "/join/shop/visits.e75b624e.webp",
+    "width": 728,
+    "height": 865
+  }
+}
