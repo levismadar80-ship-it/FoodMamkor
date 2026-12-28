@@ -23,6 +23,9 @@ History:  26/12 — Sapir: does the assistant know what the guides say? It knew
           28/12 — two answers of 21 still came without a tag: the tag is now
           asked for on every answer («none» included), and one that has no tag
           at all is asked for it once (owner_assistant_turn).
+          28/12 — a question on the QR card got the self-check guide, whose
+          title («איפה העסק שלכם מופיע») sounds closer: the prompt says which
+          guide covers it, and `right_guide` corrects that one mix-up.
 """
 
 from __future__ import annotations
@@ -110,10 +113,20 @@ def _tabs_with_paths(text: str) -> str:
     return _TAB.sub(add, text)
 
 
+# What a guide covers and its title does not say.
+_ALSO = {"getting_found": "גם: כרטיס QR (ברקוד) להדפסה לדוכן, לאריזה ולמשלוח"}
+
+
+def _heading(guide: dict[str, str]) -> str:
+    also = _ALSO.get(guide["key"])
+    line = f"### {guide['key']} · {guide['title']} · {guide['path']}"
+    return f"{line} · {also}" if also else line
+
+
 def prompt_block(rescue_on: bool) -> str:
     """Every guide offered today, whole, for the cached part of the prompt."""
     parts = [
-        f"### {g['key']} · {g['title']} · {g['path']}\n{_tabs_with_paths(g['text'])}"
+        f"{_heading(g)}\n{_tabs_with_paths(g['text'])}"
         for g in _offered_guides(rescue_on)
     ]
     return "**המדריכים לבעלי עסקים (מקור הכללים)**\n\n" + "\n\n".join(parts)
@@ -134,6 +147,53 @@ def take_tags(text: str, rescue_on: bool) -> tuple[str, list[str]]:
         if (g := _offered_guide(key, rescue_on)) is not None
     ]
     return _TAG_LIKE.sub("", text).rstrip(), paths
+
+
+# Not \b: a Hebrew prefix («הQR») is a word character too. Before «בר קוד» only
+# a prefix: «כבר קודם» is not a barcode.
+_QR = re.compile(
+    r"(?<![A-Za-z])QR(?![A-Za-z])|(?<![א-ת])[ובהלמש]{0,3}בר[\s-]?קוד(?:ים)?(?![א-ת])"
+    r"|bar[\s-]?code|שלט לסריקה",
+    re.IGNORECASE,
+)
+# A question the card's guide does not answer: a code to pay with, the barcode
+# of a product, or where the business shows up, which is the self-check itself.
+_NOT_THE_CARD = re.compile(
+    r"שי?ל(?:ם|מ(?!ה(?!\w)))|תשלו[מם]|אשראי|פייבוקס|(?<!\w)[ובהלמש]{0,2}ביט(?!\w)"
+    r"|כסף|העבר[הת]|\b(?:pay\w*|bit|credit|money|transfer)\b"
+    r"|קוד\s+(?:ל|של\s+)ה?מוצר|למוצר\w*\s+בר[\s-]?קוד|מק[\"״]ט|\bsku\b"
+    r"|products?\s+bar[\s-]?code|bar[\s-]?code\s+(?:for|of|to)\s+(?:\w+\s+)?product"
+    r"|(?:עסק|חנות)\w*\s+(?:\w+\s+)?מופיע"
+    r"|\b(?:business|shop|store)\s+(?:\w+\s+)?(?:appear|show|listed)",
+    re.IGNORECASE,
+)
+
+
+def _asks_for_qr_card(asked: str) -> bool:
+    return bool(_QR.search(asked)) and not _NOT_THE_CARD.search(asked)
+
+
+def right_guide(
+    paths: list[str], texts: list[str], asked: str
+) -> tuple[list[str], list[str]]:
+    """The guides the model named and its words, with one known mix-up
+    corrected: the self-check guide says nothing of the QR card, the
+    getting-found one does. A link to the wrong one in the words is corrected
+    with the tag, unless the answer names the right guide too: then the model
+    told them apart. Any other guide, question, and no guide, stay as said."""
+    wrong, right = (_guides()[k] for k in ("self_check", "getting_found"))
+    if wrong["path"] not in paths or not _asks_for_qr_card(asked):
+        return paths, texts
+    if right["path"] not in paths and not any(right["path"] in t for t in texts):
+        link = re.compile(re.escape(wrong["path"]) + r"(?![\w-])")
+        texts = [
+            link.sub(right["path"], t).replace(wrong["title"], right["title"])
+            if link.search(t)
+            else t
+            for t in texts
+        ]
+    fixed = [right["path"] if p == wrong["path"] else p for p in paths]
+    return list(dict.fromkeys(fixed)), texts
 
 
 def guide_path(arguments: Any, rescue_on: bool) -> str | None:

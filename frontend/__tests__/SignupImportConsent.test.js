@@ -56,6 +56,12 @@ describe("whose rows they are", () => {
 });
 
 describe("formFromScan", () => {
+  it("a site title longer than a business name may be is not filled in", () => {
+    const title = "מאפיית שקד | לחמי מחמצת, עוגות ומאפים טריים למשלוח בכל הארץ";
+    expect(formFromScan({ producer_name: "" }, { name: title }).producer_name).toBe("");
+    expect(formFromScan({ producer_name: "" }, { name: "מאפיית שקד" }).producer_name).toBe("מאפיית שקד");
+  });
+
   it("a link too long for the signup is kept without its tracking part", () => {
     const url = `https://a.example.com/shop?utm=${"x".repeat(300)}`;
     expect(formFromScan({}, { url }).website).toBe("https://a.example.com/shop");

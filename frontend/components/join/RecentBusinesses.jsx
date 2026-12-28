@@ -54,11 +54,16 @@ async function fetchStrip(query) {
   return (await fetchStripOrNull(query)) ?? [];
 }
 
-/** The same read, null when it failed, so a caller can tell «none» from «unknown». */
-export async function fetchStripOrNull(query) {
+/**
+ * The same read, null when it failed, so a caller can tell «none» from «unknown».
+ * @param {string} query
+ * @param {{ signal?: AbortSignal }} [options]
+ */
+export async function fetchStripOrNull(query, { signal } = {}) {
   try {
     const res = await serverFetch(`${API_URL}/producers?${query}&limit=${FETCH_LIMIT}`, {
       next: { revalidate: REVALIDATE_SECONDS },
+      signal,
     });
     if (!res.ok) return null;
     return pickRecent(await res.json());

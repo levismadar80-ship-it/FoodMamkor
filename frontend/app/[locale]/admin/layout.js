@@ -1,5 +1,6 @@
 // @ts-check
 import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
+import PrivateScreen from "@/components/PrivateScreen";
 import AdminLayoutClient from "./AdminLayoutClient";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 
@@ -17,7 +18,9 @@ export default function AdminLayout({ children }) {
   return (
     <RouteMessagesProvider>
       <AutofillScope>
-        <AdminLayoutClient>{children}</AdminLayoutClient>
+        <PrivateScreen>
+          <AdminLayoutClient>{children}</AdminLayoutClient>
+        </PrivateScreen>
       </AutofillScope>
     </RouteMessagesProvider>
   );

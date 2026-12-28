@@ -17,6 +17,7 @@ from conftest import (
     make_user,
     valid_user_register_payload,
 )
+from app.models.producer_staff import ProducerStaff
 from app.models.models import (
     ContactMessage,
     DeliveryWaitlistEntry,
@@ -362,3 +363,27 @@ def test_unverified_delete_still_erases_what_the_account_itself_made(client, db)
     assert db.query(DeliveryWaitlistEntry).count() == 0
     assert db.query(InboundMessage).count() == 0
     assert db.query(EmailLog).filter_by(kind="welcome").count() == 0
+
+
+@pytest.mark.parametrize("verified", [True, False])
+def test_an_open_staff_invitation_goes_with_a_proved_address(client, db, verified):
+    """MEH-4467: it carries her email and no account, so nothing cascades. An
+    address she never proved may be another person's: that invitation stays."""
+    email = "Invited@example.com"
+    user = make_user(db, email=email.lower(), email_verified=verified)
+    other = make_producer(db, name="קייטרינג השדה")
+    db.add(
+        ProducerStaff(
+            producer_id=other.id,
+            invited_email=email,
+            status="pending",
+            expires_at=datetime.now(timezone.utc) + timedelta(days=7),
+        )
+    )
+    db.commit()
+    res = client.post(
+        "/auth/me/delete", json={"password": "Zx7Yp9Mq2Lr4"}, headers=auth_header(user)
+    )
+    assert res.status_code == 200, res.text
+    db.expire_all()
+    assert db.query(ProducerStaff).count() == (0 if verified else 1)
