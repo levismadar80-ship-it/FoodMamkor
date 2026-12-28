@@ -188,7 +188,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
   return (
     <Card as="section" padding="wide" className="space-y-4" data-testid="admin-product-import">
       {question}
-      <Heading level={2} size={3} className="text-primary">{t("title")}</Heading>
+      <Heading level={2} size={3} tone="primary">{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
 
       <Textarea

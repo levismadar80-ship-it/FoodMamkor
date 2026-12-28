@@ -34,7 +34,7 @@ import { Eye, MagnifyingGlass, ChatCircle, Phone, Leaf, Star } from "@phosphor-i
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
-import InfoTooltip from "@/components/InfoTooltip";
+import HelpMark from "@/components/ui/HelpMark";
 import { SITE_URL } from "@/lib/env";
 import { showToast } from "@/lib/toast";
 import { shareOrCopy } from "@/lib/share-link";
@@ -63,6 +63,9 @@ import { numberFormat } from "@/lib/intl-cache";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { buttonLook } from "@/components/ui/button-look";
 import SmallTitle from "@/components/ui/SmallTitle";
+import TextAction from "@/components/ui/TextAction";
+import StatNumber from "@/components/ui/StatNumber";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -365,14 +368,14 @@ function DeepAnalyticsSection({ analytics, profile }) {
           // the count AND the share action.
           action={
             follower_count > 0 && shareUrl ? (
-              <Pressable
+              <TextAction
                 type="button"
                 onClick={shareFollowersPage}
                 data-testid="followers-share"
-                className="mt-3 tap-area text-sm text-primary underline underline-offset-2"
+                className="mt-3"
               >
                 {tShare("trigger")}
-              </Pressable>
+              </TextAction>
             ) : null
           }
         />
@@ -388,28 +391,27 @@ function DeepAnalyticsSection({ analytics, profile }) {
       {/* Charts */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <Card padding="lg">
-          <Heading level={2} size={3} className="mb-3">
-            {t("views_chart_title")}
-            <InfoTooltip content={t("views_chart_tooltip")} />
-          </Heading>
+          <div className="mb-3 flex flex-wrap items-center gap-x-2">
+            <Heading level={2} size={3}>
+              {t("views_chart_title")}
+            </Heading>
+            <HelpMark label={t("views_chart_title")}>{t("views_chart_tooltip")}</HelpMark>
+          </div>
           <ViewsLineChart data={views_by_day} />
         </Card>
         <Card padding="lg">
-          <Heading level={2} size={3} className="mb-3">
-            {t("top_cities_title")}
+          <div className="mb-3 flex flex-wrap items-center gap-x-2">
+            <Heading level={2} size={3}>
+              {t("top_cities_title")}
+            </Heading>
             {/* MEH-4459 (Sapir 08/12): the city is the signed-in viewer's
                 account city (producer_me_analytics.py top_cities), so the
                 numbers are lower than the views; say so where it is read. */}
-            <InfoTooltip
-              label={t("top_cities_tooltip_title")}
-              content={
-                <>
-                  <span className="block font-bold">{t("top_cities_tooltip_title")}</span>
-                  <span className="block">{t("top_cities_tooltip")}</span>
-                </>
-              }
-            />
-          </Heading>
+            <HelpMark label={t("top_cities_tooltip_title")}>
+              <span className="block font-bold">{t("top_cities_tooltip_title")}</span>
+              <span className="block">{t("top_cities_tooltip")}</span>
+            </HelpMark>
+          </div>
           <TopCitiesBarChart data={top_cities} />
         </Card>
       </div>
@@ -525,26 +527,31 @@ function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, per
   const locale = useLocale();
   return (
     <div className={`${METRIC_CELL} ${corner}`} data-testid="windowed-card">
-      <p className="flex items-start gap-1.5 text-sm text-fg-muted mb-2">
-        <Icon size={18} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
-        <span>
-          {tooltip ? label.slice(0, label.lastIndexOf(" ") + 1) : label}
-          {/* The ⓘ stays on the line of the last word, never alone on the next one. */}
-          {tooltip && (
-            <span className="whitespace-nowrap">
-              {label.slice(label.lastIndexOf(" ") + 1)}
-              <InfoTooltip content={tooltip} />
-            </span>
-          )}
-        </span>
-      </p>
       {/* MEH-2570: one full number for the chosen period. Full, not compact
           (1,834, not 1.8K): with one value per card there is room at every
           breakpoint, which is what MEH-1433's compact notation was working
           around when three values shared the row. */}
-      <p className="font-headline-lg text-3xl font-bold text-primary tabular-nums" data-testid="windowed-value">
-        {numberFormat(locale).format(windows?.[period] ?? 0)}
-      </p>
+      {/* `contents`: the label and the number stay rows of the cell's subgrid. */}
+      <StatNumber
+        className="contents"
+        valueTestId="windowed-value"
+        label={
+          <span className="flex items-start gap-1.5 mb-2">
+            <Icon size={18} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              {tooltip ? label.slice(0, label.lastIndexOf(" ") + 1) : label}
+              {/* The «?» stays on the line of the last word, never alone on the next one. */}
+              {tooltip && (
+                <span className="whitespace-nowrap">
+                  {label.slice(label.lastIndexOf(" ") + 1)}{" "}
+                  <HelpMark panel="float" label={label}>{tooltip}</HelpMark>
+                </span>
+              )}
+            </span>
+          </span>
+        }
+        value={numberFormat(locale).format(windows?.[period] ?? 0)}
+      />
       <PeriodChange current={windows?.[period]} previous={previous} period={period} />
     </div>
   );
@@ -571,20 +578,22 @@ function signedSub(text) {
  * @param {{ label: string, icon: import("react").ElementType, value: import("react").ReactNode, sub: import("react").ReactNode, empty?: import("react").ReactNode, corner: string, action?: import("react").ReactNode }} props
  */
 function SimpleCard({ label, icon: Icon, value, sub, empty, corner, action = null }) {
+  const heading = (
+    <span className="flex items-start gap-1.5 mb-2">
+      <Icon size={18} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
+      <span>{label}</span>
+    </span>
+  );
   return (
     <div className={`${METRIC_CELL} ${corner}`}>
-      <p className="flex items-start gap-1.5 text-sm text-fg-muted mb-2">
-        <Icon size={18} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
-        <span>{label}</span>
-      </p>
       {empty ? (
         // MEH-1101: zero-state replacement — CTA line instead of value + sub.
-        empty
-      ) : (
         <>
-          <p className="font-headline-lg text-3xl font-bold text-primary">{value}</p>
-          <p className="text-xs text-fg-muted mt-1">{sub}</p>
+          <p className="text-sm text-fg-muted">{heading}</p>
+          {empty}
         </>
+      ) : (
+        <StatNumber className="contents" label={heading} value={value} note={sub} />
       )}
       {action}
     </div>
@@ -749,12 +758,7 @@ function TopCitiesBarChart({ data }) {
               <span className="text-text"><CityName city={row.city} /></span>
               <span className="text-fg-muted">{row.count}</span>
             </div>
-            <div data-testid="city-bar" className="h-2 bg-green-50 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-primary rounded-full"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
+            <ProgressBar value={pct} testId="city-bar" />
           </li>
         );
       })}

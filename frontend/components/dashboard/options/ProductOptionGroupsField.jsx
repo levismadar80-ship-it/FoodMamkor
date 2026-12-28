@@ -88,7 +88,7 @@ export default function ProductOptionGroupsField({ productId, linked = [], onSav
         <>
           <p className="text-xs text-fg-muted">{t("dish_hint")}</p>
           {library.map((g) => (
-            <Checkbox key={g.id} className="flex items-center gap-2 text-sm text-text" checked={ticked.has(g.id)}
+            <Checkbox key={g.id} className="flex items-center gap-2" checked={ticked.has(g.id)}
               onChange={() => toggle(g.id)} data-testid="product-option-group">
               {g.name}
             </Checkbox>

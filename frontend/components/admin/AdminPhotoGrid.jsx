@@ -17,7 +17,7 @@ import { X } from "@phosphor-icons/react";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import IconButton from "@/components/ui/IconButton";
 import { GALLERY_MAX } from "@/lib/business-text-limits";
-import Pressable from "@/components/ui/Pressable";
+import TextAction from "@/components/ui/TextAction";
 
 /**
  * The chosen photo first, every other photo in its old order.
@@ -72,13 +72,11 @@ export default function AdminPhotoGrid({ images, onChange, onRemove }) {
               {t("producers.form.photos.main_label")}
             </span>
           ) : (
-            <Pressable
-              type="button"
+            <TextAction
               onClick={() => onChange(promoteToMain(images, url))}
-              className="text-xs text-action-primary underline underline-offset-2 min-h-touch text-start focus-ring rounded-sm"
             >
               {t("producers.form.photos.make_main")}
-            </Pressable>
+            </TextAction>
           )}
         </div>
       ))}

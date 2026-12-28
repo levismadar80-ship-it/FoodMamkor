@@ -126,7 +126,7 @@ function HostGateDialog({ href, kind, signedIn, onClose }) {
       >
         <X size={16} weight="bold" aria-hidden="true" />
       </IconButton>
-      <SectionHeading size="content" id={titleId} className="mt-6 px-6 leading-snug">
+      <SectionHeading size="content" id={titleId} className="mt-6 px-6">
         {kind === "experiences" ? t("title_experiences") : t("title_events")}
       </SectionHeading>
       <p className="mt-2 text-sm text-fg-muted leading-relaxed">{t("body")}</p>

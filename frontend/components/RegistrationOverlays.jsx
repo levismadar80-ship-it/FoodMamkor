@@ -29,6 +29,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Heading from "@/components/ui/Heading";
 import useBackCloses from "@/lib/use-back-closes";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 // Tailwind `lg` — the width where the details card becomes the desktop side
 // card (EventDetailClient / ExperienceDetailClient `lg:grid`).
@@ -129,7 +130,7 @@ export function StickyRegistrationBar({ note, children }) {
         className="pointer-events-auto w-full flex items-center gap-3 rounded-full bg-surface border border-border shadow-lg p-1.5"
         data-testid="registration-bar-pill"
       >
-        {note && <p className="flex-1 min-w-0 ps-3.5 text-sm font-semibold text-text truncate">{note}</p>}
+        {note && <SmallTitle className="flex-1 min-w-0 ps-3.5 truncate">{note}</SmallTitle>}
         <div className={note ? "shrink-0 basis-1/2" : "flex-1"}>{children}</div>
       </div>
     </div>

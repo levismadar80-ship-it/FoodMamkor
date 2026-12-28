@@ -614,7 +614,7 @@ export default function ProducerSections({
                     {/* Cloudinary 1:1 square when a photo exists; otherwise the
                         canonical no-photo cell (MEH-1138, MEH-1305 E) — never a
                         package icon. MEH-4002: shared with the order sheet. */}
-                    {anyPhoto && <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 max-w-[80px] max-h-[80px] rounded-md" />}
+                    {anyPhoto && <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 max-w-[80px] max-h-[80px]" />}
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-text" lang={hebrewLang(product.name)}><bdi>{product.name}</bdi></p>
                       <MostOrderedMark show={isMostOrdered(mostOrdered, product.id, orderable)} />

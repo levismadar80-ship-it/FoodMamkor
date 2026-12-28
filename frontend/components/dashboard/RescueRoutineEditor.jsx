@@ -267,7 +267,7 @@ function EditorNote({ note, busy }) {
   const tShared = useTranslations("error");
   if (!note.error) return <InlineMessage tone="success" data-testid="rescue-schedule-note">{note.text}</InlineMessage>;
   return (
-    <InlineMessage as="div" variant="box" className="rounded-md px-3 py-3 space-y-2" data-testid="rescue-schedule-note">
+    <InlineMessage as="div" variant="box" className="px-3 py-3 space-y-2" data-testid="rescue-schedule-note">
       {note.saved && <p className="text-text">{note.saved}</p>}
       <p>{note.text}</p>
       {note.retry && <Button variant="outlined" size="sm" busy={busy} onClick={note.retry} data-testid="rescue-schedule-retry">{tShared("retry")}</Button>}

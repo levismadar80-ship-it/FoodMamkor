@@ -118,6 +118,8 @@ import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import StatePill from "@/components/ui/StatePill";
+import TextAction from "@/components/ui/TextAction";
 
 // MEH-1408: hub-and-spoke group layer OVER the existing accordion. The card
 // keys and anchor contract above are UNCHANGED — this only assigns each card to
@@ -560,9 +562,9 @@ function EditPageInner() {
     // past shoulders/screenshots); the open card shows it. MEH-2430: the chip
     // says "רישיון ✓" instead of a masked fragment.
     license: licenseSummary ? (
-      <span className="inline-block px-2 py-0.5 rounded-full border border-border text-compact font-normal text-fg-muted">
+      <StatePill>
         {licenseSummary}
-      </span>
+      </StatePill>
     ) : null,
   };
 
@@ -675,15 +677,14 @@ function EditPageInner() {
   // mounted, so returning to the hub never risks unsaved work. Reused across
   // every group wrapper.
   const backLink = (
-    <Pressable
+    <TextAction
       type="button"
       onClick={backToHub}
       data-testid="hub-back"
-      className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
     >
       <ArrowRight size={16} aria-hidden="true" className="ltr:rotate-180" />
       {tAcc("hub_back")}
-    </Pressable>
+    </TextAction>
   );
   // Which section is open, under the way back: the title was on the hub only, so
   // an open section had no heading at all (MEH-4467).

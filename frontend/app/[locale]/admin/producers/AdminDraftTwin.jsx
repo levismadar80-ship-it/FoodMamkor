@@ -27,6 +27,7 @@ import { showToast } from "@/lib/toast";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
+import StatePill from "@/components/ui/StatePill";
 
 const REASONS = [
   "phone", "email", "instagram", "website", "facebook", "name_city", "name_contains_city",
@@ -77,9 +78,9 @@ export function DraftTwinNotice({ producer, onMerged }) {
 
   return (
     <div data-testid="draft-twin" className="flex flex-col items-start gap-1 max-w-xs">
-      <span className="inline-flex items-center rounded-full bg-warning-100 text-warning-800 px-2 py-0.5 text-compact font-medium">
+      <StatePill tone="warning">
         {isDraftRow ? t("tag_on_draft") : t("tag_on_owner")}
-      </span>
+      </StatePill>
       <span className="text-xs text-muted" data-testid="draft-twin-detail">
         {otherName} · {reasons}
       </span>

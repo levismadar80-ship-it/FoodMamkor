@@ -16,7 +16,7 @@ import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import { useAskFirst } from "@/lib/use-ask-first";
-import Pressable from "@/components/ui/Pressable";
+import TextAction from "@/components/ui/TextAction";
 
 /**
  * `waiting`: it is not known yet who is looking or whether she already joined
@@ -61,14 +61,15 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
       {gb.user_waitlisted ? (
         <>
           <p className="text-sm text-text text-center" data-testid="group-buy-waitlisted">{t("waitlisted")}</p>
-          <Pressable
+          <TextAction
+            tone="muted"
             type="button"
             onClick={leave}
             busy={busy} disabled={waiting}
-            className="w-full text-sm text-fg-muted hover:text-error transition text-center"
+            className="w-full justify-center"
           >
             {t("waitlist_leave")}
-          </Pressable>
+          </TextAction>
         </>
       ) : (
         <>

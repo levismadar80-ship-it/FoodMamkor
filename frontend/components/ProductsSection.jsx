@@ -67,6 +67,9 @@ import { clearFieldError } from "@/lib/field-setter";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
 import SmallTitle from "@/components/ui/SmallTitle";
+import TextAction from "@/components/ui/TextAction";
+import FilePick from "@/components/ui/FilePick";
+import PhotoField from "@/components/ui/PhotoField";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -655,13 +658,12 @@ export default function ProductsSection({
           className="border border-border rounded-md p-4 bg-danger-50 text-center"
         >
           <p className="text-sm text-text mb-2">{tErr("load_failed")}</p>
-          <Pressable
+          <TextAction
             type="button"
             onClick={() => setReloadKey((k) => k + 1)}
-            className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
           >
             {t("load_retry_cta")}
-          </Pressable>
+          </TextAction>
         </div>
       )}
 
@@ -1151,39 +1153,25 @@ function UploadZone({ imageUrl, uploading, onUpload, onRemove, tForm }) {
         </div>
         {/* MEH-2033: sr-only (NOT hidden) keeps the input in the tab order —
             display:none removes it and the wrapping label is not natively
-            focusable (WCAG 2.1.1). Ring on focus-within is the keyboard
-            affordance; this label has no border, so the ring alone carries it. */}
-        <label className="cursor-pointer text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus-within:ring-2 focus-within:ring-primary">
+            focusable (WCAG 2.1.1). ui/FilePick does both. */}
+        <FilePick busy={uploading} onPick={onUpload} inputProps={{ "data-testid": "product-image-input" }}>
           {uploading ? tForm("image_uploading") : tForm("image_replace")}
-          <input
-            type="file"
-            accept="image/*"
-            data-testid="product-image-input"
-            className="sr-only"
-            onChange={onUpload}
-            disabled={uploading}
-          />
-        </label>
-        <Pressable type="button" onClick={onRemove} className="min-h-touch md:min-h-0 text-sm text-error underline decoration-[1.5px] underline-offset-[5px] decoration-error/35 hover:decoration-current">
+        </FilePick>
+        <TextAction tone="danger" type="button" onClick={onRemove}>
           {tForm("image_remove")}
-        </Pressable>
+        </TextAction>
       </div>
     );
   }
   // MEH-2033: sr-only + focus-within — same keyboard-reachability fix as
   // EventForm (MEH-2031) / ExperienceForm (MEH-2012), word for word.
   return (
-    <label className="flex flex-col items-center justify-center gap-1 text-center text-sm text-fg-muted border border-dashed border-border rounded-sm px-4 py-6 cursor-pointer hover:bg-green-50 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
-      <Package size={20} className="text-fg-muted" aria-hidden="true" />
-      <span>{uploading ? tForm("image_uploading") : tForm("image_upload_cta")}</span>
-      <input
-        type="file"
-        accept="image/*"
-        data-testid="product-image-input"
-        className="sr-only"
-        onChange={onUpload}
-        disabled={uploading}
-      />
-    </label>
+    <PhotoField
+      hint={tForm("image_upload_cta")}
+      uploadingText={tForm("image_uploading")}
+      uploading={uploading}
+      onPick={onUpload}
+      inputProps={{ "data-testid": "product-image-input" }}
+    />
   );
 }

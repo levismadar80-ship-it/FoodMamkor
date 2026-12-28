@@ -44,7 +44,6 @@ import { SkeletonList } from "@/components/Skeleton";
 import ProductGroupSuggest from "@/components/ProductGroupSuggest";
 import Checkbox from "@/components/ui/Checkbox";
 import Select from "@/components/ui/Select";
-import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import SmallTitle from "@/components/ui/SmallTitle";
@@ -53,6 +52,8 @@ import SHARED from "@/lib/server-constants.json";
 import { toggleInSet } from "@/lib/toggle-in-set";
 import { NO_ICON, groupIcon } from "@/lib/product-group-icons";
 import { GroupIconButton, GroupIconSet } from "@/components/ProductGroupIconPicker";
+import TextAction from "@/components/ui/TextAction";
+import { rowListLook } from "@/components/ui/row-list-look";
 
 /** @typedef {{ id: string, name: string, position?: number|null, group_id?: string|null, image_url?: string|null }} Product */
 /** @typedef {{ id: string, name: string, hours?: { start: string, end: string } | null, icon?: string | null }} Group */
@@ -467,16 +468,15 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
   if (!open) {
     return (
       <div className="mb-4" data-testid="product-organizer">
-        <Pressable
+        <TextAction
           type="button"
           data-testid="product-organizer-open"
           aria-expanded="false"
           aria-controls="product-organizer-panel"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
         >
           {t("open_cta")}
-        </Pressable>
+        </TextAction>
         <p className="text-xs text-fg-muted mt-1">{t("open_hint")}</p>
       </div>
     );
@@ -573,7 +573,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
                 axis="y"
                 values={s.items}
                 onReorder={(items) => reorderLocal(withSection(s.id, items))}
-                className="divide-y divide-border border-y border-border"
+                className={rowListLook("lines")}
               >
                 {s.items.map((p, i) => (
                   <OrderRow
@@ -947,18 +947,18 @@ function GroupHours({ group, onSave, t, children }) {
   return (
     <>
       <div className="flex grow sm:grow-0 items-center justify-between gap-2">
-      <Pressable
+      <TextAction
         ref={opener}
         type="button"
         onClick={toggle}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        className="min-h-touch sm:min-w-36 text-start text-xs font-medium text-primary hover:underline"
+        className="sm:min-w-36"
         data-testid="product-group-hours-open"
       >
           {group.hours ? <HoursText text={groupHoursText(t, group.hours)} /> : t("group_hours_none")}
           <span className="sr-only"> ({group.name})</span>
-      </Pressable>
+      </TextAction>
       <div className="flex gap-2">{children}</div>
       </div>
       {open && (

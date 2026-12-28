@@ -11,9 +11,9 @@ import PrepayButton from "@/components/ui/PrepayButton";
 
 import { bagDay, rescueCancelText, pickupEnds, shekels } from "@/lib/rescue";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
-import Pressable from "@/components/ui/Pressable";
 import SmallTitle from "@/components/ui/SmallTitle";
 import Divided from "@/components/ui/Divided";
+import TextAction from "@/components/ui/TextAction";
 
 /**
  * Module:   RescueConfirmation
@@ -249,14 +249,15 @@ function CancelBag({ onCancel, cancelling }) {
     );
   }
   return (
-    <Pressable
+    <TextAction
+      tone="muted"
       type="button"
       onClick={() => setAsking(true)}
       disabled={cancelling}
       data-testid="rescue-confirmation-cancel"
-      className="mt-4 font-body-sm text-sm text-fg-muted underline disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+      className="mt-4"
     >
       {t("confirm.cancel")}
-    </Pressable>
+    </TextAction>
   );
 }

@@ -25,10 +25,10 @@ import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Pressable from "@/components/ui/Pressable";
 import RowList from "@/components/ui/RowList";
 import useDismissedHints from "@/hooks/useDismissedHints";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
+import TextAction from "@/components/ui/TextAction";
 
 const HINT = "chat_topic:";
 
@@ -51,17 +51,17 @@ function TopicRow({ topic, asked, onAnswer, disabled, onHide }) {
         <p className="text-xs text-fg-muted">{t("asked_times", { count: asked })}</p>
       </div>
       {onAnswer && (
-        <Pressable
+        <TextAction
           tapArea
           onClick={() => onAnswer(topic)}
           disabled={disabled}
           data-focus={`topic-${topic}`}
           aria-label={t("answer_topic_aria", { topic: name })}
-          className="shrink-0 text-sm text-primary underline underline-offset-2 min-h-touch disabled:opacity-50 disabled:cursor-not-allowed"
+          className="shrink-0"
           data-testid="unanswered-answer"
         >
           {t("answer_topic")}
-        </Pressable>
+        </TextAction>
       )}
       <DismissHintMenu item={name} onDismiss={() => onHide(topic)} testId="unanswered-menu" />
     </li>

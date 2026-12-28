@@ -16,7 +16,7 @@ import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
 import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import api from "@/lib/api";
-import WhatsThis from "@/components/WhatsThis";
+import HelpMark from "@/components/ui/HelpMark";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 import { AutofillScope } from "@/components/ui/autofill-scope";
@@ -32,6 +32,7 @@ import ContactPreview from "./ContactPreview"; // MEH-3999
 import ContactChannelFields from "@/components/ContactChannelFields"; // MEH-4399
 import SocialConsentToggle from "@/components/SocialConsentToggle"; // MEH-3326
 import { useSeen } from "@/lib/use-seen";
+import PhoneField from "@/components/ui/PhoneField";
 
 // Which value field backs each primary method (empty-on-save guard). Shared
 // by the contact preview above and ContactChannelsCard below. MEH-1165 item 5
@@ -213,7 +214,7 @@ export function ContactChannelsCard({
       <ContactPreview producer={{ ...profile, ...form }} productsCount={productsCount} />
 
       <div className="space-y-3">
-        <Input type="tel" inputMode="tel" dir="ltr" startAdornment={<CHANNEL_ICONS.phone size={20} className="text-fg-muted" />} label={t("field_phone")} helperText={t("phone_field_helper")} value={form.phone}
+        <PhoneField startAdornment={<CHANNEL_ICONS.phone size={20} className="text-fg-muted" />} label={t("field_phone")} helperText={t("phone_field_helper")} value={form.phone}
           onChange={(e) => upd("phone", e.target.value)} error={fieldError("phone")} />
         {/* Grill B8 (Sapir 14/11, «שניהם»): a draft verifies in its submit
             banner; a live business whose new number is unverified does it here,
@@ -225,7 +226,7 @@ export function ContactChannelsCard({
             and the sticky bar stay on the main number above. */}
         {/* MEH-4467: a second number is often another person's (a partner, a shop), not the one saved in her browser. */}
         <AutofillScope>
-        <Input type="tel" inputMode="tel" dir="ltr" startAdornment={<CHANNEL_ICONS.phone size={20} className="text-fg-muted" />} label={t("field_secondary_phone")} value={form.secondary_phone}
+        <PhoneField startAdornment={<CHANNEL_ICONS.phone size={20} className="text-fg-muted" />} label={t("field_secondary_phone")} value={form.secondary_phone}
           placeholder={t("secondary_phone_placeholder")} helperText={t("secondary_phone_where")}
           onChange={(e) => upd("secondary_phone", e.target.value)} error={fieldError("secondary_phone")} />
         </AutofillScope>
@@ -243,7 +244,9 @@ export function ContactChannelsCard({
       <fieldset className="mt-5">
         <FieldLabel as="legend">{t("primary_legend")}</FieldLabel>
         {/* MEH-1115: what the primary channel means, at the point of choice. */}
-        <WhatsThis content={tWhat("primary_channel")} label={t("primary_legend")} className="mb-1" testId="whats-this-primary-channel" />
+        <div className="mb-1 flex flex-wrap items-center">
+          <HelpMark label={t("primary_legend")} testId="whats-this-primary-channel">{tWhat("primary_channel")}</HelpMark>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {PRIMARY_METHODS.map((m) => {
             // MEH-1093 F5: disable a method whose backing field is empty up-front
@@ -263,7 +266,7 @@ export function ContactChannelsCard({
                 checked={form.primary_contact_method === m}
                 disabled={disabled}
                 onChange={() => upd("primary_contact_method", m)}
-                className="flex items-start text-sm"
+                className="flex items-start"
               >
                 {/* MEH-3999: where the big button takes the customer, per option. */}
                 <span className="flex flex-col">

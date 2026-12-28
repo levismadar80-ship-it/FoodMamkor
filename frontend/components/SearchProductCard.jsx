@@ -50,7 +50,7 @@ function CardBody({ card, textRow, href, add }) {
   return (
     <div className={textRow ? "flex flex-1 items-start gap-3 p-3" : "flex flex-1 flex-col"}>
       {!textRow && <ProductThumb src={card.image_url} name={card.name} px={THUMB_PX} className="w-full aspect-square" decorative />}
-      {textRow && card.image_url && <ProductThumb src={card.image_url} name={card.name} px={SMALL_THUMB_PX} className="w-16 h-16 shrink-0 rounded-md" decorative />}
+      {textRow && card.image_url && <ProductThumb src={card.image_url} name={card.name} px={SMALL_THUMB_PX} className="w-16 h-16 shrink-0" decorative />}
       <div className={`flex flex-1 min-w-0 flex-col gap-0.5 ${textRow ? "self-stretch" : "p-3"}`}>
         <span className="font-medium text-text line-clamp-2" data-testid="search-product-name">
           {href ? (

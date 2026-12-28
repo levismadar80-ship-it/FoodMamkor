@@ -9,6 +9,7 @@
 import { getTranslations } from "next-intl/server";
 import Link from "@/components/ui/Link";
 import FactRows from "./FactRows";
+import { rowListLook } from "@/components/ui/row-list-look";
 
 /** Rows of a group before «ועוד N», so the two answers stay within reach. */
 const ROWS_SHOWN = 3;
@@ -25,7 +26,7 @@ export default async function ShopFacts({ facts, href }) {
   const tMenu = await getTranslations("account.menu");
   return (
     <div className="mt-6 text-start" data-testid="freshness-facts">
-      <dl className="divide-y divide-border border-y border-border">
+      <dl className={rowListLook("lines")}>
         {facts.map(({ title, lines }) => (
           <div key={title} className="py-3">
             <dt className="text-sm font-medium text-text">{title}</dt>

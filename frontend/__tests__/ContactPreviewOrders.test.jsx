@@ -20,7 +20,6 @@ vi.mock("@/lib/contact-tracking", () => ({
   trackContactClick: vi.fn(),
   trackPrimaryCtaClick: vi.fn(),
 }));
-vi.mock("@/components/WhatsThis", () => ({ default: () => null }));
 const loadSettings = vi.fn();
 // A plain function, not the vi.fn, makes the failing read: measured 29/11, a
 // rejection returned by the vi.fn failed the test although the component

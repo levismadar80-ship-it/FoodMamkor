@@ -36,8 +36,8 @@ import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
-import Pressable from "@/components/ui/Pressable";
 import SmallTitle from "@/components/ui/SmallTitle";
+import TextAction from "@/components/ui/TextAction";
 import {
   ListCatalogConnectionsProducersMeCatalogConnectionsGetResponse as ConnectionsOut,
   ConnectSheetProducersMeCatalogConnectionsSheetPostResponse as RunOut,
@@ -339,10 +339,9 @@ export default function CatalogSync({ onSynced, hidden = false, beforeWrite = un
       <p className="text-sm text-fg-muted">{t("intro")}</p>
       <p className="text-sm text-fg-muted">{t("how")}</p>
       <p className="text-sm text-fg-muted">{t("columns")}</p>
-      <Pressable type="button" onClick={() => downloadTemplate(t("template_csv"))} data-testid="catalog-template"
-        className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+      <TextAction type="button" onClick={() => downloadTemplate(t("template_csv"))} data-testid="catalog-template">
         {t("template")}
-      </Pressable>
+      </TextAction>
 
       <fieldset className="space-y-1">
         <legend className="text-sm text-text mb-1">{t("source_label")}</legend>

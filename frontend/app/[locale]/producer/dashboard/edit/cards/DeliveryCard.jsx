@@ -438,7 +438,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
           onWhen={(v) => set({ hasPhysical: true, byArrangement: v === "arranged" })}
         />
         <Checkbox
-          className="flex items-center gap-2 text-sm"
+          className="flex items-center gap-2"
           checked={form.offersDelivery}
           onChange={(e) => set({ offersDelivery: e.target.checked })}
         >
@@ -447,7 +447,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         {form.offersDelivery && (
           <div className="ms-[min(1.5rem,7.5vw)] space-y-3 border-s-2 border-border ps-[min(1rem,5vw)] pt-1">
             <Checkbox
-              className="flex items-center gap-2 text-sm"
+              className="flex items-center gap-2"
               checked={form.nationwide}
               onChange={(e) =>
                   set({
@@ -709,7 +709,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
             and hours are «מיקומים» rows of kind «דוכן שוק». */}
         <div>
           <Checkbox
-            className="flex items-center gap-2 text-sm"
+            className="flex items-center gap-2"
             data-testid="delivery-sells-at-markets"
             checked={form.sellsAtMarkets}
             onChange={(e) => set({ sellsAtMarkets: e.target.checked })}

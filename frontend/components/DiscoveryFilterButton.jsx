@@ -6,6 +6,7 @@
  */
 import { Faders } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
+import CountDot from "@/components/ui/CountDot";
 
 const LABELLED = "flex min-w-touch items-center justify-center gap-1.5 lg:px-4";
 
@@ -30,11 +31,7 @@ export default function DiscoveryFilterButton({ toolbar, testId = "header-discov
       data-testid={testId}>
       <Faders size={20} aria-hidden="true" />
       {label && <span className="hidden text-sm font-medium lg:inline">{label}</span>}
-      {Boolean(toolbar.count) && (
-        <span aria-hidden="true" className="absolute -end-0.5 -top-0.5 rounded-full bg-action-primary px-1 text-compact text-white numeric">
-          {toolbar.count}
-        </span>
-      )}
+      <CountDot count={toolbar.count} className="absolute -end-0.5 -top-0.5" />
     </Pressable>
   );
 }

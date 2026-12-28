@@ -27,7 +27,6 @@ import RescueUpcomingDays from "@/components/dashboard/RescueUpcomingDays";
 import { SkeletonRows } from "@/components/Skeleton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
-import Pressable from "@/components/ui/Pressable";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { ListMySchedulesProducersMeRescueSchedulesGetResponse as SchedulesOut } from "@/lib/generated/api.zod";
@@ -35,6 +34,8 @@ import { dayMonth, groupRoutines, placeOf, pointId, upcomingSkips } from "@/lib/
 import useBackCloses from "@/lib/use-back-closes";
 import useIsraelToday from "@/lib/use-israel-today";
 import { useKeyedRead } from "@/lib/use-keyed-read";
+import TextAction from "@/components/ui/TextAction";
+import RowList from "@/components/ui/RowList";
 
 const LOCATIONS = "/producer/dashboard/edit#locations";
 
@@ -140,10 +141,10 @@ function Schedules({ rows, today, onRows, onSkips, onReread }) {
     <div className={editing ? "grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start" : ""} data-schedule-editing={editing ? "" : undefined}>
       {editing && (
         <div>
-          <Pressable tapArea disabled={busy} onClick={leave} data-testid="rescue-schedule-back" className="lg:hidden mb-3 inline-flex items-center gap-1 text-sm rounded-sm text-primary focus-ring">
+          <TextAction disabled={busy} onClick={leave} data-testid="rescue-schedule-back" className="lg:hidden mb-3">
             <ArrowRight size={16} weight="bold" aria-hidden="true" className="ltr:rotate-180" />
             {t("back")}
-          </Pressable>
+          </TextAction>
           <RescueRoutineEditor key={editing.points.join()} rows={exact} points={editing.points} origin={editing.origin} single={false} onRows={onRows} onReread={onReread} onDone={close} onBusy={setBusy} />
         </div>
       )}
@@ -181,7 +182,7 @@ function Extras({ rows, named, today, onRows }) {
   const one = () => t("upcoming_sub", { list: [`${longDays[skips[0].weekday]} ${dayMonth(days[0])}`, ...places].join(", ") });
   const skipped = days.length === 1 ? one() : t("upcoming_sub_count", { n: days.length });
   return (
-    <div className="bg-surface-card border border-border rounded-md px-4 divide-y divide-border">
+    <RowList as="div" edge="box" className="px-4">
       {running.length > 0 && (
         <RescueDisclosure title={t("upcoming_title")} sub={days.length ? skipped : undefined} open={open.days} onToggle={() => setOpen((o) => ({ ...o, days: !o.days }))} testId="rescue-schedule-upcoming-toggle" className="py-2">
           <RescueUpcomingDays rows={running} named={named} today={today} onRows={onRows} />
@@ -190,6 +191,6 @@ function Extras({ rows, named, today, onRows }) {
       <RescueDisclosure title={t("holiday_title")} sub={withRoutine.length > 1 ? t("holiday_sub") : undefined} open={open.holiday} onToggle={() => setOpen((o) => ({ ...o, holiday: !o.holiday }))} testId="rescue-holiday-toggle" className="py-2">
         <RescueHoliday rows={rows} today={today} onRows={onRows} />
       </RescueDisclosure>
-    </div>
+    </RowList>
   );
 }

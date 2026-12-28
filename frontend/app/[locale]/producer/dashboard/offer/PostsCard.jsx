@@ -42,6 +42,8 @@ import RowList from "@/components/ui/RowList";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json"; // MEH-4443
 import { SkeletonRows } from "@/components/Skeleton";
+import FilePick from "@/components/ui/FilePick";
+import TextAction from "@/components/ui/TextAction";
 
 // The server's POST_MAX_CHARS (models/producer_posts.py) and MAX_LIVE_POSTS
 // (limits.py), generated into server-constants.json (MEH-4443): the server
@@ -195,19 +197,11 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                 data-testid="posts-image-preview"
               />
             )}
-            <label className="inline-flex items-center min-h-touch text-sm font-medium text-primary hover:text-primary-dark cursor-pointer transition">
-              <input
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={upload}
-                disabled={uploading || publishing}
-                data-testid="posts-image-input"
-              />
+            <FilePick onPick={upload} busy={uploading} disabled={publishing} inputProps={{ "data-testid": "posts-image-input" }}>
               <span aria-live="polite">
                 {uploading ? tDash("images.uploading") : imageUrl ? tDash("owner_story.photo_replace_cta") : t("image_cta")}
               </span>
-            </label>
+            </FilePick>
             {imageUrl && !uploading && (
               <Pressable
                 type="button"
@@ -313,23 +307,23 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                       >
                         {t("delete_confirm_cta")}
                       </Button>
-                      <Pressable
+                      <Button
                         type="button"
                         onClick={() => setConfirmId(null)}
-                        className="text-xs text-fg-muted underline min-h-touch min-w-touch"
+                        variant="text" size="sm"
                       >
                         {tCancel("cancel")}
-                      </Pressable>
+                      </Button>
                     </>
                   ) : (
-                    <Pressable
+                    <TextAction tone="muted"
                       type="button"
                       onClick={() => setConfirmId(post.id)}
-                      className="text-xs text-fg-muted hover:text-text underline min-h-touch min-w-touch"
+                      className="min-w-touch"
                       data-testid="posts-delete"
                     >
                       {tDash("manage_events.action_delete")}
-                    </Pressable>
+                    </TextAction>
                   )}
                 </div>
               </li>

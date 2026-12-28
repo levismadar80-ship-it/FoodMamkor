@@ -57,6 +57,7 @@ import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
 import OrderArrivalLine from "./OrderArrivalLine";  // Sapir 15-16/12, Refs MEH-4467
 import useOrderSeen from "@/lib/use-order-seen";  // MEH-4858
+import { iconLook } from "@/components/ui/icon-look";
 
 const HTTPS = /^https:\/\//;
 const THUMB_PX = 64;
@@ -330,8 +331,7 @@ function OrderHead({ order, hideStatus }) {
   );
 }
 
-const ROUND_ICON =
-  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-primary focus-ring";
+const ROUND_ICON = `tap-area ${iconLook("outline")}`;
 
 /** MEH-4518: phone and WhatsApp as two round icons, then the number. @param {{ order: any }} props */
 function ContactRow({ order }) {
@@ -360,7 +360,7 @@ function ContactRow({ order }) {
 // in its own cell div: the bar's divider (`[&>*+*]:border-s border-border`)
 // colours every side of a button's transparent border, so on a bare button it
 // drew a full box around «הערה פנימית» (design pass 10/12).
-const FOOT_BUTTON = "flex-1 !rounded-none !px-1 text-center font-semibold aria-expanded:bg-background-alt";
+const FOOT_BUTTON = "flex-1 !rounded-none !px-1 text-center aria-expanded:bg-background-alt";
 
 /**
  * MEH-4518: the three things she opens now and then, as one bar at the foot

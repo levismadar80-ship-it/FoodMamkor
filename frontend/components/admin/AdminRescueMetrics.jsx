@@ -21,6 +21,7 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { PilotMetricsAdminRescueMetricsGetResponse as MetricsSchema } from "@/lib/generated/api.zod";
+import StatNumber from "@/components/ui/StatNumber";
 
 const WINDOW_DAYS = 30;
 const PERCENT = 100;
@@ -79,16 +80,18 @@ export default function AdminRescueMetrics() {
     <Card as="section" padding="lg" data-testid="admin-rescue-metrics" className="[container:rescue-metrics/inline-size]">
       <Heading level={2} size={4}>{t("heading")}</Heading>
       <p className="text-xs text-muted mt-0.5 mb-4">{t("subtitle", { days: WINDOW_DAYS })}</p>
-      <dl className="grid grid-cols-2 md:grid-cols-4 [@container_rescue-metrics_(max-width:12rem)]:grid-cols-1 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 [@container_rescue-metrics_(max-width:12rem)]:grid-cols-1 gap-3">
         {tiles(state.data).map(([key, value]) => (
           <div key={key} className="bg-bg-subtle border border-border rounded-md p-3">
-            <dt className="text-xs text-muted">{key === "donated" ? tBags("leftover_donated") : t(`tiles.${key}`)}</dt>
-            <dd className="text-xl font-bold mt-1" data-testid={`rescue-metric-${key}`}>
-              {value}
-            </dd>
+            <StatNumber
+              as="dl"
+              label={key === "donated" ? tBags("leftover_donated") : t(`tiles.${key}`)}
+              value={value}
+              valueTestId={`rescue-metric-${key}`}
+            />
           </div>
         ))}
-      </dl>
+      </div>
     </Card>
   );
 }

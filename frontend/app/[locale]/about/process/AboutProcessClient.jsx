@@ -31,6 +31,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
 import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 
 // MEH-2833: the four steps' seeds — logo order without sand.
 const STEP_COUNT = 3;
@@ -154,7 +155,7 @@ export default function AboutProcessClient() {
                   </span>
                 </span>
                 <div>
-                  <SectionHeading size="content" className="mb-2 leading-tight">
+                  <SectionHeading size="content" className="mb-2">
                     {t(`steps.s${i + 1}_title`)}
                   </SectionHeading>
                   <p className="font-body-md text-base leading-relaxed text-fg-muted max-w-read">
@@ -182,13 +183,13 @@ export default function AboutProcessClient() {
       {/* ======== 03 — What's checked for everyone ======== */}
       <section data-testid="process-everyone" className="bg-background-alt py-12 md:py-20 scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4 md:px-12">
-          <SectionHeading className="leading-tight">
+          <SectionHeading>
             {t("everyone.h2")}
           </SectionHeading>
           <p className="mt-3.5 font-body-md text-lg leading-relaxed text-text/90 max-w-read">
             {t("everyone.intro")}
           </p>
-          <div className="mt-8 divide-y divide-text/15 border-y border-text/15">
+          <RowList as="div" edge="lines" className="mt-8">
             {EVERYONE.map((n) => (
               <div key={n} className="grid gap-x-8 gap-y-1 py-5 md:grid-cols-[10rem_1fr] md:items-baseline">
                 <Heading level={3} size={3}>
@@ -199,7 +200,7 @@ export default function AboutProcessClient() {
                 </p>
               </div>
             ))}
-          </div>
+          </RowList>
         </div>
       </section>
 
@@ -255,7 +256,7 @@ export default function AboutProcessClient() {
       {/* ======== 05 — Public verification matrix ======== */}
       <section data-testid="process-matrix" className="bg-background-alt py-12 md:py-20 scroll-mt-24">
         <div className="max-w-5xl mx-auto px-4 md:px-12">
-          <SectionHeading className="leading-tight">
+          <SectionHeading>
             {t("matrix.h2")}
           </SectionHeading>
           <p className="mt-3.5 font-body-md text-lg leading-relaxed text-text/90 max-w-read">

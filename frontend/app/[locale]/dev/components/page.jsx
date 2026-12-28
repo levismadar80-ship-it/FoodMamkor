@@ -106,21 +106,21 @@ function DevSmallParts() {
       <Swatch label="PhoneField"><PhoneField label="טלפון" defaultValue="050-0000000" /></Swatch>
       <Swatch label="FieldLabel · SmallTitle · TextAction">
         <FieldLabel>תווית</FieldLabel><SmallTitle as="h3">כותרת קטנה</SmallTitle>
-        <div className="flex gap-3">{["primary", "muted", "danger"].map((tone) => <TextAction key={tone} tone={tone} onClick={nothing}>{tone}</TextAction>)}</div>
+        <div className="flex gap-3">{/** @type {const} */ (["primary", "muted", "danger"]).map((tone) => <TextAction key={tone} tone={tone} onClick={nothing}>{tone}</TextAction>)}</div>
       </Swatch>
       <Swatch label="RowList box / lines">{["box", "lines"].map((edge) => <RowList key={edge} edge={edge} className="w-full"><li className="p-3">אחת</li><li className="p-3">שתיים</li></RowList>)}</Swatch>
       <Swatch label="Divided · FactList ends / above"><FactList className="w-full" rows={FACTS} /><Divided className="w-full"><FactList layout="above" rows={FACTS} /></Divided></Swatch>
       <Swatch label="StatNumber · CountDot · ProgressBar">
         <StatNumber label="הזמנות" value="12" note="השבוע" />
         <div className="flex gap-2"><CountDot count={3} /><CountDot count={120} /></div>
-        {["primary", "accent", "quiet"].map((tone) => <ProgressBar key={tone} className="w-full" value={40} tone={tone} />)}
+        {/** @type {const} */ (["primary", "accent", "quiet"]).map((tone) => <ProgressBar key={tone} className="w-full" value={40} tone={tone} />)}
       </Swatch>
       <Swatch label="HelpMark inline / float">
         <p className="flex flex-wrap items-center">רדיוס<HelpMark label="רדיוס">עד כמה רחוק מגיע המשלוח.</HelpMark></p>
         <p className="flex items-center">מינימום<HelpMark panel="float" label="מינימום">הסכום הקטן ביותר להזמנה.</HelpMark></p>
       </Swatch>
       <Swatch label="ResendCode: send / wait / again">
-        {[[0, false], [30, true], [0, true]].map(([seconds, sent]) => <ResendCode key={`${seconds}${sent}`} seconds={seconds} sent={sent} sending={false} onSend={nothing} sendText="שליחת קוד" againText="שליחה חוזרת" waitText="שליחה חוזרת בעוד 30 שניות" sendingText="שולחת" />)}
+        {[{ seconds: 0, sent: false }, { seconds: 30, sent: true }, { seconds: 0, sent: true }].map(({ seconds, sent }) => <ResendCode key={`${seconds}${sent}`} seconds={seconds} sent={sent} sending={false} onSend={nothing} sendText="שליחת קוד" againText="שליחה חוזרת" waitText="שליחה חוזרת בעוד 30 שניות" sendingText="שולחת" />)}
       </Swatch>
       <Swatch label="ReadyMessage"><ReadyMessage text={"שלום,\nההזמנה מוכנה לאיסוף."} actions={<Button size="sm">העתקה</Button>} /></Swatch>
       <Swatch label="SelectionBar"><SelectionBar className="w-full" text="נבחרו 2" toggleText="ניקוי" onToggleAll={nothing}><Button size="sm">סימון</Button></SelectionBar></Swatch>

@@ -46,6 +46,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import Textarea from "@/components/ui/Textarea";
 import SmallTitle from "@/components/ui/SmallTitle";
 import RowList from "@/components/ui/RowList";
+import FactList from "@/components/ui/FactList";
 
 /** @typedef {import("zod").infer<typeof DetailOut>} Detail */
 /** @typedef {import("zod").infer<typeof ListOut>[number]} Summary */
@@ -57,28 +58,17 @@ export function BookingName({ row }) {
   return row.name || t(`billing_kind.${row.kind}`);
 }
 
-/** @param {{ name: string, children: import("react").ReactNode, strong?: boolean }} props */
-function Amount({ name, children, strong = false }) {
-  return (
-    <div className={`flex items-baseline justify-between gap-4 ${strong ? "border-t border-border-subtle pt-2 font-semibold" : ""}`}>
-      <dt>{name}</dt>
-      <dd className="numeric shrink-0">{children}</dd>
-    </div>
-  );
-}
-
 /** @param {{ summary: Summary }} props */
 function Amounts({ summary }) {
   const t = useTranslations("dashboard.producer.billing.statements");
-  return (
-    <dl className="mt-3 space-y-2 text-sm text-text">
-      <Amount name={t("counted", { count: summary.bookings })}>{formatAgorot(summary.value_agorot)}</Amount>
-      {summary.commission_agorot > 0 && <Amount name={t("commission")}>{formatAgorot(summary.commission_agorot)}</Amount>}
-      {summary.subscription_fee_agorot > 0 && <Amount name={t("fee")}>{formatAgorot(summary.subscription_fee_agorot)}</Amount>}
-      {summary.adjustment_agorot < 0 && <Amount name={t("lowered")}>{formatAgorot(-summary.adjustment_agorot)}</Amount>}
-      <Amount name={t("total")} strong>{formatAgorot(summary.total_agorot)}</Amount>
-    </dl>
-  );
+  const rows = [
+    { key: "counted", term: t("counted", { count: summary.bookings }), value: formatAgorot(summary.value_agorot) },
+    summary.commission_agorot > 0 && { key: "commission", term: t("commission"), value: formatAgorot(summary.commission_agorot) },
+    summary.subscription_fee_agorot > 0 && { key: "fee", term: t("fee"), value: formatAgorot(summary.subscription_fee_agorot) },
+    summary.adjustment_agorot < 0 && { key: "lowered", term: t("lowered"), value: formatAgorot(-summary.adjustment_agorot) },
+    { key: "total", term: t("total"), value: formatAgorot(summary.total_agorot), total: true },
+  ].filter((row) => !!row);
+  return <FactList className="mt-3" rows={rows} />;
 }
 
 /**

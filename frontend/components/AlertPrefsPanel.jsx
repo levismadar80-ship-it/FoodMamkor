@@ -22,9 +22,10 @@ import Heading from "@/components/ui/Heading";
 import Switch from "@/components/ui/Switch";
 import { SkeletonRows } from "@/components/Skeleton";
 import { rescueBagsEnabled } from "@/lib/rescue";
-import Input from "@/components/ui/Input";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
+import PhoneField from "@/components/ui/PhoneField";
+import RowList from "@/components/ui/RowList";
 
 const DEFAULT_PREFS = {
   notify_new_event: true,
@@ -269,7 +270,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
       {/* MEH-1407: group A — WHAT to notify about (the alert-type toggles). */}
       <div>
         <p className="text-xs font-semibold text-fg-muted mb-1">{t("group_what")}</p>
-        <div className="divide-y divide-border/40">
+        <RowList as="div">
           {toggleRow("notify_new_event", t("row_new_event"), Confetti)}
           {toggleRow("notify_new_product", t("row_new_product"), Handbag)}
           {toggleRow("notify_delivery_area", t("row_delivery_area"), Truck)}
@@ -279,7 +280,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
               the site does not show (off in production by default). */}
           {rescueBagsEnabled() && toggleRow("notify_new_rescue", t("row_new_rescue"), ShoppingBagOpen)}
           {toggleRow("notify_new_post", t("row_new_post"), Megaphone)}
-        </div>
+        </RowList>
       </div>
 
       {/* MEH-1407: group B — HOW to receive (channels: WhatsApp opt-in + push). */}
@@ -291,17 +292,14 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
           {showPhoneField && (
             <div className="rounded-sm bg-primary/5 border border-primary/20 p-3 space-y-2">
               <p className="text-xs text-text">{t("phone_required_prompt")}</p>
-              <Input
+              <PhoneField
                 size="sm"
-                type="tel"
                 autoComplete="tel"
                 value={phoneInput}
                 onChange={(e) => setPhoneInput(e.target.value)}
                 // MEH-1617: value moved to sweep_tail.alert_prefs.phone_placeholder.
                 placeholder={t("phone_placeholder")}
-                dir="ltr"
                 aria-label={t("phone_required_prompt")}
-                className="text-start"
               />
               {/* MEH-1359: the save button is disabled until the phone is valid — say
                   why, so the greyed-out state isn't an unexplained dead end. */}

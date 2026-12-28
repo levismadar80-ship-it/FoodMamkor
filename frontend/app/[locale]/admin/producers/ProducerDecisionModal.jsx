@@ -34,6 +34,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import FieldLabel from "@/components/ui/FieldLabel";
+import Checkbox from "@/components/ui/Checkbox";
 
 // The completion group. EVERY other preset key — `not_eligible` and any key
 // the backend grows later — falls to the terminal group. Fail-closed on
@@ -95,17 +96,18 @@ function ReasonGroup({ legend, helper, name, options, value, onChange, firstRadi
       <p className="text-fg-muted text-xs mb-2">{helper}</p>
       <div className="space-y-1">
         {options.map((opt, index) => (
-          <label key={opt.value} className="flex items-center gap-2 min-h-11 md:min-h-0 text-sm text-text cursor-pointer">
-            <input
-              ref={index === 0 ? firstRadioRef : undefined}
-              type="radio"
-              name={name}
-              value={opt.value}
-              checked={value === opt.value}
-              onChange={() => onChange(opt.value)}
-            />
+          <Checkbox
+            key={opt.value}
+            radio
+            className="flex"
+            ref={index === 0 ? firstRadioRef : undefined}
+            name={name}
+            value={opt.value}
+            checked={value === opt.value}
+            onChange={() => onChange(opt.value)}
+          >
             <span>{opt.label}</span>
-          </label>
+          </Checkbox>
         ))}
       </div>
     </fieldset>

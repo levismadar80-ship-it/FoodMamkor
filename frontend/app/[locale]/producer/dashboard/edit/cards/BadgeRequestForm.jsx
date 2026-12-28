@@ -22,13 +22,14 @@ import { MAX_SUPERVISOR_NAME, OTHER_SUPERVISOR, useBadgeCodeLabel } from "@/lib/
 import { detailToMessage } from "@/lib/errors";
 import AiNotice from "@/components/AiNotice";
 import useImageUpload from "@/lib/image-upload";
-import Button, { buttonLook } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import StatePill from "@/components/ui/StatePill";
 import RequiredNote from "@/components/ui/RequiredNote";
 import Divided from "@/components/ui/Divided";
+import FilePick from "@/components/ui/FilePick";
 
 /**
  * @typedef {{ id: string, badge_code: string, cert_url?: string | null,
@@ -168,17 +169,15 @@ function BadgePhotoField({ form, t, idPrefix, required }) {
             className="w-16 h-16 rounded-sm object-cover border border-border"
           />
         )}
-        <label className={`${buttonLook("outlined", "sm")} cursor-pointer focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2`}>
-          <input
-            type="file"
-            id={`${idPrefix}-cert-input`}
-            accept="image/*"
-            className="sr-only"
-            onChange={form.upload}
-            disabled={form.uploading}
-            required={(required && !form.certUrl) || undefined}
-            data-testid={`${idPrefix}-cert-input`}
-          />
+        <FilePick
+          onPick={form.upload}
+          busy={form.uploading}
+          inputProps={{
+            id: `${idPrefix}-cert-input`,
+            required: (required && !form.certUrl) || undefined,
+            "data-testid": `${idPrefix}-cert-input`,
+          }}
+        >
           <span aria-live="polite">
             {form.uploading
               ? t("uploading")
@@ -186,7 +185,7 @@ function BadgePhotoField({ form, t, idPrefix, required }) {
                 ? t("upload_replace_cta")
                 : t("upload_cta")}
           </span>
-        </label>
+        </FilePick>
       </div>
     </div>
   );

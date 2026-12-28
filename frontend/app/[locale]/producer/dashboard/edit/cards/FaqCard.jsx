@@ -41,7 +41,6 @@ import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
-import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
 import RowList from "@/components/ui/RowList";
 import FaqConflict, { useFaqConflicts } from "./FaqConflict";
@@ -49,6 +48,7 @@ import FaqFromSite from "./FaqFromSite";
 import FaqStale from "./FaqStale";
 import ReadyQuestions from "./ReadyQuestions";
 import UnansweredTopics from "./UnansweredTopics";
+import TextAction from "@/components/ui/TextAction";
 
 const NEW = "new";
 
@@ -219,27 +219,25 @@ function OwnerFaqRow({ faq, locked, onEdit, onDeleted, children = null }) {
         </ActionRow>
       ) : (
         <div className="flex gap-4">
-          <Pressable
+          <TextAction
             tapArea
             onClick={onEdit}
             disabled={locked}
             data-focus={`edit-${faq.id}`}
             aria-label={t("edit_aria", { question: faq.question })}
-            className="text-xs text-primary underline min-h-touch disabled:opacity-50 disabled:cursor-not-allowed"
             data-testid="faq-edit"
           >
             {tEvents("action_edit")}
-          </Pressable>
-          <Pressable
+          </TextAction>
+          <TextAction tone="muted"
             tapArea
             onClick={() => ask(true)}
             data-focus="delete"
             aria-label={t("delete_aria", { question: faq.question })}
-            className="text-xs text-fg-muted hover:text-text underline min-h-touch"
             data-testid="faq-delete"
           >
             {tEvents("action_delete")}
-          </Pressable>
+          </TextAction>
         </div>
       )}
     </div>

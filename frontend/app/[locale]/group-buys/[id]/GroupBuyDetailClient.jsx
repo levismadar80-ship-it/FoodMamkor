@@ -75,6 +75,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 import Divided from "@/components/ui/Divided";
+import { rowListLook } from "@/components/ui/row-list-look";
 const QTY_MAX = 100;
 
 function clampQuantity(value) {
@@ -509,7 +510,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               numbers stand on one baseline (skills sweep finding 17). */}
           <p className="mt-0.5 font-headline-md text-4xl leading-none">
             {/* Not decorative: the box's own label («מחיר רגיל») names it. */}
-            <StruckPrice decorative={false} className="text-2xl leading-none">
+            <StruckPrice decorative={false} size="lg">
               {formatPrice(gb.price_per_unit_regular)}
             </StruckPrice>
           </p>
@@ -752,7 +753,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
                 page's look (RescueOfferDetails); loose headings on the beige page
                 read as one long list. */}
             <div
-              className="mt-8 bg-surface border border-border rounded-lg divide-y divide-border [&>section]:p-5 [&>section:empty]:hidden"
+              className={`mt-8 ${rowListLook("box")} [&>section]:p-5 [&>section:empty]:hidden`}
               data-testid="group-buy-details"
             >
               {/* MEH-2615 / MEH-2621: pickup and delivery under one heading; a

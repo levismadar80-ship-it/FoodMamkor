@@ -24,9 +24,9 @@ import { useTranslations } from "next-intl";
 import { CaretLeft } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import Heading from "@/components/ui/Heading";
-import Pressable from "@/components/ui/Pressable";
 import RowList from "@/components/ui/RowList";
 import { forgetGaps, useSavedGaps } from "@/lib/presence-saved";
+import TextAction from "@/components/ui/TextAction";
 
 /** Enough reviews on the page for the row to leave. */
 const REVIEWS_ENOUGH = 3;
@@ -81,16 +81,17 @@ export default function PresenceGaps({ producer, ordersOn = false }) {
           </li>
         ))}
       </RowList>
-      <Pressable
+      <TextAction
+        tone="muted"
         onClick={() => {
           forgetGaps();
           setHidden(true);
         }}
-        className="mt-2 min-h-touch text-sm text-fg-muted underline underline-offset-2 focus-ring rounded"
+        className="mt-2"
         data-testid="presence-gaps-hide"
       >
         {t("hide")}
-      </Pressable>
+      </TextAction>
     </section>
   );
 }

@@ -1,7 +1,6 @@
 // @ts-check
 "use client";
 
-import Pressable from "@/components/ui/Pressable";
 import CloseButton from "@/components/ui/CloseButton";
 import { useState } from "react";
 import { EnvelopeSimple } from "@phosphor-icons/react";
@@ -10,6 +9,7 @@ import { useAuth } from "@/lib/auth-context";
 import { usePathname } from "@/i18n/navigation";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import InlineMessage from "@/components/ui/InlineMessage";
+import TextAction from "@/components/ui/TextAction";
 
 // MEH-1071: per-session dismiss key. sessionStorage (not localStorage) so the
 // nudge returns in a fresh browser session but stays gone for the current one.
@@ -79,13 +79,13 @@ export default function VerifyBanner() {
         {resendError ? (
           <InlineMessage as="span" size="xs">{resendError}</InlineMessage>
         ) : !resendSent ? (
-          <Pressable
+          <TextAction
             onClick={handleResend}
             disabled={resendSending}
-            className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50"
+            className="-my-3 md:-my-1.5"
           >
             {resendSending ? t("auth.verify.sending") : t("auth.verify.resend")}
-          </Pressable>
+          </TextAction>
         ) : (
           <span className="text-green-700 text-xs font-medium">{t("auth.verify.sent")}</span>
         )}

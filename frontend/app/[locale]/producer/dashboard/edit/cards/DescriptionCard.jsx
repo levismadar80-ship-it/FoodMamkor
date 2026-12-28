@@ -32,9 +32,9 @@ import SHARED from "@/lib/server-constants.json";
 // MEH-4443: what POST /producers/me/bio/generate accepts per question.
 const ASSIST_MAX = SHARED.field_max.BioGenerateIn;
 import Textarea from "@/components/ui/Textarea";
-import Pressable from "@/components/ui/Pressable";
 import FieldLabel from "@/components/ui/FieldLabel";
 import { useSeen } from "@/lib/use-seen";
+import TextAction from "@/components/ui/TextAction";
 
 // ============================================================
 // MEH-1173: "תיאור העסק" card (was "ביו AI" / BioPanelCard). Direction 2 —
@@ -172,7 +172,7 @@ function LongDashOffer({ t, text, max, fieldId, onReplace }) {
   return (
     <p className="flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
       {t("dash_offer", { mark: text.includes("\u2014") ? "\u2014" : "\u2013" })}
-      <Pressable
+      <TextAction
         type="button"
         aria-describedby={`${fieldId}-label`}
         onClick={() => {
@@ -180,10 +180,10 @@ function LongDashOffer({ t, text, max, fieldId, onReplace }) {
           // The button leaves the screen; keep the keyboard in the field.
           document.getElementById(fieldId)?.focus();
         }}
-        className="min-h-touch min-w-touch inline-flex items-center text-primary font-medium text-sm hover:text-primary-dark transition"
+        className="min-w-touch"
       >
         {t("dash_offer_cta")}
-      </Pressable>
+      </TextAction>
     </p>
   );
 }
@@ -339,14 +339,14 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
           }}
         />
       ) : (
-        <Pressable
+        <TextAction
           type="button"
           onClick={() => setAssistOpen(true)}
-          className="min-h-touch inline-flex items-center gap-2 text-primary font-medium text-sm self-start hover:text-primary-dark transition"
+          className="self-start"
         >
           <Sparkle size={16} weight="fill" aria-hidden="true" />
           {t("assist_cta")}
-        </Pressable>
+        </TextAction>
       )}
 
       {/* Tagline → short_description (public card in search + listings). */}

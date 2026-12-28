@@ -31,6 +31,7 @@ import { isolate } from "@/lib/bidi";  // MEH-3978
 import { shekelsText } from "@/lib/product-orders";  // Refs MEH-3962
 import { saveCustomerNote } from "@/lib/owner-notes";  // MEH-4038
 import OwnerNoteField from "./OwnerNoteField";
+import StatePill from "@/components/ui/StatePill";
 
 export const FIRST_ROWS = 10;
 
@@ -118,12 +119,12 @@ export default function OrderCustomersCard() {
                     <span className="text-fg-muted" data-testid="orders-customers-total">{t("total", { total: shekelsText(c.total_agorot) })}</span>
                   )}
                   {c.no_show_count > 0 && (
-                    <span className="rounded-full bg-warning-50 text-warning-700 text-compact font-semibold px-2 py-0.5" data-testid="orders-customers-no-shows">{t("no_show_count", { count: c.no_show_count })}</span>
+                    <StatePill tone="warning" testId="orders-customers-no-shows">{t("no_show_count", { count: c.no_show_count })}</StatePill>
                   )}
                   {c.order_count >= REPEAT_FROM && (
-                    <span className="rounded-full bg-primary/10 text-primary-dark text-compact font-semibold px-2 py-0.5" data-testid="orders-customers-repeat">
+                    <StatePill tone="success" testId="orders-customers-repeat">
                       {t("repeat")}
-                    </span>
+                    </StatePill>
                   )}
                 </div>
                 <OwnerNoteField kind="customer" note={c.note ?? null} onSave={(text) => saveNote(c.phone, text)} />

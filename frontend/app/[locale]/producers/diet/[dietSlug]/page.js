@@ -37,6 +37,7 @@ import BackLink from "@/components/ui/BackLink";
 import { producerPath } from "@/lib/producer-path";
 import PageTitle from "@/components/ui/PageTitle";
 import { topCategoryList } from "@/lib/top-categories"; // MEH-4459
+import { chipLook } from "@/components/ui/chip-look";
 
 /**
  * MEH-4459: the page's text names the categories most common among the
@@ -284,7 +285,7 @@ export default async function DietLandingPage({ params }) {
               <li key={s.slug}>
                 <Link
                   href={dietPagePath(s.slug)}
-                  className="inline-flex items-center min-h-touch md:min-h-8 rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
+                  className={chipLook(false)}
                 >
                   {dietPageLabel(s, tRoot)}
                 </Link>
@@ -333,7 +334,7 @@ export default async function DietLandingPage({ params }) {
       <p className="mt-6 text-sm text-fg-muted">{t("honesty")}</p>
 
       <section className="mt-12 max-w-3xl">
-        <SectionHeading size="content" className="text-fg">{t("faq_heading")}</SectionHeading>
+        <SectionHeading size="content">{t("faq_heading")}</SectionHeading>
         <dl className="mt-4 space-y-6">
           {/*
             Keyed by index, not by question text: the copy contract only

@@ -12,6 +12,7 @@ import { useNow } from "@/lib/use-israel-today";
 import { Link } from "@/i18n/navigation";
 import { SupervisedBy } from "@/components/KashrutSupervision";
 import { linkLook } from "@/components/ui/link-look";
+import StatePill from "@/components/ui/StatePill";
 
 // Display-only metadata = none. Labels + tooltips resolve via
 // t(`kashrut.badges.${key}.label`/`tooltip`). The `code` axis is the
@@ -286,9 +287,9 @@ export default function KashrutBadgeStrip({
         );
       })}
       {nearExpiry && (
-        <span className="inline-flex items-center rounded-full border border-warning-300 bg-warning-50 text-warning-700 px-2 py-0.5 text-xs font-medium">
+        <StatePill tone="warning">
           {t("expiry.near_expiry")}
-        </span>
+        </StatePill>
       )}
 
       {/* Exactly one modal: `openCert` holds a single badge code, so two

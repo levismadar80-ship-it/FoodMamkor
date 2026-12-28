@@ -4,11 +4,12 @@
 import { useEffect, useState } from "react";
 import ArrowLink from "@/components/ui/ArrowLink";
 import { useTranslations } from "next-intl";
-import { CaretDown, Lifebuoy, MagnifyingGlass } from "@phosphor-icons/react";
+import { CaretDown, Lifebuoy } from "@phosphor-icons/react";
 import { HELP_GROUPS, HELP_TOPICS, topicMatches } from "./topics";
-import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import SearchField from "@/components/ui/SearchField";
+import RowList from "@/components/ui/RowList";
 
 /**
  * /admin/help — «איך עושים…» (MEH-2591; replaces the MEH-21 handbook).
@@ -81,13 +82,11 @@ export default function AdminHelpPage() {
       <p className="text-sm text-muted mb-4">{t("help.intro")}</p>
 
       <div className="mb-6">
-        <Input
-          type="search"
+        <SearchField
           aria-label={t("help.search_label")}
           value={query}
-          onChange={(e) => onSearch(e.target.value)}
+          onValueChange={onSearch}
           placeholder={t("help.search_placeholder")}
-          startAdornment={<MagnifyingGlass size={18} aria-hidden="true" />}
         />
       </div>
 
@@ -103,7 +102,7 @@ export default function AdminHelpPage() {
                 <h2 id={`help-group-${group}`} className="text-xs font-semibold text-muted mb-2">
                   {t(`layout.nav_sections.${group}`)}
                 </h2>
-                <ul className="bg-surface border border-border rounded-md divide-y divide-border">
+                <RowList edge="box">
                   {inGroup.map((topic) => (
                     <Topic
                       key={topic.id}
@@ -113,7 +112,7 @@ export default function AdminHelpPage() {
                       openScreenLabel={t("help.open_screen")}
                     />
                   ))}
-                </ul>
+                </RowList>
               </section>
             );
           })}

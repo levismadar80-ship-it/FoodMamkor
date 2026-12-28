@@ -37,14 +37,15 @@ import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import EditAccordionCard from "@/components/EditAccordionCard";
-import WhatsThis from "@/components/WhatsThis";
+import HelpMark from "@/components/ui/HelpMark";
 import LocationHoursField from "./LocationHoursField";
 import OrderWindowEditor from "./OrderWindowEditor";
 import SpecialHoursEditor from "./SpecialHoursEditor";
 import ExtraHoursEditor, { extraHoursSummary } from "./ExtraHoursEditor";
-import Pressable from "@/components/ui/Pressable";
 import SmallTitle from "@/components/ui/SmallTitle";
 import { withSeen } from "@/lib/use-seen";
+import Divided from "@/components/ui/Divided";
+import TextAction from "@/components/ui/TextAction";
 
 const LOCATIONS_PATH = "/producers/me/locations";
 
@@ -151,13 +152,16 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
   );
 }
 
-/** @param {{ title: string, testId: string, id?: string, children: any }} props */
-function HoursSection({ title, testId, id, children }) {
+/** @param {{ title: string, testId: string, id?: string, help?: any, children: any }} props */
+function HoursSection({ title, testId, id, help, children }) {
   return (
-    <section id={id} className="scroll-mt-24 space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0" data-testid={testId}>
-      <Heading level={3} size={5} tone="primary">{title}</Heading>
+    <Divided as="section" id={id} className="scroll-mt-24 space-y-3 first:border-t-0 first:pt-0" data-testid={testId}>
+      <div className="flex flex-wrap items-center gap-x-2">
+        <Heading level={3} size={5} tone="primary">{title}</Heading>
+        {help}
+      </div>
       {children}
-    </section>
+    </Divided>
   );
 }
 
@@ -221,13 +225,12 @@ export default function HoursCard({
           {locations.length === 0 ? (
             <div className="space-y-2" data-testid="hours-no-locations">
               <p className="text-sm text-fg-muted">{tLoc("empty_title")}</p>
-              <Pressable
+              <TextAction
                 type="button"
                 onClick={onGoToLocations}
-                className="tap-area text-sm font-medium text-primary underline underline-offset-2"
               >
                 {tLoc("empty_cta")}
-              </Pressable>
+              </TextAction>
             </div>
           ) : (
             locations.map((loc) => (
@@ -248,15 +251,23 @@ export default function HoursCard({
           <ExtraHoursEditor profile={profile} onSave={onSave} reportDirty={/** @type {any} */ (reportDirty)} />
         </HoursSection>
 
-        <HoursSection id="order-window" title={t("order_window.heading")} testId="hours-section-order-window">
-          {/* MEH-1773: names the weekly schedule apart from the dashboard's
-              temporary pause switch. */}
-          <WhatsThis content={tWhat("order_window")} label={t("order_window.heading")} className="mb-1" testId="whats-this-order-window" />
+        <HoursSection
+          id="order-window"
+          title={t("order_window.heading")}
+          testId="hours-section-order-window"
+          // MEH-1773: names the weekly schedule apart from the dashboard's
+          // temporary pause switch.
+          help={<HelpMark label={t("order_window.heading")} testId="whats-this-order-window">{tWhat("order_window")}</HelpMark>}
+        >
           <OrderWindowEditor profile={profile} onSave={onSave} reportDirty={/** @type {any} */ (reportDirty)} />
         </HoursSection>
 
-        <HoursSection id="special-hours" title={t("special_hours.heading")} testId="hours-section-special">
-          <WhatsThis content={t("special_hours.subtitle")} label={t("special_hours.heading")} className="mb-1" testId="whats-this-special-hours" />
+        <HoursSection
+          id="special-hours"
+          title={t("special_hours.heading")}
+          testId="hours-section-special"
+          help={<HelpMark label={t("special_hours.heading")} testId="whats-this-special-hours">{t("special_hours.subtitle")}</HelpMark>}
+        >
           <SpecialHoursEditor profile={profile} onSave={onSave} reportDirty={/** @type {any} */ (reportDirty)} />
         </HoursSection>
       </div>

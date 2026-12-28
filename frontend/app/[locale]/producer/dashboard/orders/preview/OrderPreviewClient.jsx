@@ -109,7 +109,7 @@ export function MissingStepLine({ step, className = "mx-4 mt-2", onRetry }) {
       variant="box"
       data-testid="order-preview-missing"
       data-step={step}
-      className={`flex items-start gap-2 rounded-md px-4 py-3 text-start ${className}`}
+      className={`flex items-start gap-2 px-4 py-3 text-start ${className}`}
     >
       <Icon size={18} aria-hidden="true" className="shrink-0 mt-0.5" />
       <span><MissingStepText step={step} onRetry={onRetry} /></span>

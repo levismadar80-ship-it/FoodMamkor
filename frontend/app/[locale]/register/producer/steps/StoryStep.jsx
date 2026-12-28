@@ -12,9 +12,9 @@ import ReferralSourceField from "./ReferralSourceField";
 import { DESCRIPTION_PENDING_KEY, STEP } from "../registerProducerShared";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
 import Textarea from "@/components/ui/Textarea";
-import Pressable from "@/components/ui/Pressable";
 import FieldLabel from "@/components/ui/FieldLabel";
 import { typedDir } from "@/lib/typed-dir";
+import TextAction from "@/components/ui/TextAction";
 
 /** @param {Record<string, any>} props */
 export default function StoryStep({ agreedToTerms, declarationConfirmed, descriptionBeforeDisableRef, descriptionDisabled, descriptionPlaceholder, error, farmerConfirmed, farmerDeclarationRequired, form, handleSubmit, isOrganizer, loading, numberedTitle, runRequiredGate, set, setAgreedToTerms, setAndSave, setDeclarationConfirmed, setDescriptionDisabled, setError, setFarmerConfirmed, socialConsentBox, setStep, setStepError, t }) {
@@ -85,7 +85,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
           className="w-full ps-3 pe-3 text-start min-h-[9rem] md:min-h-[12rem] disabled:bg-green-50 disabled:text-fg-muted disabled:cursor-not-allowed"
         />
         {!descriptionDisabled ? (
-          <Pressable
+          <TextAction
             type="button"
             onClick={() => {
               // MEH-619: snapshot pre-click text so the matching
@@ -99,12 +99,12 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
                 // private browsing / storage disabled — flag is best-effort
               }
             }}
-            className="text-xs text-primary underline mt-1 hover:text-primary-dark"
+            className="mt-1"
           >
             {t("auth.register.producer.actions.write_later")}
-          </Pressable>
+          </TextAction>
         ) : (
-          <Pressable
+          <TextAction
             type="button"
             onClick={() => {
               // MEH-619: restore the pre-click description, re-enable
@@ -123,10 +123,10 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
                 // private browsing / storage disabled — best-effort
               }
             }}
-            className="text-xs text-primary underline mt-1 hover:text-primary-dark"
+            className="mt-1"
           >
             {t("auth.register.producer.actions.edit_description")}
-          </Pressable>
+          </TextAction>
         )}
       </div>
 

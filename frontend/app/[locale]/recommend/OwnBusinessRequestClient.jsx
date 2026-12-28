@@ -39,6 +39,7 @@ import serverConstants from "@/lib/server-constants.json";
 import RequiredNote from "@/components/ui/RequiredNote";
 import SmallTitle from "@/components/ui/SmallTitle";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
+import PhoneField from "@/components/ui/PhoneField";
 
 // The server's cap (backend services/request_photos.py), read, never copied.
 const MAX_REQUEST_PHOTOS = serverConstants.max_request_photos;
@@ -130,9 +131,8 @@ export default function OwnBusinessRequestClient() {
                   claims with a code sent to it (MEH-4370). The server holds
                   the same rule (422). Right under the name (Sapir 22/12): the
                   two required fields come first, not after the optional ones. */}
-              <Input
+              <PhoneField
                 id="own-phone"
-                type="tel"
                 autoComplete="tel"
                 label={t("own.field_phone_label")}
                 value={form.phone}

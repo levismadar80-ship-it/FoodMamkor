@@ -171,7 +171,7 @@ export default function OrdersWaiting({ orders, onChanged, payLink = null, child
             orders={waiting}
             onChanged={onChanged}
             heading={
-              <Heading level={2} variant="sans" id="orders-waiting-title" className="font-bold text-lg text-text">
+              <Heading level={2} size={3} variant="sans" id="orders-waiting-title">
                 {`${t("tabs.waiting")} (${waiting.length})`}
               </Heading>
             }

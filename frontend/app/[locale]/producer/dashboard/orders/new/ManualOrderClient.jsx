@@ -111,7 +111,7 @@ function ManualOrderForm({ producer, attempt }) {
             if (!orderable) return null;
             return (
               <li key={product.id} className="flex flex-wrap items-center justify-end gap-3 py-2 min-h-[72px] border-b border-border" data-testid="manual-product">
-                <ProductThumb src={product.image_url} name={product.name} px={56} className="w-14 h-14 max-w-[56px] max-h-[56px] rounded-md" />
+                <ProductThumb src={product.image_url} name={product.name} px={56} className="w-14 h-14 max-w-[56px] max-h-[56px]" />
                 <div className="flex-1 basis-20 min-w-0">
                   <p className="font-medium text-text break-words">{product.name}</p>
                   {variantsOf(product).length > 0 && (

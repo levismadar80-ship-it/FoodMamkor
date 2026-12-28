@@ -8,12 +8,11 @@
  *           hidden from a screen reader unless `label` is given.
  * Related:  ui/StatePill.jsx (a state in a word).
  * History:  MEH-4467 (creation, 28/12/2026).
- *
- * @param {{ count: number, label?: string, tone?: "primary" | "warning", testId?: string, className?: string }} props
  */
 const MOST = 99;
 const TONES = { primary: "bg-primary text-white", warning: "bg-warning-200 text-warning-900" };
 
+/** @param {{ count: number, label?: string, tone?: "primary" | "warning", testId?: string, className?: string }} props */
 export default function CountDot({ count, label, tone = "primary", testId, className = "" }) {
   if (!(count > 0)) return null;
   const named = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };

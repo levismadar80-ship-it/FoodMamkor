@@ -24,6 +24,7 @@ import Avatar from "@/components/ui/Avatar";
 import InlineMessage from "@/components/ui/InlineMessage";
 // The server's owner_bio cap (limits.py), generated: no copy to keep in sync.
 import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
+import FilePick from "@/components/ui/FilePick";
 
 /**
  * @param {{
@@ -68,19 +69,13 @@ export default function AdminOwnerStoryFields({ producerId = null, bio, photoUrl
                 <Avatar src={photoUrl} name={t("owner_photo")} size={64} />
               </span>
             )}
-            <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
-              <input
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={handleFile}
-                disabled={uploading}
-                data-testid="admin-owner-photo-input"
-              />
-              <span className="inline-flex items-center min-h-touch md:min-h-0 cursor-pointer rounded-full border border-border px-4 py-2 text-sm">
-                {uploading ? tOwner("uploading") : photoUrl ? tOwner("photo_replace_cta") : tOwner("photo_cta")}
-              </span>
-            </label>
+            <FilePick
+              onPick={handleFile}
+              busy={uploading}
+              inputProps={{ "data-testid": "admin-owner-photo-input" }}
+            >
+              {uploading ? tOwner("uploading") : photoUrl ? tOwner("photo_replace_cta") : tOwner("photo_cta")}
+            </FilePick>
             {photoUrl && !uploading && (
               <Button variant="text" size="sm" type="button" onClick={() => onPhotoChange(null)}>
                 {t("owner_photo_remove")}

@@ -3,7 +3,6 @@
 
 import { cloneElement, useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CaretDown, Wallet, WhatsappLogo } from "@phosphor-icons/react";
 import { normalizePhone, getWhatsAppHref, formatPrice } from "@/lib/utils";
 import { buildDeliveryAnswer, hasDeliverySection } from "@/lib/quick-answers";
 import { deliveryDayText } from "@/lib/delivery-days";
@@ -16,10 +15,11 @@ import { paymentAnswer } from "@/lib/payment-info";
 import SectionHeading from "@/components/ui/SectionHeading";
 import FaqRow, { FAQ_ROW, FaqList } from "@/components/FaqRow";
 import ExternalLink from "@/components/ui/ExternalLink";
-import Pressable from "@/components/ui/Pressable";
 import RowList from "@/components/ui/RowList";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { Wallet, WhatsappLogo } from "@phosphor-icons/react";
+import ShowMore from "@/components/ui/ShowMore";
 
 /**
  * «שאלות נפוצות» — the business page's FAQ section. Since 07/12 (MEH-4410)
@@ -403,17 +403,15 @@ function QuestionList({ items, t, lastRow }) {
       <FaqList>
         {items.slice(0, VISIBLE_MAX)}
         {hasMore && (
-          <Pressable
-            type="button"
+          <ShowMore
+            size="inline"
             onClick={() => setExpanded((value) => !value)}
             data-testid="more-questions"
-            aria-expanded={expanded}
+            expanded={expanded}
             aria-controls={extrasId}
-            className={`${ROW} text-primary`}
-          >
-            {t(expanded ? "fewer_questions" : "more_questions")}
-            <CaretDown size={18} weight="bold" className={`mt-1 shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
-          </Pressable>
+            label={t(expanded ? "fewer_questions" : "more_questions")}
+            className="w-full justify-between px-4 py-3"
+          />
         )}
         {/* After the button, so the next Tab goes into the rows it opened. */}
         {hasMore && (

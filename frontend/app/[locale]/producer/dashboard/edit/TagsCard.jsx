@@ -45,17 +45,16 @@ function RadioGroup({ legend, name, value, options, onChange }) {
       <FieldLabel as="legend">{legend}</FieldLabel>
       <div className="flex flex-col gap-1.5">
         {options.map(([v, label]) => (
-          <label key={v} className="flex items-center gap-1.5 text-sm cursor-pointer">
-            <input
-              type="radio"
-              name={name}
-              value={v}
-              checked={value === v}
-              onChange={() => onChange(v)}
-              className="w-4 h-4 accent-primary"
-            />
+          <Checkbox
+            key={v}
+            radio
+            name={name}
+            value={v}
+            checked={value === v}
+            onChange={() => onChange(v)}
+          >
             {label}
-          </label>
+          </Checkbox>
         ))}
       </div>
     </fieldset>

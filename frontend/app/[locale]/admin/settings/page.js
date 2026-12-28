@@ -12,7 +12,6 @@ import { useAdminAction } from "@/lib/use-admin-action";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { withSeen } from "@/lib/use-seen";
 import AdminLoadError from "@/components/admin/AdminLoadError";
-import InfoTooltip from "@/components/InfoTooltip";
 import DateField from "@/components/ui/DateField";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
@@ -25,6 +24,7 @@ import Switch from "@/components/ui/Switch";
 import { HOLIDAYS } from "@/lib/holidays";
 import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
+import HelpMark from "@/components/ui/HelpMark";
 
 // MEH-3818: how long the page holds its skeleton for the checklist and passkey
 // reads once its own settings have arrived. Past it, the page shows and a late
@@ -255,14 +255,12 @@ export default function AdminSettingsPage() {
           backend/app/routers/upload.py:101. */}
 
       <Card padding="lg" className="space-y-4">
-        <Heading level={2} size={4}>
-          {t("settings.sections.holiday")}
-          <InfoTooltip
-            content={t("settings.sections.holiday_tooltip")}
-            label={t("settings.sections.holiday_tooltip_label")}
-            position="bottom"
-          />
-        </Heading>
+        <div className="flex flex-wrap items-center gap-x-1">
+          <Heading level={2} size={4}>{t("settings.sections.holiday")}</Heading>
+          <HelpMark label={t("settings.sections.holiday_tooltip_label")}>
+            {t("settings.sections.holiday_tooltip")}
+          </HelpMark>
+        </div>
         <p className="text-xs text-muted">{t("settings.sections.holiday_hint")}</p>
         <div className="flex items-center justify-between">
           <span className="text-sm">{t("settings.sections.holiday_active")}</span>
@@ -288,14 +286,12 @@ export default function AdminSettingsPage() {
       </Card>
 
       <Card padding="lg" className="space-y-4">
-        <Heading level={2} size={4}>
-          {t("settings.sections.friday_mode")}
-          <InfoTooltip
-            content={t("settings.sections.friday_tooltip")}
-            label={t("settings.sections.friday_tooltip_label")}
-            position="bottom"
-          />
-        </Heading>
+        <div className="flex flex-wrap items-center gap-x-1">
+          <Heading level={2} size={4}>{t("settings.sections.friday_mode")}</Heading>
+          <HelpMark label={t("settings.sections.friday_tooltip_label")}>
+            {t("settings.sections.friday_tooltip")}
+          </HelpMark>
+        </div>
         <p className="text-xs text-muted">
           {t("settings.sections.friday_hint")}
         </p>
@@ -339,14 +335,12 @@ export default function AdminSettingsPage() {
 
       {/* MEH-509 PR2a — vacation mode (state only; PR2b watchdog consumes it). */}
       <Card padding="lg" className="space-y-4">
-        <Heading level={2} size={4}>
-          {t("settings.sections.vacation")}
-          <InfoTooltip
-            content={t("settings.sections.vacation_tooltip")}
-            label={t("settings.sections.vacation_tooltip_label")}
-            position="bottom"
-          />
-        </Heading>
+        <div className="flex flex-wrap items-center gap-x-1">
+          <Heading level={2} size={4}>{t("settings.sections.vacation")}</Heading>
+          <HelpMark label={t("settings.sections.vacation_tooltip_label")}>
+            {t("settings.sections.vacation_tooltip")}
+          </HelpMark>
+        </div>
         <p className="text-xs text-muted">{t("settings.sections.vacation_hint")}</p>
         {vacationRead === "failed" ? <AdminLoadError onRetry={loadVacation} testId="admin-vacation-load-error" /> : (<>
         <div className="flex items-center justify-between">

@@ -16,6 +16,8 @@ import Image from "next/image";
 import { ArrowLeft, LockSimple, MagnifyingGlass, MapPin, ShoppingCartSimple, Truck } from "@phosphor-icons/react/ssr";
 import SmallTitle from "@/components/ui/SmallTitle";
 import RowList from "@/components/ui/RowList";
+import StatePill from "@/components/ui/StatePill";
+import Divided from "@/components/ui/Divided";
 
 const SHOP_PHOTO = "/images/join/shop-cover.webp";
 const CHALLAH = "/images/join/sample-challah.webp";
@@ -30,7 +32,7 @@ function Side({ title, tag, children }) {
     <div className="flex flex-col">
       <p className="mb-2 flex flex-wrap items-center justify-between gap-2 font-semibold text-text">
         {title}
-        {tag && <span data-testid="join-sample-label" className="shrink-0 rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-compact font-medium">{tag}</span>}
+        {tag && <StatePill testId="join-sample-label" className="shrink-0">{tag}</StatePill>}
       </p>
       <div className={`${BOX} grow`}>{children}</div>
     </div>
@@ -132,7 +134,7 @@ export function SearchScene({ name, t, tag }) {
       </p>
       <SmallTitle className="mb-2 mt-4 flex flex-wrap items-center justify-between gap-2">
         {t("hero.result_label")}
-        <span data-testid="join-sample-label" className="rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-compact font-medium">{tag}</span>
+        <StatePill testId="join-sample-label">{tag}</StatePill>
       </SmallTitle>
       {/* A row on a phone, so the shop's name and price stand on the first screen. */}
       <div className="flex flex-wrap overflow-hidden rounded-lg border border-border bg-surface-card sm:block">
@@ -142,10 +144,10 @@ export function SearchScene({ name, t, tag }) {
         <div className="min-w-[min(100%,9rem)] flex-1 p-3 sm:p-4">
           <p className="text-lg font-bold text-text">{name}</p>
           <p className="flex items-center gap-1.5 text-sm text-fg-muted"><MapPin size={16} className="shrink-0" aria-hidden="true" />{t("hero.place")}</p>
-          <p className="mt-2 flex items-center gap-2 border-t border-border pt-2 text-text sm:mt-3 sm:justify-between sm:pt-3">
+          <Divided as="p" className="mt-2 flex items-center gap-2 text-text sm:mt-3 sm:justify-between">
             <span>{t("social.product")}</span>
             <span className="shrink-0 font-semibold">{t("social.price")}</span>
-          </p>
+          </Divided>
         </div>
       </div>
     </div>

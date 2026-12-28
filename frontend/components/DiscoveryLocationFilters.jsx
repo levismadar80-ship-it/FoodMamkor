@@ -6,11 +6,11 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import Pressable from "@/components/ui/Pressable";
 import CitySearch from "@/components/CitySearch";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { LocationCityShortcuts, LocationNearMe } from "@/components/LocationQuickActions";
+import TextAction from "@/components/ui/TextAction";
 
 export default function DiscoveryLocationFilters({ city, onSelectCity = undefined, onNearMe = undefined, onNearMeSuccess = undefined, savedCity = null, onClearCity = undefined, showHeading = false, cityInputId = "home-filter-city", fieldTestId = "home-sheet-day", onRequestNearMe = undefined }) {
   const t = useTranslations();
@@ -77,10 +77,10 @@ export default function DiscoveryLocationFilters({ city, onSelectCity = undefine
           <LocationCityShortcuts onPick={selectCity} savedCity={savedCity} includeSaved testId="home-city-shortcuts" />
         )}
         {onClearCity && (
-          <Pressable type="button" onClick={() => { setQuery(null); setGeoError(""); onClearCity(); }}
-            className="min-h-touch text-sm text-primary focus-ring" data-testid="home-filter-clear-current-city">
+          <TextAction type="button" onClick={() => { setQuery(null); setGeoError(""); onClearCity(); }}
+            data-testid="home-filter-clear-current-city">
             {modal("clear_location")}
-          </Pressable>
+          </TextAction>
         )}
         {(onNearMe || onRequestNearMe) && (
           <LocationNearMe onClick={onRequestNearMe ?? chooseNearMe} pending={geoPending} pendingLabel={modal("geo_loading")}

@@ -30,6 +30,7 @@ import { loadSettings } from "@/lib/product-orders";
 import ContactCard from "@/app/[locale]/producer/[id]/components/ContactCard";
 import { PreviewModeProvider } from "@/lib/preview-mode";
 import { INERT_PRESENT } from "@/lib/inert-attr";
+import StatePill from "@/components/ui/StatePill";
 
 const ORDERS_HREF = "/producer/dashboard/orders";
 
@@ -115,7 +116,7 @@ export default function ContactPreview({ producer, productsCount = null }) {
         <SmallTitle id="contact-preview-heading">
           {t("preview_heading")}
         </SmallTitle>
-        <span className="rounded-full bg-surface px-2 py-0.5 text-compact text-fg-muted">{t("preview_live")}</span>
+        <StatePill>{t("preview_live")}</StatePill>
       </div>
       {/* MEH-3999: inert — a look, not a working button. MEH-1522: the value
           comes from lib/inert-attr.js, the one that React 19 renders. */}

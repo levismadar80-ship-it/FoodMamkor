@@ -41,7 +41,6 @@ vi.mock("@phosphor-icons/react", () => ({
   CaretLeft: (p) => <span {...p} />,
   CaretDown: (p) => <span {...p} />,
 }));
-vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("@/components/PhoneVerifyCard", () => ({ default: () => null }));
 vi.mock("@/components/ProfileCompletenessCard", () => ({ default: () => null }));
 vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => null }));

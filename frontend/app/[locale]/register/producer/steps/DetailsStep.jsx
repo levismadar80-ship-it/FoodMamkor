@@ -26,6 +26,7 @@ import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import RequiredNote from "@/components/ui/RequiredNote";
 import FieldLabel from "@/components/ui/FieldLabel";
+import PhoneField from "@/components/ui/PhoneField";
 
 /** The same three lines, for a business and for a market's organizer (MEH-4467). */
 const WORDS = {
@@ -93,10 +94,9 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
                   *
                 </span>
               </FieldLabel>
-              <Input
+              <PhoneField
                 id="producer-phone"
                 data-testid="register-details-phone"
-                type="tel"
                 autoComplete="tel"
                 placeholder={t("auth.register.producer.fields.phone")}
                 value={form.phone}
@@ -104,7 +104,6 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
                 required
                 invalid={!!phoneErrorMessage}
                 aria-describedby={phoneErrorMessage ? "register-phone-error" : undefined}
-                dir="ltr"
               />
               {phoneErrorMessage && (
                 <p id="register-phone-error" className="text-xs text-error mt-1 inline-flex items-center gap-1"><X size={14} className="text-current" />{phoneErrorMessage}</p>

@@ -40,6 +40,7 @@ import { DASHBOARD_PLACES, RELATED_GUIDES, withDashboardLinks } from "@/lib/guid
 import PageTitle from "@/components/ui/PageTitle";
 import Heading from "@/components/ui/Heading";
 import Divided from "@/components/ui/Divided";
+import RowList from "@/components/ui/RowList";
 
 // MEH-821: brand colors via canonical ADR-019 token classes (text-primary,
 // text-primary-dark, text-text, text-accent, bg-background, border-border) —
@@ -153,7 +154,7 @@ function renderBlock(block, i, Sub = "h3") {
       return (
         <SectionHeading
           key={key}
-          size="content" className="mt-10 mb-3 sm:mt-12 text-primary"
+          size="content" tone="primary" className="mt-10 mb-3 sm:mt-12"
         >
           {block.text}
         </SectionHeading>
@@ -221,8 +222,10 @@ function renderBlock(block, i, Sub = "h3") {
     // (MEH-4467). The bar below stays for words someone really said.
     case "message":
       return (
-        <Card key={key} className="my-5 text-base leading-[1.8] text-text">
-          <InlineBold text={block.text} idBase={key} refs={block.refs} />
+        <Card key={key} className="my-5">
+          <div className="text-base leading-[1.8]">
+            <InlineBold text={block.text} idBase={key} refs={block.refs} />
+          </div>
         </Card>
       );
     case "blockquote":
@@ -380,12 +383,12 @@ export default async function GuideArticle({
 
         {related.length > 0 ? (
           <nav aria-labelledby="related-guides-heading" className="mt-14 sm:mt-16" data-testid="related-guides">
-            <SectionHeading id="related-guides-heading" size="content" className="mb-4 text-primary">
+            <SectionHeading id="related-guides-heading" size="content" tone="primary" className="mb-4">
               {t("related_heading")}
             </SectionHeading>
             {/* Design pass 3 (10/12): one short row per guide (title and read
                 time), not three full cards; the preview stays on the index. */}
-            <ul className="rounded-lg border border-border bg-surface-card divide-y divide-border">
+            <RowList edge="box">
               {related.map((g) => (
                 <li key={g.slug}>
                   <LocaleLink
@@ -394,7 +397,7 @@ export default async function GuideArticle({
                     className="flex items-center gap-3 min-h-[56px] px-4 py-3 focus-ring"
                   >
                     <div className="min-w-0 flex-1">
-                      <Heading level={3} size={4} className="text-primary-dark">
+                      <Heading level={3} size={4} tone="primary">
                         {tAll(`guides.${g.nsKey}.title`)}
                       </Heading>
                       <span className="block text-xs text-accent mt-0.5">
@@ -405,7 +408,7 @@ export default async function GuideArticle({
                   </LocaleLink>
                 </li>
               ))}
-            </ul>
+            </RowList>
           </nav>
         ) : null}
 

@@ -13,7 +13,7 @@ import { join } from "node:path";
 
 import he from "@/messages/he.json";
 
-const FIELDS = "Input|Textarea|Select|PasswordField|DateField|DateTimeField";
+const FIELDS = "Input|PhoneField|Textarea|Select|PasswordField|DateField|DateTimeField";
 const WITHOUT_STAR_BASELINE = 105;
 
 // "<file> <label source>": why neither mark belongs there.

@@ -44,6 +44,7 @@ import SmallTitle from "@/components/ui/SmallTitle";
 import Divided from "@/components/ui/Divided";
 import { openOwnerAssistant } from "@/lib/owner-page-updated";
 import GoogleDetailsCheck from "@/components/producer/GoogleDetailsCheck";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 
 const EDIT_HUB = "/producer/dashboard/edit";
 
@@ -200,26 +201,17 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
       data-testid="customer-questions"
       aria-labelledby="customer-questions-title"
     >
-      <details className="group/questions">
-        <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-3 rounded focus-ring [&::-webkit-details-marker]:hidden">
-          <span className="min-w-0 flex-1">
-            <Heading level={3} size={4} id="customer-questions-title">
-              {t("title")}
-            </Heading>
-            {progress && (
-              <span className="block text-sm text-fg-muted" data-testid="customer-questions-progress">
-                {t("progress", progress)}
-              </span>
-            )}
-          </span>
-          <CaretDown
-            size={18}
-            aria-hidden="true"
-            className="shrink-0 text-primary transition-transform group-open/questions:rotate-180 motion-reduce:transition-none"
-          />
-        </summary>
+      <DisclosureRow
+        className="border-t-0"
+        label={
+          <Heading level={3} size={4} id="customer-questions-title">
+            {t("title")}
+          </Heading>
+        }
+        sub={progress ? <span data-testid="customer-questions-progress">{t("progress", progress)}</span> : null}
+      >
         {body}
-      </details>
+      </DisclosureRow>
       {/* A difference from Google is said in the open, never inside the closed row. */}
       <GoogleDetailsCheck producer={producer} quiet className="mt-2" />
     </Divided>

@@ -57,9 +57,10 @@ import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudg
 import OwnerPasskeyOffer, { usePasskeyOffer } from "@/components/producer/OwnerPasskeyOffer"; // MEH-4467
 import ExternalLink from "@/components/ui/ExternalLink";
 import PageTitle from "@/components/ui/PageTitle";
-import Pressable from "@/components/ui/Pressable";
 import SmallTitle from "@/components/ui/SmallTitle";
 import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
+import TextAction from "@/components/ui/TextAction";
+import RowList from "@/components/ui/RowList";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
@@ -93,13 +94,13 @@ function SectionFetchError({ message, retryLabel, onRetry, testid }) {
       className="mb-6 flex items-center justify-between gap-3"
     >
       <p className="text-sm text-fg-muted">{message}</p>
-      <Pressable
+      <TextAction
         type="button"
         onClick={onRetry}
-        className="tap-area text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
+        className="shrink-0"
       >
         {retryLabel}
-      </Pressable>
+      </TextAction>
     </Card>
   );
 }
@@ -989,22 +990,22 @@ export default function ProducerDashboardPage() {
       {/* MEH-4467: the three quiet ways out are one list, not three cards.
           Sapir 27/11 (placement א׳): the community invite above «מה חדש»;
           help last (MEH-3767), right above the layout's «התנתקות». */}
-      <div data-testid="dashboard-more-list" className="group/more bg-surface border border-border rounded-lg px-4 divide-y divide-border">
+      <RowList as="div" edge="box" data-testid="dashboard-more-list" className="group/more px-4">
         {!isOrganizer && (profile || profileError) && <CommunityRow inviteUrl={data?.community_invite_url} producer={profile} />}
         {!isOrganizer && (profile || profileError) && <WhatsNewRow />}
         <div data-testid="dashboard-help-row" className="py-3 flex flex-wrap items-center gap-x-3">
           <SmallTitle className="flex-1 basis-24 min-w-0">{t("help_row.title")}</SmallTitle>
-          <Pressable
+          <TextAction
             type="button"
             data-testid="dashboard-help-cta"
             onClick={() => setSupportOpen(true)}
-            className="min-h-touch inline-flex items-center text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
+            className="shrink-0"
           >
             {t("help_row.cta")}
-          </Pressable>
+          </TextAction>
           <span className="hidden w-11 shrink-0 group-has-[[data-row-menu]]/more:block" aria-hidden="true" />
         </div>
-      </div>
+      </RowList>
 
       {/* MEH-1355: shared support modal for the rejected + inactive banners
           (and, MEH-3106, the help row above). */}

@@ -23,9 +23,9 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { BookOpenText, MagnifyingGlass, CaretLeft, Sparkle } from "@phosphor-icons/react";
+import { BookOpenText, CaretLeft, Sparkle } from "@phosphor-icons/react";
 import { Link, usePathname } from "@/i18n/navigation";
-import Input from "@/components/ui/Input";
+import SearchField from "@/components/ui/SearchField";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import RowList from "@/components/ui/RowList";
@@ -250,14 +250,11 @@ export default function DashboardSearch({ label, canAsk = false, ordersTab = fal
 
   return (
     <div role="search" data-testid="dashboard-search">
-      <Input
-        type="search"
+      <SearchField
         label={label}
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        startAdornment={<MagnifyingGlass size={18} aria-hidden="true" />}
+        onValueChange={setQuery}
         aria-controls={listId}
-        autoComplete="off"
         maxLength={CHAT_INPUT_MAX}
         data-autofocus
       />

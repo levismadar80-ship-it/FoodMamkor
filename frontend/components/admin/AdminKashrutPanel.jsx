@@ -37,6 +37,7 @@ import Divided from "@/components/ui/Divided";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
 import { CERT_CODES, KASHRUT_CODES, MAX_SUPERVISOR_NAME, OTHER_SUPERVISOR, SUPERVISOR_REQUEST_CODES, isSupervisorCode, useBadgeCodeLabel } from "@/lib/use-badge-code-label";
 import { isKashrutCurrent } from "@/lib/badges";
+import FilePick from "@/components/ui/FilePick";
 
 
 /**
@@ -251,10 +252,9 @@ function CertUpload({ form, t, tOwner }) {
           /* eslint-disable-next-line @next/next/no-img-element */
           <img src={form.certUrl} alt={t("cert_label")} className="w-16 h-16 rounded-sm object-cover border border-border" />
         )}
-        <label className="inline-flex items-center gap-2 text-sm font-medium text-primary cursor-pointer">
-          <input type="file" accept="image/*" className="sr-only" onChange={form.upload} disabled={form.busy} data-testid="kashrut-grant-file" />
+        <FilePick onPick={form.upload} disabled={form.busy} inputProps={{ "data-testid": "kashrut-grant-file" }}>
           <span aria-live="polite">{form.certUrl ? tOwner("upload_replace_cta") : tOwner("upload_cta")}</span>
-        </label>
+        </FilePick>
       </div>
     </div>
   );

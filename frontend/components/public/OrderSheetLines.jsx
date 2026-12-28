@@ -84,7 +84,7 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
           line (enlarged text, a 320px phone), instead of running off the edge. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className={`flex flex-1 items-center gap-3 ${withPhotos ? "min-w-[min(10.5rem,100%)]" : "min-w-[min(7rem,100%)]"}`}>
-        {withPhotos && <ProductThumb src={product?.image_url} name={product?.name ?? ""} px={THUMB_PX} className="w-11 h-11 rounded-lg" initialClassName="text-lg" decorative />}
+        {withPhotos && <ProductThumb src={product?.image_url} name={product?.name ?? ""} px={THUMB_PX} className="w-11 h-11" initialClassName="text-lg" decorative />}
         <span className="flex-1 min-w-0">
           <span className="block text-text">{name}</span>
           {picked && (

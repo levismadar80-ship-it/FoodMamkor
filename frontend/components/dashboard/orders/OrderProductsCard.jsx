@@ -32,7 +32,6 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Checkbox from "@/components/ui/Checkbox";
-import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Switch from "@/components/ui/Switch";
@@ -46,6 +45,7 @@ import { detailToMessage } from "@/lib/errors";
 import { loadProductsOrdering, saveProductOrdering } from "@/lib/orderable-products";
 import { draftProductIds } from "@/lib/order-setup-draft";
 import { showToast } from "@/lib/toast";
+import SearchField from "@/components/ui/SearchField";
 
 /** MEH-4344: from this many products a search box sits above the list. */
 const SEARCH_FROM = 9;
@@ -309,15 +309,14 @@ function ProductsTools({ products, pick, onSaved }) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-end justify-between gap-2">
         {products.length >= SEARCH_FROM ? (
-          <Input
-            type="search"
+          <SearchField
             size="sm"
             label={t("search_label")}
             placeholder={t("search_placeholder")}
             value={pick.query}
-            onChange={(/** @type {any} */ e) => pick.setQuery(e.target.value)}
+            onValueChange={pick.setQuery}
             className="min-w-0 flex-1"
-            data-testid="order-products-search"
+            testId="order-products-search"
           />
         ) : <span />}
         <Button

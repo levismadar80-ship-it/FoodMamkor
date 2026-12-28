@@ -35,6 +35,10 @@ import Pressable from "@/components/ui/Pressable";
 import { SkeletonTable } from "@/components/Skeleton";
 import DataTable from "@/components/ui/DataTable";
 import { chipLook } from "@/components/ui/chip-look";
+import TextAction from "@/components/ui/TextAction";
+import PhoneField from "@/components/ui/PhoneField";
+import ReadyMessage from "@/components/ui/ReadyMessage";
+import StatePill from "@/components/ui/StatePill";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -183,14 +187,10 @@ export default function AdminOutreachPage() {
       {/* Header + aggregate metrics */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <PageTitle kind="tool">{t("outreach.title")}</PageTitle>
-        <Pressable
-          type="button"
-          onClick={() => setScriptOpen(true)}
-          className="tap-area text-sm text-primary hover:underline inline-flex items-center gap-1.5"
-        >
+        <TextAction onClick={() => setScriptOpen(true)}>
           <Phone size={16} aria-hidden="true" />
           {t("outreach.call_script_btn")}
-        </Pressable>
+        </TextAction>
       </div>
 
       {/* MEH-2566: the five counters ARE the status filter — one chip row in
@@ -294,12 +294,12 @@ export default function AdminOutreachPage() {
                     <td className="px-3 py-3 font-medium">
                       {lead.name}
                       {lead.source === "community" && (
-                        <span
-                          className="ms-2 align-middle inline-block text-compact px-2 py-0.5 rounded-full bg-green-50 text-primary border border-border"
-                          data-testid={`community-badge-${lead.id}`}
+                        <StatePill
+                          className="ms-2 align-middle"
+                          testId={`community-badge-${lead.id}`}
                         >
                           {t("outreach.badge_community")}
-                        </span>
+                        </StatePill>
                       )}
                       <SelfRequestBadge lead={lead} t={t} />
                       <DemoDraftCell
@@ -622,13 +622,11 @@ function AddLeadModal({ onClose, onCreated }) {
             onChange={set("category")}
           />
         </div>
-        <Input
-          type="tel"
+        <PhoneField
           placeholder={t("outreach.modal_add.phone_placeholder")}
           aria-label={t("outreach.modal_add.phone_placeholder")}
           value={form.phone}
           onChange={set("phone")}
-          dir="ltr"
         />
         <Input
           placeholder={t("outreach.modal_add.instagram_placeholder")}
@@ -762,9 +760,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
                 </Pressable>
               </div>
             </div>
-            <p className="text-sm text-text whitespace-pre-wrap break-words leading-relaxed">
-              {fillTemplate(tpl, lead)}
-            </p>
+            <ReadyMessage text={fillTemplate(tpl, lead)} />
           </div>
         ))}
         <Button

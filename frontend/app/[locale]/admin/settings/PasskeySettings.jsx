@@ -338,7 +338,7 @@ export default function PasskeySettings({ preload } = {}) {
       {!none && (
         <div className="grid gap-3 sm:max-w-md" data-testid="passkey-recovery">
           {notice === "elsewhere" && (
-            <InlineMessage tone="info" variant="box" className="rounded-md p-3">
+            <InlineMessage tone="info" variant="box" className="p-3">
               {t("elsewhere")}
             </InlineMessage>
           )}
@@ -380,7 +380,7 @@ export default function PasskeySettings({ preload } = {}) {
             {t("add")}
           </Button>
           {(notice === "tap_again" || notice === "already_here") && (
-            <InlineMessage tone="info" variant="box" className="rounded-md p-3">
+            <InlineMessage tone="info" variant="box" className="p-3">
               {t(notice)}
             </InlineMessage>
           )}

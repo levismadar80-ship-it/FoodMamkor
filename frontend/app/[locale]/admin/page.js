@@ -15,6 +15,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import RowList from "@/components/ui/RowList";
+import CountDot from "@/components/ui/CountDot";
 
 /**
  * /admin — «מה מחכה לטיפול» (MEH-2359).
@@ -106,9 +107,7 @@ export default function AdminHome() {
             />
             {t("dashboard.pending_panel.heading")}
             {pendingCount > 0 && (
-              <span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">
-                {pendingCount}
-              </span>
+              <CountDot tone="warning" count={pendingCount} label={String(pendingCount)} />
             )}
           </Heading>
           <ArrowLink href="/admin/producers?status=pending" className="whitespace-nowrap">
@@ -166,9 +165,7 @@ export default function AdminHome() {
                     <q.Icon size={18} aria-hidden="true" className="text-primary" />
                     {t(`layout.nav.${q.key}`)}
                   </span>
-                  <span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">
-                    {q.count}
-                  </span>
+                  <CountDot tone="warning" count={q.count} label={String(q.count)} />
                 </Link>
               </li>
             ))}

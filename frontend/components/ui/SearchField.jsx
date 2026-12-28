@@ -31,7 +31,7 @@ import Input from "./Input";
  */
 
 const SearchField = forwardRef(
-  /** @param {SearchFieldProps} props @param {any} ref */
+  /** @param {any} props see SearchFieldProps @param {any} ref */
   function SearchField({ value, onValueChange, size = "md", className = "", testId, onKeyDown, ...rest }, ref) {
     return (
       <div className={className}>

@@ -20,6 +20,7 @@ import { JOIN_TYPE_POINTS, JOIN_TYPES, joinTypeBySlug, joinTypeFaq, joinTypePath
 import { JOIN_CTA } from "@/components/join/join-cta";
 import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
+import { rowListLook } from "@/components/ui/row-list-look";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -113,7 +114,7 @@ function TypePoints({ entry, t, tShared, sampleLabel }) {
       <div className={`${WRAP} py-14 md:py-24 ${beside ? "grid items-center gap-x-16 gap-y-10 md:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]" : ""}`}>
         <div>
           <SectionHeading>{entry.page ? t("points_heading") : tShared("points_heading")}</SectionHeading>
-          <ul className={`mt-6 md:mt-8 ${beside ? "divide-y divide-text/15 border-t border-text/15" : "grid gap-x-10 md:grid-cols-3"}`}>
+          <ul className={`mt-6 md:mt-8 ${beside ? `${rowListLook()} border-t border-border` : "grid gap-x-10 md:grid-cols-3"}`}>
             {JOIN_TYPE_POINTS.map((key) => (
               <li key={key} className={`py-5 ${beside ? "md:py-6" : "border-t border-text/15"}`} data-testid="join-type-point">
                 <Heading level={3}>{t(`${key}_title`)}</Heading>

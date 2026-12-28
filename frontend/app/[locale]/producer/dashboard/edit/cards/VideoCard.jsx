@@ -106,7 +106,7 @@ export function VideoCard() {
 
       {live && !broken && <VideoLine video={live} label={t("live_label")} />}
       {broken && (
-        <InlineMessage size="xs" variant="box" data-testid="video-broken" className="p-2 rounded-md">
+        <InlineMessage size="xs" variant="box" data-testid="video-broken" className="p-2">
           {t("broken")}
         </InlineMessage>
       )}
@@ -117,7 +117,7 @@ export function VideoCard() {
         </div>
       )}
       {data?.rejection_reason && !pending && (
-        <InlineMessage size="xs" variant="box" data-testid="video-rejected" className="p-2 rounded-md">
+        <InlineMessage size="xs" variant="box" data-testid="video-rejected" className="p-2">
           {t("rejected", { reason: data.rejection_reason })}
         </InlineMessage>
       )}

@@ -174,7 +174,7 @@ function VariantRow({ row, index, last, edit, move, remove, t }) {
           onChange={(e) => edit(index, { price: e.target.value })} />
       </div>
       <Checkbox
-        className="flex items-center gap-1.5 text-sm text-text"
+        className="flex items-center gap-1.5"
         checked={row.in_stock}
         onChange={(e) => edit(index, { in_stock: e.target.checked })}
       >

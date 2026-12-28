@@ -51,7 +51,7 @@ export default function AdminProductImagesPanel({ producerId, initialProducts = 
       data-testid="admin-product-images-panel"
       className="mb-6 max-w-4xl"
     >
-      <Heading level={2} size={3} className="mb-2 text-primary">{tProducts("section_heading")}</Heading>
+      <Heading level={2} size={3} tone="primary" className="mb-2">{tProducts("section_heading")}</Heading>
       <RowList>
         {products.map((p) => (
           <li

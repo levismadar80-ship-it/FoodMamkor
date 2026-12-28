@@ -202,7 +202,6 @@ export function CustomQuestionsCard({
             placeholder={t(`placeholder_${i + 1}`)}
             // Numbered so the three fields are told apart by a screen reader.
             aria-label={`${t("wa_heading")} ${i + 1}`}
-            className="text-sm"
             dir="rtl"
           />
         ))}

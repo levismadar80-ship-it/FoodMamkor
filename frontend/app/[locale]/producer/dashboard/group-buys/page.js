@@ -26,8 +26,7 @@ import ListFirstLoad from "@/components/ui/ListFirstLoad";
 import Input from "@/components/ui/Input";
 import DateTimeField from "@/components/ui/DateTimeField";
 import CitySearch from "@/components/CitySearch";
-import InfoTooltip from "@/components/InfoTooltip";
-import WhatsThis from "@/components/WhatsThis";
+import HelpMark from "@/components/ui/HelpMark";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import ToolGuideLink from "@/components/join/ToolGuideLink";
@@ -61,13 +60,13 @@ import StruckPrice from "@/components/ui/StruckPrice";
 import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4467: the ⋮ for cancel next to «סימון שנמסר»
 import FormFillBox from "@/components/FormFillBox";
 import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
-import Pressable from "@/components/ui/Pressable";
 import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-constants.json";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
 import FieldLabel from "@/components/ui/FieldLabel";
 import SmallTitle from "@/components/ui/SmallTitle";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 const STATUS_TONE = {
   open: "info",
@@ -310,7 +309,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         <PriceVatHint className="col-span-full" />
 
         <Input
-          label={<>{t("min_label")} <InfoTooltip content={t("min_tooltip")} /></>}
+          label={<>{t("min_label")} <HelpMark panel="float" label={t("min_label")}>{t("min_tooltip")}</HelpMark></>}
           type="number"
           min={2}
           value={form.min_participants}
@@ -320,7 +319,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           dir="ltr"
         />
         <Input
-          label={<>{t("max_label")} <OptionalMark /> <InfoTooltip content={t("max_tooltip")} /></>}
+          label={<>{t("max_label")} <OptionalMark /> <HelpMark panel="float" label={t("max_label")}>{t("max_tooltip")}</HelpMark></>}
           type="number"
           min={2}
           value={form.max_participants}
@@ -330,7 +329,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         />
         {/* MEH-3592: a units cap — one buyer could otherwise take all 100. */}
         <Input
-          label={<>{t("max_units_label")} <InfoTooltip content={t("max_units_tooltip")} /></>}
+          label={<>{t("max_units_label")} <HelpMark panel="float" label={t("max_units_label")}>{t("max_units_tooltip")}</HelpMark></>}
           type="number"
           min={1}
           value={form.max_units}
@@ -774,12 +773,7 @@ export default function ProducerGroupBuysPage() {
               <p className="text-xs text-fg-muted mb-1">
                 {t("progress_label", { commits: joined, min: gb.min_participants })}
               </p>
-              <div className="w-full bg-border rounded-full h-2 overflow-hidden">
-                <div
-                  className={`h-2 rounded-full ${gb.status === "funded" || gb.status === "fulfilled" ? "bg-primary" : "bg-primary/40"}`}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
+              <ProgressBar value={pct} tone={gb.status === "funded" || gb.status === "fulfilled" ? "primary" : "quiet"} className="w-full" />
             </div>
           </>
         )}
@@ -831,14 +825,14 @@ export default function ProducerGroupBuysPage() {
               )}
               {viewLink}
               {!actions.includes("deliver") && actions.map((action) => (
-                <Pressable
+                <Button
                   key={action}
                   data-testid={`group-buy-action-${action}`}
                   onClick={() => openAction(gb, action)}
-                  className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-danger-700 hover:bg-danger-50 transition"
+                  variant="dangerOutlined" size="sm"
                 >
                   {tActions(action)}
-                </Pressable>
+                </Button>
               ))}
             </ActionRow>
           </div>
@@ -855,9 +849,11 @@ export default function ProducerGroupBuysPage() {
       <div className="mb-2">
         {/* MEH-999: entered from the Tools tab (tools/page.js:92). */}
         <BackLink href="/producer/dashboard/tools" label={t("back")} />
-        <PageTitle kind="tool" className="mt-1">{t("heading")}</PageTitle>
-        {/* MEH-1115: what a group buy is, under the page heading. */}
-        <WhatsThis content={tWhat("group_buy")} testId="whats-this-group-buy" />
+        {/* MEH-1115: what a group buy is, beside the page heading. */}
+        <div className="mt-1 flex flex-wrap items-center gap-x-2">
+          <PageTitle kind="tool">{t("heading")}</PageTitle>
+          <HelpMark label={t("heading")} testId="whats-this-group-buy">{tWhat("group_buy")}</HelpMark>
+        </div>
       </div>
       {/* MEH-1655: min-h pins the row at CTA height so it doesn't shrink
           when the button unmounts. */}

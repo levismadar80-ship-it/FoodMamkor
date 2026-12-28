@@ -66,7 +66,6 @@ vi.mock("@/lib/api", () => ({ default: apiMock }));
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
 vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 
-vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("@phosphor-icons/react", () => ({
   CalendarBlank: (props) => <span {...props} />,
   ArrowSquareOut: (props) => <span {...props} />,

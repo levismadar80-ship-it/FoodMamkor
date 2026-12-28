@@ -190,7 +190,7 @@ export default async function RegionLandingPage({ params }) {
           className="mt-10"
           data-testid="region-chips-same-category"
         >
-          <Heading level={2} size={5} className="text-fg-muted">
+          <Heading level={2} size={5} tone="muted">
             {t("chips_same_category", { category: categoryName })}
           </Heading>
           <ul className="mt-3 flex flex-wrap gap-2">
@@ -217,7 +217,7 @@ export default async function RegionLandingPage({ params }) {
           className="mt-8"
           data-testid="region-chips-same-region"
         >
-          <Heading level={2} size={5} className="text-fg-muted">
+          <Heading level={2} size={5} tone="muted">
             {t("chips_same_region", { region_in: regionIn })}
           </Heading>
           <ul className="mt-3 flex flex-wrap gap-2">

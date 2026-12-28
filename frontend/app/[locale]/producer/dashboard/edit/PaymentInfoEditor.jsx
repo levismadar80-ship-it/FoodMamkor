@@ -48,6 +48,7 @@ import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
 import FieldLabel from "@/components/ui/FieldLabel";
 import { toggleInSet } from "@/lib/toggle-in-set";
+import { chipLook } from "@/components/ui/chip-look";
 
 // Icons appear only here, in the picker (option א) — the public page uses one
 // Wallet icon for the whole answer. Bit and PayBox share the phone glyph: no
@@ -194,9 +195,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
                 aria-pressed={on}
                 onClick={() => toggleTiming(k)}
                 data-testid={`payment-timing-${k}`}
-                className={`min-h-touch rounded-full px-4 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  on ? "bg-primary text-white font-medium" : "bg-background-alt text-text hover:bg-green-50"
-                }`}
+                className={chipLook(on, "answer")}
               >
                 {t(`timings.${k}`)}
               </Pressable>

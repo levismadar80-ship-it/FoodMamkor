@@ -30,7 +30,7 @@ import { useNow } from "@/lib/use-israel-today";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import DateField from "@/components/ui/DateField";
-import Pressable from "@/components/ui/Pressable";
+import TextAction from "@/components/ui/TextAction";
 
 /**
  * @param {{ openingDate?: string | null, onSaved?: (value: string | null) => void }} props
@@ -86,13 +86,14 @@ export default function OpeningDateField({ openingDate = null, onSaved }) {
 
   if (!open) {
     return (
-      <Pressable
-        type="button"
-        onClick={() => setOpen(true)}
-        className="mt-4 block min-h-touch text-sm text-primary underline underline-offset-2"
-      >
-        {t("opening_date_reveal")}
-      </Pressable>
+      <div className="mt-4">
+        <TextAction
+          type="button"
+          onClick={() => setOpen(true)}
+        >
+          {t("opening_date_reveal")}
+        </TextAction>
+      </div>
     );
   }
   return (

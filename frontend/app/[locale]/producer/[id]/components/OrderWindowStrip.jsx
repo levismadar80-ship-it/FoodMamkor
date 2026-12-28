@@ -97,6 +97,8 @@ import Heading from "@/components/ui/Heading";
 import { extraHoursOf, extraOpenAt } from "@/lib/extra-hours";
 import { useNow } from "@/lib/use-israel-today";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import StatePill from "@/components/ui/StatePill";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 
 /**
@@ -318,12 +320,9 @@ export function OrderWindowScheduleBlock({
                       <span className={`flex flex-wrap items-center gap-x-1.5 ${HOURS_DAY}`}>
                         {tDays(DAY_LABEL_KEYS[day.dayIndex])}
                         {isToday && (
-                          <span
-                            data-testid={tid("today-chip")}
-                            className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-1.5 py-0.5 text-compact text-primary-dark"
-                          >
+                          <StatePill tone="success" testId={tid("today-chip")} className="shrink-0">
                             {t("today")}
-                          </span>
+                          </StatePill>
                         )}
                       </span>
                       {/* Split ranges stack rather than running on one line: a
@@ -356,7 +355,7 @@ export function OrderWindowScheduleBlock({
             className="border-t border-border py-2"
             data-testid={tid("special")}
           >
-            <div className="py-1 text-sm font-medium text-text">{t("special_heading")}</div>
+            <SmallTitle as="div" className="py-1">{t("special_heading")}</SmallTitle>
             {upcoming.map((d) => (
               <div
                 key={d.date}
@@ -505,12 +504,9 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
                     {/* The same «היום» chip the week list carries, so today
                         is said in words, not by weight alone. */}
                     {isToday && (
-                      <span
-                        data-testid="hours-table-today-chip"
-                        className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-1.5 py-0.5 text-compact font-normal text-primary-dark"
-                      >
+                      <StatePill tone="success" testId="hours-table-today-chip" className="shrink-0">
                         {tWindow("today")}
-                      </span>
+                      </StatePill>
                     )}
                   </span>
                 </th>

@@ -60,6 +60,7 @@ import { shekelsText } from "@/lib/product-orders";
 import { producerPath } from "@/lib/producer-path";
 import { useApi } from "@/lib/use-api";
 import CartClearDialog from "./CartClearDialog";
+import Divided from "@/components/ui/Divided";
 
 const BUSINESS_PHOTO_PX = 40;
 
@@ -224,7 +225,9 @@ export default function CartBusinessCard({ producerId, picks }) {
           <MinOrderProgress className="mt-2" total={priced.total} minimum={priced.minimum} shortText={t("min_short", { sum: formatAgorot(priced.short) })} />
         </>
       ) : (
-        <p className="border-t border-border pt-3 text-base text-fg-muted" data-testid="cart-not-orderable">{menu ? t("all_gone") : t("not_taking")}</p>
+        <Divided data-testid="cart-not-orderable">
+          <p className="text-base text-fg-muted">{menu ? t("all_gone") : t("not_taking")}</p>
+        </Divided>
       )}
       {closed && contactable && <div className="mt-3"><PrimaryContactButton producer={producer} /></div>}
 
@@ -254,7 +257,7 @@ function BusinessName({ producer, href, name }) {
   const logo = producer?.logo_url || null;
   const face = (
     <>
-      {logo ? <BusinessLogo url={logo} size={BUSINESS_PHOTO_PX} className="shrink-0" /> : <ProductThumb src={producer?.images?.[0] || null} name={name} px={BUSINESS_PHOTO_PX} className="w-10 h-10 rounded-full" initialClassName="text-lg" decorative />}
+      {logo ? <BusinessLogo url={logo} size={BUSINESS_PHOTO_PX} className="shrink-0" /> : <ProductThumb src={producer?.images?.[0] || null} name={name} px={BUSINESS_PHOTO_PX} className="w-10 h-10" initialClassName="text-lg" decorative />}
       <span className="min-w-0 font-semibold text-lg [overflow-wrap:anywhere]" translate="no">{name}</span>
     </>
   );
@@ -273,11 +276,13 @@ function CartTotal({ total, estimate }) {
   const t = useTranslations("producer.detail.order_sheet");
   const amount = shekelsText(total);
   return (
-    <div className="mt-3 pt-3 border-t border-border flex items-center justify-between gap-3 font-semibold text-lg" data-testid="cart-total">
-      <span>{t("total_label")}</span>
-      <span className="tabular-nums">
-        <RollingAmount text={t(estimate ? "amount_estimate" : "amount", { amount })} amount={amount} />
-      </span>
-    </div>
+    <Divided className="mt-3" data-testid="cart-total">
+      <div className="flex items-center justify-between gap-3 font-semibold text-lg">
+        <span>{t("total_label")}</span>
+        <span className="tabular-nums">
+          <RollingAmount text={t(estimate ? "amount_estimate" : "amount", { amount })} amount={amount} />
+        </span>
+      </div>
+    </Divided>
   );
 }

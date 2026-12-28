@@ -20,6 +20,7 @@ import Pressable from "@/components/ui/Pressable";
 import { PHOTO_FLIGHT_CLASS, photoFlightName, photoLanding } from "@/lib/use-photo-flight";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
 import usePhotoSwipe from "@/lib/use-photo-swipe";
+import PhotoCount from "@/components/ui/PhotoCount";
 
 /**
  * The phone carousel's mounted slides: the current one FIRST (so the first
@@ -317,16 +318,15 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       </div>
     )}
     {images.length > 1 && (
-      <div
+      <PhotoCount
         // 56px up: the business card covers the photo's last 44px on a phone.
         // A business with a video has «סרטון» in that corner: the counter
         // stands above it.
-        className={`absolute end-4 z-10 rounded-full bg-black/55 px-2.5 py-1 text-compact font-label-md text-white numeric pointer-events-none md:hidden ${video ? "bottom-[6.5rem]" : "bottom-14"}`}
-        data-testid="gallery-counter"
-      >
-        {/* .numeric bidi-isolates the fraction so RTL can't flip "1/5" */}
-        {current + 1}/{images.length}
-      </div>
+        current={current + 1}
+        total={images.length}
+        className={`absolute end-4 z-10 md:hidden ${video ? "bottom-[6.5rem]" : "bottom-14"}`}
+        testId="gallery-counter"
+      />
     )}
     {images.length > 1 && (
       <Button

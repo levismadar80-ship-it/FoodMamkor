@@ -108,11 +108,11 @@ export default function AdminCategoryRequestsPage() {
               <div className="px-5 py-4 border-b border-border flex items-center justify-between">
                 <div>
                   <span className="font-semibold text-text">{group.requested_name}</span>
-                  <span className="ms-2 bg-primary/10 text-primary-dark text-compact font-bold px-2 py-0.5 rounded-full">
+                  <StatePill tone={isWaiting ? "warning" : "neutral"} className="ms-2">
                     {isWaiting
                       ? t("category_requests.waiting", { count: group.requests.length })
                       : `${group.requests.length} ${group.requests.length === 1 ? t("category_requests.request_one") : t("category_requests.request_many")}`}
-                  </span>
+                  </StatePill>
                 </div>
                 {group.examples.length > 0 && (
                   <p className="text-xs text-fg-muted max-w-xs truncate">

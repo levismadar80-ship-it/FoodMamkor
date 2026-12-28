@@ -27,6 +27,7 @@ import {
 } from "@/lib/submission-gate";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
+import StatePill from "@/components/ui/StatePill";
 
 // MEH-2327: where each missing item is filled in. Every target is an anchor
 // already registered in lib/dashboard-edit-anchors.js (the edit page's deep-
@@ -226,9 +227,9 @@ export default function DraftSubmitBanner({ producer, onSubmitted, onPhoneVerifi
                 <MissingItemLink code={code} producer={producer}>
                   {t(`missing.${code}`)}
                 </MissingItemLink>
-                <span className="shrink-0 rounded-full bg-primary/10 px-2 text-compact text-primary-dark">
+                <StatePill tone="warning" className="shrink-0">
                   {t("chip_required")}
-                </span>
+                </StatePill>
               </li>
             ),
           )}
