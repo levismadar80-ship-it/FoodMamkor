@@ -1036,7 +1036,7 @@ export default function ProducersClient({
   // 26/12 (Sapir's screenshot: the name three times above one card) it no
   // longer does: the lit chip in the category row names it (and, beside other
   // filters, the removable category tag). No map button beside it on
-  // the phone: the bottom nav's «מפה» already keeps the filters.
+  // the phone: the header's map button already keeps the filters.
   const activeCategoryLabels = categoryChips.filter((c) => c.key !== "all" && activeCategoryKeys.has(c.key)).map((c) => c.label);
   const counterText = countText();
   function countText() {
@@ -1340,7 +1340,7 @@ export default function ProducersClient({
           (Sapir 15/12, «להסיר את השורה»): with the header connected the phone
           drops this row like Airbnb / Wolt: the count rides «סינון»'s show
           button and is the list's title line with the category (card 15/12 17:17), sort moves into the
-          sheet, and the map is in the bottom nav. */}
+          sheet, and the map is beside the search. */}
       {(counterText || hasActiveChips || sortedPage.status !== "ok") && (
         <div className={`mb-3 text-sm ${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">

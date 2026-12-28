@@ -744,9 +744,9 @@ test("Back closes an open sheet first, then Back and Forward between list and ma
   const chrome = (route: string) => page.locator(`[data-discovery-chrome-route="${route}"]`);
   await expect(listFilters.locator(delivery)).toBeVisible();
   await expect(listFilters.locator(pickup)).toBeVisible();
-  // MEH-3080: on a phone the way to the map is the bottom nav, which carries
+  // On a phone the way to the map is the header's map button, which carries
   // the list's filters (the list's own «מפה» link is desktop-only).
-  const navMap = page.getByTestId("bottom-nav").locator('a[href^="/map"]');
+  const navMap = page.getByTestId("header-map");
   await expect(navMap).toHaveAttribute("href", /has_delivery=1/);
   await expect(navMap).toBeInViewport();
   await navMap.click();
@@ -989,7 +989,7 @@ test("home keeps a place control in compact chrome and ends the category rail at
   await expect(categories).toHaveAttribute("data-shown", "false");
 });
 
-test("phone home: «כל הקטגוריות» ends the category shelf and the map is only the bottom nav's (Sapir 15/12)", async ({ page }) => {
+test("phone home: «כל הקטגוריות» ends the category shelf and the map is only the header's (Sapir 15/12, 27/12)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   await page.goto("/?verified=1&site_orders=1", { waitUntil: "domcontentloaded" });
@@ -1000,8 +1000,8 @@ test("phone home: «כל הקטגוריות» ends the category shelf and the ma
   expect(await shelf.evaluate((el) => el.lastElementChild?.getAttribute("data-testid"))).toBe("home-all-categories-tile");
   await expect(page.getByTestId("home-category-actions")).toBeHidden();
   await expect(page.getByTestId("home-map-link-inline")).toHaveCount(0);
-  // The bottom nav's map keeps the filters the page shows.
-  const navMap = page.locator('nav a[href^="/map"]').last();
+  // The header's map button keeps the filters the page shows.
+  const navMap = page.getByTestId("header-map");
   await expect.poll(async () => new URL((await navMap.getAttribute("href"))!, page.url()).searchParams.get("site_orders")).toBe("1");
   const order = page.getByTestId("home-active-filter-site_orders");
   const orderVisual = order.getByTestId("home-active-filter-site_orders-visual");
@@ -1100,7 +1100,8 @@ test("typing a search in the directory keeps it through category and map changes
   await category.click();
   await expect.poll(() => query().has("category")).toBe(true);
   expect(query().get("q")).toBe(keyword);
-  const navMap = page.getByTestId("bottom-nav").locator('a[href*="/map?"]');
+  const navMap = page.getByTestId("header-map");
+  await expect(navMap).toHaveAttribute("href", /\/map\?/);
   await expect(navMap).toBeInViewport();
   await navMap.click();
   await expect(page.locator('[data-discovery-chrome-route="/map"]')).toBeAttached();
@@ -1252,7 +1253,8 @@ test("the mobile Area dialog asks only for the city on the list and map, with ca
   await expect(filter).toBeVisible();
   await expect(filter.locator("input#producers-filter-city, [data-testid='chip-pickup_points']")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  const tab = page.getByTestId("bottom-nav").locator('a[href*="/map?"]');
+  const tab = page.getByTestId("header-map");
+  await expect(tab).toHaveAttribute("href", /\/map\?/);
   await expect(tab).toBeInViewport();
   await tab.click();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/map");
@@ -1323,7 +1325,7 @@ test("map area action appears after zoom, keeps the keyword, and cannot replace 
 
 // Sapir 15/12 (decision card): on desktop the map is a pill floating at the
 // bottom centre, still in view after the list scrolls (Baymard: a map link in
-// the sort row goes unseen). Phones keep the map in the bottom nav only.
+// the sort row goes unseen). Phones keep the map beside the search only.
 test("desktop: «מפה» floats at the bottom centre and stays in view while the list scrolls", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));

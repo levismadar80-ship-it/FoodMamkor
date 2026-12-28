@@ -103,7 +103,7 @@ describe("the fill before the first paint (data-has-cart)", () => {
 
 it.each([
   ["/", true], ["/producers", true], ["/cart", true], ["/map", true],
-  ["/some-farm", false], ["/admin/producers", false], ["/producer/dashboard", false], ["/register/producer", false],
+  ["/some-farm", false], ["/v/abc123def456", false], ["/draft-preview/a.b.c", false], ["/v", true], ["/admin/producers", false], ["/producer/dashboard", false], ["/register/producer", false],
 ])("hasBottomNav(%s) is %s", (path, shown) => {
   expect(hasBottomNav(path)).toBe(shown);
 });

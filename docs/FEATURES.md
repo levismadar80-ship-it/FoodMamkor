@@ -351,7 +351,7 @@ stored.
 | Status | Version | Feature | Where |
 |---|---|---|---|
 | ✅ | v1 | PWA: manifest with map and favorites shortcuts, install row in the account menu, offline page (MEH-4793) | `frontend/public/manifest.json` (/en: `frontend/public/manifest-en.json`, MEH-4380), `frontend/components/InstallPrompt.jsx`, `frontend/public/sw.js` (push + offline page, registered by `frontend/components/ServiceWorkerRegister.jsx`), `frontend/public/offline.html`, `frontend/public/offline-en.html` |
-| ✅ | v1 | Responsive bottom navigation: up to four tabs (events and opportunities share one when both have something to show) and the cart as a round button of its own at the end (MEH-4821) | `frontend/components/BottomNav.jsx` · `frontend/components/BottomNavCart.jsx` |
+| ✅ | v1 | Responsive bottom navigation: up to four tabs (home, events, opportunities, account; the map is a round button beside the search, `HeaderMapLink.jsx`, MEH-4467) and the cart as a round button of its own at the end (MEH-4821) | `frontend/components/BottomNav.jsx` · `frontend/components/BottomNavCart.jsx` |
 | ✅ | v1 | Toast system (`role="status" aria-live="polite"`) | `frontend/lib/toast.js`, `Toaster.jsx` |
 | ✅ | v1 | Cookie banner | `frontend/components/CookieBanner.jsx` |
 | ✅ | v1 | Open Graph + Twitter metadata on all pages | `frontend/app/[locale]/layout.js` + each `page.js` |
