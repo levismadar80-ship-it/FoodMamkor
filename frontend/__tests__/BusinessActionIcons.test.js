@@ -30,6 +30,8 @@ describe("public business action icons", () => {
     expect(gallery).toContain('data-business-actions="photo"');
     expect(css).toContain("color: rgb(var(--color-primary))");
     expect(css).toContain('[data-business-photo]::after');
+    // At every width: the icons are on the photo on a computer too (Sapir 28/12).
+    expect(css).not.toMatch(/\[data-business-photo[^{]*::after\s*{\s*content:\s*none/);
     expect(css).toContain('background: linear-gradient(rgb(0 0 0 / .7)');
     expect(gallery).toContain('data-business-photo=');
     // The card marks its photo through BusinessCardActionSurface

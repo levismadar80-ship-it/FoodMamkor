@@ -1,8 +1,4 @@
 // @ts-check
-import BusinessChatPrompt from "./BusinessChatPrompt";
-import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
-import { signatureProductOf } from "@/lib/signature-product";
-
 /**
  * The desktop's side column beside the sections: the AI assistant box, seen on
  * the first screen (Sapir 16/12). Below lg the box is under «שאלות נפוצות»
@@ -10,6 +6,10 @@ import { signatureProductOf } from "@/lib/signature-product";
  * business card over the photo (Sapir 28/12). ProducerDetail draws the column
  * only when there is a box to show.
  */
+import BusinessChatPrompt from "./BusinessChatPrompt";
+import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
+import { signatureProductOf } from "@/lib/signature-product";
+
 /** @param {{ producer: any }} props */
 export default function AssistantSidebar({ producer }) {
   return (
