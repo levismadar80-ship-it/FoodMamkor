@@ -22,6 +22,7 @@ USAGE
   staging_health.py decide             # print the verdict, exit 0 green / 1 not
   staging_health.py post --sha <sha> --labels "<a,b>"   # one PR (pull_request event)
   staging_health.py post-all           # every open PR into staging (workflow_run)
+  staging_health.py last-green         # the commit staging's suite last passed on
 Env: GITHUB_TOKEN, GITHUB_REPOSITORY.
 """
 from __future__ import annotations
@@ -122,6 +123,21 @@ def _decide_prefix(runs: list[dict], jobs_of, prefix: str) -> Verdict:
     return Verdict("unknown", f"no staging E2E run in the last {len(runs)} executed Playwright")
 
 
+def last_green(runs: list[dict], jobs_of) -> str:
+    """The newest commit whose Chromium suite ran whole and passed, or "".
+
+    e2e.yml asks this on a push to staging. The merge queue pushes a batch one
+    commit at a time and each push replaces the run before it, so the one run
+    that stays looked at the last commit alone: on 28/12 that was a backend fix,
+    the suite skipped, and the 13 PRs before it left an old red standing for an
+    hour. Measured from the last green, the last push answers for all of them.
+    """
+    for run in runs:
+        if _decide_prefix([run], jobs_of, PLAYWRIGHT_PREFIX).state == "green":
+            return run.get("head_sha") or ""
+    return ""
+
+
 def status_for(verdict: Verdict, labels: list[str]) -> tuple[str, str]:
     if verdict.state == "green":
         return "success", verdict.detail
@@ -219,7 +235,8 @@ _urlopen = urllib.request.urlopen  # replaced in self_test
 _sleep = time.sleep
 
 
-def live_verdict(repo: str) -> Verdict:
+def staging_runs(repo: str) -> list[dict]:
+    """Staging's own E2E runs, newest first."""
     # One window per event: with one window for all, runs of PRs whose branch is
     # also called staging (a release PR, MEH-4175) could fill it.
     # A full window ends somewhere; what is older than that end is dropped from
@@ -233,8 +250,16 @@ def live_verdict(repo: str) -> Verdict:
         runs += window
     runs = [run for run in runs if (run.get("created_at") or "") >= since]
     runs.sort(key=lambda run: run.get("created_at") or "", reverse=True)
-    return decide(runs, lambda run: _req(
-        "GET", f"/repos/{repo}/actions/runs/{run['id']}/jobs?filter=latest&per_page=100")["jobs"])
+    return runs
+
+
+def live_jobs(repo: str):
+    return lambda run: _req(
+        "GET", f"/repos/{repo}/actions/runs/{run['id']}/jobs?filter=latest&per_page=100")["jobs"]
+
+
+def live_verdict(repo: str) -> Verdict:
+    return decide(staging_runs(repo), live_jobs(repo))
 
 
 def pr_labels(repo: str, number: int) -> list[str]:
@@ -276,6 +301,14 @@ def main(argv: list[str]) -> int:
     cmd = argv[1] if len(argv) > 1 else "decide"
     if cmd == "--self-test":
         return self_test()
+    if cmd == "last-green":
+        # Empty on any doubt: the caller then compares with the push's own parent.
+        try:
+            print(last_green(staging_runs(repo), live_jobs(repo)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"staging runs unreadable: {type(exc).__name__}", file=sys.stderr)
+            print()
+        return 0
     try:
         verdict = live_verdict(repo)
     except Exception as exc:  # noqa: BLE001 — any API failure must still post
@@ -374,6 +407,17 @@ def self_test() -> int:
         ok = got == want
         status |= not ok
         print(f"  [{'ok' if ok else 'XX'}] status {state} labels={labels} → {got}")
+    for name, runs, jobs, want in [
+        ("skipped, cancelled and red runs are passed over", [run(4), run(3), run(2), run(1)],
+         {4: [pw("skipped")], 3: [pw("cancelled")], 2: [pw("success"), pw("failure", 2)], 1: [pw("success")]},
+         "0000001"),
+        ("a run still going is passed over", [run(2, "in_progress"), run(1)], {2: [], 1: [pw("success")]}, "0000001"),
+        ("no green in the window", [run(1)], {1: [pw("failure")]}, ""),
+    ]:
+        got = last_green(runs, lambda r, jobs=jobs: jobs.get(r["id"], []))
+        ok = got == want
+        status |= not ok
+        print(f"  [{'ok' if ok else 'XX'}] last green: {name} → {got or 'none'}")
     status |= _batch_self_test()
     status |= _retry_self_test()
     # Anchor to the real workflow: the job-name prefix must exist in e2e.yml,

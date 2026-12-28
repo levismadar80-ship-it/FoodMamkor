@@ -186,9 +186,20 @@ jobs:
           with:
             persist-credentials: true  # paths-filter fetches the base commit on push events
             fetch-depth: 0  # MEH-675: paths-filter needs full history to diff against parent
+        # MEH-4467: a merge-queue batch lands as one push per commit, and only the
+        # last push's run survives. It is compared with the last commit the suite
+        # passed on, not with its own parent, so it answers for the whole batch.
+        # Empty (no green found, or GitHub did not answer) = the parent, as before.
+        - name: Last commit the suite passed on
+          id: last_green
+          if: github.event_name == 'push'
+          env:
+            GITHUB_TOKEN: ${{ github.token }}
+          run: echo "sha=$(python3 scripts/ci/staging_health.py last-green)" >> "$GITHUB_OUTPUT"
         - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
           id: filter
           with:
+            base: ${{ steps.last_green.outputs.sha }}
             filters: |
               frontend:
                 - 'frontend/**'
