@@ -31,6 +31,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased, joinedload, selectinload
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.services.business_owner import owner_account
 from app.services.producer_queries import business_not_found
@@ -72,6 +73,7 @@ from app.schemas.schemas import (
     ReviewsPage,
 )
 from app.services import owner_email_prefs
+from app.services.analytics import is_internal_viewer
 from app.services.content_notifications import (
     notify_owner_new_review,
     notify_reviewer_reply,
@@ -80,7 +82,9 @@ from app.services.content_notifications import (
 # MEH-3258: the aggregate now also drops conflict-of-interest reviews, so it
 # lives with that rule. Re-exported under the old name — every call below
 # imports it from here.
+from app.services.producer_listing import is_business
 from app.services.review_conflicts import (
+    works_at,
     conflict_kind_columns,
     conflict_free,
     recompute_producer_rating as _recompute_producer_rating,
@@ -302,7 +306,9 @@ def _serialize(
         created_at=review.created_at.isoformat() if review.created_at else "",
         # MEH-1039: business-owner reply surfaced in the public GET payload.
         reply=review.reply,
-        reply_at=review.reply_at.isoformat() if review.reply_at else None,
+        reply_at=review.reply_at.isoformat()
+        if review.reply and review.reply_at
+        else None,
         # MEH-4127: «הזמנה דרך מהמקור» — the author received an order from
         # this business through the site.
         ordered_here=review.user_id in (ordered_here or set()),
@@ -327,6 +333,14 @@ def _ordered_here(
 # ---------------------------------------------------------------------------
 
 
+def _public_or_hers(viewer: User | None, producer_id: UUID) -> ColumnElement[bool]:
+    """Reviews are read where the page is: a live business for everyone, one
+    that is not live for its owner and the admin only (MEH-4900)."""
+    if is_internal_viewer(viewer, producer_id):
+        return Producer.kind == "producer"
+    return is_business()
+
+
 @router.get("/producers/{producer_id}/reviews", response_model=ReviewsPage)
 @limiter.limit("60/minute", key_func=public_read_key)
 def list_reviews_nested(
@@ -345,7 +359,7 @@ def list_reviews_nested(
         .filter(
             ProducerReview.producer_id == producer_id,
             ProducerReview.is_hidden.is_(False),
-            Producer.kind == "producer",
+            _public_or_hers(viewer, producer_id),
             # MEH-3258: an author who now owns this business or a competitor.
             conflict_free(),
         )
@@ -396,7 +410,7 @@ def list_reviews(
         .filter(
             ProducerReview.producer_id == producer_id,
             ProducerReview.is_hidden.is_(False),
-            Producer.kind == "producer",
+            _public_or_hers(viewer, producer_id),
             conflict_free(),  # MEH-3258
         )
         .order_by(ProducerReview.created_at.desc())
@@ -580,10 +594,19 @@ def _check_reviewable(db: Session, producer_id: UUID, user: User) -> None:
     # Sits BEFORE the contact gate on purpose: it must hold no matter how the
     # reviewer got past that gate — a click today, a signed invite link once
     # MEH-1428 lands — so it cannot be attached to either of those paths.
-    if user.producer_id is not None and _shares_category(
-        db,
-        user.producer_id,  # type: ignore[arg-type]
-        producer_id,
+    # MEH-4900: a staff member is of the business as its owner is.
+    employer = works_at(db, user)
+    if employer is not None and str(employer) == str(producer_id):
+        raise HTTPException(
+            status_code=403,
+            detail=api_error_detail(
+                "review_own_workplace", "אי אפשר לכתוב ביקורת על בית עסק שעובדים בו"
+            ),
+        )
+    if any(
+        _shares_category(db, mine, producer_id)  # type: ignore[arg-type]
+        for mine in (user.producer_id, employer)
+        if mine is not None
     ):
         raise HTTPException(
             status_code=403,
@@ -991,7 +1014,9 @@ def apply_review_reply(
     commits. Shared with the owner MCP tool (services/mcp_owner_reviews.py):
     the AI check before the write, and the reviewer's email on a first
     reply."""
-    first_reply = bool(data.reply) and not review.reply
+    # reply_at outlives a cleared reply, so a reply cleared and written again
+    # does not mail the reviewer a second time (MEH-4900).
+    first_reply = bool(data.reply) and review.reply_at is None
     if data.reply:
         # MEH-3259: AI check before any write — REJECTED is a 422 and the
         # stored reply stays as it was.
@@ -1000,7 +1025,6 @@ def apply_review_reply(
         review.reply_at = utc_now()  # type: ignore[assignment]
     else:
         review.reply = None  # type: ignore[assignment]  # empty/blank → clear
-        review.reply_at = None  # type: ignore[assignment]
         review.reply_ai_moderation_status = None  # type: ignore[assignment]
     db.commit()
 
@@ -1126,7 +1150,6 @@ def clear_review_reply(
     if not review:
         raise HTTPException(status_code=404, detail=_ADMIN_REVIEW_NOT_FOUND)
     review.reply = None  # type: ignore[assignment]
-    review.reply_at = None  # type: ignore[assignment]
     review.reply_ai_moderation_status = None  # type: ignore[assignment]
     db.commit()
     return {"detail": "Reply removed", "id": str(review_id)}
@@ -1172,7 +1195,7 @@ def admin_list_reviews(
             conflict="owner" if is_owner else ("competitor" if is_competitor else None),
             # MEH-3259: the owner reply + its verdict.
             reply=r.reply,
-            reply_at=_iso_or_none(r.reply_at),
+            reply_at=_iso_or_none(r.reply_at) if r.reply else None,
             reply_ai_moderation_status=r.reply_ai_moderation_status,
             # MEH-3034: every photo, hidden ones included.
             photos=[AdminReviewPhotoOut.model_validate(p) for p in r.photos],

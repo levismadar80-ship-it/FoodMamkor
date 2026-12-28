@@ -467,9 +467,13 @@ def _cap_words(groups: list[Group]) -> list[Group]:
     kept: list[Group] = []
     total = 0
     full = False
+    tags: set[tuple[str, str | None]] = set()
     for g in groups:
         if g.kind in TAG_KINDS:
-            kept.append(g)
+            # MEH-4900: the same diet twice asks the same thing twice.
+            if (g.kind, g.code) not in tags:
+                tags.add((g.kind, g.code))
+                kept.append(g)
             continue
         if full or total + len(g.words) > budget:
             full = True

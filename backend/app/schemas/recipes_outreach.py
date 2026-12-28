@@ -292,7 +292,7 @@ class OutreachLeadCreate(BaseModel):
     website: LeadWebsiteField | None = None
     city: str | None = Field(None, max_length=100)
     category: str | None = Field(None, max_length=100)
-    notes: str | None = None
+    notes: str | None = Field(None, max_length=10000)
 
     # MEH-1616: same failure as MEH-1608, different table. The admin list
     # composes https://instagram.com/{instagram} from the stored value
@@ -315,8 +315,8 @@ class OutreachLeadUpdate(BaseModel):
     website: LeadWebsiteField | None = None
     city: str | None = Field(None, max_length=100)
     category: str | None = Field(None, max_length=100)
-    notes: str | None = None
-    status: str | None = None
+    notes: str | None = Field(None, max_length=10000)
+    status: str | None = Field(None, max_length=50)
 
     # MEH-1616: see OutreachLeadCreate above — PATCH writes the same column.
     @field_validator("instagram")

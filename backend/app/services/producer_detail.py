@@ -20,15 +20,15 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import func
 from sqlalchemy.orm import Query, Session, selectinload
 
 from app.services.producer_queries import business_not_found
-from app.models import Producer, Report, User
+from app.models import Producer, User
 from app.schemas.schemas import KashrutCertRef, ProducerDetailOut
 from app.services import retired_slugs  # MEH-2534
 from app.services.cert_badges import attach_page_badges
 from app.services.kashrut_cert_proxy import servable_kashrut_certs
+from app.services.kashrut_claim_words import hide_kashrut_claims, kashrut_gated
 from app.services.producer_faqs import faqs_of  # MEH-3506
 from app.services.producer_posts import public_posts  # MEH-4569
 from app.services.producer_listing import is_business, is_business_row
@@ -151,15 +151,7 @@ def detail_payload(
     attach_favorites_count(producer, db)
     attach_page_badges([producer], db)  # MEH-2716 · MEH-4159
 
-    # Compute report_count from DB (MEH-4182: reports on the business itself)
-    report_count = (
-        db.query(func.count(Report.id))
-        .filter(Report.producer_id == producer.id, Report.target_kind == "business")
-        .scalar()
-        or 0
-    )
     result = ProducerDetailOut.model_validate(producer)
-    result.report_count = report_count
     attach_takes_site_orders(db, result, producer, viewer)  # MEH-3216 stage 5b
     attach_home_pickup(db, [result])  # MEH-4786
     result.custom_request_lead_days = custom_request_lead_days(  # MEH-4390
@@ -176,4 +168,6 @@ def detail_payload(
     ]
     result.posts = public_posts(db, producer.id)  # MEH-4569
     result.faqs = faqs_of(db, producer.id)  # MEH-3506
+    if kashrut_gated(producer):  # MEH-2572: both were set after the schema's gate
+        hide_kashrut_claims(result)
     return result

@@ -631,6 +631,9 @@
       "rescue_already_handed_at": "The bag was already handed over at {handed_at}",
       "rescue_already_handed": "The bag was already handed over",
       "rescue_max_two_bags": "You can reserve up to two bags",
+      "rescue_too_many_reservations": "You reserved many bags in a short time. Try again tomorrow.",
+      "order_not_in_your_scope": "You can only add orders of the kinds and places set for you.",
+      "waitlist_too_many_cities": "This email address is already signed up for several cities, and no more can be added.",
       "rescue_no_show_bag_cancelled": "The bag was cancelled and not sold",
       "rescue_no_show_exceeds_leftover": "{leftover_bags, plural, one {You can mark only one uncollected bag} other {You can mark up to # uncollected bags}}",
       "rescue_not_enough_bags": "Not enough bags left",
@@ -801,7 +804,7 @@
       "custom_request_proposal_total": "A custom request needs a price",
       "owner_consent_required": "Tick the box confirming the business agreed in writing",
       "product_source_self": "This product already belongs to this business",
-      "product_stamp_changed": "The business replaced the photo meanwhile. Reload the page and check again.",
+      "product_stamp_changed": "The business changed the product details meanwhile. Reload the page and check again.",
       "product_stamp_not_pending": "This stamp is no longer waiting for review. Reload the page.",
       "product_source_not_live": "The business you picked is not on the site",
       "merge_same_page": "A page cannot be merged with itself",
@@ -819,6 +822,8 @@
       "kashrut_cert_reader_unavailable": "Automatic reading is not available right now, you can type the date",
       "kashrut_cert_business_missing": "We could not find the business",
       "owner_photo_daily": "You've reached today's number of photos. You can continue tomorrow.",
+      "request_photo_full": "This photo can't be added today. You can send the request without it.",
+      "newsletter_full": "We couldn't send a confirmation email today. You can try again tomorrow.",
       "video_link_unsupported": "This link doesn't look like a YouTube, Instagram or Facebook video. Paste a link to one video.",
       "video_nothing_pending": "There is no video waiting for approval.",
       "video_pending_changed": "The business changed the link meanwhile. Refresh and check the new video.",
@@ -910,6 +915,7 @@
       "billing_receipt_details_closed": "Receipt details can't be filled in yet.",
       "billing_receipt_consent_changed": "The wording changed since this page was opened. Refresh it and try again.",
       "billing_statement_closed": "This summary is closed and can't be changed.",
+      "review_own_workplace": "You can't review a business you work for.",
       "billing_statement_changed": "The amount changed since the page was opened. Refresh and try again.",
       "billing_lower_too_much": "You can't take off more than what is left to pay."
     },
@@ -1600,6 +1606,8 @@
         },
         "excerpt_footer": "From the reviews",
         "excerpt_all": "All reviews",
+        "next_pickup_from": "Pickup {rel, select, today {today} tomorrow {tomorrow} other {{day}}}, from {time}",
+        "next_pickup_day": "Pickup {rel, select, today {today} tomorrow {tomorrow} other {{day}}}",
         "order_lead": "{days, plural, =7 {Order at least a week ahead} =14 {Order at least two weeks ahead} one {Order at least a day ahead} other {Order at least # days ahead}}",
         "availability_confirmed": "The business confirmed its availability is current · {days, plural, =0 {today} =1 {yesterday} one {yesterday} other {# days ago}}"
       },
@@ -2555,7 +2563,7 @@
     "errors": {
       "load_failed": "Couldn't load the businesses",
       "invalid_search": "Invalid search",
-      "radius_too_small": "Move the map before searching",
+      "radius_too_small": "The map is zoomed in too far. Zoom out a little and search again.",
       "radius_too_large": "Area too large. Zoom in to search"
     },
     "popup": {
@@ -5124,8 +5132,8 @@
       "empty_experiences_body": "We're still gathering businesses that host workshops in your area",
       "empty_experiences_cta": "Hosting an experience? Add it",
       "host_gate": {
-        "title_experiences": "Adding an experience is open to businesses",
-        "title_events": "Adding an event is open to businesses",
+        "title_experiences": "To add an experience, sign up as a business",
+        "title_events": "To add an event, sign up as a business",
         "body": "Register your business on Mehamakor, and once it is approved you add experiences and events from your dashboard.",
         "login": "Already registered? Sign in"
       },
@@ -6601,11 +6609,11 @@
       "direct_pain": "Customers do not know how to reach you?",
       "one_place_pain": "Orders arrive as messages and get lost?",
       "found_title": "Easy to find",
-      "found_text": "Your shop appears on Mehamakor's map and in its search.",
+      "found_text": "People looking for food in your area find you in Mehamakor's search, even if they don't know your name. With a place to visit or a pickup point you are on the map too.",
       "direct_title": "Customers contact you directly",
       "direct_text": "A button in your shop opens a chat with you, on WhatsApp, by phone or the channel you choose. Your customers stay yours.",
       "one_place_title": "Everything in one place",
-      "one_place_text": "Orders, delivery areas and reviews, all in one dashboard. Everything is free during the launch."
+      "one_place_text": "Product orders that come through Mehamakor are in one list: what was ordered, for which day and for how much. Orders you got by phone or WhatsApp you can add to the list yourself. Delivery areas and reviews are in the same dashboard. Everything is free during the launch."
     },
     "recent": {
       "heading": "Businesses that joined recently"
@@ -6666,7 +6674,7 @@
         "steps_title": "How to use the shop with what you already have",
         "note": "This comparison was checked in December 2026. WhatsApp, Instagram and Facebook are Meta services, and Mehamakor is not connected to Meta.",
         "steps": {
-          "open": "Open a shop and upload a photo of your menu. We enter the products, you check them, and after our approval the shop is live.",
+          "open": "Open a shop and upload a photo of your menu. The products fill themselves in, you check and correct them, and after our approval the shop is live.",
           "link": "Put the shop link in your Instagram bio, on Facebook and in the WhatsApp group description. At a stand or a street shop, hang a QR code that leads to your Mehamakor shop.",
           "post": "Keep selling as usual, and when someone asks about a price or your hours, send the link."
         },
@@ -6765,7 +6773,7 @@
       "cost": {
         "now": "Joining and the shop are free. During the launch period all the tools are free too, with no credit card.",
         "when": "A commission will apply only to paid orders and sign-ups through Mehamakor, and only on what is above ₪{threshold} a month. We tell you {noticeDays} days before we start charging.",
-        "fee": "Orders by WhatsApp, by phone or on your own site have no commission. You can also keep just the shop, without taking orders or paid sign-ups in it, for free.",
+        "fee": "Orders by WhatsApp, by phone or on another site you have carry no commission. You can also keep just the shop, without taking orders or paid sign-ups in it, and it stays free.",
         "money": "Customers pay you directly. Once there is a commission, we send a summary of the orders before each charge.",
         "early": "Whoever joins during the launch pays a reduced commission in the first {earlyMonths} months of billing, with no subscription fee.",
         "link": "How much will the commission be? The rate is in the price list"
@@ -6791,7 +6799,7 @@
           "text": "The products, prices, hours and deliveries are already in the shop. You can take orders there too, and they all arrive in one list."
         },
         "menu": {
-          "title": "Take a photo of the menu, and we enter the products",
+          "title": "Take a photo of the menu, and the products fill themselves in",
           "text": "Upload a photo or a PDF, check the list, and after our approval the shop goes live. No menu? Start with one product.",
           "scene": "This is how it looks in the shop",
           "second": "Whole spelt bread",
@@ -6875,7 +6883,7 @@
     "faq": {
       "cost": {
         "q": "How much does it cost, and what happens when you start charging?",
-        "a": "Your shop is free. A fee applies only to paid orders through Mehamakor, and only to what is above ₪{threshold} a month. Before we start charging we will tell you in writing, {noticeDays} days ahead. All the amounts are on the pricing page."
+        "a": "Your shop is free. A fee applies only to paid orders and sign-ups through Mehamakor, and only to what is above ₪{threshold} a month. Before we start charging we will tell you in writing, {noticeDays} days ahead. All the amounts are on the pricing page."
       },
       "revenue_model": {
         "q": "If the shop is free, how does Mehamakor make money?",
@@ -7191,7 +7199,7 @@
       },
       "retention": {
         "title": "7. Data retention and security",
-        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. Messages sent to us through the contact form or on WhatsApp are deleted from the site's database after one year. A message from the form also reaches us by email, and the email copy is not deleted automatically. A request to stop receiving WhatsApp messages is kept after that year too, so that we keep honoring it. The record of WhatsApp messages we sent is deleted after 30 days. Search words typed on the site are deleted from the site's database after 90 days. For searches made until the end of December 2026 by visitors who agreed to analytics cookies, the search words were also sent to the measurement tools PostHog and Microsoft Clarity, as part of the page address. What was sent to them is deleted there after about a year. We also keep a monthly count for each business: which search words showed it and how many times, with no detail about who searched. That count stays after the 90 days. The details of people who recommended a business to us (name, email and what they wrote) are deleted 180 days after the recommendation is closed: when the business joined, or when it turned out it is not joining. The following details are deleted automatically too. In an order placed without an account, the name, phone, address and notes are deleted two years after the order ended, and the products, the city and the amount are kept. If you asked us to tell you when a business starts delivering to your city, the email and city are deleted 30 days after we sent you the update, and a year after the request at the latest. If you also offered to host a pickup point, the email and city are kept for a year from the request, even if we already sent you the update. The details of a business that did not join are deleted two years after we last updated them, except for a business that asked us not to contact it again: its details are kept so that we remember the request. Unsubscribed from our emails? The address and the date you agreed are kept for 7 years, only as proof. When an account is deleted, the data that identifies you is deleted at once from the live system, except for what is written here. It can remain in backups for up to 30 days, and is then deleted from there too. Messages already sent to a business stay with it. A sign-up for an event or a workshop (name, phone and email) also stays after the account is deleted, so that the organizers know who is coming. It is deleted 30 days after the date of the event or workshop. For a workshop by arrangement it is deleted 180 days after you left the details. {billing} Another exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. We apply reasonable security measures including encryption, secure storage, access control, and backups. If a serious security incident happens, we will report it to the Privacy Protection Authority as the law requires, and let the people whose data was affected know.",
+        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. Messages sent to us through the contact form or on WhatsApp are deleted from the site's database after one year. A message from the form also reaches us by email, and the email copy is not deleted automatically. A request to stop receiving WhatsApp messages is kept after that year too, so that we keep honoring it. The record of WhatsApp messages we sent is deleted after 30 days. Search words typed on the site are deleted from the site's database after 90 days. For searches made until the end of December 2026 by visitors who agreed to analytics cookies, the search words were also sent to the measurement tools PostHog and Microsoft Clarity, as part of the page address. What was sent to them is deleted there after about a year. We also keep a monthly count for each business: which search words showed it and how many times, with no detail about who searched. That count stays after the 90 days. The details of people who recommended a business to us (name, email and what they wrote) are deleted 180 days after the recommendation is closed: when the business joined, or when it turned out it is not joining. The following details are deleted automatically too. In an order placed without an account, the name, phone, address and notes are deleted two years after the order ended, and the products, the city and the amount are kept. If you asked us to tell you when a business starts delivering to your city, the email and city are deleted 30 days after we sent you the update, and a year after the request at the latest. If you also offered to host a pickup point, the email and city are kept for a year from the request, even if we already sent you the update. The details of a business that did not join are deleted two years after we last updated them, except for a business that asked us not to contact it again: its details are kept so that we remember the request. Unsubscribed from our emails? The address and the date you agreed are kept for 7 years, only as proof. When an account is deleted, the data that identifies you is deleted at once from the live system, except for what is written here. It can remain in backups for up to 30 days, and is then deleted from there too. Messages already sent to a business stay with it. A sign-up for an event or a workshop (name, phone and email) also stays after the account is deleted, so that the organizers know who is coming. It is deleted 30 days after the date of the event or workshop. For a workshop by arrangement it is deleted 180 days after you left the details. {billing} Another exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. If you did not confirm the email address of the account, we cannot know that it is yours. So what was given to us with this address is not deleted together with the account. For example, a message sent through the contact form is deleted after one year, and a sign-up for email updates stays until it is cancelled. If you confirm the address before deleting the account, these are deleted too. We apply reasonable security measures including encryption, secure storage, access control, and backups. If a serious security incident happens, we will report it to the Privacy Protection Authority as the law requires, and let the people whose data was affected know.",
         "billing": "Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires.",
         "billing_receipts": "Billing records of the business, including the registered name and the email for receipts, are kept after the account is deleted, for at least seven years from the end of the tax year, as the law requires."
       },
@@ -7970,7 +7978,7 @@
         "b8": "5. One question to ChatGPT",
         "b9": "Ask ChatGPT or Claude: \"Where can I buy [what you sell] in [city]?\". If your business doesn't appear, it doesn't mean something is wrong. Their answers are based on what is written about you online. A complete Mehamakor shop and the same details everywhere help them find you.",
         "b10": "6. Links to you",
-        "b11": "Google also takes into account how well known you are online. Every place that links to your Mehamakor shop helps: another site you have, your Instagram bio, an article, or the site of a market you sell at.",
+        "b11": "Google also takes into account how many places online mention you and link to you. Every place that links to your Mehamakor shop helps: another site you have, your Instagram bio, an article, or the site of a market you sell at.",
         "b12": "7. Once a month",
         "b13": "Repeat the check once a month, and especially after a change in your hours, phone or address.",
         "b15": "For the curious: what we do so you get found",
@@ -9721,7 +9729,7 @@
           "approval_all_hint": "The customer is approved at once. A weekly order whose price changed waits for you.",
           "approval_weight": "An order with a product sold by weight always waits for your approval.",
           "approval_day": "You approve every order. Customers choose a day, and you agree on the hour with them when you approve.",
-          "state_shabbat_on": "On: no orders, pickup or delivery on Shabbat and holidays. Messages about orders wait until the end",
+          "state_shabbat_on": "On: no orders, pickup or delivery on Shabbat and holidays. Messages about the orders themselves, to you and to customers, are sent after Shabbat or the holiday ends",
           "state_shabbat_off": "Off: customers can order on Shabbat and holidays too",
           "group_ordering": "What and when customers can order",
           "state_custom_on": "On: while site orders are open, customers can send a custom request",
@@ -9814,7 +9822,7 @@
           "total": "To pay: {total} ₪",
           "total_paid": "Total: ₪{total}",
           "delivery_fee": "Includes delivery {fee} ₪",
-          "margin_left": "Left after your cost: {left} ₪",
+          "margin_left": "Profit on this order after product costs: {left} ₪",
           "margin_loss": "Your cost is {loss} ₪ more than the order",
           "address": "Delivery address: {address}",
           "note": "Note from the customer: {note}",
@@ -10043,7 +10051,7 @@
           "total": "Orders total: {total} ₪",
           "received": "Received: {total} ₪",
           "cost": "Your cost: {total} ₪",
-          "left": "Left after your cost: {total} ₪",
+          "left": "Profit after product costs: {total} ₪",
           "without_cost": "{count, plural, one {1 order with no cost was left out} other {# orders with no cost were left out}}. You can add a cost when editing the product.",
           "files": {
             "title": "Download files",
@@ -10873,7 +10881,7 @@
         "storage_label": "Storage and shelf life",
         "storage_placeholder": "e.g.: refrigerated, up to 10 days from purchase",
         "cost_heading": "What one unit costs you",
-        "cost_help": "Like the price, these are for one unit. Only you see them, not your customers. We use them to show what’s left from each order.",
+        "cost_help": "Customers don't see the cost. It shows you what you earned from orders, before rent and taxes.",
         "cost_materials_label": "Ingredients and packaging, or what you paid for it",
         "cost_materials_placeholder": "e.g. 18",
         "cost_labour_label": "Your work",
@@ -10922,7 +10930,7 @@
         "confirm": "Delete",
         "cancel": "Cancel"
       },
-      "top_product_hint": "Star one product to make it your top product. It appears as a highlighted card at the top of the product list in your shop.",
+      "top_product_hint": "The star next to a product makes it your top product: a prominent card at the head of the list in your shop.",
       "top_product_empty_hint": "Add a product to choose a top product.",
       "organize": {
         "open_cta": "Order and groups",
@@ -11859,7 +11867,7 @@
       "paid_ahead": "Paid ahead: {price} ₪",
       "pay_ahead": "Pay in advance: {price} ₪",
       "pay_deposit": "Bag price: {price} ₪ · pay the rest at pickup",
-      "pay_rest": "Bag price: {price} ₪ · if you already paid, pay only what is left at pickup",
+      "pay_rest": "Bag price: {price} ₪ · at pickup you pay only what you have not paid yet",
       "title_handed": "You picked up the bag."
     },
     "review": {
@@ -11890,6 +11898,7 @@
       "blocked": "Two bags were not collected, so new reservations are paused for now. <contact>Write to us</contact>",
       "sold_out": "That bag is gone. There are others nearby.",
       "max_two": "You can reserve up to two bags.",
+      "too_many": "You reserved many bags in a short time. Try again tomorrow.",
       "sign_in": "Sign in to reserve a bag.",
       "gone": "Surprise bags aren't active right now.",
       "generic": "Something got stuck. Try again.",
@@ -12204,7 +12213,7 @@
       "line_say": "Say the code at pickup to collect the bag",
       "line_say_pay": "Say the code at pickup and pay {price} ₪",
       "line_say_rest": "Say the code at pickup and pay the balance",
-      "line_say_if_paid": "Say the code at pickup. The bag costs {price} ₪, and if it was already paid, pay only what is left"
+      "line_say_if_paid": "Say the code at pickup. The bag costs {price} ₪, and you pay only what has not been paid yet"
     }
   },
   "holidays": {
@@ -12632,7 +12641,7 @@
         "label": "Getting found",
         "lead": "Your shop shows up where people look for local food, outside Mehamakor too.",
         "card_title": "Getting found",
-        "card_line": "On the map, in search by city and diet, and on Google."
+        "card_line": "On the map, in search by city, in filters such as vegan, and on Google."
       },
       "contact": {
         "label": "Getting in touch",
@@ -12642,7 +12651,7 @@
       },
       "return": {
         "label": "Bring them back",
-        "lead": "Tools that bring customers back, without posting every day.",
+        "lead": "Reasons for customers to come back to you, without posting every day.",
         "card_title": "Bring them back",
         "card_line": "Group buys, workshops, recipes, offers and surprise bags.",
         "card_line_no_rescue": "Group buys, workshops, recipes and offers."
@@ -12667,7 +12676,7 @@
         "tile_line": "Logo, photos, \"About\" and \"Behind the business\""
       },
       "page_fill": {
-        "label": "Tell us about your business in your own words, and the shop fills itself in. You check it before saving"
+        "label": "Write about your business in your own words, and the shop fills itself in. You check it before saving"
       },
       "owner_assistant": {
         "label": "A chat in your dashboard: ask a question or ask for a change, and it updates your shop once you approve"
@@ -12681,7 +12690,7 @@
         "label": "Pick one product to show first in your shop"
       },
       "hours": {
-        "label": "Opening hours, order hours, special hours for holidays and more hours for a service such as a self-service fridge",
+        "label": "Opening hours, order hours, special hours for holidays, and separate hours for a service such as a self-service fridge",
         "tile_title": "Hours",
         "tile_line": "Opening, ordering and holidays"
       },
@@ -12721,9 +12730,9 @@
         "tile_line": "For Instagram and WhatsApp"
       },
       "discovery": {
-        "label": "Appearing on the map, in diet search and on the home page",
+        "label": "Appearing on the map, on the home page, and in search by city or a filter such as vegan",
         "tile_title": "On the map and in search",
-        "tile_line": "By city, diet and on the home page"
+        "tile_line": "By city, or a filter such as vegan"
       },
       "similar_businesses": {
         "label": "Appearing on the pages of similar businesses"
@@ -12736,7 +12745,7 @@
       "qr_code": {
         "label": "A QR code to print",
         "tile_title": "QR code",
-        "tile_line": "To print, for the counter or the stall"
+        "tile_line": "From the stall straight to your shop"
       },
       "structured_data": {
         "label": "Google and AI assistants like ChatGPT understand what is in your shop",
@@ -12748,7 +12757,7 @@
         "tile_line": "WhatsApp, phone or website, as you choose"
       },
       "wa_prefill": {
-        "label": "On WhatsApp, the customer's message opens with \"I found you on Mehamakor\"",
+        "label": "On WhatsApp, the ready-made message says the customer came through Mehamakor",
         "tile_title": "Ready-made message",
         "tile_line": "On WhatsApp: \"I came through Mehamakor\""
       },
@@ -12756,7 +12765,7 @@
         "label": "An \"Ask about this product\" button on every product, on the channel you chose"
       },
       "faq_answers": {
-        "label": "Up to 10 questions and answers of your own in your shop",
+        "label": "Up to 10 answers to the questions you keep getting",
         "tip": "Delivery and payment questions are answered on their own, from your business details. You answer the rest, such as how far ahead to order. The site's chat assistant answers from what you write too."
       },
       "delivery_areas": {
@@ -12794,7 +12803,7 @@
         "label": "Group buys",
         "tip": "Several customers order together and get a lower price. You set a minimum number of participants and a date, and the order goes ahead only if the minimum is reached.",
         "tile_title": "Group buys",
-        "tile_line": "Several customers order together, for a lower price"
+        "tile_line": "Prepare only when enough customers join"
       },
       "events": {
         "label": "Events and workshops, with sign-up on the site",
@@ -12822,7 +12831,7 @@
         "label": "Standing orders: a regular customer orders once, and the order reaches you every week"
       },
       "restock_alerts": {
-        "label": "A \"Notify me when it's back\" button on sold-out products"
+        "label": "Sold out? Customers can ask for an email when it's back"
       },
       "weekly_summary": {
         "label": "A weekly email with your shop's numbers"
@@ -12834,7 +12843,7 @@
         "label": "Surprise bags for what is left at the end of the day",
         "tip": "A discounted bag with what is left at the end of the day. The customer orders on the site and collects from you with a pickup code.",
         "tile_title": "Surprise bags",
-        "tile_line": "For what is left at the end of the day, at a discount"
+        "tile_line": "Sell what is left at the end of the day"
       },
       "rescue_schedule": {
         "label": "A weekly surprise-bag schedule",
@@ -12866,8 +12875,8 @@
       },
       "reviews_contacted": {
         "label": "Reviews only from people who contacted you, and you can reply",
-        "tile_title": "Real reviews",
-        "tile_line": "Only from people who contacted you, and you reply"
+        "tile_title": "Reviews from people who contacted you",
+        "tile_line": "And you can reply"
       },
       "review_request": {
         "label": "A link to ask a customer for a review on WhatsApp"
@@ -12975,7 +12984,7 @@
     "workshop_cost": "Participants pay you directly. Joining and the page are free, and for now participant sign-ups on the site are free too. Later there will be a commission of up to {percent}% on paid sign-ups made on the site and, if you sell products, on orders made on the site too. The first ₪{threshold} of sales each month, sign-ups and orders together, carry no commission. It starts only after we tell you {noticeDays} days ahead and you approve.",
     "preview": {
       "launch": "The shop is free. There are also extra tools, like orders through Mehamakor. You turn them on only if you want, and they are free during the launch period. Before any charge starts, we will tell you in writing {noticeDays} days ahead.",
-      "billing": "The shop is free, with no time limit. You pay only for paid orders that come through Mehamakor, and only on what is above ₪{threshold} a month."
+      "billing": "The shop is free, with no time limit. You pay only for paid orders and sign-ups that come through Mehamakor, and only on what is above ₪{threshold} a month."
     },
     "link_short": "Price list",
     "link_footer": "Price list",
@@ -13036,7 +13045,7 @@
       "back_link": "Back to the join page",
       "or": "or",
       "sub_fit": "A fit for a business with many paid orders.",
-      "sub_example": "For product orders and sign-ups, the subscription pays off from ₪{breakEven} a month. For example: on ₪{bigMonth} of orders you pay ₪{bigMonthSub} with a subscription, and ₪{bigMonthPlain} without one.",
+      "sub_example": "For product orders and sign-ups, the subscription pays off when the month's orders pass ₪{breakEven}. For example: on ₪{bigMonth} of orders you pay ₪{bigMonthSub} with a subscription, and ₪{bigMonthPlain} without one.",
       "fee_fit": "A fit for a business that is starting out or has few orders.",
       "fee_note": "For example: on ₪{monthAbove} of orders in a month you pay ₪{monthAboveFee}, because there is no commission on the first ₪{threshold}.",
       "fee_off": "Prefer no commission? You can stop taking orders and paid sign-ups through Mehamakor at any time, and your shop stays free.",
@@ -13165,7 +13174,7 @@
     "faq_whatsapp_q": "I already take orders on WhatsApp",
     "faq_whatsapp_a": "WhatsApp stays, and our messages reach you there too. The difference is that every order arrives in order: what was ordered, for which day, with the price already worked out. It does not get lost among chats, and it waits in the list until you answer.",
     "faq_wolt_q": "How is this different from Wolt?",
-    "faq_wolt_a": "There are no couriers of ours. The price is yours, the customer pays you directly, and you choose pickup, delivery or both. It is free during the launch, and after it the price list is public in advance.",
+    "faq_wolt_a": "There are no couriers of ours. You set the prices, the customer pays you directly, and you choose pickup, delivery or both. It is free during the launch, and after it the price list is public in advance.",
     "faq_hard_q": "Isn't this complicated for me?",
     "faq_hard_a": "There is nothing to install. In the dashboard you choose when you hand over and which products are open to orders, and you see exactly what the customer will see before you turn it on. Stuck? Write to us and we will go through it together.",
     "faq_missed_q": "What if I did not see an order in time?",
@@ -13245,7 +13254,7 @@
   },
   "group_buys_guide": {
     "h1": "How to open a group buy through Mehamakor",
-    "lead": "Sell a lot at once, and prepare only after the number of participants you set has joined. Customers join on the site, and when the group reaches its goal they contact you to arrange payment and handover.",
+    "lead": "Sell to several customers at once, and prepare only after enough of them have joined, by the number you set. Customers join on the site, and when the group reaches its goal they contact you to arrange payment and handover.",
     "chip_2": "Goal not reached? Nobody pays",
     "chip_3": "You set how many and until when",
     "cta": "Open a group buy",
@@ -13723,6 +13732,39 @@
     },
     "change": {
       "apply": "Apply change",
+      "cleared": "Will be removed: {field}",
+      "more": "There are more changes that are not shown here. If you are not sure, cancel and make the change in the dashboard.",
+      "fields": {
+        "free_delivery_above_ils": "Free delivery above, in ₪",
+        "delivery_min_order_ils": "Delivery minimum in ₪",
+        "price_per_unit_regular": "Regular price in ₪",
+        "value_min_ils": "Bag worth in ₪",
+        "value_max_ils": "Bag worth in ₪, up to",
+        "final_total_agorot": "Final total in ₪",
+        "total_agorot": "Order total in ₪",
+        "payment": "Payment details",
+        "phone": "Phone",
+        "secondary_phone": "Second phone",
+        "contact_email": "Email",
+        "website": "Website address",
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "tiktok": "TikTok",
+        "registration_url": "Sign-up link",
+        "name": "Name",
+        "title": "Name",
+        "description": "Description",
+        "reply": "Reply",
+        "price": "Price in ₪",
+        "price_min_ils": "Price in ₪",
+        "price_max_ils": "Price in ₪, up to",
+        "price_ils": "Price in ₪",
+        "price_per_person": "Price per person in ₪",
+        "price_per_unit_group": "Group price in ₪",
+        "delivery_fee_ils": "Delivery fee in ₪",
+        "min_order_ils": "Minimum order in ₪",
+        "business_id_number": "Business number"
+      },
       "dropped": "The change was not saved. Your shop stays as it was.",
       "tools": {
         "update_page_details": "Update payment and delivery in the shop",
@@ -13777,7 +13819,6 @@
     }
   },
   "order_repeat": {
-    "shop_line": "Buy here every week? Sign in and set up a standing order, and stop it whenever you like.",
     "sheet_label": "Order this again every week",
     "sheet_hint": "Every {day} at {time}, at that week's price. You can stop any time.",
     "sheet_hint_no_slot": "Once you pick a time, the same order is sent again every week on the same day and time.",

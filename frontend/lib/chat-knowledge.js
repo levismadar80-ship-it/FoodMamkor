@@ -48,6 +48,22 @@ export function buildChatBusinessFeatures(messages) {
 const PAGE_ONLY = /(^|_)(alt|cta|label|see|link|line)$|^(h1|title|preview)$/;
 
 /**
+ * Page marks (`<b>`, `**`) out of a sentence. Until nothing changes: taking one
+ * out can join the two sides into another (CodeQL js/incomplete-multi-character-sanitization).
+ * @param {string} text
+ * @returns {string}
+ */
+export function withoutMarks(text) {
+  let left = text;
+  let before;
+  do {
+    before = left;
+    left = left.replace(/<\/?\w+>|\*\*/g, "");
+  } while (left !== before);
+  return left;
+}
+
+/**
  * Every sentence of a guide, in reading order. A sentence with a value the
  * page fills in from elsewhere is left out: a gap is better than a wrong number.
  * @param {any} node
@@ -56,7 +72,7 @@ const PAGE_ONLY = /(^|_)(alt|cta|label|see|link|line)$|^(h1|title|preview)$/;
  */
 function sentences(node, values) {
   if (typeof node === "string") {
-    const text = node.replace(/\{(\w+)\}/g, (all, k) => (k in values ? String(values[k]) : all)).replace(/<\/?\w+>|\*\*/g, "");
+    const text = withoutMarks(node.replace(/\{(\w+)\}/g, (all, k) => (k in values ? String(values[k]) : all)));
     return text.includes("{") ? [] : [text];
   }
   return Object.entries(node).flatMap(([key, value]) =>

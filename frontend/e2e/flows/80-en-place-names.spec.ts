@@ -6,6 +6,7 @@ import { hydrated } from "./_hydrated";
 // @ts-expect-error -- a JS module; the e2e type check does not read JS files
 import { foldPlace } from "../../lib/city-label.js";
 import { hebrewLeft, names, pickupLabels, shownTexts } from "./_en-place-names";
+import { readList } from "./_list-read";
 
 /**
  * MEH-4467 — on /en a town, a region and an event tag are shown in English.
@@ -116,7 +117,7 @@ test("a business page and an event page show their town in English", async ({ pa
 
 // MEH-3637: a visitor types the town as the page shows it.
 test("a town typed in English is found in the search box and on the results page", async ({ page, request }) => {
-  const rows = stableCatalog<{ name: string; city?: string | null }>(await (await request.get("/api/producers?limit=50")).json());
+  const rows = stableCatalog<{ name: string; city?: string | null }>(await (await readList(request, "/api/producers?limit=50")).json());
   const business = rows.find((r) => r.city && Object.hasOwn(names, foldPlace(r.city)));
   expect(business, "control: a business in a town on the list").toBeTruthy();
   const town = names[foldPlace(business!.city!)];

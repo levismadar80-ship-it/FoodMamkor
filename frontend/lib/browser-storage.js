@@ -62,6 +62,8 @@ export const STAYS_ON_THE_DEVICE = [
   "cookieConsent",
   "mehamakor.orderRing",
   "mehamakor.orderPushOff",
+  "mehamakor.order_push_back", // her id: the order notification returns when she signs in here again (lib/order-push-sign-out.js)
+  "mehamakor.order_push_end", // her id: her sign-out has not reached the server yet, so the order notification still has to end (lib/order-push-sign-out.js)
   // «added» or «last»: a business owner's passkey works here. Signing in again
   // is when it is needed, so it outlives a sign-out; it names no account.
   "mehamakor.passkey_device",

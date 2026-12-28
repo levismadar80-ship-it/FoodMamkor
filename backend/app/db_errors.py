@@ -28,6 +28,7 @@ from starlette.responses import Response
 
 from app.api_errors import api_error_detail
 from app.problem_details import as_problem
+from app.validation_messages import NUL_IN_TEXT
 
 log = logging.getLogger(__name__)
 
@@ -106,4 +107,4 @@ async def nul_in_value(request: Request, exc: Exception) -> Response:
     if type(exc) is not ValueError or NUL_MESSAGE not in str(exc):
         raise exc
     log.warning("db_value_has_nul path=%s", request.url.path)
-    return _plain_422(request, "יש בטקסט תו שאי אפשר לשמור. צריך להקליד אותו מחדש.")
+    return _plain_422(request, NUL_IN_TEXT)

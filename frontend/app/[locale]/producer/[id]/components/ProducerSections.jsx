@@ -54,7 +54,6 @@ import { productDietKeys } from "@/lib/product-diet-keys";
 const ProductSheet = dynamic(windowChunk(() => import("@/components/public/ProductSheet"), "ProductSheet"), { ssr: false, loading: WindowLoading });
 import CustomRequestRow from "@/components/public/CustomRequestRow"; // MEH-4389
 import RowOrderControl from "@/components/public/RowOrderControl";  // MEH-3617
-import WeeklyOrderLine from "@/components/public/WeeklyOrderLine"; // MEH-4467
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3617
 import MostOrderedMark from "@/components/public/MostOrderedMark";
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
@@ -422,19 +421,12 @@ export default function ProducerSections({
           product exists (no product entries) so the moved-out header
           signature never vanishes. */}
       {(producer.products?.length > 0 || hasSignature) && (
-        <section id="section-products" className="mt-12 focus:outline-none scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" ref={productsSectionRef}>
+        <section id="section-products" className={`mt-6 lg:mt-12 focus:outline-none scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] ${showChips ? "[--list-bar-h:4.5rem]" : ""}`} ref={productsSectionRef}>
           {/* MEH-1306: owner pencil beside the heading → #products card. */}
           <div className="flex items-center gap-2 mb-4">
             <SectionHeading size="content">{t("producer.detail.sections.products.heading")}</SectionHeading>
             <OwnerSectionEditLink producerId={producer.id} anchor="products" sectionKey="products" />
           </div>
-          {/* MEH-3585: said ONCE for the list, not on every product sheet —
-              and only while at least one product has no allergen answer. */}
-          {producer.products?.some((p) => !allergensDeclared(p)) && (
-            <p className="-mt-2 mb-4 text-xs text-fg-muted" data-testid="products-allergens-note">
-              {t("producer.detail.sections.products.allergens_note")}
-            </p>
-          )}
           {orderCart?.failed && <MenuFailed onRetry={orderCart.reload} />}
 
           {/* Signature product — moved from ProducerHeader (MEH-1146 chunk B).
@@ -566,9 +558,6 @@ export default function ProducerSections({
                 {t("producer.detail.order_cart.owner_link")}
               </LocaleLink>
             </p>
-          )}
-          {gridProducts.length > 0 && orderCart && (
-            <WeeklyOrderLine menu={orderCart.menu} pending={orderCart.pending} />
           )}
           {gridProducts.length > 0 && photoGrid && (
             <ProductPhotoGrid {...photoCard} products={gridProducts} collapsed={productsCollapsed} phoneCount={PRODUCTS_PREVIEW_MOBILE} alone={producer.products.length === 1} />
@@ -710,6 +699,16 @@ export default function ProducerSections({
             />
           )}
 
+          {/* MEH-3585: said ONCE for the list, not on every product sheet,
+              and only while at least one product has no allergen answer.
+              Sapir 27/12: after the list, with the other food notes, not
+              under the heading: nothing stands between «מוצרים» and the
+              products (ProducerSectionsMeh3585.test.jsx). */}
+          {producer.products?.some((p) => !allergensDeclared(p)) && (
+            <p className="text-xs text-fg-muted leading-relaxed max-w-read mt-3" data-testid="products-allergens-note">
+              {t("producer.detail.sections.products.allergens_note")}
+            </p>
+          )}
           {/* PR #3974: the gluten production-facility sentence lives with the
               products it qualifies (was in the header, under the kashrut chip,
               where it read as a note about the whole business page). Same
