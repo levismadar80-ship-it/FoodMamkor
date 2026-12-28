@@ -1562,7 +1562,7 @@
           "sheet_prev_aria": "Previous product",
           "sheet_next_aria": "Next product",
           "sheet_counter_aria": "Product {current} of {total}",
-          "sheet_cta": "Ask about this product on WhatsApp",
+          "sheet_cta": "Ask on WhatsApp",
           "sheet_secondary_wa": "Or ask about this product on WhatsApp",
           "sheet_wa_prefill": "Hi, I saw “{name}” on your Mehamakor page and would love to hear more",
           "made_by": "Made by"
@@ -2575,7 +2575,7 @@
       },
       "delivery_context_banner": "Businesses that deliver to {city}. The map pin is the business location, not the delivery area",
       "banner_dismiss_aria": "Close this explanation",
-      "day_bridge_cta": "Filter by delivery day across all businesses"
+      "day_bridge_cta": "Filter by delivery day"
     },
     "card_list": {
       "empty": {
@@ -2785,7 +2785,7 @@
     },
     "dashboard": {
       "title": "Needs attention",
-      "subtitle": "Only what needs a decision. Stats and charts live in Analytics.",
+      "subtitle": "Only what needs a decision.",
       "pending_panel": {
         "heading": "Pending requests",
         "view_all": "View all →",
@@ -3376,7 +3376,7 @@
         "approved": "{count, plural, one {# product approved and published} other {# products approved and published}}",
         "drafts_title": "Drafts ({count})",
         "drafts_empty": "No drafts waiting for approval.",
-        "approve_all_cta": "Approve all drafts ({count})",
+        "approve_all_cta": "Approve all ({count})",
         "delete_cta": "Delete",
         "error": "That didn't work. Please try again.",
         "error_json": "The text is not valid JSON.",
@@ -5841,14 +5841,13 @@
       "no_match_filters": "No businesses match this filter",
       "search_hint": "Try another word, or pick a category:",
       "filters_hint": "Try removing one of the filters",
-      "clear_all_show_all": "Clear all and show everything",
       "no_open_on_date": "We couldn't find businesses for this day. Try another day"
     },
     "catalog_empty": {
       "title": "The list is on the way",
       "subtitle": "Suggest a business you love, or sign up to hear when new ones join",
       "add_cta": "Add your business",
-      "notify_cta": "Notify me when new ones join"
+      "notify_cta": "Notify me"
     },
     "page_overflow": {
       "message": "You've reached the end of the list",
@@ -9421,7 +9420,7 @@
         "tagline_label": "Tagline",
         "tagline_where": "Appears on your business card in search and listings",
         "tagline_placeholder": "One line that sums you up, e.g. Boutique Galilee jams, handmade",
-        "assist_cta": "Create a description with AI",
+        "assist_cta": "Write with AI",
         "assist_title": "A few quick questions, and we'll write it for you",
         "assist_close": "Close writing help",
         "q_sell_label": "What do you sell?",
@@ -9598,7 +9597,7 @@
         "reason_where": "Visible only to the Mehamakor team, never shown on the site",
         "reason_placeholder": "e.g. fixing a typo from registration",
         "same_name_hint": "The requested name is the same as the current one.",
-        "submit_cta": "Send name-change request",
+        "submit_cta": "Request name change",
         "submitting": "Sending…",
         "sent_confirmation": "Request sent. Once we approve it, the new name appears on the site.",
         "sent_toast": "Request sent",
