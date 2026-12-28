@@ -39,7 +39,7 @@ const MENU = {
   min_order_agorot: null,
   cancel_cutoff_hours: 12,
   lead_time_hours: 0,
-  business_id_number: "512345678",
+  business_id_number: "", // what a buyer's menu holds (MEH-4467)
   products: [product(BREAD), product(WINE, { name: "יין", contains_alcohol: true })],
   slots: [
     slot("2026-11-20T10:00:00Z", "2026-11-20T11:00:00Z"),
@@ -143,16 +143,21 @@ describe("OrderSheet", () => {
     expect(screen.queryByTestId("order-sheet-age")).toBeNull();
   });
 
-  it("names the seller before the order behind «פרטי המוכר»: name, «מספר עוסק», and the city only when there is one", () => {
+  it("names the seller before the order behind «פרטי המוכר»: name, «מספר עוסק», and the city only when there is one", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    const seller = { name: "המאפייה של רותי", number: "512345678", city: "רחובות" };
+    vi.mocked(api.get).mockResolvedValueOnce({ data: seller }).mockResolvedValueOnce({ data: { ...seller, city: null } });
     const details = () => screen.getByTestId("order-sheet-seller-details").firstElementChild?.textContent;
     const { unmount } = renderSheet({ [BREAD]: 1 }, { id: PRODUCER, name: "המאפייה של רותי", city: "רחובות" });
+    // MEH-4467: the number can be the owner's ID number: nothing asks for it before the tap.
+    expect(api.get).not.toHaveBeenCalledWith(`/producers/${PRODUCER}/seller`);
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
-    expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק / ת״ז 512345678רחובות");
+    await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345678רחובות"));
+    expect(api.get).toHaveBeenCalledWith(`/producers/${PRODUCER}/seller`);
     unmount();
     renderSheet({ [BREAD]: 1 }, { id: PRODUCER, name: "המאפייה של רותי", city: " " });
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
-    expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק / ת״ז 512345678");
+    await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345678"));
   });
 
   it("asks for the age declaration when a line is alcohol", () => {

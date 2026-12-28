@@ -73,6 +73,7 @@ What it measures, and how to read it:
 | `Broken image` / `Image without alt` | an image did not load, or has no alt | A finding. In the sandbox, check first that the host was reachable. |
 | `Search shown twice` | two search fields visible on one page | Always a finding (the 15/12 home page). |
 | `Same label on two controls` / `Same heading twice` | the same words on two or three controls, or on two headings, in `<main>` | A finding unless one is a sticky copy of the other on purpose; say which. A label on every card of a list is not reported. |
+| `Tab name repeated as heading` | a heading less than 140px under a tab row says the same words as a tab in it («מוצרים» twice on a business page, 28/12) | A finding: keep the heading for screen readers only (`sr-only`). |
 | `Layout shift` | CLS above 0.1 since the page loaded (Chromium only) | A finding: name what moved. |
 | `Nothing to do in the first screen` | no control at all in the first screen | A finding on a page a visitor browses; read the screen. |
 | `Numbers side by side not on one line` | two big numbers in one strip sit at different heights, mostly because one label is longer (the home strip of 23/12) | A finding: put the number before its label, or give the cells shared rows (`grid-rows-subgrid`). Labels that start at different heights over aligned numbers are not measured: look for them. |

@@ -144,9 +144,9 @@ CONFIRMED_BODY = (
 )
 CANCEL_UNTIL_LINE = "אפשר לבטל עד {cutoff}.\n"
 # {city} = " · <town>" or nothing (services/seller_details.seller_line).
-SELLER_LINE = (
-    "המוכר: {name} · מס׳ עוסק / ת״ז {number}{city}. מהמקור לא המוכרת ולא צד לעסקה."
-)
+# Never «ת״ז» beside the number: for an exempt dealer it is her ID number, and
+# nothing in the email should say so (Sapir 28/12/2026).
+SELLER_LINE = "המוכר: {name} · מס׳ עוסק {number}{city}. מהמקור לא המוכרת ולא צד לעסקה."
 SELLER_LINE_NO_NUMBER = "המוכר: {name}{city}. מהמקור לא המוכרת ולא צד לעסקה."
 
 # Refs MEH-4467 (Sapir 24/12): a weekly order whose sum changed. One line right
@@ -176,7 +176,9 @@ RECEIVED_SUBJECT = "ההזמנה נשלחה אל {business_name}"
 RECEIVED_BODY = (
     "ההזמנה שלכם נשלחה אל {business_name} ומחכה לאישור. נעדכן אתכם כשתהיה תשובה.\n"
     # The pay line is the approved WhatsApp template's (whatsapp_template_bodies.py).
-    "{facts}התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\nלפרטי ההזמנה: {link}\n\n{seller}"
+    "{facts}התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\nלפרטי ההזמנה: {link}\n\n"
+    # The seller and her number come once, with «אושרה» (Sapir 28/12/2026).
+    "מהמקור לא המוכרת ולא צד לעסקה."
 )
 # MEH-4390: a custom request has no lines and no price yet, so the order
 # wording («X פריטים» with a sum, «לאישור») does not fit it. Email and the site only:

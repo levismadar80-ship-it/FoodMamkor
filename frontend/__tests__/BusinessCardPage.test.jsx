@@ -1,6 +1,6 @@
 /**
- * MEH-4467 (27/12) — where the phone's business card stands on the page:
- * over the photo for a visitor, under the owner's photo pencil, below the
+ * MEH-4467 (27/12) — where the business card stands on the page: on
+ * a phone over the photo for a visitor, under the owner's photo pencil, below the
  * masthead when there is no photo; one logo and one h1; and «להזמנה» on
  * screen from the start when the business takes orders on the site.
  */
@@ -15,11 +15,11 @@ vi.mock("@/components/ImageGallery", () => ({ default: () => null }));
 vi.mock("@/components/OwnerSectionEditLink", () => ({ default: () => null }));
 vi.mock("@/components/SectionAnchorNav", () => ({ default: () => null }));
 vi.mock("@/lib/use-order-cart", () => ({ useOrderCart: () => ({ menu: null, pending: false, count: 0, openRequests: 0 }) }));
-vi.mock("@/app/[locale]/producer/[id]/components/ContactCard", () => ({ default: () => null }));
-vi.mock("@/app/[locale]/producer/[id]/components/ContactSidebar", () => ({ default: () => null }));
+vi.mock("@/app/[locale]/producer/[id]/components/ContactCard", () => ({ default: () => null, HandoverLine: () => null }));
+vi.mock("@/app/[locale]/producer/[id]/components/AssistantSidebar", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/producer/[id]/components/OtherBusinesses", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/producer/[id]/components/OwnerEditBar", () => ({ default: () => null }));
-vi.mock("@/app/[locale]/producer/[id]/components/ProducerHeader", () => ({ default: () => null }));
+vi.mock("@/app/[locale]/producer/[id]/components/ProducerHeader", () => ({ default: ({ children }) => <>{children}</> }));
 vi.mock("@/app/[locale]/producer/[id]/components/ProducerSections", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/producer/[id]/lib/section-nav", () => ({ getSectionNavItems: () => [] }));
 vi.mock("@/app/[locale]/producer/[id]/components/StickyContactBar", () => ({
@@ -44,34 +44,44 @@ const show = (over = {}, user = null) => {
   state.producer = { id: "p1", name: "משק", categories: [], images: [photo], logo_url: "https://cdn/logo.png", ...over };
   render(<ProducerDetail initialProducer={state.producer} />);
   const card = screen.getByTestId("business-card");
-  return { card, grid: screen.getByTestId("producer-columns"), logo: within(card).queryByTestId("business-logo") };
+  return { card, logo: within(card).queryByTestId("business-logo") };
 };
 
-describe("the phone's business card", () => {
-  it("a visitor: over the photo on a phone only, with the logo in the card", () => {
-    const { grid, logo } = show();
-    expect(grid.className).toMatch(/-mt-11 md:mt-4 lg:mt-8/);
-    expect(logo.className).toContain("lg:hidden");
+describe("the business card", () => {
+  it("a visitor on a phone: over the photo, with the logo in the card", () => {
+    const { card, logo } = show();
+    expect(card.className).toContain("-mt-11");
+    expect(logo).not.toBeNull();
   });
 
-  it("from lg there is no box, and nothing on the card traps the fixed alerts sheet", () => {
+  it("from md there is no box under a photo, and nothing on the card traps the fixed alerts sheet", () => {
     const { card } = show();
-    expect(card.className).toContain("lg:contents");
-    expect(card.className).not.toMatch(/\bz-|opacity|transform|container-type|overflow/);
+    expect(card.className).toContain("md:contents");
+    expect(card.className).not.toMatch(/\bz-|opacity|transform|container-type|overflow-hidden/);
   });
 
   it("no logo: no empty circle", () => {
     expect(show({ logo_url: null }).logo).toBeNull();
   });
 
-  it("no photo: below the masthead, which has the logo and the name", () => {
-    const { grid, logo } = show({ images: [] });
-    expect(grid.className).not.toContain("-mt-11");
+  it("no photo: a box at every width, below the masthead, which has the logo and the name", () => {
+    const { card, logo } = show({ images: [] });
+    expect(card.className).not.toContain("-mt-11");
+    expect(card.className).not.toContain("md:contents");
     expect(logo).toBeNull();
   });
 
   it("the owner's own page: the card does not cover the photo's pencil", () => {
-    expect(show({}, { id: "u", producer_id: "p1" }).grid.className).not.toContain("-mt-11");
+    expect(show({}, { id: "u", producer_id: "p1" }).card.className).not.toContain("-mt-11");
+  });
+
+  it.each([
+    ["no site orders: how the goods arrive stands with the facts", { offers_pickup: true }, true],
+    ["no site orders and nothing said about it: no empty line", {}, false],
+    ["site orders: the next pickup says it", { offers_pickup: true, takes_site_orders: true, products: [{ id: 1 }] }, false],
+  ])("%s", (_name, over, shown) => {
+    const { card } = show(over);
+    expect(Boolean(within(card).queryByTestId("how-to-get"))).toBe(shown);
   });
 
   it.each([

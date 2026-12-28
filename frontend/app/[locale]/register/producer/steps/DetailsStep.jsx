@@ -22,6 +22,8 @@ import MarketStandsField from "./MarketStandsField"; // MEH-4423
 import MissingCount from "./MissingCount";
 import Pressable from "@/components/ui/Pressable";
 import { typedDir } from "@/lib/typed-dir";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 import RequiredNote from "@/components/ui/RequiredNote";
 
 /** The same three lines, for a business and for a market's organizer (MEH-4467). */
@@ -74,6 +76,7 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
               value={form.producer_name}
               onChange={set("producer_name")}
               dir={typedDir(form.producer_name)}
+              {...serverTextLimit(SHARED.field_max.ProducerRegister.producer_name)}
               // MEH-1807: the primitive owns aria-invalid + aria-describedby +
               // the error text (MEH-602/MEH-1128) — this is the wiring the
               // pre-1807 code had available and never used.
