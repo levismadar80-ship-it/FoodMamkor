@@ -275,3 +275,11 @@ class TestRegionsAndEnglish:
         assert kinds == ["text", "region"]
         assert parsed.text_words == ["דבש"]
         assert "אשדוד" in parsed.place_cities
+
+
+def test_the_same_diet_twice_is_one_condition():
+    groups = parse_query("טבעוני טבעוני ללא גלוטן טבעוני ללא גלוטן").groups
+    assert [(g.kind, g.code) for g in groups] == list(
+        dict.fromkeys((g.kind, g.code) for g in groups)
+    )
+    assert len(groups) == 2

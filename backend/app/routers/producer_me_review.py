@@ -166,7 +166,7 @@ def send_phone_otp(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = get_producer_or_404(db, user.producer_id)
+    producer = get_producer_or_404(db, user.producer_id, lock=True)
     if not producer.phone:
         raise HTTPException(status_code=400, detail="לא נמצא מספר טלפון בפרופיל")
     if producer.phone_verified:
@@ -351,16 +351,10 @@ def request_kashrut_badge(
             ),
         )
 
-    from app.services.image_ownership import (  # MEH-3247
-        assert_own_new_images,
-        assert_own_upload,
-    )
+    from app.services.image_ownership import assert_own_upload  # MEH-3247
 
-    if is_cert:
-        # Evidence we hold: a photo on another host could change after approval.
-        assert_own_upload(user, body.cert_url)
-    else:
-        assert_own_new_images(user, body.cert_url)
+    # Evidence we hold: a photo on another host could change after approval.
+    assert_own_upload(user, body.cert_url)
     req = KashrutBadgeRequest(
         producer_id=producer.id,
         badge_code=body.badge_code,

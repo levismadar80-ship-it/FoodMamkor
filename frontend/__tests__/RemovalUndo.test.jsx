@@ -257,7 +257,7 @@ describe("a stop of the route", () => {
     fireEvent.click(screen.getByTestId("map-route-tile"));
     // jsdom draws nothing, so it is told which of the two maps is on screen.
     const rects = vi.spyOn(HTMLElement.prototype, "getClientRects").mockImplementation(function rectsOf() {
-      return this.closest('[data-testid="hidden-map"]') ? [] : [{}];
+      return this.matches('[data-testid="hidden-map"], [data-testid="hidden-map"] *') ? [] : [{}];
     });
     fireEvent.click(await screen.findByRole("button", { name: he.map.route.title }));
     rects.mockRestore();

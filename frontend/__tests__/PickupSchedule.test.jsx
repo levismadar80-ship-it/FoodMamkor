@@ -7,6 +7,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import en from "../messages/en.json";
 import he from "../messages/he.json";
 import DeliveryBlock from "@/components/DeliveryBlock";
 import PickupSchedule from "@/components/PickupSchedule";
@@ -137,5 +138,16 @@ describe("PickupSchedule — one line", () => {
   it("hours only: one line with the hours", () => {
     renderSchedule({}, { hours: "שישי 8-13", hoursText: "שישי 8-13" });
     expect(screen.getByTestId("pickup-terms").textContent).toBe("שישי 8-13");
+  });
+});
+
+describe("the English page", () => {
+  it.each([[["שני"], "Pickup on Monday"], [["שלישי", "חמישי"], "Pickup on Tuesday and Thursday"]])("%s reads «%s»", (pickup_days, line) => {
+    render(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Jerusalem">
+        <PickupSchedule loc={{ pickup_days }} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("pickup-days").textContent).toBe(line);
   });
 });

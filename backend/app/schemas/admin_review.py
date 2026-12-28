@@ -75,6 +75,7 @@ class SupervisorNamed(BaseModel):
 
 
 class KashrutRequestCreate(SupervisorNamed):
+    badge_code: str = Field(max_length=50)
     cert_url: str | None = None
 
     @field_validator("cert_url")
@@ -338,7 +339,7 @@ class KashrutRevokeIn(BaseModel):
 
 
 class OtpConfirmIn(BaseModel):
-    code: str
+    code: str = Field(max_length=20)
 
 
 # MEH-3302: a user's phone-verification code — exactly six digits.
@@ -384,7 +385,7 @@ class ProducerRejectIn(BaseModel):
     this model unchanged.
     """
 
-    preset_key: str | None = None
+    preset_key: str | None = Field(None, max_length=50)
     reason: str | None = Field(None, max_length=2000)
     # MEH-4467: the status the admin's screen showed (app/api_errors.py).
     expected_status: str | None = Field(None, max_length=20)

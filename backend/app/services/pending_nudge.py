@@ -51,6 +51,7 @@ from app.models.utc_datetime import as_utc
 # MEH-2100: the single source of truth for "what is this business missing?",
 # shared with POST /producers/me/submit-for-review so the email and the gate
 # can never disagree. This module owns the COPY, not the decision.
+from app.services.sanitization import first_name_of
 from app.services.submission_gate import (
     MISSING_EMAIL_VERIFIED,
     MISSING_IMAGE,
@@ -562,8 +563,7 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
                 # If a user row appears later the nudge still fires.
                 continue
 
-            parts = (user.name or "").strip().split()
-            first_name = parts[0] if parts else ""
+            first_name = first_name_of(user.name)  # type: ignore[arg-type]
             host_page = is_host_page(p)
             if ready:
                 subject, body = _build_submit_email(

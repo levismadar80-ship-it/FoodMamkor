@@ -109,8 +109,7 @@ def confirm_holiday_hours(
     data: HolidayHoursConfirmIn,
     db: Session = Depends(get_db),
 ) -> HolidayHoursResultOut:
-    producer_id = hh.decode_holiday_token(data.token)
-    producer = hh.live_business(db, producer_id) if producer_id is not None else None
+    producer = hh.business_for_token(db, data.token)
     if producer is None:
         # One body for every dead link: never reveals whether the business exists.
         raise HTTPException(status_code=404, detail=_DEAD_LINK)

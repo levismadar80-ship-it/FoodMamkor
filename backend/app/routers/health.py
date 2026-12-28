@@ -141,9 +141,10 @@ def places_health(request: Request) -> dict[str, Any] | JSONResponse:
 
     Unauthenticated so a cron (docs/ci/places-health-probe.patch.md) or an
     uptime monitor can hit it; rate-limited so it cannot be used to spend the
-    key's quota. 503 is the alerting signal.
+    key's quota, and asked of Google once in 10 minutes however many ask us
+    (MEH-4900). 503 is the alerting signal.
     """
-    status, body = _places_probe()
+    status, body = credential_probes.cached("places", _places_probe)
     if status != 200:
         log.warning("[health/places] %s", body)
         _report_places_error(body)
@@ -341,6 +342,8 @@ def liveness() -> dict[str, Any]:
 
 @router.get("/health/readiness", response_model=None)
 @router.head("/health/readiness", response_model=None)
+# DO NOT add a rate limit here: the deploy healthcheck polls it, and a 429 is a
+# failed deploy (test_meh1979). db_bulkhead.py bounds what it asks the database.
 def readiness(request: Request) -> dict[str, Any] | JSONResponse:
     db_state = getattr(request.app.state, "db_init_status", "not_scheduled")
 
