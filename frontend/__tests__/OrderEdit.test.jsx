@@ -221,6 +221,19 @@ describe("the rules", () => {
     expect(changeAgorot(two, { ...startDraft(two), qtys: { a: 1 } }, [bread])).toBe(-3000);
   });
 
+  it("gives no deal on top of the lower price a line was sold at", () => {
+    const sold = line("a", "לחם", { product_id: "p-bread", qty: 2, unit_price_agorot: 2000 });
+    const two = order({ items: [sold] });
+    const price = { price_min_agorot: 2800, price_max_agorot: 2800 };
+    const three = (deal, over = {}) => changeAgorot(two, { ...startDraft(two), qtys: { a: 3 }, ...over }, [product("bread", "לחם", { ...price, ...deal })]);
+    const set = { multi_buy: { qty: 3, price_agorot: 7000 } };
+    expect(three(set)).toBe(2000);
+    expect(three({ qty_discounts: [{ min_qty: 3, percent: 10 }] })).toBe(2000);
+    // Three more at today's price are a set of their own.
+    const more = { key: "s", productId: "p-bread", variantId: null, name: "לחם", priceAgorot: 2800, estimate: false, qty: 3 };
+    expect(three(set, { qtys: { a: 2 }, added: [more] })).toBe(7000);
+  });
+
   it("asks for a final price only when one was set and an estimate changed", () => {
     const weighed = order({ items: [line("a", "גבינה", { price_is_estimate: true })], final_total_agorot: 1800 });
     const more = { ...startDraft(weighed), qtys: { a: 2 } };

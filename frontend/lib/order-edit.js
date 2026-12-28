@@ -13,7 +13,7 @@
  */
 
 import api from "@/lib/api";
-import { dealSavingAgorot } from "@/lib/order-cart";
+import { reachedPercent } from "@/lib/order-cart";
 import { loadMenuForOwner } from "@/lib/product-orders";
 import { lineKey, variantsOf } from "@/lib/product-variants";
 
@@ -92,6 +92,31 @@ function sizePrice(product, variantId) {
   return sizes.find((v) => v.id === variantId)?.price_agorot ?? 0;
 }
 
+/** One unit's price before its add-ons: today's, or the lower one the line was sold at. @param {any} line @param {number} today */
+function soldAt(line, today) {
+  const addons = (line.options ?? []).reduce((/** @type {number} */ s, /** @type {any} */ o) => s + o.price_agorot * (o.qty ?? 1), 0);
+  return Math.min(today, line.unit_price_agorot - addons);
+}
+
+/**
+ * What the deal takes off a product's lines, never on top of a lower price a
+ * line was sold at. The server's rule: product_multi_buy.py _set_savings and _step_savings.
+ * @param {any} product @param {{ qty: number, each: number, today: number }[]} lines
+ */
+function savingAgorot(product, lines) {
+  const deal = product.multi_buy;
+  const priced = deal ? lines.filter((l) => l.each * deal.qty >= deal.price_agorot) : lines;
+  const units = priced.reduce((s, l) => s + l.qty, 0);
+  if (deal) {
+    const sets = Math.floor(units / deal.qty);
+    const worth = priced.reduce((s, l) => s + l.qty * l.each, 0);
+    return sets === 0 ? 0 : Math.floor((worth * sets * deal.qty) / units) - sets * deal.price_agorot;
+  }
+  const percent = reachedPercent(product, units);
+  if (percent === 0) return 0;
+  return Math.floor(priced.reduce((s, l) => s + l.qty * Math.max(0, l.each * 100 - l.today * (100 - percent)), 0) / 100);
+}
+
 /**
  * What «3 ב-100» or a percent from a quantity takes off a product whose
  * quantity the draft changes, now and after it. The server's rule: product_order_edit.py _reprice_deals.
@@ -108,13 +133,16 @@ function savingChange(order, draft, products) {
     const product = products.find((p) => p.id === id);
     if (!product) return sum - before;
     const picked = [
-      ...own(id).map((/** @type {any} */ l) => ({ variantId: l.variant_id, qty: draft.qtys[l.id] })),
-      ...draft.added.filter((l) => l.productId === id),
+      ...own(id).map((/** @type {any} */ l) => {
+        const today = sizePrice(product, l.variant_id);
+        return { qty: draft.qtys[l.id], today, each: soldAt(l, today) };
+      }),
+      ...draft.added.filter((l) => l.productId === id).map((l) => {
+        const today = sizePrice(product, l.variantId);
+        return { qty: l.qty, today, each: today };
+      }),
     ];
-    const units = picked.reduce((s, l) => s + l.qty, 0);
-    // The percent comes off today's price of each size, as on the server.
-    const worth = picked.reduce((s, l) => s + l.qty * sizePrice(product, l.variantId), 0);
-    return sum + dealSavingAgorot(product, units, worth) - before;
+    return sum + savingAgorot(product, picked) - before;
   }, 0);
 }
 

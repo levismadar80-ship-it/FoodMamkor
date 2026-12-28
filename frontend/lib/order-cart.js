@@ -151,7 +151,7 @@ export function dealSavingAgorot(product, units, worth) {
  * @param {MenuProduct} product
  * @param {number} count
  */
-function reachedPercent(product, count) {
+export function reachedPercent(product, count) {
   const reached = (product.qty_discounts ?? []).filter((step) => count >= step.min_qty);
   return Math.max(0, ...reached.map((step) => step.percent));
 }

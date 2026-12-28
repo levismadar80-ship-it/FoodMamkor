@@ -157,15 +157,34 @@ def saving_agorot(deal: tuple[int, int], unit: int, total_qty: int) -> int:
     return (total_qty // qty) * (qty * unit - price)
 
 
-def _set_savings(product: Product, qtys: list[int], now: datetime | None) -> list[int]:
+def _sold_at(line: Any, today: int) -> int:
+    """One unit's price before its add-ons: today's, or the lower one the line
+    was sold at. An edited order keeps its price, so a line bought in a sale
+    gets no deal on top of it."""
+    addons = sum(
+        int(picked["price_agorot"]) * int(picked.get("qty", 1))
+        for picked in getattr(line, "options", None) or []
+    )
+    return min(today, int(line.unit_price_agorot) - addons)
+
+
+def _set_savings(product: Product, lines: list[Any], now: datetime | None) -> list[int]:
     """What the set saves over the first lines, for each count of lines. Shared
-    by quantity, so no line reads as free while another pays in full."""
+    by what each line costs, so no line reads as free while another pays in
+    full. A line sold below the set's own price per unit is not part of it."""
     deal, unit = deal_of(product, now), unit_agorot(product)
     if deal is None or unit is None:
-        return [0] * len(qtys)
-    total = sum(qtys)
-    saving = saving_agorot(deal, unit, total)
-    return [saving * units // total for units in accumulate(qtys)]
+        return [0] * len(lines)
+    qty, price = deal
+    sold = [(int(line.qty), _sold_at(line, unit)) for line in lines]
+    in_set = [(count, each) if each * qty >= price else (0, 0) for count, each in sold]
+    total = sum(count for count, _ in in_set)
+    worth = list(accumulate(count * each for count, each in in_set))
+    sets = total // qty
+    if sets == 0:
+        return [0] * len(lines)
+    saving = worth[-1] * sets * qty // total - sets * price
+    return [saving * so_far // worth[-1] for so_far in worth]
 
 
 def _step_savings(
@@ -181,11 +200,16 @@ def _step_savings(
         if total >= step["min_qty"]
     ]
     percent = max(reached, default=0)
-    worth = (
-        int(line.qty) * prices.get(getattr(line, "variant_id", None), 0)
-        for line in lines
-    )
-    return [so_far * percent // 100 for so_far in accumulate(worth)]
+    if percent == 0:
+        return [0] * len(lines)
+
+    def off(line: Any) -> int:
+        """In hundredths of an agora, down to today's discounted price."""
+        today = prices.get(getattr(line, "variant_id", None), 0)
+        each = _sold_at(line, today) * 100 - today * (100 - percent)
+        return int(line.qty) * max(0, each)
+
+    return [so_far // 100 for so_far in accumulate(off(line) for line in lines)]
 
 
 def apply(
@@ -207,7 +231,7 @@ def apply(
         if product is None:
             continue
         if deal_of(product, now) is not None:
-            savings = _set_savings(product, [int(ln.qty) for ln in own], now)
+            savings = _set_savings(product, own, now)
         else:
             savings = _step_savings(product, own, now)
         given = 0

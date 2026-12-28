@@ -265,16 +265,19 @@ def _apply_plan(db: Session, order: ProductOrder, plan: _Plan) -> None:
 
 def _reprice_deals(db: Session, order: ProductOrder, changed: set[Any]) -> None:
     """«3 ב-100» counts a product's units over the whole order, so a product
-    whose quantity moved gets the deal it has today; one the edit did not touch
-    keeps what it saved when it was ordered."""
+    whose quantity moved gets the deal it has today, never on top of a lower
+    price its line was sold at; one the edit did not touch keeps what it saved
+    when it was ordered."""
     products = {
         product.id: product
         for product in db.query(Product).filter(
             Product.id.in_([pid for pid in changed if pid is not None])
         )
     }
+    # A free line, or one whose product was deleted, has no product to price
+    # it by: it keeps the saving it was sold with.
     product_multi_buy.apply(
-        [line for line in order.items if line.product_id in changed], products
+        [line for line in order.items if line.product_id in products], products
     )
 
 

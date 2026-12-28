@@ -289,6 +289,7 @@ describe("pending — the menu read has not ended yet", () => {
 describe("products that can no longer be ordered", () => {
   const SOME = he.cart.some_gone;
   const ALL = he.cart.all_gone;
+  const TO_CART = { action: { label: he.cart.title, href: "/cart" } };
   const serve = (...products) => menuRead.mockResolvedValue({ producer_id: SHOP, products });
   const visit = async () => {
     const view = open();
@@ -308,7 +309,7 @@ describe("products that can no longer be ordered", () => {
     serve(bread);
     saveCart(SHOP, { [BREAD]: 1, [CHEESE]: 2 });
     await visit();
-    expect(showToast.info).toHaveBeenCalledExactlyOnceWith(SOME);
+    expect(showToast.info).toHaveBeenCalledExactlyOnceWith(SOME, TO_CART);
     expect(headerCount()).toBe(1);
   });
 
@@ -316,7 +317,7 @@ describe("products that can no longer be ordered", () => {
     serve(bread);
     saveCart(SHOP, { [BREAD]: 1, [CHEESE]: 2, [JAM]: 3 });
     await visit();
-    expect(showToast.info).toHaveBeenCalledExactlyOnceWith(SOME);
+    expect(showToast.info).toHaveBeenCalledExactlyOnceWith(SOME, TO_CART);
     expect(headerCount()).toBe(1);
   });
 
@@ -324,7 +325,7 @@ describe("products that can no longer be ordered", () => {
     serve(bread);
     saveCart(SHOP, { [CHEESE]: 2, [JAM]: 3 });
     await visit();
-    expect(showToast.info).toHaveBeenCalledExactlyOnceWith(ALL);
+    expect(showToast.info).toHaveBeenCalledExactlyOnceWith(ALL, TO_CART);
     expect(headerCount()).toBe(0);
     expect(readSavedCart(SHOP)).toEqual({ [CHEESE]: 2, [JAM]: 3 });
   });

@@ -116,11 +116,6 @@ export default function OwnerAssistantChangeCard({ change, onDone }) {
   const known = (key) => t.has(`fields.${key}`);
   const { rows, more } = changeRows(change.arguments, known);
 
-  // The values themselves, for the same reason: this is what the button sends.
-  /** @param {string} key */
-  const known = (key) => t.has(`fields.${key}`);
-  const { rows, more } = changeRows(change.arguments, known);
-
   return (
     <div className="rounded-md border border-border bg-surface p-3" data-testid="owner-assistant-change">
       <p className="mb-2 text-sm font-semibold text-fg" data-testid="owner-assistant-change-kind">{kind}</p>

@@ -20,7 +20,6 @@ import { pickupPointName } from "./pickup-point-name.js";
 import { ALLERGEN_CODES, allergensDeclared } from "./allergens.js";
 import { isOnVacation } from "./availability.js";
 import { contactHref } from "./contact-method.js";
-import { deliveryDayText } from "./delivery-days.js";
 import { resolveDeliveryFee } from "./delivery-fee.js";
 import { areWeekDays, deliveryDayText } from "./delivery-days.js";
 import { deliveryTimeMessage } from "./delivery-time.js";

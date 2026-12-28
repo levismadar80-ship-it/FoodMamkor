@@ -23,7 +23,7 @@ from app.models.product_orders import (
     ProductOrderItem,
     ProductOrderNotification,
 )
-from app.services import product_order_edit
+from app.services import product_multi_buy, product_order_edit
 from app.utils.clock import israel_today, utc_now
 from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixture
     Shop,
@@ -337,3 +337,44 @@ def test_a_deal_the_edit_did_not_touch_keeps_its_saving(client, db, flag_on):
     assert res.status_code == 200, res.text
     assert _fresh(db, order).estimated_total_agorot == 7000 + CAKE
     assert _fresh(db, order).items[0].discount_agorot == 3 * BREAD - 7000
+
+
+SALE = 2000  # what the bread cost while its sale ran
+
+
+@pytest.mark.parametrize("deal", ["set", "percent"])
+def test_a_line_bought_in_a_sale_gets_no_deal_on_top(client, db, flag_on, deal):
+    shop = Shop(db)
+    order = _order(db, shop, "confirmed", [_line(shop.bread, SALE, qty=2)], pickup_code="1234")
+    if deal == "set":
+        shop.bread.multi_buy_qty, shop.bread.multi_buy_price_agorot = 3, 7000
+    else:
+        shop.bread.qty_discounts = [{"min_qty": 3, "percent": 10}]
+    db.commit()
+    res = _send(client, order, {"keep": _keep(order, **{"חלה": 3})}, shop.headers)
+    assert res.status_code == 200, res.text
+    assert _fresh(db, order).estimated_total_agorot == 3 * SALE
+    assert _fresh(db, order).items[0].discount_agorot == 0
+
+
+def test_a_sale_line_stays_out_of_the_set_the_new_units_make(db):
+    """Bought with an add-on, so the new units are a line of their own."""
+    shop = Shop(db)
+    shop.bread.multi_buy_qty, shop.bread.multi_buy_price_agorot = 3, 7000
+    addon = [{"group": "תוספות", "name": "שומשום", "price_agorot": 900, "qty": 1}]
+    lines = [_line(shop.bread, SALE + 900, qty=2, options=addon), _line(shop.bread, BREAD, qty=3)]
+    product_multi_buy.apply(lines, {shop.bread.id: shop.bread})
+    assert [line.discount_agorot for line in lines] == [0, 3 * BREAD - 7000]
+
+
+def test_a_free_line_leaves_the_saving_of_a_deleted_product(client, db, flag_on):
+    """Neither has a product: the free line is not a reason to price the other."""
+    shop = Shop(db)
+    order = _deal_order(db, shop, 3, 3 * BREAD - 7000)
+    order.items[0].product_id = None
+    db.commit()
+    body = {"keep": _keep(order), "free_items": [{"name": "קופסה", "qty": 1, "unit_price_agorot": 500}]}
+    res = _send(client, order, body, shop.headers)
+    assert res.status_code == 200, res.text
+    assert _fresh(db, order).items[0].discount_agorot == 3 * BREAD - 7000
+    assert _fresh(db, order).estimated_total_agorot == 7000 + 500
