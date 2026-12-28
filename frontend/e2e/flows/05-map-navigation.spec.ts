@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { test, expect } from "./_cloudinary-stub";
 import type { Page } from "@playwright/test";
 import { readList } from "./_list-read";
@@ -314,7 +315,7 @@ test.describe("Map", () => {
     const filteredList = /\/api\/producers\?(?!.*limit=).*kosher/;
     await page.route(filteredList, async (route) => {
       const answer = await route.fetch();
-      await page.waitForTimeout(900); // the slow answer itself, not a wait for the page
+      await delay(900); // the slow answer itself, not a wait for the page
       await route.fulfill({ response: answer });
     });
     await page.goto("/map");
