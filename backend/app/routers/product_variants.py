@@ -2,7 +2,8 @@
 Module:   product_variants (router)
 Purpose:  The owner (or an admin) replaces one product's list of sizes or
           flavours, in the order the page shows them.
-Touches:  DB table product_variants (whole-list replace for one product).
+Touches:  DB table product_variants (whole-list replace for one product);
+          product_option_groups.options when a size is renamed (MEH-4467).
 Does NOT: price an order — services/product_variants.py and
           services/product_order_create.py do. Does NOT read the variants:
           they ride on every ProductOut (the editor and the business page).
@@ -29,6 +30,7 @@ from app.schemas.product_variants import ProductVariantsIn, ProductVariantsOut
 from app.services import approved_edit_moderation  # MEH-4242
 from app.services.edit_conflict import merge_with_newer  # MEH-3625
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
+from app.services.product_options import carry_size_renames  # MEH-4467
 
 router = APIRouter(tags=["product-variants"])
 
@@ -129,11 +131,14 @@ def put_product_variants(  # noqa: PLR0913 — FastAPI-injected parameters
         enforce_cap(len(body.variants) - 1, "variants")
     existing = {v.id: v for v in product.variants}
     kept: list[ProductVariant] = []
+    renames: dict[str, str] = {}  # MEH-4467: old name → new, for add-on prices
     for position, item in enumerate(body.variants):
         row = existing.pop(item.id, None) if item.id is not None else None
         if row is None:
             row = ProductVariant(product_id=product.id)
             db.add(row)
+        elif row.name != item.name:
+            renames[row.name] = item.name
         row.name = item.name
         row.price_agorot = item.price_agorot
         row.in_stock = item.in_stock
@@ -141,6 +146,8 @@ def put_product_variants(  # noqa: PLR0913 — FastAPI-injected parameters
         kept.append(row)
     for gone in existing.values():
         db.delete(gone)
+    db.flush()
+    carry_size_renames(db, product, renames)
     db.commit()
     db.refresh(product)
     # MEH-4000 follow-up: in stock on an open menu → one email per waiting buyer.
