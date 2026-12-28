@@ -104,7 +104,7 @@ describe("business page (MEH-3511)", () => {
 
   it("Cardinal: «עד 5 ימי עסקים», the minimum, and the express zone on its own terms", () => {
     renderBlock(cardinal());
-    expect(screen.getByTestId("delivery-business-terms-time").textContent).toBe("מגיע תוך עד 5 ימי עסקים");
+    expect(screen.getByTestId("delivery-business-terms-time").textContent).toBe("מגיע תוך 5 ימי עסקים לכל היותר");
     expect(screen.getByTestId("delivery-business-terms-min").textContent).toBe("מינימום 150\u00A0₪");
     // The top fee line stays the country-wide fee, not «מ-30₪».
     expect(screen.getByTestId("delivery-fee-line").textContent).toBe("משלוח: 30\u00A0₪");
