@@ -321,6 +321,18 @@ export default function WhatsAppQuestionChips({ producer, lastRow = null, whenEm
     );
   }
 
+  // MEH-4467 (Sapir 28/12): «אפשר לבטל הזמנה?», from the business's own setting,
+  // only where orders are sent on the site. It does not say «לשנות»: after the
+  // business confirms, a buyer can cancel but not change (canChangeOrder).
+  const cancelHours = producer?.order_cancel_cutoff_hours;
+  if (cancelHours != null && !answered(t("cancel_q"))) {
+    items.push(
+      <FaqRow asHeading testId="quick-answer" key="cancel" question={t("cancel_q")}>
+        <p data-testid="cancel-answer">{t("cancel_a", { hours: cancelHours })}</p>
+      </FaqRow>,
+    );
+  }
+
   // MEH-3506: what the business answered itself. Its words are plain text:
   // line breaks are kept, a link or HTML in them is never rendered. An answer
   // that asks the same thing as an automatic row or a WhatsApp question wins.
