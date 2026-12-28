@@ -6,7 +6,7 @@
  * Purpose:  The one slot of «send a code»: the send button, «send again» once
  *           a code went out, and while a new one must wait, a plain line in
  *           the button's box, so nothing jumps and there is no dead button.
- * Used by:  no screen yet (claim/ClaimPhoneCode, PhoneVerifyCard).
+ * Used by:  claim/ClaimPhoneCode, PhoneVerifyCard.
  * Does NOT: run the clock, send anything, or announce: the line changes every
  *           second, so it is not a live region.
  * History:  MEH-4467 (28/12/2026)

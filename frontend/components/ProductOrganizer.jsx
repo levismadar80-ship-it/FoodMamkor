@@ -46,7 +46,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import Select from "@/components/ui/Select";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
-import SmallTitle from "@/components/ui/SmallTitle";
+import SelectionBar from "@/components/ui/SelectionBar";
 import RowList from "@/components/ui/RowList";
 import SHARED from "@/lib/server-constants.json";
 import { toggleInSet } from "@/lib/toggle-in-set";
@@ -552,7 +552,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
           {t(groups.length ? "order_where_sections" : "order_where")}
         </p>
         {marked.size > 0 && (
-          <SelectionBar
+          <MarkedProductsBar
             count={marked.size}
             groups={groups}
             onMove={moveSelected}
@@ -721,13 +721,15 @@ function Thumb({ url }) {
  *   onEdge: (edge: "top"|"end") => void, onClear: () => void, t: (k: string, v?: any) => string,
  * }} props
  */
-function SelectionBar({ count, groups, onMove, onEdge, onClear, t }) {
+function MarkedProductsBar({ count, groups, onMove, onEdge, onClear, t }) {
   return (
-    <div
-      data-testid="product-selection-bar"
-      className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-surface-card p-2"
+    <SelectionBar
+      className="mb-3"
+      text={t("selected_count", { count })}
+      toggleText={t("clear_selection")}
+      onToggleAll={onClear}
+      testIds={{ bar: "product-selection-bar" }}
     >
-      <SmallTitle as="span">{t("selected_count", { count })}</SmallTitle>
       {groups.length > 0 && (
         <>
           <label htmlFor="move-selected-group" className="sr-only">{t("move_to_group")}</label>
@@ -747,8 +749,7 @@ function SelectionBar({ count, groups, onMove, onEdge, onClear, t }) {
       )}
       <Button type="button" size="sm" variant="ghost" onClick={() => onEdge("top")}>{t("move_top")}</Button>
       <Button type="button" size="sm" variant="ghost" onClick={() => onEdge("end")}>{t("move_bottom")}</Button>
-      <Button type="button" size="sm" variant="text" onClick={onClear}>{t("clear_selection")}</Button>
-    </div>
+    </SelectionBar>
   );
 }
 

@@ -3,7 +3,7 @@
  * Module:   ui/ReadyMessage
  * Purpose:  A text ready to copy or send, shown as it will arrive (its own
  *           line breaks and spaces), with its buttons under it.
- * Used by:  no screen yet (share cards, caption preview, order messages).
+ * Used by:  share cards, caption preview, order messages.
  * Does NOT: copy or send (ShareMessageActions, ui/CopyButton, via `actions`),
  *           or warn (ui/InlineMessage).
  * History:  MEH-4467 (28/12/2026)

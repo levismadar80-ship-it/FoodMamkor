@@ -5,8 +5,7 @@
  * Module:   ui/SelectionBar
  * Purpose:  The bar shown while several rows are ticked: how many, «select
  *           all» / «clear», then the actions.
- * Used by:  no screen yet (ProductsBulkBar, OrdersBulkSelect, the bar in
- *           ProductOrganizer).
+ * Used by:  ProductsBulkBar, OrdersBulkSelect, ProductOrganizer.
  * Does NOT: hold the selection, or decide which actions there are.
  * History:  MEH-4467 (28/12/2026)
  */

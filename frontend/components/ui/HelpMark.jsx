@@ -6,8 +6,7 @@
  * Purpose:  One explanation next to a word: a 20px «?» in a 44px tap area.
  *           `panel="inline"` opens a panel under the line; `panel="float"`
  *           opens a bubble over the page (a table header, a tight row).
- * Used by:  no screen yet; FieldHelpLabel, WhatsThis and InfoTooltip users
- *           are to move here.
+ * Used by:  FieldHelpLabel, and headings in the dashboard and the admin.
  * Does NOT: draw the word beside it, name an icon (ui/Tooltip), or hold rich
  *           actions (ui/Popover). Float is built on ui/Popover, whose panel
  *           also closes when the page scrolls.

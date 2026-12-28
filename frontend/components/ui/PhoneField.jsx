@@ -5,7 +5,7 @@
  * Module:   ui/PhoneField
  * Purpose:  A phone number field: ui/Input with the phone keyboard, typed
  *           left to right.
- * Used by:  no screen yet (register, settings, contact and admin forms).
+ * Used by:  register, settings, contact and admin forms.
  * Does NOT: validate or format a number (lib/phone.js), or set autoComplete:
  *           a caller's value beats <AutofillScope>, so a default would offer
  *           the admin's own number in a form about someone else.

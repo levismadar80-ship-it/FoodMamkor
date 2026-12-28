@@ -5,7 +5,7 @@
  * Module:   ui/SearchField
  * Purpose:  Search inside a page: ui/Input with a magnifying glass, the search
  *           keyboard, no autofill, and Escape that clears.
- * Used by:  no screen yet (product, order, help and admin list searches).
+ * Used by:  product, order, help and admin list searches.
  * Does NOT: filter or fetch; not the header's site search, /map, a field with
  *           suggestions, or a search with its own submit button (FieldAction).
  * History:  MEH-4467 (28/12/2026)
