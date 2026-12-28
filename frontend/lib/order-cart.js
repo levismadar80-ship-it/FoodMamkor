@@ -194,3 +194,21 @@ export function rowEstimateAgorot(product) {
 export function rowEstimateKey(product) {
   return isWeighedUnit(product.price_unit) ? "producer.detail.order_cart.estimate" : "producer.detail.order_cart.estimate_range";
 }
+
+/**
+ * Which kinds of estimate are said once under the products instead of on each
+ * one: a kind that at least two of them share. The price in the row already
+ * names the amount («22–28 ₪»), so such a row needs no line of its own.
+ * @param {Iterable<MenuProduct>} products
+ * @returns {string[]} the kinds' `rowEstimateKey`s, in the order they appear
+ */
+export function sharedEstimateKeys(products) {
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  for (const product of products) {
+    if (rowEstimateAgorot(product) === null) continue;
+    const key = rowEstimateKey(product);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts].filter(([, count]) => count > 1).map(([key]) => key);
+}

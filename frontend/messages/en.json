@@ -1719,6 +1719,8 @@
         "sold_out": "Sold out for now",
         "estimate": "About {price} ₪ · the final price is set on weighing",
         "estimate_range": "Up to {price} ₪ · the final price is set when the business confirms",
+        "estimate_note": "For products sold by weight, the final price is set after weighing.",
+        "estimate_range_note": "For products with a price range, the final price is set when the business confirms the order.",
         "alcohol": "18+ only. You will be asked to show ID at pickup.",
         "bar": "Order · {count, plural, one {# item} two {# items} other {# items}} · {total} ₪",
         "sold_out_days": "Sold out for the coming days",
