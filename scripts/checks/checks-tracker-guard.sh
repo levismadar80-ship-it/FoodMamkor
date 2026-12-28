@@ -8,7 +8,8 @@
 #           were reviewed must also renew the page's row, or carry
 #           `Tracked: n/a, <why>` (Sapir 25/12/2026, MEH-4467).
 # Touches:  nothing; reads the tree, the PR body and the changed files, writes
-#           stdout. In CI it may deepen the base branch.
+#           stdout. In CI it may deepen the base branch, and for a
+#           whole-site claim fetch the full history.
 # Does NOT: say what is overdue (a date would redden PRs that did not cause it;
 #           recurring-checks.yml does, weekly), or see a new state that is only
 #           in the browser: status values from the database are held by
@@ -44,4 +45,17 @@ if ! exact_pr_diff --name-only > "$tmp/changed"; then
     exit 0
   fi
 fi
-python3 scripts/ops/check_tracker.py pr --body "$tmp/body" --changed "$tmp/changed"
+pr_part() { python3 scripts/ops/check_tracker.py pr --body "$tmp/body" --changed "$tmp/changed"; }
+said="$(pr_part)"
+code=$?
+# A whole-site claim is compared with old commits, which the shallow checkout of
+# CI does not have. Only then is the history fetched (no file contents), and the
+# question asked again; if the fetch fails, the claim stays refused.
+if [[ "$said" == *"the PR body says"* ]] && [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+  git fetch --no-tags --quiet --unshallow --filter=blob:none origin "$GITHUB_BASE_REF" ||
+    echo "checks-tracker-guard: the full history could not be fetched."
+  said="$(pr_part)"
+  code=$?
+fi
+[ -z "$said" ] || printf '%s\n' "$said"
+exit "$code"
