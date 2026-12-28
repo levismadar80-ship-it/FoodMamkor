@@ -60,7 +60,10 @@ const WIDE_CITY_LINE = "relative after:absolute after:end-0 after:inset-y-2.5 af
  */
 const COMPACT_SEARCH_CLASS =
   "group min-w-0 items-center gap-[6px] min-h-11 rounded-full " +
-  "ps-2 pe-1 focus-ring text-fg-muted [container:search-pill/inline-size]";
+  "pe-1 focus-ring text-fg-muted [container:search-pill/inline-size]";
+// More room after the city (Sapir 28/12: «עוד טיפה רווח»), out of the free room after
+// «חיפוש». «Search» is longer, so in English only from 390px.
+const AFTER_CITY = "ps-[8px] rtl:min-[360px]:ps-[16px] ltr:min-[390px]:ps-[16px]";
 const WORDS_IF_ROOM = "[@container_search-pill_(max-width:4rem)]:hidden";
 const ICON_ALONE = "[@container_search-pill_(max-width:4rem)]:mx-auto";
 
@@ -129,7 +132,7 @@ export default function DiscoverySearchBar({
         onClick={(event) => onSearch(event.currentTarget)}
         aria-label={searchAriaLabel || undefined}
         aria-haspopup="dialog"
-        className={`flex h-11 flex-1 ${wide ? `${WIDE_SEARCH_CLASS} ${shortSearchLabel ? NARROW_BELOW_LG : ""}` : COMPACT_SEARCH_CLASS}`}
+        className={`flex h-11 flex-1 ${wide ? `${WIDE_SEARCH_CLASS} ${shortSearchLabel ? NARROW_BELOW_LG : ""}` : `${COMPACT_SEARCH_CLASS} ${showLocation ? AFTER_CITY : "ps-[8px]"}`}`}
         data-testid={searchTestId}
       >
         {wide && shortSearchLabel ? <>
