@@ -536,7 +536,6 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "True: an order for an open time is confirmed the moment it is "
             "sent (one with a weight-priced product still waits for the business)."
         ),
-        "business_id_number": "The business's registration number, shown before ordering by law.",
         "min_order_ils": "Minimum order in shekels; null when none.",
         "cancel_cutoff_hours": "She can cancel up to this many hours before the time.",
         "day_orders": (
