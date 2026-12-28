@@ -603,6 +603,8 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
         // MEH-4572 chunk D: {start, end} HH:MM on the Israel clock; null =
         // served whenever the business takes orders.
         hours: z.object({ start: z.string(), end: z.string() }).nullable().optional(),
+        // lib/product-group-icons.js: null = matched by name, "none" = no icon.
+        icon: z.string().nullable().optional(),
       }),
     )
     .nullable()
