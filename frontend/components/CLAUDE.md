@@ -134,9 +134,8 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Where a page sits on the site: the trail «בית › …» on a computer (the current page is for screen readers only; nothing on a phone, no «→ חזרה» button) | `Breadcrumb.jsx` | `Breadcrumb` |
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
 | An applied filter the visitor can remove (city, search text, a refinement): one tint pill in a 44px target | `AppliedFilterPill.jsx` | — |
-| City, search and «סינון» in one box in the header of lists and the map | `DiscoverySearchBar.jsx`, `DiscoveryFilterButton.jsx`, `DiscoveryActionPill.jsx` | `HomeHeroSearchZone` |
-| The line above a list of businesses: how many, and on a phone two in a row / one large card / «מפה» (also in the map's sheet); a floating «מפה» once it scrolled away | `BusinessListBar.jsx` with `ListCount.jsx`, `DiscoveryMapLink.jsx`, `lib/card-view.js` | `BusinessListBar` |
-| The grid of a full list of businesses, which follows that choice on a phone; the other photos of a business in its large card | `BusinessCardGrid.jsx`; `CardPhotoSwipe.jsx` | `BusinessListBar` |
+| City, search and «סינון» in one box | `DiscoverySearchBar.jsx`, `DiscoveryFilterButton.jsx`, `DiscoveryActionPill.jsx` | `HomeHeroSearchZone` |
+| Business list; its bar | `BusinessCardGrid.jsx`, `BusinessListBar.jsx` | — |
 | The city of an earlier visit offered in a city button («חיפה?», one tap applies it): text and `useSavedCityOffer` | `SavedCityOffer.jsx` | — |
 | City and «near me» inside the location sheet | `DiscoveryLocationFilters.jsx`, `LocationQuickActions.jsx` | — |
 | «מתי?» in the filter panel; its removable tag and the «בתיאום מראש» heading | `OrderDateRow.jsx`; `WhenFilter.jsx` | — |
