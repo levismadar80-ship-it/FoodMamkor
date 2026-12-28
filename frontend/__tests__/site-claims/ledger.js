@@ -155,7 +155,7 @@ export const SITE_CLAIMS = {
   "home.location.choose_locality_short": { sha: "db8e3d1d897e", noClaim: "a button, the short form for narrow phones; Header.test.jsx reads it" },
   "home.producers.clear_category_cta": { sha: "6e5d117c662f", noClaim: "a button; HomeProducersGrid tests run what it clears" },
   "home.producers.all_businesses": { sha: "7d72fee9358f", noClaim: "a link to the full list; its label states nothing to check" },
-  "home.producers.all_businesses_count": { sha: "d7c486be054e", noClaim: "a link to the full list; the number in it is the live count" },
+  "home.producers.all_businesses_count": { sha: "f6c12ea56129", noClaim: "a link to the full list; the number in it is the live count" },
   "home.seasonal.all_link": {
     sha: "5b95a948f2d0",
     claims: [
