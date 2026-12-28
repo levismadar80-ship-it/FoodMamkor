@@ -98,6 +98,15 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(all).not.toContain("Unintentional truncation");
   });
 
+  test("under an open window only the window's own loading message counts", async ({ page }) => {
+    const windowWith = (text: string) =>
+      doc(`${CLEAN}<p>טעינת מפה…</p><div role="dialog" aria-modal="true" aria-label="סינון" style="position:fixed;inset:0;background:#fff"><p>${text}</p></div>`);
+    await load(page, windowWith("תזונה"));
+    expect((await screenChecks(page, "window ready")).problems.join("\n")).not.toContain("Still loading");
+    await load(page, windowWith("טעינת אפשרויות…"));
+    expect((await screenChecks(page, "window waiting")).problems.join("\n")).toContain('Still loading: "טעינת אפשרויות…"');
+  });
+
   test("a link inside running text is exempt from the tap floor (DESIGN.md)", async ({ page }) => {
     await load(page, doc(`${CLEAN}<p>אפשר לקרוא עוד על כך <a href="#x">כאן</a> ובעמוד העזרה של האתר.</p>`));
     const r = await screenChecks(page, "inline");
