@@ -255,4 +255,56 @@ test.describe("MEH-3055 — product group chips", () => {
     await chips.first().click();
     await expect(page.getByTestId("product-row")).toHaveCount(4);
   });
+
+  test("the chips stay under the tabs while the products scroll, and a tap opens the group at its first product", async ({ page }) => {
+    watchPageErrors(page);
+    const exact = new RegExp(`/api/producers/${producer.id}(\\?.*)?$`);
+    await page.route(exact, async (route: Route) => {
+      const real = await route.fetch();
+      const body = await real.json();
+      body.product_groups = [
+        { id: "e2e-g1", name: "קבוצת בדיקה א" },
+        { id: "e2e-g2", name: "קבוצת בדיקה ב" },
+      ];
+      body.top_product_id = null;
+      body.top_product_name = null;
+      // One product in the second group: the list she lands in is far shorter
+      // than the place she tapped from.
+      body.products = syntheticProducts().map((p, i) => ({ ...p, group_id: i < SYNTHETIC - 1 ? "e2e-g1" : "e2e-g2" }));
+      await route.fulfill({ response: real, json: body });
+    });
+    await page.goto(`/producer/${producer.id}?preview=1`);
+    const chips = page.getByTestId("product-group-chip");
+    await expect(chips).toHaveCount(3, { timeout: 20_000 });
+    const toggle = page.getByTestId("products-toggle");
+    await toggle.scrollIntoViewIfNeeded();
+    await layoutSettled(toggle);
+    await toggle.click();
+    const rows = page.getByTestId("product-row");
+    await expect(rows).toHaveCount(SYNTHETIC);
+
+    const bar = page.getByTestId("product-group-bar");
+    const tabs = page.getByTestId("section-anchor-nav");
+    /** Px between the bottom of the tabs and the top of the chips: 0 = pinned. */
+    const gap = async () => {
+      const [t, b] = await Promise.all([tabs.boundingBox(), bar.boundingBox()]);
+      return Math.round(Math.abs(b!.y - (t!.y + t!.height)));
+    };
+    await rows.nth(SYNTHETIC - 2).evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect.poll(gap, { message: "the chips are pinned under the tabs" }).toBeLessThanOrEqual(1);
+
+    await layoutSettled(chips.nth(2));
+    await chips.nth(2).click();
+    await expect(rows).toHaveCount(1);
+    // The one product is right under the chips, not above or below the screen.
+    await expect.poll(async () => {
+      const [b, r] = await Promise.all([bar.boundingBox(), rows.first().boundingBox()]);
+      return Math.round(r!.y - (b!.y + b!.height));
+    }, { message: "the picked group starts under the chips" }).toBeGreaterThanOrEqual(-1);
+    await expect(rows.first()).toBeInViewport({ ratio: 1 });
+
+    // Past the products the row leaves with them.
+    await page.locator("footer").first().evaluate((el) => el.scrollIntoView({ block: "end", behavior: "instant" }));
+    await expect(bar).not.toBeInViewport();
+  });
 });
