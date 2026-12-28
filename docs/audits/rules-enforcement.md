@@ -91,6 +91,7 @@ is true. Those are marked «line». The reviewer checks the claim
 | New files are typed and have a header (exec 14, 17) | `typed-new-modules.sh`, `tests/test_meh3604_code_index.py` | Blocks |
 | Always-loaded rules and CLAUDE.md stay short | `always-loaded-rules-cap-guard.sh`, `claude-md-line-cap-guard.sh` | Blocks |
 | No waiting or polling CI in a turn | `token_guard.py` | Hook only |
+| Look for a current picture before taking one | `picture_guard.py` | Hook only; Bash captures, not Chrome |
 | Session start and end, tone, language, when to ask, model per task, documents in Drive | none | **Nothing**: cannot be seen on a PR |
 
 ## Keeping this true
