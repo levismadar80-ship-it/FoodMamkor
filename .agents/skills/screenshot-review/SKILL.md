@@ -112,6 +112,25 @@ is "not captured" (say which screenshot is missing).
    no reviewer was asked, because the question was not on this list. The same
    icon for two different words, or two icons for one word across screens, is
    a finding too.
+9. **Look as a person, not as a tester.** On 28/12 an offer that filled four
+   lines of a small card passed every line above, because nothing was cut;
+   Sapir saw at once that it was too long. Answer in words, for the longest
+   and the shortest content the screen can hold:
+   - What do I see first, and is it the thing that matters most?
+   - Is there too much text? A tag, a button or one fact of a card over two
+     lines is a finding. Which line could go?
+   - Is anything said twice?
+   - Is there an odd gap, or something out of line with what is beside it?
+   - Does text hide the photo?
+   - Is there a line, a frame or a colour with no reason?
+   - Is it clear what to press, and what will happen?
+   - Does it look right with the fewest details and with the most?
+   - Is it the same site on a phone, a tablet and a computer?
+   - Would I order from here?
+
+   For a new or changed design, the one who built it does not answer alone: a
+   fresh reader (a Sonnet subagent given only the picture and these questions,
+   not the code or what was meant) answers before the picture goes to Sapir.
 
 ## 3. Report
 
