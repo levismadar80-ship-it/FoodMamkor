@@ -8,22 +8,21 @@
  *           from each order. Only the owner sees it; the public page never
  *           carries these fields (backend OwnerProductOut only).
  * Does NOT: save (ProductsSection sends costPayload in the add / edit body),
- *           do the pricing math (lib/pricing-calculator.js — the guide's
- *           calculator is linked, not copied), or keep a recipe (Sapir 9/12:
+ *           do the pricing math (CostCalculator.jsx asks five questions and
+ *           uses lib/pricing-calculator.js), or keep a recipe (Sapir 9/12:
  *           one cost per product first, recipes later).
  * Related:  components/dashboard/ProductMoreFields.jsx (mount + hasMoreDetails),
  *           backend/app/schemas/catalog.py cost_*_agorot (0 – 1,000,000).
- * History:  MEH-3962 (creation).
+ * History:  MEH-3962 (creation); MEH-4896 (the calculator in place of the link).
  */
 
 import { useTranslations } from "next-intl";
-import { Link as LocaleLink } from "@/i18n/navigation";
 import { agorotFromInput, shekelsPlain } from "@/lib/product-orders"; // REUSES: the dashboard's one money-field reader
 import Input from "@/components/ui/Input";
+import CostCalculator from "@/components/dashboard/CostCalculator"; // MEH-4896: five questions in place
 import { MARKET } from "@/lib/site-region";
 
 const MAX_SHEKELS = 10_000; // = backend le=1_000_000 agorot, the same cap as a product's price
-const CALCULATOR_HREF = "/about/for-businesses/guides/product-pricing";
 
 /** Money string → agorot, null when blank, NaN when not an amount (lib/product-orders).
  * @param {unknown} raw */
@@ -94,9 +93,7 @@ export default function ProductCostFields({ idPrefix, form, set, tForm }) {
       <p className="font-body-sm text-xs text-text-secondary">{tForm("cost_help")}</p>
       <CostInput idPrefix={idPrefix} name="cost_materials" value={form.cost_materials} error={errors.cost_materials} set={set} tForm={tForm} />
       <CostInput idPrefix={idPrefix} name="cost_labour" value={form.cost_labour} error={errors.cost_labour} set={set} tForm={tForm} />
-      <LocaleLink href={CALCULATOR_HREF} target="_blank" className="font-body-sm text-sm text-primary underline" data-testid="product-cost-calculator-link">
-        {tForm("cost_calculator_link")}
-      </LocaleLink>
+      <CostCalculator priceUnit={form.price_unit} max={MAX_SHEKELS} set={set} tForm={tForm} />
     </fieldset>
   );
 }

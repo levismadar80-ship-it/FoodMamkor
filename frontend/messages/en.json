@@ -7533,30 +7533,17 @@
       },
       "fields": {
         "ingredients": {
-          "label": "What the ingredients cost for one batch",
           "helper": "For example for a tray of cookies, a pot of jam or a crate of vegetables."
-        },
-        "units": {
-          "label": "How many units one batch makes",
-          "helper": "Count what you sell: 20 cookies, 40 packs of cheese, 12 dozen eggs."
         },
         "wastePct": {
           "label": "Waste and breakage, percent",
           "helper": "Units that break, get tasted or don't sell. 5% means one in every 20 doesn't sell."
-        },
-        "minutes": {
-          "label": "Minutes of work for one batch"
-        },
-        "hourlyRate": {
-          "label": "Hourly wage",
-          "helper": "What you would pay someone to do the work for you. Your own time costs money too."
         },
         "packSize": {
           "label": "Units in a pack",
           "helper": "1 if each unit is sold on its own. For example 6 muffins in a box or 13 cookies."
         },
         "packaging": {
-          "label": "Packaging per unit",
           "helper": "Box, label, ribbon, bag."
         },
         "delivery": {
@@ -7660,16 +7647,11 @@
         "kg": "By weight (kilo)"
       },
       "fields_kg": {
-        "units": {
-          "label": "How many kilos one batch makes",
-          "helper": "Weigh what you sell: 2.5 kilos of jam, 4 kilos of cheese."
-        },
         "wastePct": {
           "label": "Waste, in percent",
           "helper": "What spills, is tasted or does not sell. 5% means one kilo in 20 does not sell."
         },
         "packaging": {
-          "label": "Packaging per kilo",
           "helper": "The jars, bags and labels for one kilo."
         },
         "quantity": {
@@ -11104,6 +11086,7 @@
         "upload_failed_fallback": "Upload error. Please try again",
         "name_required": "Product name is required",
         "cost_invalid": "Enter an amount in shekels, e.g. 12.50",
+        "number_invalid": "Enter a number, e.g. 12",
         "price_required": "When you fill «up to», fill «from» too",
         "price_min_too_low": "Price must be at least 1 ₪",
         "price_too_high": "Price can't exceed 10,000 ₪",
@@ -11191,7 +11174,42 @@
         "cost_materials_placeholder": "e.g. 18",
         "cost_labour_label": "Your work",
         "cost_labour_placeholder": "e.g. 25",
-        "cost_calculator_link": "Not sure how much? Open the pricing calculator",
+        "cost_calc_open": "Work out what it costs me",
+        "cost_calc_result": "{unit, select, kg {Each kilo costs} g100 {Every 100 g costs} other {Each unit costs}} you ₪{materials} in ingredients and packaging, and ₪{labour} in work",
+        "cost_calc_result_materials": "{unit, select, kg {Each kilo costs} g100 {Every 100 g costs} other {Each unit costs}} you ₪{materials} in ingredients and packaging",
+        "cost_calc_result_labour": "{unit, select, kg {Each kilo costs} g100 {Every 100 g costs} other {Each unit costs}} you ₪{labour} in work",
+        "cost_calc_need": "To calculate, fill in what the ingredients cost and how much one batch makes",
+        "cost_calc_too_high": "That comes to more than ₪{max, number}. Check the numbers you filled in",
+        "cost_calc_use": "Fill these numbers in the fields",
+        "cost_calc_full": "To the full calculator, which also helps you set a selling price",
+        "cost_calc_fields_kg": {
+          "units": {
+            "label": "How many kilos one batch makes",
+            "helper": "Weigh what you sell: 2.5 kilos of jam, 4 kilos of cheese."
+          },
+          "packaging": {
+            "label": "Packaging per kilo"
+          }
+        },
+        "cost_calc_fields": {
+          "ingredients": {
+            "label": "What the ingredients cost for one batch"
+          },
+          "units": {
+            "label": "How many units one batch makes",
+            "helper": "Count what you sell: 20 cookies, 40 packs of cheese, 12 dozen eggs."
+          },
+          "minutes": {
+            "label": "Minutes of work for one batch"
+          },
+          "hourlyRate": {
+            "label": "Hourly wage",
+            "helper": "What you would pay someone to do the work for you. Your own time costs money too."
+          },
+          "packaging": {
+            "label": "Packaging per unit"
+          }
+        },
         "stamp_label": "Supervision on the package (optional)",
         "stamp_help": "Is a supervising body printed on the package? Write its name as printed and upload a photo of the stamp. The kashrut details appear on the product after a check.",
         "stamp_placeholder": "e.g.: Badatz Chabad community, Bat Hefer",

@@ -1048,12 +1048,6 @@ export const GUIDE_CLAIMS = {
       { says: "an event order needs a quantity as well", check: "vitest:__tests__/PricingCalculator.test.jsx::no price without a batch yield, or without a quantity in an event order; empty and negative costs count as 0" },
     ],
   },
-  "guides.pricing_calculator.fields.units.label": {
-    sha: "52eb1aa52322",
-    claims: [
-      { says: "the costs of one batch are split over the units it yields", check: "vitest:__tests__/PricingCalculator.test.jsx::splits a batch: 120 ingredients and 90 min at 60/h for 12 cookies, 1 packaging, 50%" },
-    ],
-  },
   "process.badge.absence_h3": { sha: "f7e28a2c4498", noClaim: "a question; its answer carries the claims" },
   "process.matrix.intro": {
     sha: "c2588e350425",
