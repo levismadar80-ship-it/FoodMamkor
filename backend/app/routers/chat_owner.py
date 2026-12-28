@@ -322,7 +322,11 @@ def owner_chat(
 ) -> OwnerChatResponse:
     """Answer the owner inside her dashboard, or hand back a page draft."""
     api_messages = _messages(body)
-    lines = LINES[body.locale]
+    question = next(
+        (m["content"] for m in reversed(api_messages) if m["role"] == "user"), ""
+    )
+    answer_lang = owner_assistant.answer_language(question, body.locale)
+    lines = LINES[answer_lang]  # the fixed lines and cards follow her question too
     ctx = _context(db, user, body.section)
     client = site_chat._get_client()
     if client is None:
@@ -332,10 +336,6 @@ def owner_chat(
     if not ai_budget.allow("fast"):
         return OwnerChatResponse(reply=lines["offline"])
     rescue_on = site_chat._rescue_knowledge() is not None
-    question = next(
-        (m["content"] for m in reversed(api_messages) if m["role"] == "user"), ""
-    )
-    answer_lang = owner_assistant.answer_language(question, body.locale)
     ctx.topics = owner_assistant.topics(rescue_on)
     prompt = owner_assistant.system_prompt(
         rescue_on=rescue_on,
@@ -357,7 +357,13 @@ def owner_chat(
         "system": [
             cached_text_block(prompt),
             {"type": "text", "text": ctx.facts_block},
-            {"type": "text", "text": owner_assistant.ANSWER_LANGUAGE[answer_lang]},
+            {
+                "type": "text",
+                "text": (
+                    f"{owner_assistant.ANSWER_LANGUAGE[answer_lang]}\n"
+                    f"{owner_assistant.LAST_LINE}"
+                ),
+            },
         ],
         "tools": tools,
     }
@@ -369,6 +375,7 @@ def owner_chat(
             user,
             api_messages,
             answer_lang=answer_lang,
+            rescue_on=rescue_on,
         )
     except Exception as e:  # noqa: BLE001 — network/quota; the widget stays up
         logger.warning("owner chat completion failed: %s", e)
