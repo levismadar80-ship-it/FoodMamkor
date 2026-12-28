@@ -19,6 +19,7 @@ from app.models.catalog import (
     ProductOptionLink,
     ProductVariant,
 )
+from app.models.product_orders import ProducerOrderSettings
 from app.schemas.producer_out import ProducerDetailOut
 from scripts import _seed_type_demos_data as photos
 from scripts import copy_live_businesses as script
@@ -203,8 +204,10 @@ def test_every_field_of_the_public_page_is_decided_once():
 
 
 def test_no_contact_owner_text_or_photo_of_the_business_reaches_a_row(site):
-    assert script.write_copies(site, [_page()]) == (1, 0)
+    assert script.write_copies(site, [_page(order_cancel_cutoff_hours=12)]) == (1, 0)
     producer = _written(site)
+    # The source cutoff is a derived order-setting value, not a copied column.
+    assert site.query(ProducerOrderSettings).filter_by(producer_id=producer.id).count() == 0
     rows = [
         producer,
         *producer.products,

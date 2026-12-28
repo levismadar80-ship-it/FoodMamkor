@@ -242,6 +242,7 @@ POST /producers/{producer_id}/report	none: customer or visitor action, not a bus
 GET /producers/{producer_id}/restock-requests/mine	none: customer or visitor action, not a business tool
 GET /producers/{producer_id}/reviews	none: a public read; signing in only adds detail
 POST /producers/{producer_id}/reviews	none: customer or visitor action, not a business tool
+GET /producers/{producer_id}/seller	none: customer or visitor action, not a business tool
 DELETE /producers/{producer_id}/slot-alert	none: customer or visitor action, not a business tool
 PUT /producers/{producer_id}/slot-alert	none: customer or visitor action, not a business tool
 GET /producers/{producer_id}/slot-alerts/mine	none: customer or visitor action, not a business tool
