@@ -207,7 +207,10 @@ and use the work, even for commercial purposes, all without asking permission.
 
 `frontend/public/icons/product-groups.svg`, built by
 `frontend/scripts/build-group-icons.mjs` from: Phosphor Icons (MIT), the
-category glyphs above (`OliveOil`, `Hive`, `Apple`, `Meat`, `Chocolate`),
-IconOven `soybean` (MIT, Appic Marketing, <https://iconoven.com/icons>, copied
-verbatim) and four icons drawn for this site (`warm-bowl`, `roulade`,
+category glyphs above (`OliveOil`, `Hive`, `Apple`, `Meat`, `Chocolate`,
+`Candle`), IconOven (MIT, Appic Marketing, <https://iconoven.com/icons>, copied
+verbatim: `soybean`, `pretzel`, `donut-sprinkle`, `macaron`, `candy`,
+`croissant`, `strawberry`, `grapes`, `watermelon`, `tomato`, `eggplant`,
+`onion`, `corn`, `pumpkin`, `mushroom`, `noodles`, `spaghetti`, `dumpling`,
+`sushi`, `milk`, `sausage`, `olive-branch`) and four icons drawn for this site (`warm-bowl`, `roulade`,
 `dessert-cup`, `muffin`).
