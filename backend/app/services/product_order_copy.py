@@ -43,7 +43,7 @@ BUYER_CANCELLED_SUBJECT = "הזמנה בוטלה"
 BUYER_CANT_COME_SUBJECT = "בקשה לתאם מועד איסוף אחר"
 BUYER_CANT_COME_BODY = (
     "התקבלה בקשה מ{customer}: לא מסתדר להגיע לאיסוף ב{day}, {hours}. "
-    "כדאי לחזור לתיאום.\nלפרטי ההזמנה: {link}"
+    "צרו קשר כדי לקבוע מועד אחר.\nלפרטי ההזמנה: {link}"
 )
 # MEH-4467 (Fable's wording, approved by Sapir 24/12): what the business hears,
 # by email, about a move it did not make. A custom request got a price, not a

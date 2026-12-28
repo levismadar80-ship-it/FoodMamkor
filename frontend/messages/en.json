@@ -598,7 +598,7 @@
       "group_buy_join_blocked_no_shows": "You can't join right now: there were two no-shows in the last 30 days. If this is a mistake, write to us.",
       "group_buy_join_not_found": "Join not found",
       "group_buy_joining_paused": "The business paused joining for this group",
-      "group_buy_last_call_cancel_refused": "In the last 24 hours you can't cancel if it would drop the group below its target",
+      "group_buy_last_call_cancel_refused": "You can't cancel now: less than 24 hours are left, and without you the group would drop below its target",
       "group_buy_last_call_outside_refused": "In the last 24 hours before the deadline, the group can't be brought below its goal",
       "group_buy_max_below_joined": "{joined_people, plural, one {One person has already joined} other {# people have already joined}}, so the limit can't be lower than that",
       "group_buy_max_below_target": "The maximum can't be lower than the target ({min_participants} participants)",
@@ -782,8 +782,8 @@
       "orders_period_invalid": "Invalid period",
       "orders_export_too_many": "There are too many orders for one file. You can download one month at a time.",
       "order_payment_future_day": "The payment date cannot be after today",
-      "order_window_unknown_point": "This pickup point isn't one of the business's points",
-      "order_window_unknown_zone": "This delivery zone isn't one of the business's zones",
+      "order_window_unknown_point": "This point isn't one of your pickup points. Choose another one.",
+      "order_window_unknown_zone": "This area isn't one of your delivery areas. Choose another one.",
       "orders_on_behalf_needs_business_id": "This business has no saved business ID number yet, so orders can't be turned on. The owner adds it on the dashboard, in the «Orders» tab.",
       "product_price_max_below_min": "«Price to» must be equal to or higher than «Price from»",
       "product_price_max_needs_min": "«Price to» needs «Price from» too",
@@ -1466,7 +1466,7 @@
       "verified_popover_body_license": "The business showed a valid license.{hasDate, select, yes { We checked it on {date}.} other {}}",
       "verified_popover_body_exemption": "The business showed a license exemption.{hasDate, select, yes { We checked it on {date}.} other {}}",
       "verified_popover_body_cosmetics": "The business showed cosmetics-sector documents.{hasDate, select, yes { We checked them on {date}.} other {}}",
-      "verified_popover_body_generic": "The business showed us a document.{hasDate, select, yes { We checked it on {date}.} other {}}",
+      "verified_popover_body_generic": "The business showed us a document about its activity.{hasDate, select, yes { We checked it on {date}.} other {}}",
       "verified_popover_link": "How do we verify?"
     },
     "detail": {
@@ -1599,7 +1599,7 @@
           "vacation_no_date": "Temporarily closed",
           "orders_closed": "Orders are closed now · reopening {day} at {time}",
           "orders_closed_short": "Orders open {day} at {time}",
-          "preorder": "Pre-order · Order hours from {day} at {time}",
+          "preorder": "You can pre-order · Order hours start {day} at {time}",
           "preorder_no_time": "Pre-order",
           "orders_open": "Open for orders · until {time}",
           "opening_soon": "Opens {date}"
@@ -1830,7 +1830,7 @@
         "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it.",
         "shipping": "Nationwide shipping",
         "shipping_day": "The parcel goes out on {day}.",
-        "shipping_transit": "{days, plural, one {It usually arrives a business day later.} other {It usually arrives # business days later.}}",
+        "shipping_transit": "{days, plural, one {It usually arrives within a business day.} other {It usually arrives within # business days.}}",
         "delivery_city_only": "Delivery fees and times are set by city. The full address goes to the business with the order.",
         "save_address_for_later": "Save this address in this browser for next time",
         "use_saved_address": "Use saved address: {place}",
@@ -5130,7 +5130,7 @@
       "empty_events_title": "No upcoming events right now",
       "empty_events_body": "When a business publishes an event, it will appear here.",
       "empty_experiences_title": "New experiences on the way",
-      "empty_experiences_body": "We're still gathering businesses that host workshops in your area",
+      "empty_experiences_body": "No workshops are open for sign-up right now. New ones will appear here.",
       "empty_experiences_cta": "Hosting an experience? Add it",
       "host_gate": {
         "title_experiences": "To add an experience, sign up as a business",
@@ -7731,7 +7731,7 @@
         "s0": {
           "i0": "Work out what the ingredients for one unit cost, at the price you pay today.",
           "i1": "Add packaging and delivery: a jar, a label, a box, fuel.",
-          "i2": "Add your time: the minutes one unit takes, times the hourly wage you'd pay someone else.",
+          "i2": "Add your time: divide the hourly wage you'd pay someone else by 60, and multiply by the minutes one unit takes.",
           "i3": "Add a fixed percentage for overheads and profit, and check it once a year.",
           "i4": "In your shop, price a clear unit, like a jar, a kilo or a box, and add any delivery fee or minimum order.",
           "i5": "Update the price when ingredients go up, and once a year before your busy season."
@@ -8542,7 +8542,7 @@
           "rating_sub_template": "From {count, plural, one {# review} other {# reviews}}"
         },
         "views_chart_title": "Views over the last 30 days",
-        "views_chart_tooltip": "Daily graph of shop views. Each point = one day. Compare to your marketing days on Instagram or in groups.",
+        "views_chart_tooltip": "How many people viewed your shop each day. It shows whether a post on Instagram or in a group brought visits.",
         "views_chart_aria": "Views over the last 30 days chart",
         "views_chart_empty": "No data yet",
         "top_cities_title": "Top cities",
@@ -8861,7 +8861,7 @@
       "strength": {
         "heading": "How complete your shop is",
         "tooltip": "Score across 6 criteria: photo, description, active product, delivery area, first review, verified phone. Above 80%, customers trust more.",
-        "label_weak": "Your shop is missing details, and customers don't see you",
+        "label_weak": "Your shop is missing details, so it's harder to find you",
         "label_ok": "OK, but there's room to improve",
         "label_strong": "Almost complete",
         "label_perfect": "Complete shop",
@@ -9406,7 +9406,7 @@
           "raw_materials": "Where do your ingredients come from?",
           "how_made": "How do you make or grow your products?",
           "freezing_serving": "Can the products be frozen? How do I heat and serve them?",
-          "order_changes": "Can I change or cancel an order?",
+          "order_changes": "Until when can I change or cancel an order?",
           "business_sales": "Do you also sell to businesses and restaurants?"
         }
       },
@@ -11256,7 +11256,7 @@
         },
         "primary_must_be_branch": "The primary location must be a branch. If the business has no physical address, the primary location can be left empty.",
         "one_primary_required": "Exactly one primary location is required",
-        "last_market_stand": "This is the business’s only stand. First mark another way to buy from you under “Delivery & pickup”.",
+        "last_market_stand": "You can't remove the business’s only stand. First mark another way to buy from you under “Delivery & pickup”.",
         "location_has_reserved_bags": "The location was not deleted, because customers reserved bags to pick up there. Wait until the pickup ends, or cancel those bags under “Surprise bags”, then delete again"
       },
       "count_summary": "{count, plural, one {One location} other {# locations}}"
@@ -11504,7 +11504,7 @@
     "groups": {
       "admin-verified": {
         "heading": "Checked by us",
-        "intro": "The business showed us a document. <link>How we check</link>"
+        "intro": "The business showed us a document about its activity. <link>How we check</link>"
       },
       "editorial": {
         "heading": "Editors' pick",
@@ -11897,7 +11897,7 @@
       "typical": "Usually: {items}",
       "allergens_title": "Allergens",
       "cancel_until": "Free cancellation until {time}",
-      "no_cancel": "This bag can no longer be cancelled",
+      "no_cancel": "Please note: if you reserve now, you won't be able to cancel on the site",
       "cancelled": "Your reservation is cancelled, and the bag is back on the list.",
       "allergens_declared": "Contains: {list} · as declared by the business",
       "allergens_undeclared": "The business didn't list allergens. Ask before pickup.",
@@ -12138,8 +12138,8 @@
       "how_3_deposit": "Pay the business the rest and take your bag.",
       "cancel_title": "Cancelling",
       "cancel_body": "Free cancellation until {time}. After that the reservation stands.",
-      "cancel_passed": "The free-cancellation time has passed, so a reservation made now stands.",
-      "no_show": "If you miss two pickups within 30 days, you can't reserve bags for a while. Can't make it? Please cancel.",
+      "cancel_passed": "If you reserve now, you won't be able to cancel on the site. The free-cancellation time has passed.",
+      "no_show": "Can't make it? Cancel in advance. If you miss two pickups within 30 days, you can't reserve bags for up to 30 days.",
       "business_link": "Go to {name}",
       "state_sold_out": "This bag is sold out for today.",
       "state_cancelled": "The business cancelled today's bag.",
@@ -13213,7 +13213,7 @@
     "setup_3_see": "An “Add” button next to the product in your shop.",
     "setup_4": "Turn on “Take orders on the site”",
     "setup_4_alt": "The Take orders on the site switch, on",
-    "setup_4_body": "Tap the switch until it turns green.",
+    "setup_4_body": "Tap the switch. When it is green, customers can order from you on the site.",
     "setup_4_see": "“All set. Customers can order from your shop.”",
     "setup_5": "Check it as a customer",
     "setup_5_alt": "Preview: how customers see the order",
@@ -13227,7 +13227,7 @@
     "more_courier_title": "A courier or delivery company",
     "more_courier_body": "A courier who takes deliveries by WhatsApp or email? Add their number or email exactly as above, and choose “Deliveries only”. Once they confirm, every new delivery reaches them with the customer's address and phone. An automatic link to a delivery company's system doesn't exist yet.",
     "share_title": "Now tell your customers",
-    "share_body": "The same screen has a ready message called “What's on this week”: what can be ordered, on which days, and a link to your shop. Tap “Send on WhatsApp” and choose who gets it, a group or your status.",
+    "share_body": "The “Orders” tab, under “Products”, has a ready message called “What's on this week”: what can be ordered, on which days, and a link to your shop. Tap “Send on WhatsApp” and choose who gets it, a group or your status.",
     "share_repeat": "Have regular customers? Tell them that once they sign in, they can tick “Order this again every week” in the order form. The order will reach you every week, for the same day of the week. It is not offered with alcohol, with a product ordered more than a week ahead, or for a parcel sent across the country.",
     "faq_title": "Questions",
     "faq_whatsapp_q": "I already take orders on WhatsApp",
@@ -13881,14 +13881,14 @@
     "sheet_label": "Order this again every week",
     "sheet_hint": "Every {day} at {time}, at that week's price. You can stop any time.",
     "sheet_hint_no_slot": "Once you pick a time, the same order is sent again every week on the same day and time.",
-    "status_active": "Weekly order: every {day} at {time}. Next week's order is sent to the business after this week's time.",
+    "status_active": "Weekly order: every {day} at {time}. The next order is sent to the business after this week's pickup or delivery.",
     "status_stopped": "The weekly order was stopped. No new order will be sent from it.",
     "stop": "Stop the weekly order",
     "stop_confirm": "Stop the weekly order? Orders already sent stay as they are.",
     "stop_yes": "Yes, stop it",
     "badge": "Weekly order",
     "badge_stopped": "Stopped weekly order",
-    "business_line": "Repeats every {day} at {time}. Next week's order is made after this week's time.",
+    "business_line": "Repeats every {day} at {time}. The next order arrives after this week's pickup or delivery.",
     "failed": "We couldn't stop it. Please try again."
   },
   "hub_faq": {
@@ -14169,7 +14169,7 @@
       "maps": {
         "title": "When people search for your business on Google Maps, does it show up?",
         "a": {
-          "yes_reviews": "Yes, with more than 20 reviews",
+          "yes_reviews": "Yes, with 20 reviews or more",
           "yes_no_reviews": "Yes, but no reviews",
           "unsure": "Not sure",
           "no_place": "We have no fixed place customers come to",
@@ -14597,7 +14597,7 @@
       },
       "sold_out": {
         "q": "What if a product has sold out?",
-        "a": "At some businesses that take orders on the site, the page says how many are left when only a few units of a product remain. Next to a product the business marked as sold out you can tap «Notify me». You need to be signed in, and when the business brings the product back we email you."
+        "a": "At businesses that take orders on the site, tap «Notify me» next to the sold-out product, and we email you when the business brings it back. You need to be signed in. When only a few units are left, the page sometimes says how many."
       },
       "my_area": {
         "q": "There are no businesses near me. What now?",

@@ -158,7 +158,7 @@ export const ORDER_AND_PRICE_CLAIMS = {
     ],
   },
   "pricing.page.coming_disputeDays": {
-    sha: "7dd9df81e670",
+    sha: "41f861180542",
     claims: [
       { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
     ],
