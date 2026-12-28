@@ -601,7 +601,7 @@ export const GUIDE_CLAIMS = {
     sha: "18a7d0b88363",
     claims: [
       { says: "each pickup point has its own row on the page", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1512: renders a row per pickup location — label, city subline, hours, Waze nav" },
-      { says: "a point shows its days, order cutoff and next pickup", check: "vitest:__tests__/PickupSchedule.test.jsx::one day: «איסוף ביום חמישי», own cutoff, next pickup tomorrow" },
+      { says: "a point shows its days, order cutoff and next pickup", check: "vitest:__tests__/PickupSchedule.test.jsx::one day: own cutoff and next pickup tomorrow, the day said once" },
       { says: "delivery areas show under their days", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1305 A: 2+ distinct days group under day headers" },
     ],
   },
@@ -641,13 +641,13 @@ export const GUIDE_CLAIMS = {
     sha: "5ba4f8a2a8f0",
     claims: [
       { says: "each pickup point has its own row on the page", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1512: renders a row per pickup location — label, city subline, hours, Waze nav" },
-      { says: "a point shows its days, order cutoff and next pickup", check: "vitest:__tests__/PickupSchedule.test.jsx::one day: «איסוף ביום חמישי», own cutoff, next pickup tomorrow" },
+      { says: "a point shows its days, order cutoff and next pickup", check: "vitest:__tests__/PickupSchedule.test.jsx::one day: own cutoff and next pickup tomorrow, the day said once" },
     ],
   },
   "guides.delivery_days.body.s21.i1": {
     sha: "08cb1a0f9e73",
     claims: [
-      { says: "a point shows its days, order cutoff and next pickup", check: "vitest:__tests__/PickupSchedule.test.jsx::one day: «איסוף ביום חמישי», own cutoff, next pickup tomorrow" },
+      { says: "a point shows its days, order cutoff and next pickup", check: "vitest:__tests__/PickupSchedule.test.jsx::one day: own cutoff and next pickup tomorrow, the day said once" },
       { says: "with several points the customer picks one, with its date, before WhatsApp", check: "vitest:__tests__/HandoverChooser.test.jsx::open: one row per option, soonest first, each with its date" },
       { says: "the WhatsApp message names the point and date", check: "vitest:__tests__/HandoverChooser.test.jsx::a row opens WhatsApp naming that point and date" },
       { says: "the example is the message the site writes", check: () => he.handover_choice.wa_pickup_dated.startsWith("אשמח להזמין לאיסוף ב״{place}״ ב{date}") },

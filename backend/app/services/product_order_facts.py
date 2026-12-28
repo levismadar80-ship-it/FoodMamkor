@@ -22,7 +22,7 @@ from app.models.product_orders import ProductOrder
 from app.models.utc_datetime import as_utc
 from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 from app.services import whatsapp_templates as wt
-from app.services.address_line import address_line
+from app.services.address_line import address_line, place_once
 from app.services import product_order_gift as gifts  # MEH-4876
 from app.services import product_order_copy as hebrew
 from app.services.buyer_language import buyer_locale
@@ -69,7 +69,7 @@ def business_pickup_place(order: ProductOrder) -> str | None:
     buyer-side privacy rule does not apply."""
     if order.fulfilment != "pickup" or not order.place_label:
         return None
-    return one_line(str(order.place_label))
+    return one_line(place_once(str(order.place_label)))  # MEH-4467
 
 
 def one_line(place: str | None) -> str | None:

@@ -28,6 +28,7 @@ import { giftBody } from "@/lib/order-gift"; // MEH-4876
 import { rememberAddedOrder } from "@/lib/added-order";  // MEH-4200
 import { freeItemsBody } from "@/lib/manual-free-lines"; // MEH-4518
 import { nationalFor } from "@/lib/phone";  // MEH-4465
+import { pickupPointName } from "@/lib/pickup-point-name";
 import { humanCheck } from "@/lib/human-check"; // MEH-4467
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -158,13 +159,14 @@ export function quoteBody({ producerId, picks, fulfilment, city, free }) {
 }
 
 /**
- * «{label}, {city}» for a pickup point, the city left off when the label is it.
+ * «{label}, {city}» for a pickup point, the city left off when the label says it.
  * @param {{ label?: string | null, address?: string | null, city?: string | null }} point
  * @param {(city: string) => string} [cityLabel] MEH-4467: the town as the page shows it
  */
 function pointText(point, cityLabel = String) {
   const city = (point.city ?? "").trim();
-  const name = (point.label || point.address || "").trim();
+  if (point.label?.trim()) return pickupPointName(point, cityLabel);
+  const name = (point.address || "").trim();
   if (!city || city === name) return cityLabel(name);
   return name ? `${name}, ${cityLabel(city)}` : cityLabel(city);
 }

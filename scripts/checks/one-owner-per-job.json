@@ -275,6 +275,18 @@
           "note": "shows the saved choice on the owner's card; decides nothing."
         }
       ]
+    },
+    {
+      "id": "pickup-point-name",
+      "what": "join a point's own name with its city (the owner's name often holds the city or the pickup days, so each is said once)",
+      "owner": "frontend/lib/pickup-point-name.js",
+      "signal": "\\.label\\b[^;]{0,80}\\.city\\b[^;]*\\.join\\(|\\$\\{[^}]*\\.label\\b[^}]*\\}[^`]{0,20}\\$\\{[^}]*\\.city\\b|\\blabelNamesCity\\(",
+      "known": [
+        {
+          "file": "frontend/lib/label-names-city.js",
+          "note": "defines the test for a named city that the owner file asks."
+        }
+      ]
     }
   ]
 }

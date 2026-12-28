@@ -28,6 +28,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
 import { addressLine } from "@/lib/address-line";
 import { isolate } from "@/lib/bidi";
+import { placeOnce } from "@/lib/pickup-point-name"; // MEH-4467
 import { tokenFromHash } from "@/lib/buyer-order";
 import { telHref } from "@/lib/contact-method";
 import { deliveryNavLinks } from "@/lib/nav-links";
@@ -135,7 +136,7 @@ function HandoverList({ list, busy, onRefresh }) {
     <div className="space-y-4" data-clarity-mask="true" data-testid="handover-list">
       <div>
         <PageTitle kind="tool">{t(pickup ? "heading_pickup" : "heading_delivery", { day })}</PageTitle>
-        <p className="text-sm text-fg-muted">{[list.business_name, list.place_label].filter(Boolean).map(isolate).join(" · ")}</p>
+        <p className="text-sm text-fg-muted">{[list.business_name, placeOnce(list.place_label)].filter(Boolean).map(isolate).join(" · ")}</p>
       </div>
       {orders.length === 0 ? (
         <p className="text-fg-muted" data-testid="handover-empty">{t("empty")}</p>

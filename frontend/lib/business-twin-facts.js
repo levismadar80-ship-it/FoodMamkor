@@ -16,7 +16,7 @@
  */
 import { createTranslator } from "next-intl";
 import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
-import { labelNamesCity } from "./label-names-city.js";
+import { pickupPointName } from "./pickup-point-name.js";
 import { ALLERGEN_CODES, allergensDeclared } from "./allergens.js";
 import { isOnVacation } from "./availability.js";
 import { contactHref } from "./contact-method.js";
@@ -190,8 +190,7 @@ function areaLines(p, t, locale, ownFee) {
 function pickupLine(loc, t, locale) {
   const days = (loc.pickup_days || []).filter(Boolean);
   const hours = loc.opening_hours ? weekHoursText(oneLine(loc.opening_hours), t) : "";
-  const [label, city] = [oneLine(loc.label), oneLine(loc.city)];
-  const place = joined([label, !labelNamesCity(label, city) && city], ", ");
+  const place = pickupPointName({ label: oneLine(loc.label), city: oneLine(loc.city) });
   // A name or hours that already say the pickup days make the days line a repeat.
   const showDays = days.length > 0 && !days.every((/** @type {string} */ d) => `${place} ${hours}`.includes(d));
   return `- ${t(`${DELIVERY}.pickup`)}: ${joined([

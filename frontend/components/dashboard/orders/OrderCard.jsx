@@ -43,6 +43,7 @@ import { addressLine } from "@/lib/address-line";
 import { dayLabel, estimateKind, handoverOf, hhmm, localPhone, nothingOwed, totalKey, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { canEditLines } from "@/lib/order-edit";  // Refs MEH-3962
 import { isolate } from "@/lib/bidi";  // MEH-3978
+import { placeOnce } from "@/lib/pickup-point-name"; // MEH-4467
 import OrderActions from "./OrderActions";
 import OrderEditDialog from "./OrderEditDialog";
 import OrderEditResult from "./OrderEditResult";
@@ -344,7 +345,7 @@ function OrderHead({ order, hideStatus, onChanged }) {
       {/* MEH-4205: the owner view sends place_label only when it tells orders apart (order_places.only_places) */}
       {order.place_label && (
         <p className="text-sm text-fg-muted" data-testid="order-place">
-          {t(order.fulfilment === "delivery" ? "card.place_delivery" : "card.place_pickup", { place: isolate(order.place_label) })}
+          {t(order.fulfilment === "delivery" ? "card.place_delivery" : "card.place_pickup", { place: isolate(placeOnce(order.place_label)) })}
         </p>
       )}
       {/* Sapir 15-16/12: what the buyer answered to the day-before WhatsApp. Its own

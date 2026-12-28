@@ -53,6 +53,7 @@ import PageTitle from "@/components/ui/PageTitle";
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
 import { useCityLabel } from "@/lib/place-names-context";
+import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
@@ -171,6 +172,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   const hasCoords = event.lat != null && event.lng != null;
   // Waze / Google from the address when there is no map point (organizer
   // events have none) — MiniMap carries its own buttons when there is one.
+  // MEH-4467: «שוק האיכרים בחיפה» already says it; in English the city's name is the part she can read.
+  const placeSaysCity = cityLabel(event.city) === event.city && endsInCity(event.location, event.city); // guard-ok: asks if the page shows the town as stored or translated
   const nav = hasCoords ? null : addressNavLinks(event.location, event.city);
   // Upcoming events of the same owner, this one excluded. On a past event the
   // first of them is «the next one» (shown under the notice, not repeated).
@@ -295,7 +298,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                   <span className={infoIcon}><MapPin size={18} aria-hidden="true" /></span>
                   <div className="min-w-0">
                     <p className="font-semibold text-text">{event.location || cityLabel(event.city)}</p>
-                    {event.location && event.city && <p className="text-sm text-fg-muted">{cityLabel(event.city)}</p>}
+                    {event.location && event.city && !placeSaysCity && <p className="text-sm text-fg-muted">{cityLabel(event.city)}</p>}
                   </div>
                 </div>
                 {nav && <AddressNavLinks links={nav} testId="event-nav-links" />}

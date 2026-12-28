@@ -61,7 +61,7 @@ from app.services.product_order_paid import (
 from app.services.product_order_gift import gift_view  # MEH-4876
 from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
-from app.services.address_line import address_line  # MEH-3959
+from app.services.address_line import address_line, place_once  # MEH-3959
 from app.services import order_places  # MEH-4205
 from app.services.product_order_customers import (  # MEH-3962
     customer_no_show_counts,
@@ -345,9 +345,9 @@ class _BuyerFacts:
             # The street stays as public as the point is
             # (order_places.point_text).
             if loc is not None:
-                return order_places.point_text(loc) or None
+                return place_once(order_places.point_text(loc)) or None  # MEH-4467
         if order.place_label:
-            return str(order.place_label)
+            return place_once(str(order.place_label))
         return _location_text(self.primary.get(order.producer_id))
 
     def pickup_note(self, order: ProductOrder) -> str | None:

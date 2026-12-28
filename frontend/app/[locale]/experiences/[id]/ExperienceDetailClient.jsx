@@ -61,6 +61,7 @@ import MiniMap from "@/components/MiniMapLazy";
 import OffNotice from "@/components/ui/OffNotice";
 import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
+import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
@@ -264,6 +265,8 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const hasCoords = ex.lat != null && ex.lng != null;
   // Address-built Waze / Google only for a public venue: a home address is
   // gated (MEH-1417) and must not leak through a link either.
+  // MEH-4467: «שוק האיכרים בחיפה» already says it; in English the city's name is the part she can read.
+  const placeSaysCity = cityLabel(ex.city) === ex.city && endsInCity(ex.address, ex.city); // guard-ok: asks if the page shows the town as stored or translated
   const nav = !hasCoords && ex.location_type === "public" ? addressNavLinks(ex.address, ex.city) : null;
   const day = formatEventDate(shownDate, locale, { day: "numeric" });
   // MEH-2989: the tile is 44px wide — an English month name needs the short form.
@@ -479,7 +482,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 <div className={infoRow}>
                   <span className={infoIcon}><MapPin size={18} aria-hidden="true" /></span>
                   <p className="text-text" data-testid="experience-place">
-                    {[cityLabel(ex.city), ex.address, placeLabel].filter(Boolean).join(" · ")}
+                    {[!placeSaysCity && cityLabel(ex.city), ex.address, placeLabel].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 {nav && <AddressNavLinks links={nav} testId="experience-nav-links" />}

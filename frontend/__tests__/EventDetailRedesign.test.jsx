@@ -127,6 +127,16 @@ describe("MEH-2548 — when chip", () => {
   });
 });
 
+describe("MEH-4467 — the place says its city once", () => {
+  it.each([
+    ["שוק האיכרים בתל אביב", 0],
+    ["האנגר 11", 1],
+  ])("%s", async (location, cityLines) => {
+    await renderEvent({ location });
+    expect(screen.queryAllByText("תל אביב", { exact: true })).toHaveLength(cityLines);
+  });
+});
+
 describe("MEH-2548 — navigation from the address", () => {
   it("no map point → Waze + Google built from place and city", async () => {
     await renderEvent();

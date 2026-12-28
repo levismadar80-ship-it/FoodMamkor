@@ -177,3 +177,8 @@ def follow_town(
     if not (place.city or "").strip() or town_key(place.city) == town_key(town_before):
         return
     place.lat, place.lng = city_centroid(db, place.city) or (None, None)
+
+
+def bundled_city_names() -> tuple[str, ...]:
+    """Every town name in the bundled file (services/address_line.py)."""
+    return tuple(_bundled()[0])
