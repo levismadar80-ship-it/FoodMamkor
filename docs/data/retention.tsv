@@ -69,10 +69,10 @@ holiday_campaigns	keep:the site's own mailings, no recipient details	backend/app
 home_product_ratings	keep:public rating; deleted with the product or with her account	backend/app/models/home_products.py
 home_product_whatsapp_clicks	keep:a rating hangs on its click; deleted with the product or with her account	backend/app/models/home_products.py
 home_products	keep:her own listing; deleted with her account	backend/app/models/home_products.py
-inbound_messages	purge:365d after received_at, except a phone's latest message when it is an opt-out word	backend/app/services/retention_messages.py
+inbound_messages	purge:365d after received_at, except a phone's latest message when it is an opt-out word; deleted with an account of that phone, except that word when the account never verified the phone	backend/app/services/retention_messages.py
 kashrut_badge_requests	keep:the certificate behind a badge that is shown; deleted with the business (ON DELETE CASCADE)	backend/app/models/admin_ops.py
-newsletter_past_consents	purge:7 years after ended_at, or with the account	backend/app/services/retention_purge.py
-newsletter_subscribers	keep:proof that she asked for the mail, while subscribed; on unsubscribe the proof moves to newsletter_past_consents; deleted with her account	backend/app/models/engagement.py
+newsletter_past_consents	purge:7 years after ended_at, or with the account when its address is verified	backend/app/services/retention_purge.py
+newsletter_subscribers	keep:proof that she asked for the mail, while subscribed; on unsubscribe the proof moves to newsletter_past_consents; deleted with her account when its address is verified	backend/app/models/engagement.py
 outbound_messages	purge:30d after created_at	backend/app/services/retention_messages.py
 producer_analytics_daily	keep:business-level daily counts only; no request or person identifiers	backend/app/models/analytics.py
 producer_categories	keep:part of the business's page; deleted with the business (ON DELETE CASCADE)	backend/app/models/models.py

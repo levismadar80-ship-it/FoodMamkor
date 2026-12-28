@@ -3,6 +3,7 @@ import path from "path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
 import he from "../../messages/he.json";
+import { discoveryChecks, repeatedFactChecks } from "../_screen-checks.mjs";
 
 /**
  * MEH-4451 — a sentence of ours is said once on a page, not on every row.
@@ -29,8 +30,16 @@ import he from "../../messages/he.json";
  * MAX_TIMES times into a real page and requires the collector to report it.
  * If the collector were dead, that test goes red and every green is void.
  *
- * NOT COVERED: a repeat shorter than MIN_CHARS, a repeat with a placeholder
- * («ב־30 הימים הקודמים: {n}»), one said twice (not three times), pages
+ * A NUMBER SAID TWICE («3 יישובים» in a row's summary and in its button) is
+ * the other half, at the end of this file: repeatedFactChecks, on a phone and
+ * on a desktop, since the desktop is where a closed row's summary meets its
+ * open details (MEH-4467, Sapir 26/12).
+ *
+ * A TAB'S NAME AGAIN AS THE HEADING UNDER IT («מוצרים», 28/12): discoveryChecks
+ * finds it; the last test here blocks on it, at the three widths of a page.
+ *
+ * NOT COVERED: a repeat shorter than MIN_CHARS and with no number in it, a
+ * sentence said twice (not three times), pages
  * outside PAGES, text inside a closed card of an edit group, and the same
  * words reached through two different keys.
  * The heading-vs-intro and in-sentence repeats are the static guard's job.
@@ -233,6 +242,49 @@ for (const role of Object.keys(PAGES) as (keyof typeof PAGES)[]) {
         // a crashed page and measure nothing.
         await expect(page.getByText(he.errors.boundary.heading), `${route} crashed`).toHaveCount(0);
         expect(repeats(await blockCounts(page)), `our text repeated on ${route}`).toEqual([]);
+      });
+    }
+  });
+}
+
+// The seeded businesses with a list of towns, a nationwide delivery and
+// several pickup points, and one page of every other public kind.
+const FACT_PAGES = ["/ruach-hasadeh", "/demo-delivery-pickup", "/", "/producers", "/events", "/group-buys"];
+
+for (const [device, width, height] of [["phone", 390, 844], ["desktop", 1280, 900]] as const) {
+  test.describe(`a number said once — ${device} (MEH-4467)`, () => {
+    test.use({ viewport: { width, height } });
+    for (const route of FACT_PAGES) {
+      test(route, async ({ page }) => {
+        // The cookie bar covers the rows this test taps on a phone.
+        await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+        await open(page, route);
+        await expect(page.getByText(he.errors.boundary.heading), `${route} crashed`).toHaveCount(0);
+        // On a phone the rows are closed: open them, that is where both lines meet.
+        // An opened row leaves this list, so the first closed one is always next.
+        const closed = page.locator('[data-testid^="info-"][data-testid$="-toggle"][aria-expanded="false"]').filter({ visible: true });
+        for (let left = await closed.count(); left > 0; left -= 1) {
+          await closed.first().click();
+          await expect(closed).toHaveCount(left - 1);
+        }
+        const r = await repeatedFactChecks(page);
+        expect(r.metrics.blocks, "no text was read").toBeGreaterThan(0);
+        expect(r.out.map((f) => f.detail), `the same number twice on ${route}`).toEqual([]);
+      });
+    }
+  });
+}
+
+for (const [device, width, height] of [["phone", 390, 844], ["tablet", 768, 1024], ["desktop", 1280, 900]] as const) {
+  test.describe(`a tab's name is not the heading under it — ${device} (MEH-4467)`, () => {
+    test.use({ viewport: { width, height } });
+    for (const route of ["/ruach-hasadeh", "/demo-delivery-pickup"]) {
+      test(route, async ({ page }) => {
+        await open(page, route);
+        // The tab row is what the check reads: without it a green says nothing.
+        await expect(page.getByTestId("section-nav-row"), `no tab row on ${route}`).toBeVisible();
+        const said = (await discoveryChecks(page)).out.filter((f) => f.checkName === "Tab name repeated as heading");
+        expect(said.map((f) => f.detail), `a tab's name twice on ${route}`).toEqual([]);
       });
     }
   });

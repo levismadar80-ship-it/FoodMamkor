@@ -20,8 +20,9 @@ import { useTranslations } from "next-intl";
 import { Copy, PencilSimple } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
+import { buttonLook } from "@/components/ui/button-look";
 
-const LINK = "inline-flex items-center gap-1 border border-border rounded-sm px-3 py-1.5 min-h-touch text-xs hover:bg-green-50 transition";
+const LINK = buttonLook("outlined", "sm");
 
 /**
  * @param {{

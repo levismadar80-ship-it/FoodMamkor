@@ -35,10 +35,11 @@ log = logging.getLogger(__name__)
 CODE_TTL = timedelta(minutes=10)
 MAX_WRONG_TRIES = 5
 # A WhatsApp authentication message costs money and lands on a stranger's
-# phone, so both limits are counted in the table, not per server process:
-# three codes an hour to one phone, and a ceiling on the whole site per day
+# phone, so the limits are counted in the table, not per server process:
+# three codes an hour and eight a day to one phone, and a ceiling on the whole site per day
 # that closes the feature (and shouts) instead of sending without bound.
 CODES_PER_PHONE_PER_HOUR = 3
+CODES_PER_PHONE_PER_DAY = 8  # MEH-4900: three an hour is 72 a day to one person
 CODES_PER_DAY_SITE_WIDE = 500
 
 PHONE_INVALID_DETAIL = "צריך מספר טלפון נייד ישראלי תקין"
@@ -95,10 +96,14 @@ def issue_code(db: Session, phone: str, fixed_code: str | None = None) -> str:
     """
     lock_phone(db, phone)
     now = utc_now()
-    if _count_since(db, now - timedelta(hours=1), phone) >= CODES_PER_PHONE_PER_HOUR:
+    this_hour = _count_since(db, now - timedelta(hours=1), phone)
+    today = _count_since(db, now - timedelta(days=1), phone)
+    if this_hour >= CODES_PER_PHONE_PER_HOUR or today >= CODES_PER_PHONE_PER_DAY:
+        # "In an hour" is only true of the hourly count.
+        later = today >= CODES_PER_PHONE_PER_DAY
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=TOO_MANY_CODES_DETAIL,
+            detail=CODES_UNAVAILABLE_DETAIL if later else TOO_MANY_CODES_DETAIL,
         )
     if _count_since(db, now - timedelta(days=1)) >= CODES_PER_DAY_SITE_WIDE:
         # Fail closed. ERROR so Sentry raises it: either the site is being

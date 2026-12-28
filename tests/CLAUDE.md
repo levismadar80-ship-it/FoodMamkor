@@ -3,7 +3,7 @@
 ## Purpose
 Backend pytest suite. Tests live at the **repo root** `tests/`, not
 `backend/tests/`. The `backend/` package is added to `sys.path` by
-`tests/conftest.py:18-19`.
+`tests/conftest.py`.
 
 ## Canonical pattern
 - `tests/test_api.py` — general API tests organized by `TestX` classes
@@ -23,7 +23,7 @@ Backend pytest suite. Tests live at the **repo root** `tests/`, not
 ## Conventions specific to this dir
 - **Fixtures** from `tests/conftest.py`: `db` (SQLAlchemy session),
   `client` (`TestClient(app)`), factory helpers `make_user`,
-  `make_producer`, `make_category` (lines 95-180). Per-test isolation
+  `make_producer`, `make_category`. Per-test isolation
   via `_clean_tables` autouse fixture (TRUNCATE CASCADE every test). In CI Postgres
   runs without crash safety, which makes that cheap (`_skip_crash_safety`).
 - **Auth headers**: `auth_header(user)` from `tests/conftest.py` —

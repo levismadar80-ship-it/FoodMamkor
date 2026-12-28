@@ -66,6 +66,18 @@ export function addGuestFavorite(id) {
 }
 
 /**
+ * «ביטול» on a removal: back in the place it had.
+ * @param {string | number} id @param {number} place
+ * @returns {boolean} false when it was not put back
+ */
+export function putGuestFavoriteBack(id, place) {
+  const ids = getGuestFavoriteIds();
+  if (ids.includes(String(id))) return true;
+  if (ids.length >= GUEST_FAVORITES_MAX) return false;
+  return writeIds([...ids.slice(0, Math.max(0, place)), String(id), ...ids.slice(Math.max(0, place))]);
+}
+
+/**
  * What a sign-in moves to the account: the list, and the one business the
  * browser could not keep (post-login-action.js), tapped last.
  * @returns {string[]} newest first

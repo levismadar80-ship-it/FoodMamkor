@@ -13,6 +13,7 @@ import {
 import { RUN_FIXTURE_NAME, stableCatalog } from "./_stable-catalog";
 import he from "../../messages/he.json";
 import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
+import { readList } from "./_list-read";
 
 /**
  * Spec:  94-every-page-big-text (MEH-4467)
@@ -235,7 +236,7 @@ test.describe("200% text on the edit form of every business that delivers", () =
   test.use({ storageState: async ({}, use) => use(sessionOf("admin")) });
 
   test("delivery fields, zones and opening hours stay on the screen", async ({ page }) => {
-    const res = await page.request.get("/api/producers?limit=100");
+    const res = await readList(page.request, "/api/producers?limit=100");
     const rows = (await res.json()) as Array<{ id: string; name: string; offers_delivery?: boolean }>;
     // Not stableCatalog: the business it leaves out, «delivery-days-demo», has the zones.
     const delivering = rows
@@ -252,7 +253,7 @@ test.describe("200% text on the edit form of every business that delivers", () =
   // One section a test: all eight in one took 37-47 s on WebKit, of the 45 s a
   // test has, and the last section was cut off (MEH-4888, run 52038596414).
   const firstForm = async (page: Page): Promise<string> => {
-    const res = await page.request.get("/api/producers?limit=100");
+    const res = await readList(page.request, "/api/producers?limit=100");
     const [row] = stableCatalog((await res.json()) as Array<{ id: string }>);
     return `/admin/producers/${row.id}/edit`;
   };
@@ -281,7 +282,7 @@ test.describe("200% text on the edit form of every business that delivers", () =
  * seeded businesses; the first by id has a photo on some seeds only).
  */
 test("200% text on the page of a business with no photo keeps the words of its name", async ({ page }) => {
-  const res = await page.request.get("/api/producers?limit=100");
+  const res = await readList(page.request, "/api/producers?limit=100");
   const rows = stableCatalog((await res.json()) as Array<{ id: string; images?: unknown[] }>);
   const bare = rows.filter((row) => !row.images?.length).slice(0, MOST_BUSINESSES);
   expect(bare.length, "a seeded business has no photo").toBeGreaterThan(0);

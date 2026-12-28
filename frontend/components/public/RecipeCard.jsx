@@ -9,8 +9,8 @@
  * strip on phones — 4:3 photo, title, time/servings — with the next card
  * peeking past the edge so the strip reads as scrollable. The strip's height
  * is the same for 1 recipe or 10 (the old card was a full-width square that
- * filled a phone screen). From md up the same cards sit in a 3-column grid.
- * Card width/snap classes live on the card; the strip is ProducerSections'.
+ * filled a phone screen). From md up it stays one row, with arrows.
+ * The card fills its box: the width is set by the row (ui/CardRail.jsx) or grid.
  *
  * No photo (or a photo that fails to load, MEH-1976): the MEH-2833 name plate
  * — the title in Frank Ruhl 900 on sand + one seed in the recipe's colour.
@@ -34,8 +34,8 @@ export default function RecipeCard({ slug, recipe, byline = null }) {
   const t = useTranslations("recipes.card");
   const totalMin =
     (recipe.prep_time_min || 0) + (recipe.cook_time_min || 0) || null;
-  // Boxes: phone card ≤ 240px; md..lg-1 3-col cell (W - 64)/3, peaking at
-  // ~320px at W = 1023; lg+ ~246px at the max-w-6xl cap. 320 × DPR 2 = 640.
+  // The card fills the box its row or grid gives it: ≤ 240px in a phone's row,
+  // up to ~400px in a tablet's (CardRail). 640 covers all but the widest at DPR 2.
   const imgSrc = optimizeCloudinary(recipe.image_url, {
     aspectRatio: IMAGE_RATIOS.card,
     width: 640,
@@ -50,7 +50,8 @@ export default function RecipeCard({ slug, recipe, byline = null }) {
     <Link
       href={`/${slug}/recipes/${recipe.id}`}
       data-testid="recipe-card"
-      className="group block shrink-0 w-[62%] max-w-[240px] snap-start md:w-auto md:max-w-none rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+      data-row-card=""
+      className="group block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
     >
       <div className="relative w-full aspect-[4/3] rounded-md overflow-hidden bg-background">
         {imgSrc && !imgError ? (
@@ -58,7 +59,7 @@ export default function RecipeCard({ slug, recipe, byline = null }) {
             src={imgSrc}
             alt={recipe.title}
             fill
-            sizes="(max-width: 767px) min(62vw, 240px), (max-width: 1023px) calc(33.33vw - 21.33px), 246px"
+            sizes="(max-width: 767px) 62vw, (max-width: 1023px) 40vw, 360px"
             className="object-cover transition-transform duration-300 ease-quart group-hover:scale-[1.02]"
             onError={() => setFailedSrc(imgSrc)}
           />
@@ -86,9 +87,13 @@ export default function RecipeCard({ slug, recipe, byline = null }) {
           </div>
         )}
       </div>
-      <Heading level={3} size={3} className="mt-2 line-clamp-2 group-hover:text-primary transition-colors" lang={hebrewLang(recipe.title)}>
+      {/* Two shared rows (globals.css «Align within each row only»): the title,
+          then the business and the time, level across a row. */}
+      <div className="pt-2" data-row-card-body="">
+      <Heading level={3} size={3} className="line-clamp-2 group-hover:text-primary transition-colors" lang={hebrewLang(recipe.title)}>
         {recipe.title}
       </Heading>
+      <div>
       {/* MEH-4447: on the home page the card names its business. */}
       {byline && (
         <p className="mt-0.5 text-sm text-fg-muted line-clamp-1" data-testid="recipe-card-byline">
@@ -111,6 +116,8 @@ export default function RecipeCard({ slug, recipe, byline = null }) {
           )}
         </div>
       )}
+      </div>
+      </div>
     </Link>
   );
 }

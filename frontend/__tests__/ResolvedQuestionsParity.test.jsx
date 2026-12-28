@@ -26,7 +26,7 @@
  * scrape sees everything.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 import he from "../messages/he.json";
 
@@ -43,7 +43,7 @@ vi.mock("next-intl", () => ({
 
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
-  return { CaretDown: Stub, ChatCircle: Stub, ArrowDown: Stub, Wallet: Stub };
+  return { CaretDown: Stub, WhatsappLogo: Stub, ArrowDown: Stub, Wallet: Stub };
 });
 
 vi.mock("@/lib/contact-tracking", () => ({
@@ -66,6 +66,7 @@ const labelsFor = () => ({
   deliveryQuestion: chips.delivery_to_my_area,
   orderingQuestion: chips.ordering_q,
   paymentQuestion: chips.payment_q,
+  cancelQuestion: chips.cancel_q,
 });
 
 /**
@@ -334,6 +335,19 @@ describe("the owner's own questions and answers (MEH-3506)", () => {
     expect(items[2]).toMatchObject({ answered: true, channel: null });
   });
 
+  it("the cancel question sits after payment, also when she wrote other answers", () => {
+    const items = both({ ...base, order_cancel_cutoff_hours: 24, faqs: [FAQ(1, "כמה זמן מראש מזמינים?")] });
+    expect(items.map((i) => i.source)).toEqual(["delivery", "payment", "cancel", "faq", "custom", "custom"]);
+  });
+
+  it("0 hours still asks it; no orders on the site, or her own answer, does not", () => {
+    const cancel = (extra) => both({ ...base, ...extra }).filter((i) => i.source === "cancel").length;
+    expect(cancel({ order_cancel_cutoff_hours: 0 })).toBe(1);
+    expect(cancel({ order_cancel_cutoff_hours: null })).toBe(0);
+    expect(cancel({})).toBe(0);
+    expect(cancel({ order_cancel_cutoff_hours: 24, faqs: [FAQ(1, chips.cancel_q)] })).toBe(0);
+  });
+
   it("win over a WhatsApp question and an automatic row that ask the same", () => {
     const items = both({ ...base, faqs: [FAQ(1, "יש  חניה"), FAQ(2, chips.payment_q), FAQ(3, chips.delivery_to_my_area)] });
     expect(items.map((i) => i.source)).toEqual(["faq", "faq", "faq", "custom"]);
@@ -355,18 +369,19 @@ describe("the answer on the page (MEH-3506)", () => {
   it("one question: starts open, and closes on a tap", () => {
     render(<WhatsAppQuestionChips producer={farm([FAQ(1, "יש חניה?", "כן.\nליד השער")])} />);
     expect(screen.getByTestId("owner-faq-answer").textContent).toBe("כן.\nליד השער");
+    expect(screen.getByTestId("owner-faq-answer")).toBeVisible();
     fireEvent.click(screen.getByTestId("quick-answer-toggle"));
-    expect(screen.queryByTestId("owner-faq-answer")).toBeNull();
+    expect(screen.getByTestId("owner-faq-answer")).not.toBeVisible();
   });
 
   it("ten questions: all closed, three shown, the rest behind «עוד שאלות»", () => {
     render(<WhatsAppQuestionChips producer={farm(Array.from({ length: 10 }, (_, i) => FAQ(i, `שאלה ${i}?`)))} />);
-    expect(screen.queryByTestId("owner-faq-answer")).toBeNull();
+    screen.getAllByTestId("owner-faq-answer").forEach((a) => expect(a).not.toBeVisible());
     fireEvent.click(screen.getByTestId("more-questions"));
     const toggles = screen.getAllByTestId("quick-answer-toggle");
     expect(toggles).toHaveLength(10);
     fireEvent.click(toggles[9]);
-    expect(screen.getByTestId("owner-faq-answer").textContent).toBe("תשובה 9");
+    expect(screen.getAllByTestId("quick-answer").filter((row) => row.open).map((row) => within(row).getByTestId("owner-faq-answer")).map((a) => a.textContent)).toEqual(["תשובה 9"]);
   });
 
   it("HTML in an answer stays text", () => {

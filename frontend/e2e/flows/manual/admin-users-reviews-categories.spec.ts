@@ -351,6 +351,13 @@ function trapNativeDialogs(page: Page): string[] {
 
 // ── MT:MEH-530:11-15 — /admin/users pagination (1046) ─────────────────────
 
+/** The shared pager: the marked page, and how many pages there are. */
+async function expectPage(page: Page, now: number, total: number) {
+  const pages = page.getByTestId("pagination").getByRole("button", { name: /^עמוד \d+$/ });
+  await expect(pages.last()).toHaveText(String(total));
+  await expect(page.getByTestId("pagination").locator('[aria-current="page"]')).toHaveText(String(now));
+}
+
 test.describe("/admin/users — pagination", () => {
   test("control: every read the page makes is stubbed", async ({ page }) => {
     const stub = await stubAdmin(page);
@@ -364,7 +371,7 @@ test.describe("/admin/users — pagination", () => {
     await stubAdmin(page);
     await openUsers(page);
     await expect(userRows(page)).toHaveCount(25);
-    await expect(page.getByText("עמוד 1 מתוך 3")).toBeVisible();
+    await expectPage(page, 1, 3);
     await expect(page.getByRole("button", { name: "הקודם" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "הבא" })).toBeEnabled();
     await expect(page.getByText("60 משתמשים")).toBeVisible();
@@ -378,13 +385,13 @@ test.describe("/admin/users — pagination", () => {
     await openUsers(page);
     const next = page.getByRole("button", { name: "הבא" });
     await next.click();
-    await expect(page.getByText("עמוד 2 מתוך 3")).toBeVisible();
+    await expectPage(page, 2, 3);
     await expect(userRows(page)).toHaveCount(25);
     await expect(userRow(page, "משתמשת 26")).toBeVisible();
     await expect(userRow(page, "משתמשת 25")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "הקודם" })).toBeEnabled();
     await next.click();
-    await expect(page.getByText("עמוד 3 מתוך 3")).toBeVisible();
+    await expectPage(page, 3, 3);
     await expect(userRows(page)).toHaveCount(10);
     await expect(next).toBeDisabled();
   });
@@ -394,14 +401,14 @@ test.describe("/admin/users — pagination", () => {
     await stubAdmin(page);
     await openUsers(page);
     await page.getByRole("button", { name: "הבא" }).click();
-    await expect(page.getByText("עמוד 2 מתוך 3")).toBeVisible();
-    await chooseOption(page.getByLabel("שורות בעמוד"), "50");
+    await expectPage(page, 2, 3);
+    await chooseOption(page.getByLabel("פריטים לעמוד"), "50");
     await expect(userRows(page)).toHaveCount(50);
-    await expect(page.getByText("עמוד 1 מתוך 2")).toBeVisible();
+    await expectPage(page, 1, 2);
     await expect(userRow(page, ADMIN.name), "page 1 again — the first row is back").toBeVisible();
-    await chooseOption(page.getByLabel("שורות בעמוד"), "100");
+    await chooseOption(page.getByLabel("פריטים לעמוד"), "100");
     await expect(userRows(page)).toHaveCount(60);
-    await expect(page.getByText("עמוד 1 מתוך 1")).toBeVisible();
+    await expectPage(page, 1, 1);
   });
 
   // MT:MEH-530:14 — a role filter or a search resets to page 1 with the filtered set.
@@ -410,23 +417,23 @@ test.describe("/admin/users — pagination", () => {
     await stubAdmin(page, { listCalls });
     await openUsers(page);
     await page.getByRole("button", { name: "הבא" }).click();
-    await expect(page.getByText("עמוד 2 מתוך 3")).toBeVisible();
+    await expectPage(page, 2, 3);
     const roleSelect = page.locator("select").filter({ has: page.locator('option[value="producer"]') });
     await chooseOption(roleSelect, "producer");
     await expect.poll(() => listCalls.at(-1)?.role, "the filter is server-side: the reload carries role=producer").toBe("producer");
     const producers = SIXTY.filter((u) => u.role === "producer").length;
     await expect(page.getByText(`${producers} משתמשים`)).toBeVisible();
-    await expect(page.getByText("עמוד 1 מתוך 1")).toBeVisible();
+    await expectPage(page, 1, 1);
     await expect(userRows(page)).toHaveCount(producers);
     // Back to all, forward to page 2, then a search — same reset.
     await chooseOption(roleSelect, "all");
-    await expect(page.getByText("עמוד 1 מתוך 3")).toBeVisible();
+    await expectPage(page, 1, 3);
     await page.getByRole("button", { name: "הבא" }).click();
-    await expect(page.getByText("עמוד 2 מתוך 3")).toBeVisible();
+    await expectPage(page, 2, 3);
     await page.getByPlaceholder("חיפוש לפי מייל או שם…").fill("משתמשת 4");
     await page.keyboard.press("Enter");
     await expect.poll(() => listCalls.at(-1)?.search).toBe("משתמשת 4");
-    await expect(page.getByText("עמוד 1 מתוך 1")).toBeVisible();
+    await expectPage(page, 1, 1);
     // «משתמשת 4» + 40-49: eleven names contain the string.
     await expect(userRows(page)).toHaveCount(11);
   });
@@ -437,7 +444,7 @@ test.describe("/admin/users — pagination", () => {
     await stubAdmin(page, { writes });
     await openUsers(page);
     await page.getByRole("button", { name: "הבא" }).click();
-    await expect(page.getByText("עמוד 2 מתוך 3")).toBeVisible();
+    await expectPage(page, 2, 3);
     const row = userRow(page, "משתמשת 30");
     await row.getByRole("button", { name: /^חסימה: / }).click();
     // MEH-3375: blocking asks first; nothing is written until the confirm.
@@ -448,13 +455,13 @@ test.describe("/admin/users — pagination", () => {
     await expect.poll(() => writes.map((w) => `${w.method} ${w.url}`)).toEqual([`POST /admin/users/${uuid(130)}/block`]);
     await expect(row.getByRole("button", { name: "שחרור חסימה" }), "the reload shows the blocked state").toBeVisible();
     await expect(row).toHaveClass(/bg-danger-50/);
-    await expect(page.getByText("עמוד 2 מתוך 3"), "still on page 2 after the reload").toBeVisible();
+    await expectPage(page, 2, 3); // still on page 2 after the reload
     await openKebab(row);
     await menu(page).getByRole("menuitem", { name: "העלי לאדמין" }).click();
     await expect(roleDialog(page, "את בטוחה שברצונך להעניק הרשאות אדמין למשתמשת 30?")).toBeVisible();
     await page.getByRole("button", { name: "ביטול" }).click();
     await expect(roleDialog(page)).toHaveCount(0);
-    await expect(page.getByText("עמוד 2 מתוך 3")).toBeVisible();
+    await expectPage(page, 2, 3);
   });
 });
 

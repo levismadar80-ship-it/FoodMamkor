@@ -80,6 +80,8 @@ test("Hebrew mobile: heart ink stays visible and logistics do not float", async 
     divider: getComputedStyle(box).borderTopWidth,
   }));
   expect(gap.clearance).toBeLessThanOrEqual(10);
-  // Sapir 15/12: the flat white card has no rule above the logistics.
-  expect(gap.divider).toBe("0px");
+  // One thin line above the logistics: the short card Sapir picked 26/12, in
+  // place of the 15/12 card with no line (docs/DESIGN.md «Fact lines»; the
+  // same 1px is pinned on the home grid, manual/home-03).
+  expect(gap.divider).toBe("1px");
 });

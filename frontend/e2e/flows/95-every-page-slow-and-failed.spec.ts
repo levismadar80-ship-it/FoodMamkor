@@ -59,9 +59,22 @@ const EXTRA = "a side block that is left out; the page's own subject is on scree
  * here and shows no message fails, so a new read on a listed page is seen.
  */
 const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
-  "/dev/viewport-home": [[/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER]],
-  "/": [[/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER]],
-  "/producers": [[/^\/api\/categories$/, FROM_SERVER]],
+  "/dev/viewport-home": [
+    [/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER],
+    // It draws the home grid, so its panel is the home panel.
+    [/^\/api\/producers\?facets$/, "the «סינון» numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
+  ],
+  "/": [
+    [/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER],
+    // The home grid has the same «סינון» panel; same decision as /producers below.
+    [/^\/api\/producers\?facets$/, "the «סינון» numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
+  ],
+  "/producers": [
+    [/^\/api\/categories$/, FROM_SERVER],
+    // Sapir, 27/12/2026, by delegating the decision («תחקור מה כדאי לעשות מאשרת מה שתחליט»): the «סינון»
+    // numbers are left out when their read fails; every choice stays (lib/use-facet-counts.js). The list read itself still has to say it.
+    [/^\/api\/producers\?facets$/, "the «סינון» numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
+  ],
   "/producer/[id]": [
     // This address is not drawn by the server (the /[slug] page is). With one review or more the section says it failed, with a retry
     // (ReviewsSection.test.jsx «a failed read shows an error with a retry»), so this line is for a business whose own record counts none.
@@ -111,9 +124,10 @@ async function breakReads(page: Page, how: "failed" | "slow"): Promise<Reads> {
     },
   };
   await page.route("**/api/**", async (route) => {
-    const { pathname } = new URL(route.request().url());
+    const { pathname, searchParams } = new URL(route.request().url());
     if (route.request().method() !== "GET" || SESSION.test(pathname)) return route.fallback();
-    reads.seen.push(pathname);
+    // The «סינון» numbers are their own read of the list address; mark it so it can be told apart.
+    reads.seen.push(searchParams.get("facets") === "true" ? `${pathname}?facets` : pathname);
     if (how === "failed") {
       return route.fulfill({ status: 500, contentType: "text/plain", body: "Internal Server Error" }); // backend/app/middleware.py
     }

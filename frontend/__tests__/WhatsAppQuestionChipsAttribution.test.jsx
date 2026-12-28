@@ -50,7 +50,7 @@ vi.mock("@/lib/contact-tracking", () => ({
 
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
-  return { CaretDown: Stub, ChatCircle: Stub, Wallet: Stub };
+  return { CaretDown: Stub, WhatsappLogo: Stub, Wallet: Stub };
 });
 
 import WhatsAppQuestionChips from "@/components/WhatsAppQuestionChips";
@@ -113,7 +113,7 @@ describe("WhatsAppQuestionChips — click attribution (MEH-1886)", () => {
 
     toggles.forEach((tgl) => fireEvent.click(tgl));
     // The answer rendered in-page — no conversation was opened.
-    expect(screen.getAllByTestId("quick-answer-content").length).toBeGreaterThan(0);
+    screen.getAllByTestId("quick-answer-content").forEach((a) => expect(a).toBeVisible());
     expect(pingWhatsAppBeacon).not.toHaveBeenCalled();
     expect(markWhatsAppClickedLocal).not.toHaveBeenCalled();
   });
@@ -143,7 +143,7 @@ describe("WhatsAppQuestionChips — click attribution (MEH-1886)", () => {
   // itself, which is the only way to see a handler attached directly to it.
   it("has no listener on the list element or the wrapper", () => {
     const { container } = render(<WhatsAppQuestionChips producer={base} />);
-    fireEvent.click(container.querySelector("ul"));
+    fireEvent.click(container.querySelector("#section-faq > div"));
     fireEvent.click(container.firstChild);
     expect(pingWhatsAppBeacon).not.toHaveBeenCalled();
     expect(markWhatsAppClickedLocal).not.toHaveBeenCalled();

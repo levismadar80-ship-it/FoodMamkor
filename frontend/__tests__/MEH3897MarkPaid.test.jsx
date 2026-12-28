@@ -1,5 +1,5 @@
 /**
- * MEH-3897 — «סמן כשולם»: a business that takes payment ahead marks it by
+ * MEH-3897 — «סמנו כשולם»: a business that takes payment ahead marks it by
  * hand, and the buyer stops seeing a pay button once it did.
  *
  * Keys resolve against the real messages/he.json.
@@ -61,11 +61,11 @@ beforeEach(() => {
 });
 
 describe("the business's order row", () => {
-  it("offers «סמן כשולם» on a prepay reservation and posts paid:true", async () => {
+  it("offers «סמנו כשולם» on a prepay reservation and posts paid:true", async () => {
     serve([order()]);
     render(<RescueTab />);
     const btn = await screen.findByTestId("rescue-order-mark-paid");
-    expect(btn.textContent).toBe("סמן כשולם");
+    expect(btn.textContent).toBe("סמנו כשולם");
     fireEvent.click(btn);
     await waitFor(() => expect(post).toHaveBeenCalledWith("/rescue/orders/o1/paid", { paid: true }));
   });
@@ -186,7 +186,7 @@ describe("the buyer's confirmation", () => {
   });
   it.each(["advance", "deposit"])("%s, not marked, the link removed: only what is not paid yet", (prepay_timing) => {
     render(<RescueConfirmation order={order({ prepay_timing })} prepay={{ link: null, timing: null }} />);
-    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("מחיר הסל: 15\u00A0₪ · אם כבר שילמתם, באיסוף משלמים רק מה שנשאר");
+    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("מחיר הסל: 15\u00A0₪ · באיסוף משלמים רק את מה שעוד לא שילמתם");
   });
 });
 
@@ -199,10 +199,10 @@ describe("the message to a friend who collects the bag", () => {
   /** @type {[string, object, object, string][]} */
   const rows = [
     ["paid ahead", { prepay_timing: "advance", paid_at }, { link: BIT, timing: "advance" }, `${SAY} ומקבלים את הסל`],
-    ["asked to pay ahead", { prepay_timing: "advance" }, { link: BIT, timing: "advance" }, `${SAY}. הסל עולה 15\u00A0₪, ואם כבר שולם, משלמים רק מה שנשאר`],
+    ["asked to pay ahead", { prepay_timing: "advance" }, { link: BIT, timing: "advance" }, `${SAY}. הסל עולה 15\u00A0₪, ומשלמים רק את מה שעוד לא שולם`],
     ["a paid deposit", { prepay_timing: "deposit", paid_at }, { link: BIT, timing: "deposit" }, `${SAY} ומשלמים את היתרה`],
-    ["a deposit nobody confirmed", { prepay_timing: "deposit" }, { link: BIT, timing: "deposit" }, `${SAY}. הסל עולה 15\u00A0₪, ואם כבר שולם, משלמים רק מה שנשאר`],
-    ["the link removed", { prepay_timing: "advance" }, { link: null, timing: null }, `${SAY}. הסל עולה 15\u00A0₪, ואם כבר שולם, משלמים רק מה שנשאר`],
+    ["a deposit nobody confirmed", { prepay_timing: "deposit" }, { link: BIT, timing: "deposit" }, `${SAY}. הסל עולה 15\u00A0₪, ומשלמים רק את מה שעוד לא שולם`],
+    ["the link removed", { prepay_timing: "advance" }, { link: null, timing: null }, `${SAY}. הסל עולה 15\u00A0₪, ומשלמים רק את מה שעוד לא שולם`],
     ["paid at the counter", {}, { link: null, timing: null }, `${SAY} ומשלמים 15\u00A0₪`],
     ["two bags at the counter", { qty: 2 }, { link: null, timing: null }, `${SAY} ומשלמים 30\u00A0₪`],
   ];

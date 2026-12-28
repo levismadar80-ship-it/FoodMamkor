@@ -215,7 +215,7 @@ def _host_name(db: Session, ex: Experience) -> str:
     return str((business.name if business else None) or (host.name if host else ""))
 
 
-def _page_is_up(db: Session, ex: Experience) -> bool:
+def page_is_up(db: Session, ex: Experience) -> bool:
     """The page a visitor's «להרשמה» opens is up: approved, active, and its
     host business live (routers/experiences.py::_is_public + is_active)."""
     host = db.get(User, ex.host_user_id)
@@ -236,7 +236,7 @@ def notify_date_opened(db: Session, ex: Experience) -> int:
     or cancelled still reaches them once it is public. Once only, ever: the
     stamp stays, so a second date, or a date removed and added again, mails
     nobody twice."""
-    if not sessions_svc.has_sessions(ex) or not _page_is_up(db, ex):
+    if not sessions_svc.has_sessions(ex) or not page_is_up(db, ex):
         return 0
     rows = (
         db.query(Registration)

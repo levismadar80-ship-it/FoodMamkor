@@ -110,7 +110,7 @@ describe("MEH-1843 — CONTROL: everything except the body is untouched", () => 
   // guard that the fix stayed inside the body.
   it("title and link keys are unchanged", () => {
     renderHero({ verification_doc_type: "license", verified_at: "2026-06-05" });
-    expect(screen.getByText("עסק מאומת")).toBeInTheDocument();
+    expect(screen.getByText("בית עסק מאומת")).toBeInTheDocument();
     const link = screen.getByText("איך אנחנו מאמתות?").closest("a");
     expect(link).toHaveAttribute("href", "/about/process");
   });

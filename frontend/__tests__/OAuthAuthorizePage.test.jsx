@@ -174,6 +174,13 @@ describe("OAuth consent page", () => {
     expect(screen.queryByText("login_body")).toBeNull();
   });
 
+  it("taking a place for her has its own line on the consent", async () => {
+    answer({ "/oauth/authorize/check": { ...CUSTOMER_OK, scopes: [...CUSTOMER_OK.scopes, "signups:write"] } });
+    render(<OAuthAuthorizeClient />);
+    await screen.findByTestId("oauth-consent");
+    expect(screen.getByText("customer_scope_signups")).toBeTruthy();
+  });
+
   it("a permission the page has no words for is shown with the broadest wording", async () => {
     answer({ "/oauth/authorize/check": { ...CUSTOMER_OK, scopes: ["orders:read", "orders:other"] } });
     render(<OAuthAuthorizeClient />);

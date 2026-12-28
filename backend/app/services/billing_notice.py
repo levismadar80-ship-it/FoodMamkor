@@ -50,7 +50,7 @@ from app.pricing import PriceList
 from app.sentry import capture_background_exception
 from app.services.business_owner import verified_owner
 from app.services import billing_track
-from app.services.capabilities import billing_state
+from app.services.capabilities import TRACK_NOTICES, billing_state
 from app.services.document_expiry_email import (
     catch_up_since,  # the last sending day, or earlier when runs were missed
 )
@@ -164,8 +164,8 @@ def track_words(track: str, pl: PriceList, *, joiner: bool) -> str:
     if joiner:
         return (
             f"עמלה מופחתת בלי דמי מנוי: {_joiner_commission_words(pl)}, "
-            f"ב-{pl.launch_joiner_months} החודשים הראשונים שבהם תשלמו עמלה. "
-            "חודש בלי עמלה לא נספר. "
+            f"ב-{pl.launch_joiner_months} החודשים הראשונים עם חיוב. "
+            "חודש בלי חיוב לא נספר. "
             "לפני שההנחה נגמרת נודיע לכם במייל, ותבחרו איך להמשיך"
         )
     return f"בלי מנוי: עמלה של {_commission_words(pl, reduced=False)}, ובלי דמי מנוי"
@@ -207,9 +207,7 @@ def _no_approval_words(ends_on: date) -> str:
     day = _notice_day(ends_on)
     return (
         "לא נחייב אתכם בלי אישור. "
-        f"אם לא תאשרו את תנאי התשלום עד {day}, החנות תישאר בחינם, "
-        "והזמנות חדשות בתשלום דרך מהמקור ייעצרו עד שתאשרו. "
-        f"הזמנות שתקבלו עד {day} ימשיכו כרגיל, בלי עמלה."
+        f"אם לא תאשרו עד {day}, הזמנות חדשות בתשלום ייעצרו עד שתאשרו."
     )
 
 
@@ -220,8 +218,7 @@ def _reduced_ends_words(ends_on: date) -> str:
     return (
         f"אם עד {day} לא תבחרו מסלול ולא תאשרו את תנאי התשלום, הזמנות חדשות "
         f"בתשלום דרך מהמקור ייעצרו ב-{after} עד שתאשרו. החנות תישאר בחינם, "
-        f"ועל הזמנות מ-{after} ואילך לא תחויבו. "
-        f"על הזמנות שנספרו עד {day} עוד חלה העמלה המופחתת."
+        f"ועל הזמנות מ-{after} ואילך לא תחויבו."
     )
 
 
@@ -675,7 +672,7 @@ def _in_notice(db: Session, *, ended: bool) -> list[tuple[Any, Any]]:
                     BillingNotice.kind == "joiner_end",
                 ),
             ),
-            BillingNotice.kind.in_(billing_track.TRACK_NOTICES),
+            BillingNotice.kind.in_(TRACK_NOTICES),
             BillingNotice.ends_on.isnot(None),
         )
         .order_by(BillingNotice.ends_on)

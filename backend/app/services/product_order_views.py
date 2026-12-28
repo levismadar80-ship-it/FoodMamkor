@@ -34,7 +34,11 @@ from app.models.product_orders import (
 )
 from app.services.producer_images import first_image  # MEH-4066
 from app.services.producer_listing import is_business_row
-from app.services.product_order_actions import buyer_can_cancel, cancel_until
+from app.services.product_order_actions import (
+    buyer_can_cancel,
+    cancel_until,
+    cutoff_for,
+)
 from app.services.product_order_buyer_answer import (  # MEH-3180
     answer_options,
     contests_no_show,
@@ -363,7 +367,8 @@ class _BuyerFacts:
 
     def view(self, order: ProductOrder) -> dict[str, Any]:
         producer = self.producers.get(order.producer_id)
-        cutoff, seller_number = self.settings.get(order.producer_id, (0, None))
+        hours, seller_number = self.settings.get(order.producer_id, (0, None))
+        cutoff = cutoff_for(order, hours)
         name = producer.name if producer is not None else None
         link = order_prepay_link(producer, order)  # MEH-4199
         usable = order.status in PRODUCT_ORDER_CODE_STATUSES
@@ -385,9 +390,7 @@ class _BuyerFacts:
             "business_note": self.business_note(order),
             "lapsed_proposal": self.lapsed_proposal(order),
             # MEH-3180: what she may say about the order now, and what she said.
-            "answer_options": answer_options(
-                order, self.closing.get(order.id), utc_now()
-            ),
+            "answer_options": answer_options(order, self.closing.get(order.id), now),
             "buyer_answer": standing_answer(order),
             "cancelled_by_business": self.cancelled_by_business(order),
             # She answered the day-before reminder that she can't come.

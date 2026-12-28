@@ -26,12 +26,12 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.models import Event
-from app.routers.events import (
+from app.services.event_writes import (
     _check_owner_text,
-    _serialize_many,
     create_event_for,
     update_event_row,
 )
+from app.services.event_views import _serialize_many
 from app.schemas.events import EventCreate, EventUpdate
 from app.services.mcp_admin_draft_sections import _EVENT_PROPS
 from app.services.mcp_directory import ToolInputError, site_url
@@ -209,7 +209,7 @@ def tool_create_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             db, producer.id, validated, actor=user, background_tasks=tasks
         )
 
-    created = _apply(ctx, token, save)
+    created = _apply(ctx, token, save, attempts=(tool, "30/hour"))
     saved = cast(Event, db.get(Event, created.id))
     view = _event_views(db, [saved])[0]
     result = _event_saved(action, view)

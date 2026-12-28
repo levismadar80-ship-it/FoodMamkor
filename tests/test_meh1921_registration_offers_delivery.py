@@ -200,6 +200,7 @@ def test_admin_create_explicit_false_is_not_overridden(client, db):
         "category_ids": [cat.id],
         "delivery_area_cities": ["חיפה"],
         "offers_delivery": False,
+        "by_arrangement": True,
     }
     resp = client.post("/admin/producers", json=body, headers=auth_header(admin))
     assert resp.status_code == 201, resp.text

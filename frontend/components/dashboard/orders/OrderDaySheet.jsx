@@ -28,7 +28,7 @@ import PrepToolLines, { hasToolLines } from "./PrepToolLines"; // MEH-4462
 
 /** MEH-4299: section headings in brand green over a light rule, on screen and paper.
  *  `!` because Heading's own `text-text` is emitted later in the CSS. */
-const SECTION_HEADING = "font-bold text-lg !text-primary border-b border-primary/30 pb-1 print:break-after-avoid";
+const SECTION_HEADING = "font-bold text-lg border-b border-primary/30 pb-1 print:break-after-avoid";
 
 /** @param {{ lines: any[] | null, tools: any, failed: boolean, onRetry: () => void }} props  tools: the prep day (group_buys, bags) */
 function PackList({ lines, tools, failed, onRetry }) {

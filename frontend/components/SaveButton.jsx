@@ -6,8 +6,7 @@ import { HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import { usePreviewMode } from "@/lib/preview-mode";
-import { showToast } from "@/lib/toast";
-import { setSavedItem, takeFirstSaveHint } from "@/lib/favorite-save";
+import { useHeartSave } from "@/lib/use-heart-save";
 import {
   ensureSavedLoaded,
   isSaved,
@@ -47,7 +46,7 @@ const VARIANT = { overlay: PHOTO, row: PHOTO };
 /** @param {{ itemType: "recipe" | "event" | "experience", itemId: number | string, itemName: string, variant?: "overlay" | "row" }} props */
 export default function SaveButton({ itemType, itemId, itemName, variant = "overlay" }) {
   const t = useTranslations("favorites.button");
-  const tError = useTranslations("error");
+  const save = useHeartSave();
   const { user } = useAuth();
   const isPreview = usePreviewMode();
   const [saved, setSaved] = useState(false);
@@ -82,18 +81,8 @@ export default function SaveButton({ itemType, itemId, itemName, variant = "over
     }
     const next = !saved;
     setLoading(true);
-    const result = await setSavedItem(itemType, itemId, next, setSaved);
+    await save.item(itemType, itemId, next, setSaved);
     setLoading(false);
-    if (result === "failed") showToast.error(tError("generic"));
-    if (result !== "done") return;
-    const first = next && takeFirstSaveHint();
-    if (!next) showToast.success(t("removed_toast"));
-    else {
-      showToast.success(t(first ? "saved_toast_first_time" : "saved_toast"), {
-        icon: <HeartStraight size={18} weight="fill" />,
-        ...(first ? { duration: 4000 } : {}),
-      });
-    }
   };
 
   // Finish a guest's save after sign-in (one-shot; see FavoriteButton).

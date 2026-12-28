@@ -151,9 +151,10 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.faq.cost.a": {
-    sha: "60721bb59e92",
+    sha: "44ea1c8d08e4",
     claims: [
       { says: "the page is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "a paid sign-up through the site is counted toward the commission", check: "pytest:tests/test_meh3179_billing_ledger.py::TestRegistrations::test_paid_event_signup_is_counted_with_five_percent" },
       { says: "free sign-ups never count toward the fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
       { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "the threshold and the notice are the price list's numbers", check: () => currentPriceList().thresholdPaidBookingsPerMonth > 0 && currentPriceList().noticeDays > 0 },
@@ -376,7 +377,7 @@ export const GUIDE_CLAIMS = {
   },
   // «אין שליחים שלנו» states an absence; nothing to run (reported).
   "orders_guide.faq_wolt_a": {
-    sha: "636f538859ec",
+    sha: "e2d152d3bb8d",
     claims: [
       { says: "the price is the business's: an order never takes one from the customer", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_request_cannot_carry_a_price" },
       { says: "the customer pays the business directly", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
@@ -393,9 +394,49 @@ export const GUIDE_CLAIMS = {
       { says: "the customer pays the business directly", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
     ],
   },
-  "orders_guide.more_staff_body": {
-    sha: "d6ab979009f5",
+  "orders_guide.more_copy_title": {
+    sha: "47f6eca67d00",
     claims: [
+      { says: "a copy goes out by WhatsApp or email", check: "pytest:tests/test_meh4424_order_destinations.py::test_a_new_order_is_owed_to_each_live_destination_and_the_backup_waits" },
+    ],
+  },
+  "orders_guide.more_copy_body": {
+    sha: "d11b488a9499",
+    claims: [
+      { says: "one confirmation, and orders start after it", check: "pytest:tests/test_meh4432_order_destination_verify.py::test_the_email_link_confirms_once" },
+      { says: "before it confirms, no order is sent", check: "pytest:tests/test_meh4432_order_destination_verify.py::test_an_owner_add_waits_and_owes_no_order" },
+      { says: "every new order reaches it", check: "pytest:tests/test_meh4424_order_destinations.py::test_a_new_order_is_owed_to_each_live_destination_and_the_backup_waits" },
+      { says: "or only one pickup point's", check: "pytest:tests/test_meh4424_order_destinations.py::test_a_pickup_point_destination_hears_only_that_points_orders" },
+      { says: "or only the deliveries", check: "pytest:tests/test_meh4467_order_scope.py::test_a_courier_address_gets_deliveries_only" },
+      { says: "the owner makes the choice on that card", check: "vitest:__tests__/OrderDestinationsCard.test.jsx::2 pickup points: a branch can be added for its own orders" },
+      { says: "or only orders that wait after {remindHours} hours", check: "pytest:tests/test_meh4424_order_destinations.py::test_a_new_order_is_owed_to_each_live_destination_and_the_backup_waits" },
+      { says: "an answered order is not sent there", check: "pytest:tests/test_meh4424_order_destinations.py::test_the_backup_is_not_sent_once_the_order_was_answered" },
+      { says: "a copy gives no access to the site", check: () => {
+        const says = (/** @type {string} */ text) => /order_?destination/i.test(text);
+        const read = (/** @type {string} */ f) => readFileSync(path.join(REPO, "backend/app", f), "utf8");
+        if (["auth.py", "services/order_access.py"].some((f) => says(read(f)))) return false;
+        // staff_membership.py may only END the copies, when a business changes
+        // hands (MEH-4900): in that one function, and never by adding a row.
+        const staff = read("services/staff_membership.py").replace(/^"""[\s\S]*?"""/, "").replace(/^from app\.models\.order_destinations import .*$/m, "");
+        const ends = staff.match(/^def end_business_access\([\s\S]*?(?=^def |(?![\s\S]))/m)?.[0] ?? "";
+        return says(ends) && !/\bdb\.add|ProducerOrderDestination\(|"active",/.test(ends) && !says(staff.replace(ends, ""));
+      } },
+    ],
+  },
+  // «חיבור אוטומטי … עוד לא קיים» states an absence; nothing to run.
+  "orders_guide.more_courier_body": {
+    sha: "f4213e89216f",
+    claims: [
+      { says: "«רק משלוחים» sends every delivery and no pickup", check: "pytest:tests/test_meh4467_order_scope.py::test_a_courier_address_gets_deliveries_only" },
+      { says: "the owner can choose it", check: "vitest:__tests__/OrderDestinationsCard.test.jsx::pickup at her address plus deliveries: a courier row changes to deliveries only" },
+      { says: "nothing before the courier confirms", check: "pytest:tests/test_meh4432_order_destination_verify.py::test_an_owner_add_waits_and_owes_no_order" },
+    ],
+  },
+  "orders_guide.more_staff_body": {
+    sha: "c52b00784e4d",
+    claims: [
+      { says: "the owner chooses which orders and pickup codes each one sees", check: "pytest:tests/test_meh4467_order_scope.py::test_staff_see_only_their_orders" },
+      { says: "the codes too", check: "pytest:tests/test_meh4467_order_scope.py::test_todays_bag_codes_follow_the_branch" },
       { says: "up to {maxStaff} people, and the number is the backend's", check: "vitest:__tests__/OrdersGuidePage.test.jsx::names three ways to share the orders, at #more" },
       { says: "a member joins with an account of her own", check: "pytest:tests/test_producer_staff.py::test_accept_makes_the_person_staff_and_me_says_so" },
       { says: "she sees the orders and moves them", check: "pytest:tests/test_producer_staff.py::test_staff_sees_and_moves_their_business_orders" },
@@ -686,10 +727,7 @@ export const GUIDE_CLAIMS = {
     sha: "5227810281f6",
     noClaim: "advice on a self-test in outside AI tools; says nothing about what the site does",
   },
-  "guides.self_check.body.b11": {
-    sha: "0dbd90e32570",
-    noClaim: "advice about how Google weighs links; says nothing about what the site does",
-  },
+  "guides.self_check.body.b11": { sha: "4cbebbc23d75", noClaim: "advice about how Google weighs mentions and links; says nothing about what the site does" },
   "guides.self_check.body.b16.i0": {
     sha: "01d8115dd941",
     claims: [
@@ -886,9 +924,11 @@ export const GUIDE_CLAIMS = {
   },
   // moved here for room: the tool list and the shared favorites list
   "business_features.total_line": {
-    sha: "73e338b26318",
+    sha: "9e9ba78721a0",
     claims: [
       { says: "the number is the tools a business sees", check: "vitest:__tests__/JoinFeatures.test.jsx::shows the derived count once, under the heading — never per panel" },
+      { says: "a tap on a card shows its tools", check: "vitest:__tests__/JoinFeatures.test.jsx::a tap centres the tapped card in the shelf, then brings the panel into view" },
+      { says: "the selected card says its tools are below", check: "vitest:__tests__/JoinFeatures.test.jsx::the selected card says the tools are below; the others count their tools" },
       { says: "free in the launch period", check: () => currentPriceList().phase === "launch" },
       { says: "billing stays off in the code", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
     ],
@@ -1089,6 +1129,15 @@ export const GUIDE_CLAIMS = {
     claims: [
       { says: "a workshop can repeat, and a course can run over several meetings", check: "vitest:__tests__/OwnerListsActiveFirst.test.jsx::a recurring workshop and a course under way still run, though their first date passed" },
       { says: "people sign up in advance", check: "vitest:__tests__/ExperienceByArrangementVisitor.test.jsx::a date open → the normal «הרשמה לסדנה», no interest note" },
+    ],
+  },
+  "orders_guide.faq_whatsapp_q": { sha: "62a6b5ffa0a4", noClaim: "a question; its answer carries the claims" },
+  "guides.self_check.body.b17": { sha: "43beffef0f12", noClaim: "advice about how Google picks businesses; says nothing about what the site does" },
+  "group_buys_guide.lead": {
+    sha: "857428348c34",
+    claims: [
+      { says: "a customer joins on the site and the group is funded only at the number the business set", check: "pytest:tests/_test_group_buys_api__p01.py::TestFullLifecycle::test_create_join_fund_cancel_reopen" },
+      { says: "at the goal the business and every participant are told, with a link to the business", check: "pytest:tests/_test_group_buys_api__p02.py::TestFundedNotificationDispatch::test_funded_notifies_both_sides_with_matching_count" },
     ],
   },
 };

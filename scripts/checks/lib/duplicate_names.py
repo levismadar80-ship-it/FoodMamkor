@@ -84,6 +84,15 @@ def compare(now: dict[str, int], base: dict[str, int]) -> list[str]:
     ]
 
 
+def stale(now: dict[str, int], base: dict[str, int]) -> list[str]:
+    """Baseline lines that allow more copies than exist (MEH-4467)."""
+    return [
+        f"{k}: baseline {v}, now {now.get(k, 1)}"
+        for k, v in sorted(base.items())
+        if now.get(k, 1) < v
+    ]
+
+
 def write(path: Path, now: dict[str, int]) -> None:
     head = (
         "# MEH-3715: module-level function names defined in 2+ files today.\n"
@@ -111,6 +120,8 @@ def self_test() -> int:
     ok &= compare({"js:a": 3}, {"js:a": 2}) != []  # a third copy fails
     ok &= compare({"js:a": 2}, {"js:a": 2}) == []  # today's set passes
     ok &= compare({}, {"js:a": 2}) == []           # folding one passes
+    ok &= stale({"js:a": 2}, {"js:a": 2}) == []
+    ok &= len(stale({"js:a": 2}, {"js:a": 3, "js:b": 2})) == 2  # lowered, gone
     with tempfile.TemporaryDirectory() as d:
         b = Path(d) / "b.txt"
         write(b, {"js:a": 2})
@@ -135,11 +146,14 @@ def main(argv: list[str]) -> int:
     if not now:
         print("duplicate_names: scanned nothing — every result is void")
         return 1
-    bad = compare(now, load(BASELINE))
+    base = load(BASELINE)
+    bad, old = compare(now, base), stale(now, base)
     for line in bad:
         print(f"VIOLATION {line}. Import the existing helper, or rename if it means something else.")
+    for line in old:
+        print(f"STALE {BASELINE}: {line} — run with --update-baseline")
     print(f"duplicate-name-guard: {len(now)} duplicated names, {len(bad)} new")
-    return 1 if bad else 0
+    return 1 if bad or old else 0
 
 
 if __name__ == "__main__":

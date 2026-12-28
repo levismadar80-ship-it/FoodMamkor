@@ -89,6 +89,11 @@ describe("groupBodyFrom", () => {
     });
   });
 
+  it("a size price of 0 is kept: that size gets the add-on free", () => {
+    const d = draftFrom(group({ options: [{ id: O1, name: "טחינה", price_agorot: 300, in_stock: true, is_default: false, size_prices: { קטנה: 0 } }] }));
+    expect(groupBodyFrom(d).options[0].size_prices).toEqual({ קטנה: 0 });
+  });
+
   it("a size price for a size no linked dish has is not sent; names are tidied as the server keeps them", () => {
     const d = draft(["  גבינה   צהובה "], { name: " רטבים  חמים " });
     d.rows[0].sizes = { גדולה: "4", ענקית: "6" };

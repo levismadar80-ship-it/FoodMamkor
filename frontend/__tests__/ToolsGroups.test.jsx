@@ -31,6 +31,7 @@ vi.mock("next-intl", () => {
   };
   return {
     useLocale: () => "he",
+    useMessages: () => ({}),
     useTranslations: (ns) => {
       if (!cache.has(ns)) cache.set(ns, make(ns));
       return cache.get(ns);

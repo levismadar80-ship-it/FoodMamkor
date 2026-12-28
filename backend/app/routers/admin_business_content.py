@@ -37,12 +37,10 @@ from app.database import get_db
 from app.models import Event, Experience, Producer, User
 from app.api_errors import api_error_detail
 from app.rate_limit import limiter
-from app.routers.events import _serialize_many, create_event_for, update_event_row
-from app.routers.experiences import (
-    _serialize_detail,
-    submit_experience_for,
-    update_experience_row,
-)
+from app.services.event_views import _serialize_many
+from app.services.event_writes import create_event_for, update_event_row
+from app.services.experience_views import _serialize_detail
+from app.services.experience_writes import submit_experience_for, update_experience_row
 from app.routers.producer_draft_preview import _ownerless_draft
 from app.schemas.admin_on_behalf import (
     AdminEventCreate,
@@ -63,10 +61,10 @@ from app.schemas.schemas import (
 from app.services.business_owner import owner_account
 from app.services import admin_audit
 from app.services.registrations import registered_counts
+from app.services.producer_queries import get_producer_or_404
 
 router = APIRouter(tags=["admin-business-content"])
 
-_NO_BUSINESS = "בית העסק לא נמצא"
 _NO_EVENT = "האירוע לא נמצא"
 _NO_EXPERIENCE = "החוויה לא נמצאה"
 # An experience is keyed on a person (experiences.host_user_id, NOT NULL), so a
@@ -75,15 +73,6 @@ _NO_EXPERIENCE = "החוויה לא נמצאה"
 _NO_OWNER_FOR_EXPERIENCE = (
     "לבית העסק עוד אין חשבון בעלים, ולכן אי אפשר להוסיף לו חוויה. אפשר להוסיף אירוע."
 )
-
-
-def _business(db: Session, producer_id: UUID) -> Producer:
-    producer = db.get(Producer, producer_id)
-    if producer is None:
-        raise HTTPException(
-            status_code=404, detail=api_error_detail("business_not_found", _NO_BUSINESS)
-        )
-    return producer
 
 
 def _record_consent(admin: User) -> None:
@@ -131,7 +120,7 @@ def admin_list_business_events(
 ) -> list[EventOut]:
     """Every event of the business, past and cancelled included, newest
     first — the list the owner sees on her dashboard (events.py list_my_events)."""
-    _business(db, producer_id)
+    get_producer_or_404(db, producer_id)
     events = (
         db.query(Event)
         .options(joinedload(Event.producer))
@@ -156,7 +145,7 @@ def admin_create_business_event(  # noqa: PLR0913 — all args are FastAPI-injec
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> EventCreatedOut:
-    _check_event_consent(db, _business(db, producer_id), data.owner_consent)
+    _check_event_consent(db, get_producer_or_404(db, producer_id), data.owner_consent)
     out = create_event_for(
         db,
         producer_id,
@@ -183,7 +172,9 @@ def admin_update_business_event(  # noqa: PLR0913 — all args are FastAPI-injec
         raise HTTPException(
             status_code=404, detail=api_error_detail("event_not_found", _NO_EVENT)
         )
-    _check_event_consent(db, _business(db, event.producer_id), data.owner_consent)  # type: ignore[arg-type]
+    _check_event_consent(
+        db, get_producer_or_404(db, event.producer_id), data.owner_consent
+    )
     out = update_event_row(
         db,
         event,
@@ -211,7 +202,7 @@ def admin_list_business_experiences(
     every status (pending, approved, rejected, cancelled), newest first — the
     list the owner sees (experiences.py list_my_experiences), widened from one
     host to the business's accounts. A business with no account has none."""
-    _business(db, producer_id)
+    get_producer_or_404(db, producer_id)
     hosts = db.query(User.id).filter(User.producer_id == producer_id)
     rows = (
         db.query(Experience)
@@ -238,7 +229,7 @@ def admin_create_business_experience(  # noqa: PLR0913 — all args are FastAPI-
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    _business(db, producer_id)
+    get_producer_or_404(db, producer_id)
     host = owner_account(db, producer_id)
     if host is None:
         raise HTTPException(

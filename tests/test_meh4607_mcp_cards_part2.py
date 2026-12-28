@@ -112,8 +112,8 @@ def test_the_view_never_fetches_or_writes_html():
     ("key", "text"),
     [
         ("order", "להזמנה"),
-        ("order_site", "להזמנה באתר של העסק"),
-        ("order_form", "להזמנה בטופס העסק"),
+        ("order_site", "להזמנה באתר של בית העסק"),
+        ("order_form", "להזמנה בטופס של בית העסק"),
         ("kosher", "כשרות מאומתת"),
         ("free", "כניסה חופשית"),
         ("on_request", "מחיר בפנייה"),

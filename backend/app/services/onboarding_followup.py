@@ -36,6 +36,8 @@ from app.services.business_owner import owner_account
 from app.services import onboarding_day30_numbers as day30
 from app.services.email import send_email
 from app.services import owner_email_prefs as prefs
+from app.services.email_layout import hi_line
+from app.services.sanitization import first_name_of
 
 logger = logging.getLogger(__name__)
 
@@ -224,10 +226,10 @@ _EMAIL_5A_BODY = """\
 לא צריך צילומים מקצועיים: תמונה מתהליך ההכנה, מיום העבודה או מהמוצר העונתי החדש.
 
 2. להוסיף לתיאור מה חדש.
-מה חדש בעסק החודש? מוצר עונתי? סדנה חדשה? שוק חדש שאתם מגיעים אליו? עדכון קטן מספר שאתם פעילים.
+מוצר עונתי? סדנה חדשה? שוק חדש שאתם מגיעים אליו? עדכון קטן מספר שאתם פעילים.
 
 3. ביקורת אמיתית אחת.
-אם יש לקוחות מרוצים, בקשו מהם משפט קצר עם שם פרטי. ביקורת אחת אמיתית עם סיפור > 50 ביקורות «5 כוכבים» אנונימיות. (במהמקור אין דירוגים אנונימיים. לכל ביקורת יש שם וסיפור.)
+אם יש לקוחות מרוצים, בקשו מהם משפט קצר עם שם פרטי. ביקורת אחת אמיתית עם סיפור שווה יותר מ-50 ביקורות «5 כוכבים» אנונימיות. (במהמקור אין דירוגים אנונימיים. לכל ביקורת יש שם וסיפור.)
 
 ---
 
@@ -254,7 +256,7 @@ _EMAIL_5B_BODY = """\
 • רישיון ייצור, רישיון עסק או אישור פטור (PDF / תמונה ברורה)
 • בתגובה למייל הזה, או דרך לוח הבקרה
 
-אין מסמך כזה? החנות שלכם נשארת בדיוק כמו שהיא. התג הוא תוספת, לא תנאי. ואם אתם בתהליך רישוי, כתבו לנו ונעלה אותו כשיגיע.
+אין מסמך כזה? החנות שלכם נשארת בדיוק כמו שהיא. התג הוא תוספת, לא תנאי. ואם אתם בתהליך רישוי, שלחו לנו את הרישיון כשיגיע.
 
 לא בטוחים אם צריכים רישיון, או איזה? כתבו לנו בכמה מילים מה אתם מוכרים, ונכוון אתכם.
 
@@ -263,13 +265,6 @@ _EMAIL_5B_BODY = """\
 
 
 # ---------- helpers ----------
-
-
-def _greeting(first_name: str) -> str:
-    """Build the opening Hebrew greeting line ("Hi X,"). Falls back to the
-    bare greeting ("Hi,") when the user has no parseable first name
-    (User.name None/empty/whitespace-only)."""
-    return f"היי {first_name}," if first_name else "היי,"
 
 
 def _is_licensed(producer: Producer) -> bool:
@@ -297,7 +292,7 @@ def _build_email(
     """Pick (subject, body) for one step. Email 5 branches on _is_licensed;
     `numbers` is its day-30 block (MEH-3840), "" when every number is 0."""
     fmt = {
-        "greeting": _greeting(first_name),
+        "greeting": hi_line(first_name),
         "numbers": numbers,
         "frontend_url": settings.frontend_url,
         "site_domain": SITE_DOMAIN,
@@ -413,8 +408,7 @@ def send_due_followups(db: Session) -> dict[int, int]:
                 user = owner_account(db, p.id)
                 if not user or not user.email:
                     continue
-                parts = (user.name or "").strip().split()
-                first_name = parts[0] if parts else ""
+                first_name = first_name_of(user.name)  # type: ignore[arg-type]
                 numbers = _day30_block(db, p) if step == 5 else ""
                 subject, body = _build_email(step, p, first_name, numbers)
                 stop_line, stop_headers = prefs.stop_footer(p.id, prefs.TIPS)  # type: ignore[arg-type]

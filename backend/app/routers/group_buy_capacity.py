@@ -17,7 +17,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_user
+from app.auth import get_current_user, require_verified_email
 from app.database import get_db
 from app.models.models import (
     GroupBuy,
@@ -27,7 +27,7 @@ from app.models.models import (
     User,
 )
 from app.rate_limit import limiter
-from app.routers.group_buys import _maybe_notify_funded
+from app.services.group_buy_join_mails import _maybe_notify_funded
 from app.services.offer_supply import is_group_buy_public
 from app.schemas.group_buys_requests import PICKUP_ALREADY_ENDED, PICKUP_BEFORE_DEADLINE
 from app.schemas.schemas import (
@@ -37,6 +37,7 @@ from app.schemas.schemas import (
 )
 from app.services import group_buy_capacity as capacity
 from app.services import prepay_refunds
+from app.services.group_buy_state import move
 from app.services.group_buy_goal_flap import notify_below_goal, participant_emails
 from app.services.group_buy_notifications import (
     send_allergens_changed,
@@ -48,6 +49,7 @@ from app.services.group_buy_pickup_text import (
     note_lines,
     pickup_window_he,
 )
+from app.services.group_buy_no_show import group_or_404
 from app.utils.clock import utc_now
 from app.api_errors import api_error_detail
 
@@ -56,18 +58,6 @@ router = APIRouter(prefix="/group-buys", tags=["group-buys"])
 _NOT_FOUND = "קבוצת הרכישה לא נמצאה"
 _NOT_OPEN = "קבוצת הרכישה אינה פתוחה להצטרפות"
 _DEADLINE = "המועד האחרון חלף"
-
-
-def _locked(db: Session, group_buy_id: UUID) -> GroupBuy:
-    """The row under FOR UPDATE, like /commit (MEH-773)."""
-    gb = (
-        db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).with_for_update().first()
-    )
-    if not gb:
-        raise HTTPException(
-            status_code=404, detail=api_error_detail("group_buy_not_found", _NOT_FOUND)
-        )
-    return gb
 
 
 def _refuse_unless_owner(db: Session, group_buy_id: UUID, user: User) -> None:
@@ -155,7 +145,7 @@ def update_commit(  # noqa: PLR0913 — FastAPI-injected args
             status_code=404,
             detail=api_error_detail("group_buy_join_not_found", "לא נמצאה הצטרפות"),
         )
-    gb = _locked(db, group_buy_id)
+    gb = group_or_404(db, group_buy_id, lock=True)
     _refuse_unless_running(gb)
     commit = (
         db.query(GroupBuyCommit)
@@ -175,6 +165,8 @@ def update_commit(  # noqa: PLR0913 — FastAPI-injected args
     if delta > 0:
         people, units = capacity.counts(db, gb.id)
         capacity.refuse_unless_room(gb, people, units, 0, delta)
+    if delta:
+        capacity.refuse_many_changes(gb, current_user)  # MEH-4900
     commit.quantity = data.quantity  # type: ignore[assignment]
     db.flush()
     lowered: list[prepay_refunds.Mail] = []
@@ -193,10 +185,10 @@ def join_waitlist(  # noqa: PLR0913 — FastAPI-injected args
     request: Request,
     group_buy_id: UUID,
     data: GroupBuyWaitlistRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_verified_email),  # MEH-4900
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    gb = _locked(db, group_buy_id)
+    gb = group_or_404(db, group_buy_id, lock=True)
     if not is_group_buy_public(db, gb.id):  # type: ignore[arg-type]
         raise HTTPException(
             status_code=404, detail=api_error_detail("group_buy_not_found", _NOT_FOUND)
@@ -324,6 +316,7 @@ def _set_pickup_window(
         return
     emails = participant_emails(db, gb)
     if emails:
+        capacity.refuse_many_notices(gb, "pickup", background_tasks)  # MEH-4900
         background_tasks.add_task(
             send_pickup_changed,
             emails,
@@ -356,6 +349,8 @@ def _set_allergens_and_place(
         gb.allergens = data.allergens  # type: ignore[assignment]
         emails = participant_emails(db, gb)
         if emails:
+            # MEH-4900
+            capacity.refuse_many_notices(gb, "allergens", background_tasks)
             background_tasks.add_task(
                 send_allergens_changed,
                 emails,
@@ -397,7 +392,7 @@ def _settle_goal(
     leave (group_buys.py)."""
     reached = capacity.at_goal(gb, people)
     if gb.status == "open" and reached:
-        gb.status = "funded"  # type: ignore[assignment]
+        move(gb, "funded")
         _maybe_notify_funded(gb, db, background_tasks)
     elif gb.status == "funded" and not reached:
         # Kickstarter's rule holds for the owner too: a drop on the last day
@@ -409,7 +404,7 @@ def _settle_goal(
                     "group_buy_last_call_outside_refused", OUTSIDE_LAST_CALL
                 ),
             )
-        gb.status = "open"  # type: ignore[assignment]
+        move(gb, "open")
         notify_below_goal(db, gb, background_tasks, someone_left=False)
 
 
@@ -477,7 +472,7 @@ def update_group_buy_settings(  # noqa: PLR0913 — FastAPI-injected args
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     _refuse_unless_owner(db, group_buy_id, current_user)
-    gb = _locked(db, group_buy_id)
+    gb = group_or_404(db, group_buy_id, lock=True)
     sent = data.model_fields_set
     # MEH-3597: the pickup time can still change once joining has closed —
     # that is when a business most needs to move it. Everything else waits
@@ -490,10 +485,11 @@ def update_group_buy_settings(  # noqa: PLR0913 — FastAPI-injected args
     # The place before the mails below: they name it (MEH-4467).
     _set_allergens_and_place(db, gb, data, background_tasks)
     _set_outside(gb, data, people, units)
-    if capacity.outside(gb)[0] != before[3][0]:
-        _settle_goal(db, gb, people, background_tasks)
+    # The pickup time before the goal: the funded email names it (MEH-4467).
     if "pickup_starts_at" in sent:  # MEH-3597: the schema sends both or neither
         _set_pickup_window(db, gb, data, background_tasks)
+    if capacity.outside(gb)[0] != before[3][0]:
+        _settle_goal(db, gb, people, background_tasks)
     if data.joins_open is not None:
         gb.joins_closed_at = (
             None if data.joins_open else (gb.joins_closed_at or utc_now())  # type: ignore[assignment]

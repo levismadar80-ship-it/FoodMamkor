@@ -20,7 +20,7 @@ vi.mock("next-intl", () => ({
     const key = ns ? `${ns}.${k}` : k;
     const flat = {
       "home.whats_on.more": "עוד",
-      "home.whats_on.lead": "שווקים, סדנאות וחוויות אצל עסקים מקומיים.",
+      "home.whats_on.lead": "שווקים, סדנאות וחוויות.",
       "home.whats_on.heading": "מה קורה אצל בתי העסק",
       "home.whats_on.all": "לכל מה שקורה",
       "home.whats_on.type.event": "אירוע",
@@ -282,7 +282,7 @@ describe("HomeWhatsOn — three rows, each only when it has something (MEH-2962)
     const heading = (id) => within(group(id)).getByRole("heading", { level: 2 });
     const lead = (id) => within(group(id)).getByTestId("whats-on-group-lead");
     expect(heading("go")).toHaveTextContent(/^מה קורה אצל בתי העסק$/);
-    expect(lead("go")).toHaveTextContent(/^שווקים, סדנאות וחוויות אצל עסקים מקומיים\.$/);
+    expect(lead("go")).toHaveTextContent(/^שווקים, סדנאות וחוויות\.$/);
     expect(heading("groupBuy")).toHaveTextContent(/^קבוצות רכישה$/);
     expect(lead("groupBuy")).toHaveTextContent(/^קנו ביחד וחסכו: מוצרים מקומיים במחיר קבוצתי$/);
     expect(heading("rescue")).toHaveTextContent(/^התפנה היום$/);
