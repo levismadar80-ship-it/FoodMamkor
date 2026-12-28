@@ -1083,7 +1083,7 @@
     "whats_on": {
       "eyebrow": "Close to home",
       "more": "More",
-      "lead": "Markets, workshops and experiences",
+      "lead": "Markets, workshops and experiences.",
       "heading": "What's on at the businesses",
       "all": "Everything that's on",
       "until": "Until {date}",
@@ -5193,7 +5193,6 @@
     "no_places": "No spots left",
     "list": {
       "title": "What's on at local businesses",
-      "subtitle": "Markets, workshops and experiences",
       "subtitle_experiences": "Learn, taste, and discover at local businesses",
       "h1_experiences": "Food experiences & workshops",
       "breadcrumb_events": "Events",
