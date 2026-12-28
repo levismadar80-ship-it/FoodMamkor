@@ -72,6 +72,13 @@ export function sizeAmount(name) {
 const KILO = 1000;
 const HUNDRED = 100;
 
+/** @param {"g" | "ml" | "piece"} kind @param {boolean} big */
+function comparisonUnit(kind, big) {
+  if (kind === "piece") return /** @type {const} */ ({ per: 1, unit: "unit" });
+  if (big) return /** @type {const} */ ({ per: KILO, unit: kind === "g" ? "kg" : "liter" });
+  return /** @type {const} */ ({ per: HUNDRED, unit: kind === "g" ? "100g" : "100ml" });
+}
+
 /**
  * The price of each size per one unit, by the size's id. All sizes that are
  * measured alike use ONE unit: kilo or liter once any of them reaches it, else
@@ -91,8 +98,7 @@ export function sizeUnitPrices(sizes) {
     const alike = read.filter((size) => size.kind === kind);
     if (new Set(alike.map((size) => size.amount)).size < 2) continue;
     const big = alike.some((size) => size.amount >= KILO);
-    const per = kind === "piece" ? 1 : big ? KILO : HUNDRED;
-    const unit = kind === "piece" ? "unit" : kind === "g" ? (big ? "kg" : "100g") : big ? "liter" : "100ml";
+    const { per, unit } = comparisonUnit(kind, big);
     for (const size of alike) out[size.id] = { shekels: Math.round((size.shekels / size.amount) * per * 100) / 100, unit };
   }
   return out;
