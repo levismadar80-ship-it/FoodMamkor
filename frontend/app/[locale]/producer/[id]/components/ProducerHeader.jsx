@@ -495,7 +495,8 @@ export default function ProducerHeader({
               className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-current"
               aria-hidden="true"
             />
-            {statusLabel}
+            {/* On a phone the line can take two rows: two even rows, not an hour left alone. */}
+            <span className="text-balance">{statusLabel}</span>
           </span>
         </p>
       )}

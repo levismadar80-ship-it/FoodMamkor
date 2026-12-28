@@ -2,7 +2,8 @@ import { Activity } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within, act } from "@testing-library/react";
 import { showToast } from "@/lib/toast";
-import ReviewsSection from "@/components/ReviewsSection";
+import ReviewsSection, { StarRow } from "@/components/ReviewsSection";
+import { COLOR } from "@/lib/color-tokens";
 import ReviewExcerpt from "@/app/[locale]/producer/[id]/components/ReviewExcerpt";
 // MEH-1426: mocked so the form-open re-ping is observable without a real beacon.
 import { pingWhatsAppBeacon, trackContactClick, resendContactClick } from "@/lib/contact-tracking";
@@ -1493,5 +1494,18 @@ describe("ReviewsSection — show all reads every page (MEH-4467)", () => {
     await screen.findByText(row(1).body);
     expect(shown()).toBe(n);
     expect(button()).toBeNull();
+  });
+});
+
+// The pale outline is nearly the page's own colour, so the empty side of a 4.7
+// star vanished and the star looked cut off.
+describe("StarRow — the outline of a partly filled star", () => {
+  const outlines = (value) =>
+    render(<StarRow value={value} ariaLabel="stars" />).getAllByTestId("icon-star")
+      .filter((star) => star.getAttribute("weight") === "regular")
+      .map((star) => star.getAttribute("color"));
+
+  it("is gold on a partly filled star and pale on an empty one", () => {
+    expect(outlines(3.7)).toEqual([COLOR.accent, COLOR.accent, COLOR.accent, COLOR.accent, COLOR.border]);
   });
 });

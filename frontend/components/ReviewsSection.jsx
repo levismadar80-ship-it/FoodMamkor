@@ -143,7 +143,9 @@ export function StarRow({ value, size = 16, ariaLabel }) {
             style={{ width: size, height: size }}
             aria-hidden="true"
           >
-            <Star size={size} weight="regular" color={COLOR.border} />
+            {/* A partly filled star keeps a gold outline all round: with the pale
+                one its empty side vanished and the star looked cut off. */}
+            <Star size={size} weight="regular" color={fill > 0 ? COLOR.accent : COLOR.border} />
             {fill > 0 && (
               <span
                 className="absolute inset-y-0 start-0 overflow-hidden"
