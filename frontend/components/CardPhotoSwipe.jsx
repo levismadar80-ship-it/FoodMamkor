@@ -84,7 +84,7 @@ export default function CardPhotoSwipe({ producerId, images, name, aboveBadges =
             {product && (
               <span data-testid="card-photo-product"
                 className={`absolute start-3 flex max-w-[calc(100%-5.5rem)] items-baseline gap-2 rounded-full bg-surface px-3 py-1.5 text-sm text-text ${aboveBadges ? "bottom-12" : "bottom-3"}`}>
-                <span className="min-w-0 truncate">{product.name}</span>
+                <span className="own-direction min-w-0 truncate">{product.name}</span>
                 <span className="shrink-0 font-semibold"><ProductPrice product={product} /></span>
               </span>
             )}
