@@ -276,7 +276,7 @@ backend/.venv/bin/python scripts/ci/untested_refusals.py   # קורא את .cove
 □ Footer — Instagram + ניוזלטר + "שקיפות ואמון"
 □ RTL — כל הטקסט מיושר ימין
 □ פונטים — Rubik בכותרות ובגוף (MEH-3080)
-□ צבעים — background #F5F0E8 (לא לבן!)
+□ צבעים — background #FBF8F2 (לא לבן!)
 □ מובייל — bottom nav מוצג, כל הכרטיסיות נראות טוב
 ```
 

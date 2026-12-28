@@ -134,7 +134,7 @@ describe("contrast margin", () => {
     expect(contrast(white, rgb(fillHex))).toBeGreaterThanOrEqual(5.5);
     expect(contrast(white, rgb(hoverHex))).toBeGreaterThan(contrast(white, rgb(fillHex)));
     for (const sel of [".text-whatsapp"])
-      expect(contrast(rgb(rule(sel).match(/text-\[(#\w{6})\]/)[1]), rgb("#f5f0e8")), sel).toBeGreaterThanOrEqual(5.5);
+      expect(contrast(rgb(rule(sel).match(/text-\[(#\w{6})\]/)[1]), rgb("#fbf8f2")), sel).toBeGreaterThanOrEqual(5.5);
   });
 
   // Source text on purpose: which classes exist is a fact about the source,

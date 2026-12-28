@@ -98,7 +98,7 @@ function chipPastEndEdge(chip) {
  * cream surfaces (/, /producers, /events, /map) and on white with no
  * per-caller colour — the `fadeBg` prop it needed is gone. (The prop was a
  * standing drift hazard: its default was #ffffff while every real caller
- * passed the cream #F5F0E8, and a white fade over cream reads as a clip
+ * passed the cream #FBF8F2, and a white fade over cream reads as a clip
  * rather than a fade — MEH-1019/MEH-1108.)
  *
  * INLINE-START GUTTER (MEH-1572): the row sits flush with its section

@@ -53,8 +53,8 @@ const readLoginNext = () => `${window.location.pathname}${window.location.search
 // MEH-2833 (seed layer, board 4): a reviewer's initial sits on a soft tint of
 // "their" seed — the seed colour mixed ~24% into the cream page, with an inset
 // ring at ~55% — fixed per reviewer (seedColorFor). The letter stays text-ink.
-// The page background (`bg-background`, #F5F0E8 in tailwind.tokens.json).
-const PAGE_CREAM = [0xf5, 0xf0, 0xe8];
+// The page background (`bg-background`, #FBF8F2 in tailwind.tokens.json).
+const PAGE_CREAM = [0xfb, 0xf8, 0xf2];
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 /** `amount` of the seed colour over cream, as an rgb() string. */
 function seedTint(hex, amount) {

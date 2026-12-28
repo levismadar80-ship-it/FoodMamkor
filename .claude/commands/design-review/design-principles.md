@@ -27,7 +27,7 @@ generic SaaS checklist shipped with the workflow.
 |---|---|---|
 | `primary` | `#2e6853` | Primary CTA, brand accents, links |
 | `primary-dark` | `#2E4A2E` | Hover/active for primary |
-| `background` | `#F5F0E8` | Page background — warm cream, **never pure white** |
+| `background` | `#FBF8F2` | Page background — warm cream, **never pure white** |
 | `surface` | `#FFFFFF` | Cards, modals (only on top of cream bg) |
 | `text` | `#1C1A17` | Body copy, headings |
 | `muted` | `#6B6860` | Secondary text, helper copy |
@@ -197,7 +197,7 @@ prior "WhatsApp button green / Share button gray" rule.
 - [ ] Form inputs have `<label>` (or `aria-label` + visible title).
 - [ ] Color is never the only signal (icons accompany status colors).
 - [ ] Focus rings visible on cream background — may need `focus:ring-2 focus:ring-primary`.
-- [ ] Contrast ≥ 4.5:1 body; measure `muted #6B6860` on `background #F5F0E8` → pass.
+- [ ] Contrast ≥ 4.5:1 body; measure `muted #6B6860` on `background #FBF8F2` → pass.
 
 ## IX. Robustness
 
