@@ -366,10 +366,10 @@ describe("BadgeRow — the reservist badge's card label (MEH-4339)", () => {
     expect(button.textContent).toBe("מילואימניקים");
     expect(button.getAttribute("aria-label")).toContain("עסק של מילואימניקים");
   });
-  it("business page: the full label", () => {
+  it("business page: the full label from md, the short one on a phone (Sapir 28/12)", () => {
     render(<BadgeRow producer={{ reservist_owned: true }} />);
-    const button = document.querySelector('button[data-badge="reservist_owned"]');
-    expect(button.textContent).toBe("עסק של מילואימניקים");
+    expect(screen.getByText("עסק של מילואימניקים").className).toBe("hidden md:inline");
+    expect(screen.getByText("מילואימניקים").className).toBe("md:hidden");
   });
 });
 

@@ -13,7 +13,8 @@ import path from "node:path";
  *                                          (208.0x27.5px @1440, 208.0x22.0px @375)
  *   S3  ProducerCard TrustBadge Tooltip  — landed on title + rating
  *                                          (2 intersections at BOTH breakpoints)
- *   S5  ImageGallery masthead seal       — 0 intersections but 86.75px CLIPPED
+ *   S5  the seal of a business with no photo (once in the masthead, since
+ *       28/12/2026 in the header's row of badges) — 0 intersections but 86.75px CLIPPED
  *                                          @1440 by its own containing block
  *
  * Surface 4 (ProducerHeader hero pills) measured clean and is deliberately NOT
@@ -331,7 +332,7 @@ for (const vp of [
       ], vp.width, vp.height);
     });
 
-    test("S5 — masthead verified seal panel escapes its clipping ancestor", async ({ page }) => {
+    test("S5 — verified seal panel of a business with no photo escapes its clipping ancestor", async ({ page }) => {
       // Borrow BEFORE mocking: this must reach the real backend to satisfy the
       // middleware existence check. Any producer works — the page content is
       // still the fixture's.
@@ -354,10 +355,10 @@ for (const vp of [
       // `!images.length` branch, ImageGallery.jsx:78) — which the fixture
       // guarantees. If the seal is missing now, the subject rendered and the
       // seal genuinely is not there: a real failure, not an unreachable one.
-      const seal = page.locator("[data-testid='masthead-verified']");
+      const seal = page.locator("[data-testid='producer-header-tags'] [data-badge='verified']");
       await expect(
         seal,
-        "masthead seal missing on a page that DID render — real regression, not an unreachable subject",
+        "verified seal missing on a page that DID render — real regression, not an unreachable subject",
       ).toBeVisible();
       await seal.click();
 
