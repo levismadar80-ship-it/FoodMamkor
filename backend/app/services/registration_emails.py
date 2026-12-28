@@ -296,6 +296,8 @@ class RegistrantEmail:
     item_url: str = ""  # MEH-4357: the reminder links to the item's page
     host_url: str = ""  # MEH-4467: the business's page, "" for a private host
     was: str = ""  # MEH-4467: the day and hour before a move, for the «moved» email
+    # MEH-4467: what else the same edit changed, as (label, «new (במקום old)»).
+    changes: tuple[tuple[str, str], ...] = ()
 
 
 def _on(date_text: str, prefix: str) -> str:
@@ -358,8 +360,8 @@ def send_registrant_moved(
     subject = f"המועד של «{title}» השתנה"
     when = m.date_text + (f", {m.time_text}" if m.time_text else "")
     when += f" (במקום {m.was})" if when and m.was else ""
-    rows = [("המועד החדש", when), ("איפה", m.place)]
-    rows = [(k, v) for k, v in rows if v]
+    facts = {"המועד החדש": when, "איפה": m.place} | dict(m.changes)
+    rows = [(k, _one_line(v)) for k, v in facts.items() if v]
     intro = f"{host} שינו את המועד."
     outro = "ההרשמה שלכם נשארת בתוקף."
     body = (
@@ -402,8 +404,8 @@ def send_registrant_course_changed(
     if dropped:
         word = "מפגש שבוטל" if len(dropped) == 1 else "מפגשים שבוטלו"
         rows.append(f"{word}: {'; '.join(dropped)}")
-    if m.place:
-        rows.append(f"איפה: {m.place}")
+    facts = {"איפה": m.place} | dict(m.changes)
+    rows += [f"{k}: {_one_line(v)}" for k, v in facts.items() if v]
     outro = "ההרשמה שלכם לקורס נשארת בתוקף."
     body = (
         f"{subject}\n\n{GREETING}\n{intro}\n"
@@ -472,6 +474,7 @@ def send_registrant_method_changed(
     lines = [
         f"ההרשמות ל«{title}» אצל {host} כבר לא נעשות דרך מהמקור.",
         "ההרשמה שלכם נשארת בתוקף, ובית העסק רואה אותה ברשימת הנרשמים.",
+        *(f"{k}: {_one_line(v)}" for k, v in m.changes),
         f"לשאלות אפשר לפנות ישירות ל{host}.",
     ]
     _send_lines(
@@ -483,6 +486,49 @@ def send_registrant_method_changed(
         contact=(host, m.host_url),
         button=(_page_label(m.item_url), m.item_url),
         cancel_url=m.cancel_url,
+    )
+
+
+def send_registrant_details_changed(
+    to: str, m: RegistrantEmail, test_cause: bool = False
+) -> None:
+    """MEH-4467: the place, the price or the regular time changed; the sign-up
+    stays. She decides if it still suits her, so the email says how to cancel."""
+    title = _one_line(m.title)
+    host = _one_line(m.host_name)
+    _send_lines(
+        to,
+        f"הפרטים של «{title}» השתנו",
+        [
+            f"{host} עדכנו את הפרטים של «{title}»:",
+            *(f"{k}: {_one_line(v)}" for k, v in m.changes),
+            "ההרשמה שלכם נשארת בתוקף. אם זה כבר לא מתאים, אפשר לבטל אותה כאן למטה.",
+            f"לשאלות אפשר לפנות ישירות ל{host}.",
+        ],
+        kind="registration_updated",
+        test_cause=test_cause,
+        contact=(host, m.host_url),
+        button=(_page_label(m.item_url), m.item_url),
+        cancel_url=m.cancel_url,
+    )
+
+
+def send_pickup_updated(
+    to: str,
+    what: str,
+    news: str,
+    button: tuple[str, str],
+    test_cause: bool = False,
+) -> None:
+    """MEH-4467: something about a pickup she is waiting for changed (the place,
+    or the allergens of a surprise bag). `what` = the order, bag or group."""
+    _send_lines(
+        to,
+        f"עדכון על {_one_line(what)}",
+        [_one_line(news)],
+        kind="pickup_updated",
+        test_cause=test_cause,
+        button=button,
     )
 
 

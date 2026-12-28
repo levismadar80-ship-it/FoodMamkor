@@ -58,6 +58,7 @@ from app.services.registration_emails import (
     send_owner_cancellation,
     send_waitlist_offer,
 )
+from app.services.registrations import lock_item
 from app.services.signup_race import canonical_email
 from app.services.user_deletion import release_reserved_bags
 from app.utils.clock import utc_now
@@ -148,7 +149,7 @@ def _signups(db: Session, user: User, *, lock: bool = False) -> list[Registratio
     )
     query = query.order_by(Registration.id)
     if lock:
-        query = query.with_for_update()
+        query = query.populate_existing().with_for_update()
     return [r for r in query if signup_upcoming(r, signup_item(r))]
 
 
@@ -240,6 +241,11 @@ def _leave_group_buys(
 def _cancel_signups(
     db: Session, user: User, background_tasks: BackgroundTasks, done: _Cancelled
 ) -> None:
+    # The items first, in one fixed order, then the sign-ups: every other edit,
+    # cancel and delete locks them that way round (registrations.lock_item).
+    items = {i.id: i for i in map(signup_item, _signups(db, user))}
+    for item_id in sorted(items):
+        lock_item(db, items[item_id])
     for reg in _signups(db, user, lock=True):
         item = signup_item(reg)
         # A workshop that repeats has no one date to name.
