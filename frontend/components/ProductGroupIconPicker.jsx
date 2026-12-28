@@ -33,7 +33,7 @@ export function GroupIconButton({ group, open, onToggle, t }) {
       aria-expanded={open}
       aria-controls={open ? panelId(group) : undefined}
       onClick={onToggle}
-      className={`${TILE} shrink-0 ${open ? "border-primary" : "border-border"} ${shown ? "text-primary" : "text-fg-muted"}`}
+      className={`${TILE} shrink-0 ${open ? "border-primary" : "border-border hover:border-primary/40"} ${shown ? "text-primary" : "text-fg-muted"}`}
       data-testid="product-group-icon-open"
     >
       {shown ? <GroupIcon id={shown} size={22} /> : <Plus size={18} aria-hidden="true" />}
