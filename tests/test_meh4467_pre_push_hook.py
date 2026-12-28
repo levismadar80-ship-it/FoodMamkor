@@ -138,3 +138,4 @@ def test_a_real_push_leaves_the_branch_as_it_was(repo: Path, tmp_path_factory):
     done = _run(tree, "git", "-c", hooks, "push", str(remote), "HEAD:refs/heads/x")
     assert done.returncode == 0, done.stderr
     assert _run(tree, "git", "rev-parse", "HEAD").stdout == before
+    assert _run(remote, "git", "rev-parse", "refs/heads/x").stdout == before
