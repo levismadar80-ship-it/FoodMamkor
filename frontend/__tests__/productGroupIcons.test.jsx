@@ -82,7 +82,7 @@ describe("in the dashboard", () => {
     expect(screen.queryByTestId("product-group-icons")).toBeNull();
     fireEvent.click(within(rows[1]).getByTestId("product-group-icon-open"));
     expect(screen.getByRole("button", { name: "חלת דבש", pressed: true })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "מתנה" }));
+    fireEvent.click(screen.getByRole("button", { name: "קופסת מתנה" }));
     await waitFor(() => expect(sent()).toEqual([{ id: "g1", name: "לחמים" }, { id: "g2", name: "דבש", icon: "gift" }]));
     await waitFor(() => expect(screen.queryByTestId("product-group-icons")).toBeNull());
   });

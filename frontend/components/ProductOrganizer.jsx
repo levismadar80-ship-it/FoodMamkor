@@ -836,6 +836,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
                 onBlur={(e) => rename(g.id, e.target.value)}
                 className="flex-1 min-w-0 basis-40 min-h-touch"
               />
+              <div className="flex gap-2">
               <IconButton
                 type="button"
                 label={t("move_up_aria", { name: g.name })}
@@ -863,6 +864,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
               >
                 <Trash size={18} aria-hidden="true" />
               </IconButton>
+              </div>
               </div>
               {iconsFor === g.id && <GroupIconSet group={g} onPick={(icon) => setIcon(g.id, icon)} t={t} />}
               <GroupHours group={g} onSave={(hours) => setHours(g.id, hours)} t={t} />

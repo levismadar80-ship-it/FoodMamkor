@@ -10959,7 +10959,7 @@
         "group_icon_none": "No icon",
         "group_icons_off": "Hide icons in the shop",
         "group_icons_on": "Show icons in the shop",
-        "group_icons_hint": "The icon beside the name also appears in your shop. We picked it by the group's name, and you can tap it to change it. A plus means there is no icon yet.",
+        "group_icons_hint": "We picked an icon for your shop by the group's name. Tap it to change it.",
         "group_icons": {
           "bread": "Bread",
           "cake": "Cake",
