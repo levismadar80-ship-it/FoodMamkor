@@ -42,13 +42,3 @@ export const DISCOVERY_PINNED_MD =
  * literal of its own because Tailwind reads class names from the source. */
 export const DISCOVERY_PINNED_PHONE =
   "max-md:sticky max-md:top-[var(--chrome-top,82px)] max-md:z-30 max-md:bg-background max-md:py-1";
-
-/** A two-way switch at the end of a discovery bar («רשימה / לוח שנה»): one box
- * as low as the chips beside it. From md up only: a phone has one chip to the
- * other view instead (EventsClient). The frame does not clip (no overflow-hidden): ::after reaches past it. */
-export const DISCOVERY_SWITCH = "inline-flex shrink-0 rounded-full border border-border bg-surface-card";
-
-/** One half of the switch: 36px inside the frame's two 1px borders is the
- * chips' 38px, and ::after keeps 44px to tap. */
-export const DISCOVERY_SWITCH_TAB =
-  "relative inline-flex items-center justify-center gap-1.5 min-w-11 px-3 py-2 min-h-touch text-sm font-medium transition first:rounded-s-full last:rounded-e-full md:px-4 md:py-1.5 md:min-h-[36px] md:after:absolute md:after:inset-x-0 md:after:-inset-y-1 md:after:content-['']";

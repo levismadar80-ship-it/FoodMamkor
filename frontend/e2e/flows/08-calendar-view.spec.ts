@@ -9,10 +9,8 @@ import { hydrated } from "./_hydrated";
  */
 const CALENDAR_URL = `/events?city=${encodeURIComponent("תל אביב")}`;
 
-/** Below md the view is one button named for the other view (Sapir 28/12/2026); from md it is a two-way switch. */
-const onPhone = (page: Page) => page.viewportSize()!.width < 768;
-const viewControl = (page: Page, name: string) =>
-  page.getByRole(onPhone(page) ? "button" : "tab", { name, exact: true });
+/** One button named for the other view, at every width (Sapir 28/12/2026). */
+const viewControl = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 /** Presses «לוח שנה» and waits until the press was taken. */
 async function openCalendar(page: Page) {
@@ -22,7 +20,7 @@ async function openCalendar(page: Page) {
   await hydrated(calendar, "the calendar control");
   await calendar.click();
   // Said on its own: in run 51896668882 (26/12, WebKit, once) the grid never came, and nothing told a lost press from a list that was not read.
-  await expect(page.locator(onPhone(page) ? '[data-testid="events-view-other"]' : '[role="tab"][data-tab-value="list"]'), "the press on the calendar was taken")
+  await expect(page.getByTestId("events-view-other"), "the press on the calendar was taken")
     .toHaveText("רשימה");
 }
 
@@ -70,8 +68,8 @@ test.describe("Calendar view on /events", () => {
     await expect(viewControl(page, "לוח שנה")).toBeVisible();
   });
 
-  test("on a phone the view button stands at the end of the row of kinds", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  for (const width of [390, 1280]) test(`at ${width}px the view button stands at the end of the row of kinds`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
     // Two kinds: a list of one kind draws no row of kinds.
     await page.route("**/api/events**", (route) => route.fulfill({
       json: ["שוק", "קטיף"].map((category, id) => ({ id, title: category, event_date: "2026-05-15", city: "תל אביב", category, price: 0, producer_name: "חוות בדיקה" })),
@@ -80,7 +78,6 @@ test.describe("Calendar view on /events", () => {
     await expect(page.getByTestId("events-chips-category").getByRole("button", { name: "קטיף" })).toBeVisible({ timeout: 20_000 });
     const button = page.getByTestId("events-view-other");
     await expect(button).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole("tablist", { name: "מצב תצוגה" })).toBeHidden();
     const kinds = page.getByTestId("events-chips-category");
     await expect(kinds).toBeVisible();
     const [chip, view, row] = [await kinds.getByRole("button").first().boundingBox(), await button.boundingBox(), await kinds.boundingBox()];

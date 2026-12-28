@@ -42,12 +42,6 @@ import EventEntryRow, { CATEGORY_ICON, toEventEntry } from "@/components/EventEn
 import { EVENT_CATEGORIES, EXPERIENCE_CATEGORIES, withAll } from "@/lib/event-categories";
 // MEH-3124: a category chip shows only when it has results in this city.
 import { presentCategories, visibleCategoryChips } from "@/lib/event-category-gate";
-// MEH-2199 chunk 3: this page shipped the tablist keyboard layer inline in
-// chunk 2; /settings then needed the identical behaviour, so it was lifted to
-// a shared hook and this file retrofitted onto it. Two copies of the RTL arrow
-// mapping would drift, and a drifted arrow direction is invisible in review —
-// it reads as a plausible line either way.
-import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import HubShell from "@/components/HubShell";
 import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import { FEW_ROWS } from "@/lib/empty-page-businesses";
@@ -57,7 +51,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ListDivider from "@/components/ui/ListDivider";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
-import { DISCOVERY_CHIP, DISCOVERY_CHIP_ICON, DISCOVERY_CHIP_IDLE, DISCOVERY_SWITCH, DISCOVERY_SWITCH_TAB } from "@/components/ui/discovery-chip";
+import { DISCOVERY_CHIP, DISCOVERY_CHIP_ICON, DISCOVERY_CHIP_IDLE } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
 import { releaseOfferCityGate } from "@/lib/offer-city-gate-inline";
 
@@ -319,12 +313,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     });
   };
 
-  // MEH-2199: one handler per tablist. The hook reads each row's own tabs out
-  // of the DOM, so the two rows on this page cannot interfere with each other.
-  // MEH-2859: the main tablist's handler moved into ListingHubTabs with the
-  // row itself; only the list/calendar view toggle is still this page's own.
-  const onViewTabsKeyDown = useTabsKeyboard(setView);
-
   // Group rows into consecutive month buckets (same logic as before —
   // restyled into the month-divider). Stores month + year labels split so
   // the year renders as an upright Frank Ruhl numeral (MEH-4487).
@@ -456,9 +444,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // the shared DiscoveryBar, one row: categories · view toggle. City and
   // «סינון» are in the header's bar at every width (Sapir 26/12). «מתי» moves into «סינון», as the
   // delivery day and «למתי?» do there. A phone has the same row of categories
-  // under its header, and the same «סינון» (Sapir 26/12). At that row's end it has one
-  // button to the other view, in place of the two-way switch on a row of its own
-  // (Sapir 28/12); it stays put while the kinds scroll sideways.
+  // under its header, and the same «סינון» (Sapir 26/12). At that row's end stands one
+  // chip to the other view, at every width: the two-way switch did not look like the
+  // rest of the row (Sapir 28/12). It stays put while the kinds scroll sideways.
   const renderSheetGroups = (groups) => showChipRow && <div className="contents" data-testid="events-sheet-refinements">{groups.map(([group, title, inGroup]) => {
     const groupChips = gatedChips.filter(inGroup);
     if (groupChips.length === 0) return null;
@@ -479,11 +467,10 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const OtherViewIcon = view === "list" ? CalendarBlank : Rows;
   const discoveryToolbar = !datasetEmpty && (
     <DiscoveryBar testId="events-discovery-toolbar" phoneChips className="md:mx-auto md:max-w-5xl md:px-4" slots={{
-      chipRow: "max-md:flex max-md:min-h-[52px] max-md:items-center max-md:gap-2 max-md:px-4",
-      end: "max-md:hidden",
+      chipRow: "flex items-center gap-2 max-md:min-h-[52px] max-md:px-4",
     }}
       chipRow={<>
-        {showChipRow && gatedCategoryChips.some((c) => c.key !== "all") && <div className="min-w-0 max-md:flex-1" data-testid="events-chips-category">
+        {showChipRow && gatedCategoryChips.some((c) => c.key !== "all") && <div className="min-w-0 flex-1" data-testid="events-chips-category">
           <ChipScrollRow
             variant="category"
             ariaLabel={tWhen("field_category")}
@@ -493,51 +480,10 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           />
         </div>}
         <Pressable onClick={() => setView(otherView)} data-testid="events-view-other"
-          className={`${DISCOVERY_CHIP} ${DISCOVERY_CHIP_IDLE} ms-auto shrink-0 md:hidden`}>
+          className={`${DISCOVERY_CHIP} ${DISCOVERY_CHIP_IDLE} ms-auto shrink-0`}>
           <OtherViewIcon size={18} className="text-primary" aria-hidden="true" />
           {t(`view_${otherView}`)}
         </Pressable>
-      </>}
-      end={<>
-              {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
-              <div
-                role="tablist"
-                aria-label={t("view_mode_label")}
-                className={DISCOVERY_SWITCH}
-                onKeyDown={onViewTabsKeyDown}
-              >
-                <Pressable
-                  role="tab"
-                  data-tab-value="list"
-                  aria-selected={view === "list"}
-                  tabIndex={view === "list" ? 0 : -1}
-                  // Text label on every viewport since 15/12 (NN/g: icon-only toggles are
-                  // ambiguous on touch); keep a stable
-                  // accessible name on every viewport (MEH-134 — a11y + E2E locator).
-                  aria-label={t("view_list")}
-                  onClick={() => setView("list")}
-                  className={`${DISCOVERY_SWITCH_TAB} ${
-                    view === "list" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
-                  }`}
-                >
-                  <Rows size={18} weight={view === "list" ? "fill" : "regular"} />
-                  <span>{t("view_list")}</span>
-                </Pressable>
-                <Pressable
-                  role="tab"
-                  data-tab-value="calendar"
-                  aria-selected={view === "calendar"}
-                  tabIndex={view === "calendar" ? 0 : -1}
-                  aria-label={t("view_calendar")}
-                  onClick={() => setView("calendar")}
-                  className={`${DISCOVERY_SWITCH_TAB} ${
-                    view === "calendar" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
-                  }`}
-                >
-                  <CalendarBlank size={18} weight={view === "calendar" ? "fill" : "regular"} />
-                  <span>{t("view_calendar")}</span>
-                </Pressable>
-              </div>
       </>} />
   );
 

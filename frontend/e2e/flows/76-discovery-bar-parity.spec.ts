@@ -398,7 +398,8 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
                 id: bar.dataset.testid || "(bar)",
                 controls: [
                   bar.querySelector<HTMLElement>(':is([data-discovery-slot="chipRow"], [data-testid="producers-category-row"]) [aria-pressed]'),
-                  // The end slot too («רשימה / לוח שנה»): left out until 23/12, so it
+                  bar.querySelector<HTMLElement>("[data-testid=events-view-other]"),
+                  // The end slot too («רשימה / לוח שנה» stood there): left out until 23/12, so it
                   // stood 46px high beside 38px chips and this test was green.
                   bar.querySelector<HTMLElement>('[data-discovery-slot="end"] :is([role=tablist], button)'),
                 ]
