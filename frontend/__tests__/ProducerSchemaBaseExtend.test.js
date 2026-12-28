@@ -82,6 +82,8 @@ const DETAIL_ONLY = [
   // MEH-4569: detail-only — the business's live updates, «עדכונים מבית העסק».
   "posts",
   "faqs", // MEH-3506
+  // MEH-4467: detail-only, «עד מתי אפשר לבטל הזמנה?» in the page's questions.
+  "order_cancel_cutoff_hours",
 ];
 
 const listKeys = () => Object.keys(ProducerListSchema.shape);
