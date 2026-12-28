@@ -48,6 +48,7 @@ export function GroupIconButton({ group, open, onToggle, t }) {
 /** @param {{ group: Group, onPick: (icon: string) => void, t: T }} props */
 export function GroupIconSet({ group, onPick, t }) {
   const shown = groupIcon(group);
+  const searchId = `${panelId(group)}-search`;
   const heading = `${panelId(group)}-heading`;
   const [query, setQuery] = useState("");
   const found = searchGroupIcons(query, (id) => t(`group_icons.${id}`));
@@ -57,9 +58,10 @@ export function GroupIconSet({ group, onPick, t }) {
       <p id={heading} className="text-sm font-medium text-text mb-2">
         {t("group_icon_heading", { name: group.name })}
       </p>
+      <label className="sr-only" htmlFor={searchId}>{t("group_icon_search")}</label>
       <Input
+        id={searchId}
         type="search"
-        aria-label={t("group_icon_search")}
         placeholder={t("group_icon_search")}
         value={query}
         autoComplete="off"
