@@ -408,6 +408,9 @@ export default function ProducerSections({
     : (isPriceLabel(signatureProduct?.price_range) ? priceLabelText(signatureProduct.price_range) : null) ||
       producerPriceLabel ||
       (signatureProduct ? t("product_price.varies") : null);
+  // Sapir 28/12: the tab right above already says «מוצרים», so the heading is
+  // for screen readers only. With an update between them it is seen again.
+  const namedByTab = !producer.posts?.length;
   const photoCard = { orderCart, onOpen: openSheetFor, producerId: producer.id, inPreview, mostOrdered };
 
   return (
@@ -421,10 +424,10 @@ export default function ProducerSections({
           product exists (no product entries) so the moved-out header
           signature never vanishes. */}
       {(producer.products?.length > 0 || hasSignature) && (
-        <section id="section-products" className="mt-6 lg:mt-12 focus:outline-none scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" ref={productsSectionRef}>
+        <section id="section-products" className={`${namedByTab ? "mt-5 lg:mt-6" : "mt-6 lg:mt-12"} focus:outline-none scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]`} ref={productsSectionRef}>
           {/* MEH-1306: owner pencil beside the heading → #products card. */}
-          <div className="flex items-center gap-2 mb-4">
-            <SectionHeading size="content">{t("producer.detail.sections.products.heading")}</SectionHeading>
+          <div className={`flex items-center gap-2 ${namedByTab ? "" : "mb-4"}`}>
+            <SectionHeading size="content" className={namedByTab ? "sr-only" : ""}>{t("producer.detail.sections.products.heading")}</SectionHeading>
             <OwnerSectionEditLink producerId={producer.id} anchor="products" sectionKey="products" />
           </div>
           {orderCart?.failed && <MenuFailed onRetry={orderCart.reload} />}

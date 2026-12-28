@@ -144,23 +144,11 @@ describe("ImageGallery masthead logo (MEH-3611)", () => {
   });
 });
 
-// MEH-3611: a business with photos shows its logo on the cover's
-// bottom-start corner (Wolt / Uber Eats pattern), not in the header.
-describe("ImageGallery cover logo (MEH-3611)", () => {
-  const photos = ["https://res.cloudinary.com/demo/image/upload/a.jpg"];
-
-  it("photos, no logo → no logo circle", () => {
-    render(<ImageGallery images={photos} producerName="מאפיית הגבעה" />);
+// Since 28/12/2026 (Sapir) the logo of a business with photos stands beside its
+// name in the business card (ProducerDetail), at every width, never on the photo.
+describe("ImageGallery cover (MEH-3611)", () => {
+  it("photos + logo → no logo circle of the gallery's own", () => {
+    render(<ImageGallery images={["https://res.cloudinary.com/demo/image/upload/a.jpg"]} producerName="מאפיית הגבעה" logoUrl="https://cdn/logo.png" />);
     expect(screen.queryByTestId("business-logo")).toBeNull();
-  });
-
-  it("photos + logo → one circle on the cover corner, from lg only (the business card has it below)", () => {
-    render(<ImageGallery images={photos} producerName="מאפיית הגבעה" logoUrl="https://cdn/logo.png" />);
-    const logos = screen.getAllByTestId("business-logo");
-    expect(logos).toHaveLength(1);
-    expect(logos[0].className).toMatch(/\babsolute\b/);
-    expect(logos[0].className).toMatch(/\bbottom-5\b.*\bstart-5\b/);
-    expect(logos[0].className).toMatch(/\bmax-lg:hidden\b/);
-    expect(logos[0].querySelector("img").getAttribute("src")).toBe("https://cdn/logo.png");
   });
 });

@@ -6,14 +6,10 @@ import { Clock, MapPin, Star, StarOfDavid } from "@phosphor-icons/react";
 
 import AlertPrefsPanel from "@/components/AlertPrefsPanel";
 import BadgeRow from "@/components/BadgeRow";
-import FavoriteButton from "@/components/FavoriteButton";
 import { GoogleRatingChip, GoogleRatingChipSlot, useGoogleRatingState } from "@/components/GoogleRatingLine";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
 import { SupervisedBy, SupervisionSentence } from "@/components/KashrutSupervision"; // MEH-4467
 import OfferBadge from "@/components/OfferBadge";
-import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
-import ShareButton from "@/components/ShareButton";
-import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import { useAuth } from "@/lib/auth-context";
 import { useBackClosesBelow } from "@/lib/use-back-closes";
 import { watchFavorited } from "@/lib/watch-favorited";
@@ -45,6 +41,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { catInk } from "@/lib/category-ink";
 import { useDismiss } from "@/lib/use-dismiss";
+import BusinessTagline from "./BusinessTagline";
 
 // Google answers with a rating only from this many reviews (backend
 // google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
@@ -79,14 +76,17 @@ function CategoryGlyph({ category }) {
   );
 }
 
+// Dark enough for the words over a white photo, then a long fade above them.
+const TITLE_ON_PHOTO =
+  "md:pointer-events-none md:absolute md:inset-x-0 md:bottom-full md:bg-gradient-to-t md:from-black/80 md:from-40% md:via-black/55 md:via-70% md:to-transparent md:pb-7 md:pt-28";
+
 /**
  * Main-column header block for the producer detail page.
  *
  * MEH-1334 (Quiet Direction v3): restructured from the ~9-element stack to 4
  * visual groups — [name + single ✓ seal] · [one-liner] · [rating | "חדש"] ·
  * [meta line with the page's ONLY status + one quiet kosher line] — plus the
- * quiet actions row (שמירה · מעקב · desktop שיתוף) and the restyled
- * pull-quote. Removed per decision 4: premium chip, favorites count,
+ * restyled pull-quote. Removed per decision 4: premium chip, favorites count,
  * TrustBadge, secondary-category chips, grass_fed/delivery highlight chips,
  * contact_name line (relocated to OwnerCard). Kept: declared explainer
  * (ADR-022 gate 1); the full_this_week banner left in MEH-2759. The
@@ -106,15 +106,11 @@ export default function ProducerHeader({
   primaryCategory,
   primaryCategoryHref = null,
   hasImages = true,
-  shareUrl,
   alertsOpen = false,
-  onOpenAlerts,
   onCloseAlerts,
   panelKey = 0,
-  onUpdatesChanged,
-  updatesSignal,
+  children = null,
 }) {
-  const isPreview = usePreviewMode(); // MEH-2916
   const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations();
   const supervision = producer.kashrut_supervision; // MEH-4467: null when nobody supervises
@@ -346,16 +342,23 @@ export default function ProducerHeader({
   }
 
   return (
-    <div className="relative" data-testid="producer-header">
+    // From md the name on the photo, and from lg the alerts
+    // panel, are measured from the business card's box, not from this one.
+    <div className="relative md:static" data-testid="producer-header">
       {/* Group 1 — name + single ✓מאומתת seal (richer popover in BadgeRow),
           and the «עסק של מילואימניקים» pill when declared (MEH-4339).
           MEH-815: imageless profiles carry the h1 in the Tinted Masthead, so
-          it is omitted here to keep the name singular. lg:pe-72 reserves the
-          title row's inline-end for the absolutely-pinned actions row (pe-56
-          until MEH-2562 added the third action, «קבלת עדכונים»). */}
-      <div className="flex items-center flex-wrap gap-2 lg:pe-72">
+          it is omitted here to keep the name singular.
+          28/12 (Sapir): from md this group stands on the photo. The shade is
+          its own ground, so the words have it at any length, on any photo; a
+          tap on it still opens the photo. */}
+      <div className={hasImages ? TITLE_ON_PHOTO : ""} data-testid="producer-title">
+      <div className={hasImages ? `md:mx-auto md:max-w-6xl md:px-4 md:pe-[min(13rem,38%)] ${producer.logo_url ? "md:ps-[calc(2.25rem+100px)]" : ""}` : ""}>
+      <div className="flex items-center flex-wrap gap-2 md:[&_button]:pointer-events-auto">
         {hasImages && (
-          <PageTitle kind="card" className="me-3" lang={hebrewLang(producer.name)}>
+          // Four lines are what the photo holds; only a name past 100 letters
+          // (the field takes 200) ends in «…» there. The phone's card grows.
+          <PageTitle kind="card" tone="onPhoto" className="me-3 md:line-clamp-4" lang={hebrewLang(producer.name)}>
             {producer.name}
           </PageTitle>
         )}
@@ -363,22 +366,17 @@ export default function ProducerHeader({
       </div>
 
       {/* Group 2 — one-liner. Imageless profiles have no h1 row here (the
-          masthead owns it), so the one-liner is the header's FIRST line and
-          must clear the absolutely-pinned desktop actions row itself —
-          adversarial-review fix (imageless-desktop overlap). */}
+          masthead owns it), so the one-liner is the header's FIRST line. */}
       {producer.short_description && (
-        // MEH-2596: a muted 17px deck under the name, not body text.
-        <p className={`box-content max-w-read text-base lg:text-lg leading-relaxed text-fg-muted mt-1.5 lg:mt-2.5${hasImages ? "" : " lg:pe-72"}`} lang={hebrewLang(producer.short_description)}>
-          <bdi>{producer.short_description}</bdi>
-        </p>
+        <BusinessTagline text={producer.short_description} className="mt-1.5" onPhoto={hasImages} />
       )}
+      </div>
+      </div>
 
       {/* MEH-4050: the Google Maps rating, in its own bordered chip right under
           the one-liner, where Airbnb / Google Maps put a rating (Sapir 30/11,
           layout 1). Visually set apart from our content (Places policy).
-          Only while Google has more reviews than we do — see googleLeads.
-          Imageless with no one-liner, it is the header's first line, so it
-          clears the pinned desktop actions row like the one-liner does. */}
+          Only while Google has more reviews than we do — see googleLeads. */}
       {/* Load jumps 04/12: the rating comes from the browser after load
           (Places content is never stored or sent with the page), so while it
           is on its way the chip's line is held empty. Held only while our
@@ -388,7 +386,6 @@ export default function ProducerHeader({
       {googleLeads ? (
         <GoogleRatingChip
           producerId={producer.id}
-          className={!hasImages && !producer.short_description ? "lg:pe-72" : ""}
         />
       ) : (
         googlePending && Number(producer.reviews_count || 0) < GOOGLE_MIN_REVIEWS && <GoogleRatingChipSlot />
@@ -483,6 +480,10 @@ export default function ProducerHeader({
         <OfferBadge offer={producer.active_offer} variant="line" className="mt-2" />
       )}
 
+      {/* How and when the order is handed over: a line of text, so it stands
+          with the lines above and the tags close the block. */}
+      {children}
+
       {/* Tags row — the fact tags under the status: today the kosher chip,
           tomorrow whatever else earns a tag. Kosher renders ONCE and as ONE
           chip however many certificates it lists (up to 8 codes): a chip per
@@ -561,71 +562,14 @@ export default function ProducerHeader({
           (`process.badge.absence_*`, `process.steps.badge_aside_body`), which
           the verified badge's «איך אנחנו מאמתים?» link and the footer reach. */}
 
-      {/* Quiet actions row (MEH-1334): שמירה · שיתוף. DESKTOP ONLY.
-          Desktop: absolutely pinned to the title row's inline-end, two labeled
-          actions. MEH-1363 (decision A, MEH-1362): FollowButton removed — the
-          heart is the single interest control.
-          MEH-1693: the row no longer renders below lg. Mobile's heart moved up
-          to the hero overlay beside the share circle (ImageGallery), which is
-          an explicit override of MEH-1334 decision 6 — that decision pulled the
-          heart OFF the hero to avoid a ❤️-hero/עקבו-row duplication, and the
-          duplication died with the mobile row. This also retires MEH-1411's
-          lone-heart problem by removing the surface it lived on. The share
-          child's own `hidden lg:inline-flex` wrapper went with it: redundant
-          once the row itself is desktop-only, and misleading to the next
-          reader. 44px tap target + aria-pressed still live in FavoriteButton. */}
-      <div
-        className="hidden lg:flex items-center gap-1 mt-2 lg:absolute lg:top-0 lg:end-0 lg:mt-0"
-        data-business-actions="plain"
-        data-testid="producer-actions-row"
-      >
-        {/* MEH-2916: neither belongs in the owner's preview. A link she
-            shared from here would 404 for whoever opened it — the business is
-            not public yet — and favouriting her own unapproved page files her
-            under someone else's feature. Sapir's ruling, 11/11. */}
-        {!isPreview && (
-          <>
-            <FavoriteButton
-              producerId={producer.id}
-              producerName={producer.name}
-              variant="quiet" businessAction
-              onFavorited={onOpenAlerts}
-            />
-            <ShareButton
-              variant="quiet" businessAction
-              url={shareUrl}
-              title={producer.name}
-              description={producer.description}
-              city={producer.city}
-              category={primaryCategory ? categoryLabel(t, primaryCategory) : undefined}
-            />
-          </>
-        )}
-        {/* MEH-2526 permanent updates toggle; MEH-2562 moved it into this row
-            (desktop) and onto the hero circles (mobile, ImageGallery) — as a
-            lone pill under the header it read as an orphan.
-            MEH-2964: out of the owner's preview with the heart and the share,
-            for the same reason — it is a visitor subscribe, not her own
-            toggle (Sapir, 12/11). */}
-        {!isPreview && (
-          <ProducerUpdatesButton
-            variant="quiet" businessAction
-            producerId={producer.id}
-            onOpenAlerts={onOpenAlerts}
-            onChanged={onUpdatesChanged}
-            refreshSignal={updatesSignal ?? alertsOpen}
-          />
-        )}
-      </div>
+      {/* The heart, the share and the updates bell are circles on the photo, or
+          on the masthead of a business with no photo, at every width
+          (ImageGallery; Sapir 28/12). The row they had here since MEH-1334
+          stood right above the contact circles. */}
 
       {/* MEH-1609 built this mount; MEH-1693 keeps it and changes only what
-          opens it. It sits OUTSIDE the actions row (out of flow since MEH-2770): the row is
-          `lg:absolute`-pinned to the title's inline-end, so a block panel
-          inside it would be pinned too — the exact layout break MEH-1334 cited
-          when it suppressed the auto-open panel for variant="quiet". It is
-          ALSO outside the hero overlay, which is why the mobile hero heart can
-          reuse it instead of needing a second mount. One panel, both hearts,
-          both viewports.
+          opens it: the heart on the photo. It is out of flow (MEH-2770) and
+          outside the photo's cluster. One panel at every width.
 
           TRADE-OFF (conscious, MEH-1693 §4): retiring the bell gives up the
           RE-ENTRY case MEH-1609 existed for — editing alert prefs on a later
@@ -637,8 +581,7 @@ export default function ProducerHeader({
           opening it no longer pushes the page down (Sapir picked option א׳,
           https://claude.ai/artifact/YEJXmQBcycfCg5MMx5aG2T — the YouTube /
           GitHub bell-menu shape). lg+ → absolute, dropping from under the
-          pinned actions row (top-12 = the row's 44px + a gap), 320px wide,
-          inline-end aligned with «קבלת עדכונים». Below lg → the same floating
+          circles on the photo, 320px wide, on their side. Below lg → the same floating
           sheet above BottomNav that /favorites uses (FavoritesClient.jsx,
           MEH-1359), with a scrim, because the mobile bell sits on the hero
           and an in-flow panel under the title opened far from the thumb. The
@@ -653,7 +596,7 @@ export default function ProducerHeader({
           <div
             ref={alertsPanelRef}
             data-testid="alerts-reentry-panel"
-            className="vv-pin enter-popover origin-bottom ltr:lg:origin-top-right rtl:lg:origin-top-left fixed inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-alerts-sheet lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-12 lg:end-0 lg:w-80 lg:z-30"
+            className={`vv-pin enter-popover origin-bottom ltr:lg:origin-top-right rtl:lg:origin-top-left fixed inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-alerts-sheet lg:absolute lg:inset-x-auto lg:bottom-auto lg:w-80 ${hasImages ? "lg:top-[calc(4rem-var(--cover-h,20rem))] lg:end-[max(1rem,calc(50%-35rem))]" : "lg:top-2 lg:end-4"}`}
           >
             <AlertPrefsPanel
               key={panelKey}

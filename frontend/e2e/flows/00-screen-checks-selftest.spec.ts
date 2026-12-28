@@ -268,6 +268,21 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(r.problems.join("\n")).toContain('Same heading twice: "עסקים קרובים" ×2');
   });
 
+  // 28/12: «מוצרים» in the tab row of a business page and again right under it.
+  const tabs = '<nav aria-label="חלקי העמוד"><a href="#p" style="display:inline-block;height:48px">מוצרים</a> <a href="#a" style="display:inline-block;height:48px">אודות</a></nav>';
+  test("a heading that repeats the tab right above it is flagged", async ({ page }) => {
+    await load(page, doc(`${CLEAN}${tabs}<h2>מוצרים</h2>`));
+    const r = await screenChecks(page, "tab-heading");
+    expect(r.problems.join("\n")).toContain('Tab name repeated as heading: "מוצרים"');
+  });
+
+  test("a heading further down, or one kept for screen readers, does not repeat its tab", async ({ page }) => {
+    const hidden = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)";
+    await load(page, doc(`${CLEAN}${tabs}<h2 style="${hidden}">מוצרים</h2><div style="height:400px"></div><h2>אודות</h2>`));
+    const r = await screenChecks(page, "tab-heading-far");
+    expect(r.problems.join("\n")).not.toContain("Tab name repeated");
+  });
+
   // 23/12: the 46px «רשימה / לוח שנה» switch beside 38px chips on /events.
   const box = (h: number, name: string, extra = "") =>
     `<button type="button" style="box-sizing:border-box;min-height:0;height:${h}px;${extra}">${name}</button>`;

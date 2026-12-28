@@ -9,8 +9,8 @@ import { act, render, screen, fireEvent, waitFor } from "@testing-library/react"
  * variant="quiet" AND variant="gallery" (MEH-1334 — "a block panel inside the
  * flex row breaks the layout"), which are the only two variants this page uses.
  * MEH-1693 removed the bell and lifted the open-state to ProducerDetail, so the
- * SAVE opens the panel instead — for the desktop quiet heart and the mobile hero
- * heart alike.
+ * SAVE opens the panel instead. The heart itself is on the photo (ImageGallery)
+ * at every width since 28/12/2026.
  *
  * What this suite pins is unchanged in spirit: HOW MANY panels mount and WHEN.
  * The header no longer owns the state, so `alertsOpen` arrives as a prop and the
@@ -36,15 +36,6 @@ vi.mock("@/components/BadgeRow", () => ({ default: () => <div /> }));
 vi.mock("@/components/CategoryTag", () => ({ default: () => <span /> }));
 vi.mock("@/components/KashrutBadgeStrip", () => ({ default: () => <div /> }));
 vi.mock("@/components/TrustBadge", () => ({ default: () => <div /> }));
-// Expose onFavorited so a test can fire the save the way the real heart does.
-vi.mock("@/components/FavoriteButton", () => ({
-  default: ({ onFavorited }) => (
-    <button data-testid="fav-quiet" onClick={() => onFavorited?.()} />
-  ),
-}));
-vi.mock("@/components/ShareButton", () => ({
-  default: () => <button data-testid="share-quiet" />,
-}));
 // Bell is deliberately NOT exported by this mock — if a future edit re-imports
 // it, the component throws here rather than silently rendering a second entry
 // point. MEH-2592: the mock now spreads the real module (the header renders
@@ -60,13 +51,6 @@ vi.mock("@phosphor-icons/react", async (importOriginal) => ({
   Clock: () => <span />, // MEH-3028
   StarOfDavid: () => <span />,
   Bell: undefined,
-}));
-
-// MEH-2526: the permanent updates button (its own suite:
-// ProducerUpdatesButton.test.jsx) is stubbed so the icon map above stays the
-// retired-bell guard for ProducerHeader's OWN imports.
-vi.mock("@/components/ProducerUpdatesButton", () => ({
-  default: () => <button data-testid="producer-updates-button" />,
 }));
 
 vi.mock("@/components/AlertPrefsPanel", () => ({
@@ -131,7 +115,7 @@ describe("ProducerHeader — single AlertPrefsPanel mount (MEH-1693)", () => {
     mockUser = { id: "u-1" };
     mockFavorited = true;
     renderHeader({ alertsOpen: true });
-    expect(await screen.findByTestId("fav-quiet")).toBeInTheDocument();
+    expect(await screen.findByTestId("producer-header")).toBeInTheDocument();
     expect(screen.queryByTestId("alerts-reentry")).not.toBeInTheDocument();
     // Assert on the i18n KEY, not the Hebrew string: the key is deleted from
     // both message twins, so the mocked useTranslations falls through to
@@ -146,14 +130,14 @@ describe("ProducerHeader — single AlertPrefsPanel mount (MEH-1693)", () => {
   it("guest sees no panel even when the page asks for it", async () => {
     mockFavorited = true; // even if a stale cache says favorited
     renderHeader({ alertsOpen: true });
-    expect(await screen.findByTestId("fav-quiet")).toBeInTheDocument();
+    expect(await screen.findByTestId("producer-header")).toBeInTheDocument();
     expect(screen.queryByTestId("alert-prefs-panel")).not.toBeInTheDocument();
   });
 
   it("logged in but NOT favorited — no panel even when alertsOpen", async () => {
     mockUser = { id: "u-1" };
     renderHeader({ alertsOpen: true });
-    expect(await screen.findByTestId("fav-quiet")).toBeInTheDocument();
+    expect(await screen.findByTestId("producer-header")).toBeInTheDocument();
     expect(screen.queryByTestId("alert-prefs-panel")).not.toBeInTheDocument();
   });
 
@@ -188,21 +172,7 @@ describe("ProducerHeader — single AlertPrefsPanel mount (MEH-1693)", () => {
     mockUser = { id: "u-1" };
     mockFavorited = true;
     renderHeader({ alertsOpen: false });
-    expect(await screen.findByTestId("fav-quiet")).toBeInTheDocument();
-    expect(screen.queryByTestId("alert-prefs-panel")).not.toBeInTheDocument();
-  });
-
-  it("the quiet heart's save asks the PAGE to open — it does not open locally", async () => {
-    mockUser = { id: "u-1" };
-    mockFavorited = true;
-    const onOpenAlerts = vi.fn();
-    renderHeader({ alertsOpen: false, onOpenAlerts });
-    const heart = await screen.findByTestId("fav-quiet");
-
-    fireEvent.click(heart);
-    expect(onOpenAlerts).toHaveBeenCalledTimes(1);
-    // Still closed: the header does not own the state, so nothing opens until
-    // the page flips the prop. This is the lift, asserted.
+    expect(await screen.findByTestId("producer-header")).toBeInTheDocument();
     expect(screen.queryByTestId("alert-prefs-panel")).not.toBeInTheDocument();
   });
 
@@ -298,7 +268,7 @@ describe("ProducerHeader — floating AlertPrefsPanel (MEH-2770)", () => {
   it("closed panel listens to nothing — Esc and outside taps are inert", async () => {
     const onCloseAlerts = vi.fn();
     renderHeader({ alertsOpen: false, onCloseAlerts });
-    await screen.findByTestId("fav-quiet");
+    await screen.findByTestId("producer-header");
     // MEH-1522: under React 19 a slow runner can find the panel before its
     // listener effect has run; flush passive effects before firing events.
     await act(async () => {});
@@ -318,12 +288,16 @@ describe("the phone's Back (MEH-4467)", () => {
     function Host() {
       const [open, setOpen] = useState(false);
       return (
-        <ProducerHeader producer={producer} primaryCategory={null} hasImages alertsOpen={open}
-          onOpenAlerts={() => setOpen(true)} onCloseAlerts={() => setOpen(false)} />
+        <>
+          {/* The heart is on the photo, a sibling of the header (Sapir 28/12). */}
+          <button data-testid="fav" onClick={() => setOpen(true)} />
+          <ProducerHeader producer={producer} primaryCategory={null} hasImages alertsOpen={open}
+            onCloseAlerts={() => setOpen(false)} />
+        </>
       );
     }
     render(<Host />);
-    fireEvent.click(await screen.findByTestId("fav-quiet"));
+    fireEvent.click(await screen.findByTestId("fav"));
     await screen.findByTestId("alert-prefs-panel");
     await expectBackCloses(() => screen.queryByTestId("alert-prefs-panel") !== null);
   });

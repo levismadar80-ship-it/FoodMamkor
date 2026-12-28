@@ -1,10 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
-// MEH-1047: the imaged state renders a desktop editorial grid (Direction B) —
-// hero at inline-start + a tall stacked secondary column (≤2 cells), with the
-// single "כל התמונות (N)" pill on the bottom stacked cell. Mobile keeps the
-// swipeable carousel (chunk 2). This file covers the desktop grid densities.
+// MEH-4467 (Sapir 28/12): one photo at every width. From md it is as wide as
+// the screen, the name lies on it, and «כל התמונות (N)» opens the rest.
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, vars) => {
     const flat = {
@@ -89,59 +87,23 @@ vi.mock("@phosphor-icons/react", () => ({
 
 const urls = (n) => Array.from({ length: n }, (_, i) => `https://res.cloudinary.com/x/img${i}.jpg`);
 
-describe("ImageGallery imaged state — desktop editorial grid (MEH-1047)", () => {
-  it("1 image: no grid — keeps the full-width banner", () => {
-    render(<ImageGallery images={urls(1)} />);
-    expect(screen.queryByTestId("gallery-grid")).not.toBeInTheDocument();
+describe("ImageGallery imaged state — one photo at every width (MEH-4467)", () => {
+  it.each([1, 2, 5])("%i photos: one cover, and the pill only when there is more to see", (n) => {
+    render(<ImageGallery images={urls(n)} />);
+    expect(screen.getAllByTestId("gallery-carousel")).toHaveLength(1);
+    const pill = screen.queryByTestId("gallery-all-pill");
+    if (n === 1) expect(pill).toBeNull();
+    else expect(pill).toHaveTextContent(`כל התמונות (${n})`);
   });
 
-  it("2 images: hero + single companion, no stacked-pair rows, no pill", () => {
-    render(<ImageGallery images={urls(2)} />);
-    expect(screen.getByTestId("gallery-grid")).toBeInTheDocument();
-    expect(screen.getByTestId("gallery-grid-hero")).toBeInTheDocument();
-    expect(screen.getAllByTestId("gallery-grid-cell")).toHaveLength(1);
-    expect(screen.queryByTestId("gallery-grid-pill-cell")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("gallery-all-pill")).not.toBeInTheDocument();
-    // single companion → no 2-row template, hero does not span rows
-    expect(screen.getByTestId("gallery-grid")).not.toHaveClass("grid-rows-2");
-    expect(screen.getByTestId("gallery-grid-hero")).not.toHaveClass("row-span-2");
-  });
-
-  it("3 images: hero (row-span-2) + 2 stacked, pill shows total count", () => {
-    render(<ImageGallery images={urls(3)} />);
-    const grid = screen.getByTestId("gallery-grid");
-    expect(grid).toHaveClass("grid-rows-2");
-    expect(screen.getByTestId("gallery-grid-hero")).toHaveClass("row-span-2");
-    expect(screen.getAllByTestId("gallery-grid-cell")).toHaveLength(1); // images[1]
-    expect(screen.getByTestId("gallery-grid-pill-cell")).toBeInTheDocument(); // images[2]
-    expect(screen.getByTestId("gallery-all-pill")).toHaveTextContent("כל התמונות (3)");
-  });
-
-  it("5 images (4+): only 2 secondary cells rendered, pill counts total (5)", () => {
-    render(<ImageGallery images={urls(5)} />);
-    // hero + exactly 2 secondary cells (one plain, one pill)
-    expect(screen.getAllByTestId("gallery-grid-cell")).toHaveLength(1);
-    expect(screen.getByTestId("gallery-grid-pill-cell")).toBeInTheDocument();
-    expect(screen.getByTestId("gallery-all-pill")).toHaveTextContent("כל התמונות (5)");
-  });
-
-  it("grid hero image is eager/priority for LCP; secondary images are not", () => {
+  it("the cover alone is eager/priority for LCP", () => {
     render(<ImageGallery images={urls(4)} />);
-    const heroImg = screen.getByTestId("gallery-grid-hero").querySelector('[data-testid="image"]');
-    expect(heroImg).toHaveAttribute("data-priority", "1");
-    // every non-hero grid image must not be priority
-    const secondaryImgs = [
-      ...screen.getByTestId("gallery-grid-cell").querySelectorAll('[data-testid="image"]'),
-      ...screen.getByTestId("gallery-grid-pill-cell").querySelectorAll('[data-testid="image"]'),
-    ];
-    secondaryImgs.forEach((img) => expect(img).toHaveAttribute("data-priority", "0"));
+    const priorities = screen.getAllByTestId("image").map((img) => img.dataset.priority);
+    expect(priorities.filter((p) => p === "1")).toHaveLength(1);
+    expect(priorities[0]).toBe("1");
   });
 
-  it("renders exactly one mobile share overlay, pinned top-end (MEH-1334 · MEH-2671)", () => {
-    // Regression guard: the overlay must not be trapped inside the md:hidden
-    // carousel nor mounted twice. One instance, hoisted to the wrapper —
-    // and mobile-only (lg:hidden): desktop share lives in the header
-    // quiet-actions row, so the desktop hero stays clean (decision 6).
+  it("renders exactly one share overlay, pinned top-end at every width (MEH-1334 · MEH-2671)", () => {
     render(<ImageGallery images={urls(4)} producerId="p-1" shareUrl="https://x/p-1" />);
     const shares = screen.getAllByTestId("share-overlay");
     expect(shares).toHaveLength(1);
@@ -153,12 +115,10 @@ describe("ImageGallery imaged state — desktop editorial grid (MEH-1047)", () =
     expect(shares[0].parentElement.className).not.toMatch(/\bstart-3\b/);
     expect(shares[0].parentElement.className).toMatch(/top-3/);
     expect(shares[0].parentElement.className).toMatch(/z-20/);
-    expect(shares[0].parentElement.className).toMatch(/lg:hidden/);
+    expect(shares[0].parentElement.className).not.toMatch(/hidden/);
   });
 
   // MEH-1693: same regression guard, for the heart that rejoined the corner.
-  // The imaged branch has TWO hero mount points (desktop grid + mobile
-  // carousel) under one wrapper, so "exactly one" is the thing that can break.
   it("renders exactly one hero heart, clustered with the share circle (MEH-1693)", () => {
     render(<ImageGallery images={urls(4)} producerId="p-1" shareUrl="https://x/p-1" />);
     const hearts = screen.getAllByTestId("fav-overlay");
@@ -167,7 +127,7 @@ describe("ImageGallery imaged state — desktop editorial grid (MEH-1047)", () =
     expect(hearts[0].parentElement).toBe(
       screen.getByTestId("share-overlay").parentElement
     );
-    expect(hearts[0].parentElement.className).toMatch(/lg:hidden/);
+    expect(hearts[0].parentElement.className).not.toMatch(/hidden/);
     // MEH-2671: heart leads the cluster (inline-start-most), the desktop
     // row's order: שמירה · שיתוף · עדכונים.
     expect(hearts[0].parentElement.firstElementChild).toBe(hearts[0]);
@@ -198,14 +158,14 @@ describe("ImageGallery imaged state — mobile carousel (MEH-1047 chunk 2)", () 
 });
 
 // MEH-2593: the phone hero is edge to edge and ~4:3. The -mx-4 on the shared
-// wrapper cancels ProducerDetail's px-4 (the only mount point); a single image
-// on md+ stands 380px instead of the old 208px (h-52) strip.
+// wrapper cancels ProducerDetail's px-4 (the only mount point). From md the
+// page gives the height (--cover-h, ProducerDetail).
 describe("ImageGallery hero size — MEH-2593", () => {
-  it("the carousel is ~4:3 on phones and 380px for a single image on md+", () => {
+  it("the carousel is ~4:3 on phones and as tall as the page says from md", () => {
     render(<ImageGallery images={urls(1)} producerId="p1" producerName="X" />);
     const carousel = screen.getByTestId("gallery-carousel");
     expect(carousel.className).toContain("h-[min(78vw,340px)]");
-    expect(carousel.className).toContain("md:h-[380px]");
+    expect(carousel.className).toContain("md:h-[var(--cover-h,20rem)]");
     expect(carousel.className).not.toContain("h-52");
   });
 

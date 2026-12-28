@@ -79,7 +79,7 @@ function armMailtoFallback(email, t) {
  *           the order-status line, or follow/save/share — status + quiet
  *           actions moved to ProducerHeader (MEH-1334: one status home,
  *           one home per action).
- * Related:  ContactSidebar.jsx (desktop wrapper), StickyContactBar.jsx.
+ * Related:  StickyContactBar.jsx.
  * History:  MEH-1146 chunk A (creation — action-hierarchy rebuild,
  *           consolidates the old ContactSidebar + ActionRow CTAs);
  *           MEH-1334 chunk 1 (status line + follow/share row removed);
@@ -248,20 +248,35 @@ const hasContact = (producer, t, next) =>
   Boolean(next?.text || producer.secondary_phone?.trim() || channelsOf(producer, t, true).length > 0);
 
 /**
+ * «איסוף מחר, מ-08:00». On a phone it stands with the channels (ContactLead),
+ * from md under the facts (ProducerDetail). Holds its height while the
+ * menu is on its way.
+ * @param {{ next: { pending: boolean, text: string | null } | null, className?: string, [key: string]: any }} props
+ */
+export function HandoverLine({ next, className = "", ...rest }) {
+  if (!next?.pending && !next?.text) return null;
+  return (
+    <FactLine icon={next.text ? Clock : undefined} className={`text-sm text-muted min-h-[1lh] ${className}`} {...rest}>
+      {next.text}
+    </FactLine>
+  );
+}
+
+/**
  * What the contact opens with: the clock line and the bare circles (a phone,
- * site orders), «להזמנה» with the contact beside it (desktop, site orders), or
+ * site orders), «להזמנה» with the contact beside it (the organizer page), or
  * the one contact button.
  */
-function ContactLead({ producer, listPrimary, next, children }) {
+function ContactLead({ producer, listPrimary, next, besideLogo, children }) {
   const t = useTranslations();
   if (listPrimary) {
     return (
-      <div className="flex items-center gap-2 empty:hidden" data-testid="next-handover-row">
-        {(next?.pending || next?.text) && (
-          <FactLine icon={next.text ? Clock : undefined} className="min-w-0 flex-1 text-sm text-text min-h-[1lh]" data-testid="next-handover">
-            {next.text}
-          </FactLine>
-        )}
+      // The last of the facts under the name, so it starts where they start:
+      // past the logo (60px) and its gap (12px).
+      <div className={`flex items-center gap-2 empty:hidden ${besideLogo ? "ps-[4.5rem] md:ps-0" : ""}`} data-testid="next-handover-row">
+        <HandoverLine next={next} className="min-w-0 flex-1 md:hidden" data-testid="next-handover" />
+        {/* No «להזמנה»: on a phone it is the floating pill, from md the
+            products are right below (Sapir 28/12). */}
         {children}
       </div>
     );
@@ -285,13 +300,13 @@ function ContactLead({ producer, listPrimary, next, children }) {
 }
 
 /**
- * `inCard`: the phone's copy, inside the business card with the name
- * (ProducerDetail, 27/12). It draws no box of its own. For a business that
+ * `inCard`: inside the business card with the name (ProducerDetail, 27/12).
+ * It draws no box of its own. For a business that
  * takes site orders it holds the clock line and every channel, the main one
  * included: «להזמנה» is then the floating pill, on screen from the start.
- * @param {{ producer: any, isVacation?: boolean, inCard?: boolean, next?: { pending: boolean, text: string | null } | null }} props
+ * @param {{ producer: any, isVacation?: boolean, inCard?: boolean, next?: { pending: boolean, text: string | null } | null, besideLogo?: boolean }} props
  */
-export default function ContactCard({ producer, isVacation, inCard = false, next = null }) {
+export default function ContactCard({ producer, isVacation, inCard = false, next = null, besideLogo = false }) {
   const t = useTranslations();
   if (!inCard) {
     return (
@@ -300,17 +315,19 @@ export default function ContactCard({ producer, isVacation, inCard = false, next
       </Card>
     );
   }
-  // Nothing to show: no line across the business card, no gap under the name.
-  if (!hasContact(producer, t, next)) return null;
+  const listPrimary = takesSiteOrdersFirst(producer);
+  const empty = !hasContact(producer, t, next);
+  // Nothing to show: no gap under the name.
+  if (empty) return null;
   return (
-    <div className="mt-4 border-t border-border pt-4" data-testid="contact-card">
-      <ContactBody producer={producer} isVacation={isVacation} listPrimary={takesSiteOrdersFirst(producer)} next={next} />
+    <div className={`${listPrimary ? "mt-1.5" : "mt-4"} md:mt-0`} data-testid="contact-card">
+      <ContactBody producer={producer} isVacation={isVacation} listPrimary={listPrimary} next={next} besideLogo={besideLogo} />
     </div>
   );
 }
 
-/** @param {{ producer: any, isVacation?: boolean, listPrimary?: boolean, next?: { pending: boolean, text: string | null } | null }} props */
-function ContactBody({ producer, isVacation, listPrimary = false, next = null }) {
+/** @param {{ producer: any, isVacation?: boolean, listPrimary?: boolean, next?: { pending: boolean, text: string | null } | null, besideLogo?: boolean }} props */
+function ContactBody({ producer, isVacation, listPrimary = false, next = null, besideLogo = false }) {
   const t = useTranslations();
   const primaryMethod = getPrimaryMethod(producer);
 
@@ -355,7 +372,8 @@ function ContactBody({ producer, isVacation, listPrimary = false, next = null })
 
   // `|| revealed` is defensive only: since MEH-2775 a SOLE phone never reveals
   // (its number is already on the row), so a reveal always leaves ≥1 survivor.
-  const showChannelRow = !bareCircles && (channels.length > 0 || revealed);
+  const rowChannels = bareCircles ? [] : firstChannels;
+  const showChannelRow = rowChannels.length > 0 || revealed;
 
   // Shared by both affordances (circle + single row) so the tracking and the
   // desktop phone-reveal behave identically whichever one is rendered.
@@ -501,11 +519,11 @@ function ContactBody({ producer, isVacation, listPrimary = false, next = null })
         {/* MEH-4001 (Sapir 29/11): a business that takes orders on the site
             leads with «להזמנה» (scrolls to «מוצרים»); its contact button
             becomes the round icon beside it, as on the order bar. */}
-        <ContactLead producer={producer} listPrimary={listPrimary} next={next}>
+        <ContactLead producer={producer} listPrimary={listPrimary} next={next} besideLogo={besideLogo}>
           {bareCircles && available.length > 0 && (
             // Beside the clock the main channel closes the row, at the thumb.
             <span className="ms-auto flex shrink-0 gap-2">
-              {available.filter((c) => c.key !== primaryMethod).map(renderBareCircle)}
+              {channels.filter((c) => c.key !== primaryMethod).map(renderBareCircle)}
               <ContactCircle producer={producer} testId="site-order-contact" />
             </span>
           )}
@@ -547,7 +565,7 @@ function ContactBody({ producer, isVacation, listPrimary = false, next = null })
             // MEH-3191: no list roles — a listitem role on an <a> replaces the
             // link role (axe aria-allowed-role), so a screen reader lost "link".
           >
-            {firstChannels.map(renderChannel)}
+            {rowChannels.map(renderChannel)}
             {canExpand && (
               <Pressable
                 type="button"
@@ -613,8 +631,8 @@ function ContactBody({ producer, isVacation, listPrimary = false, next = null })
           </p>
         )}
 
-        {/* MEH-1334: the tertiary follow + share row moved to the header's
-            quiet actions row (שמירה · מעקב · שיתוף) — one home per action. */}
+        {/* MEH-1334: follow + share are not here — one home per action. Since
+            28/12/2026 that home is the photo (ImageGallery). */}
 
         {/* MEH-1460: the "טעות בפרטים?" correction link moved OUT of the
             contact card to the page-end meta block (ProducerSections.jsx,

@@ -1261,14 +1261,28 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
 - **Business card on a phone (MEH-4467, Sapir 27/12/2026, «כרטיס אחד על
   התמונה»):** below `lg` the logo (60px), name, facts, next pickup and contact
   are ONE white card that covers the photo's last 44px (`-mt-11`, phones only).
-  It is the same DOM as the desktop, where `lg:contents` drops the box. It does
-  not cover the photo on the owner's own page (her pencil is there), from `md`
-  («כל התמונות» is there) or with no photo (the masthead has the logo and name).
+  It does not cover the photo on the owner's own page (her pencil is there) or
+  with no photo (the masthead has the logo and name).
   - Takes orders on the site: a clock line from the first free slot («איסוף מחר,
     מ-08:00», `hooks/useNextHandover.js`; no slot, no line). 1–2 channels are
     bare 48px circles beside it; from 3 they are the named grid with «עוד».
     «להזמנה» is the floating pill alone, on screen from the start.
+    The clock line has the look and the start edge of the facts above it, with
+    no divider between them (Sapir 28/12).
   - Does not: the contact button and the named grid, as in the desktop card.
+  - The description is cut after two lines with «עוד» at their end, only when
+    text is really hidden (`BusinessTagline.jsx`, Sapir 28/12).
+- **Business page from `md` (MEH-4467, Sapir 28/12/2026, «שם על תמונה
+  רחבה»):** the same DOM. The photo is as wide as the screen; the logo (100px),
+  name, badges and description stand on it over a black shade that is part of
+  the text block, so contrast holds on any photo (measured on a white one: name
+  5:1, description 11:1). Under it one strip: facts, handover
+  line, kosher tag last, and the contact circles at its end. No «להזמנה» here:
+  the products are on the first screen. Heart, share and bell are circles on the
+  photo at every width.
+  - A name over 32 letters goes one size down by itself (`PageTitle`); on the
+    photo it takes four lines at most. On a phone a badge uses its short label.
+  - «מוצרים» is not a visible heading right under its own tab (`sr-only`).
 - **Business page order (MEH-4467, Sapir 23/12/2026):** photo → name → facts →
   contact → section nav (sticky) → products + questions → «משלוח, שעות
   והגעה» → אודות → reviews → events, group buys, bags, recipes. The practical

@@ -32,8 +32,8 @@ import BusinessChatPrompt from "./BusinessChatPrompt";
  * assistant only → its own box with no FAQ heading; FAQ only (preview, not
  * approved) → the questions' box; neither → nothing.
  *
- * Sapir 16/12 (card): at lg+ the assistant box sits in the side column under
- * the contact card (ContactSidebar), so this copy is the phone/tablet one.
+ * Sapir 16/12 (card): at lg+ the assistant box sits in the side column
+ * (AssistantSidebar), so this copy is the phone/tablet one.
  *
  * @param {{ producer: any, signatureProduct?: any }} props
  */

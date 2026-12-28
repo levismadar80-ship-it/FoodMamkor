@@ -62,15 +62,9 @@ describe("usePhotoFlight", () => {
 });
 
 describe("photoLanding", () => {
-  it("a wide screen lands in the large cell, whether or not a card was tapped before the page was first built", async () => {
+  it("opened without a card: no photo to take over", async () => {
     vi.resetModules();
-    media("(min-width: 768px)");
     const fresh = await import("@/lib/use-photo-flight");
-    expect(fresh.photoLanding(ID)).toEqual({ box: "cell", src: null });
-  });
-
-  it("a phone lands in the whole gallery", () => {
-    media("none");
-    expect(photoLanding(ID).box).toBe("gallery");
+    expect(fresh.photoLanding(ID)).toEqual({ src: null });
   });
 });
