@@ -187,6 +187,30 @@ def test_both_routes_ask_again_under_the_lock(
     assert db.query(ProducerOrderDestination).count() == 0
 
 
+def test_a_product_list_on_its_way_while_she_is_detached_is_not_kept(
+    client, db, monkeypatch
+):
+    shop = Shop(db)
+
+    def detached_meanwhile(session, user, not_found):
+        session.query(User).filter(User.id == user.id).update(
+            {"producer_id": None}, synchronize_session=False
+        )
+        lock_as_owner(session, user, not_found)
+
+    monkeypatch.setattr(
+        "app.routers.catalog_connections.lock_as_owner", detached_meanwhile
+    )
+    r = client.post(
+        "/producers/me/catalog-connections/csv",
+        files={"file": ("list.csv", "שם,מחיר\nלחם,20\n".encode(), "text/csv")},
+        data={"consent": "true"},
+        headers=shop.headers,
+    )
+    assert r.status_code == 404, r.text
+    assert db.query(CatalogConnection).count() == 0
+
+
 def test_a_request_on_its_way_while_she_is_detached_lets_no_one_in(client, db):
     """`user` as the request read it before the detach; the row says otherwise."""
     shop = Shop(db)

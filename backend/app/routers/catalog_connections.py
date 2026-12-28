@@ -30,12 +30,14 @@ from app.schemas.catalog_sync import (
     CatalogRunOut,
     SheetConnectionCreate,
 )
+from app.services.business_owner import lock_as_owner
 from app.services.catalog_ingest import (
     IngestRefused,
     SourceItem,
     ingest_snapshot,
     record_failure,
 )
+from app.services.producer_queries import business_not_found
 from app.services.catalog_sources import (
     MAX_SOURCE_BYTES,
     ParsedSource,
@@ -180,6 +182,7 @@ def _connect(
     """The live connection of this source, a revoked one brought back, or a
     new one (cap ADR-044 §7). Consent is recorded every time.
     `source` is (kind, source_url, source_key)."""
+    lock_as_owner(db, user, business_not_found().detail)  # the read above took a while
     kind, source_url, source_key = source
     live = _live_connections(db, user.producer_id)  # type: ignore[arg-type]
     conn = (

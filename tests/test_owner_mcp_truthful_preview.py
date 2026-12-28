@@ -220,8 +220,13 @@ def test_a_group_buy_shows_the_town_and_price_the_save_fills_in(client, db):
     db.commit()
     args = group_buys._new(price_per_unit_group=39.999)
     args.pop("city", None)
-    after = _ok(_call(client, token, "create_group_buy", args))["after"]
+    rounded = _ok(_call(client, token, "create_group_buy", args))
+    after = rounded["after"]
     assert (after["city"], after["price_per_unit_group"]) == ("חדרה", "40.00")
+    assert "given: price_per_unit_group." in rounded["note"]
+    args["price_per_unit_group"] = 40
+    whole = _ok(_call(client, token, "create_group_buy", args))
+    assert "Kept differently" not in whole["note"]
 
 
 def test_a_price_is_shown_as_it_is_stored(client, db, monkeypatch):

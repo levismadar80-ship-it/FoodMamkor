@@ -32,6 +32,7 @@ import json
 import logging
 import time
 from collections.abc import Callable
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from fastapi import BackgroundTasks, HTTPException
@@ -119,13 +120,27 @@ _WHY_DROPPED = {
 }
 
 
+def _same(given: Any, kept: Any) -> bool:
+    """A price comes back as text («40.00» for 40), so the two are read as sums."""
+    if given == kept:
+        return True
+    try:
+        return Decimal(str(given)) == Decimal(str(kept))
+    except InvalidOperation:
+        return False
+
+
 def kept_note(args: dict[str, Any], after: dict[str, Any]) -> str | None:
     """What an owner's save keeps differently from what was given. A list that
     is kept (a workshop's dates) is not compared: the page adds its counts."""
     changed = [
         k
         for k, v in args.items()
-        if (bool(v) and not after.get(k) if isinstance(v, list) else after.get(k) != v)
+        if (
+            bool(v) and not after.get(k)
+            if isinstance(v, list)
+            else not _same(v, after.get(k))
+        )
     ]
     if not changed:
         return None
