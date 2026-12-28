@@ -65,6 +65,6 @@ describe("resolveDeliveryMinimum — one minimum for the whole business, or none
     expect(resolveDeliveryMinimum(producer)).toBe(expected);
     expect(resolveDeliveryMinimum(slimCardList([producer])[0])).toBe(expected);
     // Rows fetched in the browser pass the schema first, which drops what it does not know.
-    expect(resolveDeliveryMinimum(ProducerListSchema.parse({ id: "1", name: "x", ...producer }))).toBe(expected);
+    expect(resolveDeliveryMinimum(ProducerListSchema.parse({ id: "1", name: "x", ...producer, delivery_areas: producer.delivery_areas ?? undefined }))).toBe(expected);
   });
 });

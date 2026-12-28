@@ -1,7 +1,7 @@
 /**
  * MEH-4467: the line above a list of businesses. Its choice (two in a row or one
  * large card) holds for every list and the next visit, the map is one tap away,
- * and the way back from the map is Back only while nothing changed there.
+ * and the map links back to the list with its filters.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
@@ -12,38 +12,31 @@ import BusinessCardGrid from "@/components/BusinessCardGrid";
 import BusinessListBar from "@/components/BusinessListBar";
 import CardPhotoSwipe from "@/components/CardPhotoSwipe";
 import ListCount from "@/components/ListCount";
-import { CARD_VIEW_KEY, noteLeftListForMap, noteMapOpened, setCardView, useIsLargeCard, useListMap } from "@/lib/card-view";
+import { CARD_VIEW_KEY, setCardView, useIsLargeCard, useListMap } from "@/lib/card-view";
 import { runFlagsScript } from "./helpers/run-flags-script";
 
-const back = vi.hoisted(() => vi.fn());
 vi.mock("@/i18n/navigation", async () => ({
   Link: (await import("./helpers/plain-link")).PlainLink,
-  useRouter: () => ({ back, push: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
 }));
 const products = vi.hoisted(() => ({ data: undefined }));
 vi.mock("@/lib/use-api", () => ({
   useApi: (path, { transform }) => ({ data: path === "/search/card-products" && products.data ? transform(products.data) : undefined }),
 }));
 
-/** @type {{ callback: Function, element?: Element }[]} */
-let observers = [];
 const show = (ui, messages = he) => render(<NextIntlClientProvider locale="he" messages={messages}>{ui}</NextIntlClientProvider>);
 const option = (view) => screen.getByLabelText(he.list_view[view]);
 const root = document.documentElement;
 
 beforeEach(() => {
-  observers = [];
   vi.stubGlobal("IntersectionObserver", class {
-    constructor(callback) { this.entry = { callback }; observers.push(this.entry); }
-    observe(element) { this.entry.element = element; }
+    observe() {}
     disconnect() {}
   });
   vi.stubGlobal("matchMedia", (query) => ({ matches: query.includes("max-width"), addEventListener() {}, removeEventListener() {} }));
 });
 afterEach(() => {
   act(() => setCardView("two"));
-  noteMapOpened(); // forgets the test before
-  back.mockReset();
   localStorage.clear();
   vi.unstubAllGlobals();
 });
@@ -119,42 +112,7 @@ describe("on the map", () => {
     expect(option("two")).toHaveAttribute("href", "/producers?category=bread");
     expect(screen.queryByRole("link", { name: he.nav.map })).toBeNull();
     fireEvent.click(option("large"));
-    expect(back).not.toHaveBeenCalled(); // opened directly: a link to the list
     expect(root).toHaveAttribute("data-card-view", "large");
-  });
-
-  it("goes Back to a list whose button opened it, unless the search changed there", () => {
-    noteLeftListForMap();
-    const { unmount } = show(<BusinessListBar listHref="/producers" />);
-    fireEvent.click(option("two"));
-    expect(back).toHaveBeenCalledTimes(1);
-    unmount();
-    noteLeftListForMap();
-    show(<BusinessListBar listHref="/producers" />);
-    window.history.pushState(null, "", "?category=bread");
-    fireEvent.click(option("two"));
-    expect(back).toHaveBeenCalledTimes(1);
-    window.history.replaceState(null, "", "/");
-  });
-
-  it("still goes Back after a business was opened from the map and closed, and the filters were written in another order", () => {
-    const navigation = { currentEntry: { key: "map" } };
-    Object.assign(window, { navigation });
-    window.history.replaceState(null, "", "?a=1&b=1");
-    noteLeftListForMap();
-    const { unmount } = show(<BusinessListBar listHref="/producers" />);
-    unmount();
-    window.history.replaceState(null, "", "?b=1&a=1");
-    const again = show(<BusinessListBar listHref="/producers" />);
-    fireEvent.click(option("two"));
-    expect(back).toHaveBeenCalledTimes(1);
-    again.unmount();
-    navigation.currentEntry = { key: "another visit" };
-    show(<BusinessListBar listHref="/producers" />);
-    fireEvent.click(option("two"));
-    expect(back).toHaveBeenCalledTimes(1);
-    Reflect.deleteProperty(window, "navigation");
-    window.history.replaceState(null, "", "/");
   });
 });
 
@@ -178,7 +136,7 @@ describe("the photos of a large card", () => {
       <CardPhotoSwipe producerId={SHOP} images={images.map((file) => `https://x.test/${file}`)} name="מאפייה" {...props} />
     </NextIntlClientProvider>
   );
-  const files = () => screen.getAllByRole("img").map((img) => decodeURIComponent(img.getAttribute("src")).match(/[^/]+\.jpg/)[0]);
+  const files = () => screen.getAllByRole("img").map((img) => decodeURIComponent(img.getAttribute("src")).split(/[/&?]/).find((part) => part.endsWith(".jpg")));
   const labels = () => screen.queryAllByTestId("card-photo-product").map((label) => label.textContent);
   afterEach(() => { products.data = undefined; });
 

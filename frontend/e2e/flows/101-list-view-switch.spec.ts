@@ -9,7 +9,7 @@ import { hydrated } from "./_hydrated";
  *     starts with two and turns into one would move under the finger.
  *  2. Once the line has scrolled away «מפה» is still at hand, once: the tab of
  *     the bottom bar, which opens this list's map.
- *  3. From the map, a view button returns to the same place in the list.
+ *  3. From the map, Back returns to the same place and a view button to the list.
  *  4. On the large card a finger brings in a product with its name and price,
  *     clear of the dots, and a tap still opens the business.
  *  5. With no results the sheet's line is a message, so the list has its own link.
@@ -44,7 +44,7 @@ test("the large card is kept from the list to home, from the first paint", async
   expect(await columns(page, "home-producers-grid")).toBe(1);
 });
 
-test("one «מפה» stays at hand once the line has scrolled away, and leads back to the same place", async ({ page }) => {
+test("one «מפה» stays at hand once the line has scrolled away, and Back returns to the same place", async ({ page }) => {
   await page.goto("/producers");
   const bar = page.getByTestId("bottom-nav");
   const atHand = bar.getByRole("link", { name: "מפה" });
@@ -56,9 +56,13 @@ test("one «מפה» stays at hand once the line has scrolled away, and leads ba
   const before = await page.evaluate(() => window.scrollY);
   await atHand.click();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/map");
-  await page.getByTestId("map-bottom-sheet").locator('[data-view-option="two"]').click();
+  // The phone's own Back returns to the same place; the button is a link to the list.
+  await page.goBack();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/producers");
   await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(120);
+  await page.goForward();
+  await page.getByTestId("map-bottom-sheet").locator('[data-view-option="two"]').click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/producers");
 });
 
 test("a finger on the large card brings in a product with its name and price", async ({ page, request }) => {

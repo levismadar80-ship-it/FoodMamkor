@@ -12,7 +12,8 @@
  *           has a count. Both take the same room, so nothing moves when the browser
  *           learns there is a cart. The fill is decided before the first paint
  *           (lib/prehydration-flags-inline.js); the count comes with React.
- * Motion:   the count jumps when a product lands in the cart
+ * Motion:   under the finger it swells and its icon fades a little, as the tabs do;
+ *           the count jumps when a product lands in the cart
  *           (lib/fly-to-cart.js), never on page load or with reduced motion.
  * History:  MEH-4821 (25/12/2026). The founder asked for the cart at the
  *           bottom, not in the middle and not as one more tab. Precedents:
@@ -53,13 +54,13 @@ export default function BottomNavCart({ current, open = current }) {
       data-filled={count > 0 ? "true" : undefined}
       aria-current={current ? "page" : undefined}
       onClick={() => trackEvent("cart_opened", { from: "bottom_bar", items: count })}
-      className={`pointer-events-auto relative flex size-[3.75rem] shrink-0 items-center justify-center rounded-full bg-surface transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring ${open ? "text-text" : "text-fg-muted"}`}
+      className={`group pointer-events-auto relative flex size-[3.75rem] shrink-0 items-center justify-center rounded-full bg-surface transition-[color,background-color,transform] duration-200 ease-quart motion-safe:active:scale-[1.04] motion-reduce:transition-none focus-ring ${open ? "text-text" : "text-fg-muted"}`}
     >
-      <span className="absolute inset-0 -z-10 rounded-full shadow-floating-bar" aria-hidden="true" />
+      <span className="absolute inset-0 -z-10 rounded-full shadow-lg" aria-hidden="true" />
       {open && <span className="nav-open-fill absolute inset-[5px] rounded-full" aria-hidden="true" />}
       <span
         data-nav-cart-bag=""
-        className="relative flex size-[26px] shrink-0 items-center justify-center"
+        className="relative flex size-[26px] shrink-0 items-center justify-center transition-opacity duration-[120ms] group-active:opacity-60"
       >
         {/* icon-ok: 26, as the tabs beside it */}
         <ShoppingCartSimple size={26} weight={open ? "fill" : "regular"} stroke="currentColor" strokeWidth={4} aria-hidden="true" />
