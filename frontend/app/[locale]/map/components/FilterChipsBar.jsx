@@ -112,7 +112,7 @@ function FilterChipsBarLayout({
         // and stays text-only; an aggregate chip whose declared key is not in
         // the registry keeps the chip-row policy — NO icon rather than the
         // fallback glyph (same call as ProducersClient's category chips).
-        if (chip.key === "all") return { ...chip, label: t("producers.filters.category_all") };
+        if (chip.key === "all") return { ...chip, label: t("producers.filters.category_all_short") };
         if (!chip.glyphSlug) return chip;
         const { glyph: Glyph, isFallback } = resolveCategoryGlyph(chip.glyphSlug);
         return isFallback ? chip : { ...chip, icon: <Glyph size={16} /> };

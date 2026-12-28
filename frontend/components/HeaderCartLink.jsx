@@ -27,7 +27,7 @@ import { ShoppingCartSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
-import { FLOATING_ICON } from "@/components/ui/FloatingShadow";
+import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import { CART_BADGE_MAX } from "@/lib/cart-badge";
 import { useSavedItemCount } from "@/lib/use-saved-carts";
 
@@ -38,13 +38,12 @@ export default function HeaderCartLink({ className = "" }) {
   const t = useTranslations();
   const count = useSavedItemCount();
   return (
-    <Link
+    <FloatingShape
+      as={Link}
       prefetch={false}
       href="/cart"
       data-testid="header-cart-link"
-      // Where the phone hides it (max-md:hidden) it does not make a shape.
-      data-floating-tool={className.includes("max-md:hidden") ? undefined : ""}
-      className={`group relative shrink-0 inline-flex items-center justify-center size-touch rounded-full text-text max-md:text-fg-muted hover:text-primary md:transition-colors md:duration-fast md:ease-quart focus-ring ${className}`}
+      className={`group shrink-0 inline-flex items-center justify-center size-touch text-text max-md:text-fg-muted hover:text-primary md:transition-colors md:duration-fast md:ease-quart focus-ring ${className}`}
     >
       {/* 22/12: the badge sits on the bag's own corner (a span the size of
         the icon), not on the 44px tap box's corner, where it floated apart
@@ -66,6 +65,6 @@ export default function HeaderCartLink({ className = "" }) {
           </span>
         )}
       </span>
-    </Link>
+    </FloatingShape>
   );
 }

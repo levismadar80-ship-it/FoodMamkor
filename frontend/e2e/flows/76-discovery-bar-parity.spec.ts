@@ -91,7 +91,7 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/$/,
     side: "phone",
-    label: /^כל הקטגוריות$/,
+    label: /^הכול$/,
     reason:
       "The reset chip of home's phone category row. Desktop shows the whole catalog until a category tile is picked, so it has nothing to reset (ADR-046 row 5).",
   },

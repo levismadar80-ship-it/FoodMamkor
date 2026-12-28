@@ -40,8 +40,7 @@ import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
-import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
-import { FloatingTools } from "@/components/ui/FloatingShadow";
+import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
 import { assistantInHeaderOnly } from "@/lib/business-chat";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
@@ -592,7 +591,7 @@ export default function Header() {
               11/12): the nav links that shared this group left the desktop
               header; on md+ the logo cell is the grid's first column. */}
           <div className={`flex shrink-0 items-center ${logoSide} md:justify-self-start`}>
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center md:w-auto" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
+            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className={`group logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center md:w-auto ${FLOATING_PRESS}`} data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
                   custom cursor dot small here so it does not cover the glow. */}
@@ -606,7 +605,7 @@ export default function Header() {
                   search. The mark is the logo (never recoloured: the light
                   set on cream, the on-dark set in dark mode); the link's
                   aria-label still names the brand. From md the full lockup. */}
-              <span className="inline-flex items-center justify-center md:hidden" data-testid="header-home-mobile-symbol">
+              <span className={`inline-flex items-center justify-center md:hidden ${FLOATING_ICON}`} data-testid="header-home-mobile-symbol">
                 <SeedMark size={32} className="theme-light-only" />
                 <SeedMark size={32} variant="dark" className="theme-dark-only" />
               </span>
@@ -689,11 +688,9 @@ export default function Header() {
                 searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
                 searchContext={mobileSearchScope} />
             )}
-            {/* On a phone the tools stand in a shape of their own, 8px from the
-                search as the bottom bar's two shapes (Sapir 28/12); from md the
-                filter is inside the search bar. */}
-            <FloatingTools>
-            {!noShopperSearch && <DiscoveryFilterButton toolbar={mobileToolbar} reserve={reserveFilter} className="md:hidden" />}
+            {/* On a phone the assistant and the cart are each a shape of their own, 8px from the
+                search, as the cart beside the bottom bar's pill (Sapir 28/12). The
+                filter belongs to the search, so it is inside that bar at every width. */}
             {/* Before the cart, so the cart keeps its place on a business page. */}
             {showAssistant && <AssistantButton askBusiness={askBusiness}
               className={assistantOnDesktop ? "" : "md:hidden"} />}
@@ -706,7 +703,6 @@ export default function Header() {
                 phone shows the account, not a shopper's cart. On desktop the
                 cart is always here and the account follows it. */}
             <HeaderCartLink className={cartLinkClass(pathname)} />
-            </FloatingTools>
             {inWorkArea && <WorkAreaAccount user={user} authLoading={authLoading} logout={logout} />}
             {/* Phone admin: the panel's menu button is drawn here
                 (AdminLayoutClient), so there is one bar and not two. */}

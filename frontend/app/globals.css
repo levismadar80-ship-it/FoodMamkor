@@ -2178,7 +2178,8 @@ body:has([aria-modal="true"]:not(
    iPhones (MEH-4161).
    -under is that second row (the categories): it starts a little under the top
    row, so nothing shows between the two. It stays almost solid behind the
-   words and lets go at its end.
+   words and lets go under them, so a photo is never sharp behind a chip
+   (Sapir 28/12: «הקטגוריות קצת עולות על התמונות»).
    Kept solid: a top row with no floating shape, where bare text would run
    behind the logo (MEH-947), and one with the section tabs under it, whose
    band is solid. */
@@ -2193,10 +2194,10 @@ body:has([aria-modal="true"]:not(
   .floating-fade-under::before {
     content: "";
     position: absolute;
-    inset: -16px 0 0;
+    inset: -16px 0;
     z-index: -1;
     pointer-events: none;
-    background: linear-gradient(to bottom, theme("colors.background / 97%") 55%, transparent);
+    background: linear-gradient(to bottom, theme("colors.background / 97%") calc(100% - 32px), transparent);
   }
 }
 
@@ -2425,6 +2426,12 @@ html[data-card-view="large"] [data-testid="list-view-switch"]:not([data-on-map])
   [aria-current]:not([aria-current="false"]) {
     outline: 2px solid Highlight !important;
     outline-offset: -2px !important;
+  }
+  /* The phone's floating shapes have no border, only a shadow, and the fade behind
+     them is a gradient: both are dropped, so the list ran through the words. */
+  [data-floating-shadow] {
+    outline: 1px solid ButtonText;
+    background-color: Canvas;
   }
   /* An icon over a photo: black on a dark picture without its own ground. */
   [data-business-actions="photo"] .business-action,

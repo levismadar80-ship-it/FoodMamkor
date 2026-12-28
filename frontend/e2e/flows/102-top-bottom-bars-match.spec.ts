@@ -19,7 +19,10 @@ import { hydrated } from "./_hydrated";
  * DIFFERENT below holds what differs on purpose. A row that stops being true
  * fails, so the table cannot go stale.
  *
- * NOT COVERED: the logo and the green city (Mehamakor's own); WebKit's drawing;
+ * A round button that floats alone over a list or the map is measured too, by what
+ * it paints. A pill with words, and the green buttons, are not.
+ *
+ * NOT COVERED: how the logo and the green city look (Mehamakor's own); WebKit's drawing;
  * whether the two look well together, which a person reads in the pictures.
  */
 const DIFFERENT = {
@@ -29,9 +32,10 @@ const DIFFERENT = {
 
 type Shape = { fill: string; border: string; round: boolean; ownShadow: string; shadow: string; blur: string; name: string };
 
-/** Every painted shape inside `row`, with its look. */
-const shapesIn = (page: Page, row: string) =>
-  page.locator(row).filter({ visible: true }).first().evaluate((root): Shape[] => {
+/** Every painted shape inside `row`, with its look. `alone`: only the round
+ * buttons and links that float by themselves over what is under them. */
+const shapesIn = (page: Page, row: string, alone = false) =>
+  page.locator(row).filter({ visible: true }).first().evaluate((root, alone): Shape[] => {
     const clear = (c: string) => c === "transparent" || /,\s*0\)$|\/\s*0\)$/.test(c);
     return [...root.querySelectorAll<HTMLElement>("*")].flatMap((el) => {
       const box = el.getBoundingClientRect();
@@ -39,6 +43,8 @@ const shapesIn = (page: Page, row: string) =>
       // An open tab's fill and the count badge lie inside a shape. The logo is
       // the brand's own: no fill in the row.
       if (box.height < 40 || box.width < 40 || css.visibility === "hidden" || el.closest('[aria-hidden="true"]')) return [];
+      if (alone && !(el.matches("button, a") && /fixed|absolute/.test(css.position) && !el.closest('[data-testid="bottom-nav"]')
+        && box.width === box.height && el.checkVisibility() && box.top < innerHeight)) return [];
       // The solid band behind the row is the page's own colour, not a shape.
       if (css.backgroundColor === getComputedStyle(document.body).backgroundColor && css.boxShadow === "none") return [];
       const edge = parseFloat(css.borderTopWidth) > 0 && !clear(css.borderTopColor);
@@ -54,7 +60,7 @@ const shapesIn = (page: Page, row: string) =>
         blur: css.backdropFilter || "none",
       }];
     });
-  });
+  }, alone);
 
 /** What a control does under a finger and under the keyboard. */
 async function feel(page: Page, control: string, shape: string) {
@@ -127,10 +133,34 @@ for (const theme of ["light", "dark"] as const) {
     expect(used.filter((c) => !allowed.includes(c) && !own.includes(c)), "an icon colour the bottom bar does not have").toEqual([]);
 
     const below = await feel(page, '[data-bottom-nav-pill] button', "[data-bottom-nav-pill]");
-    const above = await feel(page, '[data-testid="header-assistant"]', `${TOP} [data-floating-tools]`);
+    const above = await feel(page, '[data-testid="header-assistant"]', `${TOP} [data-testid="header-assistant"]`);
     const search = await feel(page, '[data-testid="header-search-mobile"]', `${TOP} [data-mobile-discovery-cluster]`);
     expect(above, "the assistant answers as the bottom bar").toEqual(below);
     expect(search, "the search answers as the bottom bar").toEqual(below);
+    // The logo has no shape of its own, so only its answer to a finger is compared.
+    const logo = await feel(page, "header a.logo-glow", "header a.logo-glow");
+    expect([logo.swell, logo.dimmed], "the logo answers as the bottom bar").toEqual([below.swell, below.dimmed]);
+  });
+}
+
+for (const [path, buttons] of [["/producers", ["back-to-top"]], ["/map", ["map-key-toggle-mobile", "map-near-me-pill"]]] as const) {
+  test(`a round button that floats over ${path} is the same shape`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+    await page.goto(path);
+    await hydrated(page.getByTestId("bottom-nav-cart"), "the bottom bar's cart");
+    if (path === "/producers") {
+      // It appears on the way up.
+      await expect.poll(async () => {
+        await page.evaluate(() => { window.scrollBy(0, 900); });
+        await page.evaluate(() => { window.scrollBy(0, -300); });
+        return page.getByTestId("back-to-top").isVisible();
+      }).toBe(true);
+    }
+    const [bar] = await shapesIn(page, BOTTOM);
+    const floating = await shapesIn(page, "body", true);
+    expect(floating.map((s) => s.name).toSorted(), "found on the page, not from a list").toEqual(expect.arrayContaining([...buttons]));
+    for (const shape of floating) expect({ ...shape, name: "" }, shape.name).toEqual({ ...bar, name: "" });
   });
 }
 
@@ -144,7 +174,7 @@ test("what differs between the two bars is only what is written down", async ({ 
     const edge = [...document.querySelectorAll(svg as string)].map((e) => e.getBoundingClientRect()).find((b) => b.width)!;
     return { height: Math.round(boxes[0].height), gap: Math.round(boxes[1].left - boxes[0].right), iconSize: Math.round(edge.width) };
   }, [shapes, icon] as const);
-  const top = await measure([`${TOP} [data-mobile-discovery-cluster]`, `${TOP} [data-floating-tools]`], '[data-testid="header-assistant"] svg');
+  const top = await measure([`${TOP} [data-mobile-discovery-cluster]`, `${TOP} [data-testid="header-assistant"]`], '[data-testid="header-assistant"] svg');
   const bottom = await measure(["[data-bottom-nav-pill]", '[data-testid="bottom-nav-cart"]'], '[data-testid="bottom-nav-cart"] svg');
   const differs = (Object.keys(top) as (keyof typeof top)[]).filter((k) => top[k] !== bottom[k]);
   expect(differs.toSorted()).toEqual(Object.keys(DIFFERENT).toSorted());

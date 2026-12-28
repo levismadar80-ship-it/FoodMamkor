@@ -11,8 +11,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useCityLabel } from "@/lib/place-names-context";
 import AssistantButton from "@/components/AssistantButton";
-import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
-import { FloatingTools } from "@/components/ui/FloatingShadow";
+import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
 import { HERO_IMAGE, HERO_PHONE_IMAGE } from "@/lib/home-hero-image";
 import { DISCOVERY_FILTER_ANCHOR_ID } from "@/lib/discovery-filter-anchor";
 
@@ -335,22 +334,22 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       <div className="mx-auto flex max-w-md items-center isolate">
         <Link prefetch={false} href="/" aria-label={t("nav.footer.brand_aria")} data-testid="home-hero-brand-mark"
           data-home-row-logo onClick={scrollHomeToTop}
-          className="focus-ring me-2 inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface">
-          <SeedMark size={32} className="theme-light-only" />
-          <SeedMark size={32} variant="dark" className="theme-dark-only" />
+          className={`group focus-ring me-2 inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface ${FLOATING_PRESS}`}>
+          <span className={`inline-flex ${FLOATING_ICON}`}>
+            <SeedMark size={32} className="theme-light-only" />
+            <SeedMark size={32} variant="dark" className="theme-dark-only" />
+          </span>
         </Link>
         <DiscoverySearchBar
           {...bar}
           locationTestId="home-entry-location"
+          filterTestId="home-hero-filter-button"
           searchTestId="home-search-entry"
           searchLabel={t("nav.search_label")}
           searchAriaLabel={`${t("nav.search_label")} · ${t("home.search.sr_label")}`}
           className="min-w-0 flex-1" />
         {/* The assistant, in the place every page has it (Header.jsx). */}
-        <FloatingTools className="ms-[8px]">
-          <DiscoveryFilterButton toolbar={toolbar} reserve testId="home-hero-filter-button" />
-          <AssistantButton />
-        </FloatingTools>
+        <AssistantButton className="ms-[8px]" />
       </div>
     </div>
     {/* From md up: the SAME bar, city · search · filter (Sapir 22/12). The

@@ -1,12 +1,11 @@
 // @ts-check
 /**
  * Module:   use-category-chips
- * Purpose:  The category chip row of the discovery surfaces: «כל הקטגוריות»
- *           first, then the 6 department groups /map shows (MEH-2783), each
+ * Purpose:  The category chip row of the discovery surfaces: «הכול» (one word,
+ *           Sapir 28/12) first, then the 6 department groups /map shows (MEH-2783), each
  *           with its glyph and tint, plus which chips are lit for a selection.
  *           One builder for /producers and home, so the two rows cannot drift.
- *           Home's compact row moves the reset to the end, as in its photo
- *           shelf (HomeProducersGrid.jsx).
+ *           Only home's photo shelf ends with the reset (HomeCategoryGrid.jsx).
  * Touches:  none — derives chips from the categories it is given.
  * Does NOT: decide which categories are visible (the caller's data gate), hold
  *           the selection, or fetch (ProducersClient.handleCategorySelect,
@@ -41,7 +40,7 @@ export function useCategoryChips({ categories, visibleCategories, selected }) {
   // CATEGORY_STYLES entry stays currentColor (MEH-763 palette lock). The active
   // chip ignores iconColor (ChipScrollRow) so its glyph stays white.
   const chips = [
-    { key: "all", label: tRoot("producers.filters.category_all") },
+    { key: "all", label: tRoot("producers.filters.category_all_short") },
     ...row.map((g) => {
       const c = g.dbCategory;
       // MEH-2163: resolveCategoryGlyph takes a category object OR its slug.

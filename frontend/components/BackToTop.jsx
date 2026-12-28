@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { ArrowUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useMediaQuery } from "@/lib/use-client-store";
+import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import IconButton from "@/components/ui/IconButton";
 import { scrollBehavior } from "@/lib/reduced-motion";
 
@@ -148,15 +149,15 @@ export default function BackToTop() {
   };
 
   return (
-    <IconButton
+    <FloatingShape as={IconButton} position="fixed"
       type="button"
       onClick={handleClick}
       label={t("back_to_top")}
       data-testid="back-to-top"
-      className="vv-pin fixed end-4 z-back-to-top flex items-center justify-center w-12 h-12 rounded-full bg-background text-primary border border-border shadow-lg hover:bg-green-50 transition-colors focus-ring"
+      className="group vv-pin end-4 z-back-to-top flex items-center justify-center w-12 h-12 text-primary max-md:text-fg-muted md:bg-background md:border md:border-border md:shadow-lg md:hover:bg-green-50 md:transition-colors focus-ring"
       style={{ bottom: isDesktop ? BOTTOM_DESKTOP : BOTTOM_MOBILE }}
     >
-      <ArrowUp size={24} weight="bold" aria-hidden="true" />
-    </IconButton>
+      <ArrowUp size={24} weight="bold" aria-hidden="true" className={FLOATING_ICON} />
+    </FloatingShape>
   );
 }

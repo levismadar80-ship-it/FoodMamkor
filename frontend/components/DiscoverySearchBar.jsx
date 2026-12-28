@@ -8,14 +8,17 @@ import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import Pressable from "@/components/ui/Pressable";
 
-// One width for every city, so the line and the magnifier after it stay where
-// they are when the city changes (Sapir 28/12: «מוזר שהקו זז»). The line is
-// short, as the ones beside «סינון» and «מפה».
-// The search beside it needs 84px for its word, and 46px for the magnifier alone (320px).
-const PHONE_CITY_CLASS = "w-[max(min(6.5rem,calc(100%-84px)),min(5.875rem,calc(100%-46px)))] ps-2 pe-1";
-// «מודיעין-מכבים-רעות» is whole in two lines only in the smaller size.
-const LONG_CITY = 14;
-const CITY_LINE = "relative after:absolute after:end-0 after:inset-y-2.5 after:w-px after:bg-border";
+// One width for every city, so the magnifier after it stays where it is when the
+// city changes (Sapir 28/12). No line between them on a phone: the green city and
+// the grey search are told apart without one (Sapir 28/12: «הקו קצת מפריע לי»).
+// After it: 84px for «חיפוש», or 46px for the magnifier alone (320px), and 44px for the
+// filter, kept also on a page without one so the search starts in one place everywhere.
+const PHONE_CITY_CLASS = "w-[max(min(6.75rem,calc(100%-128px)),min(5.875rem,calc(100%-90px)))] ps-2 pe-1";
+// Smaller words before a second line: «תל אביב-יפו» stays on one line under 375px,
+// and «מודיעין-מכבים-רעות» is whole in two.
+const cityTextSize = (/** @type {string} */ place) =>
+  place.length > 14 ? " text-compact" : place.length > 9 ? " max-[374px]:text-compact" : "";
+const WIDE_CITY_LINE = "relative after:absolute after:end-0 after:inset-y-2.5 after:w-px after:bg-border";
 
 /**
  * The search bar: city · search · filter, in one pill (MEH-3080).
@@ -110,12 +113,12 @@ export default function DiscoverySearchBar({
             event.currentTarget.focus({ preventScroll: true });
             onLocation();
           }}
-          className={`focus-ring flex h-11 min-w-[min(4.875rem,24vw)] shrink-0 items-center gap-1 font-semibold text-primary text-sm ${CITY_LINE} ${wide ? "max-w-[min(9.5rem,38vw,calc(100%-94px))] ps-4 pe-3" : PHONE_CITY_CLASS}`}>
+          className={`focus-ring flex h-11 min-w-[min(4.875rem,24vw)] shrink-0 items-center gap-1 font-semibold text-primary text-sm ${wide ? `${WIDE_CITY_LINE} max-w-[min(9.5rem,38vw,calc(100%-94px))] ps-4 pe-3` : PHONE_CITY_CLASS}`}>
           <MapPin size={16} aria-hidden="true" className="shrink-0" />
           {/* A long city left «חיפוש» beside it one letter on a phone. */}
           {/* pointer-events-none: a press belongs to the button, which stays,
               whatever words are swapped under it while the page loads. */}
-          <span className={`pointer-events-none min-w-0 text-start leading-tight line-clamp-2${!wide && place.length > LONG_CITY ? " text-xs" : ""}`}>{shownPlace}</span>
+          <span className={`pointer-events-none min-w-0 text-start leading-tight line-clamp-2${wide ? "" : cityTextSize(place)}`}>{shownPlace}</span>
         </Pressable>
       )}
       <Pressable
@@ -132,7 +135,7 @@ export default function DiscoverySearchBar({
         </> : <SearchPillContent label={searchLabel} shortLabel={t("nav.search_label")} quiet={!wide} iconEnd={wide} context={searchContext}
           twoLines={twoLineLabel && !searchContext} />}
       </Pressable>
-      {wide && <DiscoveryFilterButton toolbar={toolbar} embedded reserve={reserveFilter} testId={filterTestId} label={t("filters.button")} />}
+      <DiscoveryFilterButton toolbar={toolbar} embedded reserve={reserveFilter} testId={filterTestId} label={wide ? t("filters.button") : ""} />
     </Box>
   );
 }

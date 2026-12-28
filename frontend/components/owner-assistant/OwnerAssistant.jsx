@@ -29,7 +29,7 @@ import { useTranslations } from "next-intl";
 import { Sparkle } from "@phosphor-icons/react";
 import { usePathname } from "@/i18n/navigation";
 import Button from "@/components/ui/Button";
-import { FLOATING_ICON } from "@/components/ui/FloatingShadow";
+import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import Pressable from "@/components/ui/Pressable";
 import OwnerAssistantPanel from "@/components/owner-assistant/OwnerAssistantPanel";
 import { ownerSectionFor } from "@/lib/owner-pages";
@@ -108,18 +108,18 @@ export default function OwnerAssistant({ className = "" }) {
   return (
     <>
       {slot ? createPortal(
-        <Pressable
+        <FloatingShape
+          as={Pressable}
           type="button"
           onClick={() => (open ? close() : openPanel())}
           aria-expanded={open}
           aria-label={t("button")}
           title={t("button")}
           data-testid={OPEN_ID}
-          data-floating-tool=""
-          className="group grid size-touch shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring max-md:border-0 max-md:bg-transparent max-md:text-fg-muted"
+          className="group grid size-touch shrink-0 place-items-center border border-border bg-surface text-primary focus-ring max-md:border-0 max-md:text-fg-muted"
         >
           <Sparkle size={20} aria-hidden="true" className={`max-md:size-6 ${FLOATING_ICON}`} />
-        </Pressable>,
+        </FloatingShape>,
         slot,
       ) : (
         <Button
