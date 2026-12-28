@@ -148,7 +148,7 @@ describe("ImageGallery imaged state — mobile carousel (MEH-1047 chunk 2)", () 
     fireEvent.click(thumbs()[1]);
     expect(thumbs()[1]).toHaveAttribute("aria-current", "true");
     expect(thumbs()[0]).not.toHaveAttribute("aria-current");
-    expect(screen.queryByTestId("gallery-counter")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("gallery-thumbs")).not.toBeInTheDocument();
   });
   it("4 photos: all four, no «+N»", () => {
     render(<ImageGallery images={urls(4)} />);
@@ -202,12 +202,12 @@ describe("ImageGallery backButton — the start corner (Sapir 22/12)", () => {
     expect(corner.className).toMatch(/\bstart-3\b/);
     expect(corner.className).not.toMatch(/\bend-3\b/);
     expect(corner.children).toHaveLength(1);
-    expect(within(corner).queryByTestId("gallery-counter")).toBeNull();
+    expect(within(corner).queryByTestId("gallery-thumbs")).toBeNull();
   });
 
-  it("a business with a video: the small photos keep to the other corner", () => {
+  it("a business with a video: the small photos stand above «סרטון»", () => {
     render(<ImageGallery images={urls(3)} video={{ provider: "youtube", id: "abcdefghijk", url: "https://youtu.be/abcdefghijk", plays_in_page: true }} />);
-    expect(screen.getByTestId("gallery-thumbs").className).toMatch(/\bstart-4\b/);
+    expect(screen.getByTestId("gallery-thumbs").className).toContain("bottom-[6.5rem]");
   });
 
 

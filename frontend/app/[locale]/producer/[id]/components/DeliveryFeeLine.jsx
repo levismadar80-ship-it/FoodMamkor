@@ -22,7 +22,7 @@ export default function DeliveryFeeLine({ producer: p, className = "" }) {
   const areas = p.delivery_nationwide ? [] : (p.delivery_areas ?? []);
   const { fee, from } = resolveDeliveryFee(p.delivery_fee, areas);
   const total = p.free_delivery_above ?? null;
-  const ownTotals = areas.some((/** @type {any} */ a) => a?.free_delivery_above != null && a.free_delivery_above !== total);
+  const ownTotals = (p.delivery_areas ?? []).some((/** @type {any} */ a) => a?.free_delivery_above != null && a.free_delivery_above !== total);
   const free = fee === 0 && !from;
   const parts = [
     fee != null && (free ? t("fee_free") : t(from ? "fee_from" : "fee", { amount: String(formatPrice(fee)) })),

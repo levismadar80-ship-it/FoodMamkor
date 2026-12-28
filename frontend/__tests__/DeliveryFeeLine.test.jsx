@@ -34,6 +34,10 @@ describe("DeliveryFeeLine (MEH-4467)", () => {
     show({ delivery_nationwide: true, delivery_fee: 29, delivery_areas: [{ delivery_fee: 10 }] });
     expect(line()).toHaveTextContent(/^משלוח: 29 ₪$/);
   });
+  it("nationwide, and a zone with a free total of its own: no total", () => {
+    show({ delivery_nationwide: true, delivery_fee: 29, free_delivery_above: 250, delivery_areas: [{ free_delivery_above: 300 }] });
+    expect(line()).toHaveTextContent(/^משלוח: 29 ₪$/);
+  });
   it.each([
     ["no fee stated", { free_delivery_above: 300 }],
     ["only some areas state a fee", { delivery_areas: [{ delivery_fee: 25 }, { delivery_fee: null }] }],

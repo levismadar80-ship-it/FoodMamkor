@@ -51,7 +51,7 @@ function SmallPhoto({ src, label, on, more, onClick }) {
       onClick={onClick}
       aria-label={label}
       aria-current={on ? "true" : undefined}
-      className={`relative h-11 w-11 overflow-hidden rounded-md border-2 bg-background-alt shadow-sm focus-ring ${on ? "border-primary" : "border-white"}`}
+      className={`relative h-11 w-11 overflow-hidden rounded-md border-2 bg-background-alt shadow-sm focus-ring ${on ? "border-primary" : "border-surface"}`}
       data-testid="gallery-thumb"
     >
       <ImageWithFallback src={src} alt="" fill className="object-cover" sizes="44px" />
@@ -123,7 +123,7 @@ function useAbsentUnderHeader() {
 // `backButton` (Sapir 22/12): the page's way back (a round arrow, or nothing on
 // a direct arrival) on the start corner of the photo or the masthead, opposite
 // the heart / share / bell. It replaced the «חזרה למפה» row above the
-// gallery. The photo counter is not beside it (bottom end).
+// gallery. The small photos are not beside it (bottom end).
 export default function ImageGallery({ images = [], producerId = null, producerName = "", logoUrl = null, shareUrl = "", onFavorited, updatesButton = null, video = null, backButton = null }) {
   const setHeroActions = useAbsentUnderHeader();
   const setBackCorner = useAbsentUnderHeader();
@@ -333,9 +333,8 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         ))}
       </Pressable>
     </div>
-    {/* Sapir 22/12: the start corner holds the way back alone. The counter
-        chip left it for the bottom-end corner (Airbnb's place for it): beside
-        «1/3» the arrow read as the gallery's «next» (visual review, 22/12). */}
+    {/* Sapir 22/12: the start corner holds the way back alone: beside
+        a photo control the arrow read as the gallery's «next» (visual review, 22/12). */}
     {backButton && (
       <div className="absolute top-2 md:top-3 start-3 md:start-[max(0.75rem,calc(50%-35rem))] z-20 flex min-h-touch items-center" ref={setBackCorner} data-business-actions="photo" data-testid="gallery-back-corner">
         {backButton}

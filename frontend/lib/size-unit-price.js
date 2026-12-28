@@ -14,7 +14,7 @@
 const CONTAINER = "(?:פח|בקבוק|צנצנת|כד|שקית|שק|קופסה|קופסת|מארז|חבילה|אריזה|זכוכית|מהודר|קטן|קטנה|גדול|גדולה|bottle|jar|bag|box|pack|tin|can)";
 /** «שלישית פח 1 ליטר» is three of them. */
 const MULTIPLE = /** @type {Record<string, number>} */ ({ זוג: 2, שלישית: 3, רביעית: 4, שישייה: 6, שישיית: 6 });
-const AMOUNT = String.raw`\d+(?:[.,]\d+)?|\d+/\d+|חצי|רבע`;
+const AMOUNT = String.raw`\d{1,3}(?:,\d{3})+|\d+(?:[.,]\d+)?|\d+/\d+|חצי|רבע`;
 /** Each unit: its dimension, and how many base units (gram, ml, piece) it is. */
 const UNITS = /** @type {[RegExp, "g" | "ml" | "piece", number][]} */ ([
   [/^(?:ק[״"']?ג|קילו|קילוגרם|kg)$/i, "g", 1000],
@@ -32,6 +32,8 @@ const NAME = new RegExp(
 function numberIn(text) {
   if (text === "חצי") return 0.5;
   if (text === "רבע") return 0.25;
+  if (/\.\d{3}$/.test(text)) return NaN; // «1.000»: one, or a thousand
+  if (/^\d{1,3}(?:,\d{3})+$/.test(text)) return Number(text.replaceAll(",", ""));
   const [top, bottom] = text.split("/");
   return bottom ? Number(top) / Number(bottom) : Number(text.replace(",", "."));
 }
@@ -47,7 +49,8 @@ export function sizeAmount(name) {
   if (!match) return null;
   const [, multiple, amount, word] = match;
   const unit = UNITS.find(([re]) => re.test(word));
-  if (!unit) return null;
+  // «זוג 2 יחידות» says two twice.
+  if (!unit || (multiple && unit[1] === "piece")) return null;
   const total = numberIn(amount) * unit[2] * (multiple ? MULTIPLE[multiple] : 1);
   return Number.isFinite(total) && total > 0 ? { kind: unit[1], amount: total } : null;
 }

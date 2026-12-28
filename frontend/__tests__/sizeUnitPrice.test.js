@@ -12,6 +12,8 @@ describe("sizeAmount: names owners really typed (live site, 28/12)", () => {
     ["מארז 10 כדורים", "piece", 10],
     ['1.5 ק"ג', "g", 1500],
     ["500 גרם", "g", 500],
+    ["1,000 גרם", "g", 1000],
+    ["1,5 ליטר", "ml", 1500],
     ["500g", "g", 500],
     ['750 מ"ל', "ml", 750],
   ])("%s", (name, kind, amount) => expect(sizeAmount(name)).toEqual({ kind, amount }));
@@ -57,5 +59,10 @@ describe("sizeUnitPrices", () => {
     expect(sizeUnitPrices([size("a", "בקבוק חצי ליטר", 40), size("b", "כד חצי ליטר", 45)])).toEqual({});
     expect(sizeUnitPrices([size("a", "1 ליטר", 65), size("b", "2 ליטר", null)])).toEqual({});
     expect(sizeUnitPrices([size("a", "1 ליטר", 65), size("b", "1 קילו", 50)])).toEqual({});
+  });
+
+  it("a number that can be read two ways gives nothing", () => {
+    expect(sizeAmount("1.000 גרם")).toBeNull();
+    expect(sizeAmount("זוג 2 יחידות")).toBeNull();
   });
 });

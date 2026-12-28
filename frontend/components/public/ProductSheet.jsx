@@ -3,6 +3,7 @@
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import {
   WhatsappLogo,
@@ -585,7 +586,7 @@ export default function ProductSheet({
                 aria-label={t("producer.detail.sections.products.sheet_photo_enlarge")}
                 aria-haspopup="dialog"
                 data-testid="product-sheet-photo-enlarge"
-                className="absolute inset-0 cursor-zoom-in focus-ring"
+                className="absolute inset-0 cursor-zoom-in focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
               />
               </>
             ) : bare ? null : (
@@ -679,7 +680,7 @@ export default function ProductSheet({
             )}
           </div>
 
-          {zoomed && hasPhoto && <Lightbox images={[product.image_url]} startIndex={0} onClose={() => setZoom(false)} />}
+          {zoomed && createPortal(<Lightbox images={[product.image_url]} startIndex={0} onClose={() => setZoom(false)} />, document.body)}
 
           <div className="flex flex-col gap-3 p-4">
             <Heading level={2} size={3} lang={hebrewLang(product.name)}>
