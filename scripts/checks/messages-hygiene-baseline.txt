@@ -289,7 +289,6 @@ duplicate	2	מתכון
 duplicate	2	ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה לאישור.
 duplicate	2	נמסר
 duplicate	2	נמסרה
-duplicate	2	נסי שוב
 duplicate	2	נרות וארומה
 duplicate	2	נשלחה
 duplicate	2	נשלחה בקשה לשינויים
@@ -572,6 +571,7 @@ duplicate	6	בוטלה
 duplicate	6	הזמנת מקום
 duplicate	6	היום
 duplicate	6	לפי הצהרת בית העסק
+duplicate	6	נסו שוב
 duplicate	6	סיסמה
 duplicate	6	קטגוריות
 duplicate	6	שומרים…
@@ -583,7 +583,6 @@ duplicate	8	אירועים
 duplicate	8	בתיאום מראש
 duplicate	8	הועתק
 duplicate	8	מחיקה
-duplicate	8	נסו שוב
 duplicate	8	סלי הפתעה
 duplicate	8	עריכה
 duplicate	8	קטגוריה
