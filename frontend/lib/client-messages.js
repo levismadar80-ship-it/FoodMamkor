@@ -283,7 +283,7 @@ export const ROUTE_NAMESPACES = {
   ],
   "events/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report", "price_unit"],
   "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "price_unit", "product_price", "registration", "report"],
-  "favorites": ["badges", "common", "empty_pages", "events", "experiences", "favorites", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail", "price_unit"],
+  "favorites": ["badges", "common", "empty_pages", "events", "experiences", "favorites", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail", "price_unit", "product_variants"],
   "freshness/confirm": ["page_freshness", "claim"],
   "holiday-hours/confirm": ["page_freshness", "producer"], // MEH-4568: reuses its «שומרים…»
   "group-buys": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
@@ -362,6 +362,8 @@ export const ROUTE_NAMESPACES = {
     "group_buys",
     "map",
     "opening_hours",
+    "price_unit",
+    "product_variants",
     "rescue",
     "settings",
     "stories",

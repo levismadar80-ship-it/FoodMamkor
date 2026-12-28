@@ -8,8 +8,7 @@
  *           באותה רכיב משותף»). So are the round buttons that float over a page
  *           or the map: back to top, near me, the map's key.
  * Does NOT: set a size, hold an icon, or draw anything from md up, where the
- *           header is one flat line. The shadow's own values are
- *           `.shadow-floating-bar`, and the cream that fades behind both bars
+ *           header is one flat line. The cream that fades behind both bars
  *           is `.floating-fade-*` (app/globals.css).
  * Related:  components/BottomNav.jsx · components/BottomNavCart.jsx ·
  *           components/DiscoverySearchBar.jsx · e2e/flows/102-top-bottom-bars-match.spec.ts
@@ -35,7 +34,7 @@ export const FLOATING_ICON = "transition-opacity duration-[120ms] max-md:group-a
 const FloatingShape = forwardRef(function FloatingShape({ as: Tag = "div", position = "relative", className = "", children, ...rest }, ref) {
   return (
     <Tag ref={ref} {...rest} className={`${position} rounded-full max-md:bg-surface ${FLOATING_PRESS} ${className}`}>
-      <span aria-hidden="true" data-floating-shadow="" className="pointer-events-none absolute inset-0 -z-10 rounded-full shadow-floating-bar md:hidden" />
+      <span aria-hidden="true" data-floating-shadow="" className="pointer-events-none absolute inset-0 -z-10 rounded-full shadow-lg md:hidden" />
       {children}
     </Tag>
   );

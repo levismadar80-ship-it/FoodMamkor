@@ -833,8 +833,7 @@ hairline.
 a resting float (sticky bar, toggle knob); `shadow-lg` = menus, popovers,
 floating buttons; `shadow-xl` = modals and sheets. Nothing else — no bare
 `shadow`, no `shadow-md`/`2xl`, no arbitrary `shadow-[…]` (the cookie banner's
-upward shadow and the phone bars' `.shadow-floating-bar` are the two design
-exemptions). Cards stay flat.
+upward shadow is the one design exemption). Cards stay flat.
 
 **One disabled look, one focus look (MEH-3067).** Disabled = `opacity-50` on
 every disabled variant (`disabled:`, `aria-disabled:`, `group-disabled:`).

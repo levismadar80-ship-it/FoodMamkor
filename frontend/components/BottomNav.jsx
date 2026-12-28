@@ -29,7 +29,7 @@ import { isHubPath, opportunitiesHref } from "@/lib/hub-landing";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 import { useOpportunitiesTab } from "@/lib/use-opportunities-tab";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
-import { noteLeftListForMap, useListMap } from "@/lib/card-view";
+import { useListMap } from "@/lib/card-view";
 import { isAdminRoute, isOwnerDashboardRoute, isDraftPreview } from "@/lib/bottom-nav-routes";
 import Avatar from "@/components/ui/Avatar";
 import BottomNavCart from "@/components/BottomNavCart"; // MEH-4821
@@ -409,7 +409,6 @@ export default function BottomNav() {
                   // MEH-3628: load the page from the first touch (Sapir 21/11);
                   // not the tab already open.
                   {...(active ? {} : intent(tab.href))}
-                  onClick={tab.id === "map" && listMap ? noteLeftListForMap : undefined}
                   className={tabCls(selected)}
                   aria-label={tab.label}
                   aria-current={active ? "page" : undefined}
