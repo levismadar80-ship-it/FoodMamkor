@@ -135,7 +135,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
 | An applied filter the visitor can remove (city, search text, a refinement): one tint pill in a 44px target | `AppliedFilterPill.jsx` | — |
 | City, search and «סינון» in one box | `DiscoverySearchBar.jsx`, `DiscoveryFilterButton.jsx`, `DiscoveryActionPill.jsx` | `HomeHeroSearchZone` |
-| Business list; its bar | `BusinessCardGrid.jsx`, `BusinessListBar.jsx` | — |
+| Business list, bar | `BusinessCardGrid.jsx`, `BusinessListBar.jsx` | — |
 | The city of an earlier visit offered in a city button («חיפה?», one tap applies it): text and `useSavedCityOffer` | `SavedCityOffer.jsx` | — |
 | City and «near me» inside the location sheet | `DiscoveryLocationFilters.jsx`, `LocationQuickActions.jsx` | — |
 | «מתי?» in the filter panel; its removable tag and the «בתיאום מראש» heading | `OrderDateRow.jsx`; `WhenFilter.jsx` | — |
