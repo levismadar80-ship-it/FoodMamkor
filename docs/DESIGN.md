@@ -1321,7 +1321,9 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   and the 375 ↔ 1440 parity row in `e2e/flows/manual/home-01.spec.ts`.
 - **Featured business ("היכרות")** = the page's one strong colour moment: a
   full-bleed `bg-primary` band, `text-background`. h2 "היכרות" with no
-  rule above it (Sapir 27/12/2026); photo 7/12 columns at 4:3 (`IMAGE_RATIOS.featured`),
+  rule above it (Sapir 27/12/2026), and the space below the band is its own
+  (`mb-12 md:mb-16`, as the mini-map leaves above it: the sections under it carry
+  space only at their end); photo 7/12 columns at 4:3 (`IMAGE_RATIOS.featured`),
   16:9 on a phone so the name, products and button share one screen with it;
   the business's logo (`logo_url`) as a 64px round badge over the photo's
   lower start corner, gone when there is none or it fails to load;

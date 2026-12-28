@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { buttonGroupChecks, loneButtonChecks, navRowChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -627,5 +627,33 @@ test.describe("repeatedFactChecks self-test (MEH-4467)", () => {
   test("screenChecks lists it", async ({ page }) => {
     await load(page, doc(`${CLEAN}<section>${SUMMARY}<p>משלוח ל-3 יישובים</p></section>`));
     expect((await screenChecks(page, "facts")).problems.join("\n")).toContain("Same fact twice");
+  });
+});
+
+/** Sapir 27/12: «למה עכשיו בעונה צמוד». */
+test.describe("headingSpaceChecks self-test", () => {
+  const BAND = '<div style="background:#2e6853;height:120px"></div>';
+  const CARDS = '<div style="background:#ffffff;height:120px;border:1px solid #999999">כרטיס</div>';
+  const head = (above: number, below: number, text = "עכשיו בעונה") => `<h2 style="margin:${above}px 0 ${below}px;line-height:1.2">${text}</h2>`;
+  for (const [what, body, found] of [
+    ["a heading 4px under a colour band, 32px over its cards", `${BAND}${head(4, 32)}${CARDS}`, 1],
+    ["the same heading with 48px over it", `${BAND}${head(48, 32)}${CARDS}`, 0],
+    ["tight on both sides, nearer to its own content", `${BAND}${head(16, 4)}${CARDS}`, 0],
+    ["an eyebrow over the heading does not hide it", `${BAND}<p style="margin:2px 0 0;font-size:12px;line-height:16px">פסח</p>${head(2, 32)}${CARDS}`, 1],
+    ["a paragraph between the band and the heading", `${BAND}<p style="margin:0 0 20px">פסקה</p>${head(4, 32)}${CARDS}`, 0],
+    ["a section of the page's own colour is not a block", `<div style="height:120px"></div>${head(4, 32)}${CARDS}`, 0],
+    ["a card's heading is not measured from the card before it", `${CARDS}<div style="background:#eeeeee;padding:4px">${head(0, 32)}<p>תוכן</p></div>`, 0],
+    ["the name on a card in a list", `<ul><li><div style="background:#dddddd;height:80px"></div>${head(4, 32, "דבש")}<p>תוכן</p></li></ul>`, 0],
+    ["a heading in a closed details", `${BAND}<details><summary>פתיחה</summary>${head(4, 32)}${CARDS}</details>`, 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      expect((await headingSpaceChecks(page)).out).toHaveLength(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(`${CLEAN}${BAND}${head(4, 32)}${CARDS}`));
+    expect((await screenChecks(page, "heading")).problems.join("\n")).toContain("Heading pressed under the block above it");
   });
 });

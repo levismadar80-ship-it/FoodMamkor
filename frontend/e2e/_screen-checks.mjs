@@ -1292,6 +1292,98 @@ export async function repeatedFactChecks(page) {
 }
 
 /**
+ * A section heading (h2, h3) pressed under the block before it (Sapir 27/12:
+ * «עכשיו בעונה» 5px under the green band, 29px above its own cards). A heading
+ * stands closer to what it opens than to what it closes.
+ *
+ * Found when the painted block above (a fill of another colour, or a border)
+ * is under 24px away AND nearer than the content below by a step (8px). One short line right
+ * over the heading (an eyebrow) counts as part of it.
+ *
+ * Skipped: a photo above (it belongs to its heading), the name on a business
+ * or product card (article, li), blocks outside the heading's own card, sticky and fixed bars, a closed <details>.
+ * Not covered: a heading too close to plain text above it.
+ * @param {import("@playwright/test").Page} page
+ */
+export async function headingSpaceChecks(page) {
+  return page.evaluate(() => {
+    const TIGHT = 24;
+    const STEP = 8;
+    const EYEBROW_GAP = 12;
+    const EYEBROW_HEIGHT = 28;
+    const MIN_BLOCK = 8;
+    const main = document.querySelector("main") || document.body;
+    const visible = (el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true, contentVisibilityAuto: true });
+    const floats = (el) => {
+      for (let e = el; e && e !== document.body; e = e.parentElement) {
+        if (/fixed|sticky/.test(getComputedStyle(e).position)) return true;
+      }
+      return false;
+    };
+    const clear = (c) => c === "transparent" || /, 0\)$/.test(c);
+    const behind = (el) => {
+      for (let e = el.parentElement; e; e = e.parentElement) {
+        const c = getComputedStyle(e).backgroundColor;
+        if (!clear(c)) return c;
+      }
+      return "rgb(255, 255, 255)";
+    };
+    const inkOf = (el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect();
+    };
+    const blocks = [];
+    const photos = [];
+    const texts = [];
+    main.querySelectorAll("*").forEach((el) => {
+      if (el.closest("svg") || !visible(el)) return;
+      const s = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      if (r.width > 1 && r.height >= MIN_BLOCK) {
+        const fill = !clear(s.backgroundColor) && s.backgroundColor !== behind(el);
+        const line = parseFloat(s.borderBottomWidth) > 0 && !clear(s.borderBottomColor);
+        // The plate a photo lies on is the photo.
+        const photo = el.matches("img,video,canvas") ? el : el.querySelector("img,video,canvas");
+        const p = photo?.getBoundingClientRect();
+        if (p && p.width * p.height >= 0.8 * r.width * r.height) photos.push({ el, r });
+        else if (fill || line) blocks.push({ el, r });
+      }
+      if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
+        const ink = inkOf(el);
+        if (ink.width > 1 && ink.height > 1) texts.push({ el, r: ink });
+      }
+    });
+    const found = [];
+    let headings = 0;
+    main.querySelectorAll("h2,h3").forEach((h) => {
+      if (!visible(h) || floats(h) || h.closest('article,li,[role="listitem"]')) return;
+      const ink = inkOf(h);
+      if (ink.width < 2 || ink.height < 2) return;
+      headings += 1;
+      // querySelectorAll walks top-down, so the last block holding it is the nearest.
+      const card = blocks.filter((b) => b.el !== h && b.el.contains(h)).pop()?.el;
+      const near = ({ el, r }) =>
+        !el.contains(h) && !h.contains(el) && (!card || card.contains(el))
+        && Math.min(r.right, ink.right) - Math.max(r.left, ink.left) > 8 && !floats(el);
+      const above = [...blocks, ...photos].filter((b) => b.r.bottom <= ink.top + 1 && near(b)).sort((a, b) => b.r.bottom - a.r.bottom)[0];
+      const below = [...blocks, ...photos, ...texts].filter((b) => b.r.top >= ink.bottom - 1 && near(b)).sort((a, b) => a.r.top - b.r.top)[0];
+      if (!above || !below || photos.includes(above)) return;
+      const between = texts.filter((t) => t.r.top >= above.r.bottom - 1 && t.r.bottom <= ink.top + 2 && near(t));
+      if (between.some((t) => ink.top - t.r.bottom > EYEBROW_GAP || t.r.height > EYEBROW_HEIGHT)) return;
+      const top = Math.min(ink.top, ...between.map((t) => t.r.top));
+      const over = Math.round(top - above.r.bottom);
+      const under = Math.round(below.r.top - ink.bottom);
+      if (over < TIGHT && under - over >= STEP) {
+        found.push(`"${(h.textContent || "").trim().slice(0, 40)}" ${over}px under the block above, ${under}px over its own content, at y=${Math.round(ink.top + scrollY)}`);
+      }
+    });
+    const out = found.map((detail) => ({ severity: "WARN", checkName: "Heading pressed under the block above it", detail }));
+    return { out, metrics: { headings } };
+  });
+}
+
+/**
  * Everything a screenshot review measures, in one call.
  * `problems` is the list to read; an empty list means the measurable half
  * passed, not that the screen is right (the checklist is the other half).
@@ -1309,6 +1401,7 @@ export async function screenChecks(page, label = "") {
   const buttonGroups = await buttonGroupChecks(page);
   const navRows = await navRowChecks(page);
   const repeatedFacts = await repeatedFactChecks(page);
+  const headingSpace = await headingSpaceChecks(page);
   const problems = [
     ...layout.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...images.broken.map((s) => `[HIGH] Broken image: ${s}`),
@@ -1321,6 +1414,7 @@ export async function screenChecks(page, label = "") {
     ...buttonGroups.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...navRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...repeatedFacts.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...headingSpace.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, buttonGroups, navRows, repeatedFacts };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, buttonGroups, navRows, repeatedFacts, headingSpace };
 }
