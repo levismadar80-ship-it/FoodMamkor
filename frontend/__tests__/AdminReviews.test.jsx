@@ -33,7 +33,7 @@ vi.mock("next-intl", () => {
     "admin.reviews.deleting": "מוחקת...",
     "admin.reviews.default_user": "משתמשת",
     "admin.reviews.default_producer": "העסק",
-    "admin.reviews.delete_aria": "מחיקת הביקורת של {user}",
+    "admin.reviews.delete_aria": "מחיקה: הביקורת של {user}",
     "admin.reviews.confirm_delete": "למחוק את הביקורת של {user} על {producer}?",
     "admin.reviews.stars_aria": "{stars} כוכבים",
     "admin.reviews.deleted_toast": "הביקורת נמחקה",
@@ -191,7 +191,7 @@ describe("AdminReviewsPage", () => {
     expect(await screen.findByText("חוות השקמה")).toBeInTheDocument();
 
     // Delete button for the first row (דנה כהן) opens the dialog — no DELETE yet.
-    fireEvent.click(screen.getByLabelText("מחיקת הביקורת של דנה כהן"));
+    fireEvent.click(screen.getByLabelText("מחיקה: הביקורת של דנה כהן"));
     const dialog = screen.getByRole("dialog");
     expect(api.delete).not.toHaveBeenCalled();
 
@@ -212,7 +212,7 @@ describe("AdminReviewsPage", () => {
     render(<AdminReviewsPage />, { wrapper: FreshSwr });
     expect(await screen.findByText("חוות השקמה")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText("מחיקת הביקורת של דנה כהן"));
+    fireEvent.click(screen.getByLabelText("מחיקה: הביקורת של דנה כהן"));
     fireEvent.click(within(screen.getByRole("dialog")).getByText("ביטול"));
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),

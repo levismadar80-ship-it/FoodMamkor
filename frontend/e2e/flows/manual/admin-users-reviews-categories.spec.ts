@@ -803,7 +803,7 @@ test.describe("/admin/reviews — the delete dialog", () => {
     const fired = trapNativeDialogs(page);
     await stubAdmin(page);
     await openReviews(page);
-    await page.getByRole("button", { name: "מחיקת הביקורת של דנה כהן" }).click();
+    await page.getByRole("button", { name: "מחיקה: הביקורת של דנה כהן" }).click();
     const d = reviewDialog(page);
     await expect(d).toBeVisible();
     await expect(d).toHaveAttribute("aria-modal", "true");
@@ -817,7 +817,7 @@ test.describe("/admin/reviews — the delete dialog", () => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes });
     await openReviews(page);
-    const del = page.getByRole("button", { name: "מחיקת הביקורת של דנה כהן" });
+    const del = page.getByRole("button", { name: "מחיקה: הביקורת של דנה כהן" });
     await del.click();
     await reviewDialog(page).getByRole("button", { name: "ביטול" }).click();
     await expect(reviewDialog(page)).toHaveCount(0);
@@ -834,7 +834,7 @@ test.describe("/admin/reviews — the delete dialog", () => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes, delayMs: 1_500 });
     await openReviews(page);
-    await page.getByRole("button", { name: "מחיקת הביקורת של דנה כהן" }).click();
+    await page.getByRole("button", { name: "מחיקה: הביקורת של דנה כהן" }).click();
     const d = reviewDialog(page);
     await d.getByRole("button", { name: "מחיקה" }).click();
     await expect(d.getByRole("button", { name: "במחיקה…" })).toBeDisabled();
@@ -853,7 +853,7 @@ test.describe("/admin/reviews — the delete dialog", () => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes, deleteStatus: 500 });
     await openReviews(page);
-    await page.getByRole("button", { name: "מחיקת הביקורת של דנה כהן" }).click();
+    await page.getByRole("button", { name: "מחיקה: הביקורת של דנה כהן" }).click();
     const d = reviewDialog(page);
     await d.getByRole("button", { name: "מחיקה" }).click();
     await expect(page.getByRole("status").getByText("משהו השתבש, נסו שוב")).toBeVisible();
