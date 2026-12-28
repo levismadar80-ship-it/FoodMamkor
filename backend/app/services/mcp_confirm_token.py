@@ -120,7 +120,7 @@ _WHY_DROPPED = {
 }
 
 
-def _same(given: Any, kept: Any) -> bool:
+def _same_value(given: Any, kept: Any) -> bool:
     """A price comes back as text («40.00» for 40), so the two are read as sums."""
     if given == kept:
         return True
@@ -139,7 +139,7 @@ def kept_note(args: dict[str, Any], after: dict[str, Any]) -> str | None:
         if (
             bool(v) and not after.get(k)
             if isinstance(v, list)
-            else not _same(v, after.get(k))
+            else not _same_value(v, after.get(k))
         )
     ]
     if not changed:
