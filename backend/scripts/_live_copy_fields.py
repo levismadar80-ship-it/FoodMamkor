@@ -52,7 +52,7 @@ COPIED: dict[str, frozenset[str]] = {
     "ProductOptionOut": frozenset(
         {"name", "price_agorot", "in_stock", "is_default", "size_prices"}
     ),
-    "ProductGroupOut": frozenset({"name", "hours"}),
+    "ProductGroupOut": frozenset({"name", "hours", "icon"}),
     "DeliveryAreaOut": frozenset(
         """
         city min_order delivery_day delivery_fee delivery_days zone_name
