@@ -36,6 +36,14 @@ def _site_order(db, producer_id, *, source="site", age=timedelta(0)):
     return o
 
 
+def _refused(db, producer_id) -> bool:
+    try:
+        poc._check_business_burst(db, producer_id)
+    except HTTPException:
+        return True
+    return False
+
+
 def test_burst_guard_blocks_once_the_window_is_full(db):
     shop = Shop(db, home=False)
     for _ in range(poc.MAX_ORDERS_PER_BUSINESS_PER_BURST):
@@ -50,7 +58,7 @@ def test_burst_guard_allows_a_normal_rush(db):
     shop = Shop(db, home=False)
     for _ in range(poc.MAX_ORDERS_PER_BUSINESS_PER_BURST - 1):
         _site_order(db, shop.producer.id)
-    poc._check_business_burst(db, shop.producer.id)  # does not raise
+    assert not _refused(db, shop.producer.id)
 
 
 def test_burst_guard_counts_only_recent_site_orders(db):
@@ -65,7 +73,7 @@ def test_burst_guard_counts_only_recent_site_orders(db):
             shop.producer.id,
             age=poc.BUSINESS_ORDER_BURST_WINDOW + timedelta(minutes=1),
         )
-    poc._check_business_burst(db, shop.producer.id)  # does not raise
+    assert not _refused(db, shop.producer.id)
 
 
 def test_burst_guard_is_per_business(db):
@@ -73,4 +81,5 @@ def test_burst_guard_is_per_business(db):
     b = Shop(db, home=False)
     for _ in range(poc.MAX_ORDERS_PER_BUSINESS_PER_BURST):
         _site_order(db, a.producer.id)
-    poc._check_business_burst(db, b.producer.id)  # b is untouched → no raise
+    assert _refused(db, a.producer.id)
+    assert not _refused(db, b.producer.id)
