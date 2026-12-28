@@ -89,6 +89,6 @@
 * `tests/test_meh3824_rescue_today_on_map.py` · `frontend/__tests__/MapRescueOnMap.test.jsx` — הסל של היום בכרטיס של בית העסק במפה (`rescue_today`, `attach_rescue_today` ב-`backend/app/services/producer_queries.py`).
 * `frontend/__tests__/HubFaq.test.jsx` — «שאלות נפוצות» בתחתית רשימת הסלים (`frontend/components/HubFaq.jsx`): שורה סגורה לכל שאלה, ואותן שאלות ב-JSON-LD של FAQPage (MEH-3737).
 * `tests/test_rescue_list_filters.py` · `frontend/__tests__/rescue-filters.test.js` · `frontend/__tests__/RescueListFilters.test.jsx` — מסנני הרשימה: השדות מהשרת, OR בתוך קבוצה ו-AND בין קבוצות, אפשרות שהייתה מרוקנת את הרשימה לא מופיעה, 0/1/הרבה סלים × חלונית סגורה/פתוחה.
-* `frontend/__tests__/HubFaqLink.test.jsx` — הקישור «איך זה עובד?» לשאלות הנפוצות בשורת העזרה מעל הרשימה, וקישור לשאלות בדף הסל (`frontend/components/HubFaqLink.jsx`), כי הרשימה בלי עמודים ומי שלא גוללת עד הסוף לא מגיעה לשאלות (MEH-3949).
+* `frontend/__tests__/HubFaqLink.test.jsx` — הקישור «איך זה עובד?» לשאלות הנפוצות בסוף המשפט שמתחת לכותרת, וקישור לשאלות בדף הסל (`frontend/components/HubFaqLink.jsx`), כי הרשימה בלי עמודים ומי שלא גוללת עד הסוף לא מגיעה לשאלות (MEH-3949).
 
 **מזהי רישום שזה מכסה.** `rescue_bags`.
