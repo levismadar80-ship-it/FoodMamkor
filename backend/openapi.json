@@ -22526,6 +22526,17 @@
             ],
             "title": "Opening Hours"
           },
+          "order_cancel_cutoff_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Cancel Cutoff Hours"
+          },
           "order_lead_days": {
             "anyOf": [
               {
@@ -24996,6 +25007,17 @@
               }
             ],
             "title": "Opening Hours"
+          },
+          "order_cancel_cutoff_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Cancel Cutoff Hours"
           },
           "order_lead_days": {
             "anyOf": [
@@ -28672,6 +28694,17 @@
               }
             ],
             "title": "Opening Hours"
+          },
+          "order_cancel_cutoff_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Cancel Cutoff Hours"
           },
           "order_lead_days": {
             "anyOf": [
