@@ -25,8 +25,8 @@ function expectBesideHeart() {
   const cluster = b.parentElement;
   expect(cluster.contains(screen.getByTestId("fav-overlay"))).toBe(true);
   expect(cluster.contains(screen.getByTestId("share-overlay"))).toBe(true);
-  // Mobile-only: on desktop the quiet bell lives in the header actions row.
-  expect(cluster.className).toMatch(/(^|\s)lg:hidden(\s|$)/);
+  // At every width: the page has no second row of them (Sapir 28/12/2026).
+  expect(cluster.className).not.toMatch(/hidden/);
   // MEH-2671: order heart · share · bell — the desktop row's order
   // (שמירה · שיתוף · עדכונים), cluster pinned to the inline-end corner.
   expect([...cluster.children].map((el) => el.dataset.testid)).toEqual([

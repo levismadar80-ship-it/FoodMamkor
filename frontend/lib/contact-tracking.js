@@ -16,7 +16,7 @@
  * Three call patterns currently consume this module:
  *
  *   1. trackContactClick(producerId, method) — POST to /api/.../contact-click
- *      with optional bearer token. Used by the four ContactSidebar tiles
+ *      with optional bearer token. Used by the ContactCard circles
  *      (phone / instagram / website / email).
  *
  *   2. pingWhatsAppBeacon(producerId) — POST to .../whatsapp-click. When a
