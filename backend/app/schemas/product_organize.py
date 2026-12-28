@@ -62,6 +62,11 @@ class ProductGroupIn(BaseModel):
     # MEH-4572 chunk D. Left out = keep the group's hours (an older client,
     # the admin's list); null = served whenever the business takes orders.
     hours: GroupHoursIn | None = None
+    # The group's icon. Left out = keep what the group has; null = the site
+    # matches one by the name; "none" = no icon. The ids live in one place,
+    # frontend/lib/product-group-icons.js, which reads an id it does not know
+    # as null, so only the shape is checked here.
+    icon: str | None = Field(None, pattern=r"^[a-z][a-z-]{1,29}$")
 
     @field_validator("name")
     @classmethod
