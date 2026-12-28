@@ -77,6 +77,20 @@ function PriceOnRequestLabel() {
   return t("varies");
 }
 
+/** On a phone the places take the line above the category and the price, which
+ * have no room for a third text beside them; from 768 up they stand in one row. */
+const placesLine = "text-xs font-bold text-text max-md:order-first max-md:basis-full";
+
+/** «נשארו 3 מקומות», in the words of the event's own page. @param {{ n: number }} props */
+function FewPlacesLabel({ n }) {
+  const t = useTranslations("experiences.detail");
+  return (
+    <span className={placesLine} data-testid="event-row-few">
+      {t("spots_left_few", { n })}
+    </span>
+  );
+}
+
 /** MEH-4020: the rail of a by-arrangement workshop — its own component so
  * rows without one never ask for the translations. */
 function ByArrangementRail({ className }) {
@@ -233,7 +247,11 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
           <span className="font-headline-display font-bold text-3xl md:text-5xl leading-none text-text numeric">
             {day}
           </span>
-          <span className="text-xs font-semibold text-fg-muted mt-1">{weekday}</span>
+          {entry.nearDay ? (
+            <span className="text-xs font-bold text-primary mt-1" data-testid="event-row-near">{tEvents(`list.when_${entry.nearDay}`)}</span>
+          ) : (
+            <span className="text-xs font-semibold text-fg-muted mt-1">{weekday}</span>
+          )}
           <span className="text-xs text-fg-muted">{month}</span>
           {time && (
             <span dir="ltr" data-testid="event-row-time" className={`font-headline-display font-semibold text-sm mt-1 numeric ${accentText}`}>
@@ -270,10 +288,11 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
             )}
             {/* MEH-4467: said on the row, before she opens the page to sign up. */}
             {entry.noPlaces && (
-              <span className="text-xs font-bold text-text" data-testid="event-row-full">
+              <span className={placesLine} data-testid="event-row-full">
                 {tEvents("no_places")}
               </span>
             )}
+            {!entry.noPlaces && entry.fewPlaces && <FewPlacesLabel n={entry.fewPlaces} />}
             {/* MEH-2804 / ADR-039: ONE price token for free and paid — a
                 display numeral (Frank Ruhl bold, upright), so «כניסה חופשית»
                 reads as an offer and not as the weakest thing on the card.
