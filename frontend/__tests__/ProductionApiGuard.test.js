@@ -34,14 +34,13 @@ describe("a build or a local site on the production server", () => {
   });
 
   it("next.config.js itself refuses to load, so build, start and dev all stop", () => {
-    const load = (api) => {
-      const { VERCEL: _vercel, BACKEND_URL: _backend, ...env } = process.env;
-      return execFileSync(process.execPath, ["-e", 'require("./next.config.js")'], {
+    const load = (api) =>
+      execFileSync(process.execPath, ["-e", 'require("./next.config.js")'], {
         cwd: path.resolve(__dirname, ".."),
-        env: { ...env, NEXT_PUBLIC_API_URL: api },
+        // node leaves out a variable whose value is undefined
+        env: { ...process.env, VERCEL: undefined, BACKEND_URL: undefined, NEXT_PUBLIC_API_URL: api },
         stdio: "pipe",
       });
-    };
     expect(() => load(LIVE[0])).toThrow(/production server/);
     expect(() => load("http://localhost:8000")).not.toThrow();
   }, 30_000);
