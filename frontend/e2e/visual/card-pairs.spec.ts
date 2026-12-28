@@ -113,6 +113,7 @@ for (const viewport of SCREENS) {
   for (const place of PLACES) {
     test.describe(`${place.name} at ${viewport.width}px`, () => {
       test.use({ viewport });
+
       test("the card holds every pair of its options", async ({ page }) => {
         await page.clock.setFixedTime(NOW);
         // With a place, each card shows its distance beside the town.

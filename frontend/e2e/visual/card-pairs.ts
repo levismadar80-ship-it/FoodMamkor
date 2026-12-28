@@ -13,7 +13,7 @@ export type Options = Record<string, Values>;
 type Row = Record<string, string>;
 
 /** Greedy all-pairs table. Seeded, so a run always makes the same rows. */
-export function allPairs(options: Options, seed = 7): Row[] {
+function allPairs(options: Options, seed = 7): Row[] {
   const keys = Object.keys(options);
   const pairKey = (i: number, a: string, j: number, b: string) =>
     i < j ? `${i}:${a}|${j}:${b}` : `${j}:${b}|${i}:${a}`;
@@ -119,7 +119,7 @@ const base = {
   vegetarian_scope: "unknown",
 };
 
-export const OPTIONS: Options = {
+const OPTIONS: Options = {
   name: {
     short: { name: "רוח" },
     mid: { name: "מאפיית רוח השדה" },
