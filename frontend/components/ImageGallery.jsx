@@ -44,7 +44,7 @@ const thumbCount = (count) => (count > THUMBS_MAX ? THUMBS_MAX - 1 : count);
  * more photos and what is in them; «1/3» said only how many.
  * @param {{ src: string, label: string, on: boolean, more?: number, onClick: (e: any) => void }} props
  */
-function Thumb({ src, label, on, more, onClick }) {
+function SmallPhoto({ src, label, on, more, onClick }) {
   return (
     <Pressable
       type="button"
@@ -346,10 +346,10 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       // The start corner: «סרטון» has the end one.
       <div className="absolute bottom-14 start-4 z-20 flex gap-1.5 md:hidden" data-testid="gallery-thumbs">
         {images.slice(0, thumbCount(images.length)).map((src, i) => (
-          <Thumb key={src + i} src={src} label={t("thumb_aria", { n: i + 1 })} on={i === current} onClick={() => setCurrent(i)} />
+          <SmallPhoto key={src + i} src={src} label={t("thumb_aria", { n: i + 1 })} on={i === current} onClick={() => setCurrent(i)} />
         ))}
         {images.length > THUMBS_MAX && (
-          <Thumb
+          <SmallPhoto
             src={images[THUMBS_MAX - 1]}
             label={t("view_all", { n: images.length })}
             on={current >= THUMBS_MAX - 1}

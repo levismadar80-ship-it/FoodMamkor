@@ -622,7 +622,6 @@ unused	experiences.detail.all_experiences
 unused	experiences.detail.duration_minutes_mcp
 unused	experiences.detail.spots_count
 unused	experiences.detail.whatsapp_cta
-unused	gallery.thumb_aria
 unused	group_buys.availability.card_label.available_today
 unused	group_buys.availability.card_label.busy_week
 unused	group_buys.availability.card_label.open_orders

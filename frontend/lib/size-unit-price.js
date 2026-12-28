@@ -29,7 +29,7 @@ const NAME = new RegExp(
 );
 
 /** @param {string} text */
-function amountOf(text) {
+function numberIn(text) {
   if (text === "חצי") return 0.5;
   if (text === "רבע") return 0.25;
   const [top, bottom] = text.split("/");
@@ -48,7 +48,7 @@ export function sizeAmount(name) {
   const [, multiple, amount, word] = match;
   const unit = UNITS.find(([re]) => re.test(word));
   if (!unit) return null;
-  const total = amountOf(amount) * unit[2] * (multiple ? MULTIPLE[multiple] : 1);
+  const total = numberIn(amount) * unit[2] * (multiple ? MULTIPLE[multiple] : 1);
   return Number.isFinite(total) && total > 0 ? { kind: unit[1], amount: total } : null;
 }
 

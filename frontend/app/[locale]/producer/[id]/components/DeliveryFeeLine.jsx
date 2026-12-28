@@ -2,7 +2,7 @@
 /**
  * Module:   DeliveryFeeLine
  * Purpose:  What a delivery costs, among the facts under the business's name:
- *           «משלוח: 29 ₪ · מעל 250 ₪: חינם». Buyers look for it before they
+ *           its price, and the total that makes it free. Buyers look for it before they
  *           choose, and it stood only in the delivery section further down.
  * Does NOT: list the areas (DeliveryBlock does). A free total is left out when
  *           an area has one of its own: with no city known it could be wrong.
