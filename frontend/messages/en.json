@@ -3292,7 +3292,6 @@
           "saving": "Saving…",
           "loading": "Loading…",
           "load_error": "Couldn't load the checklist.",
-          "retry": "Try again",
           "empty": "No active items. You can add some in Settings."
         },
         "approve_confirm": {
@@ -6438,7 +6437,6 @@
           "empty": "To create a post you need at least one product in your price list.",
           "empty_cta": "Add products",
           "load_error": "We couldn't load your products.",
-          "retry": "Try again",
           "caption_week": "What we have this week: {items}. All the details and prices at the link:",
           "caption_new": "New: {item}. All the details at the link:",
           "caption_holiday": "For {holiday}: {items}. All the details at the link:",
@@ -13632,7 +13630,6 @@
     "lead": "Many customers search Google first. A Google business profile with a link to your shop here helps them find you.",
     "loading": "Loading…",
     "load_error": "We couldn't load this tool. Try again.",
-    "retry": "Try again",
     "unavailable": "The connection to Google isn't available right now, so the profile can't be linked or checked. The guide below works without it.",
     "guide_title": "How to open or update a Google profile",
     "step_1": "Go to Google Business Profile, and open a profile for your business or verify one that already exists.",

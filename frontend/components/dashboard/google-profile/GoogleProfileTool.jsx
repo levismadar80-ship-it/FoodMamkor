@@ -19,8 +19,8 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { SITE_URL } from "@/lib/env";
 import { producerPath } from "@/lib/producer-path";
-import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import GoogleProfileGuide from "./GoogleProfileGuide";
 import GoogleProfileLink from "./GoogleProfileLink";
 import GoogleProfileCheck from "./GoogleProfileCheck";
@@ -61,14 +61,11 @@ export default function GoogleProfileTool() {
   if (failed) {
     return (
       <div className="space-y-6">
-        <div data-testid="google-profile-load-error" className="space-y-3">
-          <InlineMessage tone="error" variant="box" className="px-4 py-3">{t("load_error")}</InlineMessage>
-          <Button size="sm" onClick={() => {
-            // Reset here, not in the effect: a synchronous set in an effect re-renders twice (react-hooks/set-state-in-effect).
-            setFailed(false);
-            setAttempt((n) => n + 1);
-          }}>{t("retry")}</Button>
-        </div>
+        <ListLoadError inline message={t("load_error")} testId="google-profile-load-error" onRetry={() => {
+          // Reset here, not in the effect: a synchronous set in an effect re-renders twice (react-hooks/set-state-in-effect).
+          setFailed(false);
+          setAttempt((n) => n + 1);
+        }} />
         {guide}
       </div>
     );

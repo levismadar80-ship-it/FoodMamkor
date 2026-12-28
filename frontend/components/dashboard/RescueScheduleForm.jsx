@@ -25,8 +25,8 @@ import RescueRoutineEditor from "@/components/dashboard/RescueRoutineEditor";
 import RescueRoutineList from "@/components/dashboard/RescueRoutineList";
 import RescueUpcomingDays from "@/components/dashboard/RescueUpcomingDays";
 import { SkeletonRows } from "@/components/Skeleton";
-import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import api from "@/lib/api";
@@ -55,10 +55,7 @@ export default function RescueScheduleForm({ today }) {
 
   if (failed) {
     return (
-      <div className="space-y-3">
-        <InlineMessage tone="error">{t("failed")}</InlineMessage>
-        <Button variant="outlined" size="sm" onClick={load} data-testid="rescue-schedule-reload">{tShared("error.retry")}</Button>
-      </div>
+      <ListLoadError inline message={t("failed")} onRetry={load} testId="rescue-schedule-error" retryTestId="rescue-schedule-reload" />
     );
   }
   if (!rows) return <div data-route-loader=""><SkeletonRows label={tShared("a11y.loading")} testId="rescue-schedule-loading" /></div>;

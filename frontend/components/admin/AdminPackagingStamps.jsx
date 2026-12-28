@@ -122,7 +122,7 @@ function StampItem({ row, onDone, t }) {
           <Button size="sm" onClick={() => decide("approve")} busy={busy} disabled={!name.trim()} data-testid="admin-product-stamp-approve">
             {tCommon("approve")}
           </Button>
-          <Button size="sm" variant="outlined" onClick={() => decide("reject")} busy={busy} data-testid="admin-product-stamp-reject">
+          <Button size="sm" variant="dangerOutlined" onClick={() => decide("reject")} busy={busy} data-testid="admin-product-stamp-reject">
             {tCommon("reject")}
           </Button>
         </ActionRow>

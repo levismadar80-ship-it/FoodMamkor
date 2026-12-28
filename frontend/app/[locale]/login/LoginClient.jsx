@@ -5,6 +5,7 @@ import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from
 import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { Link as LocaleLink } from "@/i18n/navigation";
+import { linkLook } from "@/components/ui/link-look";
 import AuthHeroPane from "@/components/auth/AuthHeroPane";
 import BlockedAccountMessage from "@/components/auth/BlockedAccountMessage";
 import { ArrowRight, EnvelopeSimple, Eye, EyeSlash, Lock } from "@phosphor-icons/react";
@@ -542,7 +543,7 @@ function LoginPageBody() {
           <Link
             href={registerHref}
             data-testid="login-register-link"
-            className="font-medium text-accent underline underline-offset-4 decoration-accent/50 hover:decoration-accent transition"
+            className={linkLook("primary")}
           >
             {t("register_cta")}
           </Link>

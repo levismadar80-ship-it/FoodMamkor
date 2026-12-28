@@ -6,7 +6,8 @@
  * that one screen used them, and `no-look-on-shared` does not follow a class
  * into another file. Two checks close that gap:
  *   1. a class constant exported from components/ui has two user files or more;
- *   2. a row of tabs is drawn by ui/PillTabs or ListingHubTabs.
+ *   2. a row of tabs is drawn by ui/PillTabs or ListingHubTabs;
+ *   3. «did not load» with «נסו שוב» is ui/ListLoadError (28/12: six looks).
  * What was there on 28/12 is frozen below: remove a name once it is fixed,
  * never add one. A name whose constant was deleted does not fail, so a PR that
  * removes it need not touch this file.
@@ -31,6 +32,15 @@ const holdsClasses = (value) => value.split(/[\s"'`]/).some((word) => CLASS_STAR
 const drawsTabs = (line) =>
   /role=\{?["'`]tablist/.test(line) && !line.includes("[role=") && !/^(\*|\/\/)/.test(line.trim());
 
+/** A load message with its own retry button in the six lines after it. @param {string} src */
+const drawsLoadError = (src) => {
+  const lines = src.split("\n");
+  return lines.some((line, i) =>
+    (line.includes('load_error")') || line.includes('load_failed")'))
+    && lines.slice(i, i + 7).some((next) => next.includes("<Button") || next.includes("<Pressable"))
+    && !lines.slice(Math.max(0, i - 4), i + 7).some((near) => near.includes("LoadError") && near.includes("<")));
+};
+
 const ONE_USER = new Set([
   "SECTION_HEADING_CLASSES", "HEADING_TONE", "TEMPLATE_WIDTH",
   "TABLE_HEAD", "TABLE_HEAD_CELL", "TABLE_ROW", "SHOW_MORE_COMPACT_CLASSES",
@@ -42,6 +52,21 @@ const TAB_ROWS = new Set([
   "components/ListingHubTabs.jsx",
   "components/dashboard/orders/OrdersBoard.jsx", // the second row, under the page's PillTabs
   "app/[locale]/events/EventsClient.jsx", // goes with PR 8190
+]);
+
+const LOAD_ERRORS = new Set([
+  "components/MapBottomSheet.jsx", // one line on the sheet's closed handle: a box does not fit there
+  // Held by other open PRs on 28/12; they move once those land.
+  "app/[locale]/my-orders/MyOrdersClient.jsx",
+  "app/[locale]/admin/settings/ChecklistSettings.jsx",
+  "app/[locale]/producer/dashboard/edit/LocationsEditor.jsx",
+  "app/[locale]/producer/dashboard/orders/page.js",
+  "components/ProductsSection.jsx",
+  "components/dashboard/orders/OrderCalendarFeedCard.jsx",
+  "components/dashboard/orders/OrderDestinationsCard.jsx",
+  "components/dashboard/orders/OrderMonthCard.jsx",
+  "components/dashboard/orders/OrderPrepList.jsx",
+  "components/dashboard/orders/OrdersCalendar.jsx",
 ]);
 
 function readTree() {
@@ -89,6 +114,16 @@ describe("a look in components/ui is really shared (MEH-4467)", () => {
   it("has no new hand-drawn row of tabs", () => {
     const fresh = tabRows(files).filter((file) => !TAB_ROWS.has(file));
     expect(fresh, "use components/ui/PillTabs").toEqual([]);
+  });
+
+  it("has no new hand-drawn «did not load»", () => {
+    const fresh = Object.keys(files).filter((file) => drawsLoadError(files[file]) && !LOAD_ERRORS.has(file));
+    expect(fresh, "use components/ui/ListLoadError (inline inside a card)").toEqual([]);
+  });
+
+  it("catches a hand-drawn «did not load», and leaves the shared one alone", () => {
+    expect(drawsLoadError('<InlineMessage>{t("load_error")}</InlineMessage>\n<Button onClick={retry}>')).toBe(true);
+    expect(drawsLoadError('<ListLoadError message={t("load_error")} onRetry={retry} />\n<Button>')).toBe(false);
   });
 
   it("catches both when planted, and leaves shared ones alone", () => {

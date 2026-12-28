@@ -41,7 +41,6 @@ const ALLOWED = {
   "components/ProductsSection.jsx": 1,
   "components/ReviewCardCanvas.jsx": 1,
   "components/UnverifiedEmailNotice.jsx": 1,
-  "components/admin/AdminLoadError.jsx": 1,
   "components/producer/RequestReviewCard.jsx": 1,
 };
 

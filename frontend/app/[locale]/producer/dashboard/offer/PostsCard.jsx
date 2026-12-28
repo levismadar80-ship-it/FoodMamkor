@@ -32,6 +32,7 @@ import { parseNaiveUtc } from "@/lib/dates";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import PillChoice from "@/components/ui/PillChoice";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
@@ -275,12 +276,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
       <div className="pt-2 border-t border-border">
         <Heading level={3} size={4} className="mb-2">{t("list_heading")}</Heading>
         {loadError && (
-          <div className="flex items-center gap-3" data-testid="posts-load-error">
-            <p className="text-sm text-fg-muted">{t("load_error")}</p>
-            <Button variant="outlined" size="sm" onClick={load}>
-              {tDash("section_errors.retry_cta")}
-            </Button>
-          </div>
+          <ListLoadError inline message={t("load_error")} onRetry={load} testId="posts-load-error" />
         )}
         {!loadError && posts === null && <SkeletonRows count={2} lines={2} label={t("loading")} />}
         {!loadError && posts?.length === 0 && (

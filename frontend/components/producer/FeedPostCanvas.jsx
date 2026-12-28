@@ -37,7 +37,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import Select from "@/components/ui/Select";
-import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { Link } from "@/i18n/navigation";
 import { drawPost } from "./feed-post-draw";
 import CaptionPreview from "./CaptionPreview";
@@ -190,10 +190,7 @@ function usePostActions({ producer }) {
 function EmptyOrError({ t, failed, retry }) {
   if (failed) {
     return (
-      <div data-testid="feed-post-error" className="mt-3">
-        <InlineMessage className="mb-2">{t("load_error")}</InlineMessage>
-        <Button variant="outlined" size="sm" onClick={retry}>{t("retry")}</Button>
-      </div>
+      <ListLoadError inline message={t("load_error")} onRetry={retry} testId="feed-post-error" className="mt-3" />
     );
   }
   return (

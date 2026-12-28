@@ -240,7 +240,7 @@ export default function AdminKashrutPage() {
                             >
                               {t("kashrut.actions.approve")}
                             </Button>
-                            <Button variant="outlined" size="sm"
+                            <Button variant="dangerOutlined" size="sm"
                               onClick={() => { setRejectModal(row.id); setRejectNotes(""); }}
                               busy={busy}
                             >

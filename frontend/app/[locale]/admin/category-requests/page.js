@@ -171,7 +171,7 @@ export default function AdminCategoryRequestsPage() {
                               <Button
                                 onClick={() => updateStatus(req.id, "rejected")}
                                 busy={actionLoading === req.id}
-                                variant="outlined"
+                                variant="dangerOutlined"
                                 size="sm"
                               >
                                 {t("category_requests.actions.reject")}

@@ -932,6 +932,13 @@ of an unselected chip and on the map pin. One home:
 in one row share one height; `screenChecks` warns on the captured pages of a screen
 PR when they do not.
 
+**One look for each job (Sapir, 28/12/2026).** Moving between pages, or between
+the sections of a page: tabs with a line under the current one. Switching the
+view inside one page: pill tabs (`ui/PillTabs`). Filtering a list, or answering a
+question in a form: pills (`chipLook` in `ui/chip-look.js`). A status is
+`ui/StatePill`, pale, never a solid pill that reads as a button. A window is
+`rounded-xl`, like `ui/Dialog`.
+
 **What stands on the row and what is in «סינון» (Sapir, 26/12/2026).** The row
 under the header answers one question, «which kind?»: the category of a business or
 an event, the status of a group buy, the kind of a surprise bag. It is the same
@@ -2157,7 +2164,8 @@ button under it (Sapir 25/12/2026). An admin queue uses
 `components/admin/AdminLoadError.jsx`, above the rows it still has. The caller re-sends its own
 request in `onRetry`; nothing retries by itself. Guards:
 `__tests__/LoadRetryGuard.test.js` (every «לא הצלחנו לטעון» message) and
-`__tests__/LoadRetry.test.jsx`.
+`__tests__/LoadRetry.test.jsx`,
+and `__tests__/SharedLookUsersGuard.test.js` (no screen draws its own).
 
 ## After a form was sent (Sapir 24/12/2026, MEH-4467)
 

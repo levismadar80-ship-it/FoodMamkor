@@ -25,6 +25,7 @@ import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import OrderScopeSelect from "@/components/dashboard/orders/OrderScopeSelect";
@@ -155,7 +156,6 @@ const STAFF_ANCHOR = "staff";
 
 export default function StaffCard() {
   const t = useTranslations("dashboard.producer.staff");
-  const tErr = useTranslations("dashboard.producer.section_errors");
   const tFailed = useTranslations("dashboard.producer.orders.actions");
   const tGroups = useTranslations("dashboard.producer.quick_links.groups");
   const tAsk = useTranslations("ask_first");
@@ -204,10 +204,7 @@ export default function StaffCard() {
           {!state.failed && <span data-testid="staff-count" className="text-sm text-fg-muted">{t("count", { count: counted, max: state.max })}</span>}
         </div>
         {state.failed ? (
-          <div className="space-y-2" data-testid="staff-load-error">
-            <InlineMessage tone="error">{t("load_error")}</InlineMessage>
-            <Button variant="outlined" size="sm" onClick={reload}>{tErr("retry_cta")}</Button>
-          </div>
+          <ListLoadError inline message={t("load_error")} onRetry={reload} testId="staff-load-error" />
         ) : (
           <>
             <p className="text-sm text-fg-muted">{t("intro", { max: state.max })}</p>

@@ -210,7 +210,7 @@ export default function AdminNameChangeRequestsPage() {
                       type="button"
                       onClick={() => (setReason(""), setRejecting(r))}
                       busy={actionLoading === r.id}
-                      variant="outlined" size="sm"
+                      variant="dangerOutlined" size="sm"
                       data-testid="name-change-reject"
                     >
                       {t("reject")}
