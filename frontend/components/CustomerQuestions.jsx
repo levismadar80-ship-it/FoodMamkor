@@ -40,6 +40,8 @@ import DismissHintNotice from "@/components/DismissHintNotice";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
+import SmallTitle from "@/components/ui/SmallTitle";
+import Divided from "@/components/ui/Divided";
 import { openOwnerAssistant } from "@/lib/owner-page-updated";
 import GoogleDetailsCheck from "@/components/producer/GoogleDetailsCheck";
 
@@ -147,10 +149,10 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
         const answered = inTopic.filter((id) => !missing.includes(id));
         return (
           <div key={topic.id} className="mt-4" data-testid={`customer-questions-topic-${topic.id}`}>
-            <p className="flex items-baseline justify-between gap-2 text-sm font-semibold text-text">
+            <SmallTitle className="flex items-baseline justify-between gap-2">
               <span>{t(`topics.${topic.id}`)}</span>
               <span className="text-xs font-normal text-fg-muted">{t("topic_count", { done: answeredCount(inTopic, missing), total: inTopic.length })}</span>
-            </p>
+            </SmallTitle>
             {open.length > 0 && (
               <ul className="mt-2 space-y-4">
                 {open.map((id) => (
@@ -193,8 +195,8 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
   }
   // Inside the setup checklist: one row until tapped, like that card.
   return (
-    <section
-      className="mt-6 border-t border-border pt-3"
+    <Divided as="section"
+      className="mt-6"
       data-testid="customer-questions"
       aria-labelledby="customer-questions-title"
     >
@@ -220,7 +222,7 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
       </details>
       {/* A difference from Google is said in the open, never inside the closed row. */}
       <GoogleDetailsCheck producer={producer} quiet className="mt-2" />
-    </section>
+    </Divided>
   );
 }
 
@@ -247,7 +249,7 @@ function QuestionRow({ id, t, question, expanded, onToggle, onDismiss }) {
             <Caret size={14} aria-hidden="true" className="shrink-0 text-fg-muted" />
           </Pressable>
         ) : (
-          <span className="text-sm font-medium text-text">{question}</span>
+          <SmallTitle as="span">{question}</SmallTitle>
         )}
         {expanded && (
           <span id={`customer-question-body-${id}`} className="flex flex-col gap-1">

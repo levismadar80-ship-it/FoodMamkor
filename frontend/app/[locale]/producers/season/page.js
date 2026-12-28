@@ -29,6 +29,7 @@ import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Divided from "@/components/ui/Divided";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { landingMetadata } from "@/lib/landing-listing";
@@ -186,7 +187,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
             <span className="block font-headline-display text-3xl font-bold text-primary group-hover:underline md:text-5xl">{tH(`${nextHoliday.key}.name`)}</span>
             <span className="mt-1 block text-lg text-fg">{holidayDate(nextHoliday)}</span>
           </Link>
-          <ul className="mt-6 grid grid-cols-2 gap-x-4 border-t border-border pt-3 sm:grid-cols-3 lg:grid-cols-5">
+          <Divided as="ul" className="mt-6 grid grid-cols-2 gap-x-4 sm:grid-cols-3 lg:grid-cols-5">
             {laterHolidays.map((h) => (
               <li key={h.slug}>
                 <Link href={holidayPagePath(h.slug)} className="group block rounded py-2 focus-ring">
@@ -195,7 +196,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
                 </Link>
               </li>
             ))}
-          </ul>
+          </Divided>
         </section>
       )}
 

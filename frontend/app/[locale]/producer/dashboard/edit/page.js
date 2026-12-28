@@ -112,6 +112,8 @@ import { FaqCard } from "./cards/FaqCard"; // MEH-3506
 import { autoOpenKeyFor } from "@/lib/edit-auto-open"; // MEH-3762
 import { ContactChannelsCard, METHOD_FIELD } from "./cards/ContactChannelsCard";
 import Pressable from "@/components/ui/Pressable";
+import Divided from "@/components/ui/Divided";
+import RowList from "@/components/ui/RowList";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
@@ -752,7 +754,7 @@ function EditPageInner() {
         {/* Dashboard redesign (MEH-4467): one card of rows (title, status,
             peek, chevron) instead of six bordered tiles: iOS Settings and
             Shopify's settings list. */}
-        <div className="bg-surface border border-border rounded-lg divide-y divide-border overflow-hidden">
+        <RowList as="div" edge="box" className="overflow-hidden">
           {visibleGroupKeys.map((g) => {
             const tile = groupTile(g);
             return (
@@ -780,7 +782,7 @@ function EditPageInner() {
             // MEH-3723: «הפרופיל בגוגל» right after «קשר»; never an organizer.
             visibleGroupKeys[i] === "contact" && !isOrganizer ? [tile, <GoogleProfileHubTile key="google-profile" />] : [tile]
           )}
-        </div>
+        </RowList>
       </div>
 
       {/* ===== GROUP: profile («העסק») — images, categories, bio, owner-story,
@@ -1290,9 +1292,9 @@ function EditPageInner() {
           {/* ②c MEH-1167 — kashrut-request card (second sub-section). Self-
               fetches its request list. Badges land via admin approval; the
               one profile write is «המטבח שלכם» (MEH-4379), hence onSave. */}
-          <div
+          <Divided size="lg"
             id="kashrut"
-            className="scroll-mt-24 mt-8 pt-6 border-t border-border"
+            className="scroll-mt-24 mt-8"
           >
             <Heading level={3} size={5} className="mb-3">
               {t("kashrut.heading")}
@@ -1302,31 +1304,31 @@ function EditPageInner() {
               reportDirty={reportDirty}
               onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
             />
-          </div>
+          </Divided>
 
           {/* MEH-4467 «מי משגיח»: beside kashrut and apart from it, because a
               body with no rabbinate certificate is not a kosher badge. */}
-          <div
+          <Divided size="lg"
             id="supervisors"
-            className="scroll-mt-24 mt-8 pt-6 border-t border-border"
+            className="scroll-mt-24 mt-8"
           >
             <Heading level={3} size={5} className="mb-3">
               {t("supervisors.heading")}
             </Heading>
             <SupervisorCard reportDirty={reportDirty} />
-          </div>
+          </Divided>
 
           {/* ②d MEH-4159 — organic and olive-oil certificates: the same
               request flow, each with its own expiry. */}
-          <div
+          <Divided size="lg"
             id="certificates"
-            className="scroll-mt-24 mt-8 pt-6 border-t border-border"
+            className="scroll-mt-24 mt-8"
           >
             <Heading level={3} size={5} className="mb-3">
               {t("certificates.heading")}
             </Heading>
             <CertBadgesCard reportDirty={reportDirty} />
-          </div>
+          </Divided>
         </EditAccordionCard>
       </div>
     </div>

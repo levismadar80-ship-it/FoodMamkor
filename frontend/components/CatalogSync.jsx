@@ -37,6 +37,7 @@ import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
+import SmallTitle from "@/components/ui/SmallTitle";
 import {
   ListCatalogConnectionsProducersMeCatalogConnectionsGetResponse as ConnectionsOut,
   ConnectSheetProducersMeCatalogConnectionsSheetPostResponse as RunOut,
@@ -224,7 +225,7 @@ export default function CatalogSync({ onSynced, hidden = false, beforeWrite = un
         </>
       ) : (
         <>
-          <p className="text-sm font-semibold text-text">{t("result_title")}</p>
+          <SmallTitle>{t("result_title")}</SmallTitle>
           <ul className="text-sm text-fg-muted space-y-0.5">
             <li>{t("result_seen", { count: result.items_seen })}</li>
             {result.items_created > 0 && <li>{t("result_created", { count: result.items_created })}</li>}
@@ -256,7 +257,7 @@ export default function CatalogSync({ onSynced, hidden = false, beforeWrite = un
     if (hidden && !busy && result?.outcome !== "aborted") return null;
     return (
       <section data-testid="catalog-connected" className="border border-border rounded-lg p-4 mb-4 space-y-3">
-        <p className="text-sm font-semibold text-text">{t("connected_title")}</p>
+        <SmallTitle>{t("connected_title")}</SmallTitle>
         {live.map((c) => (
           <div key={c.id} className="space-y-2" data-testid="catalog-connection">
             <p className="text-sm text-text [overflow-wrap:anywhere]">
@@ -334,7 +335,7 @@ export default function CatalogSync({ onSynced, hidden = false, beforeWrite = un
 
   return (
     <section data-testid="catalog-panel" className="border border-primary/30 rounded-lg p-4 mb-4 space-y-3">
-      <p className="text-sm font-semibold text-text">{t("title")}</p>
+      <SmallTitle>{t("title")}</SmallTitle>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
       <p className="text-sm text-fg-muted">{t("how")}</p>
       <p className="text-sm text-fg-muted">{t("columns")}</p>

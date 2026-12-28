@@ -26,6 +26,7 @@ import { AdminProductSummary, AdminProductLiveControls } from "@/components/admi
 import AdminProductSizesButton from "@/components/admin/AdminProductSizesButton";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading"; // MEH-4554
+import RowList from "@/components/ui/RowList";
 
 /**
  * @param {{ producerId: string, initialProducts?: Array<{ id: string, name: string, image_url?: string | null,
@@ -51,7 +52,7 @@ export default function AdminProductImagesPanel({ producerId, initialProducts = 
       className="mb-6 max-w-4xl"
     >
       <Heading level={2} size={3} className="mb-2 text-primary">{tProducts("section_heading")}</Heading>
-      <ul className="divide-y divide-border">
+      <RowList>
         {products.map((p) => (
           <li
             key={p.id}
@@ -74,7 +75,7 @@ export default function AdminProductImagesPanel({ producerId, initialProducts = 
             <AdminProductSizesButton product={p} onSaved={(variants) => update(p.id, { variants })} />
           </li>
         ))}
-      </ul>
+      </RowList>
     </Card>
   );
 }

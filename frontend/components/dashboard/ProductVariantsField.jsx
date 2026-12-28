@@ -31,6 +31,7 @@ import { showToast } from "@/lib/toast";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
+import FieldLabel from "@/components/ui/FieldLabel";
 import SHARED from "@/lib/server-constants.json";
 import { MARKET } from "@/lib/site-region";
 
@@ -137,7 +138,7 @@ export default function ProductVariantsField({ productId, variants = [], onSaved
   };
   return (
     <fieldset className="space-y-2" data-testid="product-variants-field">
-      <legend className="text-sm font-medium text-text">{t("editor_title")}</legend>
+      <FieldLabel as="legend">{t("editor_title")}</FieldLabel>
       <p className="text-xs text-fg-muted">{t("editor_where")}</p>
       <p className="text-xs text-fg-muted">{t("editor_hint")}</p>
       {rows.map((row, i) => (

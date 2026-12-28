@@ -21,6 +21,7 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import MoreDetails from "@/components/join/MoreDetails";
 import PageTitle from "@/components/ui/PageTitle";
+import Divided from "@/components/ui/Divided";
 import { JOIN_CTA } from "@/components/join/join-cta";
 
 /**
@@ -175,14 +176,14 @@ export default async function PricingPage({ params }) {
             <OptionCard label={t("sub_title")} price={t("sub_price", v)} testId="pricing-subscription">
               <p className="leading-relaxed text-text/85">{t("sub_note", v)}</p>
               <p className="leading-relaxed text-text">{t(pricingCopyKey("sub_fee", bags), v)}</p>
-              <div className="border-t border-border pt-3">
+              <Divided>
                 <p className="font-medium text-text">{t("sub_fit", v)}</p>
                 <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("sub_more")} testId="pricing-subscription-more">
                   <p className="text-sm leading-relaxed text-text/85" data-testid="pricing-subscription-example">
                     {t("sub_example", v)}
                   </p>
                 </MoreDetails>
-              </div>
+              </Divided>
             </OptionCard>
             <p className="self-center text-center font-headline-md text-lg font-bold text-fg-muted" aria-hidden="true">
               {t("or")}
@@ -190,12 +191,12 @@ export default async function PricingPage({ params }) {
             <OptionCard label={t("fee_title")} price={t("fee_price", v)} testId="pricing-commission">
               <p className="leading-relaxed text-text/85">{t("fee_note", v)}</p>
               <p className="leading-relaxed text-text" data-testid="pricing-fee-off">{t("fee_off")}</p>
-              <div className="border-t border-border pt-3">
+              <Divided>
                 <p className="font-medium text-text">{t("fee_fit")}</p>
                 <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("fee_more")} testId="pricing-commission-more">
                   <CheckList items={feeItems.map((key) => t(key, v))} />
                 </MoreDetails>
-              </div>
+              </Divided>
             </OptionCard>
           </div>
           {/* Business terms §4 «change»: a new list is on this page before it applies. */}

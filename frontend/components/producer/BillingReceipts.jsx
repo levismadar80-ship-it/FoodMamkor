@@ -29,6 +29,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { linkLook } from "@/components/ui/link-look";
+import RowList from "@/components/ui/RowList";
 
 export default function BillingReceipts() {
   const t = useTranslations("dashboard.producer.billing.issued");
@@ -44,7 +45,7 @@ export default function BillingReceipts() {
   return (
     <section className="mt-8" aria-labelledby={titleId} data-testid="billing-receipts-list">
       <SectionHeading id={titleId} size="tool" className="mb-3">{t("title")}</SectionHeading>
-      <ul className="divide-y divide-border-subtle rounded-lg border border-border bg-surface px-4">
+      <RowList edge="box" className="px-4">
         {read.data.map((receipt) => {
           const name = t(receipt.kind, { number: receipt.number });
           const date = formatDate(receipt.issued_on, locale);
@@ -67,7 +68,7 @@ export default function BillingReceipts() {
             </li>
           );
         })}
-      </ul>
+      </RowList>
     </section>
   );
 }

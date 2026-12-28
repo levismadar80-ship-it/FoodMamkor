@@ -24,6 +24,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import ArrowLink from "@/components/ui/ArrowLink";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
+import Divided from "@/components/ui/Divided";
 import { JOIN_CTA } from "@/components/join/join-cta";
 
 // MEH-475 PR-C4b/chunk-4: for-businesses FAQ i18n. First production
@@ -252,7 +253,7 @@ export default async function FaqForBusinessesPage({ params }) {
           </ArrowLink>
         </p>
 
-        <footer className="mt-8 border-t border-border pt-8">
+        <Divided as="footer" size="lg" className="mt-8">
           {/* MEH-1113: Instagram-DM routing replaced with the form + visible email
               (every inbound path → ContactMessage + notification). Neutral-plural
               voice per ADR-024. Site-wide footer Instagram link is untouched. */}
@@ -276,7 +277,7 @@ export default async function FaqForBusinessesPage({ params }) {
           {/* MEH-2824: the green «הוסיפו את העסק שלכם» button that sat here is
               gone — the closing band below carries the page's one join button
               (Sapir 08/11, decision 3). The questions line stays above it. */}
-        </footer>
+        </Divided>
       </div>
     </section>
     {/* MEH-2824: the shared full-green closing band, last before the site

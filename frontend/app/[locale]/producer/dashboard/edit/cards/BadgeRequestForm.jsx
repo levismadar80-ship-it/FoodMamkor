@@ -28,6 +28,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import StatePill from "@/components/ui/StatePill";
 import RequiredNote from "@/components/ui/RequiredNote";
+import Divided from "@/components/ui/Divided";
 
 /**
  * @typedef {{ id: string, badge_code: string, cert_url?: string | null,
@@ -213,7 +214,7 @@ export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = f
   }, [idPrefix, form.dirty, reportDirty]);
 
   return (
-    <div className="space-y-3 border-t border-border pt-4">
+    <Divided className="space-y-3">
       <RequiredNote />
       <Select
         tone="tinted"
@@ -266,6 +267,6 @@ export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = f
           {text.success}
         </p>
       )}
-    </div>
+    </Divided>
   );
 }

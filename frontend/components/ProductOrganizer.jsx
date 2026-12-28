@@ -47,6 +47,8 @@ import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 import SHARED from "@/lib/server-constants.json";
 import { toggleInSet } from "@/lib/toggle-in-set";
 import { NO_ICON, groupIcon } from "@/lib/product-group-icons";
@@ -725,7 +727,7 @@ function SelectionBar({ count, groups, onMove, onEdge, onClear, t }) {
       data-testid="product-selection-bar"
       className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-surface-card p-2"
     >
-      <span className="text-sm font-medium text-text">{t("selected_count", { count })}</span>
+      <SmallTitle as="span">{t("selected_count", { count })}</SmallTitle>
       {groups.length > 0 && (
         <>
           <label htmlFor="move-selected-group" className="sr-only">{t("move_to_group")}</label>
@@ -822,7 +824,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
       ) : (
         <>
         <p className="text-xs text-fg-muted mb-3">{t("group_icons_hint")}</p>
-        <ul ref={list} className="divide-y divide-border border-y border-border mb-3">
+        <RowList edge="lines" ref={list} className="mb-3">
           {groups.map((g, i) => (
             <li key={g.id} className="py-2" data-testid="product-group-row">
               <div className="flex flex-wrap items-center gap-2">
@@ -869,7 +871,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
               {iconsFor === g.id && <GroupIconSet group={g} onPick={(icon) => setIcon(g.id, icon)} t={t} />}
             </li>
           ))}
-        </ul>
+        </RowList>
         </>
       )}
       {(iconsShown || iconsOff) && (

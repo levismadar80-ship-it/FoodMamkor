@@ -9,6 +9,7 @@ import { MagnifyingGlass, Sparkle, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import RowList from "@/components/ui/RowList";
 import { useCityLabel } from "@/lib/place-names-context";
 import { revealSection } from "../lib/reveal-section";
 import { matchBusinessFind, sectionFindTerms } from "@/lib/business-find-keywords";
@@ -81,7 +82,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
           {typed && multiple === 0 && (
             <p role="status" className="py-2 text-sm text-fg-muted">{t("find_no_results")}</p>
           )}
-          {multiple > 0 && <ul className="max-h-48 divide-y divide-border overflow-auto">
+          {multiple > 0 && <RowList className="max-h-48 overflow-auto">
             {results.products.map((item) => <li key={item.id}>
               <Pressable type="button" onClick={() => openProduct(item)}
                 className="w-full min-h-touch py-2 text-start text-sm font-semibold text-text hover:text-primary">{item.name}</Pressable>
@@ -90,7 +91,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
               <Pressable type="button" onClick={() => openTopic(topic)}
                 className="w-full min-h-touch py-2 text-start text-sm font-medium text-primary">{topic.label}</Pressable>
             </li>)}
-          </ul>}
+          </RowList>}
           {!searchSite && !typed && prompts.length > 0 && (
             <ul className="flex flex-wrap gap-x-3 gap-y-1">
               {prompts.map(({ id, values }) => {

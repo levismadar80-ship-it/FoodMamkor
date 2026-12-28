@@ -26,6 +26,7 @@ import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
+import RowList from "@/components/ui/RowList";
 
 /** @typedef {{ question: string, answer: string, shortened: boolean }} SiteFaq */
 
@@ -81,7 +82,7 @@ export default function FaqFromSite({ taken, locked, onPick }) {
   return (
     <div ref={box} className="mb-3" data-testid="faq-from-site">
       <InlineMessage tone="info" size="xs">{t("from_site_found", { count: left.length })}</InlineMessage>
-      <ul className="mt-2 divide-y divide-border border-y border-border">
+      <RowList edge="lines" className="mt-2">
         {left.map((row) => (
           <li key={row.question} className="flex items-center gap-3 py-2" data-testid="faq-site-row">
             <div className="min-w-0 flex-1">
@@ -101,7 +102,7 @@ export default function FaqFromSite({ taken, locked, onPick }) {
             </Pressable>
           </li>
         ))}
-      </ul>
+      </RowList>
     </div>
   );
 }

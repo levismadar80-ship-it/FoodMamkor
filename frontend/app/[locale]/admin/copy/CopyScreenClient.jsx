@@ -25,6 +25,7 @@ import Select from "@/components/ui/Select";
 import EmptyState from "@/components/ui/EmptyState";
 import { filterCopy } from "./copy-filter";
 import PageTitle from "@/components/ui/PageTitle";
+import RowList from "@/components/ui/RowList";
 
 const SCREENS_SHOWN = 6;
 
@@ -49,7 +50,7 @@ function ScreensLine({ screens, all }) {
 /** @param {{ rows: { key: string, value: string }[] }} props */
 function CopyRows({ rows }) {
   return (
-    <ul className="divide-y divide-border">
+    <RowList>
       {rows.map((r) => (
         <li key={r.key} className="px-4 py-2 flex flex-col gap-0.5" data-testid="copy-row">
           <span
@@ -61,7 +62,7 @@ function CopyRows({ rows }) {
           <span className="whitespace-pre-wrap break-words">{r.value}</span>
         </li>
       ))}
-    </ul>
+    </RowList>
   );
 }
 

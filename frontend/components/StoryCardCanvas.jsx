@@ -52,6 +52,7 @@ import heeboHebrewUrl from "@/app/fonts/heebo-hebrew.woff2";
 import heeboLatinUrl from "@/app/fonts/heebo-latin.woff2";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import SmallTitle from "@/components/ui/SmallTitle";
 import useCopied from "@/lib/use-copied";
 import { COLOR } from "@/lib/color-tokens";
 import { isCloudinaryUrl } from "@/lib/cloudinary";
@@ -451,7 +452,7 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
             className="-me-2 -mt-2"
           />
         )}
-        <p className="text-sm font-semibold text-text inline-flex items-center gap-1"><Camera size={16} className="text-current" />{t("title")}</p>
+        <SmallTitle className="inline-flex items-center gap-1"><Camera size={16} className="text-current" />{t("title")}</SmallTitle>
       </div>
 
       {/* Canvas preview — scaled to fit.

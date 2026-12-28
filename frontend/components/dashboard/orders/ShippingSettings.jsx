@@ -31,6 +31,7 @@ import { pageTransit, shippingGap } from "@/lib/order-delivery-terms";
 import { sumDigits } from "@/lib/utils";
 import { MARKET } from "@/lib/site-region";
 import RequiredNote from "@/components/ui/RequiredNote";
+import Divided from "@/components/ui/Divided";
 
 // Within the server's 1..14 (SHIPPING_TRANSIT_DAYS_MAX); empty = not said.
 const TRANSIT_CHOICES = [1, 2, 3, 4, 5, 7, 10, 14];
@@ -45,7 +46,7 @@ export default function ShippingSettings({ form, set, shared, page }) {
   const uid = useId();
   const gap = shared ? null : shippingGap(form, page);
   return (
-    <div className="space-y-3 border-t border-border pt-3" data-testid="delivery-parcel">
+    <Divided className="space-y-3" data-testid="delivery-parcel">
       <Checkbox className="flex items-center gap-2" checked={form.shipping_enabled}
         onChange={(e) => set({ shipping_enabled: e.target.checked })} data-testid="orders-shipping">
         {t(page.nationwide ? "shipping_also" : "shipping")}
@@ -84,6 +85,6 @@ export default function ShippingSettings({ form, set, shared, page }) {
           <p className="text-xs text-fg-muted">{t("shipping_hint")}</p>
         </div>
       ) : null}
-    </div>
+    </Divided>
   );
 }

@@ -58,6 +58,7 @@ import OwnerPasskeyOffer, { usePasskeyOffer } from "@/components/producer/OwnerP
 import ExternalLink from "@/components/ui/ExternalLink";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
 
 /**
@@ -992,7 +993,7 @@ export default function ProducerDashboardPage() {
         {!isOrganizer && (profile || profileError) && <CommunityRow inviteUrl={data?.community_invite_url} producer={profile} />}
         {!isOrganizer && (profile || profileError) && <WhatsNewRow />}
         <div data-testid="dashboard-help-row" className="py-3 flex flex-wrap items-center gap-x-3">
-          <p className="flex-1 basis-24 text-sm font-semibold text-text min-w-0">{t("help_row.title")}</p>
+          <SmallTitle className="flex-1 basis-24 min-w-0">{t("help_row.title")}</SmallTitle>
           <Pressable
             type="button"
             data-testid="dashboard-help-cta"

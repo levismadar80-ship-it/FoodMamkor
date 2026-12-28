@@ -58,6 +58,7 @@ import DoneMessage from "@/components/ui/DoneMessage";
 import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SmallTitle from "@/components/ui/SmallTitle";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
 import { fieldSetter } from "@/lib/field-setter";
@@ -207,9 +208,9 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       {hasSessions && <RegistrationSessionSelect sessions={sessions} value={form.session} onChange={set("session")} error={errors.session} />}
       {/* MEH-3447: why the button now says waitlist — the line a full item shows. */}
       {isFullSession(chosen) && (
-        <p className="text-sm font-semibold text-text" data-testid="registration-session-full">
+        <SmallTitle data-testid="registration-session-full">
           {tEvents("no_places")}
-        </p>
+        </SmallTitle>
       )}
       <Input id="signup-name" label={t("name")} required autoComplete="name" value={form.name} onChange={set("name")} error={errors.name} />
       <Input
@@ -245,13 +246,13 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       </Select>
       {/* Several people: what they pay together (skills sweep 24/12, finding 4). */}
       {!waitlist && !canWait && !interest && Number(pricePerPerson) > 0 && Number(form.party) > 1 && (
-        <p className="text-sm font-semibold text-text" data-testid="registration-total">
+        <SmallTitle data-testid="registration-total">
           {t("total_line", {
             qty: form.party,
             price: formatPrice(pricePerPerson),
             total: formatPrice(Number(form.party) * Number(pricePerPerson)),
           })}
-        </p>
+        </SmallTitle>
       )}
       {/* MEH-2777: the SAME approved sentence, now through the
           notice-at-collection component (MEH-1981) so it carries the

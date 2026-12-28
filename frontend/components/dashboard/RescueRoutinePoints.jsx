@@ -14,6 +14,8 @@ import { useTranslations } from "next-intl";
 import { useDaysText } from "@/components/dashboard/RescueRoutineList";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
+import SmallTitle from "@/components/ui/SmallTitle";
+import Divided from "@/components/ui/Divided";
 import { placeOf, pointId } from "@/lib/rescue-routine";
 
 const names = (/** @type {any[]} */ rows) => rows.map(placeOf).join(", ");
@@ -25,9 +27,9 @@ export default function RescueRoutinePoints({ rows, origin, ticked, onTicked, pl
   const id = useId();
   const toggle = (/** @type {string} */ point) => onTicked(ticked.includes(point) ? ticked.filter((x) => x !== point) : [...ticked, point]);
   return (
-    <div role="group" aria-labelledby={id} className="border-t border-border pt-3 space-y-2" data-testid="rescue-schedule-points">
+    <Divided role="group" aria-labelledby={id} className="space-y-2" data-testid="rescue-schedule-points">
       <div className="flex min-h-touch items-center justify-between gap-3">
-        <p id={id} className="text-sm text-text font-medium">{t("points_label")}</p>
+        <SmallTitle id={id}>{t("points_label")}</SmallTitle>
         {ticked.length < rows.length && (
           <Button variant="text" size="sm" onClick={() => onTicked(rows.map(pointId))} data-testid="rescue-schedule-points-all" className="underline">{t("points_all")}</Button>
         )}
@@ -53,7 +55,7 @@ export default function RescueRoutinePoints({ rows, origin, ticked, onTicked, pl
       {ticked.length > 0 && plan.drop.length > 0 && <Warning testId="rescue-schedule-drops">{t("drops", { places: names(plan.drop) })}</Warning>}
       {plan.stops.length > 0 && <Warning testId="rescue-schedule-stops">{t("stops", { places: names(plan.stops) })}</Warning>}
       {plan.starts.length > 0 && <Warning testId="rescue-schedule-starts">{t("starts", { places: names(plan.starts) })}</Warning>}
-    </div>
+    </Divided>
   );
 }
 

@@ -33,6 +33,7 @@ import SHARED from "@/lib/server-constants.json";
 const ASSIST_MAX = SHARED.field_max.BioGenerateIn;
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import FieldLabel from "@/components/ui/FieldLabel";
 import { useSeen } from "@/lib/use-seen";
 
 // ============================================================
@@ -294,7 +295,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
       {/* Hero: the description IS the product. Always visible, prefilled. */}
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
-          <label id={`${descId}-label`} htmlFor={descId} className="text-sm font-medium">{t("desc_label")}</label>
+          <FieldLabel id={`${descId}-label`} htmlFor={descId}>{t("desc_label")}</FieldLabel>
           <span className="text-xs text-fg-muted">{t("desc_where")}</span>
         </div>
         <Textarea
@@ -351,7 +352,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
       {/* Tagline → short_description (public card in search + listings). */}
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
-          <label id={`${taglineId}-label`} htmlFor={taglineId} className="text-sm font-medium">{t("tagline_label")}</label>
+          <FieldLabel id={`${taglineId}-label`} htmlFor={taglineId}>{t("tagline_label")}</FieldLabel>
           <span className="text-xs text-fg-muted">{t("tagline_where")}</span>
         </div>
         <Input inline size="sm"

@@ -23,6 +23,7 @@ import api from "@/lib/api";
 import { formatDate } from "@/lib/format-date";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Heading from "@/components/ui/Heading";
+import RowList from "@/components/ui/RowList";
 import { LicenseExpiryRemindersAdminLicenseExpiryRemindersGetResponse as RemindersSchema } from "@/lib/generated/api.zod";
 
 export default function AdminLicenceExpiry() {
@@ -63,7 +64,7 @@ export default function AdminLicenceExpiry() {
         </span>
       </Heading>
       <p className="text-xs text-muted mb-3">{t("subtitle")}</p>
-      <ul className="divide-y divide-border">
+      <RowList>
         {rows.map((row) => (
           <li key={row.producer_id} className="flex items-center justify-between gap-3 text-sm py-2.5">
             <div className="min-w-0">
@@ -83,7 +84,7 @@ export default function AdminLicenceExpiry() {
             </Link>
           </li>
         ))}
-      </ul>
+      </RowList>
     </section>
   );
 }

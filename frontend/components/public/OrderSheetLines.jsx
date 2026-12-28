@@ -25,6 +25,7 @@ import OrderStepper from "@/components/public/OrderStepper";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import ProductThumb from "@/components/ui/ProductThumb";
+import RowList from "@/components/ui/RowList";
 import { pickedLine } from "@/lib/order-cart";
 import { productUnitLabel } from "@/lib/product-price";
 import { variantCap } from "@/lib/daily-stock";
@@ -54,11 +55,11 @@ export default function OrderSheetLines({ picks, byId, onChange, notes = {}, onN
   // on every line, so the names start at one edge.
   const withPhotos = Object.keys(picks).some((key) => byId.get(splitKey(key).productId)?.image_url);
   return (
-    <ul ref={list} className="divide-y divide-border-subtle text-sm" data-testid="order-sheet-lines">
+    <RowList ref={list} className="text-sm" data-testid="order-sheet-lines">
       {Object.entries(picks).map(([key, qty]) => (
         <Line key={key} withPhotos={withPhotos} pickKey={key} qty={qty} picks={picks} byId={byId} onChange={onChange} note={notes[key] ?? ""} onNote={onNote} cartLook={cartLook} />
       ))}
-    </ul>
+    </RowList>
   );
 }
 

@@ -66,6 +66,7 @@ import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError } from "@/lib/field-setter";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -681,7 +682,7 @@ export default function ProductsSection({
                   <Package size={24} className="text-fg-muted" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-text">{t("empty.sample_name")}</p>
+                  <SmallTitle>{t("empty.sample_name")}</SmallTitle>
                   <p className="text-xs text-fg-muted">{t("empty.sample_price")}</p>
                 </div>
               </div>
@@ -711,7 +712,7 @@ export default function ProductsSection({
             >
               <RequiredNote />
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-text">{t("edit_heading")}</p>
+                <SmallTitle>{t("edit_heading")}</SmallTitle>
                 <Pressable type="button" onClick={cancelEdit} aria-label={t("cancel_aria")}>
                   <X size={16} className="text-fg-muted" aria-hidden="true" />
                 </Pressable>
@@ -852,7 +853,7 @@ export default function ProductsSection({
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm text-text truncate own-direction">{product.name}</p>
+                <SmallTitle className="truncate own-direction">{product.name}</SmallTitle>
                 {isTopProduct(product) && (
                   <p className="text-xs font-medium text-primary">{t("card.top_product_badge")}</p>
                 )}
@@ -938,7 +939,7 @@ export default function ProductsSection({
         <form onSubmit={handleAdd} noValidate className="border border-border rounded-md p-4 space-y-5 bg-green-50">
           <RequiredNote />
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-text">{t("add_heading")}</p>
+            <SmallTitle>{t("add_heading")}</SmallTitle>
             <Pressable type="button" onClick={() => { setAdding(false); setError(""); setFormErrors({}); }} aria-label={t("cancel_aria")}>
               <X size={16} className="text-fg-muted" aria-hidden="true" />
             </Pressable>

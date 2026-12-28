@@ -24,6 +24,7 @@ import { addressLine } from "@/lib/address-line";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 const SHOWN = 8;
 const DESCRIPTION_LINES = "line-clamp-4";
@@ -56,7 +57,7 @@ export default function ImportPreview({ scan, rows, onBack, onContinue }) {
         {scan?.description && <p className={`text-sm text-text ${DESCRIPTION_LINES}`}>{scan.description}</p>}
         {rows.length > 0 && (
           <div className="pt-2 border-t border-primary/10">
-            <p className="text-sm font-semibold text-text mb-2">{t("preview_products", { count: rows.length })}</p>
+            <SmallTitle className="mb-2">{t("preview_products", { count: rows.length })}</SmallTitle>
             <ul className="divide-y divide-primary/10" data-testid="import-preview-products">
               {shown.map((row, i) => (
                 <li key={`${row.name}-${i}`} className="flex items-baseline justify-between gap-3 py-2 text-sm">

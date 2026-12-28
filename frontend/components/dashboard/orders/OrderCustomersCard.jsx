@@ -23,6 +23,7 @@ import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import ListLoadError from "@/components/ui/ListLoadError";
 import ShowMore from "@/components/ui/ShowMore";
+import RowList from "@/components/ui/RowList";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
 import { REPEAT_FROM, customersCsv, downloadCsv, loadCustomers } from "@/lib/order-customers";
@@ -108,7 +109,7 @@ export default function OrderCustomersCard() {
         <p className="text-sm text-fg-muted" data-testid="orders-customers-empty">{t("empty")}</p>
       ) : (
         <>
-          <ul id="orders-customers-list" className="divide-y divide-border">
+          <RowList id="orders-customers-list">
             {shown.map((c) => (
               <li key={c.phone} className="py-2 text-sm text-text space-y-1" data-testid="orders-customers-row">
                 <div className="flex flex-wrap items-center gap-2">
@@ -128,7 +129,7 @@ export default function OrderCustomersCard() {
                 <OwnerNoteField kind="customer" note={c.note ?? null} onSave={(text) => saveNote(c.phone, text)} />
               </li>
             ))}
-          </ul>
+          </RowList>
           {customers.length > FIRST_ROWS && (
             <ShowMore
               size="inline"

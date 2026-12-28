@@ -37,6 +37,7 @@ import { trackEvent } from "@/lib/analytics";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import serverConstants from "@/lib/server-constants.json";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
 
 // The server's cap (backend services/request_photos.py), read, never copied.
@@ -187,9 +188,9 @@ export default function OwnBusinessRequestClient() {
               {/* Sapir 13/12 (MEH-4399): up to 3 photos, optional. The same
                   picker as a review's, pointed at the request upload route
                   (no account needed; only the admin sees them). */}
-              <p id="own-photos-label" className="mb-1.5 text-sm font-medium text-text">
+              <SmallTitle id="own-photos-label" className="mb-1.5">
                 {t("own.field_photos_label")}
-              </p>
+              </SmallTitle>
               <ReviewPhotoPicker
                 value={photos}
                 onChange={setPhotos}

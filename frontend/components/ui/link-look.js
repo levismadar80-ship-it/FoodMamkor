@@ -21,6 +21,7 @@ const INKS = {
   primary: "text-primary hover:text-primary-dark decoration-primary/35",
   accent: "text-accent hover:text-accent decoration-accent/35",
   muted: "text-fg-muted hover:text-text decoration-muted/35",
+  danger: "text-danger-600 hover:text-danger-700 decoration-danger-600/35",
   // Beside other small facts: the colour of the text around it.
   inherit: "hover:text-primary decoration-current",
 };

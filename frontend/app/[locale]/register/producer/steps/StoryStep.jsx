@@ -13,6 +13,7 @@ import { DESCRIPTION_PENDING_KEY, STEP } from "../registerProducerShared";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import FieldLabel from "@/components/ui/FieldLabel";
 import { typedDir } from "@/lib/typed-dir";
 
 /** @param {Record<string, any>} props */
@@ -61,12 +62,12 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
           else still ships. localStorage flag surfaces a future
           dashboard reminder. */}
       <div>
-        <label
+        <FieldLabel
           htmlFor="producer-description"
-          className="block text-sm font-medium text-text mb-1 text-start"
+          className="block mb-1"
         >
           {t("auth.register.producer.fields.description_label")}
-        </label>
+        </FieldLabel>
         <p className="text-xs text-fg-muted mb-2 text-start">
           {t("auth.register.producer.fields.description_hint")}
         </p>

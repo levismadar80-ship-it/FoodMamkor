@@ -30,6 +30,7 @@ import { SEEDS_LIGHT } from "@/lib/brand-seeds";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 // MEH-2833: the four steps' seeds — logo order without sand.
 const STEP_COUNT = 3;
@@ -167,9 +168,9 @@ export default function AboutProcessClient() {
           <div data-testid="process-badge-aside" className="mt-8 grid w-fit grid-cols-[auto_1fr] gap-3 items-start rounded-lg border border-dashed border-accent/50 bg-accent/5 p-4">
             <SealCheck size={20} className="text-accent mt-0.5 shrink-0" aria-hidden />
             <div>
-              <div className="font-body-md font-semibold text-sm text-text mb-1">
+              <SmallTitle as="div" className="font-body-md mb-1">
                 {t("steps.badge_aside_title")}
-              </div>
+              </SmallTitle>
               <p className="max-w-read font-body-md text-sm leading-relaxed text-fg-muted">
                 {t("steps.badge_aside_body")}
               </p>

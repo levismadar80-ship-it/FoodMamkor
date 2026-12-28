@@ -33,6 +33,7 @@ import { useTranslations } from "next-intl";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
+import FieldLabel from "@/components/ui/FieldLabel";
 
 // The completion group. EVERY other preset key — `not_eligible` and any key
 // the backend grows later — falls to the terminal group. Fail-closed on
@@ -90,7 +91,7 @@ const canSubmitDecision = (value, freeText) =>
 function ReasonGroup({ legend, helper, name, options, value, onChange, firstRadioRef }) {
   return (
     <fieldset className="mb-4">
-      <legend className="block text-sm font-medium text-text">{legend}</legend>
+      <FieldLabel as="legend" className="block">{legend}</FieldLabel>
       <p className="text-fg-muted text-xs mb-2">{helper}</p>
       <div className="space-y-1">
         {options.map((opt, index) => (
@@ -212,11 +213,11 @@ function DecisionForm({ presets, presetsError, onRetryPresets, value, setValue, 
           stayed grey — a smaller affordance than the modal this replaced,
           which said "פירוט (חובה)". `aria-required` is derived from the SAME
           condition, so the visual and the accessible name cannot disagree. */}
-      <label htmlFor="decision-free-text" className="block text-sm font-medium text-text mb-1">
+      <FieldLabel htmlFor="decision-free-text" className="block mb-1">
         {isOther
           ? t("producers.decision.free_text_label_required")
           : t("producers.decision.free_text_label_optional")}
-      </label>
+      </FieldLabel>
       <Textarea inline size="sm"
         id="decision-free-text"
         value={freeText}

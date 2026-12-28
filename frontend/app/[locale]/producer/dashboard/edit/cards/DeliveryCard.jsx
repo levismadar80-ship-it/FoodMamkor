@@ -49,6 +49,7 @@ import { useOrderSide } from "./use-order-side";
 import ListLoadError from "@/components/ui/ListLoadError";
 import OrderHoursDays from "./OrderHoursDays";
 import Select from "@/components/ui/Select";
+import FieldLabel from "@/components/ui/FieldLabel";
 import { MARKET } from "@/lib/site-region";
 
 // MEH-1577: backend schemas.py MAX_DELIVERY_MONEY (generated copy). The ceiling
@@ -488,9 +489,9 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                 testId="delivery-default-help"
               />
               <div>
-                <label htmlFor="delivery-fee" className="block text-sm font-medium text-text mb-1">
+                <FieldLabel htmlFor="delivery-fee" className="block mb-1">
                   {t("fee_label")}
-                </label>
+                </FieldLabel>
                 <Input inline size="sm"
                   id="delivery-fee"
                   startAdornment={MARKET.currencySymbol}
@@ -506,12 +507,12 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                 />
               </div>
               <div>
-                <label
+                <FieldLabel
                   htmlFor="free-delivery-above"
-                  className="block text-sm font-medium text-text mb-1"
+                  className="block mb-1"
                 >
                   {t("free_above_label")}
-                </label>
+                </FieldLabel>
                 <Input inline size="sm"
                   id="free-delivery-above"
                   startAdornment={MARKET.currencySymbol}

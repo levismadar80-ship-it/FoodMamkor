@@ -20,6 +20,7 @@ import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import Dialog from "@/components/ui/Dialog";
 import DialogFooter from "@/components/ui/DialogFooter";
+import FieldLabel from "@/components/ui/FieldLabel";
 
 /** @typedef {import("@/lib/photo-coach-browser").CheckedPhoto} CheckedPhoto */
 
@@ -89,10 +90,10 @@ function PhotoRow({ photo, number, useImproved, onPick, onDrop }) {
       {tip && <p className="mb-3 text-sm text-fg-muted">{t(tip)}</p>}
       {improved ? (
         <fieldset>
-          <legend className="mb-2 text-sm font-medium">
+          <FieldLabel as="legend" className="mb-2">
             <span className="sr-only">{t("photo_n", { number })} </span>
             {t(fixKey(issues))}
-          </legend>
+          </FieldLabel>
           <div className="flex gap-3">
             <PhotoChoice file={file} label={t("before")} name={name} chosen={!useImproved} onPick={() => onPick(false)} />
             <PhotoChoice file={improved} label={t("after")} name={name} chosen={useImproved} onPick={() => onPick(true)} />

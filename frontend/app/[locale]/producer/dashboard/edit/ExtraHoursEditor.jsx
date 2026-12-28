@@ -39,6 +39,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import Select from "@/components/ui/Select";
+import SmallTitle from "@/components/ui/SmallTitle";
 import LocationHoursField from "./LocationHoursField";
 
 const LINK_CLASS = "inline-flex items-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-sm font-medium text-primary underline underline-offset-2";
@@ -72,7 +73,7 @@ function ExtraHoursForm({ initial, kinds, saving, onSubmit, onCancel }) {
           </option>
         ))}
       </Select>
-      <p className="text-sm font-medium text-text">{tHours("heading")}</p>
+      <SmallTitle>{tHours("heading")}</SmallTitle>
       <Checkbox
         className="flex items-center gap-2"
         checked={alwaysOpen}
@@ -140,7 +141,7 @@ function ExtraHoursRow({ item, busy, onEdit, onDelete }) {
   const tDays = useTranslations("opening_hours.weekdays");
   return (
     <div className="rounded-md bg-primary/5 px-3 py-2.5" data-testid="extra-hours-row" data-kind={item.kind}>
-      <p className="text-sm font-semibold text-text">{t(`kinds.${item.kind}`)}</p>
+      <SmallTitle>{t(`kinds.${item.kind}`)}</SmallTitle>
       <p className="text-xs text-fg-muted">
         {item.always_open ? t("always_open") : <HoursText text={weekText(item.hours, tDays)} />}
       </p>

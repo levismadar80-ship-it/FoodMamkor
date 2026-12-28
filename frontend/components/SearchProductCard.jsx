@@ -25,6 +25,7 @@ import { Link } from "@/i18n/navigation";
 import OrderStepper from "@/components/public/OrderStepper";
 import ProductPrice from "@/components/ProductPrice";
 import ProductThumb from "@/components/ui/ProductThumb";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { producerPath } from "@/lib/producer-path";
 import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { MAX_LINES, setQty } from "@/lib/order-cart";
@@ -62,9 +63,9 @@ function CardBody({ card, textRow, href, add }) {
           {card.producer_city ? t("business_in_city", { business: card.producer_name, city: cityLabel(card.producer_city) }) : card.producer_name}
         </span>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-1 pt-1">
-          <span className="text-sm font-semibold text-text">
+          <SmallTitle as="span">
             <ProductPrice product={card} />
-          </span>
+          </SmallTitle>
           {add}
         </div>
       </div>

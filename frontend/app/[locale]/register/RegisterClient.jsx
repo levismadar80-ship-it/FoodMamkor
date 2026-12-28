@@ -33,6 +33,7 @@ import Button from "@/components/ui/Button";
 import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { typedDir } from "@/lib/typed-dir";
 import RequiredNote from "@/components/ui/RequiredNote";
+import FieldLabel from "@/components/ui/FieldLabel";
 
 /**
  * Module:   RegisterClient
@@ -449,12 +450,12 @@ function RegisterPageBody() {
           />
           <EmailTypoHint fieldId="register-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
           <div>
-            <label htmlFor="pw-password" className="block text-sm font-medium mb-1">
+            <FieldLabel htmlFor="pw-password" className="block mb-1">
               {t("auth.register.consumer.fields.password")}{" "}
               <span className="text-error" aria-hidden="true">
                 *
               </span>
-            </label>
+            </FieldLabel>
             {/* MEH-306: PasswordInput owns input + eye toggle + live policy
                 checklist (length + breach). Form-level error div above
                 renders 422-failure messages from the submit handler. */}

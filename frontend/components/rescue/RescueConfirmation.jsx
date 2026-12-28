@@ -12,6 +12,8 @@ import PrepayButton from "@/components/ui/PrepayButton";
 import { bagDay, rescueCancelText, pickupEnds, shekels } from "@/lib/rescue";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import Pressable from "@/components/ui/Pressable";
+import SmallTitle from "@/components/ui/SmallTitle";
+import Divided from "@/components/ui/Divided";
 
 /**
  * Module:   RescueConfirmation
@@ -207,15 +209,15 @@ function CancelBag({ onCancel, cancelling }) {
   const [asking, setAsking] = useState(false);
   if (asking) {
     return (
-      <div
+      <Divided
         role="group"
         aria-labelledby="rescue-cancel-ask-title"
         data-testid="rescue-cancel-ask"
-        className="mt-4 border-t border-border pt-3"
+        className="mt-4"
       >
-        <p id="rescue-cancel-ask-title" className="font-body-sm text-sm font-semibold text-text">
+        <SmallTitle id="rescue-cancel-ask-title">
           {t("confirm.cancel_ask_title")}
-        </p>
+        </SmallTitle>
         <p className="font-body-sm text-sm text-fg-muted mt-1">{t("confirm.cancel_ask_body")}</p>
         <ActionRow className="mt-3 sm:mx-auto">
           <Button
@@ -243,7 +245,7 @@ function CancelBag({ onCancel, cancelling }) {
             {t("confirm.cancel_no")}
           </Button>
         </ActionRow>
-      </div>
+      </Divided>
     );
   }
   return (

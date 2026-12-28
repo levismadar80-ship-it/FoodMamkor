@@ -36,6 +36,7 @@ import { reminderText } from "@/lib/order-reminder";
 import useIsraelToday from "@/lib/use-israel-today";
 import { getWhatsAppHref } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 /** @param {{ order: any }} props */
 function DeliveryWhere({ order }) {
@@ -139,7 +140,7 @@ export default function OrderDayRow({ order }) {
         )}
       </p>
       {/* MEH-4389: a custom request has no lines; the sheet says what it is. */}
-      {order.is_custom && <p className="text-sm font-medium text-text" data-testid="order-day-custom">{t("custom_guests", { guests: order.guests ?? 0 })}</p>}
+      {order.is_custom && <SmallTitle data-testid="order-day-custom">{t("custom_guests", { guests: order.guests ?? 0 })}</SmallTitle>}
       <ul className="text-sm text-text">
         {order.items.map((/** @type {any} */ line, /** @type {number} */ index) => (
           <li key={`${line.name}-${index}`}>

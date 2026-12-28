@@ -25,6 +25,7 @@ import { CaretLeft } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
+import RowList from "@/components/ui/RowList";
 import { forgetGaps, useSavedGaps } from "@/lib/presence-saved";
 
 /** Enough reviews on the page for the row to leave. */
@@ -66,7 +67,7 @@ export default function PresenceGaps({ producer, ordersOn = false }) {
       data-testid="presence-gaps"
     >
       <Heading level={2} size={4} id="presence-gaps-heading">{t("heading")}</Heading>
-      <ul className="mt-3 divide-y divide-border">
+      <RowList className="mt-3">
         {rows.map((r) => (
           <li key={r.key}>
             <Link
@@ -79,7 +80,7 @@ export default function PresenceGaps({ producer, ordersOn = false }) {
             </Link>
           </li>
         ))}
-      </ul>
+      </RowList>
       <Pressable
         onClick={() => {
           forgetGaps();

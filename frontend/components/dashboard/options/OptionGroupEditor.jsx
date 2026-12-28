@@ -29,6 +29,8 @@ import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
+import FieldLabel from "@/components/ui/FieldLabel";
+import RowList from "@/components/ui/RowList";
 import { numberFormat } from "@/lib/intl-cache";
 import { detailToMessage } from "@/lib/errors";
 import { useSeen } from "@/lib/use-seen";
@@ -179,7 +181,7 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
         </div>
 
         <fieldset className="space-y-3">
-          <legend className="text-sm font-medium text-text mb-2">{t("options_legend")}</legend>
+          <FieldLabel as="legend" className="mb-2">{t("options_legend")}</FieldLabel>
           {draft.rows.map((row, i) => (
             <OptionRowFields key={row.key} row={row} index={i} last={i === draft.rows.length - 1} sizes={sizes}
               edit={editRow} move={moveRow} remove={() => patch({ rows: draft.rows.filter((_, n) => n !== i) })} />
@@ -195,11 +197,11 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
         </fieldset>
 
         <fieldset className="space-y-1" data-testid="option-group-dishes">
-          <legend className="text-sm font-medium text-text">{t("dishes_legend")}</legend>
+          <FieldLabel as="legend">{t("dishes_legend")}</FieldLabel>
           {products.length === 0 ? (
             <p className="text-xs text-fg-muted">{t("dishes_none")}</p>
           ) : (
-            <ul className="max-h-56 overflow-y-auto divide-y divide-border-subtle">
+            <RowList className="max-h-56 overflow-y-auto">
               {products.map((p) => (
                 <li key={p.id}>
                   <Checkbox className="flex items-center gap-2 min-h-touch" checked={draft.productIds.includes(p.id)}
@@ -208,7 +210,7 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
                   </Checkbox>
                 </li>
               ))}
-            </ul>
+            </RowList>
           )}
         </fieldset>
 

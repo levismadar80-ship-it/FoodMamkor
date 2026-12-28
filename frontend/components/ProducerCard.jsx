@@ -53,6 +53,7 @@ import Pressable from "@/components/ui/Pressable";
 import CardHeart from "./CardHeart";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
+import Divided from "@/components/ui/Divided";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
@@ -801,7 +802,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         </div>
         </div>
 
-        <div className="flex flex-col gap-1 border-t border-border pt-1.5 empty:border-transparent" data-testid="card-logistics">
+        <Divided className="flex flex-col gap-1 empty:border-transparent" data-testid="card-logistics">
         {/* MEH-4222 (Sapir 03/12): one «איך מקבלים» line with the map
             card's facts (the fee kept on the delivery word, MEH-1678/2602/
             2744), and «הזמנה במהמקור» in green when she can order here.
@@ -865,7 +866,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           <OfferBadge offer={producer.active_offer} variant="chip" />
         )}
         {/* /MEH-1823 */}
-        </div>
+        </Divided>
 
         {/* MEH-1210: price removed from discovery cards ("מגזין, לא marketplace")
             — exact prices are a marketplace signal; they stay at product level

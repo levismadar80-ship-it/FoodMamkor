@@ -14,6 +14,7 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import RowList from "@/components/ui/RowList";
 
 /**
  * /admin — «מה מחכה לטיפול» (MEH-2359).
@@ -121,7 +122,7 @@ export default function AdminHome() {
         ) : pending.length === 0 ? (
           <p className="text-sm text-muted">{t("dashboard.pending_panel.empty")}</p>
         ) : (
-          <ul className="divide-y divide-border">
+          <RowList>
             {pending.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 text-sm py-2.5">
                 <div className="min-w-0">
@@ -136,7 +137,7 @@ export default function AdminHome() {
                 </Link>
               </li>
             ))}
-          </ul>
+          </RowList>
         )}
         {pendingCount !== null && pendingCount > pending.length && (
           <p className="text-xs text-muted mt-3">
@@ -154,7 +155,7 @@ export default function AdminHome() {
             {t("dashboard.queues.all_clear")}
           </p>
         ) : busyQueues.length > 0 && (
-          <ul className="divide-y divide-border">
+          <RowList>
             {busyQueues.map((q) => (
               <li key={q.href}>
                 <Link
@@ -171,7 +172,7 @@ export default function AdminHome() {
                 </Link>
               </li>
             ))}
-          </ul>
+          </RowList>
         )}
         {countsUnknown && (
           <p className={`text-sm text-muted ${busyQueues.length > 0 ? "mt-3" : ""}`} data-testid="admin-home-queues-unknown">

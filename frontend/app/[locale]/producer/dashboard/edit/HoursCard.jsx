@@ -43,6 +43,7 @@ import OrderWindowEditor from "./OrderWindowEditor";
 import SpecialHoursEditor from "./SpecialHoursEditor";
 import ExtraHoursEditor, { extraHoursSummary } from "./ExtraHoursEditor";
 import Pressable from "@/components/ui/Pressable";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { withSeen } from "@/lib/use-seen";
 
 const LOCATIONS_PATH = "/producers/me/locations";
@@ -112,9 +113,9 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
       aria-labelledby={showName ? nameId : undefined}
     >
       {showName && (
-        <p id={nameId} className="text-sm font-medium text-text">
+        <SmallTitle id={nameId}>
           {loc.label || (loc.city ? <CityName city={loc.city} /> : tKind(loc.kind))}
-        </p>
+        </SmallTitle>
       )}
       <LocationHoursField
         value={value}

@@ -24,6 +24,8 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import Switch from "@/components/ui/Switch";
+import SmallTitle from "@/components/ui/SmallTitle";
+import Divided from "@/components/ui/Divided";
 import { loadSettings } from "@/lib/product-orders";
 import ContactCard from "@/app/[locale]/producer/[id]/components/ContactCard";
 import { PreviewModeProvider } from "@/lib/preview-mode";
@@ -60,7 +62,7 @@ function useSiteOrdersAvailable() {
 function OrdersTry({ on, onToggle, hasProducts }) {
   const t = useTranslations("dashboard.producer.contact_channels");
   return (
-    <div className="mt-3 space-y-2 border-t border-border pt-3" data-testid="contact-preview-orders">
+    <Divided className="mt-3 space-y-2" data-testid="contact-preview-orders">
       {hasProducts && (
         <div className="flex items-center justify-between gap-3">
           <span id="contact-preview-orders-label" className="text-sm text-text">
@@ -76,7 +78,7 @@ function OrdersTry({ on, onToggle, hasProducts }) {
       >
         {t("preview_orders_link")}
       </Link>
-    </div>
+    </Divided>
   );
 }
 
@@ -110,9 +112,9 @@ export default function ContactPreview({ producer, productsCount = null }) {
       data-testid="contact-preview"
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <p id="contact-preview-heading" className="text-sm font-medium text-text">
+        <SmallTitle id="contact-preview-heading">
           {t("preview_heading")}
-        </p>
+        </SmallTitle>
         <span className="rounded-full bg-surface px-2 py-0.5 text-compact text-fg-muted">{t("preview_live")}</span>
       </div>
       {/* MEH-3999: inert — a look, not a working button. MEH-1522: the value

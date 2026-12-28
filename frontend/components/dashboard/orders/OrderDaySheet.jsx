@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 import Link from "@/components/ui/Link";
 import Heading from "@/components/ui/Heading";
 import ListLoadError from "@/components/ui/ListLoadError";
+import RowList from "@/components/ui/RowList";
 import { orderLineName } from "@/lib/product-variants";
 import { addOnsText } from "@/lib/daily-stock-owner"; // MEH-4572
 import { isolate } from "@/lib/bidi";
@@ -86,9 +87,9 @@ function PlaceSection({ id, title, groups, onlyHref = null }) {
               {t("only_group", { label: isolate(group.label || title) })}
             </Link>
           )}
-          <ul className="divide-y divide-border">
+          <RowList>
             {group.orders.map((order) => <OrderDayRow key={order.id} order={order} />)}
-          </ul>
+          </RowList>
         </div>
       ))}
     </section>

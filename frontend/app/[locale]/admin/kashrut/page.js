@@ -29,6 +29,8 @@ import { chipLook } from "@/components/ui/chip-look";
 import Textarea from "@/components/ui/Textarea";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import DataTable from "@/components/ui/DataTable";
+import FieldLabel from "@/components/ui/FieldLabel";
+import RowList from "@/components/ui/RowList";
 
 const STATUSES = ["pending", "approved", "rejected", "revoked"];
 
@@ -289,9 +291,9 @@ export default function AdminKashrutPage() {
                 }}
               />
             )}
-            <label htmlFor="kashrut-expires-on" className="text-sm font-medium block mb-1.5">
+            <FieldLabel htmlFor="kashrut-expires-on" className="block mb-1.5">
               {t("kashrut.approve_modal.date_label")}
-            </label>
+            </FieldLabel>
             <DateField
               size="sm"
               id="kashrut-expires-on"
@@ -429,7 +431,7 @@ export default function AdminKashrutPage() {
                       })
                     : t("kashrut.reminders.preview_summary", { count: reminders.total })}
                 </p>
-                <ul className="divide-y divide-border border-y border-border text-sm">
+                <RowList edge="lines" className="text-sm">
                   {reminders.rows.map((row) => (
                     <li
                       key={row.producer_id}
@@ -450,7 +452,7 @@ export default function AdminKashrutPage() {
                       </span>
                     </li>
                   ))}
-                </ul>
+                </RowList>
                 {!remindersSent && (
                   <Button
                     type="button"

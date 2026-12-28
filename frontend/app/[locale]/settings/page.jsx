@@ -47,6 +47,7 @@ import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { typedDir } from "@/lib/typed-dir";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import FieldLabel from "@/components/ui/FieldLabel";
 
 const WRONG_PASSWORD = 403;
 
@@ -329,9 +330,9 @@ export function ProfileTab() {
           required
         />
         <div>
-          <label htmlFor="profile-city" className="block text-sm font-medium mb-1">
+          <FieldLabel htmlFor="profile-city" className="block mb-1">
             {t("field_city_label")} <OptionalMark />
-          </label>
+          </FieldLabel>
           <CitySearch
             id="profile-city"
             value={city}
@@ -584,12 +585,12 @@ function PasswordChangeCard({ isOAuth, provider }) {
             "נבדק בשרת" pending tile because reuse-vs-current_hash is
             enforced inside the change_password handler (server-only). */}
         <div>
-          <label htmlFor="pw-new" className="block text-sm font-medium mb-1">
+          <FieldLabel htmlFor="pw-new" className="block mb-1">
             {tReset("password_aria")}{" "}
             <span className="text-error" aria-hidden="true">
               *
             </span>
-          </label>
+          </FieldLabel>
           <PasswordInput
             id="pw-new"
             name="new"

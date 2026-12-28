@@ -32,7 +32,6 @@ import { GroupBuyProducerDeliverySchema } from "@/lib/api-responses";
 import { SkeletonDetail } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
-import { buttonLook } from "@/components/ui/button-look";
 import Dialog from "@/components/ui/Dialog";
 import { shareOrCopyText } from "@/lib/share-link";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -60,7 +59,6 @@ import GroupBuyLineTotal, { groupBuyLine } from "@/components/group-buy/GroupBuy
 import GroupBuyPriceTiers from "@/components/group-buy/GroupBuyPriceTiers";
 import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH-4446
 import { useNow } from "@/lib/use-israel-today";
-import Pressable from "@/components/ui/Pressable";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { addressLine } from "@/lib/address-line"; // MEH-3959
 import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
@@ -76,6 +74,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
+import Divided from "@/components/ui/Divided";
 const QTY_MAX = 100;
 
 function clampQuantity(value) {
@@ -619,7 +618,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           <GroupBuyWaitlistPanel gb={gb} user={user} waiting={settling} onChanged={load} />
         )}
       </div>
-      <div className="mt-5 pt-5 border-t border-border">
+      <Divided size="lg" className="mt-5">
         {/* The event page's «שיתוף» look; filled for a member, whose next step it is. */}
         <Button
           type="button"
@@ -632,7 +631,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           <ShareNetwork size={18} aria-hidden="true" />
           {tShare("trigger")}
         </Button>
-      </div>
+      </Divided>
       {/* MEH-3398: the buyer commits to an order HERE, through the site's own
           tools, so this is where «not a party to the transaction» has to be
           read. Same locked legal line as the business page; no new copy. */}

@@ -36,6 +36,7 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Badge from "@/components/ui/Badge";
+import RowList from "@/components/ui/RowList";
 import { SkeletonRows } from "@/components/Skeleton";
 
 /** @param {{ producerId: string, consentAtPublish?: boolean }} props */
@@ -81,7 +82,7 @@ export default function AdminBusinessEventsPanel({ producerId, consentAtPublish 
       )}
 
       {events.length > 0 && (
-        <ul className="divide-y divide-border mb-4" data-testid="admin-business-events-list">
+        <RowList className="mb-4" data-testid="admin-business-events-list">
           {events.map((ev) => (
             <li key={ev.id} className="py-3 flex flex-wrap items-center gap-3">
               <span className="font-medium">{ev.title}</span>
@@ -112,7 +113,7 @@ export default function AdminBusinessEventsPanel({ producerId, consentAtPublish 
               </span>
             </li>
           ))}
-        </ul>
+        </RowList>
       )}
 
       {open === null ? (

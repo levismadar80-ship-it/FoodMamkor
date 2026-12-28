@@ -27,6 +27,8 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 import Switch from "@/components/ui/Switch";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 import { SkeletonBlock } from "@/components/Skeleton";
 import OptionGroupEditor from "@/components/dashboard/options/OptionGroupEditor";
 import { MAX_GROUPS, blankDraft, blankRow, draftFrom, loadGroups, ruleOf, setOptionStock } from "@/lib/option-groups";
@@ -124,7 +126,7 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
       {!groups && !error && <SkeletonBlock className="block h-24 w-full" data-testid="option-groups-loading" />}
       {groups && groups.length === 0 && <EmptyGroups t={t} onPick={(draft) => setEditing({ id: null, draft })} />}
       {groups && groups.length > 0 && (
-        <ul className="divide-y divide-border border-y border-border" data-testid="option-groups-list">
+        <RowList edge="lines" data-testid="option-groups-list">
           {groups.map((g) => (
             <GroupRow key={g.id} group={g} onEdit={() => setEditing({ id: g.id, draft: draftFrom(g), opened: g })}
               onChange={(next) => {
@@ -132,7 +134,7 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
                 onProductsChange(relinked(products, next.id, next));
               }} />
           ))}
-        </ul>
+        </RowList>
       )}
       {capped && <p className="text-xs text-fg-muted">{t("groups_cap", { max: MAX_GROUPS })}</p>}
       {/* MEH-4606: the two actions are one shape and one width (full width,
@@ -200,7 +202,7 @@ function GroupRow({ group, onEdit, onChange }) {
     <li className="py-3 space-y-2" data-testid="option-group-row">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-sm font-medium text-text">{group.name}</p>
+          <SmallTitle>{group.name}</SmallTitle>
           <p className="text-xs text-fg-muted">
             {ruleText} · {t("dish_count", { count: group.product_ids?.length ?? 0 })}
           </p>

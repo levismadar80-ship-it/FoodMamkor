@@ -26,6 +26,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import ActionRow from "@/components/ui/ActionRow";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
+import Divided from "@/components/ui/Divided";
 import { useMissingFields } from "@/lib/use-missing-fields";
 
 /** @param {any} data */
@@ -94,7 +95,7 @@ export function VideoCard() {
   const broken = live && data?.status === "broken";
 
   return (
-    <div className="space-y-2 pt-4 mt-4 border-t border-border" data-testid="video-card" id="video">
+    <Divided className="space-y-2 mt-4" data-testid="video-card" id="video">
       <div className="flex items-baseline gap-2">
         <span className="text-sm font-medium">{t("label")}</span>
         <span className="text-xs text-fg-muted">{t("where")}</span>
@@ -173,6 +174,6 @@ export function VideoCard() {
           {saved}
         </InlineMessage>
       )}
-    </div>
+    </Divided>
   );
 }

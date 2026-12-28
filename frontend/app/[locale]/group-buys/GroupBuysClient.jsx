@@ -41,6 +41,7 @@ import { groupBuyJoinState } from "@/lib/group-buy-join";
 import StruckPrice from "@/components/ui/StruckPrice";
 import OfferListMedia from "@/components/ui/OfferListMedia";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { useNow } from "@/lib/use-israel-today";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
@@ -166,7 +167,7 @@ function GroupBuyCard({ gb, wide = false }) {
           <div className="w-full bg-border rounded-full h-2.5 overflow-hidden">
             <div className="h-2.5 rounded-full bg-primary" style={{ width: `${pct}%` }} />
           </div>
-          <p className="mt-1.5 text-sm font-medium text-text" data-testid="group-buy-progress-line">
+          <SmallTitle className="mt-1.5" data-testid="group-buy-progress-line">
             {/* MEH-3289 · MEH-3588: from the minimum on, the count alone —
                 «5 מתוך 5» read as «full» (see detail page). */}
             {joined >= gb.min_participants || noMoreJoins
@@ -174,7 +175,7 @@ function GroupBuyCard({ gb, wide = false }) {
               : funded || remaining === 0
               ? t("progress_label", { commits: joined, min: gb.min_participants })
               : td("remaining_to_open", { n: remaining })}
-          </p>
+          </SmallTitle>
         </div>
 
         <div className={`pt-2 flex flex-col gap-1 text-sm text-fg-muted${wide ? " mt-auto" : ""}`}>

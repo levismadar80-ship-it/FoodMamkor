@@ -29,6 +29,7 @@ import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import StepNumber from "@/components/ui/StepNumber";
 import PageTitle from "@/components/ui/PageTitle";
+import RowList from "@/components/ui/RowList";
 
 export const GUIDE_CARD = "rounded-lg border border-border bg-surface-card p-4 sm:p-5";
 export const GUIDE_LINK = "tap-area font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm";
@@ -247,9 +248,9 @@ function Handover({ ctx, handover }) {
   if (!handover.length) return null;
   return (
     <SideSection title={t("handover_title")} testId={`${testId}-handover`}>
-      <ul className="divide-y divide-border border-y border-border">
+      <RowList edge="lines">
         {handover.map((key) => <li key={key} className="max-w-[31em] py-4 leading-relaxed">{t(`handover_${key}`)}</li>)}
-      </ul>
+      </RowList>
     </SideSection>
   );
 }
@@ -259,7 +260,7 @@ function Faq({ ctx, faq }) {
   const { t, testId } = ctx;
   return (
     <SideSection title={t("faq_title")} testId={`${testId}-faq`}>
-      <div className="divide-y divide-border border-y border-border">
+      <RowList as="div" edge="lines">
         {faq.map((key) => (
           <details key={key} className="group" data-testid={`${testId}-faq-item`}>
             <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-3 font-semibold text-text focus-ring [&::-webkit-details-marker]:hidden">
@@ -269,7 +270,7 @@ function Faq({ ctx, faq }) {
             <p className="max-w-[31em] pb-5 leading-relaxed text-text/85">{t(`faq_${key}_a`)}</p>
           </details>
         ))}
-      </div>
+      </RowList>
     </SideSection>
   );
 }

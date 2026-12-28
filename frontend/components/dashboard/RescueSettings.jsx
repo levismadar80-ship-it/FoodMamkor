@@ -19,6 +19,7 @@ import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
 import RescueNotice from "@/components/dashboard/RescueNotice";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { RESCUE_GUIDE_PATH } from "@/lib/tool-guides";
 
@@ -28,7 +29,7 @@ function LinkRow({ href, title, sub, testId, onLeave }) {
     <li>
       <LocaleLink href={href} onClick={onLeave} data-testid={testId} className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2 focus-ring rounded-sm">
         <span className="min-w-0">
-          <span className="block text-sm font-medium text-text">{title}</span>
+          <SmallTitle as="span" className="block">{title}</SmallTitle>
           {sub && <span className="block text-sm text-fg-muted">{sub}</span>}
         </span>
         <CaretLeft size={18} aria-hidden="true" className="shrink-0 text-primary ltr:rotate-180" />

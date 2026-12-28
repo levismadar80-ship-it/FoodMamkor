@@ -40,6 +40,7 @@ import { COLOR } from "@/lib/color-tokens";
 import Textarea from "@/components/ui/Textarea";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
+import RowList from "@/components/ui/RowList";
 import SHARED from "@/lib/server-constants.json";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { usePreviewMode } from "@/lib/preview-mode";
@@ -816,7 +817,7 @@ export default function ReviewsSection({
         )
       ) : (
         <>
-          <div ref={listRef} className="divide-y divide-border">
+          <RowList as="div" ref={listRef}>
             {reviews.slice(0, visibleCount).map((review) => (
               <div key={review.id} tabIndex={-1} data-testid="review-item" className="bg-background py-6">
                 {/* MEH-2592: initial circle · name + date, stars under the name —
@@ -881,7 +882,7 @@ export default function ReviewsSection({
                 />
               </div>
             ))}
-          </div>
+          </RowList>
 
           {loadError && hasMore && visibleCount > reviews.length ? (
             <ListLoadError message={loadError} onRetry={() => handleShowAll()} testId="reviews-more-error" className="py-6" />

@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
 import { CaretDown, Plus } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
+import RowList from "@/components/ui/RowList";
 import { DAY_KEYS } from "@/lib/hours";
 import WindowRow from "./WindowRow";
 
@@ -117,7 +118,7 @@ export default function WindowDays({ rows, isShared, update, remove, onAdd, canA
     });
   const indexed = rows.map((row, index) => ({ row, index })).filter(({ row }) => isShared(row));
   return (
-    <ul className="divide-y divide-border border-y border-border">
+    <RowList edge="lines">
       {DAY_KEYS.map((dayKey, day) => (
         <li key={dayKey}>
           <DayRow
@@ -133,6 +134,6 @@ export default function WindowDays({ rows, isShared, update, remove, onAdd, canA
           />
         </li>
       ))}
-    </ul>
+    </RowList>
   );
 }

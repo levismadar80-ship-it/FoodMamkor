@@ -66,6 +66,8 @@ import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-constants.json";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import FieldLabel from "@/components/ui/FieldLabel";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 const STATUS_TONE = {
   open: "info",
@@ -237,7 +239,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
 
         <div className="sm:col-span-2">
           {/* MEH-3191: the label was a bare sibling, so the textarea had no name. */}
-          <label htmlFor="group-buy-description" className="block text-sm font-medium mb-1">{t("description_label")}</label>
+          <FieldLabel htmlFor="group-buy-description" className="block mb-1">{t("description_label")}</FieldLabel>
           <textarea
             id="group-buy-description"
             value={form.description}
@@ -370,12 +372,12 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
             approved by Sapir 30/10. Textareas, so they cannot ride ui/Input;
             the helper and error copy Input's markup and aria wiring. */}
         <fieldset className="sm:col-span-2 flex flex-col gap-3" data-testid="gb-fulfillment-fields">
-          <legend className="text-sm font-medium text-text mb-1">
+          <FieldLabel as="legend" className="mb-1">
             {t("fulfillment_legend")}
             <span className="text-error" aria-hidden="true">
               {" *"}
             </span>
-          </legend>
+          </FieldLabel>
           {/** @type {Array<[string, import("react").RefObject<HTMLTextAreaElement>]>} */ ([
             ["pickup", pickupRef],
             ["delivery", deliveryRef],
@@ -495,9 +497,9 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
         </p>
         <p className="text-sm text-fg-muted">{t(`${action}_body`)}</p>
         {action === "cancel" && gb.status === "funded" && (
-          <p data-testid="group-buy-cancel-funded-note" className="text-sm font-medium text-text">
+          <SmallTitle data-testid="group-buy-cancel-funded-note">
             {t("cancel_funded_note", { count: gb.commits_count })}
-          </p>
+          </SmallTitle>
         )}
         {error && <InlineMessage>{error}</InlineMessage>}
         <ActionRow>

@@ -25,6 +25,7 @@ import { typedDir } from "@/lib/typed-dir";
 import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import RequiredNote from "@/components/ui/RequiredNote";
+import FieldLabel from "@/components/ui/FieldLabel";
 
 /** The same three lines, for a business and for a market's organizer (MEH-4467). */
 const WORDS = {
@@ -86,12 +87,12 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
             <RegisterNameCheck name={form.producer_name} />
 
             <div>
-              <label htmlFor="producer-phone" className="block text-sm font-medium text-text mb-1 text-start">
+              <FieldLabel htmlFor="producer-phone" className="block mb-1">
                 {t("auth.register.producer.fields.phone_label")}{" "}
                 <span className="text-error" aria-hidden="true">
                   *
                 </span>
-              </label>
+              </FieldLabel>
               <Input
                 id="producer-phone"
                 data-testid="register-details-phone"
@@ -199,10 +200,10 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
               className="pt-1 space-y-3 focus-ring rounded-md"
               data-testid="register-fulfilment"
             >
-              <legend className="block text-sm font-medium text-text mb-1 text-start">
+              <FieldLabel as="legend" className="block mb-1">
                 {t("auth.register.producer.fields.fulfilment.legend")}
                 <span aria-hidden="true"> *</span>
-              </legend>
+              </FieldLabel>
               {!marketProblem && fulfilmentMessage}
               {/* MEH-4006: two yes/no questions, and the «when» only after a
                   yes (Google Business: a place customers visit, a delivery

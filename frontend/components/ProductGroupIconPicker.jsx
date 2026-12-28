@@ -16,6 +16,7 @@ import { Plus } from "@phosphor-icons/react";
 import GroupIcon from "@/components/icons/GroupIcon";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { GROUP_ICONS, NO_ICON, groupIcon } from "@/lib/product-group-icons";
 
 /** @typedef {{ id: string, name: string, icon?: string | null }} Group */
@@ -47,9 +48,9 @@ export function GroupIconSet({ group, onPick, t }) {
   const heading = `${panelId(group)}-heading`;
   return (
     <div id={panelId(group)} role="group" aria-labelledby={heading} className="mt-2 border border-border rounded-md p-3 bg-surface-card" data-testid="product-group-icons">
-      <p id={heading} className="text-sm font-medium text-text mb-2">
+      <SmallTitle id={heading} className="mb-2">
         {t("group_icon_heading", { name: group.name })}
-      </p>
+      </SmallTitle>
       <div className="grid grid-cols-[repeat(auto-fill,2.75rem)] gap-2 justify-between">
         {GROUP_ICONS.map(({ id }) => (
           <IconButton

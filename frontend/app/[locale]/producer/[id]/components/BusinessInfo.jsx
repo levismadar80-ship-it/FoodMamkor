@@ -35,6 +35,7 @@ import PlaceFeaturesLine from "@/components/public/PlaceFeaturesLine"; // MEH-44
 import InfoDisclosureRow from "@/components/ui/InfoDisclosureRow";
 import FactLine from "@/components/ui/FactLine";
 import SectionHeading from "@/components/ui/SectionHeading";
+import RowList from "@/components/ui/RowList";
 import { PickupIcon } from "@/lib/fulfillment-icons";
 import { resolveStoreHours } from "@/lib/hours";
 import { pickupPointsOf, primaryPoint } from "@/lib/producer-points";
@@ -216,7 +217,7 @@ export default function BusinessInfo({ producer, underTabs = false }) {
           <SectionHeading size="content" className={`mb-4 ${named}`}>
             {infoGroupLabel(rows.map((r) => r.key), t, { locale })}
           </SectionHeading>
-          <div className="divide-y divide-border border-y border-border">
+          <RowList as="div" edge="lines">
             {drawn.map((row) => (
               <InfoDisclosureRow
                 key={row.key}
@@ -234,7 +235,7 @@ export default function BusinessInfo({ producer, underTabs = false }) {
                 {row.details}
               </InfoDisclosureRow>
             ))}
-          </div>
+          </RowList>
         </>
       )}
     </section>

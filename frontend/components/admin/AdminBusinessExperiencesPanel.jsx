@@ -42,6 +42,7 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Badge from "@/components/ui/Badge";
+import RowList from "@/components/ui/RowList";
 import { SkeletonRows } from "@/components/Skeleton";
 
 /** @typedef {null | { kind: "new" | "edit" | "copy", ex?: Record<string, any> }} OpenState */
@@ -120,11 +121,11 @@ export default function AdminBusinessExperiencesPanel({ producerId, hasOwner = n
         <p className="text-sm mb-4" data-testid="admin-business-experiences-empty">{t("empty")}</p>
       )}
       {experiences.length > 0 && (
-        <ul className="divide-y divide-border mb-4" data-testid="admin-business-experiences-list">
+        <RowList className="mb-4" data-testid="admin-business-experiences-list">
           {experiences.map((ex) => (
             <BusinessExperienceRow key={ex.id} ex={ex} formOpen={open !== null} onOpen={setOpen} />
           ))}
-        </ul>
+        </RowList>
       )}
       <PanelAction producerId={producerId} hasOwner={hasOwner} open={open} setOpen={setOpen} onSaved={onSaved} />
     </Card>

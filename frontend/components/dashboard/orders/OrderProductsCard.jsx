@@ -36,6 +36,8 @@ import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Switch from "@/components/ui/Switch";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 import DailyLimitField from "@/components/dashboard/orders/DailyLimitField";
 import LeadDaysField from "@/components/dashboard/orders/LeadDaysField";
 import ProductsBulkBar from "@/components/dashboard/orders/ProductsBulkBar";
@@ -58,7 +60,7 @@ function SwitchLabel({ id, label, help = undefined }) {
   return help ? (
     <FieldHelpLabel labelId={id} label={label} help={help} testId="order-help-product_ids" />
   ) : (
-    <span id={id} className="text-sm font-medium text-text">{label}</span>
+    <SmallTitle as="span" id={id}>{label}</SmallTitle>
   );
 }
 
@@ -412,7 +414,7 @@ export default function OrderProductsCard({ setUp = false, initial = null, onCha
           ids.forEach(drafted.drop);
         }}
       />
-      <ul className="divide-y divide-border">
+      <RowList>
         {pick.shown.map((product, index) => (
           <ProductRow
             key={product.id}
@@ -425,7 +427,7 @@ export default function OrderProductsCard({ setUp = false, initial = null, onCha
             select={pick.selecting && products.length >= 2 ? { on: pick.selected.includes(String(product.id)), toggle: () => pick.toggle(String(product.id)) } : null}
           />
         ))}
-      </ul>
+      </RowList>
       {pick.shown.length === 0 && (
         <p className="text-sm text-fg-muted" data-testid="order-products-search-empty">{t("products.search_empty")}</p>
       )}

@@ -26,6 +26,7 @@ import DismissHintNotice from "@/components/DismissHintNotice";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
+import RowList from "@/components/ui/RowList";
 import useDismissedHints from "@/hooks/useDismissedHints";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
@@ -108,7 +109,7 @@ export default function UnansweredTopics({ profile, canAnswer, locked, answering
       <Heading level={4} size={4} id="unanswered-topics-title">{t("unanswered_title")}</Heading>
       <p className="text-xs text-fg-muted mt-1">{t("unanswered_intro")}</p>
       {topics.length > 0 && (
-        <ul className="mt-2 divide-y divide-border">
+        <RowList className="mt-2">
           {topics.map(({ topic, asked }) => (
             <TopicRow
               key={topic}
@@ -119,7 +120,7 @@ export default function UnansweredTopics({ profile, canAnswer, locked, answering
               onHide={hide}
             />
           ))}
-        </ul>
+        </RowList>
       )}
       {justHidden && <DismissHintNotice text={t("topic_hidden")} onUndo={undo} testId="unanswered-hidden" />}
       {dh.failed && (

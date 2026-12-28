@@ -24,6 +24,7 @@ import Input from "@/components/ui/Input";
 import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Textarea from "@/components/ui/Textarea";
+import FieldLabel from "@/components/ui/FieldLabel";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json";
 // The server's owner_bio cap (limits.py), generated: no copy to keep in sync.
@@ -198,7 +199,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
       {/* Bio — locked spec label (bio_label) + 300 counter. */}
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
-          <label htmlFor={bioId} className="text-sm font-medium">{t("bio_label")}</label>
+          <FieldLabel htmlFor={bioId}>{t("bio_label")}</FieldLabel>
           <span className="text-xs text-fg-muted">{t("bio_where")}</span>
         </div>
         <Textarea

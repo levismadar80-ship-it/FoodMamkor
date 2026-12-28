@@ -13,6 +13,7 @@
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 /** @typedef {"single" | "many" | "by_arrangement"} WhenMode */
 
@@ -56,9 +57,9 @@ export default function ExperienceWhenField({ mode, onMode, usualDays, onUsualDa
   const t = useTranslations("experiences.new");
   return (
     <div data-testid="experience-when">
-      <span id="experience-when-label" className="block text-sm font-medium text-text mb-1">
+      <SmallTitle as="span" id="experience-when-label" className="block mb-1">
         {t("when_label")}
-      </span>
+      </SmallTitle>
       <div className="flex flex-wrap gap-2" role="group" aria-labelledby="experience-when-label">
         {MODES.map((m) => (
           <Button

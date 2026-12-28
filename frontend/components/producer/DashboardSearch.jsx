@@ -28,6 +28,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
+import RowList from "@/components/ui/RowList";
 import { GUIDES_INDEX_PATH, dashboardGuideRows } from "@/lib/owner-guides";
 import { readGuides, suggestedGuides, SUGGESTED_GUIDES } from "@/lib/guide-suggestions";
 import { useUserApi } from "@/lib/use-api";
@@ -181,7 +182,7 @@ function SuggestedGuides({ close }) {
   return (
     <section aria-labelledby={headingId} data-testid="dashboard-search-suggested">
       <p id={headingId} className="pt-2 text-sm font-semibold text-fg-muted">{t("search.suggested_guides")}</p>
-      <ul className="divide-y divide-border">
+      <RowList>
         {ready
           ? guides.map((guide) => (
             <li key={guide.key}>
@@ -194,7 +195,7 @@ function SuggestedGuides({ close }) {
           : Array.from({ length: SUGGESTED_GUIDES }, (_, row) => (
             <li key={row} className="flex min-h-touch items-center" aria-hidden="true"><SkeletonBlock className="h-4 w-40 rounded-sm" /></li>
           ))}
-      </ul>
+      </RowList>
     </section>
   );
 }
@@ -263,12 +264,12 @@ export default function DashboardSearch({ label, canAsk = false, ordersTab = fal
       <p role="status" className="sr-only">
         {typed ? t("count", { count: found.length }) : ""}
       </p>
-      <div id={listId} className="mt-2 max-h-[55dvh] overflow-y-auto overscroll-contain divide-y divide-border">
+      <RowList as="div" id={listId} className="mt-2 max-h-[55dvh] overflow-y-auto overscroll-contain">
         {typed && found.length === 0 && (
           <p data-testid="dashboard-search-empty" className="py-3 text-base text-fg-muted">{t("none")}</p>
         )}
         {found.length > 0 && (
-          <ul data-testid="dashboard-search-results" className="divide-y divide-border">
+          <RowList data-testid="dashboard-search-results">
             {found.map((item) => (
               <li key={item.key}>
                 <Link href={item.href} onClick={(event) => follow(event, item.href)} data-testid="dashboard-search-result" className={ROW}>
@@ -280,7 +281,7 @@ export default function DashboardSearch({ label, canAsk = false, ordersTab = fal
                 </Link>
               </li>
             ))}
-          </ul>
+          </RowList>
         )}
         {!typed && canAsk && <SuggestedGuides close={close} />}
         {!typed && (
@@ -297,7 +298,7 @@ export default function DashboardSearch({ label, canAsk = false, ordersTab = fal
             </span>
           </Pressable>
         )}
-      </div>
+      </RowList>
       <Button variant="text" className="-ms-5 underline underline-offset-4" onClick={() => { countMiss(); searchSite(typed); }}>{tScope("site_wide")}</Button>
     </div>
   );

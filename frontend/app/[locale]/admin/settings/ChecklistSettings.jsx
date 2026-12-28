@@ -42,6 +42,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
+import RowList from "@/components/ui/RowList";
 import { SkeletonBlock } from "@/components/Skeleton";
 import SHARED from "@/lib/server-constants.json";
 
@@ -256,7 +257,7 @@ export default function ChecklistSettings({ preload } = {}) {
       <Heading level={2} size={4}>{t("title")}</Heading>
       <p className="text-xs text-muted mt-1 mb-4">{t("intro")}</p>
 
-      <ul className="divide-y divide-border">
+      <RowList>
         {items.map((item, index) => (
           <li
             key={item.id ?? `new-${index}`}
@@ -364,7 +365,7 @@ export default function ChecklistSettings({ preload } = {}) {
             </div>
           </li>
         ))}
-      </ul>
+      </RowList>
 
       {/* Above the button: under it the answer fell below the screen of a phone. */}
       {saveError && <InlineMessage size="xs" className="mt-4">{saveError}</InlineMessage>}

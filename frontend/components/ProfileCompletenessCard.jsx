@@ -28,6 +28,8 @@ import {
 } from "@/lib/submission-gate";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
 import Button, { buttonLook } from "@/components/ui/Button";
+import SmallTitle from "@/components/ui/SmallTitle";
+import Divided from "@/components/ui/Divided";
 import { useSavedGaps } from "@/lib/presence-saved";
 
 /**
@@ -379,11 +381,11 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
               className={`${first ? "bg-primary/5 border-primary/20" : "border-border"} border rounded-md p-4 my-2`}
             >
               <div className="flex items-start gap-2">
-                <p className="flex flex-1 items-center gap-2 text-sm font-semibold text-text">
+                <SmallTitle className="flex flex-1 items-center gap-2">
                   <RowMark done={false} />
                   <span>{text}{note}</span>
                   {status}
-                </p>
+                </SmallTitle>
                 <DismissRow row={r} onDismiss={onDismiss} text={text} />
               </div>
               <div className="mt-3">
@@ -581,7 +583,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
         quiet={quiet}
       />
       {extras}
-      {footer && <div className="mt-6 border-t border-border pt-5">{footer}</div>}
+      {footer && <Divided size="lg" className="mt-6">{footer}</Divided>}
     </div>
   );
 }

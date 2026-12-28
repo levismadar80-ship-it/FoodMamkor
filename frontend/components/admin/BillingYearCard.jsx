@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { formatAgorot } from "@/lib/money";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 /**
  * Module:   BillingYearCard
@@ -61,19 +62,19 @@ export default function BillingYearCard({ year, charging }) {
         />
       </div>
       {year.alert_percent > 0 ? (
-        <p
-          className="mt-2 text-sm font-semibold text-text"
+        <SmallTitle
+          className="mt-2"
           role="status"
           data-testid="admin-billing-year-alert"
         >
           {t("year_alert", { percent: year.alert_percent })}
-        </p>
+        </SmallTitle>
       ) : null}
       {/* Only a LATER year: a past month viewed today is not stale. */}
       {year.year > year.ceiling_year ? (
-        <p className="mt-2 text-sm font-medium text-text" data-testid="admin-billing-year-stale">
+        <SmallTitle className="mt-2" data-testid="admin-billing-year-stale">
           {t("year_stale", { ceilingYear: year.ceiling_year, year: year.year })}
-        </p>
+        </SmallTitle>
       ) : null}
       <p className="mt-2 text-xs text-fg-muted">{t("year_note")}</p>
     </Card>

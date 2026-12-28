@@ -27,6 +27,7 @@ import { Link as LocaleLink } from "@/i18n/navigation";
 import Heading from "@/components/ui/Heading";
 import Card from "@/components/ui/Card";
 import { buttonLook } from "@/components/ui/Button";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 const MODELS = /** @type {const} */ (["gemini", "claude"]);
 // Questionnaire gaps that have a step on the card (backend ai_visibility._GAP_QUESTIONS).
@@ -135,7 +136,7 @@ export default function AiVisibilityCard({ visibility, gapsCardShown = false }) 
       {hit ? (
         <div className="mb-3" data-testid="insights-ai-visibility-hit">
           <p className="text-xs text-fg-muted">{t("example_hit")}</p>
-          <p className="text-sm font-semibold text-text">{hit.text}</p>
+          <SmallTitle>{hit.text}</SmallTitle>
           {hit.said ? (
             <p className="text-xs text-text mt-0.5">«{hit.said}»</p>
           ) : null}
@@ -144,7 +145,7 @@ export default function AiVisibilityCard({ visibility, gapsCardShown = false }) 
       {miss ? (
         <div className="mb-3" data-testid="insights-ai-visibility-miss">
           <p className="text-xs text-fg-muted">{t("example_miss")}</p>
-          <p className="text-sm font-semibold text-text">{miss.text}</p>
+          <SmallTitle>{miss.text}</SmallTitle>
         </div>
       ) : null}
 
@@ -161,9 +162,9 @@ export default function AiVisibilityCard({ visibility, gapsCardShown = false }) 
 
       {steps.length > 0 ? (
         <>
-          <p className="text-sm font-semibold text-text mb-1">
+          <SmallTitle className="mb-1">
             {t("steps_title")}
-          </p>
+          </SmallTitle>
           <ol
             className="list-decimal ps-5 space-y-1 mb-4 text-sm text-text"
             data-testid="insights-ai-visibility-steps"

@@ -18,6 +18,8 @@ import BillingStatementsAdmin from "@/components/admin/BillingStatementsAdmin";
 import { formatAgorot } from "@/lib/money";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 
 /**
@@ -98,12 +100,12 @@ function ReadyCard({ data, charging }) {
           style={{ width: `${Math.min(100, (count / goal) * 100)}%` }}
         />
       </div>
-      <p
-        className="mt-2 text-sm font-medium text-text"
+      <SmallTitle
+        className="mt-2"
         data-testid="admin-billing-two-months"
       >
         {t("ready_progress", { count, goal })}
-      </p>
+      </SmallTitle>
       <p className="mt-4 text-sm text-fg-muted" role="status" data-testid="admin-billing-switch">
         <span className="font-semibold text-text">{charging ? t("switch_on_title") : t("switch_off_title")}</span>{" "}
         {charging ? t("switch_on_body") : t("switch_off_body")}
@@ -177,9 +179,9 @@ function BusinessRow({ row, threshold, noticesOpen, noticeDays, onNoticeSent }) 
           : t.rich("row_under", { amount: amountOf(threshold) })}
       </p>
       {row.over_threshold ? (
-        <p className="mt-1 text-sm font-medium text-text">
+        <SmallTitle className="mt-1">
           {t.rich("row_would_pay", { amount: amountOf(row.would_pay_agorot) })}
-        </p>
+        </SmallTitle>
       ) : null}
       {/* MEH-3180: the written notice before a business is charged. */}
       <BillingNoticeAction
@@ -363,7 +365,7 @@ export default function AdminBillingPage() {
         <p className="mb-3 text-sm text-fg-muted">
           {t("billing.history_lead")}
         </p>
-        <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+        <RowList edge="box">
           {earlier.map((/** @type {any} */ past) => (
             <HistoryMonth
               key={past.month}
@@ -371,7 +373,7 @@ export default function AdminBillingPage() {
               threshold={data.threshold_agorot}
             />
           ))}
-        </ul>
+        </RowList>
       </section>
     </div>
   );

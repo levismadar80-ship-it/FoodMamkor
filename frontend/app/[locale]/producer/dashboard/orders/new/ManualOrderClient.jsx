@@ -51,6 +51,7 @@ import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines";
 import { orderProducts } from "@/lib/product-display-order";
 import { SEARCH_FROM, visibleProducts } from "@/lib/product-menu-filter";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { hasNumericPrice } from "@/lib/product-price";
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";
 import { MissingStepLine, useMissingStep } from "../preview/OrderPreviewClient";
@@ -117,7 +118,7 @@ function ManualOrderForm({ producer, attempt }) {
                     <p className="text-xs text-fg-muted mt-0.5">{variantNamesLine(product)}</p>
                   )}
                   {hasNumericPrice(product) && (
-                    <p className="text-sm text-text font-medium mt-0.5"><ProductPrice product={product} /></p>
+                    <SmallTitle className="mt-0.5"><ProductPrice product={product} /></SmallTitle>
                   )}
                 </div>
                 <div className="shrink-0">

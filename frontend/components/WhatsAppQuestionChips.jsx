@@ -17,6 +17,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import FaqRow, { FAQ_ROW, FaqList } from "@/components/FaqRow";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
+import RowList from "@/components/ui/RowList";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 
@@ -416,9 +417,9 @@ function QuestionList({ items, t, lastRow }) {
         )}
         {/* After the button, so the next Tab goes into the rows it opened. */}
         {hasMore && (
-          <div id={extrasId} hidden={!expanded} className="divide-y divide-border">
+          <RowList as="div" id={extrasId} hidden={!expanded}>
             {expanded && items.slice(VISIBLE_MAX)}
-          </div>
+          </RowList>
         )}
         {lastRow}
       </FaqList>

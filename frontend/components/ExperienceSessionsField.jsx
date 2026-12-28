@@ -37,6 +37,7 @@ import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 // MEH-3022: the server keeps at most 12 upcoming dates.
 export const SESSION_MAX = 12;
@@ -94,7 +95,7 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
 
   return (
     <div className="mt-3 space-y-2" data-testid={course ? "experience-course-meetings" : "experience-sessions"}>
-      <p className="text-sm font-medium text-text">{t(keys.title)}</p>
+      <SmallTitle>{t(keys.title)}</SmallTitle>
       <p className="text-xs text-fg-muted">{t(keys.hint)}</p>
       {sessions.map((s, i) => (
         <div key={i} className="flex flex-wrap items-center gap-2 pb-2 sm:pb-0" data-testid="experience-session-row">

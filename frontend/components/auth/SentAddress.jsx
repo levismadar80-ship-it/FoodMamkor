@@ -10,13 +10,14 @@
  */
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 /** @param {{ email: string, onEdit?: () => void }} props */
 export default function SentAddress({ email, onEdit }) {
   const t = useTranslations("auth.sent_address");
   return (
     <div className="grid gap-2">
-      <p className="text-sm font-medium text-text">{t("label")}</p>
+      <SmallTitle>{t("label")}</SmallTitle>
       <div
         className="flex items-center justify-between gap-2 min-h-touch border border-border rounded-md bg-surface-card ps-3 pe-1"
         data-testid="sent-address"

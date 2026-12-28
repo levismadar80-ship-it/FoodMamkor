@@ -44,6 +44,8 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Textarea from "@/components/ui/Textarea";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 
 /** @typedef {import("zod").infer<typeof DetailOut>} Detail */
 /** @typedef {import("zod").infer<typeof ListOut>[number]} Summary */
@@ -116,9 +118,9 @@ function ReportDialog({ row, summaryId, onClose, onSent, fallbackFocus }) {
   return (
     <Dialog mobileSheet open onClose={close} dismissible={!sending} closeOnBackdrop={false} fallbackFocus={fallbackFocus} title={t("report_title")} size="sm" testId="billing-report-dialog">
       <form onSubmit={send} noValidate>
-        <p className="break-words text-sm font-medium text-text">
+        <SmallTitle className="break-words">
           <BookingName row={row} />, {formatDate(row.counted_at, locale, "dateTime")}, {formatAgorot(row.value_agorot)}
-        </p>
+        </SmallTitle>
         <p className="mt-2 text-sm text-text">{t("report_body")}</p>
         <div className="mt-4">
           <Textarea
@@ -192,11 +194,11 @@ function Bookings({ summary, onChange }) {
   if (rows.length === 0) return <p className="text-sm text-text">{t("no_bookings")}</p>;
   return (
     <>
-      <ul ref={list} tabIndex={-1} className="divide-y divide-border-subtle focus:outline-none" data-testid="billing-bookings">
+      <RowList ref={list} tabIndex={-1} className="focus:outline-none" data-testid="billing-bookings">
         {rows.map((row) => (
           <BookingRow key={row.id} row={row} canReport={fresh.can_report} onReport={setReporting} />
         ))}
-      </ul>
+      </RowList>
       {reporting && (
         <ReportDialog
           row={reporting}

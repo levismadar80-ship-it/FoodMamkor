@@ -1,100 +1,84 @@
-#!/usr/bin/env node
-// @ts-check
 /**
- * repeated-looks — find a look that many files write by hand, before anyone
- * names it (MEH-4467).
- *
- * Module:   scripts/qa/repeated-looks.mjs
- * Purpose:  The lint rules know only the parts someone already listed (button,
- *           table, card). This lists the rest: for each element it reads the
- *           literal className, drops layout classes (margin, flex, width…), and
- *           counts how many files repeat the same look. A look in many files
- *           with no owner in components/ui is the next shared part to make.
- * Does NOT: judge. Not seen: a className kept in a constant or built in code
- *           beyond the fixed text of a template, and looks that differ by one
- *           class (they are counted as two).
- * Usage:    node scripts/qa/repeated-looks.mjs [--min-files 8] [--files] [--against <commit>]
- *           --against: only the boxes this branch writes by hand once more.
- * Runs:     on every pull request, scripts/checks/repeated-look-guard.sh (--against).
- * Related:  scripts/codemods/card.mjs, frontend/eslint-rules/design-system.mjs.
+ * Module:   repeated-looks
+ * Purpose:  Which look do several screens write by hand, word for word: the
+ *           same element with the same look classes in four files or more. Such
+ *           a look is a shared part nobody made yet (Sapir 28/12/2026: «איך
+ *           אתה יודע שיש מספיק רכיבים משותפים», MEH-4467). Monthly issue.
+ * Does NOT: decide. A person reads the rows: a part that exists and was not
+ *           used, a part to add, or two things that only happen to look alike.
+ *           Sees className="…" and className={`…`}; a look built in a variable
+ *           is not counted. Blocks nothing.
+ * Related:  .github/workflows/recurring-checks.yml (monthly), most-overridden.mjs
+ *           (parts that exist and the screens change).
+ * Usage:    node scripts/qa/repeated-looks.mjs
  */
-import { readFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { basename, dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const FRONTEND = resolve(dirname(fileURLToPath(import.meta.url)), "../../frontend");
+const SHARED = "components/ui/";
+/** Fewer classes than this is a colour or a gap, not a look. */
+const MIN_CLASSES = 3;
+const MIN_FILES = 4;
+const TOP_ROWS = 15;
+const TOP_NAMES = 3;
 
-// What makes a look: ground, border, corners, padding, type size and weight, ink, shadow.
-const LOOK = /^(bg-|border$|border-|rounded|p-|px-|py-|text-(?!center|start|end|left|right|balance|pretty|wrap|nowrap|ellipsis)|font-|shadow|uppercase|tracking-|divide-)/;
+const LOOK = /^(bg-|border|rounded|shadow|text-(?!start$|end$|center$|balance$|pretty$)|font-|ring|divide|p[xytbse]?-)/;
+const TAG = /<([A-Za-z][\w.]*)\b[^<>]*?className=(?:"([^"]+)"|\{`([^`]+)`\})/g;
 
-/** @param {string} cls @returns {string} the look, sorted; "" when it is too small to be a part */
-export function lookOf(cls) {
-  const t = [...new Set(cls.split(/\s+/).filter((x) => LOOK.test(x)))].sort();
-  return t.length >= 3 ? t.join(" ") : "";
-}
-
-// Read as text, not with a parser, so the guard runs it without installing anything.
-const CLASS_NAME = /className=(?:"([^"]*)"|\{\s*(?:"([^"]*)"|'([^']*)'|`((?:[^`\\]|\\.)*)`)\s*\})/g;
-
-/** @param {[string, string][]} sources [file, text] @returns {Map<string, { count: number, files: Set<string> }>} */
-export function repeatedLooks(sources) {
-  const looks = new Map();
-  for (const [file, text] of sources) {
-    for (const [, plain, double, single, template] of text.matchAll(CLASS_NAME)) {
-      const look = lookOf(plain ?? double ?? single ?? template.replace(/\$\{[^}]*\}/g, " "));
-      if (!look) continue;
-      const row = looks.get(look) ?? { count: 0, files: new Set() };
-      row.count += 1;
+/** @param {Record<string, string>} sources file name to its text
+ *  @returns {{ tag: string, look: string, files: string[] }[]} */
+export function repeatedLooks(sources, minFiles = MIN_FILES) {
+  const seen = new Map();
+  for (const [file, text] of Object.entries(sources)) {
+    for (const [, tag, plain, template] of text.matchAll(TAG)) {
+      const look = [...new Set((plain ?? template).split(/\s+/).filter((c) => LOOK.test(c)))].sort();
+      if (look.length < MIN_CLASSES) continue;
+      const key = `${tag} ${look.join(" ")}`;
+      const row = seen.get(key) ?? seen.set(key, { tag, look: look.join(" "), files: new Set() }).get(key);
       row.files.add(file);
-      looks.set(look, row);
     }
   }
-  return looks;
+  return [...seen.values()]
+    .map((row) => ({ ...row, files: [...row.files].sort() }))
+    .filter((row) => row.files.length >= minFiles)
+    .sort((a, b) => b.files.length - a.files.length || a.look.localeCompare(b.look));
 }
 
-/**
- * The boxes a change writes by hand once more: a file gained a look with a border,
- * and that look is now in `min` files. Text styles alone are too common to report.
- * @param {[string, string][]} now every file @param {[string, string][]} before the changed files as they were
- * @param {number} min @returns {{ look: string, added: string[], files: string[] }[]}
- */
-export function writtenAgain(now, before, min) {
-  const old = repeatedLooks(before);
-  const changed = new Set(before.map(([f]) => f));
-  return [...repeatedLooks(now)]
-    .filter(([look, r]) => r.files.size >= min && /(^| )border/.test(look))
-    .map(([look, r]) => ({ look, files: [...r.files], added: [...r.files].filter((f) => changed.has(f) && !old.get(look)?.files.has(f)) }))
-    .filter((row) => row.added.length > 0);
+/** A route file is always page.js: its folder says which one. @param {string} file */
+const nameOf = (file) => (/^(page|layout)\.jsx?$/.test(basename(file)) ? `${basename(dirname(file))}/${basename(file)}` : basename(file));
+
+/** @param {ReturnType<typeof repeatedLooks>} rows @param {number} read how many files were read */
+export function render(rows, read) {
+  return [
+    `מראה שכמה מסכים כותבים ביד, מילה במילה: ${rows.length} כאלה, מתוך ${read} קבצים שנקראו. לכל שורה: יש כבר רכיב כזה ולא השתמשו בו, או שחסר רכיב.`,
+    "",
+    "| אלמנט | מראה | קבצים | למשל |",
+    "|---|---|---|---|",
+    ...rows.slice(0, TOP_ROWS).map((r) => `| \`${r.tag}\` | \`${r.look}\` | ${r.files.length} | ${r.files.slice(0, TOP_NAMES).map(nameOf).join(", ")} |`),
+  ].join("\n");
 }
 
-const SCREENS = ["frontend/app", "frontend/components"];
-/** @param {string} f */
-const isScreen = (f) => /\.(jsx?|tsx)$/.test(f) && !/components\/ui\/|\/dev\//.test(f);
-/** @param {string[]} a */
-const git = (...a) => execFileSync("git", a, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
-  /** @param {string} name */
-  const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : "");
-  const min = Number(option("--min-files") || 8);
-  const against = option("--against");
-  /** @type {[string, string][]} */
-  const now = git("ls-files", ...SCREENS).split("\n").filter(isScreen).map((f) => [f, readFileSync(path.join(root, f), "utf8")]);
-  if (now.length === 0) throw new Error(`Error: no screen files under ${SCREENS.join(", ")}: they moved, update SCREENS`);
-  if (against) {
-    // A renamed file is compared with its text under the old name.
-    const rows = git("diff", "--name-status", "-M", against, "--", ...SCREENS).trim().split("\n").map((l) => l.split("\t"));
-    /** @type {[string, string][]} */
-    const before = rows.filter(([s, a, b]) => s && s !== "D" && isScreen(b ?? a)).map(([s, a, b]) => [b ?? a, s === "A" ? "" : git("show", `${against}:${a}`)]);
-    for (const row of writtenAgain(now, before, min)) console.log(`${row.added[0]}: «${row.look}» is now in ${row.files.length} files, e.g. ${row.files.filter((f) => !row.added.includes(f)).slice(0, 2).join(", ") || row.added[1]}`);
-  } else {
-    const rows = [...repeatedLooks(now)].filter(([, r]) => r.files.size >= min).sort((a, b) => b[1].files.size - a[1].files.size);
-    console.log(`${now.length} files read, ${rows.length} looks repeated in ${min}+ files`);
-    for (const [look, r] of rows) {
-      console.log(`${r.files.size} files, ${r.count} places  ${look}`);
-      if (args.includes("--files")) for (const f of r.files) console.log(`    ${f}`);
+/** Every screen file outside the shared parts. */
+export function screenSources() {
+  const sources = {};
+  for (const root of ["app", "components"]) {
+    for (const entry of readdirSync(join(FRONTEND, root), { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile() || !/\.jsx?$/.test(entry.name)) continue;
+      const path = join(entry.parentPath, entry.name);
+      const name = relative(FRONTEND, path).replaceAll("\\", "/");
+      if (!name.startsWith(SHARED)) sources[name] = readFileSync(path, "utf8");
     }
   }
+  return sources;
 }
+
+function main() {
+  const sources = screenSources();
+  const read = Object.keys(sources).length;
+  if (!read) throw new Error("repeated-looks: no files read");
+  console.log(render(repeatedLooks(sources), read));
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) main();

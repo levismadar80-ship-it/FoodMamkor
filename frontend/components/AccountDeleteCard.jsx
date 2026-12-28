@@ -33,6 +33,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SectionHeading from "@/components/ui/SectionHeading";
 import RequiredNote from "@/components/ui/RequiredNote";
+import FieldLabel from "@/components/ui/FieldLabel";
 
 // The availability switch lives on the dashboard home (dashboard/page.js).
 const PAUSE_HREF = "/producer/dashboard#availability-heading";
@@ -160,9 +161,9 @@ export default function AccountDeleteCard() {
               stands alone: no fields that lead nowhere under it. */}
           {!business.failed && (<>
           <RequiredNote />
-          <label htmlFor="danger-email" className="block text-sm font-medium text-text">
+          <FieldLabel htmlFor="danger-email" className="block">
             {t("confirm_email_label")}
-          </label>
+          </FieldLabel>
           <Input
             id="danger-email"
             type="email"

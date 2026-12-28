@@ -36,6 +36,9 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import PillChoice from "@/components/ui/PillChoice";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
+import FieldLabel from "@/components/ui/FieldLabel";
+import Divided from "@/components/ui/Divided";
+import RowList from "@/components/ui/RowList";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json"; // MEH-4443
 import { SkeletonRows } from "@/components/Skeleton";
@@ -156,9 +159,9 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
       ) : (
         <div className="space-y-3">
           <div>
-            <label htmlFor={bodyId} className="text-sm font-medium block mb-1.5">
+            <FieldLabel htmlFor={bodyId} className="block mb-1.5">
               {t("body_label")}
-            </label>
+            </FieldLabel>
             <Textarea
               id={bodyId}
               rows={3}
@@ -273,7 +276,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
         </InlineMessage>
       )}
 
-      <div className="pt-2 border-t border-border">
+      <Divided>
         <Heading level={3} size={4} className="mb-2">{t("list_heading")}</Heading>
         {loadError && (
           <ListLoadError inline message={t("load_error")} onRetry={load} testId="posts-load-error" />
@@ -285,7 +288,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
           </p>
         )}
         {!loadError && posts && posts.length > 0 && (
-          <ul className="divide-y divide-border" data-testid="posts-list">
+          <RowList data-testid="posts-list">
             {posts.map((post) => (
               <li key={post.id} className="py-3 flex flex-wrap gap-3" data-testid="posts-item">
                 {post.image_url && (
@@ -331,9 +334,9 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                 </div>
               </li>
             ))}
-          </ul>
+          </RowList>
         )}
-      </div>
+      </Divided>
     </div>
   );
 }

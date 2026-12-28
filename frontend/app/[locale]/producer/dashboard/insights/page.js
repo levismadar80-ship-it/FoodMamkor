@@ -62,6 +62,7 @@ import Button from "@/components/ui/Button";
 import { numberFormat } from "@/lib/intl-cache";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { buttonLook } from "@/components/ui/button-look";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -145,7 +146,7 @@ export default function ProducerDashboardInsightsPage() {
           role="status"
           data-testid="insights-zero-state"
         >
-          <p className="text-sm font-semibold text-text mb-1">{t("insights_zero_state.title")}</p>
+          <SmallTitle className="mb-1">{t("insights_zero_state.title")}</SmallTitle>
           <p className="text-sm text-fg-muted mb-3">{t("insights_zero_state.body")}</p>
           {/* LocaleLink (not bare next/link): keeps the /en prefix under
               as-needed locale routing (MEH-956 precedent). */}

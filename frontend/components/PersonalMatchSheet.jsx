@@ -24,6 +24,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import PillChoice from "@/components/ui/PillChoice";
 import Checkbox from "@/components/ui/Checkbox";
+import FieldLabel from "@/components/ui/FieldLabel";
 import CitySearch from "@/components/CitySearch";
 import {
   ALLERGEN_OPTIONS,
@@ -53,7 +54,7 @@ function AllergenChoice({ allergens, onChange, label }) {
     onChange(on ? [...allergens, code] : allergens.filter((c) => c !== code));
   return (
     <fieldset data-testid="personal-match-allergens">
-      <legend className="text-sm font-medium text-text mb-2">{label}</legend>
+      <FieldLabel as="legend" className="mb-2">{label}</FieldLabel>
       <div className="grid grid-cols-2 gap-x-4">
         {ALLERGEN_OPTIONS.map((code) => (
           <Checkbox

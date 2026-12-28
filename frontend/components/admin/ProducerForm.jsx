@@ -57,6 +57,7 @@ import SHARED from "@/lib/server-constants.json";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
+import Divided from "@/components/ui/Divided";
 import { withSeen } from "@/lib/use-seen";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
@@ -102,7 +103,7 @@ function ProducerLicenseField({ form, categories, update }) {
 
   if (!showField) {
     return (
-      <div className="pt-4 border-t border-border mt-4">
+      <Divided className="mt-4">
         <Pressable
           type="button"
           onClick={() => setOptionalExpanded(true)}
@@ -110,12 +111,12 @@ function ProducerLicenseField({ form, categories, update }) {
         >
           {t("producers.form.fields.license_optional_toggle")}
         </Pressable>
-      </div>
+      </Divided>
     );
   }
 
   return (
-    <div className="pt-4 border-t border-border mt-4">
+    <Divided className="mt-4">
       <label
         htmlFor="admin-producer-license"
         className="block text-sm text-muted mb-1"
@@ -171,7 +172,7 @@ function ProducerLicenseField({ form, categories, update }) {
         <ArrowSquareOut size={14} weight="bold" aria-hidden="true" />
         {t("producers.form.fields.license_registry_link")}
       </ExternalLink>
-    </div>
+    </Divided>
   );
 }
 
@@ -907,7 +908,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             );
           })}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-4 border-t border-border">
+        <Divided className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
           <Checkbox
             className="flex items-center gap-2 text-sm"
             checked={form.grass_fed}
@@ -1073,7 +1074,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               text={`${form.short_description ?? ""} ${form.description ?? ""}`}
             />
           </div>
-        </div>
+        </Divided>
 
         {/* MEH-530: producer-license field — required when any selected
             category needs it, optional+collapsed otherwise. Format warning

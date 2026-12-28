@@ -20,6 +20,7 @@ import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; 
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import RowList from "@/components/ui/RowList";
 import { MARKET } from "@/lib/site-region";
 
 /**
@@ -140,7 +141,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
           {t(live ? "live_empty" : "empty")}
         </p>
       ) : (
-        <ul className="mb-4 divide-y divide-border" data-testid="draft-products-list">
+        <RowList className="mb-4" data-testid="draft-products-list">
           {products.map((p) => (
             <li
               key={p.id}
@@ -211,7 +212,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
               <AdminProductSizesButton product={p} onSaved={(variants) => patchRow(p.id, { variants })} />
             </li>
           ))}
-        </ul>
+        </RowList>
       )}
 
       {error && (

@@ -74,6 +74,8 @@ import { clearFieldError, fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import FieldLabel from "@/components/ui/FieldLabel";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -607,16 +609,16 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
               A <span> carries the same visible copy with no such claim.
               (CI reviewer, PR #2814.) */}
           {form.image_url ? (
-            <span className="block text-sm font-medium text-text mb-1">
+            <SmallTitle as="span" className="block mb-1">
               {t("field_image")}
-            </span>
+            </SmallTitle>
           ) : (
-            <label
+            <FieldLabel
               htmlFor="experience-image"
-              className="block text-sm font-medium text-text mb-1"
+              className="block mb-1"
             >
               {t("field_image")}
-            </label>
+            </FieldLabel>
           )}
           {form.image_url ? (
             <div className="flex items-center gap-3">
@@ -799,7 +801,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             the colour carried the state; with a genuinely unselected initial
             state, colour alone leaves a screen-reader user with no answer. */}
         <div>
-          <span id="experience-location-type-label" className="block text-sm font-medium text-text mb-1">
+          <SmallTitle as="span" id="experience-location-type-label" className="block mb-1">
             {t("field_location_type")}{" "}
             <span className="text-error" aria-hidden="true">
               *
@@ -811,7 +813,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 role="group" (invalid target per axe-core's aria-allowed-attr —
                 that attribute is radiogroup-only). */}
             <span className="sr-only">{t("required_sr")}</span>
-          </span>
+          </SmallTitle>
           <div
             className="flex flex-wrap gap-2"
             role="group"
@@ -858,9 +860,9 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             />
           </Field>
           <div>
-            <label htmlFor="experience-address" className="block text-sm font-medium text-text mb-1">
+            <FieldLabel htmlFor="experience-address" className="block mb-1">
               {t("field_address")}
-            </label>
+            </FieldLabel>
             {/* MEH-1404: AddressSearch fills address text (onChange) + lat/lng
                 (onSelect). MEH-1405: single associated <label htmlFor> above (no
                 `label` prop → no duplicate sr-only label). */}
@@ -1011,14 +1013,14 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
 function Field({ id, label, required, error, children }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-text mb-1">
+      <FieldLabel htmlFor={id} className="block mb-1">
         {label}
         {required && (
           <span className="text-error" aria-hidden="true">
             {" *"}
           </span>
         )}
-      </label>
+      </FieldLabel>
       {children}
       {error && (
         <span id={id ? `${id}-error` : undefined} className="text-xs text-error mt-1 block">

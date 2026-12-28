@@ -39,6 +39,7 @@ import { BUSINESS_GUIDES, guidePath } from "@/lib/owner-guides";
 import { DASHBOARD_PLACES, RELATED_GUIDES, withDashboardLinks } from "@/lib/guide-dashboard-links";
 import PageTitle from "@/components/ui/PageTitle";
 import Heading from "@/components/ui/Heading";
+import Divided from "@/components/ui/Divided";
 
 // MEH-821: brand colors via canonical ADR-019 token classes (text-primary,
 // text-primary-dark, text-text, text-accent, bg-background, border-border) —
@@ -408,7 +409,7 @@ export default async function GuideArticle({
           </nav>
         ) : null}
 
-        <footer className="mt-14 sm:mt-16 border-t border-border pt-8">
+        <Divided as="footer" size="lg" className="mt-14 sm:mt-16">
           {/* Signed like the emails: «צוות מהמקור» + the logo's seeds, not the founders' names (Sapir 1/12/2026). */}
           <div className="flex items-center gap-3 mb-6" data-testid="guide-signature">
             <SeedMark size={40} />
@@ -420,7 +421,7 @@ export default async function GuideArticle({
           <GuideHelpLine text={t("help_text")} linkText={t("help_link")} newWindow={tAll("a11y.new_window")} />
           {/* MEH-3060: BackLink — the old rtl:rotate-180 arrow pointed FORWARD in Hebrew. */}
           <BackLink href={backHref} label={t("back")} />
-        </footer>
+        </Divided>
       </article>
     </section>
   );

@@ -25,6 +25,7 @@ import ImageWithFallback from "@/components/ImageWithFallback";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Card from "@/components/ui/Card";
 import ShowMore from "@/components/ui/ShowMore";
+import Divided from "@/components/ui/Divided";
 import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
 import { hebrewLang } from "@/lib/hebrew-lang";
@@ -74,15 +75,15 @@ export default function ProducerPosts({ posts }) {
         {older.length > 0 && (
           <>
             {/* Always in the page, so aria-controls points at a real element. */}
-            <div
+            <Divided
               id="producer-posts-older"
               hidden={!open}
-              className="mt-4 pt-4 border-t border-border space-y-4"
+              className="mt-4 space-y-4"
             >
               {older.map((p) => (
                 <PostItem key={p.id} post={p} locale={locale} testId="producer-post-older" />
               ))}
-            </div>
+            </Divided>
             <div className="mt-3">
               <ShowMore
                 size="inline"

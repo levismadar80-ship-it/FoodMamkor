@@ -35,6 +35,8 @@ import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 
 const HTTP_CONFLICT = 409;
 
@@ -120,7 +122,7 @@ export default function RescueScheduleStrip({ tomorrow, today, pointName, onChan
   ].filter(Boolean).join(" · ");
 
   const rows = (
-    <ul className="divide-y divide-border">
+    <RowList>
       {points.map((point) => (
         <li key={point.id} className="py-3 first:pt-1 last:pb-0 space-y-2" data-testid="rescue-schedule-row">
           {many && pointName(point.id) && <Heading level={3} size={4} data-testid="rescue-schedule-place">{pointName(point.id)}</Heading>}
@@ -147,7 +149,7 @@ export default function RescueScheduleStrip({ tomorrow, today, pointName, onChan
           ))}
         </li>
       ))}
-    </ul>
+    </RowList>
   );
 
   return (
@@ -156,9 +158,9 @@ export default function RescueScheduleStrip({ tomorrow, today, pointName, onChan
       <div className={`${RESCUE_CARD} space-y-3`}>
         {many ? (
           <>
-            <p className="text-sm font-medium text-text" data-testid="rescue-tomorrow-summary">
+            <SmallTitle data-testid="rescue-tomorrow-summary">
               {tomorrow.open > 0 ? summary : t(points.every((p) => p.skipped) ? "strip_skipped" : "strip_none")}
-            </p>
+            </SmallTitle>
             {skippable.length > 1 && (
               <Button variant="outlined" size="sm" busy={busy} onClick={skipAll} data-testid="rescue-schedule-skip-all">
                 {t("skip_all_tomorrow")}

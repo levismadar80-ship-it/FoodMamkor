@@ -26,6 +26,8 @@ import Input from "@/components/ui/Input";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
+import SmallTitle from "@/components/ui/SmallTitle";
+import RowList from "@/components/ui/RowList";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import OrderScopeSelect from "@/components/dashboard/orders/OrderScopeSelect";
@@ -56,7 +58,7 @@ function StaffRow({ row, groups, onScope, onRemove, onResend, busy }) {
   return (
     <li data-testid="staff-row" className="flex flex-wrap items-center justify-between gap-2 py-3">
       <div className="min-w-0">
-        <p className="text-sm font-medium text-text [overflow-wrap:anywhere]" dir="ltr">{row.email}</p>
+        <SmallTitle className="[overflow-wrap:anywhere]" dir="ltr">{row.email}</SmallTitle>
         <p data-testid="staff-row-status" className="text-xs text-fg-muted">{t(statusKey)}</p>
       </div>
       <div className="flex gap-2">
@@ -211,7 +213,7 @@ export default function StaffCard() {
             {state.staff.length === 0 ? (
               <p data-testid="staff-empty" className="text-sm text-fg-muted">{t("empty")}</p>
             ) : (
-              <ul className="divide-y divide-border" data-testid="staff-list">
+              <RowList data-testid="staff-list">
                 {state.staff.map((row) => (
                   <StaffRow key={row.id} row={row} groups={state.groups} busy={busy} onScope={(value) => run(() => changeStaffOrders(row.id, scopeBody(value)), null)} onRemove={() => ask({
                     title: tAsk("staff.title", { email: isolate(row.email) }),
@@ -220,7 +222,7 @@ export default function StaffCard() {
                     run: () => run(() => removeStaff(row.id), null),
                   })} onResend={(email) => send(email)} />
                 ))}
-              </ul>
+              </RowList>
             )}
             <InviteForm onSend={send} groups={state.groups} busy={busy} full={counted >= state.max} />
           </>

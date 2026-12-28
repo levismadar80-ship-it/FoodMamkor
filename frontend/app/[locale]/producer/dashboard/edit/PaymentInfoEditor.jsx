@@ -46,6 +46,7 @@ import {
 import Switch from "@/components/ui/Switch";
 import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
+import FieldLabel from "@/components/ui/FieldLabel";
 import { toggleInSet } from "@/lib/toggle-in-set";
 
 // Icons appear only here, in the picker (option א) — the public page uses one
@@ -182,7 +183,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
       </fieldset>
 
       <fieldset>
-        <legend className="text-sm font-medium mb-2">{t("timing_heading")}</legend>
+        <FieldLabel as="legend" className="mb-2">{t("timing_heading")}</FieldLabel>
         <div className="flex flex-wrap gap-2">
           {PAYMENT_TIMINGS.map((k) => {
             const on = state.timing === k;
@@ -206,9 +207,9 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
 
       {prepay && (
         <div>
-          <label htmlFor="payment-link" className="block text-sm font-medium mb-1.5">
+          <FieldLabel htmlFor="payment-link" className="block mb-1.5">
             {t("link_label")}
-          </label>
+          </FieldLabel>
           <Input inline size="sm"
             id="payment-link"
             type="url"
@@ -227,9 +228,9 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
       )}
 
       <div>
-        <label htmlFor="payment-note" className="block text-sm font-medium mb-1.5">
+        <FieldLabel htmlFor="payment-note" className="block mb-1.5">
           {t("note_label")}
-        </label>
+        </FieldLabel>
         <Input inline size="sm"
           id="payment-note"
           type="text"

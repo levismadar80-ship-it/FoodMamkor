@@ -17,6 +17,7 @@
 import { useId } from "react";
 import { useTranslations } from "next-intl";
 import ToggleChips from "@/components/ui/ToggleChips";
+import SmallTitle from "@/components/ui/SmallTitle";
 import SHARED from "@/lib/server-constants.json";
 
 /** The closed list, in display order (the server's). */
@@ -34,7 +35,7 @@ export default function PlaceFeaturesField({ value, onChange }) {
   };
   return (
     <div data-testid="place-features" className="space-y-2">
-      <p id={`${id}-label`} className="text-sm font-medium text-text">{t("field_label")}</p>
+      <SmallTitle id={`${id}-label`}>{t("field_label")}</SmallTitle>
       {/* MEH-1539: where it appears, as helper text. */}
       <p id={`${id}-helper`} className="text-xs text-fg-muted">{t("field_helper")}</p>
       <ToggleChips

@@ -22,6 +22,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import RowList from "@/components/ui/RowList";
 
 // MEH-4467: the «vision page» and «terms» tabs are gone. They edited the
 // static_pages table, which no public page reads: /about and /terms come from
@@ -214,7 +215,7 @@ function CategoriesEditor() {
           {t("content.categories.system_hint")}
         </p>
       )}
-      <ul className="divide-y divide-border">
+      <RowList>
         {items === null ? null : items.length === 0 ? !loadError && (
           <li className="text-sm text-muted text-center py-4">{t("content.categories.empty")}</li>
         ) : (
@@ -228,7 +229,7 @@ function CategoriesEditor() {
             />
           ))
         )}
-      </ul>
+      </RowList>
 
       {/* Confirmation modal — mirrors users/page.js confirm dialog pattern (MEH-1023 Chunk B) */}
       {confirmDelete && (

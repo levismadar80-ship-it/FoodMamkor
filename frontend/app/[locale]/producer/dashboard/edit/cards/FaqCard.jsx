@@ -43,6 +43,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
+import RowList from "@/components/ui/RowList";
 import FaqConflict, { useFaqConflicts } from "./FaqConflict";
 import FaqFromSite from "./FaqFromSite";
 import FaqStale from "./FaqStale";
@@ -325,7 +326,7 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
       />
 
       {!empty && (
-        <ul className="divide-y divide-border border-y border-border mb-3" data-testid="faq-list">
+        <RowList edge="lines" className="mb-3" data-testid="faq-list">
           {faqs.map((faq) => (
             <li key={faq.id} className="pt-3 pb-1" data-testid="faq-item">
               {editing === faq.id ? (
@@ -360,7 +361,7 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
               )}
             </li>
           ))}
-        </ul>
+        </RowList>
       )}
 
       {saved && (

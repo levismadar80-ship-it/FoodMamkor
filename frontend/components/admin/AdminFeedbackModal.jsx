@@ -17,6 +17,7 @@ import Dialog from "@/components/ui/Dialog";
 import Textarea from "@/components/ui/Textarea";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import FieldLabel from "@/components/ui/FieldLabel";
 
 /**
  * @param {{
@@ -47,9 +48,9 @@ export default function AdminFeedbackModal({
       testId={testId}
     >
         <p className="text-fg-muted text-sm mb-4">{itemLine}</p>
-        <label htmlFor={`${titleId}-field`} className="block text-sm font-medium text-text mb-1">
+        <FieldLabel htmlFor={`${titleId}-field`} className="block mb-1">
           {changes ? t(`${ns}.modal.changes_label`) : t(`${ns}.modal.reject_label`)}
-        </label>
+        </FieldLabel>
         <Textarea inline size="sm"
           id={`${titleId}-field`}
           value={feedback}

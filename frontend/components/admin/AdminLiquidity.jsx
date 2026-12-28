@@ -26,6 +26,7 @@ import Heading from "@/components/ui/Heading";
 import Card from "@/components/ui/Card";
 import DataTable from "@/components/ui/DataTable";
 import ListLoadError from "@/components/ui/ListLoadError";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 /** @typedef {{ id: string, name: string, city: string, has_owner: boolean, views: number, views_prev: number, contacts: number, contacts_prev: number }} Row */
 
@@ -45,7 +46,7 @@ function Pair({ now, prev, words }) {
   return (
     <span>
       <span className="max-md:hidden">{now}</span>
-      <span className="font-semibold text-sm text-text md:hidden">{words}</span>{" "}
+      <SmallTitle as="span" className="md:hidden">{words}</SmallTitle>{" "}
       <span className="block text-xs font-normal text-fg-muted">{t("liquidity_prev", { count: prev })}</span>
     </span>
   );

@@ -32,6 +32,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import WeekdayChips from "@/components/ui/WeekdayChips";
+import SmallTitle from "@/components/ui/SmallTitle";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { RESCUE_CANCEL_CUTOFFS, RESCUE_MAX_QTY } from "@/lib/rescue";
@@ -288,7 +289,7 @@ function RoutineFields({ draft, set, each }) {
   return (
     <>
       <div className="space-y-2">
-        <p id={`${id}-days`} className="text-sm text-text font-medium">{t("days_label")}</p>
+        <SmallTitle id={`${id}-days`}>{t("days_label")}</SmallTitle>
         <WeekdayChips labelledBy={`${id}-days`} value={draft.weekdays} onChange={setDays} testIdPrefix="rescue-schedule-day" />
         {draft.weekdays === 0 && <p className="text-sm text-fg-muted" data-testid="rescue-schedule-none-picked">{t("none_picked")}</p>}
       </div>

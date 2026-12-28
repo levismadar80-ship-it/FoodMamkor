@@ -37,6 +37,7 @@ import { shrinkMenuImage } from "@/lib/menu-image";
 import AiNotice from "@/components/AiNotice";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SmallTitle from "@/components/ui/SmallTitle";
 import MenuReview from "@/components/MenuReview";
 import MenuImportResult from "@/components/MenuImportResult";
 import { draftExtras, dietFlags } from "@/components/MenuReviewRow";
@@ -278,7 +279,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
       {done && <MenuImportResult done={done} onOpenDelivery={onDelivery ? onOpenDelivery : null} />}
       {strip ? (
         <section data-testid="menu-strip" className="border border-primary/30 bg-primary/5 rounded-lg p-4 mb-4">
-          <p className="text-sm font-semibold text-text">{t("strip_title")}</p>
+          <SmallTitle>{t("strip_title")}</SmallTitle>
           <p className="text-sm text-fg-muted mt-1 mb-3">{t("strip_body")}</p>
           <div className={ENTRY_ROW}>{entry}</div>
         </section>

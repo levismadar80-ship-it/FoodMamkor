@@ -24,6 +24,7 @@ import { detailToMessage } from "@/lib/errors";
 import { ViewOnPageLink } from "../cards";
 import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
+import FieldLabel from "@/components/ui/FieldLabel";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import SHARED from "@/lib/server-constants.json";
 import { isMehamakorLink } from "@/lib/own-page-link"; // MEH-3999
@@ -240,7 +241,7 @@ export function ContactChannelsCard({
       </div>
 
       <fieldset className="mt-5">
-        <legend className="text-sm font-medium text-text">{t("primary_legend")}</legend>
+        <FieldLabel as="legend">{t("primary_legend")}</FieldLabel>
         {/* MEH-1115: what the primary channel means, at the point of choice. */}
         <WhatsThis content={tWhat("primary_channel")} label={t("primary_legend")} className="mb-1" testId="whats-this-primary-channel" />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
